@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useContext, useSyncExternalStore } from "react";
 import { HostPhoto } from "@/components/host-photo";
 import { ViewZone } from "@/components/view-zone";
-import { lastTimeWords, pageWords, personPage, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
+import { callDayWords, lastTimeWords, pageWords, personPage, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
 
 const subscribe = () => () => {};
 
@@ -26,6 +26,24 @@ export function TwoPhotos({ ownPhotoId, photoId, name, big = false }: { ownPhoto
         <HostPhoto photoId={photoId} name={name} small={!big} />
       </span>
     </span>
+  );
+}
+
+/**
+ * A call's day in the reader's own time zone, "Dec 2" (with its year when that is not this year): over her note
+ * for that call. Like the lines below, by the clock of UTC until the page runs in the browser.
+ */
+export function CallDay({ iso }: { iso: string }) {
+  const inBrowser = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const chosen = useContext(ViewZone) ?? undefined;
+  return (
+    <time key={inBrowser ? "browser" : "server"} dateTime={iso} suppressHydrationWarning>
+      {callDayWords(new Date(iso), new Date(), inBrowser ? chosen : "UTC")}
+    </time>
   );
 }
 

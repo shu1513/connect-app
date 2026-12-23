@@ -215,7 +215,7 @@ async function main() {
     await moveTo(dayFrom(today, 1));
     check("nor the day before it", !(await homeHas(maria)));
     await moveTo(today);
-    check('on the day, her home page has the row "Check in with Sam", with the way to his box and "Done"', (await homeHas(maria)) && (await page("/", maria)).text.includes(`/contacts/${sam.id}?note=1`));
+    check('on the day, her home page has the row "Check in with Sam", with the way to his box and "Done"', (await homeHas(maria)) && (await page("/", maria)).text.includes(`href="/contacts/${sam.id}"`));
     await moveTo(dayFrom(today, -9));
     check("it stays on the days after, until she presses Done", (await homeHas(maria)) && (await homeHas(maria, `/?day=${dayFrom(today, 40)}`)));
     // "Today" is the day where she is. Kiritimati's day is always at least one ahead of Pago Pago's.
@@ -331,7 +331,7 @@ async function main() {
     await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
     await open(1280, samsPage, `${box} [data-check-in-bell]`);
     check("with none set, his box has the bell without its dot, no line and no choices", (await stateOfBell()) === "empty" && (await count(`${box} [data-check-in]`)) === 0 && (await count(`${box} [data-check-in-choices]`)) === 0);
-    check("the bell stands in the row of the pencil, and is as large as it", (await inPage<boolean>(`(() => { const bell = document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).getBoundingClientRect(); const pencil = document.querySelector(${JSON.stringify(`${box} [data-note-pencil]`)}).getBoundingClientRect(); return Math.abs(bell.top - pencil.top) < 1 && bell.width === pencil.width && bell.height === pencil.height && bell.left > pencil.right; })()`)) === true);
+    check('the bell stands in the row of "Message", right of it, and is as tall as it', (await inPage<boolean>(`(() => { const bell = document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).getBoundingClientRect(); const message = document.querySelector(${JSON.stringify(`${box} [data-write-to] button`)}).getBoundingClientRect(); return Math.abs(bell.top - message.top) < 1 && bell.height === message.height && bell.width === bell.height && bell.left > message.right; })()`)) === true);
     await inPage(`document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).click()`);
     check('a press on the bell opens "Next week" and "Next month", and nothing else', (await until(`document.querySelectorAll(${JSON.stringify(`${box} [data-check-in-choices] button`)}).length === 2`)) && (await textOf(`${box} [data-check-in-choices]`)).replace(/\s+/g, " ").trim() === `${CHECK_IN_WORDS.week} ${CHECK_IN_WORDS.month}`, await textOf(`${box} [data-check-in-choices]`));
     await press(CHECK_IN_WORDS.week);
@@ -366,12 +366,12 @@ async function main() {
     await open(390, "/", `[data-check-in-due="${due.id}"]`);
     check("phone-sized: the row is there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`document.querySelector('[data-check-in-due="${due.id}"] a').click()`);
-    const there = await until(`location.pathname === ${JSON.stringify(samsPage)} && new URLSearchParams(location.search).get("note") === "1" && document.querySelectorAll(${JSON.stringify(`${box} textarea`)}).length === 1`);
+    const lasting = `${box} [data-note-page]:not([data-call-note]) textarea`;
+    const there = await until(`location.pathname === ${JSON.stringify(samsPage)} && document.querySelectorAll(${JSON.stringify(lasting)}).length === 1`);
     check(
-      "a press on the words opens Sam's box with her note about him open and \"Message\" beside the pencil",
+      "a press on the words opens Sam's page with her note about him open and \"Message\" over it",
       there &&
-        (await inPage<string>(`document.querySelector(${JSON.stringify(`${box} [data-note-pencil]`)}).getAttribute("aria-expanded")`)) === "true" &&
-        (await inPage<string>(`document.querySelector(${JSON.stringify(`${box} textarea`)}).value`)) === noteWords &&
+        (await inPage<string>(`document.querySelector(${JSON.stringify(lasting)}).value`)) === noteWords &&
         (await textOf(`${box} [data-write-to] button`)).trim() === "Message" &&
         (await count(`${box} [data-check-in="${today}"]`)) === 1,
       await inPage<string>("location.href"),
@@ -419,7 +419,7 @@ async function main() {
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`[...document.querySelectorAll('[data-check-in-due="${sharedId}"] a')].find((a) => a.textContent.trim() === ${JSON.stringify(priya.name)}).click()`);
-    check("a press on a name opens that person's box, with her note about them open", await until(`location.pathname === ${JSON.stringify(`/contacts/${priya.id}`)} && new URLSearchParams(location.search).get("note") === "1" && document.querySelectorAll("textarea").length === 1`), await inPage<string>("location.href"));
+    check("a press on a name opens that person's box, with her note about them open", await until(`location.pathname === ${JSON.stringify(`/contacts/${priya.id}`)} && document.querySelectorAll("[data-note-page]:not([data-call-note]) textarea").length === 1`), await inPage<string>("location.href"));
     const samSees = await Promise.all(["/", "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam's pages contain none of it", samSees.every((one) => one.status === 200 && lacks(one.text) && !one.text.includes(recipe)), samSees.map((one) => one.status));
 
@@ -555,7 +555,7 @@ async function main() {
     await picture("calendar-with-mark");
     await click(`[data-calendar-reminder="${savedRows[0].id}"]`);
     const shownWords = (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown]").length === 1`)) ? (await textOf("dialog[data-calendar-chosen] [data-reminder-shown]")).replace(/\s+/g, " ").trim() : "";
-    check('a press on the mark opens its box: the day, her words, the two names and "Remove"', shownWords.endsWith(`${recipe} ${priya.name} ${sam.name} ${CHECK_IN_WORDS.remove}`) && (await inPage<string>(`[...document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown] a")].map((a) => a.getAttribute("href")).join(" ")`)) === `/contacts/${priya.id}?note=1 /contacts/${sam.id}?note=1`, shownWords);
+    check('a press on the mark opens its box: the day, her words, the two names and "Remove"', shownWords.endsWith(`${recipe} ${priya.name} ${sam.name} ${CHECK_IN_WORDS.remove}`) && (await inPage<string>(`[...document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown] a")].map((a) => a.getAttribute("href")).join(" ")`)) === `/contacts/${priya.id} /contacts/${sam.id}`, shownWords);
     await picture("reminder-opened");
     await click("dialog[data-calendar-chosen] [data-reminder-shown] button[type=submit]");
     check('"Remove" there takes it away: the box closes, the mark and the row are gone', (await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true && document.querySelectorAll("[data-calendar-reminder]").length === 0 && document.querySelectorAll("[data-check-in-due]").length === 0`)) && (await rowsOf(maria.id)).length === 0);

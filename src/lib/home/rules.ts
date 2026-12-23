@@ -4,6 +4,7 @@
  * falls on. (How calls are laid out in days is in calendar.ts, plans/43.) No database, and
  * nothing that only a browser or only a server has.
  */
+import type { LatestNote } from "./we-talked";
 
 export const HOME = {
   /** How many of the hosts a person follows are shown on the home page; the rest are behind "See all". */
@@ -140,6 +141,8 @@ export type CustomerDetails = {
   ownPhotoId: string | null;
   /** The host's own private note about this customer, or null. */
   note: string | null;
+  /** What she reads of her notes beside this call (plans/164, rule 8): her note of their newest call that has one, else the note above. */
+  latestNote: LatestNote | null;
 };
 
 /** The words for the calls before. With one or more, a date follows: "1 call before, on …", "3 calls before, the last on …". */

@@ -32,16 +32,18 @@ import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
 import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
 import { checkInsAbout } from "@/lib/people/check-ins";
+import { rowWords } from "@/lib/home/we-talked";
+import { notesWith } from "@/lib/people/call-notes";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
-import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS } from "@/lib/people/people-words";
-import { accountsForHost, openPhotosOf, photosForHost } from "@/lib/profiles/photo";
+import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS, standingWord } from "@/lib/people/people-words";
+import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/profiles/photo";
 import { mayActWith } from "@/lib/safety/may-act";
 import { memberRowsByPerson, shownName } from "./host-membership";
 import { datedNotesPart } from "./dated-notes";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
-import type { AppCheckInSet, AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
+import type { AppCallNote, AppCallNotes, AppCheckInSet, AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
 
 type Asker = { id: string; timeZone: string | null; paused: boolean };
 
@@ -99,7 +101,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // Whose photo and connected accounts the asker is handed, as on the website's page (plans/139, rule 1). A customer's:
   // by the rule of the photo's own address. Someone who was their host: the photo of their page while it is open to everyone.
   const customerIds = [...customers.keys()];
-  const [customerPhotos, accounts, hostPhotos, checkIns, reminders] = await Promise.all([
+  const [customerPhotos, accounts, hostPhotos, checkIns, reminders, ownPhotos] = await Promise.all([
     photosForHost(person.id, customerIds),
     accountsForHost(person.id, customerIds),
     openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
@@ -108,6 +110,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
     checkInsAbout(person.id, customerIds, "bell"),
     // And the nearest of any kind, for an app that knows the calendar's reminders (plans/159, part 3).
     checkInsAbout(person.id, customerIds),
+    // Her own photo, to stand small on the corner of a customer's (plans/164, rule 3): only a host with a customer needs it.
+    customerIds.length > 0 ? photosOf([person.id]) : new Map<string, string>(),
   ]);
   // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
@@ -117,6 +121,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
     intro: null,
     none: contacts.length === 0 ? CONTACTS_WORDS.none : null,
     said,
+    ownPhotoId: ownPhotos.get(person.id) ?? null,
     people: contacts.map((contact): AppContact => {
       const shown = named(contact.name, contact.wasMyCustomer ? "customer" : "host");
       const standing = inviting && contact.wasMyCustomer ? membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now) : null;
@@ -133,7 +138,15 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       }
       // Under that sentence: the member's row, folded shut until "Manage membership" is touched. Not for someone who is only invited.
       const row = standing && standing.kind !== "invite" && standing.kind !== "invited" ? (rows.get(contact.userId) ?? null) : null;
+      // The calls are the newest first: the last of them is the first they had.
+      const firstAt = contact.pastCalls[contact.pastCalls.length - 1]?.startsAt ?? contact.lastCallAt;
+      const memberLink = standing?.kind === "member" ? (inviting?.byCustomer.get(contact.userId) ?? null) : null;
       return {
+        // The list as short rows, and what the screen about one person says in the open (plans/164, part 4). An
+        // invitation is named in a row only where the app may show one.
+        row: rowWords(contact.calls, standing && (standing.kind !== "invited" || sells) ? standingWord(standing) : null),
+        talked: { times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() },
+        memberSince: memberLink?.since ? { label: CONTACTS_WORDS.memberSince, at: memberLink.since.toISOString() } : null,
         key: contactKey(person.id, contact.userId),
         name: shown.name,
         photoId: hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null,
@@ -157,6 +170,18 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       };
     }),
   };
+}
+
+/** One call of her notes, as the app is sent it. */
+export const callNoteFor = (call: { callId: string; startsAt: string; hosted: boolean; words: string | null; text: string | null }): AppCallNote => ({ id: call.callId, at: call.startsAt, hosted: call.hosted, words: call.words, text: call.text });
+
+/**
+ * Her notes for each call with one person on her list (plans/164, rule 11), the newest call first; null when she
+ * may keep none about them. The lasting note is in the list itself (`note`).
+ */
+export async function callNotesFor(hostId: string, customerId: string, now: Date): Promise<AppCallNotes | null> {
+  const notes = await notesWith(hostId, customerId, now);
+  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX } : null;
 }
 
 /** The person on the asker's own list, as it is now, that this mark stands for; null when it stands for nobody there. */

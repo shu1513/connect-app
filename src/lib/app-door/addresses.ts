@@ -129,6 +129,8 @@ export const APP_OPERATIONS: AppOperation[] = [
   // Contacts, following, messages.
   read("contacts", "people-rules:isContacts"),
   change("contacts/[key]/[step]", "app-people-check"),
+  // Her notes for each call with one person (plans/164-we-talked.md, part 4).
+  read("contacts/[key]/notes", "people-rules:isCallNotes"),
   // A host's reminders on her calendar (plans/159-reminders-on-the-calendar.md, part 3): whom one can be about, and "Save", "Remove", "Done".
   read("reminders/[step]", "home-rules:isReminderPeople"),
   change("reminders/[step]", "check-in-app-check"),

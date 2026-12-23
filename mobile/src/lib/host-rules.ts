@@ -46,6 +46,12 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (data.follow !== null && data.follow !== "following" && data.follow !== "ended" && data.follow !== "none" && data.follow !== "visitor") return false;
   // (`tellVisit` came with counting visits, plans/72: a server from before it sends none, and its answer is still taken. The screen then sends no signal.)
   if (data.tellVisit !== undefined && typeof data.tellVisit !== "boolean") return false;
+  // "We talked 7 times" (plans/164, part 5; a server from before it sends none): whole, never on her own page, and only after a call.
+  const together = data.together;
+  if (together !== undefined && together !== null) {
+    if (!isThing(together) || typeof together.times !== "number" || !Number.isInteger(together.times) || together.times < 1 || !isTextOrNull(together.ownPhotoId)) return false;
+    if (![together.firstAt, together.lastAt].every((at) => isText(at) && !Number.isNaN(Date.parse(at))) || data.own === true) return false;
+  }
   // Her new videos as posts (plans/103, part 3): a server from before them sends none; none is also "she has none".
   if (data.videos !== undefined && data.videos !== null && !isVideos(data.videos)) return false;
   // Her videos and text posts in one list (plans/144, part 4): a server from before it sends none, and `videos` is then shown.
