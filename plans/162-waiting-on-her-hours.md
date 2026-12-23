@@ -321,3 +321,38 @@ example.
 - A server from before this part sends no clock and no notice. The app then draws every number with the thin
   outline, and nothing can be pressed wrongly.
 
+## Astra's read of the code of part 2 (GPT-6.3 Astra, high, 22 December 2026): "ready with changes"
+
+**Taken**
+
+1. **The clock could run backwards.** The step for her members takes the calendar off the screen and brings
+   it back; the calendar then started again from the server's clock of the first reading, so an hour that
+   had begun could be filled once more. How far the server's clock is ahead of the phone's is now measured
+   at every reading and kept on the screen.
+2. **A filled number sat a few points over the handle of the block that starts at the next hour.** The number
+   is five points higher and its touch area smaller: it is clear of both handles.
+3. **The landing could push the day names out of sight** although the hour would have fitted under them. How
+   many hours fit is now worked out from the height of the screen.
+4. **A paused host landed on a number she could not press**, past the sentence about the pause. The screen
+   now stays at its top for her.
+5. **A grey block that begins before the first hour drawn was read aloud with the wrong start.** The drawing
+   is cut to the hours in sight; what is read aloud is the whole stretch.
+6. **"You have changes that are not saved" could be said twice** after the step for her members. It is said
+   by the screen now, once for what she painted.
+7. **What the app accepts from the server** is stricter: the clock must be a moment with its zone, the notice
+   at most a month, the weeks at most a year; numbers that stand out are only accepted together with what she
+   is taken for; a stretch without a real start and end is refused.
+8. **Checks**: the app check now puts one waiting person on her week and reads the number back, without a
+   name; the app's own tests cover the stricter rules and an older server.
+
+**Not taken, and why**
+
+- **Time off that ends with seconds, in what is read aloud for an outlined number**: time off is chosen in
+  whole minutes, and the number is outlined correctly either way.
+- **A check of a waiting person on a busy hour, through the app's door**: the app's door only passes the
+  numbers and the taken times on; which number stands out is the shared rule, which has its own tests and the
+  server check of part 1.
+
+**The second look** after these changes was on the Android test phone only: the iPhone simulator was in use
+by another session by then. The first walk, before them, was on both.
+

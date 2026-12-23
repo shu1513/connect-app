@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -122,6 +122,7 @@ export default function HostCalendarScreen() {
   const { members: cameForMembers, waiting: cameForWaiting } = useLocalSearchParams<{ members?: string; waiting?: string }>();
   /** She came by her home page's line about the people who wait (plans/162, part 2): once, the calendar shows the most wanted hour she can still open, and the page goes there. */
   const [landing, setLanding] = useState(cameForWaiting === "1");
+  const [ahead, setAhead] = useState(0);
   const [place, setPlace] = useState<{ y: number } | undefined>(undefined);
   const hoursAt = useRef<{ top: number | null; down: number | null }>({ top: null, down: null });
   const goThere = () => {
@@ -175,6 +176,8 @@ export default function HostCalendarScreen() {
       if (newest.current !== mine) return newest.current ?? false;
       if (answer.ok && isCalendar(answer.data)) {
         setPage(answer.data);
+        // (How far the server's clock is ahead of this phone's, for the numbers of the people who wait: measured at every reading, and kept here, so a step that takes the calendar off the screen does not turn the clock back.)
+        setAhead(answer.data.grid.booking ? Date.parse(answer.data.grid.booking.now) - Date.now() : 0);
         // Someone who is no longer on her list is no longer chosen, and their card goes: back on the list later,
         // they are chosen, and asked about, anew. (A card that comes late for them is not shown: nobody is chosen.)
         const people = answer.data.kept.people;
@@ -278,6 +281,10 @@ export default function HostCalendarScreen() {
   const draft = held && held.stamp === stamp ? held.draft : startDraft(savedHours);
   // (When the screen could not be read again after a step, what she painted is still held: leaving asks then too.)
   const painted = page !== null ? isChanged(savedHours, draft) : held?.changed === true;
+  // Someone who cannot see "Save changes" and "Cancel" appear is told that something is not saved: no sentence stands on the screen for it (the founder, 22 December 2026). Said here, once for what she painted: the step for her members takes the calendar off the screen and brings it back.
+  useEffect(() => {
+    if (painted) AccessibilityInfo.announceForAccessibility(GRID_WORDS.unsaved);
+  }, [painted]);
   const [holding, setHolding] = useState(false);
   /** She painted something: the sentence about the last step no longer describes what she sees. */
   const paint = (next: Draft) => {
@@ -426,6 +433,7 @@ export default function HostCalendarScreen() {
           onHold={setHolding}
           taken={page.kept.week?.taken}
           land={landing}
+          ahead={ahead}
           onLand={(down) => {
             setLanding(false);
             hoursAt.current.down = down;

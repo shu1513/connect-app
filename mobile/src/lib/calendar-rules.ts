@@ -22,22 +22,26 @@ const hasTexts = (value: unknown, keys: string[]): value is Record<string, unkno
 
 const isBlock = (value: unknown): boolean => isThing(value) && Number.isInteger(value.startMinute) && Number.isInteger(value.endMinute) && typeof value.membersOnly === "boolean";
 
+/** A stretch of time with a start and an end that are moments, the end not before the start: the calendar draws it. */
+const isStretch = (value: unknown): boolean => isThing(value) && isText(value.startsAt) && isText(value.endsAt) && Number.isFinite(Date.parse(value.startsAt)) && Date.parse(value.endsAt) >= Date.parse(value.startsAt);
+
 /** Her hours for the calendar she paints on (plans/94): her usual week, the dates with their own hours, her time off. */
 function isGrid(value: unknown): value is AppCalendar["grid"] {
   if (!hasTexts(value, ["timeZone", "today"]) || !isTextOrNull(value.membersLocked) || !Array.isArray(value.weekly) || !Array.isArray(value.dates) || !Array.isArray(value.off)) return false;
   if (!value.weekly.every((one) => isBlock(one) && isText(one.id) && Number.isInteger(one.weekday))) return false;
   if (!value.dates.every((one) => isThing(one) && isText(one.day) && Array.isArray(one.hours) && one.hours.every(isBlock))) return false;
-  if (!value.off.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return false;
+  if (!value.off.every(isStretch)) return false;
   // The people who wait (plans/149, part 3; plans/162, part 2), when the server sends them: a number of people for an hour of the week, and what the numbers that stand out are worked out with.
   if (value.waiting !== undefined && !(isThing(value.waiting) && Object.entries(value.waiting).every(([mark, people]) => /^(0|[1-9]\d{0,2})$/.test(mark) && Number(mark) < 168 && Number.isInteger(people) && (people as number) > 0))) return false;
   const booking = value.booking;
-  return booking === undefined || (isThing(booking) && isText(booking.now) && Number.isFinite(Date.parse(booking.now)) && Number.isInteger(booking.noticeMinutes) && (booking.noticeMinutes as number) >= 0 && Number.isInteger(booking.horizonWeeks) && (booking.horizonWeeks as number) > 0);
+  // (The clock as the server writes it, with its zone; a notice and a number of weeks the calendar can be worked out with: at most a month's notice, at most a year ahead.)
+  return booking === undefined || (isThing(booking) && isText(booking.now) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(booking.now) && Number.isFinite(Date.parse(booking.now)) && Number.isInteger(booking.noticeMinutes) && (booking.noticeMinutes as number) > 0 && (booking.noticeMinutes as number) <= 43_200 && Number.isInteger(booking.horizonWeeks) && (booking.horizonWeeks as number) > 0 && (booking.horizonWeeks as number) <= 52);
 }
 
 /** The calendar she chooses a kept time on (plans/97): what she is taken for, the first and last start, and its words. */
 function isKeepWeek(value: unknown): boolean {
   if (!hasTexts(value, ["timeZone", "today", "earliest", "latest", "how", "noCard"]) || !isNumber(value.breakMinutes) || !Array.isArray(value.taken)) return false;
-  if (!value.taken.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return false;
+  if (!value.taken.every(isStretch)) return false;
   return hasTexts(value.keys, ["taken", "shut", "block"]) && hasTexts(value.hints, ["taken", "tooFar"]) && isTextOrNull(value.hints.tooSoon);
 }
 
@@ -105,6 +109,8 @@ export function isCalendar(value: unknown): value is AppCalendar {
   if (!hasTexts(hours.labels, ["day", "from", "to", "add", "change", "save", "remove"])) return false;
   if (hours.membersTick !== null && !hasTexts(hours.membersTick, ["label", "hint"])) return false;
   if (!isGrid(value.grid)) return false;
+  // (The numbers that stand out are worked out with what she is taken for: a server that sends the one sends the other.)
+  if (value.grid.booking !== undefined && kept.week === undefined) return false;
   if (!hours.list.every((one) => hasTexts(one, ["id", "words", "from", "to"]) && isNumber(one.weekday) && typeof one.membersOnly === "boolean" && isTextOrNull(one.tag) && isTextOrNull(one.locked))) return false;
   if (own !== null && !(hasTexts(own, ["title", "words"]) && Array.isArray(own.list) && own.list.every((one) => hasTexts(one, ["bookingId", "words"])))) return false;
   if (!hasTexts(off, ["title", "words"]) || !Array.isArray(off.list) || !off.list.every((one) => hasTexts(one, ["id", "words"])) || !hasTexts(off.labels, ["from", "to", "add", "remove"])) return false;

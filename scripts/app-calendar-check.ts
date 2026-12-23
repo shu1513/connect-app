@@ -324,6 +324,11 @@ async function main() {
         grid.booking !== undefined && Math.abs(Date.parse(grid.booking.now) - Date.now()) < 60_000 && grid.booking.noticeMinutes === Math.max(ownCalendar?.noticeMinutes ?? 10, 10) && grid.booking.horizonWeeks === (ownCalendar?.horizonWeeks ?? 4) && JSON.stringify(grid.waiting) === "{}",
         JSON.stringify(grid.booking),
       );
+      // One person waits for Tuesday 2 PM by her calendar's clock: the number is sent on that hour of the week, and what she is taken for comes with it.
+      const [waits] = await db.insert(schema.timeWaits).values({ customerId: ben.id, hostId: maya.id, hours: [38], timeZone: grid.timeZone, lengthMinutes: 30, lookedUntil: new Date() }).returning();
+      const waited = await read(maya);
+      await db.delete(schema.timeWaits).where(eq(schema.timeWaits.id, waits.id));
+      check("a person who waits is sent as a number on the hour of her week, never as a name, together with what she is taken for", JSON.stringify(waited.grid.waiting) === '{"38":1}' && waited.kept.week !== undefined && !JSON.stringify(waited.grid).includes(ben.id), JSON.stringify(waited.grid.waiting));
       check(
         "the screen is sent her usual week in minutes, today as her calendar's zone has it, no date with its own hours, and nothing locked",
         grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && grid.off.length === 0 && grid.membersLocked === null,

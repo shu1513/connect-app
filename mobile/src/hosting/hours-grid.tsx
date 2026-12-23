@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AppCalendar } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
 import {
@@ -45,8 +45,8 @@ const MEMBERS = { fill: "#bfdbfe", ownFill: "#dbeafe", ink: "#1e3a8a", line: "#1
 const OFF = { fill: "rgba(120,113,108,0.35)", ink: "#292524" } as const;
 /** What she is taken for (plans/162, part 2): a darker grey than time off, with no words on it, that lets what is under it show through. */
 const TAKEN = "rgba(68,64,60,0.5)";
-/** The landing keeps the day names in sight while the hour is among the first so many hours drawn (a small phone shows about ten); a later hour is brought up to that far below the top. */
-const LAND_HOURS = 8;
+/** About what the landing loses of the screen's height, in points: the bar on top, the day names and the row of tabs. The hours that fit under that stay in sight with the day names. */
+const LAND_AROUND = 220;
 const NO_SPOTS: ReturnType<typeof waitSpots> = { filled: new Set<string>(), first: null };
 const moments = (list: readonly { startsAt: string; endsAt: string }[]) => list.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 const partOf = (one: DayPart): DayPart => ({ day: one.day, from: one.from, to: one.to });
@@ -141,6 +141,7 @@ export function HoursGrid({
   taken = [],
   land = false,
   onLand,
+  ahead = 0,
 }: {
   grid: AppCalendar["grid"];
   saved: SavedHours;
@@ -163,6 +164,8 @@ export function HoursGrid({
   land?: boolean;
   /** Said once after `land`: how far down this calendar that number's hour is, in points, or null when no number stands out. */
   onLand?: (y: number | null) => void;
+  /** The server's clock minus the phone's, in milliseconds, measured each time the screen was read (it outlives a step that takes this calendar off the screen). */
+  ahead?: number;
 }) {
   const colors = useColors();
   const [shown, setShown] = useState(grid.today);
@@ -197,7 +200,6 @@ export function HoursGrid({
   // ---- The people who wait (plans/162, part 2): which numbers stand out. By the server's clock, carried on by the
   // phone's (a phone whose own clock is wrong still shows the right hours), and read again every minute.
   const booking = grid.booking ?? null;
-  const [ahead] = useState(() => (booking ? Date.parse(booking.now) - Date.now() : 0));
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const tick = setInterval(() => setClock(Date.now()), 60_000);
@@ -218,22 +220,21 @@ export function HoursGrid({
     });
   };
   const spots = spotsAt(draft, clock + ahead);
-  const takenParts = segmentsOf(stillTaken(moments(taken), clock + ahead), days, timeZone)
-    .map(inSight)
-    .filter((part) => part.to > part.from);
-  // Someone who cannot see "Save changes" and "Cancel" appear is told that something is not saved: no sentence stands on the screen for it (the founder, 22 December 2026).
-  useEffect(() => {
-    if (changed) AccessibilityInfo.announceForAccessibility(GRID_WORDS.unsaved);
-  }, [changed]);
+  // (Whole, not cut to the hours drawn: what is read aloud for a call from 6:15 is 6:15, also when the calendar begins at 7.)
+  const takenParts = segmentsOf(stillTaken(moments(taken), clock + ahead), days, timeZone);
+  // How many hours fit on the screen under the day names: the landing leaves the day names in sight whenever the hour fits under them.
+  const { height: screen } = useWindowDimensions();
+  const fits = Math.max(2, Math.floor((screen - LAND_AROUND) / HOUR) - 1);
   /** She came from her home page: once, when the calendar is laid out, it shows the date of the first number that stands out, and says how far down its hour is. */
   const landed = useRef(false);
   const landAt = (top: number) => {
     if (!land || landed.current) return;
     landed.current = true;
-    const first = spots.first;
+    // (A paused account can press no number: the screen stays at its top, where the sentence about the pause is.)
+    const first = disabled ? null : spots.first;
     if (!first) return onLand?.(null);
     setShown(dayToShowFor(first.day, 3, today));
-    onLand?.(top + Math.max(0, first.hour - fromHour - LAND_HOURS) * HOUR);
+    onLand?.(top + Math.max(0, first.hour - fromHour - (fits - 1)) * HOUR);
   };
 
   /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
@@ -432,8 +433,10 @@ export function HoursGrid({
                     edge of her open hours stays in sight. It takes no touch: the hours under a call can still be changed. */}
                 {takenParts
                   .filter((part) => part.day === one)
-                  .map((part, index) => (
-                    <View key={`taken-${index}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${SPOT_WORDS.taken}, ${blockWords({ startMinute: part.from, endMinute: part.to })}`} style={[styles.taken, place({ startMinute: part.from, endMinute: part.to })]} />
+                  .map((part) => ({ part, drawn: inSight(part) }))
+                  .filter(({ drawn }) => drawn.to > drawn.from)
+                  .map(({ part, drawn }, index) => (
+                    <View key={`taken-${index}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${SPOT_WORDS.taken}, ${blockWords({ startMinute: part.from, endMinute: part.to })}`} style={[styles.taken, place({ startMinute: drawn.from, endMinute: drawn.to })]} />
                   ))}
                 {/* How many people asked to be told when a time opens in this hour (plans/149, part 3; plans/162, part 2): a
                     small number in the hour's lower corner, as on the website. A number that stands out (filled) is an hour
@@ -448,9 +451,9 @@ export function HoursGrid({
                         key={`waiting-${hour}`}
                         accessibilityRole="button"
                         accessibilityLabel={spotWords(one, hour, people, "add")}
-                        hitSlop={{ top: 8, left: 10, right: 2, bottom: 0 }}
+                        hitSlop={{ top: 5, left: 10, right: 2, bottom: 0 }}
                         onPress={pressSpot(one, hour)}
-                        style={[styles.spot, { top: (hour - fromHour + 1) * HOUR - 32, backgroundColor: colors.text }]}
+                        style={[styles.spot, { top: (hour - fromHour + 1) * HOUR - 37, backgroundColor: colors.text }]}
                       >
                         <Text allowFontScaling={false} style={[styles.spotWords, { color: colors.page }]}>
                           {people}
