@@ -5,13 +5,12 @@ import { removeCheckInNow, setCheckInNow } from "@/app/contacts/actions";
 import { CHECK_IN_WORDS, type CheckIn, type CheckInWhen } from "@/lib/home/check-in";
 
 /**
- * "Remind me to check in" on the page about one person (plans/158-check-in.md; a page of their own since plans/164): the bell beside the pencil, and what it opens
+ * "Remind me to check in" on the page about one person (plans/158-check-in.md; a page of their own since plans/164): the bell beside "Message", and what it opens
  * under the row. Two pieces of one thing, handed back apart, because the row and what stands under it are drawn by
- * the box (src/components/note-page.tsx, `NoteBehindPencil`).
+ * `MessageAndBell` below.
  *
  * A press on the bell opens "Next week" and "Next month"; a press on one saves the reminder in place of the one
- * she had. While one is set, the box says "Reminder: Dec 28" with a small grey "Remove", and the bell has the dot
- * the pencil has for a note. Nothing else is said: no sentence about what a reminder is.
+ * she had. While one is set, the box says "Reminder: Dec 28" with a small grey "Remove", and the bell has an orange dot. Nothing else is said: no sentence about what a reminder is.
  *
  * `checkIn`: `undefined` where the box has no bell at all (then both pieces are nothing); `null` for none set.
  */
@@ -92,4 +91,21 @@ export function useCheckInBell({ hostId, customerId, name, checkIn }: { hostId: 
     </>
   );
   return { bell, under };
+}
+
+/**
+ * On the page about one person (plans/164-we-talked.md): "Message" and the bell in one row, and under the row what
+ * the bell opens. `children`: what stands left of the bell (the "Message" form), handed in by the page.
+ */
+export function MessageAndBell({ children, hostId, customerId, name, checkIn }: { children?: ReactNode; hostId: string; customerId: string; name: string; checkIn: CheckIn | null }) {
+  const reminder = useCheckInBell({ hostId, customerId, name, checkIn });
+  return (
+    <>
+      <div className="mt-3 flex items-center gap-3">
+        {children}
+        {reminder.bell}
+      </div>
+      {reminder.under}
+    </>
+  );
 }

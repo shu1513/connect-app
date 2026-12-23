@@ -85,7 +85,7 @@ describe("the two lists of people, as the website and the app both say them", ()
     for (const key of ["title", "none", "theirPage"]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(contacts).toContain("standingWord(membershipStanding(");
     const person = readFileSync("src/app/contacts/[id]/page.tsx", "utf8");
-    for (const key of ["pastCalls(", "theirPage", "backToList"]) expect(person, key).toContain(`CONTACTS_WORDS.${key}`);
+    for (const key of ["theirPage", "backToList"]) expect(person, key).toContain(`CONTACTS_WORDS.${key}`);
     const membership = readFileSync("src/app/contacts/membership.tsx", "utf8");
     for (const key of ["invitedBefore", "invitedAfter", "takeBack", "joining", "member", "memberSince", "pausedMember", "invite("]) expect(membership, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(membership).toContain("membershipStanding(props.link, props.canInvite, props.now)");

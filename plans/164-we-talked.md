@@ -91,7 +91,7 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 11. New: **one note for each call she hosted**, kept with that call. Same feel as today: she types, it saves by
     itself, no Save button, "Saving…" then "Saved". Same length limit as the lasting note. Only she ever reads it.
 12. **Right after a call**, the notes part of "Call results" opens that call's own note, empty, with her earlier
-    notes under it. The date line the page writes into the running note today is no longer written. A call has a
+    notes under it: her lasting note, then "6 earlier calls", folded shut so the page stays short. The date line the page writes into the running note today is no longer written. A call has a
     note of its own once both were in it and it has ended, also when it ended early; the count of rule 1 still
     waits for the booked end, as today. A missed or cancelled call has none: "Call results" then shows her
     lasting note, as today.
@@ -111,8 +111,9 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 
 16. **Whose page exists.** Everyone on her "People you have talked to" who was her customer. Nobody else can open
     it: any other address answers "not found". It is not a public profile, and Sam fills nothing in.
-17. **What moves there** from his box on the list: "Message", the pencil's notes, the bell, the membership lines
-    ("Invite Sam to your membership", "Manage membership"), and the sentences those steps answer with. For a member
+17. **What moves there** from his box on the list: "Message", her notes, the bell, the membership lines
+    ("Invite Sam to your membership", "Manage membership"), and the sentences those steps answer with. Her notes
+    stand open on his page, as in the drawing: the pencil that opened them in the box is gone (part 3). For a member
     the page says "Member since Dec 16, 2026" in the open, where the box said "Member".
 18. **The list** keeps one row per person, newest call first. Someone who was her host keeps the link to their host
     page, as today.
@@ -188,6 +189,8 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
 - **M9. "Member since …" in the open on his page** (rule 17). He asked whether she can see it.
 - **M10. The page is built before the notes for each call** (parts 2 and 3), so each call's note is read for one
   person only, on the page that shows it.
+- **M11. On his page her notes stand open**, with no pencil to press (rule 17), and on "Call results" their
+  earlier calls are folded shut (rule 12). The page is hers alone and opens only on her press.
 - **M7. Requests are left as they are.** A waiting request and a call that rings keep what they show today. His
   words were "on booked calls, or callings about to happen"; a ringing call shows no sentences at all (plan 151).
 
@@ -212,6 +215,8 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
   A name that led somewhere else inside it would undo them, so the box is left as it is.
 - **The length of a past call on his page.** The founder: "I think drop it is better." His page lists the days.
 - **A public profile of a customer**, or anything Sam fills in about himself. Not asked for.
+- **A date line from an installed phone app.** Until part 4, the apps' page after a call still writes the
+  call's day into her lasting note, as the website did before part 3. Nothing is lost: it is her lasting note.
 - **Moving old notes into calls.** The running note has date lines the page wrote and date lines she typed; they
   cannot be told apart safely. It stays whole (rule 10).
 

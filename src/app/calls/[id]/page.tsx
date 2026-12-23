@@ -2,7 +2,7 @@ import { ConnectionTest } from "@/components/connection-test";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AboutCustomer } from "@/components/about-customer";
+import { AddNote, LatestNote } from "@/components/latest-note";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
 import { WeTalked } from "@/components/we-talked";
@@ -42,7 +42,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const page = await gatherCallPage(user.id, id, now, { sync: true });
   // A stranger sees the same "not found" whether or not the call exists.
   if (!page) notFound();
-  const { call, role, payment, about, bookedPrice, upTo, cancel, state } = page;
+  const { call, role, payment, bookedPrice, upTo, cancel, state } = page;
   const other = page.otherName ? { name: page.otherName } : undefined;
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
   const notice = readNotice(`/calls/${id}`, await props.searchParams);
@@ -235,10 +235,11 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
           whileWaiting={
-            page.together || about?.text ? (
+            page.together || page.latestNote ? (
               <>
                 {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
-                {about?.text && <AboutCustomer name={other?.name ?? "this customer"} text={about.text} />}
+                {/* Her latest note, open as in the call's box on her calendar (plans/164, rule 6a); with none yet, the way to write one. */}
+                {page.latestNote ? <LatestNote name={other?.name ?? "this customer"} note={page.latestNote} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
               </>
             ) : null
           }

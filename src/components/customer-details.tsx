@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AboutCustomer } from "@/components/about-customer";
+import { AddNote, LatestNote } from "@/components/latest-note";
 import { WeTalkedLines } from "@/components/we-talked";
 import { type CustomerDetails } from "@/lib/home/rules";
 import { pageWords, personPage, photosTogether } from "@/lib/home/we-talked";
@@ -17,10 +18,14 @@ import { pageWords, personPage, photosTogether } from "@/lib/home/we-talked";
  * `page`: with the link "Sam's page" to the page about this customer (plans/164, rule 19), where she looks at
  * one call: the box a press on her calendar opens, and the card of the next call. Not in the rows of a list.
  *
+ * `noteOpen`: in the box of one call, which opens only on her press, her latest note stands open, at most four
+ * lines (rules 6 and 8); with none yet, "Add a note…" leads to the page about the customer. Where details show
+ * without a press, the note stays folded: she may be sharing her screen (rule 7).
+ *
  * It draws what it is given and decides nothing: the server makes these details for the host of
  * the call only (src/lib/home/customer-details.ts), and a call without them draws nothing here.
  */
-export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean }) {
+export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false, noteOpen = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean; noteOpen?: boolean }) {
   const first = about.callsBefore <= 0;
   const together = photosTogether(about.callsBefore, about.ownPhotoId, photoId);
   return (
@@ -50,7 +55,8 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
         </div>
       )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}
-      {about.note && <AboutCustomer key={callId} name={name} text={about.note} folded />}
+      {about.latestNote && (noteOpen ? <LatestNote key={callId} name={name} note={about.latestNote} /> : <AboutCustomer key={callId} name={name} text={about.latestNote.text} callAt={about.latestNote.callAt} folded />)}
+      {noteOpen && !about.latestNote && about.personId && <AddNote personId={about.personId} />}
       {page && about.personId && (
         <p>
           <Link href={personPage(about.personId)} className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={about.personId}>

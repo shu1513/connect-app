@@ -35,7 +35,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   // her customer is ignored.
   for (const key of ["note", "at", "hours"] as const) {
     const named = params[key];
-    if (typeof named === "string" && customerIds.includes(named)) redirect(key === "hours" ? `${personPage(named)}?hours=1` : personPage(named, key === "note"));
+    if (typeof named === "string" && customerIds.includes(named)) redirect(key === "hours" ? `${personPage(named)}?hours=1` : personPage(named));
   }
   const [inviting, customerPhotos, hostPhotos] = await Promise.all([
     // Where each stands with her membership, in a word, for the row. Only her own customers, and only for a host.

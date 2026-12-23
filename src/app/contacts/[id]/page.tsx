@@ -4,8 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { InviteHours } from "@/components/invite-hours";
-import { LocalTime } from "@/components/local-time";
-import { NoteBehindPencil } from "@/components/note-page";
+import { MessageAndBell } from "@/components/check-in-bell";
+import { CallNotes, NotePage } from "@/components/note-page";
 import { SitePage } from "@/components/site-page";
 import { WeTalkedLines } from "@/components/we-talked";
 import { WriteTo } from "@/components/write-to";
@@ -15,7 +15,9 @@ import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice, withNotice } from "@/lib/notice";
 import { checkInsAbout } from "@/lib/people/check-ins";
+import { notesWith } from "@/lib/people/call-notes";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
+import { NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/profiles/photo";
 import { conversationsOn } from "@/lib/safety/switches";
@@ -28,9 +30,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * The page about one person, for the host they were a customer of (plans/164-we-talked.md, rules 16 and 17). From
- * the top: their photo with her own small on its corner, their name and connected accounts; "Message", the pencil
- * that opens her notes about them, and the bell; where they stand with her membership; "We talked 7 times"; and
- * the days of their calls.
+ * the top: their photo with her own small on its corner, their name and connected accounts; "Message" and the
+ * bell; where they stand with her membership; "We talked 7 times"; and "My notes with Sam", open: her lasting note
+ * about them, then one entry for each of their calls, the newest first, with her note for that call (rules 10 and 11).
  *
  * Only she can open it: the person must be on her own "People you have talked to" as someone she was the host
  * for, by the very reading that list is made from (a closed account and a block either way are left out there).
@@ -60,7 +62,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
-  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite] = await Promise.all([
+  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes] = await Promise.all([
     // Their row as "Your members" on Hosting has it, for "Manage membership" (plans/138). Read only beyond an invitation.
     link && link.status !== "invited" ? hostMembersByPerson(user.id, now) : new Map<string, HostMember>(),
     // Their photo and connected accounts: by the rule of the photo's own address, asked afresh here (plans/139, rule 1).
@@ -73,6 +75,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
     checkInsAbout(user.id, [contact.userId]),
     // A host can write to someone who was her customer (plans/49), while messages are switched on.
     conversationsOn(),
+    // Her notes about this one person: read here, when their page opens, and not for the whole list.
+    notesWith(user.id, contact.userId, now),
   ]);
   const photoId = hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null;
   const ownPhotoId = ownPhotos.get(user.id) ?? null;
@@ -112,10 +116,10 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
             </Link>
           </p>
         )}
-        {/* "Message", the pencil that opens her notes about this person (plans/139, part 2), and the bell of "Remind me to check in" (plans/158). */}
-        <NoteBehindPencil key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} checkIn={checkIns.get(contact.userId) ?? null} startOpen={params.note !== undefined}>
+        {/* "Message" and the bell of "Remind me to check in" (plans/158). */}
+        <MessageAndBell key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} checkIn={checkIns.get(contact.userId) ?? null}>
           {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back={here} short />}
-        </NoteBehindPencil>
+        </MessageAndBell>
         {notice && (
           <p role="status" className="mt-3 rounded border border-neutral-400 p-3">
             {notice}
@@ -125,17 +129,16 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} />
         </div>
-        {/* Their calls, folded shut: the day of each, the newest first (plans/139, rule 4; without the length since plans/164). */}
-        <details className="mt-3" data-past-calls={contact.calls}>
-          <summary className="cursor-pointer underline underline-offset-2">{CONTACTS_WORDS.pastCalls(contact.calls)}</summary>
-          <ul>
-            {contact.pastCalls.map((call) => (
-              <li key={call.startsAt.toISOString()} className="mt-2">
-                <LocalTime iso={call.startsAt.toISOString()} dateOnly />
-              </li>
-            ))}
-          </ul>
-        </details>
+        {notes && (
+          // Her notes, open: the lasting note on top (rule 10), then their calls, the newest first, each with the day,
+          // what they wrote when they asked for it, and her note for it (rules 11 and 13). No length of a call (the
+          // founder, 22 December 2026).
+          <section className="mt-6" aria-label={NOTE_PAGE_WORDS.about(contact.name)} data-person-notes>
+            <h2 className="text-base font-semibold">{NOTE_PAGE_WORDS.about(contact.name)}</h2>
+            <NotePage key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={notes.lasting} max={NOTE_MAX} />
+            <CallNotes key={`${user.id} calls`} hostId={user.id} customerId={contact.userId} name={contact.name} max={NOTE_MAX} calls={notes.calls} />
+          </section>
+        )}
       </div>
       {hoursOpen && week !== null && <InviteHours user={user} name={contact.name} week={week} target={{ customerId: contact.userId }} closeTo={here} />}
     </SitePage>

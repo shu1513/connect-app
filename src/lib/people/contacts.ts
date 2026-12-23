@@ -41,7 +41,7 @@ export type Contact = {
   pastCalls: Array<{ startsAt: Date; minutes: number }>;
 };
 
-const joined = (who: typeof schema.calls.hostId | typeof schema.calls.customerId) =>
+export const joined = (who: typeof schema.calls.hostId | typeof schema.calls.customerId) =>
   sql`exists (select 1 from ${schema.attendanceEvents} a where a.call_id = ${schema.calls.id} and a.type = 'participant_joined' and a.participant_identity = ${who})`;
 
 /**

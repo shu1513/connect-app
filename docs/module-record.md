@@ -23862,3 +23862,37 @@ address of the list with its person still named; and `membership-journey-check` 
 invite" with someone she could invite a moment before. Not taken: a host can still, by hand, have the sentence of
 a step on one of her people shown on the page of another of her people (she fools only herself, and the old list
 allowed the same), and a sentence's signature does not name the host (so for every page of the site, by design).
+
+## Plan 164, part 3: a note for each call (22 December 2026)
+
+`plans/164-we-talked.md`, rules 6, 6a, 8 and 10 to 15. A host had one running note about a customer. She keeps
+it, unchanged, as her lasting note, and now also has one note for each call she hosted with them.
+
+- **The table** `host_call_notes` (migration 0148): the host, the call, the text, when it was changed. One row for
+  a host and a call; an emptied note has no row. `src/lib/people/call-notes.ts` reads and writes it.
+- **Who may write one**: the rule of her lasting note (the person asked her for a call, no block, both accounts
+  open), and the call itself is asked on every save: she was its host, both were in it, and it has ended (also
+  early, with the red button). Not a missed, cancelled or test call, and not a call where she was the customer.
+  The customer's id comes from the call, never from the browser.
+- **The notes page** (`src/components/note-page.tsx`) saves a call's note the way it saves the lasting one: by
+  itself, one save at a time, never over a note that was changed elsewhere. The date line it wrote into the
+  lasting note after a call is no longer written.
+- **The page about one person** shows "My notes with Sam" open (the pencil is gone): the lasting note, then their
+  calls, the newest first, each with its day, what the customer typed when he asked for it (in quotation marks),
+  and her note. Three calls stand open, the rest behind "4 earlier calls". A call where she was the customer is
+  its day alone. This list takes the place of "Past calls (7)".
+- **"Call results"** opens that call's own note, then her lasting note, then "6 earlier calls", folded.
+- **Beside a coming call** she reads her latest note: the newest call's note that has words, under that call's
+  day; her lasting note when no call has one. In the box a press on her calendar opens and on the call's own
+  page it stands open, four lines at most with "Show more"; with no note yet, "Add a note…" leads to the
+  person's page. On the card of her next call and in the list it stays folded, as before.
+- **Wiping** an account deletes the notes she wrote and every note a host wrote for a call with that person.
+- The phone apps are part 4: until then they are sent what they read today, and their page after a call still
+  saves into the lasting note.
+
+Checked: the tests of the website; a new real check, `scripts/call-notes-check.ts` (who may write, two pages
+open, what each person's pages hold, typing in a real browser, a block, both wipes), on a private database with
+the new table; `check-in-check` (moved from the pencil to the open notes), `home-check`, `home-browser-check`,
+`invite-hours-browser-check` and `membership-more-time-check`; and real pictures at a phone's width. A picture
+found one fault before anyone else did: on the dark page of a call the note's light box had the page's white
+text. The box now has its own dark text.

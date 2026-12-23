@@ -8,7 +8,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { blockAction } from "@/app/report/actions";
 import { BlockSure } from "@/components/block-sure";
-import { NotePage } from "@/components/note-page";
+import { CallNotes, NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
@@ -68,7 +68,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const now = new Date();
   const results = await gatherResults(user.id, id, now, { founder });
   if (!results) notFound();
-  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, note, invite, oldStop, endedBy, endMoney } = results;
+  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The refund box, and what the host can still give back of each payment: one reading for this page and for the
   // phone app (src/lib/call-page/refund.ts).
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
@@ -242,10 +242,15 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
       {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 
-      {note?.allowed && (
-        // Her notes about this customer, open: a tap writes this call's day on a new line for her to type under (plans/139, rule 7).
+      {notes && (
+        // Her notes about this customer, open: this call's own note first (plans/164, rule 12), then her lasting note
+        // about them, and their earlier calls folded shut. A missed or cancelled call has no note: the lasting note alone.
         <section className="mt-4" data-host-note>
-          <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={note.text} max={NOTE_MAX} callAt={call.startsAt.toISOString()} />
+          {notes.calls.filter((one) => one.hosted && one.callId === call.id).map((own) => (
+            <NotePage key={`${user.id} ${own.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={own.text} max={NOTE_MAX} call={own} />
+          ))}
+          <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} />
+          <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.callId !== call.id)} open={0} />
         </section>
       )}
 
