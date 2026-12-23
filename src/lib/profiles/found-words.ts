@@ -51,11 +51,12 @@ export function canBeAsked(
 const nameAndAccount = (host: Found) => headingInOneLine(hostHeading(host.displayName, host.socials[0]));
 
 /**
- * The title of a search result and of the browser's tab (rule 6): "Maya (YouTube @mayacooks) · Book a one-on-one
- * video call"; without the invitation when she cannot be asked (rule 8). The site's name is added by the layout.
+ * The title of a search result and of the browser's tab (rule 6): "Talk with Maya (YouTube @mayacooks)
+ * one-on-one", the founder's words (23 December 2026), and the page gives it with nothing after it. When she
+ * cannot be asked (rule 8) it is who she is, with no invitation, and the layout adds the site's name as on any page.
  */
 export function foundTitle(host: Found, asked: boolean): string {
-  return asked ? `${nameAndAccount(host)} · Book a one-on-one video call` : nameAndAccount(host);
+  return asked ? `Talk with ${nameAndAccount(host)} one-on-one` : nameAndAccount(host);
 }
 
 /** Her "about" text as one line: line breaks and runs of spaces become one space. */

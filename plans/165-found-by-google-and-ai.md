@@ -38,8 +38,7 @@ Then the reader must be able to find the page at all: a list of our pages, and n
 
 Almost nothing changes for a person who looks at Maya's page. No new text stands on it.
 
-- **In a search result**, her page reads: "Maya (YouTube @mayacooks) · Book a one-on-one video call — Creator
-  Blvd", and under it: "Book a private one-on-one video call with Maya (YouTube @mayacooks) on Creator Blvd.
+- **In a search result**, her page reads: "Talk with Maya (YouTube @mayacooks) one-on-one", and under it: "Book a private one-on-one video call with Maya (YouTube @mayacooks) on Creator Blvd.
   $40.00 for 30 minutes. I teach beginners how to cook Japanese food at home." (A search engine may still write
   its own line; ours is what we hand it.)
 - **For machines**, the page carries a small block of facts that nobody sees: who she is, her accounts, what is
@@ -68,8 +67,12 @@ Almost nothing changes for a person who looks at Maya's page. No new text stands
 
 ### Her page
 
-6. **The title** (what a search result and a browser tab show): "Maya (YouTube @mayacooks) · Book a one-on-one
-   video call". Her name stays first.
+6. **The title** (what a search result and a browser tab show): "Talk with Maya (YouTube @mayacooks)
+   one-on-one", and nothing after it, not the site's name either. These are the founder's words (23 December
+   2026); the first title was "Maya (YouTube @mayacooks) · Book a one-on-one video call — Creator Blvd", which
+   he did not want in the browser's tab. A page has one title for the tab and for a search result alike. "Book",
+   "video call" and "Creator Blvd" still stand in the line under it (rule 7) and in the facts (rule 11). When she
+   cannot be asked (rule 8) the title is "Maya (YouTube @mayacooks) — Creator Blvd", as before this plan.
 7. **The line under a search result**: "Book a private one-on-one video call with Maya (YouTube @mayacooks) on
    Creator Blvd." Then the price of her first length in the page's own words, "$40.00 for 30 minutes." Then the
    beginning of her "about" text, cut at a whole word, to 160 characters in all. Only her "about" text is ever

@@ -388,7 +388,8 @@ async function main() {
     await db.insert(schema.hostCalendars).values({ userId: nora.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: nora.id, weekday, startMinute: 0, endMinute: 1440 })));
     const norasName = `${nora.displayName} (YouTube @${nora.account})`;
-    const norasTitle = `${norasName} · Book a one-on-one video call — ${APP_NAME}`;
+    // The whole title: nothing stands after it, not the site's name either.
+    const norasTitle = `Talk with ${norasName} one-on-one`;
     const norasStart = `Book a private one-on-one video call with ${norasName} on ${APP_NAME}. $40.00 for 30 minutes. I teach beginners`;
     const norasAddress = `${PUBLIC}/h/${nora.handle}`;
     for (const [reader, agent] of Object.entries({ ...FINDERS, "a browser": BROWSER })) {
