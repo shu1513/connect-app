@@ -23918,8 +23918,8 @@ Built: the list under "Share your link" on the website now reads Copy link, Copy
 Instagram, TikTok, X (Twitter), Facebook, Linktree. "Copy link with a sentence" copies "Book a one-on-one video
 call with me: " and her page's address, shows that same sentence as its small line, and then says "Copied. Paste
 it under a video or in a post." "YouTube" works like Instagram's line: it copies her link, opens YouTube Studio
-in a new tab, and leaves "Link copied. In YouTube Studio, open Customization, then Profile, add a link and paste
-it." beside the button (YouTube's own steps, read on its help page). Where the browser refuses to copy, what
+in a new tab, and leaves "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it
+and press Publish." beside the button (YouTube's own steps, read on its help page). Where the browser refuses to copy, what
 could not be copied, the link or the whole sentence, is written out to copy by hand. Words and rules in
 `src/lib/share-link.ts`, the menu in `src/components/copy-link.tsx`. No change to the database, no new text on
 any page, no email. The phone apps are not changed: their button opens the phone's own share menu (in the plan
@@ -23936,3 +23936,7 @@ make the menu scroll sideways on a narrow phone, so it now breaks wherever it mu
 handle and the check asks that nothing in the menu is wider than the menu; and the check now waits to see that
 YouTube's sentence stays, as it did only for Instagram's. The stricter check was not run against the old styling,
 so it is not shown that it would have caught the fault.
+
+CodeRabbit's review of pull request 579 made one point, taken: YouTube's sentence stopped after pasting, and a
+link added in YouTube Studio is not on her channel until she presses Publish (rule 22 names that step). The
+sentence now ends "paste it and press Publish."

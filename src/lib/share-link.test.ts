@@ -57,7 +57,7 @@ describe("the six services of the menu (plans/87-share-menu.md; YouTube since pl
 
   it("the other four take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
     expect(place("youtube").opens(LINK)).toBe("https://studio.youtube.com/");
-    expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link and paste it.");
+    expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish.");
     expect(place("youtube").note).toBe("Copies your link, then opens YouTube Studio");
     expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
     expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");

@@ -63,7 +63,7 @@ const COPIED_SENTENCE = "Copied. Paste it under a video or in a post.";
 const LINES = "copy sentence youtube instagram tiktok x facebook linktree";
 /** The four services that take no link: where their line leads, and the sentence that stays beside the button. */
 const PASTE_PLACES = [
-  ["youtube", "https://studio.youtube.com/", "Link copied. In YouTube Studio, open Customization, then Profile, add a link and paste it."],
+  ["youtube", "https://studio.youtube.com/", "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish."],
   ["instagram", "https://www.instagram.com/accounts/edit/", "Link copied. In the Instagram app, open Edit profile, then Links, and paste it."],
   ["tiktok", "https://www.tiktok.com/profile", "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio."],
   ["linktree", "https://linktr.ee/admin", "Link copied. In Linktree, press Add and paste it."],

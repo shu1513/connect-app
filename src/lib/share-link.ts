@@ -42,7 +42,7 @@ export const shareSentence = (link: string) => `Book a one-on-one video call wit
 export const SHARE_PLACES: readonly { key: string; name: string; note: string; opens: (link: string) => string; said: string | null }[] = [
   // YouTube's own steps (its help page "Manage your YouTube channel's profile", read 22 December 2026): in YouTube
   // Studio, Customization, Profile, under Links "Add link", then Publish. Studio opens at her own channel.
-  { key: "youtube", name: "YouTube", note: "Copies your link, then opens YouTube Studio", opens: () => "https://studio.youtube.com/", said: "Link copied. In YouTube Studio, open Customization, then Profile, add a link and paste it." },
+  { key: "youtube", name: "YouTube", note: "Copies your link, then opens YouTube Studio", opens: () => "https://studio.youtube.com/", said: "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish." },
   // Instagram's website shows the links of a bio but changes them only in its phone app.
   { key: "instagram", name: "Instagram", note: "Copies your link, then opens Instagram", opens: () => "https://www.instagram.com/accounts/edit/", said: "Link copied. In the Instagram app, open Edit profile, then Links, and paste it." },
   // TikTok gives the "Website" line only to some accounts; everybody can paste into the bio's text.
