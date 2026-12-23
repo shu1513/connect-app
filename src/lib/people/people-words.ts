@@ -25,6 +25,12 @@ export const CONTACTS_WORDS = {
   joining: "Joining",
   member: "Member",
   pausedMember: "Paused member",
+  /** On the page about one person, in the open: "Member since", and the day follows (plans/164-we-talked.md, rule 17). */
+  memberSince: "Member since",
+  /** In a person's row on the list, for an invitation that is still open (plans/164, rule 18). */
+  invitedShort: "Invited",
+  /** On the page about one person: the way back to the list. */
+  backToList: "← People you have talked to",
   /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
   manage: "Manage membership",
   /** The app's words for folding it shut again. */
@@ -40,11 +46,11 @@ export const CONTACTS_WORDS = {
   seeInvitations: "See them, or take one back",
 } as const;
 
-/**
- * Where on "People you have talked to" a sentence belongs that was made for one person's box (plans/138, rule 4):
- * what `withNotice` signs it for and `readNotice` asks for again, so that it can be shown in that box only.
- */
-export const personPlace = (personId: string): string => `#person-${personId}`;
+/** A person's standing in a word or two, for their row on the list (plans/164, rule 18); null when she could only invite them, or nothing is between the two. */
+export function standingWord(standing: MembershipStanding | null): string | null {
+  if (!standing || standing.kind === "invite") return null;
+  return standing.kind === "invited" ? CONTACTS_WORDS.invitedShort : standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember;
+}
 
 /** What a membership row must hold for the line about it to be chosen. */
 type Link = { id: string; status: string; inviteId: string | null; inviteExpiresAt: Date | null };

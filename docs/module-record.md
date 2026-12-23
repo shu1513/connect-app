@@ -23829,6 +23829,40 @@ CodeRabbit's review of pull request 573 had two small points, both about that sa
 in another year than the server's): the browser kept the server's words where the two happened to read alike in
 every other way. Taken: once the page runs, the two lines are put in afresh.
 
+## Plan 164, part 2: a page about one person (22 December 2026)
+
+`plans/164-we-talked.md`, rules 16 to 19. "People you have talked to" was a list of boxes, each holding
+everything about one person. It is now a list of short rows (the photo, the name, "Talked 7 times · Member"), and
+a row opens a page about that one person: `src/app/contacts/[id]/page.tsx`. Only the host they were a customer of
+can open it; any other address answers "not found". The person fills nothing in and never sees it.
+
+On the page, from the top: their photo with her own small on its corner, the name and connected accounts;
+"Message", the pencil that opens her notes, and the bell; where they stand with her membership, now with the day
+in the open ("Member since Oct 6, 2026": the founder asked whether she can see it); "We talked 7 times · Since
+March" and "Last time Dec 2"; and the days of their calls, without the lengths (the founder: "I think drop it is
+better"). The membership steps (invite, take back, "Manage membership", the box "Invite Sam" with her hours) lead
+back to this page, and their sentences are signed for it. Ways to the page: the row, the link "Sam's page" in a
+call's box, on the card of her next call and on the call's own page, and "Check in with Sam". An address of the
+old list that named a person leads on to their page.
+
+Not built, and why (in the plan too): a name in a box of "Haven't called lately" does not lead to the page. That
+whole box opens a message, with a "Message" button to say so, both the founder's choices in plan 158.
+
+Checked: the tests of the website; real pictures at a phone's width (the list, Sam's page, the page of someone
+without a photo, the link in a call's box); and the older check scripts that pressed buttons in a person's box,
+moved to the page and run on a private database: `check-in-check`, `invite-hours-browser-check`,
+`membership-more-time-check`, `home-check`, `home-browser-check` and `membership-journey-check`. On the way:
+`check-in-check` had fallen behind main by one file (the apps' reminders address), which is now in its list.
+
+Astra's read of part 2 (GPT-6.3 Astra, effort high) found no way to open another host's page about a person, no
+open redirect and no customer's id handed to anyone new. Taken from it: a sentence made for a person's page whose
+person has left her list meanwhile (a block or a closed account while the box "Invite Sam" was open) is now said
+on the list, where before the page was simply not found; someone who must sign in first comes back to an old
+address of the list with its person still named; and `membership-journey-check` now proves "she can no longer
+invite" with someone she could invite a moment before. Not taken: a host can still, by hand, have the sentence of
+a step on one of her people shown on the page of another of her people (she fools only herself, and the old list
+allowed the same), and a sentence's signature does not name the host (so for every page of the site, by design).
+
 ## Plan 165, part 1: her page says "Book a one-on-one video call" to Google and to AI (22 December 2026)
 
 `plans/165-found-by-google-and-ai.md`. The founder wants a person who asks Google or an AI about a creator to be

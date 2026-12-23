@@ -59,7 +59,7 @@ export type CallPage = {
    * side by side (plans/164-we-talked.md, rule 6a). Null for the customer, before a first call, and whenever the
    * note above is withheld.
    */
-  together: { talked: Talked; ownPhotoId: string | null; photoId: string | null } | null;
+  together: { talked: Talked; ownPhotoId: string | null; photoId: string | null; /** The customer's id, when there is a page about them for her (rule 19). */ personId: string | null } | null;
   /** "$40.00": what the call's own payment is for; null for a free call. */
   bookedPrice: string | null;
   pricePer15: string | null;
@@ -174,6 +174,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
         talked: { times: before.calls, firstAt: before.firstCallAt.toISOString(), lastAt: before.lastCallAt.toISOString() },
         ownPhotoId: own.get(userId) ?? null,
         photoId: photos.get(call.customerId) ?? null,
+        personId: before.hosted > 0 ? call.customerId : null,
       };
     }
   }

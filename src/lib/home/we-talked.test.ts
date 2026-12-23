@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastTimeWords, photosTogether, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
+import { lastTimeWords, pageWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
 
 const now = new Date("2026-12-22T20:00:00Z");
 const zone = "America/Los_Angeles";
@@ -48,6 +48,14 @@ describe("We talked 7 times (plans/164)", () => {
     const eve = new Date("2027-01-01T03:00:00Z");
     expect(lastTimeWords(new Date("2026-12-02T18:00:00Z"), eve, zone)).toBe("Last time Dec 2");
     expect(lastTimeWords(new Date("2026-12-02T18:00:00Z"), eve, "Europe/London")).toBe("Last time Dec 2, 2026");
+  });
+
+  it("a person's row, their page and the link to it", () => {
+    expect(rowWords(7, null)).toBe("Talked 7 times");
+    expect(rowWords(1, "Member")).toBe("Talked once · Member");
+    expect(personPage("abc_1-2")).toBe("/contacts/abc_1-2");
+    expect(personPage("a b", true)).toBe("/contacts/a%20b?note=1");
+    expect(pageWords("Sam")).toBe("Sam's page");
   });
 
   it("adds since only from the second call on", () => {

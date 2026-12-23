@@ -55,13 +55,14 @@ export const talked = (now: Date) =>
 
 /**
  * How often this person has talked with each of these others, in either role, and when the first
- * and the last of those calls started: by the rule of `talked`. Someone they have never talked with is not in
+ * and the last of those calls started: by the rule of `talked`. `hosted`: how many of them this
+ * person was the host of (with one or more, the other is on her list as her customer, and has a page). Someone they have never talked with is not in
  * the answer. One question, however many people. It says nothing about blocks or closed accounts:
  * whoever shows the answer asks about those first.
  */
-export async function talkedBefore(userId: string, otherIds: string[], now: Date): Promise<Map<string, { calls: number; firstCallAt: Date; lastCallAt: Date }>> {
+export async function talkedBefore(userId: string, otherIds: string[], now: Date): Promise<Map<string, { calls: number; hosted: number; firstCallAt: Date; lastCallAt: Date }>> {
   const ids = [...new Set(otherIds)].filter((id) => id !== userId);
-  const before = new Map<string, { calls: number; firstCallAt: Date; lastCallAt: Date }>();
+  const before = new Map<string, { calls: number; hosted: number; firstCallAt: Date; lastCallAt: Date }>();
   if (ids.length === 0) return before;
   const calls = await db
     .select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt })
@@ -75,8 +76,9 @@ export async function talkedBefore(userId: string, otherIds: string[], now: Date
     );
   for (const call of calls) {
     const other = call.hostId === userId ? call.customerId : call.hostId;
-    const entry = before.get(other) ?? { calls: 0, firstCallAt: call.startsAt, lastCallAt: call.startsAt };
+    const entry = before.get(other) ?? { calls: 0, hosted: 0, firstCallAt: call.startsAt, lastCallAt: call.startsAt };
     entry.calls++;
+    if (call.hostId === userId) entry.hosted++;
     if (call.startsAt < entry.firstCallAt) entry.firstCallAt = call.startsAt;
     if (call.startsAt > entry.lastCallAt) entry.lastCallAt = call.startsAt;
     before.set(other, entry);
@@ -189,6 +191,15 @@ export async function openAndUnblocked(personId: string, otherIds: string[], rea
   const blocked = new Set(blocks.map((block) => (block.blockerId === personId ? block.blockedId : block.blockerId)));
   return new Set(open.map((person) => person.id).filter((id) => !blocked.has(id)));
 }
+
+/**
+ * A request as the graph of a host's requests counts it (plans/161-post-results.md, part 5, F19): one that was sent
+ * to her, asked for at her ordinary price, whatever became of it. A call paid afterwards, a kept or offered time, a
+ * proposed time the customer took and a booking from an invitation are all such requests. Not a booking made with
+ * membership time (a member is hers already), not one given up at the card step (it was never sent), and not a
+ * check script's call. A member who asks at the ordinary price counts. For a query over bookings.
+ */
+export const askedOfHost = () => and(isNotNull(schema.bookings.requestedAt), inArray(schema.bookings.source, ["customer", "now"]));
 
 /**
  * A request that was really sent to its host: not one made by a check script, not one the customer gave up at the

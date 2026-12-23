@@ -487,6 +487,9 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.delete(s.suggestionDays).where(eq(s.suggestionDays.viewerId, me));
   // The note of the last post whose name they pressed, and the notes of presses on her posts (plans/161-post-results.md).
   await tx.delete(s.postPresses).where(or(eq(s.postPresses.customerId, me), eq(s.postPresses.hostId, me)));
+  // Her graph's numbers per day and her price changes (part 5 of the same plan): closing already removed them; this is the second look.
+  await tx.delete(s.postRequestDays).where(eq(s.postRequestDays.hostId, me));
+  await tx.delete(s.hostPriceChanges).where(eq(s.hostPriceChanges.hostId, me));
   await tx.delete(s.blocks).where(eq(s.blocks.blockerId, me));
   await tx.delete(s.spentRequestKeys).where(eq(s.spentRequestKeys.customerId, me));
   // The messages this person wrote to a host or a customer. What the other person wrote is theirs, until its twelve

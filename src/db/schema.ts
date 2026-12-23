@@ -4179,6 +4179,49 @@ export const postPresses = pgTable(
   (t) => [primaryKey({ columns: [t.customerId, t.hostId] }), index("post_presses_pressed_idx").on(t.pressedAt)],
 );
 
+/**
+ * Post results, part 5 (plans/161-post-results.md): how many of the requests sent to a host on one day came from a
+ * post. "Maya, 12 December: 3." No names and no post: the graph of her requests draws that part of the day's bar in
+ * a second colour. The day is a day on her own clock, kept with the time zone it was counted in: only numbers
+ * counted in the zone she has now are shown. Deleted by the hourly clean-up after 35 days, and when her account is
+ * closed.
+ */
+export const postRequestDays = pgTable(
+  "post_request_days",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The calendar day on her own clock, as "2026-12-12". */
+    day: text("day").notNull(),
+    /** The time zone that day was counted in. */
+    timeZone: text("time_zone").notNull(),
+    requests: integer("requests").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.day] }), check("post_request_days_day", sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`)],
+);
+
+/**
+ * Each change of a host's own price (plans/161-post-results.md, part 5, F20): the moment, the price per 15 minutes
+ * before and after, and the call length the words on her graph are said for ("$50.00 → $60.00 for 30 minutes").
+ * Hers alone: nothing about a customer. Deleted by the hourly clean-up after 35 days, and when her account is closed.
+ */
+export const hostPriceChanges = pgTable(
+  "host_price_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull(),
+    wasPer15Cents: integer("was_per_15_cents").notNull(),
+    nowPer15Cents: integer("now_per_15_cents").notNull(),
+    /** The length a customer sees chosen first on her page at that moment, in minutes. */
+    lengthMinutes: integer("length_minutes").notNull(),
+  },
+  (t) => [index("host_price_changes_host_idx").on(t.hostId, t.changedAt)],
+);
+
 // ---------------------------------------------------------------------------
 // A connected calendar (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md)
 // ---------------------------------------------------------------------------

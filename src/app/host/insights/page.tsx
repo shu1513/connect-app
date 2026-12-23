@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
-import { FollowersGraph } from "@/components/followers-graph";
-import { ResultLine } from "@/components/result-line";
-import { ResultsChart } from "@/components/results-chart";
+import { InsightsGraph } from "@/components/insights-graph";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
@@ -22,20 +20,35 @@ export const metadata: Metadata = { title: RESULT_WORDS.title };
 export const dynamic = "force-dynamic";
 
 /**
- * A host's page "Insights" (plans/161-post-results.md; "I want all analytics in one place", the founder): how many
- * people followed her on each of the last 28 days, with "Share your link" right under it; the visits to her page
- * (plans/72-page-visits.md, while the founder's switch for them is on); a chart of the requests sent to her on the
- * same 28 days with a dot on each day she posted; and her newest posts with how each did.
+ * A host's page "Insights" (plans/161-post-results.md; "I want all analytics in one place", the founder): one graph
+ * of the last 28 days, her followers as a line and under it the requests sent to her as bars, the part of a bar
+ * that came from a post in a second colour (part 5); "Share your link" right under it; the visits to her page
+ * (plans/72-page-visits.md, while the founder's switch for them is on); and her posts with how each did, the one
+ * with the most requests first, or the newest first (`?order=newest`).
  *
  * Whose numbers are read is the signed-in person's own, and nobody else's: nothing in the address chooses a host.
  * Reading the page writes nothing.
  */
-export default async function InsightsPage() {
+export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const user = await requireUser("/host/insights");
+  const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
-  const [{ days, posts, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
+  const drawn = hasFollowerGraph(graph);
+  // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
+  const listed = most && !newest ? most : posts;
+  const order = (label: string, href: string, chosen: boolean) =>
+    chosen ? (
+      <span className="font-bold" aria-current="true" data-order-chosen>
+        {label}
+      </span>
+    ) : (
+      <Link href={href} className="inline-flex min-h-11 items-center underline underline-offset-2">
+        {label}
+      </Link>
+    );
   // The visits to her page: for a host whose page is open to everyone, as "Share your link" is.
   const visits = handle ? await visitLinesFor(user.id, now) : null;
 
@@ -48,16 +61,19 @@ export default async function InsightsPage() {
       </p>
       <h1 className={`${warm.title} mt-4`}>{RESULT_WORDS.title}</h1>
 
-      <h2 className="mt-6 text-sm font-bold">{GRAPH_WORDS.title(RESULTS.chartDays)}</h2>
-      <div className="mt-3">
-        {hasFollowerGraph(graph) ? (
-          <FollowersGraph graph={graph} />
-        ) : (
-          <p className="text-sm" data-no-followers>
-            {GRAPH_WORDS.none}
-          </p>
-        )}
-      </div>
+      {/* With neither a line nor a bar there is no graph and no heading for one: only the sentence. */}
+      {drawn || days.some((day) => day.requests > 0) ? (
+        <>
+          <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
+          <div className="mt-3">
+            <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} />
+          </div>
+        </>
+      ) : (
+        <p className="mt-6 text-sm" data-no-followers>
+          {GRAPH_WORDS.none}
+        </p>
+      )}
       {/* Right under her number: the button that brings her more followers (the founder, 22 December 2026). Only while her page is open to everyone. */}
       {handle && (
         <p className="mt-4 text-sm" data-insights-share>
@@ -72,21 +88,30 @@ export default async function InsightsPage() {
         </div>
       )}
 
-      <h2 className="mt-10 text-sm font-bold">{RESULT_WORDS.chartTitle(RESULTS.chartDays)}</h2>
-      <ResultsChart days={days} />
-
-      {posts.length === 0 ? (
+      {/* The two orders, only while a post of these 28 days has a request: otherwise there is nothing to choose. */}
+      {most && (
+        <p className="mt-10 flex min-h-11 items-center gap-x-4 text-sm" data-result-orders>
+          {order(RESULT_WORDS.orderMost, "/host/insights", !newest)}
+          {order(RESULT_WORDS.orderNewest, "/host/insights?order=newest", newest)}
+        </p>
+      )}
+      {listed.length === 0 ? (
         <p className="mt-8 text-sm" data-no-posts>
           {RESULT_WORDS.none}
         </p>
       ) : (
-        <ul className="mt-8 space-y-3 text-sm">
-          {posts.map((post) => (
+        <ul className={`${most ? "mt-2" : "mt-10"} space-y-4 text-sm`}>
+          {listed.map((post) => (
             <li key={post.id} className="break-words" data-result-post>
-              <span className="font-bold">{post.words}</span> <span className="text-[#57534e]">· {post.day}</span>
-              {post.line && (
-                <span className="block text-[#57534e]" data-result-line>
-                  <ResultLine line={post.line} />
+              <span className="font-medium">{post.words}</span> <span className="whitespace-nowrap text-[#57534e]">· {post.day}</span>
+              {post.requests && (
+                <span className="block font-bold" data-result-requests>
+                  {post.requests}
+                </span>
+              )}
+              {post.views && (
+                <span className="block text-[#57534e]" data-result-views>
+                  {post.views}
                 </span>
               )}
             </li>

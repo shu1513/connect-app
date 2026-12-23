@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useContext, useSyncExternalStore } from "react";
 import { HostPhoto } from "@/components/host-photo";
 import { ViewZone } from "@/components/view-zone";
-import { lastTimeWords, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
+import { lastTimeWords, pageWords, personPage, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
 
 const subscribe = () => () => {};
 
@@ -65,13 +66,23 @@ export function WeTalkedLines({ talked, name }: { talked: Talked; name: string |
  * The photos and the lines in one row, for a place that has no photo of its own beside them: the page of one call,
  * where a host waits for the room to open (plans/164, rule 6a). Nothing before a first call.
  */
-export function WeTalked({ talked, ownPhotoId, photoId, name }: { talked: Talked; ownPhotoId: string | null; photoId: string | null; name: string }) {
+export function WeTalked({ talked, ownPhotoId, photoId, name, personId = null }: { talked: Talked; ownPhotoId: string | null; photoId: string | null; name: string; personId?: string | null }) {
   if (talked.times <= 0) return null;
   const together = photosTogether(talked.times, ownPhotoId, photoId);
   return (
-    <div className="mt-3 flex items-center gap-3 text-sm" data-we-talked-row>
-      {together && ownPhotoId && photoId && <TwoPhotos ownPhotoId={ownPhotoId} photoId={photoId} name={name} />}
-      <WeTalkedLines talked={talked} name={together ? null : name} />
+    <div className="mt-3 text-sm" data-we-talked-row>
+      <div className="flex items-center gap-3">
+        {together && ownPhotoId && photoId && <TwoPhotos ownPhotoId={ownPhotoId} photoId={photoId} name={name} />}
+        <WeTalkedLines talked={talked} name={together ? null : name} />
+      </div>
+      {/* The page about this customer (rule 19): in a new tab, so the page she waits on stays open. */}
+      {personId && (
+        <p>
+          <Link href={personPage(personId)} target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={personId}>
+            {pageWords(name)}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

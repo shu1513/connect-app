@@ -90,6 +90,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
         callsBefore: talked?.calls ?? 0,
         lastCallAt: talked?.lastCallAt.toISOString() ?? null,
         firstCallAt: talked?.firstCallAt.toISOString() ?? null,
+        personId: talked && talked.hosted > 0 ? call.customerId : null,
         ownPhotoId: own.get(hostId) ?? null,
         note: notes.get(call.customerId) ?? null,
       },
