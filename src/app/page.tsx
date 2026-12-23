@@ -3,6 +3,7 @@ import { SearchBox } from "@/components/search-box";
 import { AvailableNowLink, WeekBars } from "@/components/week-bars";
 import { hostsToExplore } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
+import { CallPhoto } from "@/components/call-row";
 import { CallsCalendar } from "@/components/calls-calendar";
 import { HomeNumbers, readHomeNumbers } from "@/components/home-numbers";
 import { Countdown } from "@/components/countdown";
@@ -290,7 +291,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the price is held on the card is the countdown's to say. */}
             <h2 className={`text-sm font-bold ${canEnter ? "text-[#166534]" : "text-[#9a3412]"}`}>{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
             <div className="mt-3 flex items-center gap-3">
-              <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
+              <CallPhoto call={card.listed} big />
               <div className="min-w-0">
                 <p className="text-xl font-extrabold">{card.listed.name}</p>
                 <CustomerAccounts accounts={card.listed.accounts} />
@@ -305,7 +306,7 @@ export default async function HomePage(props: PageProps<"/">) {
             </div>
             {card.listed.about && (
               <div className="mt-3 text-sm">
-                <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} />
+                <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} photoId={card.listed.photoId} page />
               </div>
             )}
           </div>

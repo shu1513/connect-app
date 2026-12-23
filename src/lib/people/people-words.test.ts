@@ -80,9 +80,15 @@ describe("the two lists of people, as the website and the app both say them", ()
   });
 
   it("the website's own files read these sentences from here", () => {
+    // The list, the page about one person and that page's membership lines (plans/164-we-talked.md).
     const contacts = readFileSync("src/app/contacts/page.tsx", "utf8");
-    for (const key of ["title", "none", "pastCalls(", "theirPage", "invitedBefore", "invitedAfter", "takeBack", "joining", "member", "pausedMember", "invite("]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
-    expect(contacts).toContain("membershipStanding(props.link, props.canInvite, props.now)");
+    for (const key of ["title", "none", "theirPage"]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
+    expect(contacts).toContain("standingWord(membershipStanding(");
+    const person = readFileSync("src/app/contacts/[id]/page.tsx", "utf8");
+    for (const key of ["pastCalls(", "theirPage", "backToList"]) expect(person, key).toContain(`CONTACTS_WORDS.${key}`);
+    const membership = readFileSync("src/app/contacts/membership.tsx", "utf8");
+    for (const key of ["invitedBefore", "invitedAfter", "takeBack", "joining", "member", "memberSince", "pausedMember", "invite("]) expect(membership, key).toContain(`CONTACTS_WORDS.${key}`);
+    expect(membership).toContain("membershipStanding(props.link, props.canInvite, props.now)");
     const contactActions = readFileSync("src/app/contacts/actions.ts", "utf8");
     for (const key of ["invited", "takenBack", "wentWrong"]) expect(contactActions, key).toContain(`CONTACTS_WORDS.${key}`);
     const following = readFileSync("src/app/following/page.tsx", "utf8");

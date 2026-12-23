@@ -244,9 +244,9 @@ async function main() {
     check("a note 30 days ahead is not sent with these days, and is sent with its own", !home.text.includes(words.far) && (await page(`/?day=${FAR}`, maria)).text.includes(words.far));
     const results = await page(`/calls/${call.id}/results`, maria);
     // The small form that wrote a note with a date went from both pages (plans/139-a-persons-box-and-notes.md, rule 8).
-    const contacts = await page("/contacts", maria);
+    const contacts = await page(`/contacts/${sam.id}`, maria);
     const formless = (text: string) => !text.includes("data-dated-notes") && !text.includes('name="day"') && !text.includes("Notes with a date");
-    check('the call\'s results page and "People you have talked to" no longer offer a note with a date, and list none', results.status === 200 && contacts.status === 200 && formless(results.text) && formless(contacts.text) && !results.text.includes(words.maria) && !contacts.text.includes(words.maria) && !contacts.text.includes(words.far));
+    check('the call\'s results page and the page about Sam no longer offer a note with a date, and list none', results.status === 200 && contacts.status === 200 && formless(results.text) && formless(contacts.text) && !results.text.includes(words.maria) && !contacts.text.includes(words.maria) && !contacts.text.includes(words.far));
     check("a note whose day is over stays on the calendar of its day", (await page("/?day=2020-01-03", maria)).text.includes(words.past));
 
     // ----------------------------------------------------------------------

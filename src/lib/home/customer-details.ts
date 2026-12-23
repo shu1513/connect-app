@@ -21,7 +21,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hostNotesAbout, talkedBefore } from "@/lib/people/contacts";
-import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, photosOf, type HandedAccount } from "@/lib/profiles/photo";
 import { verifiedAmong } from "@/lib/safety/identity";
 import { mayActWith } from "@/lib/safety/may-act";
 import type { CustomerDetails } from "./rules";
@@ -63,7 +63,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
   if (shown.length === 0) return about;
   const customers = [...new Set(shown.map((call) => call.customerId))];
 
-  const [idConfirmed, members, before, notes, photos, accounts] = await Promise.all([
+  const [idConfirmed, members, before, notes, photos, accounts, own] = await Promise.all([
     verifiedAmong(customers),
     // "Your member": a month is held or running. Not an invitation, a pause or a failed payment.
     db
@@ -75,6 +75,8 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
     hostNotesAbout(hostId, customers),
     photosForHost(hostId, customers),
     accountsForHost(hostId, customers),
+    // Her own photo, to stand beside the customer's (plans/164-we-talked.md, rule 3).
+    photosOf([hostId]),
   ]);
   const member = new Set(members.map((row) => row.customerId));
 
@@ -87,6 +89,9 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
         member: member.has(call.customerId),
         callsBefore: talked?.calls ?? 0,
         lastCallAt: talked?.lastCallAt.toISOString() ?? null,
+        firstCallAt: talked?.firstCallAt.toISOString() ?? null,
+        personId: talked && talked.hosted > 0 ? call.customerId : null,
+        ownPhotoId: own.get(hostId) ?? null,
         note: notes.get(call.customerId) ?? null,
       },
       photoId: photos.get(call.customerId) ?? null,

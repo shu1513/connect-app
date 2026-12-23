@@ -129,6 +129,15 @@ export type CustomerDetails = {
   callsBefore: number;
   /** When the last of those calls started; null when there was none. */
   lastCallAt: string | null;
+  /** When the first of those calls started, for "Since March" (plans/164-we-talked.md); null when there was none. */
+  firstCallAt: string | null;
+  /**
+   * The customer's id, when there is a page about them for this host to open (plans/164, rules 16 and 19): she has
+   * hosted a call with them that counts. Null before that.
+   */
+  personId: string | null;
+  /** The host's own photo, to stand beside the customer's (plans/164, rule 3); null when she has none. */
+  ownPhotoId: string | null;
   /** The host's own private note about this customer, or null. */
   note: string | null;
 };

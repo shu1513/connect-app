@@ -14,7 +14,9 @@ import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
-import { hostNoteAbout } from "@/lib/people/contacts";
+import type { Talked } from "@/lib/home/we-talked";
+import { hostNoteAbout, talkedBefore } from "@/lib/people/contacts";
+import { photosForHost, photosOf } from "@/lib/profiles/photo";
 import { callForParticipant, formatMoney } from "@/lib/payments/access";
 import { cancelOutcomeFor } from "@/lib/payments/cancel";
 import { mayActWith } from "@/lib/safety/may-act";
@@ -52,6 +54,12 @@ export type CallPage = {
   otherName: string | null;
   /** For the host: her own note about this customer, to read while waiting (plans/32). Null for the customer. */
   about: Awaited<ReturnType<typeof hostNoteAbout>> | null;
+  /**
+   * For the host, until the call is over: how often she and this customer have talked, and the two photos to stand
+   * side by side (plans/164-we-talked.md, rule 6a). Null for the customer, before a first call, and whenever the
+   * note above is withheld.
+   */
+  together: { talked: Talked; ownPhotoId: string | null; photoId: string | null; /** The customer's id, when there is a page about them for her (rule 19). */ personId: string | null } | null;
   /** "$40.00": what the call's own payment is for; null for a free call. */
   bookedPrice: string | null;
   pricePer15: string | null;
@@ -151,7 +159,25 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   // Withheld while the customer's details are (src/lib/home/customer-details.ts): his account paused or closed, or a
   // block between the two, with the host's own pause set aside. So the call's page and the room hand out nothing
   // that her lists hold back.
-  const about = role === "host" && (await mayActWith(userId, [call.customerId], db, { ownPauseAside: true })).has(call.customerId) ? await hostNoteAbout(userId, call.customerId) : null;
+  const told = role === "host" && (await mayActWith(userId, [call.customerId], db, { ownPauseAside: true })).has(call.customerId);
+  const about = told ? await hostNoteAbout(userId, call.customerId) : null;
+  // "We talked 7 times", by the rule of "People you have talked to": only until this call is over, so it is never
+  // counted itself. The customer's photo by the rule his photo is handed to her everywhere else. Never on a test
+  // call the founder set up: her lists show nothing about its customer either (src/lib/home/customer-details.ts).
+  let together: CallPage["together"] = null;
+  const [asked] = told && now < call.endsAt ? await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  if (asked && asked.source !== "admin") {
+    const before = (await talkedBefore(userId, [call.customerId], now)).get(call.customerId);
+    if (before) {
+      const [photos, own] = await Promise.all([photosForHost(userId, [call.customerId]), photosOf([userId])]);
+      together = {
+        talked: { times: before.calls, firstAt: before.firstCallAt.toISOString(), lastAt: before.lastCallAt.toISOString() },
+        ownPhotoId: own.get(userId) ?? null,
+        photoId: photos.get(call.customerId) ?? null,
+        personId: before.hosted > 0 ? call.customerId : null,
+      };
+    }
+  }
   const bookedPrice = payment ? formatMoney(payment.bookedCents) : null;
   // The booking's total grows when time is added during the call; the call's own payment (the figure above, used
   // for paying and cancelling before the call) does not.
@@ -210,6 +236,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     // A customer knows the host by the name on her page, and by nothing else: never by her account name.
     otherName,
     about,
+    together,
     bookedPrice,
     pricePer15: payment ? formatMoney(payment.pricePer15Cents) : null,
     upTo: payment ? formatMoney(booking?.totalCents ?? payment.bookedCents) : null,
