@@ -751,6 +751,14 @@ first second on Home: nothing is lost, and the fix would be a scroll rule of its
 checks the shape of the answer, not that its sentences agree with its numbers: the server is ours. From (5):
 a line drawn through the first number for an unusual run of followers, as on the website.
 
+## CodeRabbit's review of part 5, piece 3 (pull request 583, 23 December 2026)
+
+Five points, all taken: her numbers go with the home screen when it is emptied by a refused sign-in on any
+of its requests; after a refusal an answer still on its way no longer counts; a paused account's posts are
+not shown on Home, whatever an earlier answer said; and the comment about the order of her posts says what
+happens (it is "Most requests" each time the screen is opened afresh; coming back from her followers keeps
+her choice). Piece 2 (pull request 580) was read by me: CodeRabbit was at its hourly limit.
+
 ## Astra's read of the code of part 5, piece 2 (GPT-6.3 Astra, high, 22 December 2026)
 
 "Ready with changes", ten points. Taken:

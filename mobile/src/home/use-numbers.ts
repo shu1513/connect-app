@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { AppInsights } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -15,10 +15,11 @@ import { isInsights } from "@/lib/insights-rules";
  * `host` is the signed-in person when she has a host profile, and null for everyone else: nothing is asked then.
  * When a reading fails, the last answer of the same person stays, with no notice (`stale`: her graph stays, her
  * posts are not shown from it); with none, `failed` says so.
- * A refused sign-in clears it (`refused` is the home page's own, which empties the page). A late answer to an
+ * A refused sign-in clears it, whichever request met it (`refused` is the home page's own, which empties the
+ * page; `emptied` says when another request of the page was refused). A late answer to an
  * earlier question, or to another account's, is thrown away. Nothing of it is kept on the phone.
  */
-export function useHomeNumbers(host: string | null, refused: (answer: Answer<unknown>) => boolean): { answer: AppInsights | null; failed: boolean; stale: boolean; read: () => Promise<void> } {
+export function useHomeNumbers(host: string | null, refused: (answer: Answer<unknown>) => boolean, /** The home page has been emptied (a refused sign-in on any of its own requests, or a reading with nothing to show): her numbers go with it. */ emptied: boolean): { answer: AppInsights | null; failed: boolean; stale: boolean; read: () => Promise<void> } {
   const [state, setState] = useState<{ who: string; answer: AppInsights | null; stale: boolean } | null>(null);
   /** Only the newest question counts. */
   const newest = useRef(0);
@@ -29,7 +30,11 @@ export function useHomeNumbers(host: string | null, refused: (answer: Answer<unk
     const mine = ++newest.current;
     if (!host) return setState(null);
     const answer = await ask<AppInsights>("/api/app/hosting/insights");
-    if (letIn.current <= mine && refused(answer)) return setState(null);
+    if (letIn.current <= mine && refused(answer)) {
+      // An answer still on its way no longer counts either.
+      newest.current++;
+      return setState(null);
+    }
     if (mine !== newest.current) return;
     const data = answer.ok && isInsights(answer.data) ? answer.data : null;
     if (data) letIn.current = mine;
@@ -50,6 +55,17 @@ export function useHomeNumbers(host: string | null, refused: (answer: Answer<unk
       };
     }, [read]),
   );
+
+  // When the home page is emptied, what was read for it goes too, and an answer still on its way no longer counts.
+  // ("Try again" and a pull down ask anew.)
+  const [wasEmptied, setWasEmptied] = useState(emptied);
+  if (emptied !== wasEmptied) {
+    setWasEmptied(emptied);
+    if (emptied) setState(null);
+  }
+  useEffect(() => {
+    if (emptied) newest.current++;
+  }, [emptied]);
 
   // What another person had is never shown.
   const own = state && state.who === host ? state : null;

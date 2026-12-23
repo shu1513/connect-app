@@ -36,7 +36,7 @@ export default function HostInsightsScreen() {
   const [pulling, setPulling] = useState(false);
   /** Only the newest reading counts. */
   const newest = useRef(0);
-  /** Which order of her posts is shown: "Most requests" whenever the screen is opened (the founder: selected by default every time). */
+  /** Which order of her posts is shown: "Most requests" each time the screen is opened afresh (the founder: selected by default every time). Coming back from her followers keeps what she chose. */
   const [order, setOrder] = useState<"most" | "newest">("most");
 
   const read = useCallback(async () => {

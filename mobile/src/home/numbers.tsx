@@ -19,7 +19,7 @@ import { useColors } from "@/ui/theme";
  * What is shown is the server's: no graph while there is nothing to draw, no button while her page is not open to
  * everyone, no posts for a paused account. With nothing at all to show, the part is not there.
  */
-export function HomeNumbers({ hosting, answer, failed, stale }: { /** Her home answer's part about hosting. Not there for a host whose page has not been approved and who has never hosted: she then has no button, and her numbers if there are any. */ hosting: AppHome["hosting"]; answer: AppInsights | null; failed: boolean; /** The answer is an earlier one: the newest reading failed. */ stale: boolean }) {
+export function HomeNumbers({ hosting, answer, failed, stale, paused }: { /** Her home answer's part about hosting. Not there for a host whose page has not been approved and who has never hosted: she then has no button, and her numbers if there are any. */ hosting: AppHome["hosting"]; answer: AppInsights | null; failed: boolean; /** The answer is an earlier one: the newest reading failed. */ stale: boolean; /** What the app knows now, whatever the answer was read under: a paused account's posts are not shown. */ paused: boolean }) {
   const colors = useColors();
   const kind = homeNumbersKind(answer, failed);
   const toInsights = () => router.push("/hosting/insights");
@@ -61,7 +61,7 @@ export function HomeNumbers({ hosting, answer, failed, stale }: { /** Her home a
       ) : null}
       {share}
       {/* Not after a reading that failed: what stays then is her last graph, and her posts may no longer be shown to anyone. */}
-      {home.posts.length > 0 && !stale ? (
+      {home.posts.length > 0 && !stale && !paused ? (
         <View style={[styles.posts, { borderTopColor: colors.line }]}>
           {home.posts.map((post, at) => (
             // The place in the list is the key: the app is sent no number of a post here.
