@@ -3,7 +3,9 @@ import { CustomerDetailsLines } from "@/components/customer-details";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
+import { TwoPhotos } from "@/components/we-talked";
 import type { CustomerDetails } from "@/lib/home/rules";
+import { photosTogether } from "@/lib/home/we-talked";
 
 /**
  * One call as the home page lists it. Made on the server for the person looking, and holding only
@@ -52,6 +54,17 @@ export type ListedCall = {
 };
 
 /**
+ * The photo beside a call: the other person's. For a call she hosts with someone she has talked with before, her own
+ * photo and his together, side by side (plans/164-we-talked.md, rule 3: the founder, 22 December 2026), when both
+ * have one. `big`: on the card of the next call.
+ */
+export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photoId" | "name" | "about">; big?: boolean }) {
+  const own = call.about?.ownPhotoId;
+  if (call.about && call.photoId && own && photosTogether(call.about.callsBefore, own, call.photoId)) return <TwoPhotos ownPhotoId={own} photoId={call.photoId} name={call.name} big={big} />;
+  return <HostPhoto photoId={call.photoId} name={call.name} small={!big} />;
+}
+
+/**
  * What a call's row says: when, with whom, how long, its money, how it stands, what it earned, and what a host is
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
  */
@@ -94,7 +107,7 @@ export function CallWords({ call, timeOnly }: { call: ListedCall; timeOnly: bool
           {call.earned.soFar && " so far"}
         </p>
       )}
-      {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} short />}
+      {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short />}
     </div>
   );
 }
@@ -109,7 +122,7 @@ export const callAddress = (call: ListedCall) => (call.finished ? `/calls/${call
 export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
   return (
     <li className={`flex ${call.about ? "items-start" : "items-center"} gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-call={call.id}>
-      <HostPhoto photoId={call.photoId} name={call.name} small />
+      <CallPhoto call={call} />
       <CallWords call={call} timeOnly={timeOnly} />
       <Link href={callAddress(call)} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
         {call.finished ? "Details" : "Open"}

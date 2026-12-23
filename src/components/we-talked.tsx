@@ -1,0 +1,72 @@
+"use client";
+
+import { useContext, useSyncExternalStore } from "react";
+import { HostPhoto } from "@/components/host-photo";
+import { ViewZone } from "@/components/view-zone";
+import { lastTimeWords, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
+
+const subscribe = () => () => {};
+
+/**
+ * Two photos side by side, the second a little over the first, "as if they took the photo together" (the founder,
+ * 22 December 2026; plans/164-we-talked.md, rule 3). They stand where the words "You and Sam" would: whoever draws
+ * them has asked `photosTogether` first, so both are there. The first is the reader's own.
+ *
+ * `big`: at the size of the one photo on the card of the next call.
+ */
+export function TwoPhotos({ ownPhotoId, photoId, name, big = false }: { ownPhotoId: string; photoId: string; name: string; big?: boolean }) {
+  const ring = "inline-flex rounded-full ring-2 ring-white";
+  return (
+    <span className="flex shrink-0" data-two-photos>
+      <span className={ring}>
+        <HostPhoto photoId={ownPhotoId} name="" small={!big} />
+      </span>
+      <span className={`${ring} ${big ? "-ml-5" : "-ml-3"}`}>
+        <HostPhoto photoId={photoId} name={name} small={!big} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * "We talked 7 times · Since March" and, smaller, "Last time Dec 2" (plans/164, rule 2). `name`: the other
+ * person's, where no two photos stand beside the lines to say who "we" are ("Sam and I talked 7 times"); null
+ * where they do.
+ *
+ * The month and the day are the reader's own: the server cannot know her time zone, so it sends the moments and
+ * the words are written once the page runs in the browser (as LocalTime does). Until then, by the clock of UTC.
+ */
+export function WeTalkedLines({ talked, name }: { talked: Talked; name: string | null }) {
+  const inBrowser = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const chosen = useContext(ViewZone) ?? undefined;
+  const timeZone = inBrowser ? chosen : "UTC";
+  if (talked.times <= 0 || !talked.lastAt) return null;
+  const now = new Date();
+  return (
+    <div data-we-talked={talked.times}>
+      <p>{talkedLine(talked, name, now, timeZone)}</p>
+      <p className="opacity-70">
+        <time dateTime={talked.lastAt}>{lastTimeWords(new Date(talked.lastAt), now, timeZone)}</time>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The photos and the lines in one row, for a place that has no photo of its own beside them: the page of one call,
+ * where a host waits for the room to open (plans/164, rule 6a). Nothing before a first call.
+ */
+export function WeTalked({ talked, ownPhotoId, photoId, name }: { talked: Talked; ownPhotoId: string | null; photoId: string | null; name: string }) {
+  if (talked.times <= 0) return null;
+  const together = photosTogether(talked.times, ownPhotoId, photoId);
+  return (
+    <div className="mt-3 flex items-center gap-3 text-sm" data-we-talked-row>
+      {together && ownPhotoId && photoId && <TwoPhotos ownPhotoId={ownPhotoId} photoId={photoId} name={name} />}
+      <WeTalkedLines talked={talked} name={together ? null : name} />
+    </div>
+  );
+}

@@ -526,7 +526,10 @@ async function main() {
       check("with what the customer wrote", words(card).includes(`Advice on my first video ${RUN}`), words(card).slice(0, 160));
       check("the details of the next call are on the page once: in the card, not again in the list", count(hers.html, `data-customer-details="${withRegular.id}"`) === 1 && listed(hers.html, withRegular.id), String(count(hers.html, `data-customer-details="${withRegular.id}"`)));
       check("ID confirmed and Your member", card.includes("data-customer-id") && card.includes("data-customer-member"));
-      check("the calls before: the two that count, not the cancelled one nor the one the customer never joined", card.includes('data-customer-before="2"') && words(card).includes("2 calls before, the last on"), card.match(/data-customer-before="\d+"/)?.[0] ?? "none");
+      check("the calls before: the two that count, not the cancelled one nor the one the customer never joined", card.includes('data-customer-before="2"') && card.includes('data-we-talked="2"'), card.match(/data-customer-before="\d+"/)?.[0] ?? "none");
+      // plans/164-we-talked.md: the count in the founder's words. Neither has a photo here, so the sentence names him and no photos stand together.
+      check('in words: "{name} and I talked twice", since when, and "Last time"', words(card).includes(`${regular.name} and I talked twice · Since `) && words(card).includes("Last time ") && !words(card).includes("calls before"), words(card).slice(0, 260));
+      check("no two photos together while either has none", !hers.html.includes("data-two-photos"));
       const contact = (await contactsOf(bri.id, new Date())).find((c) => c.userId === regular.id);
       check('the same number as "People you have talked to"', contact?.calls === 2, String(contact?.calls));
       check("her own note, folded", card.includes('data-host-note="folded"') && words(card).includes(noteText) && words(card).includes(`My notes with ${regular.name}`));
