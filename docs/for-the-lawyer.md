@@ -6638,6 +6638,17 @@ it was changed in place and keeps its date.
     month" is no promise (a member can cancel or pause, and time a host cancels goes back to the
     member). Is the "i" enough, or should the Host Agreement say that numbers shown to a host
     about her members are for her information and no promise of income?
+15. **Built on 23 December 2026** (plans/161-post-results.md, part 7; not online yet). Under the
+    graph a host is shown a list "Your customers": each person whose payments brought her money
+    or call time in the last 28 days, by name, with what she earned from them after the fees,
+    how long the two talked and in how many calls ("Ana Ruiz · Member · $283.50 earned · 2 hours
+    talked · 6 calls"). She can put it in order by money or by time. It is worked out from
+    payments and calls she already sees one by one (her earnings page, the page about one
+    customer, the people who gave to her project); nothing new is kept, nobody else sees it, and
+    a person with a block between the two or with a closed account is not listed. Question: the
+    Privacy Policy tells a customer that a host sees his name, his calls and what he paid her.
+    Does it need a sentence that she also sees these added up and ranked beside her other
+    customers, or is that covered?
 
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; built on the website and in the phone apps, for the host and for the customer)
 

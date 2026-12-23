@@ -139,6 +139,19 @@ export const RESULT_WORDS = {
   aMonth: "a month",
   /** The small "i" at the end of that line: what a screen reader calls it. */
   about: "About these numbers",
+  /**
+   * Part 7 (the founder, 23 December 2026): the people she earned from or talked with in the graph's days, in one
+   * list that can be put in two orders. Under each name "$312.40 earned · 4 hours 15 minutes talked · 9 calls"; a
+   * part with nothing to say is left out.
+   */
+  customers: {
+    title: "Your customers",
+    byEarned: "Most earned",
+    byTime: "Most time talked",
+    member: "Member",
+    calls: (count: number) => (count === 1 ? "1 call" : `${count.toLocaleString("en-US")} calls`),
+    showAll: (count: number) => `Show all ${count.toLocaleString("en-US")}`,
+  },
   /** Beside the total, with a small square in the bars' second colour: the requests that came from a post (F14). Not shown for none. */
   fromPosts: (count: number) => (count === 1 ? "1 from a post" : `${count} from posts`),
   /** And the requests made while she was "Available now" (F23, the founder's words). Not shown for none. */

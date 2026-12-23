@@ -130,6 +130,33 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     expect(isInsights({ ...whole, graph: empty })).toBe(false);
   });
 
+  it("takes \"Your customers\" (part 7): the list, null with nobody, or left out by an earlier server", () => {
+    const row = { key: "k1", name: "Ana Ruiz", member: "Member", earned: "$283.50", talked: "2 hours", calls: "6 calls" };
+    const other = { key: null, name: "Ben Carter", member: null, earned: null, talked: "3 hours 40 minutes", calls: "4 calls" };
+    const customers = { title: "Your customers", orders: { earned: "Most earned", time: "Most time talked" }, words: { earned: "earned", talked: "talked" }, rows: [row, other], byTime: [1, 0], shown: 5, showAll: null };
+    for (const one of [customers, { ...customers, showAll: "Show all 2", shown: 1 }, { ...customers, rows: [{ ...row, talked: null, calls: null }], byTime: [0] }, null]) expect(isInsights({ ...whole, customers: one })).toBe(true);
+    expect(isInsights({ ...insights, customers })).toBe(true);
+    const wrong: unknown[] = [
+      "Ana",
+      { ...customers, rows: [] , byTime: [] },
+      { ...customers, title: "" },
+      { ...customers, orders: { earned: "Most earned" } },
+      { ...customers, words: { earned: "earned" } },
+      // A row with nothing to say, without a name, or with a number in place of words.
+      { ...customers, rows: [{ ...row, earned: null, talked: null }, other] },
+      { ...customers, rows: [{ ...row, name: "" }, other] },
+      { ...customers, rows: [{ ...row, earned: 28350 }, other] },
+      { ...customers, rows: [{ ...row, key: "" }, other] },
+      // The other order names every row once.
+      { ...customers, byTime: [0] },
+      { ...customers, byTime: [0, 0] },
+      { ...customers, byTime: [0, 2] },
+      { ...customers, shown: 0 },
+      { ...customers, showAll: "" },
+    ];
+    for (const one of wrong) expect([JSON.stringify(one), isInsights({ ...whole, customers: one })]).toEqual([JSON.stringify(one), false]);
+  });
+
   it("is not taken half, or with numbers the drawing cannot show", () => {
     const wrong: unknown[] = [
       { ...insights, graph },
