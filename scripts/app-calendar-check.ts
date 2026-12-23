@@ -317,6 +317,13 @@ async function main() {
       const grid = (await read(maya)).grid;
       const plus = (days: number) => new Date(Date.parse(`${grid.today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
       const [tuesday] = await hoursOf(maya);
+      // (plans/162, part 2: what the numbers that stand out are worked out with. A host with no calendar row yet gets the shortest notice and four weeks.)
+      const [ownCalendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, maya.id));
+      check(
+        "and the server's clock, her notice and how many weeks ahead she can be booked, for the numbers of the people who wait",
+        grid.booking !== undefined && Math.abs(Date.parse(grid.booking.now) - Date.now()) < 60_000 && grid.booking.noticeMinutes === Math.max(ownCalendar?.noticeMinutes ?? 10, 10) && grid.booking.horizonWeeks === (ownCalendar?.horizonWeeks ?? 4) && JSON.stringify(grid.waiting) === "{}",
+        JSON.stringify(grid.booking),
+      );
       check(
         "the screen is sent her usual week in minutes, today as her calendar's zone has it, no date with its own hours, and nothing locked",
         grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && grid.off.length === 0 && grid.membersLocked === null,

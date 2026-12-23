@@ -3060,6 +3060,12 @@ export type AppCalendar = {
     membersLocked: string | null;
     /** How many people wait for a time in each hour of her week, by the hour's mark (plans/149, part 3; src/lib/home/wait-hours.ts). Only hours somebody marked; a server from before sends none. */
     waiting?: Record<string, number>;
+    /**
+     * What the numbers that stand out are worked out with (plans/162-waiting-on-her-hours.md, part 2): the server's
+     * clock when it answered, how soon before its start a call can be booked, and how many weeks ahead. What she is
+     * taken for is under `kept.week.taken`. A server from before sends none, and then no number stands out.
+     */
+    booking?: { now: string; noticeMinutes: number; horizonWeeks: number };
   };
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;

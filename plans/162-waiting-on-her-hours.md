@@ -296,3 +296,28 @@ Six points, all small.
   by themselves.
 - **The hour that a clock change skips** (2 AM on one Sunday in March): already under "Not built" above.
 
+## What part 2 built (the phone apps, 22 December 2026)
+
+The same in both apps, walked on the iPhone simulator and on the Android test phone with the four-person
+example.
+
+- **The Home line** "4 people are waiting for an opening" opens her hours with the most wanted hour she can
+  still open in sight: the three days shown start at that hour's day, and the day names stay on screen.
+- **Her hours** draw the times she is taken for as plain grey blocks ("Busy", no names), the filled numbers on
+  the hours that reach the most people, and a thin outline on the rest. The key under the calendar says "Busy"
+  and "Waiting".
+- **A press on a filled number** opens the hours box with that hour and "Only" that date chosen. An outlined
+  number lets the press through to the calendar under it, as on the website.
+- **"Save changes" and "Cancel"** in place of the sentence about changes that are not saved; a screen reader
+  is told once that there are changes.
+- **The server part**: her calendar now also sends the server's clock, her notice and how far ahead she can be
+  booked, so the app works out the filled hours with the same rule as the website. The app corrects its own
+  clock by the server's, so a phone with a wrong clock fills the same hours.
+
+**Different from the website, and why**
+
+- After "Done" in the box the app does not move the reading focus back to the number: the box is the phone's
+  own pop-up, which gives the focus back by itself.
+- A server from before this part sends no clock and no notice. The app then draws every number with the thin
+  outline, and nothing can be pressed wrongly.
+

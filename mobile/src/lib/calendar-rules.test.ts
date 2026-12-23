@@ -118,6 +118,16 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
     expect(isCalendar({ ...calendar, paused: "Your account is paused.", own: { title: "Taken", words: "…", list: [{ bookingId: "b1", words: "Mon to Tue" }] }, hours: { ...calendar.hours, membersTick: { label: "Members only", hint: "…" } } })).toBe(true);
   });
 
+  it("the people who wait, when the server sends them (plans/162, part 2)", () => {
+    const withGrid = (more: object) => ({ ...calendar, grid: { ...calendar.grid, ...more } });
+    // An older server sends neither; a newer one both.
+    expect(isCalendar(withGrid({ waiting: {} }))).toBe(true);
+    expect(isCalendar(withGrid({ waiting: { "38": 3, "0": 1, "167": 2 }, booking: { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 } }))).toBe(true);
+    for (const waiting of [null, [3], { "168": 1 }, { "-1": 1 }, { "3.5": 1 }, { Tuesday: 1 }, { "38": 0 }, { "38": 1.5 }, { "38": "3" }]) expect([JSON.stringify(waiting), isCalendar(withGrid({ waiting }))]).toEqual([JSON.stringify(waiting), false]);
+    const booking = { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 };
+    for (const broken of [null, { ...booking, now: "soon" }, { ...booking, now: 5 }, { ...booking, noticeMinutes: -1 }, { ...booking, noticeMinutes: "10" }, { ...booking, horizonWeeks: 0 }, { ...booking, horizonWeeks: 2.5 }]) expect([JSON.stringify(broken), isCalendar(withGrid({ booking: broken }))]).toEqual([JSON.stringify(broken), false]);
+  });
+
   it("a broken one is not", () => {
     for (const broken of [
       null,

@@ -27,7 +27,11 @@ function isGrid(value: unknown): value is AppCalendar["grid"] {
   if (!hasTexts(value, ["timeZone", "today"]) || !isTextOrNull(value.membersLocked) || !Array.isArray(value.weekly) || !Array.isArray(value.dates) || !Array.isArray(value.off)) return false;
   if (!value.weekly.every((one) => isBlock(one) && isText(one.id) && Number.isInteger(one.weekday))) return false;
   if (!value.dates.every((one) => isThing(one) && isText(one.day) && Array.isArray(one.hours) && one.hours.every(isBlock))) return false;
-  return value.off.every((one) => hasTexts(one, ["startsAt", "endsAt"]));
+  if (!value.off.every((one) => hasTexts(one, ["startsAt", "endsAt"]))) return false;
+  // The people who wait (plans/149, part 3; plans/162, part 2), when the server sends them: a number of people for an hour of the week, and what the numbers that stand out are worked out with.
+  if (value.waiting !== undefined && !(isThing(value.waiting) && Object.entries(value.waiting).every(([mark, people]) => /^(0|[1-9]\d{0,2})$/.test(mark) && Number(mark) < 168 && Number.isInteger(people) && (people as number) > 0))) return false;
+  const booking = value.booking;
+  return booking === undefined || (isThing(booking) && isText(booking.now) && Number.isFinite(Date.parse(booking.now)) && Number.isInteger(booking.noticeMinutes) && (booking.noticeMinutes as number) >= 0 && Number.isInteger(booking.horizonWeeks) && (booking.horizonWeeks as number) > 0);
 }
 
 /** The calendar she chooses a kept time on (plans/97): what she is taken for, the first and last start, and its words. */
