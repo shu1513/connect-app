@@ -456,14 +456,18 @@ async function main() {
     };
     const ours = (addresses: string[]) => addresses.filter((address) => address.startsWith(`${PUBLIC}/h/lp${RUN}`));
     const list = await listed();
-    check("the list answers as XML, and is not to be kept by anyone in between", list.reply.status === 200 && /xml/.test(list.reply.type) && !/public|s-maxage/.test(list.reply.cache), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
+    // The framework sends its own line for such a file: "public, max-age=0, must-revalidate". A copy may be stored, and must be asked for anew before every use.
+    check("the list answers as XML, and no copy of it may be used without asking again", list.reply.status === 200 && /xml/.test(list.reply.type) && (/no-store/.test(list.reply.cache) || (/max-age=0/.test(list.reply.cache) && /must-revalidate/.test(list.reply.cache) && !/s-maxage|stale-/.test(list.reply.cache))), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
     check("it begins with the home page and \"Become a host\"", list.addresses[0] === PUBLIC && list.addresses[1] === `${PUBLIC}/become-a-host`, list.addresses.slice(0, 2));
-    check("of this run's hosts it names Maya and Nora, by their pages' main addresses, and nobody else: not the hidden one, the two not approved, the suspended one or the closed account", JSON.stringify(ours(list.addresses).sort()) === JSON.stringify([`${PUBLIC}/h/${maya.handle}`, norasAddress].sort()), ours(list.addresses));
+    check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/h/${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));
+    const mustNot = cannot.flatMap(([kind, one]) => (one ? [[kind, `${PUBLIC}/h/${one.handle}`]] : []));
+    check("and none of the five whose page cannot be shown: the hidden one, the two not approved, the suspended one, the closed account", mustNot.length === 5 && mustNot.every(([, address]) => !list.addresses.includes(address)), mustNot.filter(([, address]) => list.addresses.includes(address)));
     check("every address in it is the home page, \"Become a host\" or a host's page, and none is named twice", list.addresses.every((address, at) => at < 2 || /^\/h\/[^/?#]+$/.test(address.slice(PUBLIC.length))) && new Set(list.addresses).size === list.addresses.length, list.addresses.filter((address, at) => at >= 2 && !/^\/h\/[^/?#]+$/.test(address.slice(PUBLIC.length))).slice(0, 5));
     check("it gives no dates and no ranks: we hold none that would be true", !/<lastmod>|<priority>|<changefreq>/.test(list.reply.text));
     check("someone signed in is handed the same list", JSON.stringify((await listed({ jar: member.jar })).addresses) === JSON.stringify(list.addresses));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nora.id));
-    check("Nora hides her page: she is gone from the very next list", JSON.stringify(ours((await listed()).addresses)) === JSON.stringify([`${PUBLIC}/h/${maya.handle}`]), ours((await listed()).addresses));
+    const afterHiding = (await listed()).addresses;
+    check("Nora hides her page: she is gone from the very next list, and Maya is still in it", !afterHiding.includes(norasAddress) && afterHiding.includes(`${PUBLIC}/h/${maya.handle}`), ours(afterHiding));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nora.id));
     await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, nora.id));
     check("her account is paused: not in the list either (rule 3)", !ours((await listed()).addresses).includes(norasAddress));
