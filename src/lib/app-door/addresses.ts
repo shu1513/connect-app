@@ -131,6 +131,8 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("contacts/[key]/[step]", "app-people-check"),
   // Her notes for each call with one person (plans/164-we-talked.md, part 4).
   read("contacts/[key]/notes", "people-rules:isCallNotes"),
+  // A customer's newest videos, for the host he books (plans/166-a-customers-videos-for-his-host.md, part 2): the row with its pictures.
+  read("customer-videos", "customer-videos-rules:isCustomerVideos"),
   // A host's reminders on her calendar (plans/159-reminders-on-the-calendar.md, part 3): whom one can be about, and "Save", "Remove", "Done".
   read("reminders/[step]", "home-rules:isReminderPeople"),
   change("reminders/[step]", "check-in-app-check"),
@@ -167,6 +169,8 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("account/photo", "app-account-check"),
   change("account/photo/remove", "app-account-check"),
   change("account/accounts/[id]/disconnect", "app-account-check"),
+  // A person's own slide "Show my newest videos to hosts I book" (plans/166, part 2), on the photo screen or a host's accounts screen.
+  change("account/accounts/[id]/host-videos", "app-customer-videos-check"),
   // "Your calendar": connecting a Google Calendar from inside the app, asking what the try came to, and "Unlink"
   // (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
   change("account/google-calendar/[step]", "calendar-connect-check"),

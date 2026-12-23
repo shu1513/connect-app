@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallNotes, AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
 import { photosTogether } from "../../../src/lib/home/we-talked";
+import { CustomerVideos } from "@/home/customer-videos";
 import { WeTalkedLines, openPerson } from "@/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -454,6 +455,8 @@ export default function ContactsScreen() {
                 {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
                 {/* "Sam paid $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
                 {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}
+                {/* His newest videos (plans/166, part 2): asked for once his notes came, which only a customer of hers has. */}
+                {whole && callNotes?.person === one.key ? <CustomerVideos contact={one.key} /> : null}
                 {one.note && whole ? (
                   <View style={styles.notes}>
                     <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>

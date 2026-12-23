@@ -30,6 +30,9 @@ const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTex
 /** For the fee of a picked country (plans/78, part 6): sentences by country, or nothing from a server older than them. */
 const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every(isText));
 
+/** A person's own slide "Show my newest videos to hosts I book" (plans/166, part 2): a server from before it sends none. */
+const isHostVideosOrAbsent = (value: unknown): boolean => value === undefined || value === null || (isThing(value) && isText(value.label) && value.label !== "" && typeof value.on === "boolean" && isText(value.channel));
+
 /**
  * A host's social media accounts, as the answer carries them. (`hint` is missing from a server from before
  * plans/106-sign-in-only.md, whose answer must still be taken: the website put back while this app is out.)
@@ -39,7 +42,7 @@ function isAccounts(value: unknown): boolean {
   // The part "Your intro video" (plans/136, part 3): a server from before it sends none.
   if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
   // (`ask`, the question before "Unlink", came with plans/137: a server from before it sends none.)
-  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
+  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)) && isHostVideosOrAbsent(one.hostVideos));
 }
 
 /** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */
@@ -52,7 +55,7 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   const newer = (button: unknown) => button === undefined || isTextOrNull(button);
   // (The connected accounts of someone with no host profile came with plans/137: a server from before it sends none.)
   const { accounts } = value;
-  if (accounts !== undefined && !(Array.isArray(accounts) && accounts.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isText(one.disconnect) && isText(one.ask)))) return false;
+  if (accounts !== undefined && !(Array.isArray(accounts) && accounts.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isText(one.disconnect) && isText(one.ask) && isHostVideosOrAbsent(one.hostVideos)))) return false;
   return isTextOrNull(value.instagram) && newer(value.youtube) && newer(value.tiktok) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
