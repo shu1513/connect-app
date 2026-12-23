@@ -209,3 +209,90 @@ was added: a change of words only.)
     and 162 then changes its words and its address there. If 162 comes first, 161 moves the new line as it is.
 12. **Two sentences put right.** One message a day holds while someone keeps waiting (stopping and asking
     again starts anew). An hour added for one date does not count toward the room she has for members.
+
+## What part 1 built (the website and the server part, 22 December 2026)
+
+The founder said "build it part by part" on 22 December 2026. Part 1 is the website; the phone apps are part 2.
+
+- **The rule**, in `src/lib/home/wait-spots.ts` with its tests: which numbers stand out, which date she lands on,
+  what an hour is "in the way" of, and the spoken sentence of each number. Both the website and the apps read it.
+- **Home**: the line reads "4 people are waiting for an opening" and leads to `/host/calendar?waiting=1`.
+- **Her hours page**: the most wanted hours she can still open have a filled number, which is a button; the
+  others an outlined number that lets presses through. What she is taken for is drawn in plain grey from now
+  on. Coming from Home she lands on the earliest filled date with its hour in sight, once; the mark then
+  leaves the address. A press on a filled number opens "New hours" with that hour and "Only" that date chosen.
+  The key names "Busy" and "Waiting".
+- **Under the calendar**: no sentence in sight. "Save changes" and "Cancel" appear while something is not
+  saved; the old sentence is still said to someone who cannot see them appear.
+
+**Different from the plan, and why**
+
+- The grey is named **"Busy"**, not "Taken": the calendar for "A time for one person" on the same page already
+  calls the same grey "Busy", and one page should not have two words for one thing.
+- The shared words `GRID_WORDS.save` and `GRID_WORDS.undo` changed for the apps too, since the apps say them
+  from the same file. Until part 2 an app built from this code would show the new buttons beside its old
+  sentence. No app is built between the two parts.
+
+**Not built, and why**
+
+- **The fields the apps need from the server** (the server's clock, her notice, how far ahead) come with part 2,
+  together with the screens that read them. Nothing an installed app is sent changed in part 1.
+- **The hour a clock change skips or repeats** (two nights a year) is not handled on its own: a number on such
+  an hour is treated like any other. Waiting for a call at 2 AM on those two nights is too rare to be worth
+  its own rule.
+- **A person in another time zone, in the weeks around a clock change.** The numbers are counted the way plan
+  149 counts them: each person's hours are turned into her clock once, as they fall on their next day. Sam in
+  Phoenix (no clock change) marks Tuesday 2 PM; Maya is in Los Angeles. Before Los Angeles changes its clocks
+  that is 1 PM for her, after it 2 PM, and for the Tuesdays after the change the number can stand one hour off
+  until the change has happened. It puts itself right then. Counting every date on its own would be a new
+  counting rule for a few weeks a year; it stays as it is, and the notice Sam gets is always by his real clock.
+- **The numbers do not refresh by themselves** while the page stays open; they are as of when she opened it.
+  What "can still be opened" does follow the clock, minute by minute, and is checked again at the press.
+
+## Astra's read of the code of part 1 (GPT-6.3 Astra, high, 22 December 2026): "ready with changes"
+
+**Taken**
+
+1. A page left open over midnight kept yesterday's window of days: the window now starts on the date it is on
+   her calendar at that moment, also at the press.
+2. A break that ends at 12:00:30 counted as ending at 12:00, so the next hour could be filled: an end with
+   seconds is now the next whole minute.
+3. A call that ended while the page stayed open stayed grey: what is over is left out, by the page's own clock.
+4. The grey covered the words and handles of a block under it: it now only darkens what is under it.
+5. Read aloud: every grey block says "Busy" with its times (before, only one under a number did); the "not
+   saved" line is always there and only its words change, so it is read out; the keyboard's place is scrolled
+   into sight when she changed the hour in the box.
+6. "Members only" for one date no longer says those hours count toward her room for members: they do not.
+7. Checks: the fourth person's day is always inside the week shown (the check failed by itself on a Thursday
+   or Friday); "Cancel" brings the number back; "Save" leaves the days and the scrolled hours where they were;
+   a press on the grey reaches the block under it; the hidden line is a real status line.
+
+**Not taken, and why**
+
+- **A person in another time zone around a clock change**: see "Not built" above.
+- **"Open" said for an hour that is only partly open**: the sentence says what stands in the hour, which is
+  why its number cannot be pressed. A word for "partly" would be one more thing to hear for the same answer.
+- **More browser checks** (a drag across a number, a filled number by touch): the press and the drag are
+  separate handlers that are each checked; the phone apps get their own walk in part 2.
+
+## CodeRabbit's read of part 1 (pull request 568, 22 December 2026)
+
+Six points, all small.
+
+**Taken**
+
+1. **Time off that ends with seconds in it**: its last minute is now in the way too, the same rounding the
+   taken times already had.
+2. **The check of the one filled hour** compares the whole set now (every Thursday she can still be booked
+   on, at 4 PM, and nothing else), where it only looked at the hour before.
+3. **The browser check cleans up after itself even when it stops half way**: the taken times are removed
+   before their bookings, and the walk to the next week gives up with a clear failure after four presses.
+
+**Not taken, and why**
+
+- **A proposed time that runs out while her calendar stays open** stays grey until she opens the page again.
+  The page would need each kept time's last moment as well; the grey only makes a number not pressable for
+  those minutes, and nothing wrong is saved. Listed under "Not built" with the numbers that do not refresh
+  by themselves.
+- **The hour that a clock change skips** (2 AM on one Sunday in March): already under "Not built" above.
+

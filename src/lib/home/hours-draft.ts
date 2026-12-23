@@ -74,9 +74,10 @@ export const GRID_WORDS = {
   fewerHours: "Show fewer hours",
   add: "Add hours",
   unsaved: "You have changes that are not saved.",
-  save: "Save",
+  /** Under the calendar, only while something is not saved (the founder, 22 December 2026: no sentence, "Save changes" and "Cancel"). */
+  save: "Save changes",
   saving: "Saving…",
-  undo: "Undo my changes",
+  undo: "Cancel",
   newTitle: "New hours",
   changeTitle: "Change these hours",
   day: "Day",

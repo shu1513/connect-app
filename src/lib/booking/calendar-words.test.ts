@@ -36,7 +36,9 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(door).toContain("hoursAddedOn(");
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle].every((one) => one.length > 10)).toBe(true);
     // The calendar she paints on says the same words as the app's list where both say a thing.
-    expect([GRID_WORDS.membersOnly, GRID_WORDS.membersHint, GRID_WORDS.midnight, GRID_WORDS.add, GRID_WORDS.changeTitle, GRID_WORDS.day, GRID_WORDS.from, GRID_WORDS.to, GRID_WORDS.remove, GRID_WORDS.save]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove, CALENDAR_WORDS.save]);
+    expect([GRID_WORDS.membersOnly, GRID_WORDS.membersHint, GRID_WORDS.midnight, GRID_WORDS.add, GRID_WORDS.changeTitle, GRID_WORDS.day, GRID_WORDS.from, GRID_WORDS.to, GRID_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
+    // The two buttons under the calendar name what they do, and no sentence stands beside them (plans/162, the founder, 22 December 2026).
+    expect([GRID_WORDS.save, GRID_WORDS.undo]).toEqual(["Save changes", "Cancel"]);
   });
 
   it("the forms' answers, to the letter", () => {

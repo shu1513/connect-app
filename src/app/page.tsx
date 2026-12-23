@@ -269,7 +269,7 @@ export default async function HomePage(props: PageProps<"/">) {
             )}
             {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0". */}
             {waitingCount > 0 && (
-              <Link href="/host/calendar" className={plainLink} data-waiting-count={waitingCount}>
+              <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
                 {WAIT_WORDS.waiting(waitingCount)}
               </Link>
             )}
