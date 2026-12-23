@@ -6678,7 +6678,7 @@ Questions:
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
 
-## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; part 1, her page, is built: the title, the line and the facts for machines; the list of pages and the robots file are not yet)
+## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; built: the title, the line and the facts for machines on her page, the list of pages and the robots file; not yet on the live site, and Google and Bing have not been told)
 
 The founder wants a person who asks Google or an AI about a creator to be told that he can
 book a call with her on Creator Blvd, and to be handed her page. The plan
