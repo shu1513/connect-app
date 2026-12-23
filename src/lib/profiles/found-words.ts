@@ -13,6 +13,9 @@ import { lengthPrice } from "./host-page-words";
 /** How long the line under a search result may be (rule 7): a search engine cuts a longer one itself. */
 export const FOUND_LINE_MAX = 160;
 
+/** The fewest characters of her "about" text worth beginning: with less room than this the line names none of it. */
+const ABOUT_MIN = 20;
+
 /** What Creator Blvd is, in one sentence, for machines (rule 19). */
 export const SITE_LINE = "Book a private one-on-one video call with a creator.";
 
@@ -70,13 +73,20 @@ function cutAtWord(text: string, max: number): string {
  * The line under a search result (rule 7): the invitation, the price of her first length in the page's own words,
  * then the beginning of her "about" text. When she cannot be asked (rule 8): who she is and what the page is for,
  * then her "about" text. A search engine may still write a line of its own; this is the one we hand it.
+ *
+ * Only her "about" text is ever cut. The price and its length always stand whole: "$120.00 for 1 hour…" would
+ * read as a price for one hour when she offers an hour and a half. With a long name and a long account name the
+ * first sentences alone can pass the limit; then her account is left out of them (it stands in the title).
  */
 export function foundLine(host: Found, first: First): string {
-  const start = first
-    ? `Book a private one-on-one video call with ${nameAndAccount(host)} on ${APP_NAME}. ${lengthPrice(first.minutes, first.pricePer15Cents)} for ${lengthWords(first.minutes)}.`
-    : `${nameAndAccount(host)} on ${APP_NAME}, for private one-on-one video calls.`;
+  const starts = [nameAndAccount(host), host.displayName].map((who) =>
+    first ? `Book a private one-on-one video call with ${who} on ${APP_NAME}. ${lengthPrice(first.minutes, first.pricePer15Cents)} for ${lengthWords(first.minutes)}.` : `${who} on ${APP_NAME}, for private one-on-one video calls.`,
+  );
+  const start = starts.find((one) => Array.from(one).length <= FOUND_LINE_MAX) ?? starts[1];
   const about = oneLine(host.about);
-  return cutAtWord(about ? `${start} ${about}` : start, FOUND_LINE_MAX);
+  const room = FOUND_LINE_MAX - Array.from(start).length - 1;
+  // Too little room for more than a word or two of hers: the line ends after the first sentences.
+  return about && room >= ABOUT_MIN ? `${start} ${cutAtWord(about, room)}` : start;
 }
 
 /** The names of her accounts, each once, as the "other names" of the person (rule 11): "mayacooks". */
@@ -91,10 +101,11 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
  * one offer for each length she offers, with the same sum her page shows.
  *
  * Only what the page shows to a person who is not signed in: no rating, no languages, no open times, no member
- * price. `photo` is left out for a host without one, `lengths` when there is nothing to book (rule 8).
+ * price. `photo` is left out for a host without one. `asked` is her lengths and her price when her page invites to
+ * book, from the same answer as the title and the line, and null when there is nothing to book (rule 8).
  * `address` is the page's main address (rule 13).
  */
-export function foundFacts(host: Found, page: { address: string; photo: string | null; pricePer15Cents: number; lengths: readonly number[] | null }) {
+export function foundFacts(host: Found, page: { address: string; photo: string | null; asked: { lengths: readonly number[]; pricePer15Cents: number } | null }) {
   const person = `${page.address}#person`;
   const names = accountNames(host.socials);
   const about = oneLine(host.about);
@@ -124,14 +135,14 @@ export function foundFacts(host: Found, page: { address: string; photo: string |
         serviceType: "One-on-one video call",
         provider: { "@id": person },
         url: page.address,
-        ...(page.lengths && page.lengths.length > 0
+        ...(page.asked && page.asked.lengths.length > 0
           ? {
-              offers: [...page.lengths]
+              offers: [...page.asked.lengths]
                 .sort((a, b) => a - b)
                 .map((minutes) => ({
                   "@type": "Offer",
                   name: lengthWords(minutes),
-                  price: dollars(bookedTotalCents(page.pricePer15Cents, minutes * 60)),
+                  price: dollars(bookedTotalCents(page.asked!.pricePer15Cents, minutes * 60)),
                   priceCurrency: "USD",
                   url: page.address,
                 })),

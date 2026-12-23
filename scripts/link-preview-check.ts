@@ -376,7 +376,11 @@ async function main() {
 
     console.log("\n10. Found by Google and by AI (plans/165): Nora, who can be asked for a call");
     // Pretended: a host with a channel number from her sign-in, open hours every day, two lengths, and payouts ready.
-    // (Whether she "can be paid" also needs the app to have Stripe's keys, as .env.local gives them.)
+    // Two things outside her decide whether her page invites to book, so they are asked first and said plainly:
+    // the app must have Stripe's key (it reads .env.local, as this script does), and requests must not be switched off.
+    if (!process.env.STRIPE_SECRET_KEY) throw new Error("Sections 10 to 12 need STRIPE_SECRET_KEY (a test key) in .env.local, for the app and for this script: without it no host \"can be paid\", and no page invites to book.");
+    const [siteSwitches] = await db.select({ requestsOff: schema.siteSwitches.requestsOff }).from(schema.siteSwitches);
+    if (siteSwitches?.requestsOff) throw new Error("\"No new requests\" is switched on in this database: no page invites to book. Switch it off first.");
     const channel = `UC${randomUUID().replace(/-/g, "").slice(0, 22)}`;
     const about = "I teach beginners how to cook Japanese food at home.\nSushi rice, ingredients, and your first dinner for friends, step by step and at your own speed.";
     const nora = await host("nora", `Nora ${RUN}`, { photo: true, about, channel });
@@ -405,16 +409,21 @@ async function main() {
     check("the facts: \"the same as\" her channel's lasting address, not the address with her name in it", JSON.stringify(person.sameAs) === JSON.stringify([`https://www.youtube.com/channel/${channel}`]), person.sameAs);
     check("the facts: the service is given by that person, with one offer for each length and the sum her page shows", service?.["@type"] === "Service" && service?.name === `One-on-one video call with ${nora.displayName}` && JSON.stringify(service?.provider) === JSON.stringify({ "@id": person["@id"] }) && JSON.stringify(service?.offers) === JSON.stringify([{ "@type": "Offer", name: "15 minutes", price: "20.00", priceCurrency: "USD", url: norasAddress }, { "@type": "Offer", name: "30 minutes", price: "40.00", priceCurrency: "USD", url: norasAddress }]), service);
     check("the facts name nothing the page keeps back: no rating, no language, no time, no number of ours", !/aggregateRating|knowsLanguage|availab|startDate/i.test(JSON.stringify([profilePage, service])) && !JSON.stringify([profilePage, service]).includes(nora.id));
-    check("her account link under her name says \"this is me\", and no longer asks not to be followed", new RegExp(`<a href="https://example\\.test/youtube/${nora.account}"[^>]*rel="me noopener noreferrer"`).test(norasPage.text), norasPage.text.match(/<a href="https:\/\/example\.test[^>]*>/)?.[0]);
+    // The link itself leads to the channel's lasting address too: a name on YouTube can pass to someone else, and "this is me" must not point there.
+    check("her account link under her name leads to her channel's lasting address, says \"this is me\", no longer asks not to be followed, and still shows her account's name", new RegExp(`<a href="https://www\\.youtube\\.com/channel/${channel}"[^>]*rel="me noopener noreferrer"[^>]*>YouTube @${nora.account}</a>`).test(norasPage.text) && !norasPage.text.includes(`href="https://example.test/youtube/${nora.account}"`), norasPage.text.match(/<a href="[^"]*"[^>]*rel="me[^>]*>[^<]*/)?.[0]);
+    /** The rows of the lengths a stranger chooses from, as the page shows them: "15 minutes $20.00". Empty when the page shows none. */
+    const lengthRows = (html: string) => [...(html.match(/<div[^>]*data-lengths="ask"[\s\S]*?<\/div><\/div>/)?.[0] ?? "").matchAll(/<span>([^<]*)<\/span><span[^>]*>([^<]*)<\/span>/g)].map((row) => `${row[1]} ${unescape(row[2])}`);
+    check("the page shows the same lengths at the same sums as the facts", JSON.stringify(lengthRows(norasPage.text)) === JSON.stringify(["15 minutes $20.00", "30 minutes $40.00"]), lengthRows(norasPage.text));
     const withLength = await page(`${nora.handle}?length=15&start=${encodeURIComponent(new Date(now.getTime() + 3 * 86_400_000).toISOString())}`, { agent: FINDERS.Googlebot });
     check("opened with a chosen length and time: the same main address, the same title, and the line still names her first length", mainAddressOf(headOf(withLength.text)) === norasAddress && titleOf(headOf(withLength.text)) === norasTitle && (tagsOf(headOf(withLength.text)).get("description") ?? "").startsWith(norasStart), { main: mainAddressOf(headOf(withLength.text)), line: tagsOf(headOf(withLength.text)).get("description") });
 
     console.log("\n11. \"Book\" is said only when her page offers it (plans/165, rules 8 and 9)");
     const plain = (reply: Reply) => {
-      const [, itsService] = factsOf(reply.text)?.["@graph"] ?? [];
-      return { title: titleOf(headOf(reply.text)), line: tagsOf(headOf(reply.text)).get("description") ?? "", offers: itsService?.offers, lengthsShown: reply.text.includes("$40.00") };
+      const [itsPage, itsService] = factsOf(reply.text)?.["@graph"] ?? [];
+      return { title: titleOf(headOf(reply.text)), line: tagsOf(headOf(reply.text)).get("description") ?? "", person: (itsPage?.mainEntity as Record<string, unknown> | undefined)?.name, service: itsService?.["@type"], offers: itsService?.offers, lengthsShown: lengthRows(reply.text).length > 0 };
     };
-    const noInvitation = (seen: ReturnType<typeof plain>) => seen.title === `${norasName} — ${APP_NAME}` && seen.line.startsWith(`${norasName} on ${APP_NAME}, for private one-on-one video calls. I teach beginners`) && seen.offers === undefined && !seen.line.includes("$");
+    // The person and the service stay in the facts; only the offers go.
+    const noInvitation = (seen: ReturnType<typeof plain>) => seen.title === `${norasName} — ${APP_NAME}` && seen.line.startsWith(`${norasName} on ${APP_NAME}, for private one-on-one video calls. I teach beginners`) && seen.person === nora.displayName && seen.service === "Service" && seen.offers === undefined && !seen.line.includes("$");
     // Someone she has blocked, signed in: the page shows him no lengths, and neither do the title, the line or the facts.
     await db.insert(schema.blocks).values({ blockerId: nora.id, blockedId: member.id });
     const blockedSees = plain(await page(nora.handle, { jar: member.jar }));

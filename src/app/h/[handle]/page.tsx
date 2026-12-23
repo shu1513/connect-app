@@ -151,7 +151,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
   const facts = profile.openToAll
-    ? factsText(foundFacts(profile, { address: hostPageAddress(profile.handle), photo: profile.photoId ? `${siteAddress()}/host-photos/${profile.photoId}` : null, pricePer15Cents: profile.pricePer15Cents, lengths: askedOf?.lengths ?? null }))
+    ? factsText(foundFacts(profile, { address: hostPageAddress(profile.handle), photo: profile.photoId ? `${siteAddress()}/host-photos/${profile.photoId}` : null, asked: askedOf }))
     : null;
   const canMessage = viewer ? await mayMessageHost(viewer.id, profile.userId) : false;
   // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
@@ -228,7 +228,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <ul className="mt-0.5 text-sm" data-socials>
               {profile.socials.map((social) => (
                 <li key={social.network}>
-                  <a href={social.url} target="_blank" rel="me noopener noreferrer" className="inline-flex min-h-7 items-center underline decoration-[#c2410c] underline-offset-4">
+                  <a href={social.lasting ?? social.url} target="_blank" rel="me noopener noreferrer" className="inline-flex min-h-7 items-center underline decoration-[#c2410c] underline-offset-4">
                     {`${social.label} @${social.name}`}
                   </a>
                 </li>

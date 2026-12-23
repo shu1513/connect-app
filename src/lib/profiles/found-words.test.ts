@@ -64,6 +64,19 @@ describe("the title and the line of a search result (rules 6 to 8)", () => {
     expect(line).toBe("Book a private one-on-one video call with Maya (YouTube @mayacooks) on Creator Blvd. $40.00 for 30 minutes. I teach beginners how to cook Japanese food at…");
   });
 
+  it("never cuts the price or its length: with long names her about text gives way first, then her account", () => {
+    const long = { displayName: "Maya Thompson Cooking Classes Online", about: "Sushi for beginners.", socials: [youtube] };
+    const hourAndHalf = { minutes: 90, pricePer15Cents: 2000 };
+    // The first sentences fit, with too little room left to begin her about text: the line ends after the price.
+    expect(foundLine(long, hourAndHalf)).toBe("Book a private one-on-one video call with Maya Thompson Cooking Classes Online (YouTube @mayacooks) on Creator Blvd. $120.00 for 1 hour 30 minutes.");
+    // With a long account name they do not fit: her account is left out, the price stands whole, and her about text has room again.
+    const line = foundLine({ ...long, socials: [{ ...youtube, name: "japanesecookingclasseswithmaya" }] }, hourAndHalf);
+    expect(line).toBe("Book a private one-on-one video call with Maya Thompson Cooking Classes Online on Creator Blvd. $120.00 for 1 hour 30 minutes. Sushi for beginners.");
+    expect(Array.from(line).length).toBeLessThanOrEqual(FOUND_LINE_MAX);
+    // The same when she cannot be asked.
+    expect(foundLine({ ...long, socials: [{ ...youtube, name: "a".repeat(30) }], displayName: "M".repeat(100) }, null)).toBe(`${"M".repeat(100)} on Creator Blvd, for private one-on-one video calls.`);
+  });
+
   it("writes an about text of several lines as one line", () => {
     expect(foundLine({ displayName: "Maya", about: "Cooking.\n\n  Sushi.", socials: [] }, null)).toBe("Maya on Creator Blvd, for private one-on-one video calls. Cooking. Sushi.");
   });
@@ -71,7 +84,7 @@ describe("the title and the line of a search result (rules 6 to 8)", () => {
 
 describe("the facts for machines (rule 11)", () => {
   it("says who she is, names her accounts, and lists each length with the sum her page shows", () => {
-    expect(foundFacts(maya, { address, photo: "https://creatorblvd.com/host-photos/p1", pricePer15Cents: 2000, lengths: [30, 15, 60] })).toEqual({
+    expect(foundFacts(maya, { address, photo: "https://creatorblvd.com/host-photos/p1", asked: { pricePer15Cents: 2000, lengths: [30, 15, 60] } })).toEqual({
       "@context": "https://schema.org",
       "@graph": [
         {
@@ -109,19 +122,19 @@ describe("the facts for machines (rule 11)", () => {
   });
 
   it("leaves out what she does not have: no accounts, no photo, no about text, nothing to book", () => {
-    const [page, service] = foundFacts({ displayName: "Maya", about: "", socials: [] }, { address, photo: null, pricePer15Cents: 2000, lengths: null })["@graph"];
+    const [page, service] = foundFacts({ displayName: "Maya", about: "", socials: [] }, { address, photo: null, asked: null })["@graph"];
     expect(page.mainEntity).toEqual({ "@type": "Person", "@id": `${address}#person`, name: "Maya", url: address });
     expect(service).not.toHaveProperty("offers");
   });
 
   it("names an account once when two networks carry the same name", () => {
     const twice = { ...maya, socials: [youtube, { ...instagram, name: "mayacooks" }] };
-    const [page] = foundFacts(twice, { address, photo: null, pricePer15Cents: 2000, lengths: null })["@graph"];
+    const [page] = foundFacts(twice, { address, photo: null, asked: null })["@graph"];
     expect(page.mainEntity).toMatchObject({ alternateName: ["mayacooks"] });
   });
 
   it("writes her own words so that they cannot end the block", () => {
-    const text = factsText(foundFacts({ ...maya, displayName: "</script><script>alert(1)" }, { address, photo: null, pricePer15Cents: 2000, lengths: null }));
+    const text = factsText(foundFacts({ ...maya, displayName: "</script><script>alert(1)" }, { address, photo: null, asked: null }));
     expect(text).not.toContain("<");
     expect(JSON.parse(text)["@graph"][0].mainEntity.name).toBe("</script><script>alert(1)");
   });
