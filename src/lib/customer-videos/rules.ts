@@ -13,7 +13,7 @@ export const CUSTOMER_VIDEOS = {
   shown: 3,
   /** A channel's list is remembered in the server's memory for this long, and nowhere else (rule 12). */
   rememberedMinutes: 180,
-  /** A look that got no list is not repeated for this long: a channel that is gone, or YouTube saying "you ask too often". */
+  /** A look that got no list is not repeated for this long: YouTube did not answer, or said "you ask too often". */
   failedWaitMinutes: 10,
   /** The row gives up on YouTube after this long; the page never waits for it (rule 13). */
   withinMs: 4_000,
@@ -31,4 +31,28 @@ export function rowOf(listed: Listed[], refused: ReadonlySet<string>): RowVideo[
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
     .slice(0, CUSTOMER_VIDEOS.shown)
     .map((video) => ({ key: video.itemKey, title: cutWords(video.title), at: video.publishedAt.toISOString() }));
+}
+
+/** What a row is asked for with (rule 13b): one call of hers, or the person her page is about. Never a channel or an address. */
+export type VideosAsk = { call: string } | { person: string };
+
+export const CALL_NUMBER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A person's number as Connect makes them: letters, digits, "-" and "_". Anything else is nobody. */
+const PERSON_NUMBER = /^[A-Za-z0-9_-]{1,100}$/;
+
+/** The search words of an address, read strictly: exactly one of `call` and `person`, each of the shape Connect gives them. */
+export function readAsk(params: URLSearchParams): VideosAsk | null {
+  const calls = params.getAll("call");
+  const people = params.getAll("person");
+  if (calls.length === 1 && people.length === 0) return CALL_NUMBER.test(calls[0]) ? { call: calls[0] } : null;
+  if (people.length === 1 && calls.length === 0) return PERSON_NUMBER.test(people[0]) ? { person: people[0] } : null;
+  return null;
+}
+
+/** Which video of the row a picture is asked for: its place, 0 to 2. Never the video's number, which would stand in a log beside who asked (rule 13a). */
+export function readPlace(params: URLSearchParams): number | null {
+  const places = params.getAll("n");
+  if (places.length !== 1 || !/^[0-9]$/.test(places[0])) return null;
+  const place = Number(places[0]);
+  return place < CUSTOMER_VIDEOS.shown ? place : null;
 }

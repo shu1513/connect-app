@@ -43,9 +43,12 @@ describe("a channel's list, asked when a host looks and remembered for a short w
     expect(reader.asked).toEqual([CHANNEL, OTHER]);
   });
 
-  it("a channel that is gone has an empty list; no answer is no list, and is not asked for again for a few minutes", async () => {
+  it("a channel that is gone has an empty list, remembered like any list; no answer is no list, and is not asked for again for a few minutes", async () => {
     const gone = pretend(() => ({ kind: "no_account" }));
     expect(await newestOf(CHANNEL, new Date(), gone)).toEqual([]);
+    vi.setSystemTime(Date.now() + (CUSTOMER_VIDEOS.failedWaitMinutes + 1) * MINUTE);
+    expect(await newestOf(CHANNEL, new Date(), gone)).toEqual([]);
+    expect(gone.asked).toEqual([CHANNEL]);
     const failing = pretend(() => ({ kind: "too_often", code: 429 }));
     expect(await newestOf(OTHER, new Date(), failing)).toBeNull();
     expect(await newestOf(OTHER, new Date(), failing)).toBeNull();
@@ -64,6 +67,16 @@ describe("a channel's list, asked when a host looks and remembered for a short w
     answer(listed("Late"));
     await vi.advanceTimersByTimeAsync(1);
     expect((await newestOf(CHANNEL, new Date(), slow))?.[0].title).toBe("Late");
+    expect(slow.asked).toEqual([CHANNEL]);
+  });
+
+  it("two who ask at once share one question, and get the same answer", async () => {
+    let answer: (value: ListAnswer) => void = () => undefined;
+    const slow = pretend(() => new Promise<ListAnswer>((resolve) => (answer = resolve)));
+    const first = newestOf(CHANNEL, new Date(), slow);
+    const second = newestOf(CHANNEL, new Date(), slow);
+    answer(listed("Once"));
+    expect([(await first)?.[0].title, (await second)?.[0].title]).toEqual(["Once", "Once"]);
     expect(slow.asked).toEqual([CHANNEL]);
   });
 

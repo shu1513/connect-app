@@ -11,11 +11,23 @@ import { callDayWords } from "@/lib/home/we-talked";
  *
  * It is asked for after the page is on the screen (rule 13), by the call or by the person (rule 13b), and the
  * server decides every time whether she is shown anything. With nothing to show there is no row and no words
- * (rule 11). The pictures come through Connect's own address, so her browser asks YouTube nothing by itself.
+ * (rule 11). The pictures come through Connect's own address, so her browser asks YouTube nothing by itself; each is
+ * asked for by its place in the row, never by the video's number.
  */
 export function CustomerVideos({ call, person, name }: { call?: string; person?: string; name: string }) {
   const asked = call ? `call=${encodeURIComponent(call)}` : person ? `person=${encodeURIComponent(person)}` : null;
   const [row, setRow] = useState<{ asked: string; videos: RowVideo[] } | null>(null);
+  // A page the browser brings back whole on "Back" asks again: he may have switched it off meanwhile.
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setRow(null);
+      setAgain((count) => count + 1);
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
   useEffect(() => {
     if (!asked) return;
     const stop = new AbortController();
@@ -25,9 +37,10 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
       // No answer: no row. Nothing else on the page changes.
       .catch(() => undefined);
     return () => stop.abort();
-  }, [asked]);
-  // A row that was asked for another call or person is not shown for this one.
-  const videos = row && row.asked === asked ? row.videos.filter((video) => videoAddress(video.key)) : [];
+  }, [asked, again]);
+  // A row that was asked for another call or person is not shown for this one. (Each video keeps its place in the
+  // row: its picture is asked for by that place.)
+  const videos = row && row.asked === asked ? row.videos.map((video, place) => ({ ...video, place, href: videoAddress(video.key) })).filter((video) => video.href) : [];
   if (!asked || videos.length === 0) return null;
   const now = new Date();
   return (
@@ -36,9 +49,9 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
       <ul className="mt-1 grid grid-cols-3 gap-2">
         {videos.map((video) => (
           <li key={video.key} className="min-w-0">
-            <a href={videoAddress(video.key)!} target="_blank" rel="noopener noreferrer" className="block" data-customer-video={video.key}>
+            <a href={video.href!} target="_blank" rel="noopener noreferrer" className="block" data-customer-video={video.key}>
               {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}
-              <img src={`/api/customer-videos/picture?${asked}&video=${encodeURIComponent(video.key)}`} alt="" className="aspect-video w-full rounded bg-[#e7e5e4] object-cover" />
+              <img src={`/api/customer-videos/picture?${asked}&n=${video.place}`} alt="" className="aspect-video w-full rounded bg-[#e7e5e4] object-cover" />
               <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
               <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now)}</span>
             </a>

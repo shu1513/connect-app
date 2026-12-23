@@ -151,6 +151,7 @@ async function main() {
     await callOf(sam.id, gina.id, -3 * DAY); // Gina: she was HIS customer
     await callOf(missy.id, sam.id, -2 * DAY, { inIt: [missy.id] }); // Missy: a call he missed
     await callOf(tessa.id, sam.id, 2 * DAY, { source: "admin" }); // Tessa: a test call the founder set up
+    await db.insert(schema.follows).values({ followerId: sam.id, hostId: tessa.id, how: "self", createdAt: now }); // (he follows her too: she is handed his photo, so only the rule of the test call keeps her out)
     const stopped = await callOf(stella.id, sam.id, -5 * MINUTE, { inIt: [] }); // Stella: a running call that was stopped
     await db.update(schema.calls).set({ safetyEndedAt: now, safetyEndedBy: stella.id }).where(eq(schema.calls.id, stopped.id));
     const norasOwn = await callOf(nora.id, olga.id, 2 * DAY); // Nora: a host with no tie to Sam
@@ -188,6 +189,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n2. Who is shown the row");
+    const handedNames = new Map<string, boolean>();
+    for (const host of [missy, tessa, stella]) if ((await accountsForHost(host.id, [sam.id])).has(sam.id)) handedNames.set(host.id, true);
     const mayasRow = await V.rowFor(maya.id, about(sam.id), new Date(), { reader });
     check("Maya, whose booked call with him is still to come, is shown three videos, the newest first", same(mayasRow.map((video) => video.key), three), mayasRow);
     check("each with its title and day, and nothing else", mayasRow[0]?.title === "Sunday pasta for 40" && Object.keys(mayasRow[0] ?? {}).sort().join() === "at,key,title" && !Number.isNaN(new Date(mayasRow[0]?.at ?? "").getTime()));
@@ -200,7 +203,9 @@ async function main() {
     check("nor a host he only follows, though she too is shown his account's name", !(await shownTo(fay.id)) && (await accountsForHost(fay.id, [sam.id])).has(sam.id));
     check("nor someone who was HIS customer", !(await shownTo(gina.id)));
     check("nor a host whose call he missed, one with a test call, or one whose call was stopped", !(await shownTo(missy.id)) && !(await shownTo(tessa.id)) && !(await shownTo(stella.id)));
+    check("each of those three is handed his account's name, so it is the rule of the booked call that keeps her out", [missy.id, tessa.id, stella.id].every((id) => handedNames.has(id)), [...handedNames.keys()]);
     check("nor a host with no tie to him, nor he himself", !(await shownTo(nora.id)) && !(await shownTo(sam.id)));
+    check("a host who is shown his row cannot get it with the number of a call she does not host", (await rowKeys(petra.id, { call: coming.id })).length === 0 && same(await rowKeys(petra.id, about(sam.id)), three));
     check("a call's number gives nothing to someone who does not host that call", (await rowKeys(sam.id, { call: coming.id })).length === 0 && (await rowKeys(nora.id, { call: coming.id })).length === 0 && (await rowKeys(maya.id, { call: norasOwn.id })).length === 0 && (await rowKeys(maya.id, { call: randomUUID() })).length === 0 && (await rowKeys(maya.id, { call: "not-an-id" })).length === 0);
 
     // ----------------------------------------------------------------------
@@ -231,9 +236,10 @@ async function main() {
     await db.insert(schema.postRefusals).values({ network: "youtube", itemKey: videoOf(1), by: "check" });
     refusedKeys.push(videoOf(1));
     check("a video Connect took down is left out at once, and the next one moves up", same(await rowKeys(maya.id, about(sam.id)), [videoOf(2), videoOf(4), videoOf(5)]));
-    check("a picture is handed for a video in her row", await V.pictureAllowed(maya.id, about(sam.id), videoOf(2), new Date(), { reader }));
-    check("not for the video that was taken down, the one the filter refuses, or one that is not in the channel", !(await V.pictureAllowed(maya.id, about(sam.id), videoOf(1), new Date(), { reader })) && !(await V.pictureAllowed(maya.id, about(sam.id), videoOf(3), new Date(), { reader })) && !(await V.pictureAllowed(maya.id, about(sam.id), videoOf(9), new Date(), { reader })));
-    check("not to a host who is not shown the row, and not to him", !(await V.pictureAllowed(hanna.id, about(sam.id), videoOf(2), new Date(), { reader })) && !(await V.pictureAllowed(nora.id, { call: coming.id }, videoOf(2), new Date(), { reader })) && !(await V.pictureAllowed(sam.id, about(sam.id), videoOf(2), new Date(), { reader })));
+    const pictureAt = (hostId: string, ask: Parameters<typeof V.rowFor>[1], place: number) => V.pictureAt(hostId, ask, place, new Date(), { reader });
+    check("a picture is handed for the video at each place of her row, and for no place beyond it", same(await Promise.all([0, 1, 2].map(async (place) => (await pictureAt(maya.id, about(sam.id), place)) ?? "none")), [videoOf(2), videoOf(4), videoOf(5)]) && (await pictureAt(maya.id, about(sam.id), 3)) === null && (await pictureAt(maya.id, about(sam.id), -1)) === null && (await pictureAt(maya.id, about(sam.id), 0.5)) === null);
+    check("so never for the video that was taken down or the one the filter refuses", !(await Promise.all([0, 1, 2, 3, 4].map((place) => pictureAt(maya.id, about(sam.id), place)))).some((key) => key === videoOf(1) || key === videoOf(3)));
+    check("not to a host who is not shown the row, and not to him", (await pictureAt(hanna.id, about(sam.id), 0)) === null && (await pictureAt(nora.id, { call: coming.id }, 0)) === null && (await pictureAt(sam.id, about(sam.id), 0)) === null);
     await db.delete(schema.postRefusals).where(inArray(schema.postRefusals.itemKey, refusedKeys));
     forgetLists();
     const down: Reader = { list: async () => ({ kind: "unavailable" }) };
@@ -243,7 +249,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n5. Switched off, another channel, unlinked");
     check("an 'off' from an old page, whatever channel it showed, switches it off", (await V.setShown(sam.id, youtube.id, OTHER, false, new Date())) && (await V.channelSaidYesFor(sam.id)) === null && (await lineOf(sam.id, "youtube")).hostVideosAt === null);
-    check("off: no row and no picture for anyone", !(await shownTo(maya.id)) && !(await shownTo(petra.id)) && !(await V.pictureAllowed(maya.id, about(sam.id), videoOf(2), new Date(), { reader })));
+    check("off: no row and no picture for anyone", !(await shownTo(maya.id)) && !(await shownTo(petra.id)) && (await V.pictureAt(maya.id, about(sam.id), 0, new Date(), { reader })) === null);
     await V.setShown(sam.id, youtube.id, CHANNEL, true, new Date());
     check("on again: it is back", await shownTo(maya.id));
     await confirmSocialByLogin({ userId: sam.id, network: "youtube", accountId: CHANNEL, username: `samcooksnew${RUN}` });
@@ -261,14 +267,14 @@ async function main() {
     console.log("\n6. The addresses and the pages");
     const signedOut = await send(`/api/customer-videos?person=${sam.id}`);
     check("the row's address answers nobody who is not signed in", signedOut.status === 401 && !signedOut.text.includes(videoOf(9)));
-    const noPicture = await send(`/api/customer-videos/picture?person=${sam.id}&video=${videoOf(9)}`);
+    const noPicture = await send(`/api/customer-videos/picture?person=${sam.id}&n=0`);
     check("nor does a picture's address: not found", noPicture.status === 404);
     await V.setShown(sam.id, replaced.id, OTHER, false, new Date());
     const empty = await send(`/api/customer-videos?call=${coming.id}`, { jar: maya.jar });
     check("signed in, with his slide off: an empty row that nothing may keep", empty.status === 200 && empty.text === '{"videos":[]}' && empty.keep.includes("no-store"), empty);
-    const badAsks = await Promise.all([`/api/customer-videos`, `/api/customer-videos?call=nope`, `/api/customer-videos?call=${coming.id}&person=${sam.id}`].map((path) => send(path, { jar: maya.jar })));
-    check("an address that names no call or person, or both, is an empty row too", badAsks.every((one) => one.status === 200 && one.text === '{"videos":[]}'), badAsks.map((one) => one.status));
-    const picture = await send(`/api/customer-videos/picture?call=${coming.id}&video=${videoOf(9)}`, { jar: maya.jar });
+    const badAsks = await Promise.all([`/api/customer-videos`, `/api/customer-videos?call=nope`, `/api/customer-videos?call=${coming.id}&person=${sam.id}`, `/api/customer-videos?person=%00`, `/api/customer-videos/picture?person=%00&n=0`, `/api/customer-videos/picture?call=${coming.id}&n=7`].map((path) => send(path, { jar: maya.jar })));
+    check("an address that names no call or person, both, or something that is no number at all, is an empty row or 'not found', never an error", badAsks.every((one) => (one.status === 200 && one.text === '{"videos":[]}') || one.status === 404), badAsks.map((one) => one.status));
+    const picture = await send(`/api/customer-videos/picture?call=${coming.id}&n=0`, { jar: maya.jar });
     check("signed in, with his slide off: no picture", picture.status === 404 && picture.keep.includes("no-store"));
     const samsAccount = await send("/account", { jar: sam.jar });
     check("his Account page has the slide beside the channel, off", samsAccount.status === 200 && samsAccount.text.includes('data-host-videos-slide="off"') && samsAccount.text.includes("Show my newest videos to hosts I book"));

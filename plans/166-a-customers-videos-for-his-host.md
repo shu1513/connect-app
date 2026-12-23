@@ -105,8 +105,10 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
     They are fetched as a host's post pictures are (`src/lib/posts/picture.ts`: YouTube's own fixed picture
     address made from the video's number, no redirect followed, a JPEG only, held in memory for an hour at most
     and never stored). But the address is a new one, not the public one of a post: every request is from a
-    signed-in host, the yes and rules 5 and 6 are asked again each time, the video must be one of the three in
-    the row at that moment, and the answer is marked as not to be kept by anything in between.
+    signed-in host, the yes and rules 5 and 6 are asked again each time, the picture is asked for by its place
+    in the row (first, second, third) and is the one of the video standing there at that moment, and the answer
+    is marked as not to be kept by anything in between. No video's number stands in an address, so no log holds
+    a video beside who asked for it.
 13b. **The row is asked for by the call or by the person.** Beside a booked call it is asked for with that
     call's number (before a first call there is no page about him yet, and in the apps no mark for him); on his
     page, with what names him there. The server works out who he is. No address takes a channel's number, a
@@ -151,7 +153,7 @@ Each part is looked at in real pictures before its pull request.
   (`channelShownTo`: his yes, then rule 5, then rule 6) and makes it (`rowFor`); `list.ts` asks YouTube and
   remembers the list in memory for three hours; `rules.ts` holds the numbers and picks the three.
 - **Two addresses**: `/api/customer-videos?call=…` or `?person=…` hands the row (the video's number, title and
-  day, nothing else), and `/api/customer-videos/picture?…&video=…` one picture. Both ask the whole rule again on
+  day, nothing else), and `/api/customer-videos/picture?…&n=0` (to 2) one picture, by its place in the row. Both ask the whole rule again on
   every request and say "keep nowhere". Anyone who may not see the row gets an empty one, with no reason.
 - **The row** is one component (`src/components/customer-videos.tsx`). It asks after the page is on the screen,
   so no page waits for YouTube; YouTube is given 4 seconds.
@@ -218,6 +220,26 @@ without promising too much (2, 12). The picture gets an address of its own that 
 is asked for by the call or the person (13b). The apps' part names what the sweep needs. Two facts were wrong
 and are corrected: a customer's YouTube button also needs Connect's key, and "Their page" is only there when he
 was her host. Not taken as a rule: noticing a channel that changed hands (see "What is not built").
+
+## What Astra's read of part 1's code changed
+
+Astra (GPT-6.3 Astra, read-only, 23 December 2026) read the commit: no way found for anyone but a host he booked
+to be handed a video, and seven smaller points. Six are taken:
+
+- **A picture is asked for by its place in the row, not by the video's number** (rule 13a), and the two
+  addresses are left out of the framework's request log: a log would otherwise hold a video beside the host and
+  the customer.
+- **Whether she is a host he booked is asked before his yes**, so someone with no tie to him cannot tell from
+  how long an empty answer takes whether his slide is on.
+- **One question to YouTube per channel at a time**: two hosts who look at once share it, so an older answer
+  never writes over a newer one.
+- **An address with something that is no call's or person's number** is answered with an empty row, not an error.
+- **The check script**: a host who is shown his row cannot get it with another host's call; the host of a test
+  call is also followed by him, so only the rule of the booked call keeps her out; the strange addresses.
+- **A page the browser brings back whole on "Back"** asks for the row again.
+
+Not taken: a request that is already on its way when he switches the slide off can still be answered (a window
+of seconds; rule 2 already says an open page keeps what it shows).
 
 ## For the lawyer
 

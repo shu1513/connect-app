@@ -17,21 +17,9 @@ import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import type { YouTubeReader } from "@/lib/posts/youtube";
 import { isHandedTo } from "@/lib/profiles/photo";
 import { newestOf } from "./list";
-import { rowOf } from "./rules";
+import { CALL_NUMBER, rowOf, type VideosAsk } from "./rules";
 
-/** What a row is asked for with (rule 13b): one call of hers, or the person her page is about. Never a channel or an address. */
-export type VideosAsk = { call: string } | { person: string };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The search words of an address, read strictly: exactly one of `call` and `person`. */
-export function readAsk(params: URLSearchParams): VideosAsk | null {
-  const call = params.get("call");
-  const person = params.get("person");
-  if (call && !person) return UUID.test(call) ? { call } : null;
-  if (person && !call) return person.length <= 100 ? { person } : null;
-  return null;
-}
+export { readAsk, readPlace, type VideosAsk } from "./rules";
 
 /** The linked channel whose videos this person has said yes to showing, or null: the yes counts only for the channel linked now (rule 2a). */
 export async function channelSaidYesFor(personId: string): Promise<string | null> {
@@ -69,10 +57,11 @@ async function bookedBy(hostId: string, customerId: string, now: Date): Promise<
 /** The channel whose newest videos this host is shown of this person right now, or null. */
 export async function channelShownTo(hostId: string, customerId: string, now: Date): Promise<string | null> {
   if (hostId === customerId) return null;
-  // His yes first: most people have given none, and then nothing more is asked.
+  // Whether she is a host he booked comes first, and his yes only after it: someone with no tie to him is answered
+  // the same way, after the same work, whether his slide is on or off.
+  if (!(await bookedBy(hostId, customerId, now))) return null;
   const channel = await channelSaidYesFor(customerId);
   if (!channel) return null;
-  if (!(await bookedBy(hostId, customerId, now))) return null;
   // Asked last, as for his photo: what is handed out is never older than this look.
   return (await isHandedTo(hostId, customerId)) ? channel : null;
 }
@@ -80,7 +69,7 @@ export async function channelShownTo(hostId: string, customerId: string, now: Da
 /** Who the row is asked about: the customer of a call she hosts, or the person named. Null for a call that is not hers to host. */
 async function customerOf(hostId: string, ask: VideosAsk): Promise<string | null> {
   if ("person" in ask) return ask.person;
-  if (!UUID.test(ask.call)) return null;
+  if (!CALL_NUMBER.test(ask.call)) return null;
   const [call] = await db
     .select({ customerId: schema.calls.customerId })
     .from(schema.calls)
@@ -115,9 +104,13 @@ export async function rowFor(hostId: string, ask: VideosAsk, now: Date, options:
   return rowOf(listed, new Set(refused.map((one) => one.itemKey)));
 }
 
-/** Whether this host may be handed this video's picture right now (rule 13a): only a video that stands in her row at this moment. */
-export async function pictureAllowed(hostId: string, ask: VideosAsk, videoKey: string, now: Date, options: { reader?: YouTubeReader } = {}): Promise<boolean> {
-  return (await rowFor(hostId, ask, now, options)).some((video) => video.key === videoKey);
+/**
+ * The video whose picture this host may be handed right now (rule 13a): the one standing at this place of her row at
+ * this moment, or null. Asked for by its place, so that no video's number stands in an address.
+ */
+export async function pictureAt(hostId: string, ask: VideosAsk, place: number, now: Date, options: { reader?: YouTubeReader } = {}): Promise<string | null> {
+  if (!Number.isInteger(place) || place < 0) return null;
+  return (await rowFor(hostId, ask, now, options))[place]?.key ?? null;
 }
 
 /**
@@ -125,7 +118,7 @@ export async function pictureAllowed(hostId: string, ask: VideosAsk, videoKey: s
  * while it is still the channel the page showed. Off: always, whatever the page showed. Says whether anything changed.
  */
 export async function setShown(personId: string, accountId: string, channel: string, on: boolean, now: Date): Promise<boolean> {
-  if (!UUID.test(accountId)) return false;
+  if (!CALL_NUMBER.test(accountId)) return false;
   const accounts = schema.socialAccounts;
   const own = and(eq(accounts.id, accountId), eq(accounts.userId, personId));
   const changed = on

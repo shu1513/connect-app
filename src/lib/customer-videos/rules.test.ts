@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Listed } from "@/lib/posts/rules";
-import { CUSTOMER_VIDEOS, rowOf } from "./rules";
+import { CUSTOMER_VIDEOS, readAsk, readPlace, rowOf } from "./rules";
 
 const video = (n: number, title: string, day: string): Listed => ({ itemKey: `video${String(n).padStart(6, "0")}`, title, publishedAt: new Date(`${day}T12:00:00.000Z`) });
 
@@ -30,5 +30,26 @@ describe("a customer's row of newest videos (plan 166, rules 8 and 9)", () => {
     expect(long.title.startsWith("Sunday pasta for forty")).toBe(true);
     expect(Array.from(long.title).length).toBe(200);
     expect(long.title.endsWith("…")).toBe(true);
+  });
+});
+
+describe("what a row and a picture are asked for with (plan 166, rules 13a and 13b)", () => {
+  const ask = (query: string) => readAsk(new URLSearchParams(query));
+  const CALL = "2146bd85-0b2b-4b11-b211-a03980ea2a6f";
+
+  it("takes one call or one person, of the shape Connect gives them", () => {
+    expect(ask(`call=${CALL}`)).toEqual({ call: CALL });
+    expect(ask("person=fYPswxVKagp69R0MYJXJuYjL7tTyMnMT")).toEqual({ person: "fYPswxVKagp69R0MYJXJuYjL7tTyMnMT" });
+    expect(ask("person=cv-12ab-sam")).toEqual({ person: "cv-12ab-sam" });
+  });
+
+  it("takes nothing else: none, both, one of them twice, or anything that is not such a number", () => {
+    for (const not of ["", `call=${CALL}&person=sam`, `call=${CALL}&call=${CALL}`, "person=a&person=b", "call=nope", "call=", "person=", "person=%00", "person=a%20b", "person=../x", `person=${"a".repeat(101)}`, "channel=UCaaaaaaaaaaaaaaaaaaaaaa"]) expect(ask(not)).toBeNull();
+  });
+
+  it("a picture is asked for by its place in the row, 0 to 2, and by nothing else", () => {
+    const place = (query: string) => readPlace(new URLSearchParams(query));
+    expect([place("n=0"), place("n=1"), place("n=2")]).toEqual([0, 1, 2]);
+    for (const not of ["", "n=3", "n=-1", "n=1.5", "n=01", "n=", "n=1&n=2", "video=dQw4w9WgXcQ"]) expect(place(not)).toBeNull();
   });
 });
