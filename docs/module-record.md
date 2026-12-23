@@ -24053,3 +24053,31 @@ so it is not shown that it would have caught the fault.
 CodeRabbit's review of pull request 579 made one point, taken: YouTube's sentence stopped after pasting, and a
 link added in YouTube Studio is not on her channel until she presses Publish (rule 22 names that step). The
 sentence now ends "paste it and press Publish."
+
+## Plan 165, part 3: the list of pages for search engines, and the robots file (23 December 2026)
+
+`plans/165-found-by-google-and-ai.md`, rules 1 and 16 to 18. A search engine or an AI reader must be able to find
+her page at all, and no page may be listed that should not be. Until now the site had neither file.
+
+Built: `/sitemap.xml` (`src/app/sitemap.ts`) names the home page, "Become a host", and the page of every host a
+person who is not signed in can find in our own search. It asks the search's own rule (`canBeFound`, through the
+new `findableHandles` in `src/lib/profiles/search.ts`): approved, not hidden, the account neither closed nor
+paused. It is made afresh on every request, so a host who hides her page is gone from the next list. It reads
+handles only and gives no dates or ranks. `/robots.txt` (`src/app/robots.ts`) says: everyone may read the pages,
+nobody need read `/api/`, and here is the list. Nobody is named in it: AI readers of every kind are let in, as
+they were with no file at all (the founder's decision M3). No change to the database. One list holds at most
+49,998 host pages (in the plan under "What is not built").
+
+Checked: the tests of the website (2,809), and a new section 13 in `scripts/link-preview-check.ts` against the
+app built as the live site is built, on a private database: both files as they answer; Maya and Nora in the
+list; the hidden host, the two not approved, the suspended one and the closed account not in it; Nora gone from
+the very next list when she hides her page or her account is paused; the same list for someone signed in whom
+Maya has blocked; and our own search finding the same people. The framework sends the list with its own line
+"public, max-age=0, must-revalidate": a copy may be stored, and must be asked for anew before every use.
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found the other states of a host, the main addresses, the
+files under `/api/`, the framework's handling of both files and the database cost right. Four points, all taken:
+a host whose handle was allowed once and is not any more would be listed while her page answers "not found", so
+the list leaves such a handle out by the same rule the page asks (no such host was found to exist); and three
+ways the new checks could pass when something was broken (a failed answer read as "she is not in the list", a
+list that left out other open hosts, a signed-in comparison with no block in place), each closed.
