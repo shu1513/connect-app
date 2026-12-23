@@ -7,7 +7,9 @@ import { NoteBehindPencil } from "@/components/note-page";
 import type { Membership as MembershipRow } from "@/db/schema";
 import { MemberDetails } from "@/app/host/membership";
 import { lengthWords } from "@/lib/booking/rules";
+import { InviteHours } from "@/components/invite-hours";
 import { invitingFor } from "@/lib/membership/access";
+import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice } from "@/lib/notice";
 import { checkInsAbout } from "@/lib/people/check-ins";
@@ -37,6 +39,11 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const contacts = await contactsOf(user.id, now);
   // For a host: who she can invite to her membership, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(user.id) : { canInvite: false, byCustomer: new Map<string, MembershipRow>() };
+  // Whether one more member fits her hours now (null), or what her week must hold before one does: then "Invite"
+  // opens the calendar of her hours first (plans/163-add-time-then-invite.md).
+  const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
+  // Whose box "Invite Sam" the address asks for. It only names the person: drawn only for someone she can invite now.
+  const hoursFor = week === null || typeof params.hours !== "string" ? null : (contacts.find((contact) => contact.userId === params.hours && contact.wasMyCustomer && membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now)?.kind === "invite") ?? null);
   // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/138). Read only when she has someone beyond an invitation.
   const memberRows = [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await hostMembersByPerson(user.id, now) : new Map<string, HostMember>();
   // After a press in "Manage membership": whose box the sentence belongs in, and whose part is open (plans/138, rule 4).
@@ -107,7 +114,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                 </p>
               )}
               {contact.wasMyCustomer && (
-                <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={here === contact.userId} />
+                <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={here === contact.userId} week={week} />
               )}
               {/* Their calls, folded shut: the day and the length of each, the newest first (plans/139, rule 4). */}
               <details className="mt-3" data-past-calls={contact.calls}>
@@ -124,6 +131,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
           ))}
         </ul>
       )}
+      {hoursFor && week !== null && <InviteHours user={user} name={hoursFor.name} week={week} target={{ customerId: hoursFor.userId }} closeTo="/contacts" />}
     </SitePage>
   );
 }
@@ -135,7 +143,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
  * is shown when she cannot invite (her membership is off, or memberships are not open for her)
  * and there is nothing between the two.
  */
-function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date; member: HostMember | null; open: boolean }) {
+function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date; member: HostMember | null; open: boolean; week: number | null }) {
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   // Which of these it is, is chosen in one place, which the phone app asks too.
   const standing = membershipStanding(props.link, props.canInvite, props.now);
@@ -169,6 +177,16 @@ function Membership(props: { link: MembershipRow | null; canInvite: boolean; cus
           </details>
         )}
       </div>
+    );
+  }
+  // Her hours have no room for one more member: the same button opens the calendar of her hours first (plans/163).
+  if (props.week !== null) {
+    return (
+      <p className="mt-3">
+        <Link href={`/contacts?hours=${props.customerId}`} scroll={false} className={`inline-flex min-h-11 items-center ${button}`} data-invite-hours-open={props.customerId}>
+          {CONTACTS_WORDS.invite(props.name)}
+        </Link>
+      </p>
     );
   }
   return (

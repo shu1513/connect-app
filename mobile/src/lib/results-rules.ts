@@ -8,6 +8,7 @@
 import type { AppInvitedAfterCall, AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
 import { isDatedNotes, isId } from "./book-rules";
 import { localSpan, localTime } from "./home-rules";
+import { inviteHoursOf } from "./people-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -72,6 +73,8 @@ export function isResults(data: unknown): data is AppResults {
   const { invite } = data;
   if (!(invite === undefined || invite === null || (isThing(invite) && ((invite.kind === "invite" && said(invite.button)) || (invite.kind === "invited" && isSentence(invite.words)))))) return false;
   if (invite && data.role !== "host") return false;
+  // The calendar before the invitation (plans/163; an older server sends none): whole, or the answer is not read.
+  if (isThing(invite) && invite.kind === "invite" && invite.hours !== undefined && invite.hours !== null && inviteHoursOf(invite.hours) === null) return false;
   // The host's note is the host's, and the follow box and "Book another call" the customer's: never the other way round.
   if ((note !== null && data.role !== "host") || ((data.follow !== null || bookAgain !== null) && data.role !== "customer")) return false;
   if (!(data.ended === null || isSentence(data.ended)) || !(data.cancelled === null || isSentence(data.cancelled))) return false;

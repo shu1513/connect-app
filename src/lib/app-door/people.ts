@@ -23,7 +23,13 @@ import { followedHosts } from "@/lib/follows/follows";
 import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
 import { weeksOf } from "@/lib/follows/week";
 import { type WeekDay, weekFor } from "@/lib/follows/week-rules";
+import { CalendarError } from "@/lib/booking/calendar";
+import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { invitingFor } from "@/lib/membership/access";
+import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
+import { weekNeededToInvite } from "@/lib/membership/after-call";
+import { invite } from "@/lib/membership/join";
+import { saveSetFor } from "./calendar";
 import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
@@ -85,6 +91,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
   const sells = mayInApp(position, "host_sell");
+  // Whether one more member fits her hours now (null), or what her week must hold before one does (plans/163).
+  const week = inviting?.canInvite && sells && !person.paused ? await weekNeededToInvite(person.id, now) : null;
   // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
   const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null) : new Map<string, AppHostMember>();
@@ -137,6 +145,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         membership,
         manage: row ? { button: CONTACTS_WORDS.manage, close: CONTACTS_WORDS.manageClose, row } : null,
         invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
+        inviteHours: standing?.kind === "invite" && sells && !person.paused && week !== null ? { week, name: shown.inWords } : null,
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.
         write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
@@ -284,4 +293,22 @@ export function readChoices(sent: unknown): { given: ChoicesGiven } | { problem:
   if (from.tellOnline === undefined && hours === undefined) return { problem: null };
   // Only what was sent is handed on.
   return { given: { ...(from.tellOnline === undefined ? {} : { tellOnline: from.tellOnline }), ...(hours === undefined ? {} : { hours }) } };
+}
+
+/**
+ * "Invite", as the apps send it, from her list of people and from the screen after a call: at once, or
+ * (plans/163-add-time-then-invite.md) with the hours she painted on the screen "Invite Sam" ({ hours }), which are
+ * saved first by the apps' own step for her hours, with its rules. Throws a CalendarError or a MembershipError, whose
+ * message is for her.
+ */
+export async function inviteFor(person: { id: string; timeZone: string | null; paused: boolean }, position: AppMemberships, customerId: string, sent: unknown, now: Date): Promise<void> {
+  const hours = sent !== null && typeof sent === "object" ? (sent as { hours?: unknown }).hours : undefined;
+  if (hours === undefined || hours === null) {
+    await invite({ hostId: person.id, customerId, now });
+    return;
+  }
+  if (typeof hours !== "object") throw new CalendarError(CALENDAR_WORDS.wentWrong);
+  // Only her hours go on: a choice about her members (`cut`, the step of her hours screen) is not taken here.
+  const { remove, add, dates } = hours as Record<string, unknown>;
+  await addTimeThenInvite({ hostId: person.id, customerId, save: async () => ("ask" in (await saveSetFor(person, position, { remove, add, dates }, now)) ? "ask" : "saved") });
 }

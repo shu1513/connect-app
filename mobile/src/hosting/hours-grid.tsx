@@ -142,7 +142,14 @@ export function HoursGrid({
   land = false,
   onLand,
   ahead = 0,
+  invite,
 }: {
+  /**
+   * The calendar stands on the screen "Invite Sam" (plans/163-add-time-then-invite.md): her hours have no room for one
+   * more member. `line` says how much to add to her week (null once it is enough). The screen draws its own one
+   * button, in sight at its bottom, so the calendar's "Save" is left out.
+   */
+  invite?: { line: string | null };
   grid: AppCalendar["grid"];
   saved: SavedHours;
   draft: Draft;
@@ -305,8 +312,19 @@ export function HoursGrid({
 
   return (
     <View style={styles.all}>
-      <Words soft>{GRID_WORDS.zone(timeZone)}</Words>
-      <Words soft>{GRID_WORDS.howPhone}</Words>
+      {invite ? (
+        // The screen "Invite Sam" says one thing over the calendar: what to add.
+        invite.line ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.text }]}>
+            {invite.line}
+          </Text>
+        ) : null
+      ) : (
+        <>
+          <Words soft>{GRID_WORDS.zone(timeZone)}</Words>
+          <Words soft>{GRID_WORDS.howPhone}</Words>
+        </>
+      )}
       {membersNow ? (
         <View accessibilityLiveRegion="polite" style={[styles.membersNow, { backgroundColor: MEMBERS.ownFill }]}>
           <Text style={[styles.small, styles.bold, { color: MEMBERS.ink }]}>{GRID_WORDS.membersNow}</Text>
@@ -502,7 +520,8 @@ export function HoursGrid({
       <Button label={GRID_WORDS.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
       {changed ? (
         <>
-          <Button label={saving ? GRID_WORDS.saving : GRID_WORDS.save} busy={saving} disabled={disabled} onPress={onSave} />
+          {/* (No sentence about what is not saved: the two buttons say it, plans/162. On the screen "Invite Sam" there is no Save here: its own button saves, plans/163.) */}
+          {invite ? null : <Button label={saving ? GRID_WORDS.saving : GRID_WORDS.save} busy={saving} disabled={disabled} onPress={onSave} />}
           <Button label={GRID_WORDS.undo} kind="plain" disabled={disabled} onPress={() => onDraft(startDraft(saved))} />
         </>
       ) : null}
@@ -632,6 +651,7 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   tiny: { fontSize: 12, lineHeight: 16 },
   bold: { fontWeight: "700" },
+  line: { fontSize: type.body, lineHeight: 24, fontWeight: "700" },
   heads: { flexDirection: "row" },
   // Wide enough for "12 PM" at the grid's largest text.
   gutter: { width: 52 },

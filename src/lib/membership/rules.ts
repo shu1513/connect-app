@@ -6,6 +6,7 @@
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
+import { weekMinutes } from "@/lib/home/invite-hours";
 
 /** A problem the person can understand and act on. Its message is safe to show them. */
 export class MembershipError extends Error {}
@@ -328,17 +329,8 @@ export type WeeklyStretch = { weekday: number; startMinute: number; endMinute: n
  * joined, so two that overlap are not counted twice; measured by the clock; times four.
  */
 export function hostMinutesInFourWeeks(weekly: WeeklyStretch[]): number {
-  let week = 0;
-  for (let weekday = 1; weekday <= 7; weekday++) {
-    const day = weekly.filter((w) => w.weekday === weekday && w.endMinute > w.startMinute).sort((a, b) => a.startMinute - b.startMinute);
-    let coveredUntil = -1;
-    for (const stretch of day) {
-      const from = Math.max(stretch.startMinute, coveredUntil);
-      if (stretch.endMinute > from) week += stretch.endMinute - from;
-      coveredUntil = Math.max(coveredUntil, stretch.endMinute);
-    }
-  }
-  return week * 4;
+  // The week itself is counted in one place, which the box "Add time, then invite" counts with too (plans/163).
+  return weekMinutes(weekly) * 4;
 }
 
 /**

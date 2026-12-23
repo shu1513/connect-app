@@ -35,6 +35,7 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
+import { INVITE_HOURS_WORDS, missingInWeek } from "@/lib/home/invite-hours";
 import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
@@ -102,7 +103,17 @@ export function HoursGrid({
   taken = NOTHING_TAKEN,
   land = false,
   booking = USUAL_BOOKING,
+  invite,
+  save,
 }: {
+  /**
+   * The calendar stands in the box "Invite Sam" (plans/163-add-time-then-invite.md): her hours have no room for one
+   * more member. One line says how much to add to her week (`week`: what it must hold in all, in minutes), and the
+   * one button, "Save and invite Sam", is grey until that much is painted. `save` then saves and invites.
+   */
+  invite?: { name: string; week: number };
+  /** What Save sends to, in place of the save of her hours page. */
+  save?: (owner: string, set: HoursToSave) => Promise<HoursAnswer>;
   /** What she is taken for from now on, each with its break (plans/162): drawn grey, and an hour under it is not one to open. */
   taken?: Array<{ startsAt: string; endsAt: string }>;
   /** She came by "… waiting for an opening" on her home page: the calendar opens at the most wanted hour she can still open. Once: the address loses its mark. */
@@ -154,11 +165,12 @@ export function HoursGrid({
   const landed = useRef(false);
 
   const send = (set: HoursToSave, choices?: Choices) => {
-    setOpenForMembers(false);
+    // (In the box "Invite Sam" what she paints stays for members: a save that failed leaves her in the box.)
+    if (!invite) setOpenForMembers(false);
     startTransition(async () => {
       let answer: HoursAnswer;
       try {
-        answer = await saveHoursAction(owner, set, choices);
+        answer = await (save ? save(owner, set) : saveHoursAction(owner, set, choices));
       } catch {
         answer = { refused: GRID_WORDS.notSent };
       }
@@ -204,7 +216,7 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} invite={invite} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
@@ -247,6 +259,7 @@ const USUAL_BOOKING = { noticeMinutes: 10, horizonWeeks: 4 };
 const moments = (list: Array<{ startsAt: string; endsAt: string }>) => list.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 
 function Painter({
+  invite,
   waiting,
   taken,
   land,
@@ -266,6 +279,7 @@ function Painter({
   onTouched,
   onSave,
 }: {
+  invite?: { name: string; week: number };
   waiting: Record<number, number>;
   taken: Array<{ startsAt: string; endsAt: string }>;
   land: boolean;
@@ -300,6 +314,8 @@ function Painter({
   const lastPointer = useRef("mouse");
   const swallowClick = useRef(false);
   const changed = isChanged(saved, draft);
+  // In the box "Invite Sam": how much is still to add to her usual week, as she has painted it (plans/163).
+  const missing = invite ? missingInWeek(invite.week, draft.weekly) : 0;
 
   // Leaving with changes that are not saved asks first: closing or reloading the page (the browser's own question), a link inside Connect, and "Sign out" (marked `data-leaves`).
   useEffect(() => {
@@ -568,8 +584,19 @@ function Painter({
 
   return (
     <div data-hours-days={days.join(",")} data-hours-columns={columns}>
-      <p className="mt-2 text-sm text-[#57534e]">{GRID_WORDS.zone(timeZone)}</p>
-      <p className="mt-1 text-sm text-[#57534e]">{GRID_WORDS.how}</p>
+      {invite ? (
+        // The box "Invite Sam" says one thing over the calendar: what to add. It counts down as she paints, and goes when it is enough.
+        missing > 0 && (
+          <p className="mt-2 font-semibold" role="status" data-invite-hours-line={missing}>
+            {INVITE_HOURS_WORDS.line(invite.name, missing)}
+          </p>
+        )
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-[#57534e]">{GRID_WORDS.zone(timeZone)}</p>
+          <p className="mt-1 text-sm text-[#57534e]">{GRID_WORDS.how}</p>
+        </>
+      )}
       {/* She came to add hours for her members: what she paints now is theirs, in their colour. */}
       {startMembers && (
         <p className="mt-2 rounded-md bg-[#dbeafe] px-3 py-2 text-sm font-semibold text-[#1e3a8a]" role="status" data-hours-members-now>
@@ -788,15 +815,24 @@ function Painter({
         {Object.keys(waiting).length > 0 && <Key look="rounded-full bg-[#1c1917]" words={SPOT_WORDS.key} />}
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      {/* In the box "Invite Sam" the buttons stay in sight at the box's lower edge while the calendar scrolls under them. */}
+      <div className={`mt-4 flex flex-wrap items-center gap-3 ${invite ? "sticky bottom-0 z-20 -mx-5 border-t border-stone-200 bg-white px-5 py-3" : ""}`}>
+        {/* In the box "Invite Sam" the one button saves and invites: always there, grey until she has painted enough. */}
+        {invite && (
+          <button type="button" className={`${warm.button} disabled:opacity-40`} disabled={pending || missing > 0} onClick={() => onSave(setOf(saved, draft))} data-invite-hours-send>
+            {pending ? GRID_WORDS.saving : INVITE_HOURS_WORDS.send(invite.name)}
+          </button>
+        )}
         <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers }, true)} data-hours-add>
           {GRID_WORDS.add}
         </button>
         {changed && (
           <>
-            <button type="button" className={warm.button} disabled={pending} onClick={() => onSave(setOf(saved, draft))} data-hours-save>
-              {pending ? GRID_WORDS.saving : GRID_WORDS.save}
-            </button>
+            {!invite && (
+              <button type="button" className={warm.button} disabled={pending} onClick={() => onSave(setOf(saved, draft))} data-hours-save>
+                {pending ? GRID_WORDS.saving : GRID_WORDS.save}
+              </button>
+            )}
             <button
               type="button"
               className={plainButton}
@@ -815,7 +851,7 @@ function Painter({
       {/* No sentence in sight (the founder, 22 December 2026): "Save changes" and "Cancel" are only there while something is not saved. Someone who cannot see them appear is still told. */}
       {/* (The line itself is always there and only its words come and go: a line that appears with its words already in it is not read out everywhere.) */}
       <p className="sr-only" role="status">
-        {changed && <span data-hours-unsaved>{GRID_WORDS.unsaved}</span>}
+        {changed && !invite && <span data-hours-unsaved>{GRID_WORDS.unsaved}</span>}
       </p>
       <SaidLine said={said} />
 

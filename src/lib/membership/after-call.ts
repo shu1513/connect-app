@@ -11,6 +11,9 @@
  *   the website and the app show once in a box in the middle of the screen.
  *
  * Both only read. Inviting itself is `invite` (join.ts), which checks everything again.
+ *
+ * And `weekNeededToInvite`, for both places she invites from (plans/163-add-time-then-invite.md): whether one more
+ * member fits her hours now, and if not, what her week must hold before one does.
  */
 import "server-only";
 import { and, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
@@ -21,27 +24,49 @@ import { membershipStanding, type MembershipStanding } from "@/lib/people/people
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { hostForMember, invitingFor } from "./access";
 import { offerOfHost } from "./offers";
-import { roomLeft } from "./room";
+import { WHOLE_WEEK_MINUTES, weekNeededFor } from "@/lib/home/invite-hours";
+import { hostMinutes, promisedMinutes } from "./room";
 import { monthTotalCents } from "./rules";
 
 /** A host who gave the customer this many stars or fewer is not shown the button after that call. (She can still invite from her list of people.) */
 export const LOW_STARS = 3;
 
-export type InviteAfterCall = { kind: "invite" } | { kind: "invited"; expiresAt: Date };
+/**
+ * `week` (plans/163): null when one more member fits her hours now, and the button invites at once. Otherwise what
+ * her week must hold in all, in minutes, before one does: the button then opens the calendar of her hours first.
+ */
+export type InviteAfterCall = { kind: "invite"; week: number | null } | { kind: "invited"; expiresAt: Date };
 
 /**
  * What the host is shown, from the facts. Plain, so it can be tested on its own.
  *
  * `tookPlace`: the call has started, was not cancelled, and both joined it (the rule `invite`
- * asks of "a call she has had with this person"). `room`: her hours have room for one more member.
+ * asks of "a call she has had with this person"). `week`: what `weekNeededToInvite` said.
  */
-export function inviteAfterCallOf(input: { standing: MembershipStanding | null; tookPlace: boolean; oldStop: boolean; blocked: boolean; room: boolean; myStars: number | null }): InviteAfterCall | null {
+export function inviteAfterCallOf(input: { standing: MembershipStanding | null; tookPlace: boolean; oldStop: boolean; blocked: boolean; week: number | null; myStars: number | null }): InviteAfterCall | null {
   if (!input.tookPlace || input.oldStop || input.blocked) return null;
   // Someone she has invited already: said, whatever she rated them since.
   if (input.standing?.kind === "invited") return { kind: "invited", expiresAt: input.standing.expiresAt };
-  if (input.standing?.kind !== "invite" || !input.room) return null;
+  if (input.standing?.kind !== "invite") return null;
   if (input.myStars !== null && input.myStars <= LOW_STARS) return null;
-  return { kind: "invite" };
+  return { kind: "invite", week: input.week };
+}
+
+/**
+ * Whether one more member fits a host's hours now (null), and if not, what her usual week must hold in all, in
+ * minutes, before one does: everything she has promised and one more membership, as a week (plans/163). The count is
+ * `invite`'s own (her hours in four weeks, less what is promised), read without its lock: `invite` decides.
+ *
+ * Null too for a host with no membership to invite to, and for one whose members would need more than a whole week:
+ * there the button invites as before, and `invite` says why it cannot.
+ */
+export async function weekNeededToInvite(hostId: string, now: Date): Promise<number | null> {
+  const offer = await offerOfHost(db, hostId);
+  if (!offer) return null;
+  const [hours, promised] = await Promise.all([hostMinutes(db, hostId), promisedMinutes(db, hostId, now)]);
+  if (hours - promised >= offer.includedMinutes) return null;
+  const week = weekNeededFor(promised + offer.includedMinutes);
+  return week > WHOLE_WEEK_MINUTES ? null : week;
 }
 
 /** For the host of a call, on its page afterwards. `joined`: the accounts that joined the call's room. */
@@ -51,12 +76,8 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
   if (!tookPlace || input.oldStop) return null;
   const [{ canInvite, byCustomer }, blocked] = await Promise.all([invitingFor(hostId), isBlockedEitherWay(hostId, customerId)]);
   const standing = membershipStanding(byCustomer.get(customerId) ?? null, canInvite, now);
-  let room = false;
-  if (standing?.kind === "invite") {
-    const offer = await offerOfHost(db, hostId);
-    room = offer !== null && (await roomLeft(db, hostId, now)) >= offer.includedMinutes;
-  }
-  return inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, room, myStars: input.myStars });
+  const week = standing?.kind === "invite" ? await weekNeededToInvite(hostId, now) : null;
+  return inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, week, myStars: input.myStars });
 }
 
 /** An open invitation as the invited person is shown it in the box: who invites, what a month costs and holds, and until when. */

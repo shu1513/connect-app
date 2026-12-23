@@ -35,6 +35,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { RateBox } from "@/components/rate-box";
+import { InviteHours } from "@/components/invite-hours";
 import { inviteAfterCallAction, refundAction } from "../actions";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
@@ -218,12 +219,19 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
-            <form action={inviteAfterCallAction}>
-              <input type="hidden" name="callId" value={call.id} />
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+            invite.week === null || user.paused ? (
+              <form action={inviteAfterCallAction}>
+                <input type="hidden" name="callId" value={call.id} />
+                <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+                  {CONTACTS_WORDS.invite(otherName)}
+                </button>
+              </form>
+            ) : (
+              // Her hours have no room for one more member: the same button opens the calendar of her hours first (plans/163).
+              <Link href={`/calls/${call.id}/results?hours=1`} scroll={false} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white" data-invite-hours-open>
                 {CONTACTS_WORDS.invite(otherName)}
-              </button>
-            </form>
+              </Link>
+            )
           ) : (
             <p>
               {CONTACTS_WORDS.invitedBefore} <LocalTime iso={invite.expiresAt.toISOString()} />
@@ -232,6 +240,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           )}
         </section>
       )}
+      {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 
       {note?.allowed && (
         // Her notes about this customer, open: a tap writes this call's day on a new line for her to type under (plans/139, rule 7).

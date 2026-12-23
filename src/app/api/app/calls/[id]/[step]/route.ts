@@ -14,7 +14,8 @@ import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payments/steps";
-import { invite } from "@/lib/membership/join";
+import { inviteFor } from "@/lib/app-door/people";
+import { CalendarError } from "@/lib/booking/calendar";
 import { MembershipError } from "@/lib/membership/rules";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -211,12 +212,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     if (me.paused) return refuse("paused");
     try {
       // Whether this person may be invited (a call the two were in, room in her hours, no block) is decided there.
-      await invite({ hostId: me.id, customerId: access.call.customerId, now: new Date() });
+      // With { hours } from the screen "Invite Sam": her hours are saved first (plans/163).
+      await inviteFor(me, switchesForApps(asked.switches).memberships, access.call.customerId, await request.json().catch(() => null), new Date());
       const body: AppInvitedAfterCall = { notice: CONTACTS_WORDS.invited };
       return answer(body);
     } catch (error) {
-      if (!(error instanceof MembershipError)) console.error("[membership] could not invite after a call, for the app", error);
-      return refuse("not_valid", error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong);
+      const hers = error instanceof MembershipError || error instanceof CalendarError;
+      if (!hers) console.error("[membership] could not invite after a call, for the app", error);
+      return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
     }
   }
 

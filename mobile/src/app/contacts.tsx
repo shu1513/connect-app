@@ -364,7 +364,7 @@ export default function ContactsScreen() {
                     <MemberRow row={one.manage.row} steps={steps} off={!idle} />
                   </Card>
                 ) : null}
-                {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => void step(one.key, "invite", {})} /> : null}
+                {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
                 {/* "Past calls (3)": each call's day and length, the newest first. */}
                 {one.pastCalls ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
                 {one.pastCalls && callsOpen

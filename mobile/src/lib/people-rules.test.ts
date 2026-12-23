@@ -1,5 +1,5 @@
 import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
-import { choicesBody, hourWords, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
+import { choicesBody, hourWords, inviteHoursOf, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
@@ -109,6 +109,10 @@ describe("people you have talked to, in the app", () => {
       { ...person(), calls: [] },
       { ...person(), calls: ["2 calls, the last on ", { time: "not a moment" }] },
       { ...person(), invite: 3 },
+      // The calendar before the invitation (plans/163): whole, and only with the button.
+      { ...person(), inviteHours: { week: 0, name: "Ben" } },
+      { ...person(), inviteHours: { week: 150 } },
+      { ...person(), invite: null, inviteHours: { week: 150, name: "Ben" } },
       { ...person(), page: { handle: "", label: "Their page" } },
       { ...person(), page: "maya" },
       { ...person(), membership: { words: [], takeBack: null } },
@@ -252,5 +256,21 @@ describe("your followers, in the app", () => {
       { ...follower(), asked: { ...asked, note: "Likes mornings." } },
     ])
       expect(isFollowers({ ...followers(), people: [one] })).toBe(false);
+  });
+});
+
+describe("the calendar before an invitation (plans/163)", () => {
+  it("is read whole, or not at all", () => {
+    expect(inviteHoursOf({ week: 150, name: "Ben" })).toEqual({ week: 150, name: "Ben" });
+    // As the screen reads it from its own address: the week as a number, or nothing.
+    expect(inviteHoursOf({ week: Number("150"), name: "Ben" })).toEqual({ week: 150, name: "Ben" });
+    for (const bad of [null, undefined, "150", { week: 150 }, { week: 150, name: "" }, { week: 0, name: "Ben" }, { week: -15, name: "Ben" }, { week: 1.5, name: "Ben" }, { week: Number("x"), name: "Ben" }, { week: 7 * 24 * 60 + 1, name: "Ben" }]) expect(inviteHoursOf(bad)).toBeNull();
+  });
+  it("is taken with the list of people, and left out by an older server", () => {
+    const one = { key: "k1", name: "Ben", calls: ["2 calls, the last on ", { time: "2026-11-20T18:00:00.000Z" }], page: null, membership: null, manage: null, invite: "Invite Ben to your membership", write: null, note: null, datedNotes: null };
+    const list = (person: object) => ({ title: "People you have talked to", intro: null, none: null, said: null, people: [person] });
+    expect(isContacts(list(one))).toBe(true);
+    expect(isContacts(list({ ...one, inviteHours: null }))).toBe(true);
+    expect(isContacts(list({ ...one, inviteHours: { week: 150, name: "Ben" } }))).toBe(true);
   });
 });
