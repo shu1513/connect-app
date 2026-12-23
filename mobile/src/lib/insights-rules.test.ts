@@ -1,4 +1,4 @@
-import { BAR, barHeight, endSide, GRAPH, graphBoxes, graphPoints, isInsights } from "./insights-rules";
+import { BAR, barHeight, barParts, endSide, GRAPH, graphBoxes, graphPoints, homeNumbersKind, isInsights } from "./insights-rules";
 
 const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `Dec ${at + 1}`, followers }));
 const insights = {
@@ -83,5 +83,73 @@ describe("a day's bar of requests", () => {
     expect(barHeight(1, 100)).toBe(4);
     expect(barHeight(0, 4)).toBe(0);
     expect(barHeight(0, 0)).toBe(0);
+  });
+});
+
+describe("part 5: the one graph, the two orders and her home screen's part", () => {
+  const day = (label: string, followers: number | null, requests = 0, fromPosts = 0) => ({ label, followers, requests, fromPosts, crowded: false, prices: 0 });
+  const graph = {
+    title: "Last 28 days",
+    days: [day("Dec 1", 5), day("Dec 2", 6, 3, 2), { ...day("Dec 3", 6, 1), prices: 1 }],
+    prices: [{ line: "Dec 3 · $50.00 → $60.00 for 30 minutes", said: "Dec 3: your price changed from $50.00 to $60.00 for 30 minutes" }],
+    followers: "6 followers · 1 more than 28 days ago",
+    requests: "4 requests",
+    fromPosts: "2 from posts",
+    fromNow: null,
+    said: "Followers, last 28 days: from 5 on Dec 1 to 6 on Dec 3. Requests, last 28 days: 4, 2 from posts.",
+  };
+  const post = { words: "My new video", day: "Dec 1", requests: "3 requests · 2 from new people", views: "320 views · 32 opened your page (10%)" };
+  const orders = { most: { label: "Most requests", posts: [post] }, newest: { label: "Newest", posts: [post, { words: "Hello", day: "Dec 2", requests: null, views: null }] } };
+  const home = { link: "Insights", posts: [post] };
+  const whole = { ...insights, graph, orders, home };
+
+  it("is taken whole, with a graph or with nothing to draw; and an answer from before part 5 is still taken", () => {
+    expect(isInsights(whole)).toBe(true);
+    expect(isInsights({ ...whole, graph: null, orders: { most: null, newest: orders.newest }, home: { link: null, posts: [] } })).toBe(true);
+    // Requests and nobody following: bars without a line, and no sentence about followers.
+    expect(isInsights({ ...whole, graph: { ...graph, days: [day("Dec 1", null), day("Dec 2", null, 2)], followers: null } })).toBe(true);
+    expect(isInsights(insights)).toBe(true);
+  });
+
+  it("is not taken half, or with numbers the drawing cannot show", () => {
+    const wrong: unknown[] = [
+      { ...insights, graph },
+      { ...insights, orders, home },
+      { ...whole, home: undefined },
+      { ...whole, graph: { ...graph, days: [] } },
+      { ...whole, graph: { ...graph, days: [day("Dec 1", 5), day("Dec 2", null, 3)] } },
+      { ...whole, graph: { ...graph, days: [day("Dec 1", 5, 1, 2)] } },
+      { ...whole, graph: { ...graph, days: [day("Dec 1", null), day("Dec 2", null)], followers: null } },
+      { ...whole, graph: { ...graph, days: [{ label: "Dec 1", followers: 5, requests: 1, fromPosts: 0 }] } },
+      { ...whole, graph: { ...graph, followers: null } },
+      { ...whole, graph: { ...graph, days: [day("Dec 1", null, 2)] } },
+      { ...whole, graph: { ...graph, requests: "" } },
+      { ...whole, graph: { ...graph, prices: [{ line: "Dec 3 · $50.00 → $60.00 for 30 minutes" }] } },
+      { ...whole, orders: { most: null } },
+      { ...whole, orders: { ...orders, most: { label: "", posts: [] } } },
+      { ...whole, orders: { ...orders, newest: { label: "Newest", posts: [{ words: "Hello", day: "Dec 2", line: null }] } } },
+      { ...whole, home: { link: "", posts: [] } },
+      { ...whole, home: { link: "Insights", posts: [{ words: "Hello" }] } },
+    ];
+    expect(wrong.filter((one) => isInsights(one)).map((one) => JSON.stringify(one))).toEqual([]);
+  });
+
+  it("a bar in two colours: the part from posts from the bottom, each colour with a request at least one point", () => {
+    expect(barParts(0, 0, 10)).toEqual({ whole: 0, warm: 0 });
+    expect(barParts(10, 0, 10)).toEqual({ whole: BAR, warm: 0 });
+    expect(barParts(10, 10, 10)).toEqual({ whole: BAR, warm: BAR });
+    expect(barParts(10, 5, 10)).toEqual({ whole: BAR, warm: BAR / 2 });
+    // A low bar: one of its four points for the one request from a post, never all of them.
+    expect(barParts(1, 0, 100)).toEqual({ whole: 4, warm: 0 });
+    expect(barParts(100, 1, 100)).toEqual({ whole: BAR, warm: 1 });
+    expect(barParts(100, 99, 100)).toEqual({ whole: BAR, warm: BAR - 1 });
+  });
+
+  it("her home screen: only her button while no answer is there, the new part for a new server, the old links for an old one or after a failed reading", () => {
+    expect(homeNumbersKind(null, false)).toBe("waiting");
+    expect(homeNumbersKind(whole as never, false)).toBe("new");
+    expect(homeNumbersKind({ ...whole, graph: null } as never, true)).toBe("new");
+    expect(homeNumbersKind(insights as never, false)).toBe("old");
+    expect(homeNumbersKind(null, true)).toBe("old");
   });
 });

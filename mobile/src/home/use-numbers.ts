@@ -1,0 +1,53 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { AppState } from "react-native";
+import type { AppInsights } from "../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
+import { isInsights } from "@/lib/insights-rules";
+
+/**
+ * A host's numbers for her home screen (plans/161-post-results.md, part 5, point 4): the answer of "Insights",
+ * asked once when the home screen comes into view for the signed-in host, again when the app comes back to the
+ * front on it, and when she pulls the page down (`read`). It is its own question: not tied to the home page's
+ * answer, the calendar's day, the minute or the feed, so nothing is asked again while she writes a post.
+ *
+ * `host` is the signed-in person when she has a host profile, and null for everyone else: nothing is asked then.
+ * When a reading fails, the last answer of the same person stays, with no notice; with none, `failed` says so.
+ * A refused sign-in clears it (`refused` is the home page's own, which empties the page). A late answer to an
+ * earlier question, or to another account's, is thrown away. Nothing of it is kept on the phone.
+ */
+export function useHomeNumbers(host: string | null, refused: (answer: Answer<unknown>) => boolean): { answer: AppInsights | null; failed: boolean; read: () => Promise<void> } {
+  const [state, setState] = useState<{ who: string; answer: AppInsights | null } | null>(null);
+  /** Only the newest question counts. */
+  const newest = useRef(0);
+
+  const read = useCallback(async () => {
+    const mine = ++newest.current;
+    if (!host) return setState(null);
+    const answer = await ask<AppInsights>("/api/app/hosting/insights");
+    if (mine !== newest.current) return;
+    if (refused(answer)) return setState(null);
+    const data = answer.ok && isInsights(answer.data) ? answer.data : null;
+    // An answer that did not come, or cannot be read: what the same person had stays.
+    setState((was) => (data ? { who: host, answer: data } : was?.who === host && was.answer ? was : { who: host, answer: null }));
+  }, [host, refused]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void read();
+      const listener = AppState.addEventListener("change", (now) => {
+        if (now === "active") void read();
+      });
+      return () => {
+        listener.remove();
+        // An answer still on its way when the screen is left no longer counts.
+        newest.current++;
+      };
+    }, [read]),
+  );
+
+  // What another person had is never shown.
+  const own = state && state.who === host ? state : null;
+  return { answer: own?.answer ?? null, failed: own !== null && own.answer === null, read };
+}

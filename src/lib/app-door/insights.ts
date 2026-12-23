@@ -8,24 +8,49 @@
 import "server-only";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
-import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
-import { postResultsFor } from "@/lib/posts/results";
+import { chartFrom, crowdedNumber, RESULTS } from "@/lib/posts/result-rules";
+import { postResultsFor, type ResultPost } from "@/lib/posts/results";
 import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { visitLinesFor } from "@/lib/visits/line";
-import type { AppInsights, AppSwitches } from "./types";
+import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from "./types";
 
 /**
  * This person's own "Insights" at this moment. Every day is worked out here, on the clock saved on her account, as
  * on the website. No members are named in the lines about visits while memberships are off for the apps, as on the
  * apps' home screen before.
  */
-export async function insightsFor(person: { id: string; timeZone: string | null }, switches: AppSwitches, now: Date): Promise<AppInsights> {
+export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
-  const [{ days, posts, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   const total = days.reduce((sum, day) => sum + day.requests, 0);
+  const visits = handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null;
+  // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a request.
+  const counts = days.map((day) => day.requests);
+  const one: AppInsightsGraph | null =
+    drawn || total > 0
+      ? {
+          title: RESULT_WORDS.graphTitle(RESULTS.chartDays),
+          days: days.map((day, index) => ({
+            label: day.label,
+            followers: drawn ? graph.days[index].followers : null,
+            requests: day.requests,
+            fromPosts: day.fromPosts,
+            crowded: crowdedNumber(counts, index),
+            prices: prices.filter((price) => price.day === day.day).length,
+          })),
+          prices: prices.map((price) => ({ line: price.line, said: price.said })),
+          followers: drawn ? followerLine(graph) : null,
+          // Never "0 requests", "0 from posts" or "0 from Available now".
+          requests: total > 0 ? RESULT_WORDS.requests(total) : null,
+          fromPosts: fromPosts > 0 ? RESULT_WORDS.fromPosts(fromPosts) : null,
+          fromNow: fromNow > 0 ? RESULT_WORDS.fromNow(fromNow) : null,
+          said: [drawn ? graphSaid(graph.days) : null, total > 0 ? RESULT_WORDS.requestsSaid(total, fromPosts, fromNow, days) : null, ...prices.map((price) => `${price.said}.`)].filter(Boolean).join(" "),
+        }
+      : null;
+  const inTwoLines = (post: ResultPost): AppInsightsPost => ({ words: post.words, day: post.day, requests: post.requests, views: post.views });
   return {
     title: RESULT_WORDS.title,
     followers: {
@@ -37,7 +62,7 @@ export async function insightsFor(person: { id: string; timeZone: string | null 
     },
     // Right under her number, and only while her page is open to everyone: the address the website's button gives.
     share: handle ? { label: RESULT_WORDS.share, url: hostPageAddress(handle) } : null,
-    visits: handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null,
+    visits,
     requests: {
       title: RESULT_WORDS.chartTitle(RESULTS.chartDays),
       days: days.map((day) => ({ label: day.label, requests: day.requests, posts: day.posts })),
@@ -53,5 +78,13 @@ export async function insightsFor(person: { id: string; timeZone: string | null 
     // The place in the list is a post's only name here: the app is sent no post number it could ask anything with.
     posts: posts.map((post) => ({ words: post.words, day: post.day, line: post.line })),
     noPosts: posts.length === 0 ? RESULT_WORDS.none : null,
+    graph: one,
+    orders: { most: most ? { label: RESULT_WORDS.orderMost, posts: most.map(inTwoLines) } : null, newest: { label: RESULT_WORDS.orderNewest, posts: posts.map(inTwoLines) } },
+    home: {
+      // The way to this screen from her home screen: there with a graph, and for a host with an open page who has posts or visits to read here.
+      link: one || (handle && (posts.length > 0 || Boolean(visits?.length))) ? RESULT_WORDS.title : null,
+      // Her posts that brought requests, the one with the most first: three at most. None for a paused account, as on the website.
+      posts: person.paused ? [] : (most ?? []).filter((post) => post.count > 0).slice(0, RESULTS.homePosts).map(inTwoLines),
+    },
   };
 }

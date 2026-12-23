@@ -5,7 +5,7 @@
  *
  * No rule is here: who counts as a follower on a day, which request counts and every sentence are the server's.
  */
-import type { AppInsights } from "../../../src/lib/app-door/types";
+import type { AppInsights, AppInsightsGraph, AppInsightsPost } from "../../../src/lib/app-door/types";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -34,7 +34,37 @@ export function isInsights(value: unknown): value is AppInsights {
   if (!Array.isArray(requests.days) || requests.days.length === 0 || !requests.days.every((day) => isThing(day) && isLabel(day.label) && isCount(day.requests) && isCount(day.posts))) return false;
   if (!Array.isArray(posts) || !posts.every((post) => isThing(post) && isText(post.words) && isText(post.day) && isTextOrNull(post.line))) return false;
   // "No posts yet." is said under an empty list, and nowhere else.
-  return posts.length === 0 ? isLabel(value.noPosts) : value.noPosts === null;
+  if (!(posts.length === 0 ? isLabel(value.noPosts) : value.noPosts === null)) return false;
+  // Part 5 (the one graph, the two orders, her home screen's part): a server from before it sends none of the three,
+  // and its answer is still taken. A server that sends one sends all three, each whole.
+  const { graph, orders, home } = value;
+  if (graph === undefined && orders === undefined && home === undefined) return true;
+  if (!(graph === null || isGraph(graph))) return false;
+  if (!isThing(orders) || !isOrder(orders.newest) || !(orders.most === null || isOrder(orders.most))) return false;
+  return isThing(home) && isTextOrNull(home.link) && home.link !== "" && Array.isArray(home.posts) && home.posts.every(isPost);
+}
+
+const isPost = (value: unknown): value is AppInsightsPost => isThing(value) && isText(value.words) && isText(value.day) && isTextOrNull(value.requests) && isTextOrNull(value.views);
+const isOrder = (value: unknown): boolean => isThing(value) && isLabel(value.label) && Array.isArray(value.posts) && value.posts.every(isPost);
+/** A sentence under the graph: words, or nothing. Never empty words. */
+const isLineOrNull = (value: unknown): value is string | null => value === null || isLabel(value);
+
+/**
+ * Whether this is the one graph as the screen can draw it: at least one day; her followers on every day or on
+ * none; no day with more requests from posts than requests; and something to draw (a line or a bar).
+ */
+function isGraph(value: unknown): value is AppInsightsGraph {
+  if (!isThing(value) || !isLabel(value.title) || !isText(value.said)) return false;
+  const days = value.days;
+  if (!Array.isArray(days) || days.length === 0) return false;
+  if (!days.every((day) => isThing(day) && isLabel(day.label) && (day.followers === null || isCount(day.followers)) && isCount(day.requests) && isCount(day.fromPosts) && day.fromPosts <= day.requests && typeof day.crowded === "boolean" && isCount(day.prices))) return false;
+  const withLine = days.filter((day) => day.followers !== null).length;
+  if (withLine !== 0 && withLine !== days.length) return false;
+  if (withLine === 0 && !days.some((day) => day.requests > 0)) return false;
+  if (!Array.isArray(value.prices) || !value.prices.every((price) => isThing(price) && isLabel(price.line) && isLabel(price.said))) return false;
+  // The sentence about her followers stands with the line, and only with it.
+  if ((withLine > 0) !== isLabel(value.followers)) return false;
+  return isLineOrNull(value.followers) && isLineOrNull(value.requests) && isLineOrNull(value.fromPosts) && isLineOrNull(value.fromNow);
 }
 
 /** The followers' line: how tall its drawing is, the room kept over and under it, and how thick the line is. */
@@ -83,4 +113,28 @@ export function endSide(points: readonly { y: number }[], end: "first" | "last")
 export function barHeight(requests: number, most: number): number {
   if (requests <= 0 || most <= 0) return 0;
   return Math.max(4, Math.round((requests / most) * BAR));
+}
+
+/**
+ * A day's bar in two colours (plans/161-post-results.md, part 5), as on the website: how tall the whole bar is, and
+ * how much of it, from the bottom, is the requests that came from a post. The height is worked out once for the
+ * whole bar and then shared, and each colour that has a request gets at least one point.
+ */
+export function barParts(requests: number, fromPosts: number, most: number): { whole: number; warm: number } {
+  const whole = barHeight(requests, most);
+  if (whole === 0 || fromPosts <= 0) return { whole, warm: 0 };
+  if (fromPosts >= requests) return { whole, warm: whole };
+  return { whole, warm: Math.min(whole - 1, Math.max(1, Math.round((whole * fromPosts) / requests))) };
+}
+
+/**
+ * What a host's home screen shows of her numbers (plans/161-post-results.md, part 5, point 4):
+ * - "waiting": no answer yet. "Share your link" stands alone.
+ * - "new": the answer of a server with part 5. The graph (if there is one), the link, her button, her best posts.
+ * - "old": the answer of a server from before part 5, or no answer at all after a failed reading: her button and
+ *   the two links the home screen had before ("5 followers", "Insights"), so she is never left without a way.
+ */
+export function homeNumbersKind(answer: AppInsights | null, failed: boolean): "waiting" | "new" | "old" {
+  if (answer) return answer.graph !== undefined && answer.home !== undefined ? "new" : "old";
+  return failed ? "old" : "waiting";
 }

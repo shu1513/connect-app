@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppInsightsGraph } from "../../../src/lib/app-door/types";
+import { BAR, barParts, endSide, GRAPH, graphBoxes, graphPoints } from "@/lib/insights-rules";
+import { type, useColors } from "@/ui/theme";
+
+/**
+ * The one graph of a host's numbers (plans/161-post-results.md, part 5), as on the website: her followers of the
+ * last 28 days as a line above, the requests of the same days as bars below it, each day in one column of both.
+ * The lower, warm part of a bar is the requests counted for one of her posts. A change of her price is a small
+ * diamond under its day, and one line under the graph. Under that: the sentence about her followers, which opens
+ * her list of followers, and "25 requests ▪ 14 from posts · 6 from Available now".
+ *
+ * The phone has no drawing tool for a line, so it is made of thin boxes, one from each day to the next, each turned
+ * the way the line goes; a bar is two boxes. Every number and every sentence is the server's, and so is whether a
+ * number over a bar has room on a phone. A part with nothing to show is not there: no line while nobody followed
+ * her, no bars while nobody asked. To a screen reader the whole drawing is one picture, said in the server's words.
+ */
+export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph; onFollowers: () => void }) {
+  const colors = useColors();
+  // How wide the drawing is on this phone: known once it has a place on the screen.
+  const [width, setWidth] = useState(0);
+  const days = graph.days;
+  const [first, last] = [days[0], days[days.length - 1]];
+  const withLine = first.followers !== null;
+  const points = withLine && width > 0 ? graphPoints(days.map((day) => day.followers ?? 0), width) : [];
+  const most = Math.max(0, ...days.map((day) => day.requests));
+  const numberAt = (end: "first" | "last") => {
+    const at = end === "first" ? points[0] : points[points.length - 1];
+    const over = endSide(points, end) === "over";
+    return (
+      <Text style={[styles.number, { color: colors.soft }, end === "first" ? styles.atLeft : styles.atRight, over ? { top: ROOM + at.y - 20 } : { top: ROOM + at.y + 6 }]}>
+        {((end === "first" ? first : last).followers ?? 0).toLocaleString("en-US")}
+      </Text>
+    );
+  };
+  const diamond = <View style={[styles.diamond, { backgroundColor: colors.text }]} />;
+  // What stands beside the bold number of requests, each with a dot in front of it (see `under` below).
+  const beside = [graph.fromPosts ? { words: graph.fromPosts, mark: true } : null, graph.fromNow ? { words: graph.fromNow, mark: false } : null].flatMap((one) => one ?? []);
+  return (
+    <View style={styles.all}>
+      <View accessible accessibilityRole="image" accessibilityLabel={graph.said} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        {withLine ? (
+          <View style={styles.drawing}>
+            {graphBoxes(points).map((box, at) => (
+              <View key={at} style={[styles.box, { backgroundColor: colors.open, left: box.left, top: ROOM + box.top, width: box.width, transform: [{ rotate: `${box.turn}rad` }] }]} />
+            ))}
+            {points.length > 0 ? numberAt("first") : null}
+            {points.length > 0 ? numberAt("last") : null}
+          </View>
+        ) : null}
+        {most > 0 ? (
+          <View style={styles.days}>
+            {days.map((day, at) => {
+              const { whole, warm } = barParts(day.requests, day.fromPosts, most);
+              return (
+                // Room for the tallest bar and the number over it. The line under the bars is each column's own, so it runs unbroken.
+                <View key={at} style={[styles.column, { borderBottomColor: colors.edge }]}>
+                  {day.requests > 0 ? (
+                    <>
+                      {day.crowded ? null : (
+                        <Text style={[styles.count, { color: colors.soft }]} numberOfLines={1}>
+                          {day.requests}
+                        </Text>
+                      )}
+                      <View style={[styles.bar, { height: whole }]}>
+                        <View style={{ height: whole - warm, backgroundColor: colors.open }} />
+                        <View style={{ height: warm, backgroundColor: colors.accentDeep }} />
+                      </View>
+                    </>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+        {graph.prices.length > 0 ? (
+          // A narrow room of its own for the marks of a price change, each under its day.
+          <View style={styles.marks}>
+            {days.map((day, at) => (
+              <View key={at} style={styles.markCell}>
+                {Array.from({ length: day.prices }, (_, mark) => (
+                  // Two changes on one day stand side by side, each smaller: a day's column is narrower than two marks.
+                  <View key={mark} style={[styles.diamond, day.prices > 1 ? styles.pair : null, { backgroundColor: colors.text }]} />
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.ends}>
+          <Text style={[styles.day, { color: colors.soft }]}>{first.label}</Text>
+          <Text style={[styles.day, { color: colors.soft }]}>{last.label}</Text>
+        </View>
+      </View>
+      {graph.prices.map((price, at) => (
+        <View key={at} accessible accessibilityLabel={price.said} style={styles.price}>
+          {diamond}
+          <Text style={[styles.words, { color: colors.soft }]}>{price.line}</Text>
+        </View>
+      ))}
+      {graph.followers ? (
+        <Pressable accessibilityRole="link" onPress={onFollowers} hitSlop={8}>
+          <Text style={[styles.words, styles.bold, { color: colors.text }]}>{graph.followers}</Text>
+        </Pressable>
+      ) : null}
+      {graph.requests ? (
+        <View accessible accessibilityLabel={[graph.requests, ...beside.map((one) => one.words)].join(", ")} style={styles.under}>
+          {/* Each part brings its own dot in front, and the row is pulled left by a dot's width: no line begins with a dot. */}
+          <View style={styles.row}>
+            <View style={styles.part}>
+              <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
+              <Text style={[styles.words, styles.bold, { color: colors.text }]}>{graph.requests}</Text>
+            </View>
+            {beside.map((one, at) => (
+              <View key={at} style={styles.part}>
+                <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
+                {one.mark ? <View style={[styles.swatch, { backgroundColor: colors.accentDeep }]} /> : null}
+                <Text style={[styles.words, { color: colors.soft }]}>{one.words}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The room kept over and under the line for the numbers at its ends. */
+const ROOM = 22;
+/** How wide the dot between two parts is, with the room on both of its sides. */
+const DOT = 16;
+
+const styles = StyleSheet.create({
+  all: { gap: 6 },
+  drawing: { height: GRAPH.height + 2 * ROOM },
+  box: { position: "absolute", height: GRAPH.stroke, borderRadius: GRAPH.stroke / 2 },
+  number: { position: "absolute", fontSize: 12, lineHeight: 14 },
+  atLeft: { left: 0 },
+  atRight: { right: 0 },
+  days: { flexDirection: "row" },
+  column: { flex: 1, minWidth: 0, height: BAR + 14, justifyContent: "flex-end", alignItems: "center", borderBottomWidth: 1, paddingHorizontal: 1 },
+  // Wider than its column on purpose, and centred over it.
+  count: { fontSize: 9, lineHeight: 10, minWidth: 28, textAlign: "center" },
+  bar: { alignSelf: "stretch", marginTop: 2, borderTopLeftRadius: 2, borderTopRightRadius: 2, overflow: "hidden" },
+  marks: { flexDirection: "row", height: 12, marginTop: 4, alignItems: "center" },
+  markCell: { flex: 1, minWidth: 0, flexDirection: "row", justifyContent: "center", columnGap: 1 },
+  diamond: { width: 7, height: 7, transform: [{ rotate: "45deg" }] },
+  pair: { width: 5, height: 5 },
+  ends: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
+  day: { fontSize: 12, lineHeight: 16 },
+  price: { flexDirection: "row", alignItems: "center", columnGap: 8 },
+  words: { flexShrink: 1, fontSize: type.small, lineHeight: 22 },
+  bold: { fontWeight: "700" },
+  under: { overflow: "hidden" },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -DOT },
+  part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
+  dot: { width: DOT, textAlign: "center", fontSize: type.small, lineHeight: 22 },
+  swatch: { width: 8, height: 8, borderRadius: 1, marginRight: 4 },
+});
