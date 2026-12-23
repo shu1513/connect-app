@@ -24020,3 +24020,36 @@ customer is a host: now only someone who booked her sees it. And the lines used 
 gave the block away: now only his own block of her takes them away. The checks were made stricter (a page must
 answer, both directions of a block, the photo's value). Not taken: a photo that fails to load leaves the small one
 standing, and a refresh that fails right after a block keeps the old screen, as it does for everything on it.
+
+## Plan 165, part 2: "Copy link with a sentence" and "YouTube" under "Share your link" (22 December 2026)
+
+`plans/165-found-by-google-and-ai.md`, rules 20 to 23. A link to her page from her own channel, with words beside
+it, is the strongest sign a search engine or an AI reader has that the page is hers, and only she can put it
+there. This part makes that two presses.
+
+Built: the list under "Share your link" on the website now reads Copy link, Copy link with a sentence, YouTube,
+Instagram, TikTok, X (Twitter), Facebook, Linktree. "Copy link with a sentence" copies "Book a one-on-one video
+call with me: " and her page's address, shows that same sentence as its small line, and then says "Copied. Paste
+it under a video or in a post." "YouTube" works like Instagram's line: it copies her link, opens YouTube Studio
+in a new tab, and leaves "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it
+and press Publish." beside the button (YouTube's own steps, read on its help page). Where the browser refuses to copy, what
+could not be copied, the link or the whole sentence, is written out to copy by hand. Words and rules in
+`src/lib/share-link.ts`, the menu in `src/components/copy-link.tsx`. No change to the database, no new text on
+any page, no email. The phone apps are not changed: their button opens the phone's own share menu (in the plan
+under "What is not built").
+
+Checked: the tests of the website, and `scripts/share-link-check.ts` in a real browser against the built app on
+a private database: both new lines at computer and phone width, the copied text, the sentence that goes away and
+the one that stays, and the refused case.
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found the timers, the words that stay, the refused case,
+the screen reader's line, the focus and the old lines right, and confirmed YouTube's steps. Two points, both
+taken: with the longest handle there is, in wide letters, the small line under "Copy link with a sentence" could
+make the menu scroll sideways on a narrow phone, so it now breaks wherever it must, and the check's host has that
+handle and the check asks that nothing in the menu is wider than the menu; and the check now waits to see that
+YouTube's sentence stays, as it did only for Instagram's. The stricter check was not run against the old styling,
+so it is not shown that it would have caught the fault.
+
+CodeRabbit's review of pull request 579 made one point, taken: YouTube's sentence stopped after pasting, and a
+link added in YouTube Studio is not on her channel until she presses Publish (rule 22 names that step). The
+sentence now ends "paste it and press Publish."

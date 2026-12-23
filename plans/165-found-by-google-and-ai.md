@@ -1,6 +1,6 @@
 # Plan 165: "You can book a call with him here" — a host's page found by Google and by AI
 
-Part 1 (her page) is built. Parts 2 to 4 are not.
+Parts 1 (her page) and 2 (the two lines under "Share your link") are built. Parts 3 and 4 are not.
 
 The founder, 22 December 2026: "the host's one-pager. in today's age things need to be able to be found by AI,
 all the AEO SEO GEO things. can we make the host's one-pager easily known by the AI ... and possibly recommended by

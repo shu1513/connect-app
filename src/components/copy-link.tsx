@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SHARE_LINK_COPIED_MS, SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy } from "@/lib/share-link";
+import { SHARE_LINK_COPIED_MS, SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSentence } from "@/lib/share-link";
 
 /** For how long the copy-only button says "Copied". */
 const COPIED_MS = 2000;
@@ -60,11 +60,12 @@ const MENU_GAP = 8;
 /**
  * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
  * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
- * link" copies it. X and Facebook open their own "write a post" with the link in it. Instagram, TikTok and Linktree take
- * no link from another website, so their lines copy it and open the service, and the sentence beside the button
- * says where to paste. "More…", on a phone or tablet whose browser has a share menu, hands the link to that menu
- * (the rule `shareOrCopy`, which was the whole button in plans/74-share-your-link.md). When copying is refused, the
- * address is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
+ * link" copies it, "Copy link with a sentence" copies it with the words that say what it is for
+ * (plans/165-found-by-google-and-ai.md, rule 21). X and Facebook open their own "write a post" with the link in it.
+ * YouTube, Instagram, TikTok and Linktree take no link from another website, so their lines copy it and open the
+ * service, and the sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has
+ * a share menu, hands the link to that menu (the rule `shareOrCopy`, which was the whole button in
+ * plans/74-share-your-link.md). When copying is refused, what could not be copied is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
  * the tip line under the button.
  */
 export function ShareLink({ address }: { address: string }) {
@@ -72,12 +73,13 @@ export function ShareLink({ address }: { address: string }) {
   // Asked at the press that opens the menu, not while the page is drawn: the server cannot know it.
   const [more, setMore] = useState(false);
   // A new object with every press: a second copy while the sentence still shows starts its four seconds again.
-  const [state, setState] = useState<{ said: "nothing" | "copied" | "refused" } | { said: "place"; words: string }>({ said: "nothing" });
+  // "copied" goes away by itself; "place" stays; "refused" carries what could not be copied, the link or the sentence.
+  const [state, setState] = useState<{ said: "nothing" } | { said: "copied" | "place"; words: string } | { said: "refused"; text: string }>({ said: "nothing" });
   const menu = useRef<HTMLDialogElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  // Only "Link copied. Paste it in your bio." goes away again. A service's sentence stays, to be read when she
-  // comes back from the other tab; the next press on the button takes it away.
+  // Only what the two copy lines say goes away again. A service's sentence stays, to be read when she comes back
+  // from the other tab; the next press on the button takes it away.
   useEffect(() => {
     if (state.said !== "copied") return;
     const timer = setTimeout(() => setState({ said: "nothing" }), SHARE_LINK_COPIED_MS);
@@ -126,21 +128,26 @@ export function ShareLink({ address }: { address: string }) {
   /** Closes the window the browser's way, which puts the keyboard back on the button; `onClose` then takes it away. */
   const close = () => menu.current?.close();
 
-  /** Copies the address and says so: with a service's own sentence, or with the plain one. */
-  async function copy(words?: string | null) {
+  /**
+   * Copies and says so. With nothing given: the address, and the plain sentence, which goes away again. `place`: a
+   * service's own sentence, which stays. `text` and `copied`: something else than the bare address, and what is
+   * then said (the link with its sentence, plans/165, rule 21).
+   */
+  async function copy(given: { place?: string; text?: string; copied?: string } = {}) {
     close();
+    const text = given.text ?? address;
     try {
       // Reached for at once, within the press: some browsers allow copying only then. Not there at all on a page
       // that was not loaded safely (plain http): that is a refusal too.
-      await navigator.clipboard.writeText(address);
-      setState(words ? { said: "place", words } : { said: "copied" });
+      await navigator.clipboard.writeText(text);
+      setState(given.place ? { said: "place", words: given.place } : { said: "copied", words: given.copied ?? SHARE_LINK_WORDS.copied });
     } catch {
-      setState({ said: "refused" });
+      setState({ said: "refused", text });
     }
   }
 
   /** A press on a service's line, also with the middle button of a mouse, which opens the link without a "click". */
-  const choose = (said: string | null) => (said ? void copy(said) : close());
+  const choose = (said: string | null) => (said ? void copy({ place: said }) : close());
 
   async function shareMore() {
     close();
@@ -150,7 +157,8 @@ export function ShareLink({ address }: { address: string }) {
       copy: (link) => navigator.clipboard.writeText(link),
     });
     // Shared, or the phone's menu closed: nothing is said.
-    if (outcome === "copied" || outcome === "refused") setState({ said: outcome });
+    if (outcome === "copied") setState({ said: "copied", words: SHARE_LINK_WORDS.copied });
+    if (outcome === "refused") setState({ said: "refused", text: address });
   }
 
   return (
@@ -160,11 +168,10 @@ export function ShareLink({ address }: { address: string }) {
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
       <span role="status" data-share-link-said>
-        {state.said === "copied" && SHARE_LINK_WORDS.copied}
-        {state.said === "place" && state.words}
+        {(state.said === "copied" || state.said === "place") && state.words}
         {state.said === "refused" && (
           <>
-            {SHARE_LINK_WORDS.notCopied} <span className="select-all break-all">{address}</span>
+            {SHARE_LINK_WORDS.notCopied} <span className="select-all break-all">{state.text}</span>
           </>
         )}
       </span>
@@ -186,6 +193,12 @@ export function ShareLink({ address }: { address: string }) {
             <div className="p-1.5">
               <button type="button" onClick={() => void copy()} className={`${MENU_LINE} font-semibold`} data-share-choice="copy">
                 {SHARE_LINK_WORDS.copy}
+              </button>
+              {/* The link with the words that say what it is for; the small line is exactly what is copied. */}
+              <button type="button" onClick={() => void copy({ text: shareSentence(address), copied: SHARE_LINK_WORDS.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
+                <span className="font-semibold">{SHARE_LINK_WORDS.copySentence}</span>
+                {/* A long address breaks wherever it must: the menu never gets wider than a narrow phone. */}
+                <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address)}</span>
               </button>
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be
