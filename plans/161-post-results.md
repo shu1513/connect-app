@@ -723,7 +723,33 @@ On the website only. The apps' Home answer keeps every field it had.
   half-new one; the bar's two parts; which of the three forms Home shows), `scripts/app-posts-check.ts`
   (the new fields with and without requests, a price change, a paused account, nobody named, the old
   fields unchanged), `scripts/app-sweep-check.ts` (every other answer is what it was). Walked on the iPhone
-  simulator.
+  simulator and the Android test phone: a host with everything, and a new host with nothing (she sees
+  "Share your link" and the box for writing).
+
+## Astra's read of the code of part 5, piece 3 (GPT-6.3 Astra, high, 23 December 2026)
+
+"Ready with changes", twelve points. Taken:
+
+- (1) After a reading that failed, her last graph stays, but her posts are not shown from that earlier
+  answer (she may have hidden her page or been paused since).
+- (2) A refused sign-in counts also when a newer question was already on its way, unless a newer one was
+  answered in full (the home page's own rule).
+- (3) "Try again" on Home asks for the numbers again too.
+- (5) The small numbers inside the drawing keep their size when the phone's text is set large (their room is
+  measured); the sentences under the graph say the same numbers at the phone's text size.
+- (6) One price mark a day, also for a day with two changes, on the website and in the apps: a day's
+  column has no room for two. Each change keeps its own line. (This replaces the smaller pair of piece 2.)
+- (7) The two orders ("Most requests", "Newest") wrap onto a second line when the text is large.
+- (8), (9), (10) The check `scripts/app-posts-check.ts`: its clean-up runs step by step also when a line
+  throws; the bar and the price mark are looked for on their own dates; "nobody is named" is checked on the
+  answers with requests and for a paused account, with the old line of the winning post and the first of
+  "Newest".
+- (11) A price change is read out once (in the graph's own sentence), not twice.
+
+Not taken: (4) the box for writing can be pushed down by the graph arriving while she already types in the
+first second on Home: nothing is lost, and the fix would be a scroll rule of its own. (12) The app's reader
+checks the shape of the answer, not that its sentences agree with its numbers: the server is ours. From (5):
+a line drawn through the first number for an unusual run of followers, as on the website.
 
 ## Astra's read of the code of part 5, piece 2 (GPT-6.3 Astra, high, 22 December 2026)
 

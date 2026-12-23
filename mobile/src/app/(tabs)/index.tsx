@@ -118,7 +118,7 @@ export default function HomePlace() {
   // (plans/161-post-results.md, part 5): for everyone with a host profile, and for nobody else.
   const numbers = useHomeNumbers(me?.host ? me.id : null, refused);
   if (!home) {
-    if (problem) return <Problem words={problem} onRetry={() => void reload()} />;
+    if (problem) return <Problem words={problem} onRetry={() => (void reload(), void numbers.read())} />;
     if (!kept) return <Loading />;
     return (
       <Page title={greetingFor(kept.firstName)}>
@@ -222,7 +222,7 @@ export default function HomePlace() {
       <NotLately row={home.lately} onChanged={reload} refused={refused} />
       <MemberTime lines={home.memberTime} />
       {/* Her numbers (plans/161-post-results.md, part 5): for everyone with a host profile. The page does not wait for them. */}
-      {me?.host ? <HomeNumbers hosting={home.hosting} answer={numbers.answer} failed={numbers.failed} /> : null}
+      {me?.host ? <HomeNumbers hosting={home.hosting} answer={numbers.answer} failed={numbers.failed} stale={numbers.stale} /> : null}
       {/* Where a host writes a post (plans/144-text-posts-by-hosts.md, part 4): right after her numbers and the posts that brought requests (the founder, 22 December 2026), under everything of today. */}
       {home.write ? (
         <Card>

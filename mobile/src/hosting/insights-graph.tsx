@@ -29,7 +29,8 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
     const at = end === "first" ? points[0] : points[points.length - 1];
     const over = endSide(points, end) === "over";
     return (
-      <Text style={[styles.number, { color: colors.soft }, end === "first" ? styles.atLeft : styles.atRight, over ? { top: ROOM + at.y - 20 } : { top: ROOM + at.y + 6 }]}>
+      // (The numbers inside the drawing keep their size: their room is measured. The sentences under the graph say them at the phone's text size.)
+      <Text allowFontScaling={false} style={[styles.number, { color: colors.soft }, end === "first" ? styles.atLeft : styles.atRight, over ? { top: ROOM + at.y - 20 } : { top: ROOM + at.y + 6 }]}>
         {((end === "first" ? first : last).followers ?? 0).toLocaleString("en-US")}
       </Text>
     );
@@ -59,7 +60,7 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
                   {day.requests > 0 ? (
                     <>
                       {day.crowded ? null : (
-                        <Text style={[styles.count, { color: colors.soft }]} numberOfLines={1}>
+                        <Text allowFontScaling={false} style={[styles.count, { color: colors.soft }]} numberOfLines={1}>
                           {day.requests}
                         </Text>
                       )}
@@ -79,10 +80,8 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
           <View style={styles.marks}>
             {days.map((day, at) => (
               <View key={at} style={styles.markCell}>
-                {Array.from({ length: day.prices }, (_, mark) => (
-                  // Two changes on one day stand side by side, each smaller: a day's column is narrower than two marks.
-                  <View key={mark} style={[styles.diamond, day.prices > 1 ? styles.pair : null, { backgroundColor: colors.text }]} />
-                ))}
+                {/* One mark a day, also for a day with two changes: a day's column has no room for two. Each change has its own line below. */}
+                {day.prices > 0 ? diamond : null}
               </View>
             ))}
           </View>
@@ -93,7 +92,8 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
         </View>
       </View>
       {graph.prices.map((price, at) => (
-        <View key={at} accessible accessibilityLabel={price.said} style={styles.price}>
+        // (Not read out here: the graph's own sentence above already says each change.)
+        <View key={at} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.price}>
           {diamond}
           <Text style={[styles.words, { color: colors.soft }]}>{price.line}</Text>
         </View>
@@ -143,9 +143,8 @@ const styles = StyleSheet.create({
   count: { fontSize: 9, lineHeight: 10, minWidth: 28, textAlign: "center" },
   bar: { alignSelf: "stretch", marginTop: 2, borderTopLeftRadius: 2, borderTopRightRadius: 2, overflow: "hidden" },
   marks: { flexDirection: "row", height: 12, marginTop: 4, alignItems: "center" },
-  markCell: { flex: 1, minWidth: 0, flexDirection: "row", justifyContent: "center", columnGap: 1 },
+  markCell: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center" },
   diamond: { width: 7, height: 7, transform: [{ rotate: "45deg" }] },
-  pair: { width: 5, height: 5 },
   ends: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
   day: { fontSize: 12, lineHeight: 16 },
   price: { flexDirection: "row", alignItems: "center", columnGap: 8 },

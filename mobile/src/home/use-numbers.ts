@@ -13,24 +13,28 @@ import { isInsights } from "@/lib/insights-rules";
  * answer, the calendar's day, the minute or the feed, so nothing is asked again while she writes a post.
  *
  * `host` is the signed-in person when she has a host profile, and null for everyone else: nothing is asked then.
- * When a reading fails, the last answer of the same person stays, with no notice; with none, `failed` says so.
+ * When a reading fails, the last answer of the same person stays, with no notice (`stale`: her graph stays, her
+ * posts are not shown from it); with none, `failed` says so.
  * A refused sign-in clears it (`refused` is the home page's own, which empties the page). A late answer to an
  * earlier question, or to another account's, is thrown away. Nothing of it is kept on the phone.
  */
-export function useHomeNumbers(host: string | null, refused: (answer: Answer<unknown>) => boolean): { answer: AppInsights | null; failed: boolean; read: () => Promise<void> } {
-  const [state, setState] = useState<{ who: string; answer: AppInsights | null } | null>(null);
+export function useHomeNumbers(host: string | null, refused: (answer: Answer<unknown>) => boolean): { answer: AppInsights | null; failed: boolean; stale: boolean; read: () => Promise<void> } {
+  const [state, setState] = useState<{ who: string; answer: AppInsights | null; stale: boolean } | null>(null);
   /** Only the newest question counts. */
   const newest = useRef(0);
+  /** The newest question that got a whole answer: an older question's refusal counts unless a newer one was let in since (as on the home page). */
+  const letIn = useRef(0);
 
   const read = useCallback(async () => {
     const mine = ++newest.current;
     if (!host) return setState(null);
     const answer = await ask<AppInsights>("/api/app/hosting/insights");
+    if (letIn.current <= mine && refused(answer)) return setState(null);
     if (mine !== newest.current) return;
-    if (refused(answer)) return setState(null);
     const data = answer.ok && isInsights(answer.data) ? answer.data : null;
-    // An answer that did not come, or cannot be read: what the same person had stays.
-    setState((was) => (data ? { who: host, answer: data } : was?.who === host && was.answer ? was : { who: host, answer: null }));
+    if (data) letIn.current = mine;
+    // An answer that did not come, or cannot be read: what the same person had stays, marked as an earlier one.
+    setState((was) => (data ? { who: host, answer: data, stale: false } : was?.who === host && was.answer ? { ...was, stale: true } : { who: host, answer: null, stale: false }));
   }, [host, refused]);
 
   useFocusEffect(
@@ -49,5 +53,5 @@ export function useHomeNumbers(host: string | null, refused: (answer: Answer<unk
 
   // What another person had is never shown.
   const own = state && state.who === host ? state : null;
-  return { answer: own?.answer ?? null, failed: own !== null && own.answer === null, read };
+  return { answer: own?.answer ?? null, failed: own !== null && own.answer === null, stale: own?.stale ?? false, read };
 }

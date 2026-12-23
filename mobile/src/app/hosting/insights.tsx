@@ -143,7 +143,7 @@ export default function HostInsightsScreen() {
 }
 
 const styles = StyleSheet.create({
-  orders: { flexDirection: "row", columnGap: 20, marginTop: 4 },
+  orders: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 4 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },
   post: { gap: 2 },
