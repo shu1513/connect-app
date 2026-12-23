@@ -216,6 +216,10 @@ async function main() {
     check("the page after a call opens that call's own note, then her lasting note", results.status === 200 && results.text.includes(`data-call-note="${newer.id}"`) && results.text.indexOf(third) > 0 && results.text.indexOf(third) < results.text.indexOf(lasting), results.status);
     const missedResults = await page(`/calls/${missed.id}/results`, maria);
     check("after a missed call: her lasting note, and no note for that call", missedResults.status === 200 && missedResults.text.includes(lasting) && !missedResults.text.includes(`data-call-note="${missed.id}"`), missedResults.status);
+    check("with no note for that call, their other calls are not listed there either", !missedResults.text.includes("data-earlier-calls") && !missedResults.text.includes("data-call-note="));
+    const olderResults = await page(`/calls/${older.id}/results`, maria);
+    check("looked at again later, an older call's page lists only the calls before it: none here, and never a newer one", olderResults.text.includes(`data-call-note="${older.id}"`) && !olderResults.text.includes(`data-call-note="${newer.id}"`) && !olderResults.text.includes("data-earlier-calls"));
+    check("the newer call's page folds the two before it away", results.text.includes('data-earlier-calls="2"'));
     const hisResults = await page(`/calls/${newer.id}/results`, sam);
     check("the customer's page after that call, and his own lists, contain none of it", hisResults.status === 200 && ![lasting, second, third, "data-host-note"].some((one) => hisResults.text.includes(one)) && ![lasting, second, third].some((one) => hisPage.text.includes(one)));
 

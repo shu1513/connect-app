@@ -23896,3 +23896,10 @@ the new table; `check-in-check` (moved from the pencil to the open notes), `home
 `invite-hours-browser-check` and `membership-more-time-check`; and real pictures at a phone's width. A picture
 found one fault before anyone else did: on the dark page of a call the note's light box had the page's white
 text. The box now has its own dark text.
+
+Astra's read of part 3 (GPT-6.3 Astra, effort high) found no fault in privacy or access, the table, the wiping or
+what older phone apps are sent. Its five points were all taken: whether a call has a note is now asked after the
+two calendars are held (a call being made longer at that moment); the host who waits for the customer to confirm
+his card sees "We talked" and her latest note too; "Call results" lists only the calls before that one, and none
+after a missed or cancelled call; a save that fails inside the folded "earlier calls" opens them; and with two
+notes unsaved she is asked "Leave this page?" once, not twice.

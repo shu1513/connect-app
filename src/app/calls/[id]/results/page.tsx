@@ -71,6 +71,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The refund box, and what the host can still give back of each payment: one reading for this page and for the
   // phone app (src/lib/call-page/refund.ts).
+  // This call's own note, when it has one: she hosted it, both were in it, and it has ended (plans/164, rule 12).
+  const ownNote = notes?.calls.find((one) => one.hosted && one.callId === call.id) ?? null;
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
   const { result, events } = attendance;
   // A call that was paid for afterwards, whose card payment did not go through: the customer pays it on the call's page (plans/85, decision 8).
@@ -244,13 +246,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {notes && (
         // Her notes about this customer, open: this call's own note first (plans/164, rule 12), then her lasting note
-        // about them, and their earlier calls folded shut. A missed or cancelled call has no note: the lasting note alone.
+        // about them, and the calls before this one folded shut. A missed or cancelled call has no note: the lasting note alone.
         <section className="mt-4" data-host-note>
-          {notes.calls.filter((one) => one.hosted && one.callId === call.id).map((own) => (
-            <NotePage key={`${user.id} ${own.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={own.text} max={NOTE_MAX} call={own} />
-          ))}
+          {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} />}
           <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} />
-          <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.callId !== call.id)} open={0} />
+          {ownNote && <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.startsAt < ownNote.startsAt)} open={0} />}
         </section>
       )}
 

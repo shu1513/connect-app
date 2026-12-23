@@ -10,6 +10,8 @@ import { CallDay } from "./we-talked";
 const WAIT_MS = 800;
 /** From this many characters before the limit, the page says how much room is left. */
 const SAY_ROOM_LEFT_FROM = 500;
+/** The press that one notes page has already asked "Leave this page?" about: several pages stand on one screen, and she is asked once. */
+let askedAbout: Event | null = null;
 
 /**
  * A host's private notes about one customer, as one page (plans/139-a-persons-box-and-notes.md; the founder,
@@ -75,6 +77,8 @@ export function NotePage({ hostId, customerId, name, text, max, call }: { hostId
         stopped.current = answer.stop;
         setProblem(answer.error);
         setStatus("");
+        // A note among the "earlier calls" she has folded shut meanwhile: they open, so that she sees it.
+        area.current?.closest("details")?.setAttribute("open", "");
         break;
       }
       stored.current = answer.stored ?? "";
@@ -154,9 +158,10 @@ export function NotePage({ hostId, customerId, name, text, max, call }: { hostId
     const leaving = (event: MouseEvent) => {
       if (!waiting()) return;
       const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves], [data-write-to]") : null;
-      if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
+      if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented || askedAbout === event) return;
       // A link opened in a new tab or window leaves this page where it is.
       if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
+      askedAbout = event;
       if (!window.confirm(NOTE_PAGE_WORDS.leave)) {
         event.preventDefault();
         event.stopPropagation();

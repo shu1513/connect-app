@@ -84,14 +84,18 @@ export async function saveCallNote(input: { hostId: string; callId: string; text
   const refused = new NoteError("You can keep a note only for a call you hosted, once it has ended.");
   if (!isUuid(input.callId)) throw refused;
   return db.transaction(async (tx) => {
-    // The call itself, asked each time (rule 14): she was its host, and it is a call that has a note.
-    const [call] = await tx
-      .select({ customerId: calls.customerId })
-      .from(calls)
-      .innerJoin(bookings, eq(bookings.callId, calls.id))
-      .where(and(eq(calls.id, input.callId), eq(calls.hostId, input.hostId), hasNote(input.now)));
+    // The call itself, asked each time (rule 14): she was its host...
+    const [call] = await tx.select({ customerId: calls.customerId }).from(calls).where(and(eq(calls.id, input.callId), eq(calls.hostId, input.hostId)));
     if (!call) throw refused;
     await holdForNote(tx, input.hostId, call.customerId);
+    // ...and it is a call that has a note. Asked once the two calendars are held: a call that is being made longer
+    // at this moment has either been made longer by now, or will find this note already written.
+    const [over] = await tx
+      .select({ id: calls.id })
+      .from(calls)
+      .innerJoin(bookings, eq(bookings.callId, calls.id))
+      .where(and(eq(calls.id, input.callId), hasNote(input.now)));
+    if (!over) throw refused;
 
     const its = and(eq(notes.hostId, input.hostId), eq(notes.callId, input.callId));
     const one = { hostId: notes.hostId };
