@@ -138,8 +138,6 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
               {paidWords(contact.name, paidCents)}
             </p>
           )}
-          {/* "Sam's newest videos", when he said yes to it (plans/166): asked for after the page is on the screen. */}
-          <CustomerVideos person={contact.userId} name={contact.name} />
         </div>
         {notes && (
           // Her notes, open: the lasting note on top (rule 10), then their calls, the newest first, each with the day,
@@ -151,6 +149,11 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
             <CallNotes key={`${user.id} calls`} hostId={user.id} customerId={contact.userId} name={contact.name} max={NOTE_MAX} calls={notes.calls} />
           </section>
         )}
+        {/* "Sam's newest videos", when he said yes to it (plans/166): asked for after the page is on the screen. Under
+            her notes: "notes first, the post stuff later" (the founder, 23 December 2026). */}
+        <div className="mt-3">
+          <CustomerVideos person={contact.userId} name={contact.name} />
+        </div>
       </div>
       {hoursOpen && week !== null && <InviteHours user={user} name={contact.name} week={week} target={{ customerId: contact.userId }} closeTo={here} />}
     </SitePage>

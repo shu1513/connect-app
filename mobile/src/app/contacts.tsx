@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallNotes, AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
 import { photosTogether } from "../../../src/lib/home/we-talked";
+import { CustomerVideos } from "@/home/customer-videos";
 import { WeTalkedLines, openPerson } from "@/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -482,6 +483,9 @@ export default function ContactsScreen() {
                     ) : null}
                   </View>
                 ) : null}
+                {/* His newest videos (plans/166, part 2), under her notes ("notes first, the post stuff later": the founder,
+                    23 December 2026). Asked for once his notes came, which only a customer of hers has. */}
+                {whole && callNotes?.person === one.key ? <CustomerVideos contact={one.key} /> : null}
                 {/* "Past calls (3)": each call's day and length, the newest first. */}
                 {one.pastCalls && !whole ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
                 {one.pastCalls && !whole && callsOpen

@@ -6741,7 +6741,7 @@ Questions:
    for machines, and to readers that train a model? What must happen to the copies others
    hold when she unlinks the account or takes her permission back?
 
-## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; the website part built on 23 December 2026, the phone apps to follow)
+## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; built on 23 December 2026, website and phone apps)
 
 The founder wants a host to know a customer better before they talk. The plan
 (`plans/166-a-customers-videos-for-his-host.md`):
@@ -6768,6 +6768,10 @@ Built as described, on the website, on 23 December 2026. The Privacy Policy has 
 version of that day: section 2.1 says the choice and its moment are kept, and section 4.1 has a
 new point, "Your newest videos, only if you switch this on". The Terms were not changed.
 Someone who also hosts has the same slide beside the channel on the Hosting page.
+
+The phone apps have the same slide and the same row since the same day (part 2). Nothing new is
+collected or kept for it: the app shows the row and its pictures while the screen is open and
+writes none of it to the phone.
 
 Questions:
 

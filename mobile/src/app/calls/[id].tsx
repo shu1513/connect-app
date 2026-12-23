@@ -9,6 +9,7 @@ import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf 
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { photosTogether } from "../../../../src/lib/home/we-talked";
+import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
@@ -444,6 +445,9 @@ function OneCall({ id }: { id: string }) {
           {together?.person ? <PersonLink person={together.person} name={together.name} /> : null}
         </Card>
       ) : null}
+      {/* The customer's newest videos, for the host (plans/166, part 2); it draws nothing when there is nothing to show. */}
+      {/* Not beside a call that is cancelled or over, as on the website; asked for again when the call's state changes. */}
+      {page.role === "host" && page.state !== "cancelled" && page.state !== "ended" && page.state !== "blocked" ? <CustomerVideos key={page.state} call={id} /> : null}
       {/* From a server before that plan: her note, folded. */}
       {page.about && page.latestNote === undefined ? (
         // Folded: a host may be showing her screen to someone.

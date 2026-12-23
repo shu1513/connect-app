@@ -390,7 +390,8 @@ async function main() {
     const listed = [...(connected?.accounts ?? [])].sort((a, b) => a.name.localeCompare(b.name));
     check(
       "each connected account is listed as the website writes it, with \"Unlink\" and the question that names its network",
-      JSON.stringify(listed) ===
+      // (The slide "Show my newest videos to hosts I book" beside a channel is plans/166's, checked by scripts/app-customer-videos-check.ts.)
+      JSON.stringify(listed.map((one) => ({ id: one.id, name: one.name, disconnect: one.disconnect, ask: one.ask }))) ===
         JSON.stringify([
           { id: hanaTikTok.id, name: `TikTok @${hanaTikTok.nameKey}`, disconnect: "Unlink", ask: "Unlink TikTok?" },
           { id: hanaYouTube.id, name: `YouTube @${hanaYouTube.nameKey}`, disconnect: "Unlink", ask: "Unlink YouTube?" },

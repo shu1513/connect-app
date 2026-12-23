@@ -3,10 +3,11 @@ import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
-import { Alert, AppState, Platform, View } from "react-native";
+import { Alert, AppState, Platform, Switch, Text, View } from "react-native";
 import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { useWatch } from "@/lib/here";
 import { bytesOf, consentKey, kindOfPicture, pictureForm, saidYes, tikTokStart } from "@/lib/hosting-rules";
 import { useOpening, useStart } from "@/lib/opening";
@@ -14,6 +15,7 @@ import { forgetPhotos } from "@/lib/photos";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
@@ -68,6 +70,7 @@ const ASK_AGAIN_TIMES = 30;
  * the app asks once: the server's words on who looks at it, and why.
  */
 export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Unlink" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
+  const colors = useColors();
   const { refresh: askOpening } = useOpening();
   const me = useStart()?.me ?? null;
   const watch = useWatch();
@@ -303,11 +306,26 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     toDisconnect && connected.length > 0 ? (
       <Card>
         {connected.map((one) => (
-          <View key={one.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Words>{one.name}</Words>
+          <View key={one.id}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Words>{one.name}</Words>
+              </View>
+              <QuietLink label={one.disconnect} says={`${one.disconnect} ${one.name}`} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
             </View>
-            <QuietLink label={one.disconnect} says={`${one.disconnect} ${one.name}`} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
+            {/* "Show my newest videos to hosts I book" (plans/166, rules 1 to 3): beside the linked channel, the label and nothing else. */}
+            {one.hostVideos ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>
+                <Switch
+                  accessibilityLabel={one.hostVideos.label}
+                  value={one.hostVideos.on}
+                  disabled={busy !== null}
+                  onValueChange={(on) => void step(`host-videos:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(slideAddress(one.id), { body: slideBody(one.hostVideos!, on) })))}
+                  trackColor={{ false: colors.edge, true: colors.good }}
+                />
+              </View>
+            ) : null}
           </View>
         ))}
       </Card>

@@ -1834,6 +1834,21 @@ export type AppPosts = {
 /** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };
 
+/**
+ * A person's own slide "Show my newest videos to hosts I book", beside a linked YouTube channel
+ * (plans/166-a-customers-videos-for-his-host.md, rules 1 to 4). `channel` goes back with a press, so that a yes is
+ * only ever given for the channel this screen showed (rule 2a). No sentence beside it (rule 3).
+ */
+export type AppHostVideosSlide = { label: string; on: boolean; channel: string };
+
+/**
+ * A customer's newest videos, for the host he books (plans/166, part 2): three at most, the newest first. For each,
+ * its number at YouTube (the app builds the address a press opens from it), its title, when it was published, and
+ * its small picture as base64 JPEG bytes, or null when there is none. `title`: "Sam's newest videos", the row's
+ * heading. Whenever there is nothing to show, the row is empty and so is the heading; the answer never says why.
+ */
+export type AppCustomerVideos = { title: string; videos: Array<{ key: string; title: string; at: string; picture: string | null }> };
+
 export type AppReportForm = {
   title: string;
   /** The line at the top. That the call was ended is said only when true (it really was ended with the call's button); for a customer, what a report means for the call's money comes with it, or alone. */
@@ -2606,7 +2621,7 @@ export type AppHostingPhoto = {
    * word, and the question asked before it is done ("Unlink Instagram?"). Empty for a host (hers are on her
    * accounts screen) and for a paused account. Missing from a server from before that plan.
    */
-  accounts?: Array<{ id: string; name: string; disconnect: string; ask: string }>;
+  accounts?: Array<{ id: string; name: string; disconnect: string; ask: string; /** Their slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. */ hostVideos?: AppHostVideosSlide | null }>;
 };
 /**
  * The answer to "Use my TikTok photo" from the app: TikTok's own sign-in page for the app to open, with the id of
@@ -2630,6 +2645,8 @@ export type AppHostingAccount = {
   asHeading: string | null;
   /** The slide for her new videos as posts (plans/103, part 3); absent or null where there is none. */
   videos?: AppVideosSlide | null;
+  /** Her own slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. An app from before it does not look for it. */
+  hostVideos?: AppHostVideosSlide | null;
   /** Always sent, as null. Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without these two. */
   code?: null;
   ready?: null;

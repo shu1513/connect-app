@@ -67,7 +67,7 @@ export async function channelShownTo(hostId: string, customerId: string, now: Da
 }
 
 /** Who the row is asked about: the customer of a call she hosts, or the person named. Null for a call that is not hers to host. */
-async function customerOf(hostId: string, ask: VideosAsk): Promise<string | null> {
+export async function customerOf(hostId: string, ask: VideosAsk): Promise<string | null> {
   if ("person" in ask) return ask.person;
   if (!CALL_NUMBER.test(ask.call)) return null;
   const [call] = await db

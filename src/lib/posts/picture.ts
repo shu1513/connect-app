@@ -24,20 +24,20 @@ const isJpeg = (bytes: Buffer) => bytes.length > 3 && bytes[0] === 0xff && bytes
 export const noVideoPicture = () => new Response("Not found.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
 /**
- * `onlyForAsker`: the picture is handed to this one asker and may be kept by nothing, not by their browser and not by
- * anything in between (a customer's video shown to the host he books: plans/166, rule 13a). The address that asks
- * for it has decided, for this very request, that this person may have it.
+ * A video's picture as bytes, fetched from the network or taken from this program's memory, where it is held for an
+ * hour at most. Null when the network gave none. `small`: only the small picture (320 by 180), for a place that
+ * shows it small and sends it inside an answer (the phone apps' row of a customer's videos: plans/166, part 2).
  */
-export async function handOnVideoPicture(network: PostNetwork, itemKey: string, options: { onlyForAsker?: boolean } = {}): Promise<Response> {
-  const now = Date.now();
+async function videoPicture(network: PostNetwork, itemKey: string, now: number, small = false): Promise<{ bytes: Buffer; at: number } | null> {
   // Whatever has been held for an hour leaves first, whichever picture is asked for: nothing stays past its hour
   // because nobody asked for it again.
   for (const [key, one] of held) if (now - one.at >= HOUR_MS) held.delete(key);
 
-  const key = `${network}:${itemKey}`;
+  const key = `${network}:${itemKey}${small ? ":small" : ""}`;
   let picture = held.get(key);
   if (!picture) {
-    for (const address of pictureAddresses(network, itemKey)) {
+    const addresses = pictureAddresses(network, itemKey);
+    for (const address of small ? addresses.slice(-1) : addresses) {
       const bytes = await fetchPicture(new URL(address), { withinMs: 5_000, maxBytes: MAX_BYTES });
       // Only a JPEG is handed on, and it is sent as one below.
       if (bytes && isJpeg(bytes)) {
@@ -45,11 +45,28 @@ export async function handOnVideoPicture(network: PostNetwork, itemKey: string, 
         break;
       }
     }
-    if (!picture) return noVideoPicture();
+    if (!picture) return null;
     held.set(key, picture);
     // A Map keeps the order things were put in: the first is the oldest.
     while (held.size > HELD_MOST) held.delete(held.keys().next().value as string);
   }
+  return picture;
+}
+
+/** The small picture of a video, as bytes, or null. Whoever asks has decided that the asker may have it. */
+export async function smallVideoPicture(network: PostNetwork, itemKey: string): Promise<Buffer | null> {
+  return (await videoPicture(network, itemKey, Date.now(), true))?.bytes ?? null;
+}
+
+/**
+ * `onlyForAsker`: the picture is handed to this one asker and may be kept by nothing, not by their browser and not by
+ * anything in between (a customer's video shown to the host he books: plans/166, rule 13a). The address that asks
+ * for it has decided, for this very request, that this person may have it.
+ */
+export async function handOnVideoPicture(network: PostNetwork, itemKey: string, options: { onlyForAsker?: boolean } = {}): Promise<Response> {
+  const now = Date.now();
+  const picture = await videoPicture(network, itemKey, now);
+  if (!picture) return noVideoPicture();
 
   return new Response(new Uint8Array(picture.bytes), {
     headers: {
