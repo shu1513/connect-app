@@ -1,0 +1,191 @@
+# Plan 164: "We talked 7 times" — a host knows the customer before a call
+
+A plan only. Nothing here is built.
+
+The founder, 22 December 2026, on keeping the customers a host already has: "know what the customer's story before
+the call. Have an affinity with the customer". And later the same day: "the goal is try to build affinity of the
+customer and the host and have host know that they have a relationship and know what they have talked about".
+
+His first idea had a graph of past calls, the customer's posts, and how much the customer spent. Over the day,
+with drawings, it became simpler. What he decided, in his words:
+
+- In place of a heading "You and Sam": "their photos together ... side by side even overlapping a bit and it seems
+  like they took the photo together".
+- Without a photo: "just do "Sam and I"? something like that, just text".
+- The words under the photos: "I prefer "We talked 7 times"".
+- No graph: "maybe instead of a graph, we just have a "last call" date ... along with the notes for everything
+  (notes starting from the most recent on top?)".
+- The length of a past call: "I think drop it is better."
+- On the customer's side, beside the count: "l like the "Since March" thing".
+- He asked what is "the best/most useful experience" for two points, and got my answer (decisions M1 and M2 below).
+  He then asked for this plan.
+
+Astra (GPT-6.3 Astra) was asked twice for its own view of the drawings, the second time without mine. It said: no
+graph anywhere; a note for each call, the newest on top, shown as one notebook; the customer's own words beside
+each past call; the whole history on a page about the customer, only the latest note in the call's box.
+
+## What it will look like
+
+Maya is a host. Sam has had 7 calls with her, the last on 2 December. He has a call booked for 29 December.
+
+**In the box of that call** (the box a press on her calendar opens), under the call's own lines and buttons:
+
+- Maya's photo and Sam's photo, side by side, Sam's a little over hers.
+- Beside them: "We talked 7 times · Since March", and smaller under it "Last time Dec 2".
+- "My notes", then "Dec 2" and what she wrote after that call, open, at most four lines, with "Show more".
+- A link "Sam's page".
+
+**Sam's page** is new. Only Maya can open it. From top to bottom:
+
+- Sam's photo large, Maya's own photo small on its corner; his name; his linked accounts.
+- "Message" and the reminder bell; where he stands with her membership.
+- "We talked 7 times · Since March", "Last time Dec 2".
+- "My notes with Sam": first her lasting lines about him ("Training for his first marathon in April."), then one
+  entry for each call, the newest on top: the day, what Sam wrote when he asked for that call, in grey and in
+  quotation marks, and her note for that call. A call without a note shows "Add a note…". The three newest calls
+  are open; "4 earlier calls" opens the rest.
+
+**"People you have talked to"** becomes a list of short rows: photo, name, "Talked 7 times · Member". A row opens
+that person's page.
+
+**Sam, on Maya's page**, sees his own photo small on the corner of hers and, under her name, "We talked 7 times ·
+Since March" and "Last time Dec 2". Nothing else is new for him: he never sees her notes.
+
+## The rules
+
+### The sentence and the photos
+
+1. **What counts as a time.** A call the two really had: over, not cancelled, joined by both, not a test call. It
+   is the rule "People you have talked to" already counts with (`talked` in `src/lib/people/contacts.ts`), in
+   either role. The number in the sentence and the number on the list can never differ.
+2. **The words.** "We talked once", "We talked twice", "We talked 3 times" and so on. From the second call on,
+   "· Since March" follows: the month of their first call, with its year when that is not this year ("Since March
+   2025"). Under it "Last time Dec 2", in the reader's own time zone, with the year when it is not this year.
+3. **The photos.** Hers is her host photo. His is handed to her by the rule that hands her his photo today
+   (`photosForHost`). Both are needed. When either is missing there are no circles at all, and the sentence names
+   him: "Sam and I talked 7 times".
+4. **Before a first call** there are no two photos and no sentence. Today's "First call with you" stays.
+5. **A block or a closed account**: nothing of this is shown, as today.
+
+### Where a host sees it
+
+6. **The box of a call on her calendar** (it opens only on her press): the photos, the sentence, and her latest
+   note open. This replaces "3 calls before, the last on …" and the folded note there.
+7. **Places that show without a press** (the card of her next call on the home page, the rows of the list view):
+   the photos and the sentence too, but her note stays folded as today, because she may be sharing her screen.
+8. **The latest note** is the newest call's note that has words. If no call has one, it is the first lines of her
+   lasting note. If there is none either, "Add a note…" leads to his page.
+9. Everything else in the box stays: the time, his words for this call, "ID confirmed", "Your member", the buttons.
+
+### A note for each call
+
+10. Today Maya has one running note about Sam. She keeps it, unchanged, as her **lasting note** about him, on top.
+    Nothing already written is moved or cut.
+11. New: **one note for each call she hosted**, kept with that call. Same feel as today: she types, it saves by
+    itself, no Save button, "Saving…" then "Saved". Same length limit as the lasting note. Only she ever reads it.
+12. **Right after a call**, the notes part of "Call results" opens that call's own note, empty, with her earlier
+    notes under it. The date line the page writes into the running note today is no longer written.
+13. **Sam's own words** for a past call are what he typed when he asked for it (`bookings.note`). They are shown
+    to Maya only, beside that call, in quotation marks. A call he asked for without words shows none.
+14. Who may write or read a call's note is the rule of today's note (`holdForNote`, `hostNoteAbout`): she may keep
+    a note about someone who really asked her for a call, while neither has blocked the other and both accounts are
+    open. A call where she was the customer shows its day only.
+15. When the same note is open in two places, the second save is refused as today ("This note was changed
+    somewhere else…"), never written over.
+
+### A page about one person
+
+16. **Whose page exists.** Everyone on her "People you have talked to" who was her customer. Nobody else can open
+    it: any other address answers "not found". It is not a public profile, and Sam fills nothing in.
+17. **What moves there** from his box on the list: "Message", the pencil's notes, the bell, the membership lines
+    ("Invite Sam to your membership", "Member", "Manage membership"), and the sentences those steps answer with.
+18. **The list** keeps one row per person, newest call first. Someone who was her host keeps the link to their host
+    page, as today.
+19. **Ways to his page**: his row on the list, "Sam's page" in a call's box, and his name in a box of "Haven't
+    called lately" and in "Check in with Sam".
+
+### The customer's side
+
+20. Signed in, with at least one call that counts, and no block: on her page, his own photo small on the corner of
+    hers, and under her name "We talked 7 times · Since March" and "Last time Dec 2". Without a photo of his: the
+    two lines alone.
+21. Signed out, or never talked: her page is as today.
+
+### The phone apps
+
+22. Everything above, in the apps: the call's box, the next call, the rows, the person's screen, a note for each
+    call, the short list, and the host's screen for a customer. An installed app that does not know the new parts
+    keeps working: the server still sends it what it reads today.
+
+## The parts
+
+One pull request each, in this order, each with the build flow (build, Astra reads the code, pull request,
+CodeRabbit, merge when green).
+
+1. **The sentence and the photos, website.** Rules 1 to 7 and 9. No change to the database. The words and the
+   small rules go into `src/lib/home/` (the phone apps read that folder), with tests. `CustomerDetailsLines`
+   (`src/components/customer-details.tsx`) draws them; `customerDetailsFor` already reads the count, the last
+   call, the photo and the note for each call she hosts, and now also hands her own photo.
+2. **A note for each call, website.** Rules 8 and 10 to 15. A new table `host_call_notes` (host, call, text,
+   changed at; one row per host and call). The notes page (`src/components/note-page.tsx`) gets the lasting note
+   on top and the calls under it. `contactsOf` hands each past call's words and note.
+3. **A page about one person, website.** Rules 16 to 19. A new page `src/app/contacts/[id]/page.tsx`; the list
+   (`src/app/contacts/page.tsx`) becomes rows. The older check scripts that press buttons in a person's box are
+   moved to the page.
+4. **The phone apps.** Rule 22, for parts 1 to 3: `mobile/src/app/contacts.tsx`, a new screen for one person,
+   `mobile/src/home/` (calendar, call row, next call), `mobile/src/app/ended.tsx` for the note after a call. New
+   addresses under `/api/app` are added to `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`.
+5. **The customer's side, website and apps.** Rules 20 and 21: the heading of a host's page
+   (`src/components/host-heading.tsx`, `mobile/src/app/h/[handle].tsx`).
+
+Each part is looked at in real pictures before its pull request, on the website and, for parts 4 and 5, on the
+iPhone simulator and the Android test phone.
+
+## Which points are whose
+
+The founder's: the goal; the two photos together; words alone when a photo is missing; "We talked 7 times"; no
+graph; a "last call" date; "Since March" on the customer's side; her notes with the newest on top; no length of a past call; that a host sees this on a
+booked call and on the customer; that the customer sees it on her page.
+
+Mine (he has seen each in a drawing or in an answer, and has not said yes or no in words):
+
+- **M1. Her note stands open in a call's box**, and stays folded where it shows without a press (rules 6 and 7).
+  Astra would keep it folded everywhere.
+- **M2. What she already wrote stays on top as her lasting note** (rule 10). Astra would put it under "Earlier
+  notes" at the bottom.
+- **M3. A note for each call**, in a table of its own (rule 11). He asked about a note per call twice before
+  (plan 139) and thought of "notes for everything" today; Astra recommended it.
+- **M4. A private page about one person**, and the list as short rows (rules 16 to 18). He asked "should we have a
+  customer profile?" and saw the drawing.
+- **M5. Sam's own words beside each past call** (rule 13). Astra's idea.
+- **M6.** "Last time" in place of "Last call"; "once" and "twice"; "Sam and I talked 7 times" without a photo;
+  "First call with you" stays; four lines and "Show more"; three calls open and "4 earlier calls"; the row's words
+  "Talked 7 times · Member"; on the customer's side his photo small on the corner of hers.
+- **M8. "Since March" on the host's side too**, so both read the same line. He said it for the customer's side.
+- **M7. Requests are left as they are.** A waiting request and a call that rings keep what they show today. His
+  words were "on booked calls, or callings about to happen"; a ringing call shows no sentences at all (plan 151).
+
+## What is not built, and why (kept up to date)
+
+- **How much Sam has paid.** The founder asked for "How much this customer spent on you in total". It is left out
+  of this plan until he has answered three things, because each answer changes the number: whether membership
+  months count (a member's calls are paid by his month, so "paid for calls" alone would show his best customers
+  as the smallest); whether tips count (the phone apps may show nothing about a tip, plan 45, so the website and
+  the apps would say different numbers); and whether it is what Sam paid or what Maya received after the fees, in
+  her own currency (her call rows already say "You earned …"). My advice: one quiet grey line at the bottom of
+  his page only, never in a call's box, saying what she earned from his calls and his membership.
+- **Sam's posts.** The founder asked for them when Sam has linked Instagram, TikTok or YouTube. Only a YouTube
+  channel's public list can be read today; Instagram and TikTok need a new permission from Sam and an approval
+  from Meta and TikTok (plan 103, parts 5 and 6). Sam agreed that his hosts see his account's name, not his posts,
+  so it also needs new words in the terms and the lawyer's answer. His account's name is a link, one press away.
+- **A graph of past calls.** Drawn three ways (12 months, 28 days, short bars); the founder then dropped it.
+- **A page about a follower who never asked for a call.** Maya may keep no note about him (rule 14), so his page
+  would hold a photo and a name only. He stays on "Your followers" as today.
+- **A public profile of a customer**, or anything Sam fills in about himself. Not asked for.
+- **Moving old notes into calls.** The running note has date lines the page wrote and date lines she typed; they
+  cannot be told apart safely. It stays whole (rule 10).
+
+## For the lawyer
+
+Section 111 of `docs/for-the-lawyer.md`, added with this plan: a host's note tied to one call; a customer's own
+words for a call shown to the host again later; one page that puts together what a host is shown about a customer.

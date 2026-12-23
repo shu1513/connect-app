@@ -6611,3 +6611,39 @@ able to tell which post a request came from) and 7 (the 30 minutes).
     beside the visits to her page); and each change of a host's own price (the moment, the old and
     the new price) would be kept for 35 days and shown to her alone as a mark on her graph. Does
     the Privacy Policy need a sentence for a host's own price changes?
+
+## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; a plan only, nothing is built)
+
+The founder wants a host to know the customer before a call: that the two have a relationship,
+and what they talked about. The plan (`plans/164-we-talked.md`):
+
+- Before a call a host sees her photo and the customer's side by side, "We talked 7 times ·
+  Since March", "Last time Dec 2", and her latest private note about him.
+- Her private notes (section 8, and the notes of plans 32 and 139) get a second kind: one note
+  for each call she hosted, kept with that call. The one notepad she has today stays. Only she
+  ever reads either. Who may keep a note about whom does not change.
+- Beside each past call she is shown again what the customer typed when he asked for that call.
+  Until now she saw these words only for the coming call.
+- A new page about one customer, which only that host can open, puts together what she is
+  already shown in several places: his photo, his name, the names of his linked accounts, his
+  membership with her, how often and when they talked, and her notes.
+- The customer sees, on her page, his own photo beside hers and the same two lines. He never
+  sees her notes.
+
+Questions:
+
+1. A host's note is now tied to a day the two talked. If a customer asks for a copy of what
+   is kept about him, or asks for it to be deleted, does that change what is owed for these
+   notes compared with the one notepad of section 8?
+2. A customer's words for a call ("I want to plan my January videos") would be shown to the
+   host again for as long as the two can see each other. How long may they be kept and shown,
+   and must the Privacy Policy say that a host sees them again later?
+3. Does putting what a host is shown about a customer on one page change anything, for example
+   under the rules on building a profile of a person in the UK and the EU? Nothing new is
+   collected for it, and no one else can open it.
+4. Left out of the plan, waiting for the founder: a line on that page with what the customer
+   has paid this host, or what she earned from him, in total. Is there any country hosts are
+   in where showing such a sum to her needs a word in the agreements?
+5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
+   YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
+   What would he have to be told, or agree to, first?
