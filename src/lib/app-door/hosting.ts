@@ -42,7 +42,9 @@ import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { videoSlidesFor } from "./posts";
-import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppVideosSlide } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
+import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
+import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { INTRO } from "@/lib/intro/rules";
 import { INTRO_WORDS } from "@/lib/intro/words";
@@ -259,7 +261,7 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
       ? []
       : socials
           .filter((social) => social.confirmedAt && isNetwork(social.network))
-          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: ACCOUNT_WORDS.remove, ask: ACCOUNT_WORDS.disconnectAsk(label(social.network)) })),
+          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: ACCOUNT_WORDS.remove, ask: ACCOUNT_WORDS.disconnectAsk(label(social.network)), hostVideos: hostVideosSlide(social) })),
   };
 }
 
@@ -296,6 +298,11 @@ async function introPart(userId: string): Promise<AppHostingIntro> {
  * beside each. An account is connected by signing in at its network (plans/106-sign-in-only.md). Where the website
  * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
+/** A person's slide "Show my newest videos to hosts I book" for one linked account (plans/166, rules 1 to 4), or null where there is none. */
+function hostVideosSlide(social: SocialAccount): AppHostVideosSlide | null {
+  return canShowVideos(social) ? { label: CUSTOMER_VIDEOS_WORDS.slide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
+}
+
 function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro): AppHostingAccounts {
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
@@ -324,6 +331,8 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
         // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
         videos: videoSlides.get(social.network) ?? null,
+        // Her own slide for the hosts SHE books as a customer (plans/166, rule 4): apart from the one above.
+        hostVideos: hostVideosSlide(social),
       })),
     introVideo,
     hint: ACCOUNT_WORDS.onePer,

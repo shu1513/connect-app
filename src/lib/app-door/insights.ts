@@ -8,11 +8,13 @@
 import "server-only";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
-import { chartFrom, crowdedNumber, RESULTS } from "@/lib/posts/result-rules";
+import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/customers";
+import { chartFrom, crowdedNumber, customerOrder, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor, type ResultPost } from "@/lib/posts/results";
 import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { visitLinesFor } from "@/lib/visits/line";
+import { contactKey, named } from "./people";
 import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from "./types";
 
 /**
@@ -22,7 +24,15 @@ import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from
  */
 export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, totals, members, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, totals, members, prices, posts, most, handle }, spans, customers] = await Promise.all([
+    postResultsFor(person.id, zone, now),
+    followSpansOf(person.id, chartFrom(now)),
+    // Without her customers the screen is still her screen.
+    insightsCustomersFor(person.id, zone, now).catch((error) => {
+      console.error(`[insights] her customers could not be read; the answer goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+      return [] as InsightsCustomer[];
+    }),
+  ]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   const total = days.reduce((sum, day) => sum + day.requests, 0);
@@ -89,6 +99,27 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
     noPosts: posts.length === 0 ? RESULT_WORDS.none : null,
     graph: one,
     orders: { most: most ? { label: RESULT_WORDS.orderMost, posts: most.map(inTwoLines) } : null, newest: { label: RESULT_WORDS.orderNewest, posts: posts.map(inTwoLines) } },
+    // Part 7: her customers of the graph's days. The word "Member" only while the apps show memberships at all.
+    customers:
+      customers.length > 0
+        ? {
+            title: RESULT_WORDS.customers.title,
+            orders: { earned: RESULT_WORDS.customers.byEarned, time: RESULT_WORDS.customers.byTime },
+            words: { earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked },
+            rows: customers.map((one) => ({
+              key: one.hasPage ? contactKey(person.id, one.id) : null,
+              // (A name that reads like an email address is never sent: "A customer" then, by the apps' one rule.)
+              name: named(one.name, "customer").name,
+              member: one.member && switches.memberships !== "off" ? RESULT_WORDS.customers.member : null,
+              earned: one.earned,
+              talked: one.talked,
+              calls: one.calls,
+            })),
+            byTime: customerOrder(customers, "time").map((one) => customers.indexOf(one)),
+            shown: RESULTS.customersShown,
+            showAll: customers.length > RESULTS.customersShown ? RESULT_WORDS.customers.showAll(customers.length) : null,
+          }
+        : null,
     home: {
       // The way to this screen from her home screen: there with a graph, and for a host with an open page who has posts or visits to read here.
       link: one || (handle && (posts.length > 0 || Boolean(visits?.length))) ? RESULT_WORDS.title : null,

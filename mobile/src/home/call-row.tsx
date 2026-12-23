@@ -7,6 +7,7 @@ import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { CustomerVideos } from "./customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-talked";
 
 /**
@@ -20,7 +21,7 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  * latest note. `box`: in the box of one call, which opens only on her press, that note stands open, and "Sam's
  * page" leads to the screen about the customer.
  */
-export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson }: { name: string; about: AppAbout; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
+export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   if (about.latestNote !== undefined) {
@@ -38,6 +39,8 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
         {about.latestNote ? <LatestNote title={NOTE_PAGE_WORDS.about(name)} note={about.latestNote} open={box} /> : null}
         {box && !about.latestNote && about.person ? <AddNote person={about.person} onPerson={onPerson} /> : null}
         {(box || link) && about.person ? <PersonLink person={about.person} name={name} onPerson={onPerson} /> : null}
+        {/* His newest videos (plans/166, part 2): in the box of one call, which opens only on her press. */}
+        {box && callId ? <CustomerVideos call={callId} /> : null}
       </View>
     );
   }
@@ -98,7 +101,7 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
             {call.earned.soFar ? " so far" : ""}
           </Text>
         ) : null}
-        {call.about && (!plain || (box && call.about.latestNote !== undefined)) ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} short box={box} onPerson={onPerson} /> : null}
+        {call.about && (!plain || (box && call.about.latestNote !== undefined)) ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} short box={box} onPerson={onPerson} callId={call.id} /> : null}
       </View>
       {onOpen ? (
         <Pressable accessibilityRole="link" accessibilityLabel={call.finished ? `Details of your call with ${call.name}` : `Open your call with ${call.name}`} onPress={onOpen} style={styles.open} hitSlop={4}>

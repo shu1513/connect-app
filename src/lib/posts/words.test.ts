@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEXT_POSTS } from "./text-rules";
-import { countWords, friendlyTime, TEXT_WORDS, totalsAbout } from "./words";
+import { countWords, friendlyTime, RESULT_WORDS, TEXT_WORDS, totalsAbout } from "./words";
 
 // plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
 
@@ -101,5 +101,13 @@ describe("what the \"i\" at the end of the line over the graph says (plan 161, p
   it("one member \"pays\"; with members alone, only their line; with nothing on the line, nothing", () => {
     expect(totalsAbout([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }], 28, true)).toEqual(["A month: your member pays $40.00 each month, before fees."]);
     expect(totalsAbout([], 28, true)).toEqual([]);
+  });
+});
+
+describe("\"Your customers\" (part 7)", () => {
+  it("counts calls and people in words", () => {
+    expect(RESULT_WORDS.customers.calls(1)).toBe("1 call");
+    expect(RESULT_WORDS.customers.calls(9)).toBe("9 calls");
+    expect(RESULT_WORDS.customers.showAll(23)).toBe("Show all 23");
   });
 });

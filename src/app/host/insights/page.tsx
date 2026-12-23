@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
+import { InsightsCustomers } from "@/components/insights-customers";
 import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
 import { SitePage } from "@/components/site-page";
@@ -8,7 +9,9 @@ import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
-import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
+import { personPage } from "@/lib/home/we-talked";
+import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/customers";
+import { chartFrom, customerOrder, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
 import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -35,7 +38,15 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, totals, members, tips, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, totals, members, tips, prices, posts, most, handle }, spans, customers] = await Promise.all([
+    postResultsFor(user.id, zone, now),
+    followSpansOf(user.id, chartFrom(now)),
+    // Without her customers the page is still her page.
+    insightsCustomersFor(user.id, zone, now).catch((error) => {
+      console.error(`[insights] her customers could not be read; the page goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+      return [] as InsightsCustomer[];
+    }),
+  ]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
@@ -93,6 +104,14 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
           ))}
         </div>
       )}
+
+      {/* Her customers of these 28 days (part 7), the one she earned the most from first. Not there with none. */}
+      <InsightsCustomers
+        rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, member: one.member, earned: one.earned, talked: one.talked, calls: one.calls }))}
+        byTime={customerOrder(customers, "time").map((one) => customers.indexOf(one))}
+        shown={RESULTS.customersShown}
+        words={{ title: RESULT_WORDS.customers.title, byEarned: RESULT_WORDS.customers.byEarned, byTime: RESULT_WORDS.customers.byTime, member: RESULT_WORDS.customers.member, earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked, showAll: RESULT_WORDS.customers.showAll(customers.length) }}
+      />
 
       {/* The two orders, only while a post of these 28 days has a request: otherwise there is nothing to choose. */}
       {most && (

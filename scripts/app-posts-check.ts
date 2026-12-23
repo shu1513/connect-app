@@ -538,6 +538,21 @@ async function main() {
           isInsights(busy) && JSON.stringify(busy.graph?.totals) === JSON.stringify([{ amount: "30 minutes", word: "talked" }, { amount: "$56.76", word: "earned" }]),
           JSON.stringify(busy?.graph?.totals),
         );
+        check(
+          "part 7, \"Your customers\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
+          isInsights(busy) &&
+            JSON.stringify(busy.customers) ===
+              JSON.stringify({
+                title: "Your customers",
+                orders: { earned: "Most earned", time: "Most time talked" },
+                words: { earned: "earned", talked: "talked" },
+                rows: [{ key: null, name: sam.name, member: null, earned: "$56.76", talked: "30 minutes", calls: "1 call" }],
+                byTime: [0],
+                shown: 5,
+                showAll: null,
+              }),
+          JSON.stringify(busy?.customers),
+        );
         // A member of hers, at $40.00 a month: on the line only while the apps show memberships at all. And a tip is
         // named behind the "i" only while tips are on for the apps.
         const was = await switches();
@@ -566,6 +581,7 @@ async function main() {
           );
           await setSwitches({ appMemberships: "off" });
           const without = (await insightsOf(anna)).json as AppInsights | null;
+          check("the word \"Member\" beside her customer only while the apps show memberships", withMember?.customers?.rows[0]?.member === "Member" && without?.customers?.rows[0]?.member === null, JSON.stringify([withMember?.customers?.rows, without?.customers?.rows]));
           check("with memberships off for the apps: no word about members on the line or behind the \"i\"", isInsights(without) && without.graph?.totals?.length === 2 && without.graph.about?.lines.length === 2 && !JSON.stringify(without.graph).includes("member"), JSON.stringify([without?.graph?.totals, without?.graph?.about]));
         } finally {
           // The member first: the switches' row is put back at the very end of the run in any case.
@@ -576,7 +592,22 @@ async function main() {
         const pausedReply = await insightsOf(anna);
         const paused = pausedReply.json as AppInsights | null;
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
-        check("nobody is named in the answer with requests either, nor in a paused account's: no follower's or customer's name or account id, and not her own id", ![busyReply, pausedReply].some((reply) => [sam, ...fans].some((one) => reply.text.includes(one.id) || reply.text.includes(one.name)) || reply.text.includes(anna.id)));
+        // (Her customer's name stands in "Your customers", which the founder asked for, and nowhere else.)
+        const outsideCustomers = (reply: { json: unknown }) => JSON.stringify({ ...(reply.json as AppInsights), customers: null });
+        check(
+          "nobody's account id is in the answer with requests, nor in a paused account's, and not her own; no follower is named, and her customer only in \"Your customers\"",
+          ![busyReply, pausedReply].some((reply) => [sam, ...fans].some((one) => reply.text.includes(one.id) || outsideCustomers(reply).includes(one.name)) || fans.some((one) => reply.text.includes(one.name)) || reply.text.includes(anna.id)),
+        );
+        check("a paused account keeps her customers", paused?.customers?.rows.length === 1);
+        // Once the two have talked in a booked call that both were in, his name opens the screen about him: by the
+        // very mark her list of people gives him.
+        await db.insert(schema.bookings).values({ hostId: anna.id, customerId: sam.id, startsAt: talkedAt, endsAt: new Date(talkedAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "accepted", requestKey: `${requestKey}-talked`, callId: talkedCall.id });
+        await db.insert(schema.attendanceEvents).values([anna.id, sam.id].map((who) => ({ provider: "check", providerEventId: `appposts-${RUN}-${who}`, callId: talkedCall.id, type: "participant_joined", participantIdentity: who, providerTime: talkedAt, payload: "{}" })));
+        const known = (await insightsOf(anna)).json as AppInsights | null;
+        const people = (await asApp("/api/app/contacts", { who: anna })).json as { people?: Array<{ key: string }> } | null;
+        const mark = known?.customers?.rows[0]?.key;
+        check("a customer she has talked with: his name opens the screen about him, by the mark her list of people gives him, which is not his account id", typeof mark === "string" && mark.length > 0 && !mark.includes(sam.id) && Boolean(people?.people?.some((one) => one.key === mark)), JSON.stringify([mark, people?.people?.map((one) => one.key)]));
+        check("and with that mark in it the answer still holds nobody's account id", ![sam.id, anna.id, ...fans.map((one) => one.id)].some((id) => JSON.stringify(known).includes(id)));
         check("a paused account keeps its graph, and her home screen gets no posts", isInsights(paused) && paused.graph?.requests === "1 request" && paused.home?.posts.length === 0 && paused.home.link === "Insights", JSON.stringify(paused?.home));
       } finally {
         // Each step on its own: one that fails does not keep the others from running.
@@ -588,6 +619,8 @@ async function main() {
             const [paidCall] = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.roomName, paidRoom));
             if (!paidCall) return;
             await db.delete(schema.payments).where(eq(schema.payments.callId, paidCall.id));
+            await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, paidCall.id));
+            await db.delete(schema.bookings).where(eq(schema.bookings.callId, paidCall.id));
             await db.delete(schema.calls).where(eq(schema.calls.id, paidCall.id));
           },
           () => db.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, anna.id)),
@@ -597,7 +630,7 @@ async function main() {
 
       const [none, guestInsights] = [await insightsOf(ben), await insightsOf(null)];
       const nobody = none.json as AppInsights | null;
-      check("part 5, for someone nobody follows and nobody asked: no graph, no order by requests, and no link or post for the home screen", nobody?.graph === null && nobody.orders?.most === null && nobody.orders.newest.posts.length === 0 && nobody.home?.link === null && nobody.home.posts.length === 0, JSON.stringify([nobody?.graph, nobody?.home]));
+      check("part 5, for someone nobody follows and nobody asked: no graph, no order by requests, and no link or post for the home screen", nobody?.graph === null && nobody.customers === null && nobody.orders?.most === null && nobody.orders.newest.posts.length === 0 && nobody.home?.link === null && nobody.home.posts.length === 0, JSON.stringify([nobody?.graph, nobody?.home]));
       check("someone nobody follows reads \"Nobody follows you yet.\", with no button and no posts; a guest is turned away", none.status === 200 && isInsights(nobody) && nobody.followers.days === null && nobody.followers.none === "Nobody follows you yet." && nobody.share === null && nobody.posts.length === 0 && nobody.noPosts === "No posts yet." && guestInsights.status === 401, `${none.status} ${guestInsights.status}`);
       const [annaHome, benHome] = [await home(anna), await home(ben)];
       check("her Home names \"Insights\", and the app's own reader takes it; someone with no hosting has no such line", annaHome?.hosting?.insights === "Insights" && isHome(annaHome) && (benHome?.hosting ?? null) === null);

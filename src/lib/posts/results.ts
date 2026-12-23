@@ -11,12 +11,12 @@ import { monthTotalCents } from "@/lib/membership/rules";
 import { db, schema } from "@/db";
 import { earnedOnDays } from "@/lib/home/earned-all-time";
 import { moneyText } from "@/lib/home/money";
-import { dayAfter, dayOf } from "@/lib/home/rules";
+import { dayOf } from "@/lib/home/rules";
 import { switches } from "@/lib/safety/switches";
 import { askedOfHost } from "@/lib/people/contacts";
 import { countedFor, resultNumbersOf } from "./result-counting";
 import { lengthPrice } from "@/lib/profiles/host-page-words";
-import { byMostRequests, chartDays, chartFrom, dayBegins, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
+import { byMostRequests, chartDays, chartFrom, dayLabel, graphMoments, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
 import { RESULT_WORDS } from "./words";
@@ -104,7 +104,8 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   const kept = schema.postRequestDays;
   // The graph's own 28 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
   const shown = new Set(chartDays(now, timeZone, [], []).map((day) => day.day));
-  const [firstDay, lastDay] = [[...shown][0], [...shown].at(-1)!];
+  const firstDay = [...shown][0];
+  const moments = graphMoments(now, timeZone);
   const counted = await countedFor(hostId);
   // The numbers per day are read BEFORE the requests, on purpose: a request from a post that arrives between the two
   // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
@@ -135,7 +136,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       return [];
     }),
     // Nor on this one: without it the line over the graph is not there.
-    earnedOnDays(hostId, dayBegins(firstDay, timeZone), dayBegins(dayAfter(lastDay), timeZone)).catch((error) => {
+    earnedOnDays(hostId, moments.from, moments.before).catch((error) => {
       console.error(`[insights] what she talked and earned could not be read; the graph goes on without that line (${error instanceof Error ? error.name : "unknown error"})`);
       return null;
     }),

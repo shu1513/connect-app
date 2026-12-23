@@ -4,6 +4,7 @@ import { Alert, Switch, Text, View } from "react-native";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { isHosting } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
@@ -128,6 +129,20 @@ export default function HostAccountsScreen() {
               </View>
               <Words soft>{one.videos.words}</Words>
               {one.videos.failing ? <Notice>{one.videos.failing}</Notice> : null}
+            </View>
+          ) : null}
+          {/* Her own slide for the hosts SHE books (plans/166, rule 4): the label and nothing else. */}
+          {one.hostVideos ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+              <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>
+              <Switch
+                accessibilityLabel={one.hostVideos.label}
+                value={one.hostVideos.on}
+                // Hers to switch off at any time, also while her account is paused.
+                disabled={busy !== null}
+                onValueChange={(on) => void step(`host-videos:${one.id}`, slideAddress(one.id), slideBody(one.hostVideos!, on))}
+                trackColor={{ false: colors.edge, true: colors.good }}
+              />
             </View>
           ) : null}
           {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}

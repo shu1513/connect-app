@@ -6638,6 +6638,17 @@ it was changed in place and keeps its date.
     month" is no promise (a member can cancel or pause, and time a host cancels goes back to the
     member). Is the "i" enough, or should the Host Agreement say that numbers shown to a host
     about her members are for her information and no promise of income?
+15. **Built on 23 December 2026** (plans/161-post-results.md, part 7; not online yet). Under the
+    graph a host is shown a list "Your customers": each person whose payments brought her money
+    or call time in the last 28 days, by name, with what she earned from them after the fees,
+    how long the two talked and in how many calls ("Ana Ruiz · Member · $283.50 earned · 2 hours
+    talked · 6 calls"). She can put it in order by money or by time. It is worked out from
+    payments and calls she already sees one by one (her earnings page, the page about one
+    customer, the people who gave to her project); nothing new is kept, nobody else sees it, and
+    a person with a block between the two or with a closed account is not listed. Question: the
+    Privacy Policy tells a customer that a host sees his name, his calls and what he paid her.
+    Does it need a sentence that she also sees these added up and ranked beside her other
+    customers, or is that covered?
 
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; built on the website and in the phone apps, for the host and for the customer)
 
@@ -6741,7 +6752,7 @@ Questions:
    for machines, and to readers that train a model? What must happen to the copies others
    hold when she unlinks the account or takes her permission back?
 
-## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; the website part built on 23 December 2026, the phone apps to follow)
+## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; built on 23 December 2026, website and phone apps)
 
 The founder wants a host to know a customer better before they talk. The plan
 (`plans/166-a-customers-videos-for-his-host.md`):
@@ -6768,6 +6779,10 @@ Built as described, on the website, on 23 December 2026. The Privacy Policy has 
 version of that day: section 2.1 says the choice and its moment are kept, and section 4.1 has a
 new point, "Your newest videos, only if you switch this on". The Terms were not changed.
 Someone who also hosts has the same slide beside the channel on the Hosting page.
+
+The phone apps have the same slide and the same row since the same day (part 2). Nothing new is
+collected or kept for it: the app shows the row and its pictures while the screen is open and
+writes none of it to the phone.
 
 Questions:
 
