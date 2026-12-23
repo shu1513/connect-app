@@ -23824,3 +23824,28 @@ without complaint when the reader's clock is in another year than the server's. 
 the split second between two reads (the note beside it is read the same way, and the next look is right), and a
 photo that fails to load. One point was about the plan's words, not the code: without both photos a call's row
 keeps the one photo or letter it always had, and rule 3 now says so.
+
+## Plan 164, part 2: a page about one person (22 December 2026)
+
+`plans/164-we-talked.md`, rules 16 to 19. "People you have talked to" was a list of boxes, each holding
+everything about one person. It is now a list of short rows (the photo, the name, "Talked 7 times · Member"), and
+a row opens a page about that one person: `src/app/contacts/[id]/page.tsx`. Only the host they were a customer of
+can open it; any other address answers "not found". The person fills nothing in and never sees it.
+
+On the page, from the top: their photo with her own small on its corner, the name and connected accounts;
+"Message", the pencil that opens her notes, and the bell; where they stand with her membership, now with the day
+in the open ("Member since Oct 6, 2026": the founder asked whether she can see it); "We talked 7 times · Since
+March" and "Last time Dec 2"; and the days of their calls, without the lengths (the founder: "I think drop it is
+better"). The membership steps (invite, take back, "Manage membership", the box "Invite Sam" with her hours) lead
+back to this page, and their sentences are signed for it. Ways to the page: the row, the link "Sam's page" in a
+call's box, on the card of her next call and on the call's own page, and "Check in with Sam". An address of the
+old list that named a person leads on to their page.
+
+Not built, and why (in the plan too): a name in a box of "Haven't called lately" does not lead to the page. That
+whole box opens a message, with a "Message" button to say so, both the founder's choices in plan 158.
+
+Checked: the tests of the website; real pictures at a phone's width (the list, Sam's page, the page of someone
+without a photo, the link in a call's box); and the older check scripts that pressed buttons in a person's box,
+moved to the page and run on a private database: `check-in-check`, `invite-hours-browser-check`,
+`membership-more-time-check`, `home-check`, `home-browser-check` and `membership-journey-check`. On the way:
+`check-in-check` had fallen behind main by one file (the apps' reminders address), which is now in its list.

@@ -55,13 +55,14 @@ export const talked = (now: Date) =>
 
 /**
  * How often this person has talked with each of these others, in either role, and when the first
- * and the last of those calls started: by the rule of `talked`. Someone they have never talked with is not in
+ * and the last of those calls started: by the rule of `talked`. `hosted`: how many of them this
+ * person was the host of (with one or more, the other is on her list as her customer, and has a page). Someone they have never talked with is not in
  * the answer. One question, however many people. It says nothing about blocks or closed accounts:
  * whoever shows the answer asks about those first.
  */
-export async function talkedBefore(userId: string, otherIds: string[], now: Date): Promise<Map<string, { calls: number; firstCallAt: Date; lastCallAt: Date }>> {
+export async function talkedBefore(userId: string, otherIds: string[], now: Date): Promise<Map<string, { calls: number; hosted: number; firstCallAt: Date; lastCallAt: Date }>> {
   const ids = [...new Set(otherIds)].filter((id) => id !== userId);
-  const before = new Map<string, { calls: number; firstCallAt: Date; lastCallAt: Date }>();
+  const before = new Map<string, { calls: number; hosted: number; firstCallAt: Date; lastCallAt: Date }>();
   if (ids.length === 0) return before;
   const calls = await db
     .select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt })
@@ -75,8 +76,9 @@ export async function talkedBefore(userId: string, otherIds: string[], now: Date
     );
   for (const call of calls) {
     const other = call.hostId === userId ? call.customerId : call.hostId;
-    const entry = before.get(other) ?? { calls: 0, firstCallAt: call.startsAt, lastCallAt: call.startsAt };
+    const entry = before.get(other) ?? { calls: 0, hosted: 0, firstCallAt: call.startsAt, lastCallAt: call.startsAt };
     entry.calls++;
+    if (call.hostId === userId) entry.hosted++;
     if (call.startsAt < entry.firstCallAt) entry.firstCallAt = call.startsAt;
     if (call.startsAt > entry.lastCallAt) entry.lastCallAt = call.startsAt;
     before.set(other, entry);

@@ -208,13 +208,14 @@ async function main() {
       const home = await page(path, who);
       return home.status === 200 && home.text.includes(`data-check-in-due="${second.id}"`) && home.text.includes(dueWords);
     };
-    const contacts = await page("/contacts", maria);
-    check('"People you have talked to" has the line with its day, and the bell says one is set', contacts.status === 200 && contacts.text.includes(`data-check-in="${second.day}"`) && contacts.text.includes('data-check-in-bell="set"') && contacts.text.includes(CHECK_IN_WORDS.set(second.day)), contacts.status);
+    // Since plans/164-we-talked.md the bell and its line are on the page about that one person.
+    const contacts = await page(`/contacts/${sam.id}`, maria);
+    check("Sam's page has the line with its day, and the bell says one is set", contacts.status === 200 && contacts.text.includes(`data-check-in="${second.day}"`) && contacts.text.includes('data-check-in-bell="set"') && contacts.text.includes(CHECK_IN_WORDS.set(second.day)), contacts.status);
     check("her home page has no row yet: the day has not come", !(await homeHas(maria)) && !(await page("/", maria)).text.includes("data-check-ins"));
     await moveTo(dayFrom(today, 1));
     check("nor the day before it", !(await homeHas(maria)));
     await moveTo(today);
-    check('on the day, her home page has the row "Check in with Sam", with the way to his box and "Done"', (await homeHas(maria)) && (await page("/", maria)).text.includes(`/contacts?note=${sam.id}#person-${sam.id}`));
+    check('on the day, her home page has the row "Check in with Sam", with the way to his box and "Done"', (await homeHas(maria)) && (await page("/", maria)).text.includes(`/contacts/${sam.id}?note=1`));
     await moveTo(dayFrom(today, -9));
     check("it stays on the days after, until she presses Done", (await homeHas(maria)) && (await homeHas(maria, `/?day=${dayFrom(today, 40)}`)));
     // "Today" is the day where she is. Kiritimati's day is always at least one ahead of Pago Pago's.
@@ -239,13 +240,13 @@ async function main() {
     const readers = naming('from "@/lib/people/check-ins"');
     check(
       "its file is read by the people page, its actions and the home page's gathering, for the apps by the people list, its steps, the helper's job and the look at her own notification (part 2), and by the row \"Haven't called lately\" (part 3): no admin page, no email",
-      JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts", "src/lib/people/not-lately.ts"]),
+      JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/api/app/reminders/[step]/route.ts", "src/app/contacts/[id]/page.tsx", "src/app/contacts/actions.ts", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts", "src/lib/people/not-lately.ts"]),
       readers,
     );
 
     // ----------------------------------------------------------------------
     console.log("\n4. Across a block, and with the account closed");
-    const shownTo = async () => ({ home: await homeHas(maria), people: (await page("/contacts", maria)).text.includes("data-check-in="), due: (await C.dueCheckIns(maria.id, today)).length, about: (await C.checkInsAbout(maria.id, [sam.id])).size });
+    const shownTo = async () => ({ home: await homeHas(maria), people: (await page(`/contacts/${sam.id}`, maria)).text.includes("data-check-in="), due: (await C.dueCheckIns(maria.id, today)).length, about: (await C.checkInsAbout(maria.id, [sam.id])).size });
     const hidden = (seen: Awaited<ReturnType<typeof shownTo>>) => !seen.home && !seen.people && seen.due === 0 && seen.about === 0;
     const before = await shownTo();
     check("before any block it is on her home page and in his box", before.home && before.people && before.due === 1 && before.about === 1, before);
@@ -320,14 +321,15 @@ async function main() {
     await chromeDo("Page.enable");
     await chromeDo("Network.enable");
     for (const [name, value] of maria.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
-    const box = `#person-${sam.id}`;
+    const box = `[data-person="${sam.id}"]`;
+    const samsPage = `/contacts/${sam.id}`;
     /** Presses the button with these words inside Sam's box. */
     const press = (words: string) => inPage(`[...document.querySelectorAll(${JSON.stringify(`${box} button`)})].find((b) => b.textContent.trim() === ${JSON.stringify(words)}).click()`);
     const stateOfBell = () => inPage<string>(`document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)})?.getAttribute("data-check-in-bell") ?? "none"`);
     const lineIs = (day: string | null) => (day === null ? `document.querySelectorAll(${JSON.stringify(`${box} [data-check-in]`)}).length === 0` : `document.querySelector(${JSON.stringify(`${box} [data-check-in]`)})?.getAttribute("data-check-in") === ${JSON.stringify(day)}`);
 
     await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
-    await open(1280, "/contacts", `${box} [data-check-in-bell]`);
+    await open(1280, samsPage, `${box} [data-check-in-bell]`);
     check("with none set, his box has the bell without its dot, no line and no choices", (await stateOfBell()) === "empty" && (await count(`${box} [data-check-in]`)) === 0 && (await count(`${box} [data-check-in-choices]`)) === 0);
     check("the bell stands in the row of the pencil, and is as large as it", (await inPage<boolean>(`(() => { const bell = document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).getBoundingClientRect(); const pencil = document.querySelector(${JSON.stringify(`${box} [data-note-pencil]`)}).getBoundingClientRect(); return Math.abs(bell.top - pencil.top) < 1 && bell.width === pencil.width && bell.height === pencil.height && bell.left > pencil.right; })()`)) === true);
     await inPage(`document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).click()`);
@@ -347,7 +349,7 @@ async function main() {
     check('"Remove" in a box that is out of date removes nothing, and the box then shows the reminder she has', (await until(lineIs(afresh.day))) && (await stateOfBell()) === "set" && (await rowsOf(maria.id))[0]?.id === afresh.id, await rowsOf(maria.id));
     await press(CHECK_IN_WORDS.remove);
     check('"Remove": the line is gone, the bell has no dot, and nothing is stored', (await until(lineIs(null))) && (await stateOfBell()) === "empty" && (await rowsOf(maria.id)).length === 0);
-    await open(390, "/contacts", `${box} [data-check-in-bell]`);
+    await open(390, samsPage, `${box} [data-check-in-bell]`);
     await inPage(`document.querySelector(${JSON.stringify(`${box} [data-check-in-bell]`)}).click()`);
     await until(`document.querySelectorAll(${JSON.stringify(`${box} [data-check-in-choices] button`)}).length === 2`);
     await press(CHECK_IN_WORDS.week);
@@ -364,7 +366,7 @@ async function main() {
     await open(390, "/", `[data-check-in-due="${due.id}"]`);
     check("phone-sized: the row is there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`document.querySelector('[data-check-in-due="${due.id}"] a').click()`);
-    const there = await until(`location.pathname === "/contacts" && location.hash === ${JSON.stringify(`#person-${sam.id}`)} && document.querySelectorAll(${JSON.stringify(`${box} textarea`)}).length === 1`);
+    const there = await until(`location.pathname === ${JSON.stringify(samsPage)} && new URLSearchParams(location.search).get("note") === "1" && document.querySelectorAll(${JSON.stringify(`${box} textarea`)}).length === 1`);
     check(
       "a press on the words opens Sam's box with her note about him open and \"Message\" beside the pencil",
       there &&
@@ -417,7 +419,7 @@ async function main() {
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`[...document.querySelectorAll('[data-check-in-due="${sharedId}"] a')].find((a) => a.textContent.trim() === ${JSON.stringify(priya.name)}).click()`);
-    check("a press on a name opens that person's box, with her note about them open", await until(`location.pathname === "/contacts" && new URLSearchParams(location.search).get("note") === ${JSON.stringify(priya.id)} && location.hash === ${JSON.stringify(`#person-${priya.id}`)}`), await inPage<string>("location.href"));
+    check("a press on a name opens that person's box, with her note about them open", await until(`location.pathname === ${JSON.stringify(`/contacts/${priya.id}`)} && new URLSearchParams(location.search).get("note") === "1" && document.querySelectorAll("textarea").length === 1`), await inPage<string>("location.href"));
     const samSees = await Promise.all(["/", "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam's pages contain none of it", samSees.every((one) => one.status === 200 && lacks(one.text) && !one.text.includes(recipe)), samSees.map((one) => one.status));
 
@@ -553,7 +555,7 @@ async function main() {
     await picture("calendar-with-mark");
     await click(`[data-calendar-reminder="${savedRows[0].id}"]`);
     const shownWords = (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown]").length === 1`)) ? (await textOf("dialog[data-calendar-chosen] [data-reminder-shown]")).replace(/\s+/g, " ").trim() : "";
-    check('a press on the mark opens its box: the day, her words, the two names and "Remove"', shownWords.endsWith(`${recipe} ${priya.name} ${sam.name} ${CHECK_IN_WORDS.remove}`) && (await inPage<string>(`[...document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown] a")].map((a) => a.getAttribute("href")).join(" ")`)) === `/contacts?note=${priya.id}#person-${priya.id} /contacts?note=${sam.id}#person-${sam.id}`, shownWords);
+    check('a press on the mark opens its box: the day, her words, the two names and "Remove"', shownWords.endsWith(`${recipe} ${priya.name} ${sam.name} ${CHECK_IN_WORDS.remove}`) && (await inPage<string>(`[...document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown] a")].map((a) => a.getAttribute("href")).join(" ")`)) === `/contacts/${priya.id}?note=1 /contacts/${sam.id}?note=1`, shownWords);
     await picture("reminder-opened");
     await click("dialog[data-calendar-chosen] [data-reminder-shown] button[type=submit]");
     check('"Remove" there takes it away: the box closes, the mark and the row are gone', (await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true && document.querySelectorAll("[data-calendar-reminder]").length === 0 && document.querySelectorAll("[data-check-in-due]").length === 0`)) && (await rowsOf(maria.id)).length === 0);

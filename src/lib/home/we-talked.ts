@@ -61,3 +61,20 @@ export function talkedLine(talked: Talked, name: string | null, now: Date, timeZ
   const since = talked.times > 1 && talked.firstAt ? ` · ${sinceWords(new Date(talked.firstAt), now, timeZone)}` : "";
   return `${talkedWords(talked.times, name)}${since}`;
 }
+
+/**
+ * The address of the page about one person (plans/164, rule 16): only a host they were a customer of can open it.
+ * `noteOpen`: with her notes about them open, as "Check in with Sam" leads there.
+ */
+export const personPage = (personId: string, noteOpen = false): string => `/contacts/${encodeURIComponent(personId)}${noteOpen ? "?note=1" : ""}`;
+
+/** The link to that page beside a call: "Sam's page". */
+export const pageWords = (name: string): string => `${name}'s page`;
+
+/**
+ * A person's row on "People you have talked to" (rule 18): "Talked 7 times", and where they stand with her
+ * membership in a word or two, when there is something between the two: "Talked 7 times · Member".
+ */
+export function rowWords(times: number, standing: string | null): string {
+  return `Talked ${timesWords(times)}${standing ? ` · ${standing}` : ""}`;
+}

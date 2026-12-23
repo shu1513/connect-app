@@ -5,7 +5,7 @@ import { removeCheckInNow, setCheckInNow } from "@/app/contacts/actions";
 import { CHECK_IN_WORDS, type CheckIn, type CheckInWhen } from "@/lib/home/check-in";
 
 /**
- * "Remind me to check in" in a person's box (plans/158-check-in.md): the bell beside the pencil, and what it opens
+ * "Remind me to check in" on the page about one person (plans/158-check-in.md; a page of their own since plans/164): the bell beside the pencil, and what it opens
  * under the row. Two pieces of one thing, handed back apart, because the row and what stands under it are drawn by
  * the box (src/components/note-page.tsx, `NoteBehindPencil`).
  *
