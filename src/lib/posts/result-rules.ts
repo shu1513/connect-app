@@ -66,11 +66,12 @@ export function graphMoments(now: Date, timeZone: string): { from: Date; before:
 
 /**
  * Her customers of the graph's days in one of their two orders (part 7): by what she earned from them, or by how
- * long they talked; the other number decides between two who are level, then the name.
+ * long they talked; the other number decides between two who are level, then the name, and between two of one
+ * name and the same numbers their account's id: the order never depends on how the database handed them over.
  */
-export function customerOrder<T extends { name: string; cents: number; seconds: number }>(customers: readonly T[], by: "earned" | "time"): T[] {
+export function customerOrder<T extends { id: string; name: string; cents: number; seconds: number }>(customers: readonly T[], by: "earned" | "time"): T[] {
   const [first, then] = by === "earned" ? (["cents", "seconds"] as const) : (["seconds", "cents"] as const);
-  return [...customers].sort((a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name, "en"));
+  return [...customers].sort((a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /**

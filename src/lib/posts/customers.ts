@@ -64,8 +64,8 @@ export async function insightsCustomersFor(hostId: string, timeZone: string, now
         hasPage: (talkedWith.get(one.customerId)?.hosted ?? 0) > 0,
         earned: one.earned,
         talked: one.talked,
-        // A number of calls stands with the time talked, and only with it.
-        calls: one.talked && one.calls > 0 ? RESULT_WORDS.customers.calls(one.calls) : null,
+        // A call the two were in, however short: "1 call" also where the time is under half a minute and not said.
+        calls: one.calls > 0 ? RESULT_WORDS.customers.calls(one.calls) : null,
         cents: one.cents,
         seconds: one.togetherSeconds,
       };

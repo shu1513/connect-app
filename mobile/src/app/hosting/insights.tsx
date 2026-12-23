@@ -11,7 +11,7 @@ import { InsightsGraph } from "@/hosting/insights-graph";
 import { PostResult } from "@/hosting/post-result";
 import { RequestsChart } from "@/hosting/requests-chart";
 import { ResultLine } from "@/posts/result-line";
-import { BackLink, Button, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -200,13 +200,19 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
           </Text>
         </View>
       ))}
-      {!all && customers.showAll ? <TextLink label={customers.showAll} onPress={() => setAll(true)} /> : null}
+      {!all && customers.showAll ? (
+        // A button, not a link: it opens the rest of the list in place and goes nowhere.
+        <Pressable accessibilityRole="button" onPress={() => setAll(true)} hitSlop={8} style={styles.all}>
+          <Text style={[styles.order, styles.other, { color: colors.accent }]}>{customers.showAll}</Text>
+        </Pressable>
+      ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
+  all: { alignSelf: "flex-start", paddingVertical: 6 },
   orders: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 4 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },

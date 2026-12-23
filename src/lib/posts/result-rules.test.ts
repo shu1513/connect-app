@@ -284,15 +284,22 @@ describe("part 6: the time talked, over the graph", () => {
 });
 
 describe("her customers of the graph's days (part 7)", () => {
-  const ana = { name: "Ana", cents: 28350, seconds: 7200 };
-  const ben = { name: "Ben", cents: 18900, seconds: 13200 };
-  const cho = { name: "Chloe", cents: 18900, seconds: 5400 };
-  const dan = { name: "Dan", cents: 0, seconds: 5400 };
+  const ana = { id: "a", name: "Ana", cents: 28350, seconds: 7200 };
+  const ben = { id: "b", name: "Ben", cents: 18900, seconds: 13200 };
+  const cho = { id: "c", name: "Chloe", cents: 18900, seconds: 5400 };
+  const dan = { id: "d", name: "Dan", cents: 0, seconds: 5400 };
 
   it("puts them by what she earned, or by the time talked; the other number decides between two who are level, then the name", () => {
     expect(customerOrder([dan, cho, ben, ana], "earned").map((one) => one.name)).toEqual(["Ana", "Ben", "Chloe", "Dan"]);
     expect(customerOrder([dan, cho, ben, ana], "time").map((one) => one.name)).toEqual(["Ben", "Ana", "Chloe", "Dan"]);
     expect(customerOrder([{ ...ben, name: "Zed" }, ben], "earned").map((one) => one.name)).toEqual(["Ben", "Zed"]);
+  });
+  it("puts two of one name and the same numbers in one order, whichever way they came", () => {
+    const twin = { ...ben, id: "z" };
+    for (const by of ["earned", "time"] as const) {
+      expect(customerOrder([twin, ben], by).map((one) => one.id)).toEqual(["b", "z"]);
+      expect(customerOrder([ben, twin], by).map((one) => one.id)).toEqual(["b", "z"]);
+    }
   });
   it("changes nothing of the list it was given", () => {
     const given = [dan, ana];

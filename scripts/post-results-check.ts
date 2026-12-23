@@ -435,15 +435,22 @@ async function main() {
       /** Every payment written for the host "pay": when it was charged, her share of it now, and the time together it wrote down. */
       const paid: Array<{ at: Date; share: number; seconds: number }> = [];
       /** A call she hosted, and one payment for it that went through at that moment: 4.9% and 30 cents are Connect's, the rest hers. */
-      const paidCall = async (hostId: string, chargedAt: Date, cents: number, togetherSeconds: number | null, more: { refundedCents?: number; monthId?: string; customerId?: string } = {}) => {
+      const paidCall = async (hostId: string, chargedAt: Date, cents: number, togetherSeconds: number | null, more: { refundedCents?: number; monthId?: string; customerId?: string; callId?: string } = {}) => {
         const startsAt = new Date(chargedAt.getTime() - 40 * MINUTE);
-        const [call] = await db
-          .insert(schema.calls)
-          .values({ hostId, customerId: more.customerId ?? guest.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `pr-${RUN}-pay-${++callNumber}`, pricePer15Cents: 2500, closedAt: chargedAt })
-          .returning({ id: schema.calls.id });
+        // (With `callId`: one more payment for a call that is there, as time added in a call is.)
+        const [call] = more.callId
+          ? [{ id: more.callId }]
+          : await db
+              .insert(schema.calls)
+              .values({ hostId, customerId: more.customerId ?? guest.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `pr-${RUN}-pay-${++callNumber}`, pricePer15Cents: 2500, closedAt: chargedAt })
+              .returning({ id: schema.calls.id });
         const fee = Math.round(cents * 0.049) + 30;
         const refundedCents = more.refundedCents ?? 0;
-        await db.insert(schema.payments).values({ ...(more.monthId ? { kind: "member_call", monthId: more.monthId } : {}), callId: call.id, coversFrom: startsAt, coversUntil: new Date(startsAt.getTime() + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: cents, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: cents, chargedAt, originalFeeCents: fee, originalHostShareCents: cents - fee, refundedCents, frozenHostSeconds: togetherSeconds, frozenCustomerSeconds: togetherSeconds, frozenTogetherSeconds: togetherSeconds });
+        // (A call has one payment of its own; a further one belongs to the time that was added.)
+        const [added] = more.callId
+          ? await db.insert(schema.callExtensions).values({ callId: call.id, minutes: 10, oldEndsAt: startsAt, newEndsAt: new Date(startsAt.getTime() + 10 * MINUTE), priceCents: cents, status: "accepted", decidedAt: chargedAt }).returning({ id: schema.callExtensions.id })
+          : [null];
+        await db.insert(schema.payments).values({ ...(more.monthId ? { kind: "member_call", monthId: more.monthId } : {}), ...(added ? { extensionId: added.id } : {}), callId: call.id, coversFrom: startsAt, coversUntil: new Date(startsAt.getTime() + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: cents, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: cents, chargedAt, originalFeeCents: fee, originalHostShareCents: cents - fee, refundedCents, frozenHostSeconds: togetherSeconds, frozenCustomerSeconds: togetherSeconds, frozenTogetherSeconds: togetherSeconds });
         const share = splitAfterRefunds({ chargeCents: cents, refundedCents, originalHostShareCents: cents - fee }).hostShareCents;
         if (hostId === pay.id) paid.push({ at: chargedAt, share, seconds: togetherSeconds ?? 0 });
         return share;
@@ -556,17 +563,28 @@ async function main() {
         await db.insert(schema.bookings).values({ hostId: pay.id, customerId: other2.id, startsAt: secondCall.startsAt, endsAt: secondCall.endsAt, lengthMinutes: 30, breakMinutes: 0, pricePer15Cents: 2500, totalCents: 5000, freeCancelMinutes: 0, stage: "accepted", requestKey: `postresults-${randomUUID()}`, callId: secondCall.id });
         await db.insert(schema.attendanceEvents).values([pay.id, other2.id].map((who) => ({ provider: "check", providerEventId: `postresults-${randomUUID()}`, callId: secondCall.id, type: "participant_joined", participantIdentity: who, providerTime: secondCall.startsAt, payload: "{}" })));
         check("a customer she has talked with in a booked call has a page to open; one known only by a payment has none", JSON.stringify((await insightsCustomersFor(pay.id, LA, stamp)).map((one) => one.hasPage)) === JSON.stringify([false, true]));
+        // Time added in that call is a second payment for it: more money and more time, and still one call.
+        const addedShare = await paidCall(pay.id, new Date(secondAt.getTime() + MINUTE), 500, 10 * 60, { callId: secondCall.id });
+        const withAdded = (await insightsCustomersFor(pay.id, LA, stamp)).find((one) => one.id === other2.id);
+        check("a call with two payments (time was added) is one call, with the money and the time of both", Boolean(withAdded) && rowOf(withAdded!) === `${other2.name} (page): ${moneyText(secondShare + addedShare)} earned · 2 hours 10 minutes talked · 1 call`, withAdded && rowOf(withAdded));
+        // Less than half a minute in a call and money for it: the call is still said, the time is not.
+        const brief = await person("paybrief");
+        const briefShare = await paidCall(pay.id, new Date(stamp.getTime() - 7 * DAY), 600, 20, { customerId: brief.id });
+        const briefRow = (await insightsCustomersFor(pay.id, LA, stamp)).find((one) => one.id === brief.id);
+        check("twenty seconds in a call that was paid: \"… earned · 1 call\", and no time", Boolean(briefRow) && rowOf(briefRow!) === `${brief.name}: ${moneyText(briefShare)} earned · 1 call`, briefRow && rowOf(briefRow));
+        const namesOf = async () => (await insightsCustomersFor(pay.id, LA, stamp)).map((one) => one.name).sort().join(", ");
+        const [allThree, withoutSecond] = [[guest.name, other2.name, brief.name].sort().join(", "), [guest.name, brief.name].sort().join(", ")];
         // A block between the two, from either side, and a closed account: that person is not listed.
         await db.insert(schema.blocks).values({ blockerId: other2.id, blockedId: pay.id });
-        check("a customer who blocked her is not listed", JSON.stringify(await rowsOf(pay.id)) === JSON.stringify([`${guest.name}: ${earnedPart} · ${talkedPart} · 4 calls`]), JSON.stringify(await rowsOf(pay.id)));
+        check("a customer who blocked her is not listed, and the others are", (await namesOf()) === withoutSecond, await namesOf());
         await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, other2.id));
         await db.insert(schema.blocks).values({ blockerId: pay.id, blockedId: other2.id });
-        check("nor one she blocked", (await rowsOf(pay.id)).length === 1);
+        check("nor one she blocked", (await namesOf()) === withoutSecond, await namesOf());
         await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, pay.id));
         await db.update(schema.user).set({ closedAt: stamp }).where(eq(schema.user.id, other2.id));
-        check("nor one whose account is closed", (await rowsOf(pay.id)).length === 1);
+        check("nor one whose account is closed", (await namesOf()) === withoutSecond, await namesOf());
         await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, other2.id));
-        check("and with the block and the closing gone both are listed again", (await rowsOf(pay.id)).length === 2);
+        check("and with the block and the closing gone all are listed again", (await namesOf()) === allThree, await namesOf());
         // On another clock the list has the graph's days of that clock.
         for (const zone of ["Asia/Tokyo", "Pacific/Honolulu"]) {
           const first = (await postResultsFor(pay.id, zone, stamp)).days[0].day;
@@ -591,6 +609,7 @@ async function main() {
         if (callIds.length) {
           await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
           await db.delete(schema.bookings).where(inArray(schema.bookings.callId, callIds));
+          await db.delete(schema.callExtensions).where(inArray(schema.callExtensions.callId, callIds));
           await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
         }
         if (months.length) await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, months));

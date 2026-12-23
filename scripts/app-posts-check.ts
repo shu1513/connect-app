@@ -607,6 +607,7 @@ async function main() {
         const people = (await asApp("/api/app/contacts", { who: anna })).json as { people?: Array<{ key: string }> } | null;
         const mark = known?.customers?.rows[0]?.key;
         check("a customer she has talked with: his name opens the screen about him, by the mark her list of people gives him, which is not his account id", typeof mark === "string" && mark.length > 0 && !mark.includes(sam.id) && Boolean(people?.people?.some((one) => one.key === mark)), JSON.stringify([mark, people?.people?.map((one) => one.key)]));
+        check("and with that mark in it the answer still holds nobody's account id", ![sam.id, anna.id, ...fans.map((one) => one.id)].some((id) => JSON.stringify(known).includes(id)));
         check("a paused account keeps its graph, and her home screen gets no posts", isInsights(paused) && paused.graph?.requests === "1 request" && paused.home?.posts.length === 0 && paused.home.link === "Insights", JSON.stringify(paused?.home));
       } finally {
         // Each step on its own: one that fails does not keep the others from running.

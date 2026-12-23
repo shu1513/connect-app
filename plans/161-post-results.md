@@ -1121,6 +1121,32 @@ a block from either side; a closed account), `scripts/app-posts-check.ts` (the a
 memberships on and off for the apps, no account id anywhere, the mark that opens his screen), and the unit
 tests beside `result-rules.ts`, `words.ts` and `mobile/src/lib/insights-rules.ts`.
 
+## Astra's read of the code of part 7 (GPT-6.3 Astra, high, 23 December 2026): "ready with changes", nine points
+
+Taken (six):
+
+- **The keyboard lost its place** on the website: the pressed word of the choice turned into plain text, and
+  "Show all" vanished under the finger. Both words are now buttons that stay (`aria-pressed`), and after "Show
+  all" the place moves to the first row that came. Tried in a real browser.
+- **Two customers with one name and the same numbers** could change places between two openings (the
+  database's order). `customerOrder` now ends with the account's id.
+- **A paid call of under half a minute** lost its "1 call" because the time is not said. It now reads
+  "$5.41 earned · 1 call".
+- **In the apps "Show all" was announced as a link**; it is a button now.
+- **Three checks that could not fail**: a call with a second payment for added time must still be one call;
+  the block and closed-account checks now name who must remain; the scan for account ids also runs on the
+  answer that holds the mark for a person's screen.
+
+Not taken (three), and why:
+
+- A block or a closing that lands in the few thousandths of a second between the look at who may be shown and
+  the reading of the names. The same page opened a moment earlier would have shown that person rightly; the
+  next opening leaves them out. Guarding it needs one database transaction around the whole reading.
+- The list and the line over the graph are read side by side, so a charge or refund between the two readings
+  can make them differ by that one payment until the page is opened again. As with every two numbers on a page.
+- (Part of the first point above.) Nothing is announced aloud when the order changes: the pressed button says
+  its state, as the two orders of her posts do.
+
 ## What is not built, and why (kept up to date)
 
 - **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no
