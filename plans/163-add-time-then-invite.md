@@ -54,6 +54,8 @@ Mine (the founder said "I like what you suggested" to the first three; the rest 
 - The number comes from her own membership and her own week.
 - New time starts as "Members only".
 - One button saves and invites; it is grey until there is enough.
+- That button stays in sight at the bottom of the box (website) and of the screen (apps) while the calendar moves
+  under it: the calendar is taller than a screen, and a button below it would be out of sight.
 - In the box, the calendar's two grey lines (the time zone, how to drag) are left out. The line about what to add
   stands in their place.
 - "Add hours" (typed times, for a keyboard and a screen reader) stays under the calendar, as on her hours page.

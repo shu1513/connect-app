@@ -23774,5 +23774,8 @@ regular customers have booked already still does not count against room (a chang
 
 Checked: the tests of the website and of the apps, the new `scripts/invite-hours-browser-check.ts` in a real
 hidden browser on a private database (after a call, the list of people, a phone's width, and the apps' two
-steps), and the older `app-people-check`, `app-results-check`, `hosting-browser-check` and
-`membership-journey-check`, which all still pass.
+steps), the older `app-people-check`, `app-results-check`, `hosting-browser-check` and
+`membership-journey-check`, which all still pass, and a walk on the iPhone simulator and the Android test phone
+(the screen from the list of people and from the screen after a call, an hour added, "Save and invite", and
+"Leave without inviting?"). Seen on the way and changed: the one button was below the calendar and out of
+sight, so it now stays at the bottom of the box and of the screen (the apps' `Page` takes a `foot` for it).
