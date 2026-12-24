@@ -360,7 +360,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
   );
 }
 
-/** The call's connection record: for each of the two people, when they were connected, and about how long at each grade as each device reported it. */
+/** The call's connection record (plans/173): a row for each of the two people with about how long at each grade, and when each was connected. The server says where the rows come from. */
 function Record({ record }: { record: AppRefundRecord }) {
   const colors = useColors();
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -392,27 +392,22 @@ function Record({ record }: { record: AppRefundRecord }) {
         </View>
       ) : null}
       {record.unknown ? <Text style={[styles.strong, { color: colors.text }]}>{record.unknown}</Text> : null}
-      {record.people.map((person) => (
-        <View key={person.name} style={styles.person}>
-          <Text style={[styles.strong, { color: colors.text }]}>{person.name}</Text>
-          {person.none ? <Words soft>{person.none}</Words> : null}
-          {person.connections.map((connection, index) => (
-            <Sentence key={index} parts={connection} seconds />
-          ))}
-          <Text style={[styles.small, styles.bold, { color: colors.text }]}>{person.gradesTitle}</Text>
-          {person.rows.map((row) => (
-            <View key={row.label}>
-              <Text style={[styles.small, { color: colors.soft }]}>{row.label}</Text>
-              <View style={styles.cells}>
-                {row.cells.map((cell, index) => (
-                  <Text key={index} style={[styles.small, { color: colors.text }]}>
-                    {person.columns[index]}: {cell}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          ))}
+      {record.source ? <Words soft>{record.source}</Words> : null}
+      {record.rows.length > 0 ? <Text style={[styles.small, styles.bold, { color: colors.text }]}>{record.gradesTitle}</Text> : null}
+      {record.rows.map((row) => (
+        <View key={row.label}>
+          <Text style={[styles.small, { color: colors.soft }]}>{row.label}</Text>
+          <View style={styles.cells}>
+            {row.cells.map((cell, index) => (
+              <Text key={index} style={[styles.small, { color: colors.text }]}>
+                {record.columns[index]}: {cell}
+              </Text>
+            ))}
+          </View>
         </View>
+      ))}
+      {record.connections.map((connection, index) => (
+        <Sentence key={index} parts={connection} seconds />
       ))}
     </View>
   );
@@ -435,6 +430,5 @@ const styles = StyleSheet.create({
   aboutBox: { flexDirection: "row", borderWidth: 1, borderRadius: shape.field },
   aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
   aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
-  person: { gap: 4 },
   cells: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
 });

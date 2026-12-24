@@ -160,28 +160,58 @@ describe("giving money back", () => {
 
 describe("the call's connection record", () => {
   const times = { excellent: 80, good: 0, poor: 15, lost: 0, reported: 95, unknown: 1705 };
+  const faked = { excellent: 0, good: 0, poor: 1800, lost: 0, reported: 1800, unknown: 0 };
   const summary: QualitySummary = {
     callSeconds: 1800,
-    anyNotes: false,
-    host: { connections: [{ from: "2026-11-20T17:00:00.000Z", until: "2026-11-20T17:10:00.000Z", ended: "timed_out" }, { from: "2026-11-20T17:11:00.000Z", until: null, ended: null }], ownBrowser: times, otherBrowser: { ...times, excellent: 0 } },
-    customer: { connections: [], ownBrowser: times, otherBrowser: times },
+    anyNotes: true,
+    host: { connections: [{ from: "2026-11-20T17:00:00.000Z", until: "2026-11-20T17:10:00.000Z", ended: "timed_out" }, { from: "2026-11-20T17:11:00.000Z", until: null, ended: null }], ownBrowser: { ...times, good: 60 }, otherBrowser: faked },
+    customer: { connections: [], ownBrowser: { ...times, lost: 30 }, otherBrowser: times },
+    server: { any: true, host: times, customer: { ...times, excellent: 0 } },
   };
 
-  it("is worded for both people, with the warning, and no figure but the lengths at each grade", () => {
+  it("is the trusted record, one row for each person, and when each was connected; no figure but the lengths at each grade", () => {
     const words = recordWords(summary, names);
-    expect(words.unknown).toBe("No connection reports; quality unknown.");
-    expect(words.people.map((person) => person.name)).toEqual(["Maya (host)", "Dana (customer)"]);
-    expect(words.people[0].connections.map(said)).toEqual([
-      "Connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
-      "Connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
+    expect(words.unknown).toBeNull();
+    expect(words.source).toBeNull();
+    expect(words.columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
+    expect(words.rows).toEqual([
+      { label: "Maya (host)", cells: ["1:20", "—", "0:15", "—", "28:25"] },
+      { label: "Dana (customer)", cells: ["—", "—", "0:15", "—", "28:25"] },
     ]);
-    expect(words.people[0].columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
-    expect(words.people[0].rows).toEqual([
-      { label: "As Maya's own browser reported it", cells: ["1:20", "—", "0:15", "—", "28:25"] },
-      { label: "As Dana's browser reported it", cells: ["—", "—", "0:15", "—", "28:25"] },
+    expect(words.connections.map(said)).toEqual([
+      "Maya: connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
+      "Maya: connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
+      "Dana: the video service recorded no connection inside the call's time.",
     ]);
-    expect(words.people[1].none).toBe("The video service recorded no connection inside the call's time.");
+    expect(words.about.lines[0]).toBe("Approximate times, as the video service reported them.");
     expect(JSON.stringify(words)).not.toContain("1800");
-    expect(recordWords({ ...summary, anyNotes: true }, names).unknown).toBeNull();
+    expect(JSON.stringify(words)).not.toMatch(/browser|device/);
+  });
+
+  it("is not moved by anything a browser reported while there is a trusted record", () => {
+    const honest = { ...summary, host: { ...summary.host, otherBrowser: times }, anyNotes: false };
+    expect(recordWords(summary, names)).toEqual(recordWords(honest, names));
+  });
+
+  it("without a trusted record shows what each person's own device reported, and says so", () => {
+    for (const without of [{ ...summary, server: { ...summary.server!, any: false } }, { ...summary, server: undefined }]) {
+      const words = recordWords(without, names);
+      expect(words.source).toBe("Reported by the two devices.");
+      expect(words.unknown).toBeNull();
+      // Each person's OWN device: never what the other person's device said about them.
+      expect(words.rows).toEqual([
+        { label: "Maya (host)", cells: ["1:20", "1:00", "0:15", "—", "28:25"] },
+        { label: "Dana (customer)", cells: ["1:20", "—", "0:15", "0:30", "28:25"] },
+      ]);
+      expect(words.about.lines[0]).toBe("Approximate times, as each person's own device reported them.");
+    }
+  });
+
+  it("says that quality is unknown when there is neither, and still shows the connections", () => {
+    const words = recordWords({ ...summary, anyNotes: false, server: undefined }, names);
+    expect(words.unknown).toBe("No connection reports; quality unknown.");
+    expect(words.source).toBeNull();
+    expect(words.rows).toEqual([]);
+    expect(words.connections).toHaveLength(3);
   });
 });

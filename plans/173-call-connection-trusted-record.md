@@ -6,7 +6,9 @@ browser or As maya's browser", and "there could be a hacker thing where a hacker
 other person's browser has bad connection". And, once told that a trusted record already exists: "we can just do the
 table show that trusted record, with one row per person and no "As Sam's browser" wording".
 
-**Not built yet. This is a plan only.**
+**Built on 23 December 2026**, website and phone apps, with one change to the plan as first written: a call without a
+trusted record falls back to the devices' own reports (the founder, the same day: "I rather show the browsers'
+reports in that case than having nothing").
 
 ## Today: two records of the same call
 
@@ -43,9 +45,13 @@ Sam: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.
 - **When each was connected.** These lines stay, under the table, with the person's name first. They come from the
   video service's own messages, as today, so they are trusted too. (Mine: kept, because a person who left early shows
   up as "Unknown" time in the table, and the line says why.)
-- **No record.** When our program saved nothing for a call (it could not join, or the founder's switch was "Off"),
-  the box says "No connection reports; quality unknown." and draws no table. It does not fall back to the browsers'
-  reports. (Mine.)
+- **No trusted record.** When our program saved nothing for a call (it could not join, or the founder's switch was
+  "Off"), the table shows what each person's own device reported about its own connection, still one row per person,
+  and a line over it says so: "Reported by the two devices." (The founder: rather this than nothing. Mine: each
+  person's OWN device, never what the other person's device said about them, so that nobody can report a bad
+  connection for somebody else; and the line that says where it is from.) The first line behind the "i" then reads
+  "Approximate times, as each person's own device reported them." Only when there is neither does the box say "No
+  connection reports; quality unknown." and draw no table.
 - **The "i".** Its first line becomes "Approximate times, as the video service reported them." The other two stay:
   "A missing report does not show that a connection worked." and "Nothing here shows whose fault a problem was, or
   what was said or seen on the call."
@@ -54,8 +60,10 @@ Sam: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.
   exactly true: the table is the record the app decides by.
 - **What is saved with a request.** The record a customer looked at is saved with the request, so that the host and
   the founder later see exactly what the customer saw. That stays; what is saved now holds the trusted record. A
-  request saved before this change has none, and shows "No connection reports; quality unknown." (Mine: there are
-  only test requests so far.)
+  request saved before this change has none, and shows the devices' own reports like any call without one.
+- **"The record changed, look again."** A customer who looked at the record and sends a request is asked to look
+  again if the record changed in between. That now goes by what is shown: while there is a trusted record, a late
+  report from a browser changes nothing and asks nobody to look again.
 - **The phone apps** show the same table. What they are sent changes shape, so the apps need a new build.
 
 ## What does not change
@@ -64,16 +72,17 @@ Sam: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.
 - Who may open the record: the customer before asking about the connection; after a request about the connection,
   the customer and the host; the founder always.
 - The founder's page of reports.
-- The browsers go on sending their reports, and they are still saved. After this change nobody is shown them and
-  nothing decides by them. **Whether to stop collecting them is a separate decision, not part of this plan**: it
-  touches the phone apps, the Privacy Policy and plan 13. It is noted in the lawyer file.
+- The browsers go on sending their reports, and they are still saved: they are the table of a call without a trusted
+  record. While a call has one, nobody is shown them and nothing decides by them.
 
 ## For the lawyer (goes into `docs/for-the-lawyer.md`, section 42, in the same change)
 
 - Point 17's last question (the sentence names a table that is not the record the app decides by) is settled.
 - New: the customer and the host are now shown the record of the silent program. Until now it was only used for the
   app's own answer and shown to the founder. Does the Privacy Policy say plainly enough that both people see it?
-- New: the browsers' reports are still collected but no longer used for anything a person sees. Should they stop?
+- New: where there is no trusted record, the table is what each person's own device reported, and says "Reported by
+  the two devices." The sentence over it still says the app checks "Call connection"; for such a call the app never
+  answers by itself. Is that plain enough?
 
 ## Where
 

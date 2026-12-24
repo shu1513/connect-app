@@ -161,7 +161,7 @@ async function main() {
   {
     const a = await paid();
     const first = await R.loadSummary(a.call);
-    check("with no notes from the browsers the record says quality is unknown, and still shows the connections", !first.summary.anyNotes && first.summary.host.connections.length === 1 && first.summary.host.ownBrowser.unknown === 600);
+    check("with no notes from the browsers the record says quality is unknown, and still shows the connections", !first.summary.anyNotes && first.summary.server?.any === false && first.summary.host.connections.length === 1 && first.summary.host.ownBrowser.unknown === 600);
     check("a connection request without having seen the record sends nothing", (await ask(a, 60, "connection", "", "not-what-was-shown")) === "changed" && !(await requestOf(a)));
     // A late message from the video service: the customer had in fact left at minute 6.
     await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: a.call.id, type: "participant_left", roomSessionId: "RM_refundcheck", participantIdentity: customer.id, participantSessionId: "PA_late", providerTime: new Date(a.call.startsAt.getTime() + 360_000), payload: "{}" });

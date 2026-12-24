@@ -100,7 +100,27 @@ export type QualitySummary = {
   anyNotes: boolean;
   host: PersonQuality;
   customer: PersonQuality;
+  /**
+   * The trusted record (plans/173-call-connection-trusted-record.md): about how long each person's connection
+   * was at each grade, as the video service told the hidden member (src/lib/quality-member/record.ts). It is
+   * what the two people are shown. Put in where a call's summary is read for a refund request
+   * (src/lib/refunds/requests.ts); `summarise` itself knows nothing of it, and a summary saved before plan 173
+   * has none.
+   */
+  server?: { any: boolean; host: GradeTimes; customer: GradeTimes };
 };
+
+/**
+ * The grades a person is shown for a call (plans/173): the trusted record where there is one. Where the hidden
+ * member saved nothing for the call (or the summary is from before plan 173), what each person's OWN device
+ * reported about its own connection, and that is said with it (the founder, 23 December 2026: "I rather show
+ * the browsers' reports in that case than having nothing"). Null when there is neither.
+ */
+export function shownGrades(summary: QualitySummary): { from: "server" | "devices"; host: GradeTimes; customer: GradeTimes } | null {
+  if (summary.server?.any) return { from: "server", host: summary.server.host, customer: summary.server.customer };
+  if (summary.anyNotes) return { from: "devices", host: summary.host.ownBrowser, customer: summary.customer.ownBrowser };
+  return null;
+}
 
 const GRADED: readonly Grade[] = ["excellent", "good", "poor", "lost"];
 
