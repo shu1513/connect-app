@@ -13,7 +13,7 @@
  *
  * Kept apart from book.ts (a member's own booking), which uses the booking code: the booking code uses this.
  */
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth, Payment } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
@@ -84,16 +84,31 @@ export async function otherPartWaiting(reader: Reader, partMonthId: string | nul
 export class PartGoneError extends Error {}
 
 /**
+ * The locks of a request with a member's part, and nothing else: the two people's rows (held as a call's own rows
+ * hold them, so that a step which takes a person first and a membership after it, the closing of an account, never
+ * waits on this one while this one waits on it), then the membership, then the month. Asked for on its own by the
+ * host's yes before it reads the clock, so that a wait here counts against the time to answer. Safe to ask twice
+ * in one step. Null for every other request, and when the month is not there.
+ */
+export async function lockPartRows(tx: Tx, booking: Pick<Booking, "partMonthId" | "customerId" | "hostId">): Promise<{ membership: Membership; month: MembershipMonth } | null> {
+  if (!booking.partMonthId) return null;
+  const [seen] = await tx.select({ membershipId: schema.membershipMonths.membershipId }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, booking.partMonthId));
+  if (!seen) return null;
+  await tx.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, [booking.hostId, booking.customerId])).orderBy(schema.user.id).for("key share");
+  const membership = await lockMembership(tx, seen.membershipId);
+  return { membership, month: await lockMonth(tx, booking.partMonthId) };
+}
+
+/**
  * For the step of the host's yes, before the call is made: locks the membership and the month of a request with a
  * member's part (after the calendars, the order a member's own booking uses) and gives the month if it can still
  * give that part for a call that ends at `endsAt`. Throws PartGoneError if it cannot. Null for every other request.
  */
 export async function lockPartMonth(tx: Tx, booking: Pick<Booking, "partMonthId" | "memberCents" | "customerId" | "hostId">, endsAt: Date, now: Date): Promise<MembershipMonth | null> {
   if (!booking.partMonthId || !booking.memberCents) return null;
-  const [seen] = await tx.select({ membershipId: schema.membershipMonths.membershipId }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, booking.partMonthId));
-  if (!seen) throw new PartGoneError();
-  const membership = await lockMembership(tx, seen.membershipId);
-  const month = await lockMonth(tx, booking.partMonthId);
+  const locked = await lockPartRows(tx, booking);
+  if (!locked) throw new PartGoneError();
+  const { membership, month } = locked;
   const stands =
     membership.customerId === booking.customerId &&
     membership.hostId === booking.hostId &&

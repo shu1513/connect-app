@@ -16,7 +16,7 @@ import Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
-import { lockPartMonth, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
+import { lockPartMonth, lockPartRows, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
@@ -1437,6 +1437,8 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
       // One card, one acceptance of a call now at a time, whoever's account it is on (plans/152, part 3: see `known`
       // in `acceptInStep`). Waited for here, before the clock is read, so that the wait counts against the time to answer.
       if (booking.source === "now" && booking.payAfter && booking.cardFingerprint) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`card:${booking.cardFingerprint}`}))`);
+      // (So are the membership and the month of a request with a member's part, plans/169: a step that settles that month may hold them.)
+      await lockPartRows(tx, booking);
       const at = input.live ? new Date() : input.now;
       return { callId: (await acceptInStep(tx, booking, at)).callId };
     });
