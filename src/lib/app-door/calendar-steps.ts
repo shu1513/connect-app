@@ -1,7 +1,9 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppAccountDone, AppConnectCalendarDone, AppConnectCalendarStart } from "@/lib/app-door/types";
 import { connectTryState, saidAfterUnlink, startConnectFromApp, unlinkCalendar } from "@/lib/calendar/connections";
+import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { saidAgain } from "@/lib/home/said-again";
 import type { CalendarService } from "@/lib/calendar/services";
 import { words } from "@/words/areas";
 
@@ -37,7 +39,10 @@ export async function calendarAppStep(request: Request, step: string, service: C
     if (step === "done") {
       const body: unknown = await request.json().catch(() => null);
       const tryId = body && typeof body === "object" && "tryId" in body && typeof body.tryId === "string" ? body.tryId : "";
-      return answer((await connectTryState({ userId: me.id, tryId, now: new Date(), service })) satisfies AppConnectCalendarDone);
+      const state = await connectTryState({ userId: me.id, tryId, now: new Date(), service });
+      // The sentence of the try is one of the Account page's own: said in the asker's language (plans/171).
+      const again = saidAgain([[ACCOUNT_WORDS, words(asked.language, "account")]], { app: APP_NAME }, asked.language);
+      return answer({ said: state.said ? again(state.said) : "", again: state.again } satisfies AppConnectCalendarDone);
     }
     if (step === "unlink") {
       // Nothing is said for Google and Outlook: the line that said it was connected is gone, and the buttons are

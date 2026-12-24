@@ -455,9 +455,10 @@ async function main() {
       check("it names today's three documents, each with its version", same(app.json?.agreements, dueSent), "");
       const shownToRita = (app.json?.agreements ?? []).map(({ name, version }: { name: string; version: string }) => ({ name, version }));
       app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: false, agreements: shownToRita, timeZone: "Europe/Berlin" } });
-      check("without the tick it is refused in German, and nothing is written", app.status === 400 && app.json?.error?.message === "Bitte kreuze das Kästchen an, um weiterzumachen.", app.json?.error?.message);
+      const adultOf = async () => (await db.select({ at: schema.user.adultConfirmedAt }).from(schema.user).where(eq(schema.user.id, rita)))[0]?.at ?? null;
+      check("without the tick it is refused in German, and nothing is written", app.status === 400 && app.json?.error?.message === "Bitte kreuze das Kästchen an, um weiterzumachen." && (await adultOf()) === null, app.json?.error?.message);
       app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: true, agreements: [{ name: "terms-of-service", version: "1999-01-01" }], timeZone: "Europe/Berlin" } });
-      check("with versions that are not today's it is refused in German", app.status === 400 && app.json?.error?.message === "Die Dokumente haben sich geändert, während diese Seite offen war. Bitte lies sie noch einmal.", app.json?.error?.message);
+      check("with versions that are not today's it is refused in German, and nothing is written", app.status === 400 && app.json?.error?.message === "Die Dokumente haben sich geändert, während diese Seite offen war. Bitte lies sie noch einmal." && (await adultOf()) === null, app.json?.error?.message);
       app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: true, agreements: shownToRita, timeZone: "Europe/Berlin" } });
       check("with the tick and what was shown, the step is done", app.status === 200 && app.json?.done === true, app.status);
 
@@ -493,6 +494,16 @@ async function main() {
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
       check("she chooses German again", app.json?.language === "de" && (await keptOf(rita)) === "de true", await keptOf(rita));
 
+      // A calendar try she walked away from (she closed Google's page): what the app is told about it is one of the
+      // Account page's own sentences, so it is said in her language. An installed copy is told in English.
+      const [tried] = await db.insert(schema.calendarConnectTries).values({ userId: rita, stateHash: `language-check-${RUN}`, expiresAt: new Date(Date.now() + 600_000) }).returning({ id: schema.calendarConnectTries.id });
+      app = await asApp(ritas, "account/google-calendar/done", { language: GERMAN_PHONE, body: { tryId: tried.id } });
+      check("a calendar try she closed the page on: she is told so in German", app.status === 200 && app.json?.said === "Du hast Google Kalender nicht verbunden. Nichts wurde geändert." && app.json?.again === false, JSON.stringify(app.json));
+      app = await asApp(ritas, "account/google-calendar/done", { body: { tryId: tried.id } });
+      check("an installed copy asking about the same try is told in English", app.json?.said === "You did not connect Google Calendar. Nothing was changed." && app.json?.again === false, JSON.stringify(app.json));
+      app = await asApp(ritas, "account/apple-calendar/nothing-like-this", { language: GERMAN_PHONE, body: {} });
+      check("a step on Apple's Calendar that does not exist is refused in German", app.status === 404 && app.json?.error?.message === "Nicht gefunden.", app.json?.error?.message);
+
       // The founder closes German: everything is English again, and there is nothing to choose.
       await setSwitches({ openLanguages: [] });
       app = await asApp(ritas, "start", { language: GERMAN_PHONE });
@@ -501,6 +512,11 @@ async function main() {
       check("her Account screen in English, word for word, and without the \"Language\" row", app.json?.details?.title === "Your details" && app.json?.close === `To close your account, write to ${SUPPORT_EMAIL}.` && app.json?.language === undefined, JSON.stringify(app.json?.language));
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
       check("and German cannot be chosen", app.status === 400 && app.json?.error?.message === "That could not be used. Please try again.", app.json?.error?.message);
+      // Nor English: while nothing is open nobody's account is marked as having chosen English, or the day German
+      // opens their German phone would stay English. (Her account is put back to having no choice of its own first.)
+      await db.update(schema.user).set({ language: "en", languageChosen: false }).where(eq(schema.user.id, rita));
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "en" } });
+      check("nor English, while nothing is open: refused, and her account is not marked as having chosen", app.status === 400 && app.json?.error?.code === "not_valid" && (await keptOf(rita)) === "en false", `${app.status} ${await keptOf(rita)}`);
       app = await asApp(null, "account", { language: GERMAN_PHONE });
       check("the door refuses in English", app.json?.error?.message === "Please sign in.", app.json?.error?.message);
 

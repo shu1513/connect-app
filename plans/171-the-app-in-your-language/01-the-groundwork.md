@@ -348,6 +348,44 @@ private database (87 checks: 32 new, which ask the running website as a phone do
 and as a copy of the app that names no language); `app-account-check`, `app-delete-check`,
 `calendar-connect-check`, `agreements-check`; `app-sweep-check` (its one failure is the one above).
 
+## Astra's read of piece 1c's first half (GPT-6.3 Astra, high, 24 December 2026)
+
+Its verdict: the door refuses as before, word for word and for the same reasons; nobody can write another
+person's language; a document's name cannot lead to another document; "not ready" for two points. Eight
+points, five taken, one in part:
+
+1. Not taken. **An installed copy's answers have new fields in them** (`language` in the opening answer,
+   `whole` beside the accepting sentence, the "Language" row while a language is open). Astra held this
+   against "byte for byte". The promise is that every sentence an installed copy shows is English, word for
+   word as before, and that holds. New fields that an older copy does not read are how every part of the
+   phone apps has been added, and Astra tried the installed copies' own readers on the new answers: all
+   accept them.
+2. **A person could be marked as having chosen English while no language was open** (the app's address took
+   "English" at any time). On the day German opens, her German phone would then have stayed English. The
+   same hole was closed for the website in 1b. Now the address refuses every choice while nothing is open,
+   except from a founder's account, and writes nothing.
+3. **"You did not connect Google Calendar. Nothing was changed."** and its Outlook twin stayed English for a
+   German phone (what the app is told after the person comes back from the service's page). Said in the
+   asker's language now.
+4. **A refusal of the Apple Calendar step** stayed English. In the asker's language now.
+5. **Choosing a language asked a second time whether the account is the founder's**, after the choice was
+   written; had that second question failed, the app would have been told "no" about a choice that was
+   kept. The answer is the choice itself now: a person's own choice comes first, and it was one they may
+   have.
+6. The gate's fall-back to English also holds if reading the phone's languages itself should ever fail.
+7. Not taken. **The website would draw an accepting sentence whose translation marks too few documents**
+   with too few links. Every translation file is held to one mark for each document by a test, so such a
+   file does not get online; the apps read the sentence with the strict reader and fall back to the old
+   form.
+8. Taken in part. **Checks that said more than they looked at.** The real check now reads the account
+   after each refused "18 and terms" step (nothing written), asks about a calendar try in German and as an
+   installed copy, tries a missing Apple Calendar step, and tries to choose English while nothing is open.
+   Not added: reading every single field of the Account screen's answer for English; the fields that matter
+   are named one by one.
+
+Checked after these: all unit tests (3,037), lint, types, `scripts/language-check.ts --app` on the private
+database (91 checks, 36 of them the phone's), `app-account-check`, `calendar-connect-check`.
+
 ## Astra's read of piece 1b's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: English and the answers to the phone apps are word for word as before; no way for a visitor to

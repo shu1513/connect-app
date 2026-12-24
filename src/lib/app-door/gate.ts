@@ -102,13 +102,15 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   const said = request.headers.get(LANGUAGE_HEADER);
   // The language never keeps a request out ("End call now", a report, a block come through here): when it cannot
   // be worked out, the answer is in English.
-  const languageOf = async (asker: SignedIn | null): Promise<Language> =>
-    said === null
-      ? ENGLISH
-      : languageOfAsker({ person: asker, tags: tagsOf(said), open: all.openLanguages }).catch((error) => {
-          console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
-          return ENGLISH;
-        });
+  const languageOf = async (asker: SignedIn | null): Promise<Language> => {
+    if (said === null) return ENGLISH;
+    try {
+      return await languageOfAsker({ person: asker, tags: tagsOf(said), open: all.openLanguages });
+    } catch (error) {
+      console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
+      return ENGLISH;
+    }
+  };
   const updateNeeded = isTooOld(client.version, all.appOldestVersion);
   // (Said before anyone's sign-in is read: in the phone's own language, where that one is open.)
   if (updateNeeded && !options.opening && !options.safety) return refuse("update_needed", undefined, undefined, await languageOf(null));

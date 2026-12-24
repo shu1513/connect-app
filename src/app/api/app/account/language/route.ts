@@ -2,9 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppLanguageDone, AppLanguages } from "@/lib/app-door/types";
-import { tagsOf } from "@/lib/home/languages";
-import { isFounderAccount, languageOfAsker, languagesOffered } from "@/lib/language-kept";
-import { LANGUAGE_HEADER } from "@/lib/app-door/rules";
+import { isFounderAccount, languagesOffered } from "@/lib/language-kept";
 import { words } from "@/words/areas";
 
 /**
@@ -31,11 +29,13 @@ export async function POST(request: Request) {
   const sent: unknown = await request.json().catch(() => null);
   const wanted = sent !== null && typeof sent === "object" && "language" in sent ? sent.language : null;
   const open = asked.switches.openLanguages;
-  const chosen = languagesOffered(open, await isFounderAccount(me.id)).find((one) => one.code === wanted);
+  const founder = await isFounderAccount(me.id);
+  // While no language is open there is nothing to choose, as on the website (src/app/language/actions.ts): nobody's
+  // account is marked as having chosen English, or the day German opens their German phone would stay English.
+  const chosen = open.length === 0 && !founder ? undefined : languagesOffered(open, founder).find((one) => one.code === wanted);
   // Not one of ours, or one that is closed: nothing is written.
   if (!chosen) return refuse("not_valid", undefined, undefined, asked.language);
   await db.update(schema.user).set({ language: chosen.code, languageChosen: true }).where(eq(schema.user.id, me.id));
-  // What is in effect from here on, worked out as the next request's will be.
-  const language = await languageOfAsker({ person: { id: me.id, kept: { language: chosen.code, languageChosen: true } }, tags: tagsOf(request.headers.get(LANGUAGE_HEADER)), open });
-  return answer({ language } satisfies AppLanguageDone);
+  // In effect from here on: a person's own choice comes first, and it was one they may have.
+  return answer({ language: chosen.code } satisfies AppLanguageDone);
 }
