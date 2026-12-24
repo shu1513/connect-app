@@ -1,5 +1,6 @@
 "use client";
 
+import { POP_LOOK, closeBeside, pressBegan, showAt, tooSoon } from "@/components/pop-at";
 import { useRef } from "react";
 
 /**
@@ -9,7 +10,7 @@ import { useRef } from "react";
  * plain button, and what cancelling means stands on the page above it.
  *
  * The box is the browser's own dialog, as the box before a large tip is (src/app/tips/new/sure.tsx): the page behind
- * is dimmed, and the Escape key keeps the call. When it opens its sentence has the keyboard, not a button, so a key
+ * is not greyed out (a little box right at the button: `showAt`, plans/172), and the Escape key keeps the call. When it opens its sentence has the keyboard, not a button, so a key
  * that was on its way to the page cannot answer it. "Cancel the call" sends the form the button stands in. The
  * button of a call with a box sends nothing by itself, so a press before the scripts have loaded is lost and not a
  * cancellation without the question.
@@ -27,9 +28,9 @@ export function CancelCallButton({ label, sure }: { label: string; sure: { title
         ref={button}
         type={sure === null ? "submit" : "button"}
         className="mt-2 rounded border border-red-600 px-3 py-1.5 text-red-600"
-        onClick={() => {
+        onClick={(event) => {
           if (sure === null || !box.current) return;
-          if (!box.current.open) box.current.showModal();
+          if (!box.current.open) showAt(box.current, event.currentTarget);
           sentence.current?.focus();
         }}
       >
@@ -40,7 +41,7 @@ export function CancelCallButton({ label, sure }: { label: string; sure: { title
           ref={box}
           aria-labelledby="cancel-sure-title"
           aria-describedby="cancel-sure-sentence"
-          className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50"
+          onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
           data-cancel-sure
         >
           <h2 id="cancel-sure-title" className="text-lg font-bold">
@@ -54,6 +55,8 @@ export function CancelCallButton({ label, sure }: { label: string; sure: { title
               type="button"
               className="min-h-11 rounded bg-red-600 px-5 py-2 font-medium text-white"
               onClick={() => {
+                // (Not in the first half second: the second press of a double click is not a "yes".)
+                if (tooSoon(box.current)) return;
                 box.current?.close();
                 button.current?.form?.requestSubmit();
               }}

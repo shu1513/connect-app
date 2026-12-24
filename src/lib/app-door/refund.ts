@@ -21,7 +21,7 @@ type Question = NonNullable<AppRefundStep["ask"]>;
 
 const recordFor = (record: RecordWords): AppRefundRecord => ({
   title: record.title,
-  warning: record.warning,
+  about: record.about,
   unknown: record.unknown,
   people: record.people.map((person) => ({ name: person.name, none: person.none, connections: person.connections, gradesTitle: person.gradesTitle, columns: person.columns, rows: person.rows })),
 });
@@ -106,7 +106,7 @@ export async function refundRecordFor(person: { id: string }, callId: string, no
   const found = await read(person, callId, now, "connection");
   const ask = found?.refund.ask;
   if (!ask?.record) return null;
-  return { intro: ask.words.recordIntro, record: recordFor(ask.record.words), seen: ask.record.seen };
+  return { record: recordFor(ask.record.words), seen: ask.record.seen };
 }
 
 /**

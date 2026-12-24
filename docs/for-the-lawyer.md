@@ -2292,7 +2292,8 @@ runs with real calls of 3 December 2026 its guard found nothing still arriving 1
 a sign-up, also not after a microphone was switched off and on again.
 
 **What is planned.** Today a customer can ask for a refund after a call and give "The
-connection was bad" as the reason, and the host decides. Plan 77 adds two things.
+connection was bad" as the reason (since 23 December 2026 the choice reads "Connection
+issue"), and the host decides. Plan 77 adds two things.
 
 First, for every call a small program on Connect's server joins the call's room at the video
 service (LiveKit) as a hidden member. With Tom as the host and Maria as the customer: neither of
@@ -2443,10 +2444,21 @@ Seven things differ from, or add to, what is written above:
     still say nothing about a decision by the app. The switch must not be set to "On" before
     their new versions are in force (plan 77, "The agreements and the law", point 7).
 17. **One more sentence before a customer sends a request,** only while the switch is "On":
-    "If you say the connection was bad and the video service's record clearly shows that it
-    was Tom's connection, Connect's app answers by itself." Without it the page would say only
-    "Tom decides", which would not be the whole truth. Is the sentence right as it stands, and
-    is it enough as the notice, before the decision, that a program may decide?
+    "For a connection issue, the app checks "Call connection": if it clearly shows that Tom's
+    connection was bad, you can get a refund without Tom's approval." Without it the
+    page would say only "Tom decides", which would not be the whole truth. Is the sentence right
+    as it stands, and is it enough as the notice, before the decision, that a program may decide?
+    (The words were changed on 23 December 2026, at the founder's wish. Before, the sentence
+    read: "If you say the connection was bad and the video service's record clearly shows that
+    it was Tom's connection, Connect's app answers by itself." Two new questions come with the
+    change. Does "the app checks" still say plainly enough that a program decides? And does
+    "you can get a refund" promise more than the rule gives, which also asks that no charge of
+    the call was taken yet and that neither person had blocked the other? And is "refund" the
+    right word, when what the app does in that case is not to charge the card at all? And one
+    more: "Call connection" is the heading of the table the customer is shown, which is put
+    together from what the two browsers reported. The app's own decision goes by a different
+    record of the same call, kept by the video service's own member in the room, which the
+    customer is not shown. The founder chose the short name; is it accurate enough?)
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that
@@ -2455,6 +2467,22 @@ Seven things differ from, or add to, what is written above:
     to Connect." (Astra's proposal; the founder left the choice to the builder, 3 December
     2026.) Is "may measure" enough as a notice, or does the law want the firmer "measures"
     together with a line that only shows while the program really runs?
+19. **The customer is no longer told, on that screen, that the host sees the same record**
+    (23 December 2026, at the founder's wish: less to read). Before a request about the
+    connection is sent, the customer is still shown the call's connection record, and the
+    request is still sent only if the record is the one they saw. The sentence above it is
+    gone: "This is the record of the connection on this call. Tom will see the same record
+    with your request. Look at it first; then send your request if you still want to." The
+    host is shown the record with the request as before. Does the Privacy Policy say plainly
+    enough that the host sees this record, now that the screen itself no longer says it?
+20. **The caution about the connection record is now behind a small "i"** (23 December 2026,
+    at the founder's wish: less to read). Until now it stood in plain sight under the record's
+    heading, for the customer and for the host. Now the heading reads "Call connection", and a
+    press on the "i" beside it opens three lines: "Approximate times, put together from what
+    each browser reported and from the video service's own messages." "A missing report does
+    not show that a connection worked." "Nothing here shows whose fault a problem was, or what
+    was said or seen on the call." Both people decide about money with this record. Is a
+    caution that must be pressed for enough, or should one of the lines stay in plain sight?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 

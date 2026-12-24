@@ -1,0 +1,45 @@
+# Plan 172: no pop-up in the middle of the screen
+
+**The founder, 23 December 2026**, on seeing the "i" beside "Follow up" open a box in the middle of the screen with
+the page greyed out: "This is extremely intrusive. we have other popups where you click and there is just a little
+popup where you clicked and you can 'x' it and the other parts of the screen is not greyed out." And: "we should have
+NO intrusive pop up of this center then grey out the rest anywhere in the app."
+
+## The rule
+
+Nothing opens in the middle of the screen, and nothing greys out the page. A box opens right at what was pressed.
+
+- **A box that only says something** (an "i"): a little box under the "i", with its own "×". The rest of the page
+  stays in use. Website: `src/components/about-pop.tsx`. Apps: the little box inside the card
+  (`mobile/src/home/not-lately.tsx`).
+- **A box that asks before something happens** ("Are you sure…"): the same sentence and the same two buttons, as a
+  little box under the pressed button (over it where there is no room under). No grey. A press beside it, the Escape
+  key or its own second button close it and do nothing else. Website: `src/components/pop-at.ts` (`showAt`,
+  `closeBeside`, `POP_LOOK`). It is still the browser's own dialog opened over the page, so the keyboard stays in it
+  and no part of the page can cut it off; only its place and its look changed. (Mine: for a question that ends or
+  cancels something, the page behind does not react until the question is answered or closed.)
+
+## Parts
+
+1. **Website, the small ones (this part).** The "i" beside "earned" on Home and Insights; and the seven questions:
+   "Cancel this call", "End call" (check screen of a call now), "End membership", a large tip, "Block", "Decline",
+   "Cancel request". The old `src/components/insights-about.tsx` is gone.
+2. **Website, the large ones. Not built yet.** A pressed calendar block (`calendar-box.tsx`), "Propose another time"
+   and "Invite" (`propose-box.tsx`), "Invite Sam" with her hours (`invite-hours-box.tsx`). They hold a whole calendar,
+   so they cannot be "little"; they open at what was pressed, without grey.
+3. **Website, the two that open by themselves. Not built yet; the place is the founder's choice.** The box when
+   someone asks for a call right now (`now-requests-box.tsx`, it rings) and the invitation to a membership after a
+   call (`invitation-pop.tsx`). Nothing was pressed, so there is no "where you clicked".
+4. **Both phone apps. Not built yet.** About 29 files use the phone's own alert (`Alert.alert`, always in the middle
+   with the screen dimmed) or a dimmed `Modal`: the same questions, the calendar's box, the ringing box, the
+   invitation, a few "could not…" notices. Each becomes a little box at the pressed button, or a line on the screen
+   for a notice. Not touched: what the phone itself asks (camera, microphone, notifications), and a photo opened to
+   fill the screen.
+
+`src/components/copy-link.tsx` already opens a short list right by its button with nothing greyed; it stays.
+
+## Checks
+
+- `scripts/follow-up-check.ts`: the "i" is a little box, no dialog, the people stay pressable.
+- `scripts/home-browser-check.ts`, `scripts/home-check.ts`: "Decline" and "Cancel request" still ask first and still
+  do what they did.

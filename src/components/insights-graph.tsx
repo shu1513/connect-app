@@ -2,7 +2,7 @@ import Link from "next/link";
 import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
 import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
 import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
-import { InsightsAbout } from "./insights-about";
+import { AboutPop } from "./about-pop";
 
 /** The bars' two colours: her requests, and the part of them that came from a post (the colour the post dots had). */
 const GREEN = "#0f766e";
@@ -23,15 +23,15 @@ export function InsightsTotals({ totals: counted, members, tips }: { totals: Rea
   if (totals.length === 0) return null;
   const about = totalsAbout(totals, RESULTS.chartDays, tips);
   return (
-    // (No paragraph: the "i" brings its box with it, and a box cannot stand inside a paragraph. Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
-    <div className="mt-1 overflow-x-clip text-sm" data-insights-totals>
+    // (No paragraph: the "i" brings its little box with it, and a box cannot stand inside a paragraph. Positioned: that box hangs under this line, and greys out nothing (the founder, 23 December 2026). Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
+    <div className="relative mt-1 overflow-x-clip text-sm" data-insights-totals>
       <div className="-ml-[1em] flex flex-wrap items-center">
         {totals.map((one) => (
           <span key={one.word} className={part} data-total={one.word}>
             <strong>{one.amount}</strong> {one.word}
           </span>
         ))}
-        {about.length > 0 && <InsightsAbout label={RESULT_WORDS.about} title={RESULT_WORDS.graphTitle(RESULTS.chartDays)} lines={about} />}
+        {about.length > 0 && <AboutPop label={RESULT_WORDS.about} lines={about} />}
       </div>
     </div>
   );

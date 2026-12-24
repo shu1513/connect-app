@@ -2,7 +2,7 @@
  * Does the app answer this refund request by itself? (plans/77-bad-connection-refund.md, "The rule, exactly".)
  *
  * Asked inside the locked step that saves the request (src/lib/refunds/requests.ts), with the
- * call and its payments locked, and only for the reason "the connection was bad". It answers
+ * call and its payments locked, and only for the reason "connection issue". It answers
  * with the record to save and to show, or with null: then nothing new happens and the request
  * goes to the host as it always did.
  *

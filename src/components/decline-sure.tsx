@@ -1,5 +1,6 @@
 "use client";
 
+import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { useId, useRef, type ReactNode } from "react";
 
 /**
@@ -8,7 +9,7 @@ import { useId, useRef, type ReactNode } from "react";
  * someone clicked on decline by accident"). Her own words with the "no" (plans/155-away-pause-invitation-and-note.md,
  * rule 30) are typed in the box itself: an empty field, with no link to unfold first.
  *
- * The box is the browser's own dialog, as the box before a block is (`BlockSure`): the page behind is dimmed, and
+ * The box is the browser's own dialog, as the box before a block is (`BlockSure`): the page behind is not greyed out (a little box right at the button: `showAt`, plans/172), and
  * the Escape key declines nobody. Only the box's own "Decline" sends the form the button stands in; the button on
  * the page sends nothing by itself, so a press before the scripts have loaded is lost and not a "no" without the
  * question. The field is in that same form, and is sent only with that press: words she typed and then left with
@@ -34,10 +35,10 @@ export function DeclineSure({ label, className, sure, note, detail }: { label: s
         ref={button}
         type="button"
         className={className}
-        onClick={() => {
+        onClick={(event) => {
           if (!box.current) return;
           if (!box.current.open) {
-            box.current.showModal();
+            showAt(box.current, event.currentTarget);
             openedAt.current = Date.now();
           }
           title.current?.focus();
@@ -48,7 +49,7 @@ export function DeclineSure({ label, className, sure, note, detail }: { label: s
       {/* (Its own colours and size: the box stands in a row of small text.) */}
       {/* A row can stand in the box over the calendar, which is a dialog too. This box closing is not that one closing:
           React hands a dialog's "close" and "cancel" up to the dialogs around it, so they are stopped here. */}
-      <dialog ref={box} aria-labelledby={`${id}-title`} onClose={(event) => event.stopPropagation()} onCancel={(event) => event.stopPropagation()} className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl backdrop:bg-black/50" data-decline-sure>
+      <dialog ref={box} aria-labelledby={`${id}-title`} onClose={(event) => event.stopPropagation()} onCancel={(event) => event.stopPropagation()} onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl`} data-decline-sure>
         <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
           {sure.title}
         </h2>

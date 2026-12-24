@@ -141,7 +141,7 @@ async function main() {
   type Played = Awaited<ReturnType<typeof played>>;
 
   const afterEnd = (c: Played, minutes: number) => new Date(c.call.endsAt.getTime() + minutes * 60_000);
-  /** Maria asks. For "the connection was bad" with the mark of the record she was shown, as her page sends it. */
+  /** Maria asks. For "connection issue" with the mark of the record she was shown, as her page sends it. */
   const ask = async (c: Played, now: Date, reason = "connection") =>
     R.askForRefund({ callId: c.call.id, customerId: customer.id, reason, note: reason === "other" ? "The picture kept freezing." : "", seen: reason === "connection" ? (await R.loadSummary(c.call)).seen : null, now });
   const problem = <T,>(work: Promise<T>) => work.then(() => null, (error: unknown) => error as Error);

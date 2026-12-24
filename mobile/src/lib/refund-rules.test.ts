@@ -5,8 +5,8 @@ const PAYMENT = "2c0b7a52-9a55-4c0e-8f1f-3a3d5f6b7c81";
 const FORM = "7f3d2a10-1b2c-4d3e-9f4a-5b6c7d8e9f01";
 
 const record = {
-  title: "The call's connection record",
-  warning: "These are approximate periods.",
+  title: "Call connection",
+  about: { label: "About this record", lines: ["Approximate times."] },
   unknown: null,
   people: [
     {
@@ -24,7 +24,7 @@ const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", m
 const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
 const request = {
   title: "Refund request",
-  asked: ["Dana asked for a refund on ", { time: "2026-11-20T18:00:00.000Z" }, ". Reason: The connection was bad."],
+  asked: ["Dana asked for a refund on ", { time: "2026-11-20T18:00:00.000Z" }, ". Reason: Connection issue."],
   note: '"It froze."',
   decided: null,
   message: null,
@@ -44,7 +44,7 @@ const customer = {
     title: "Ask for a refund",
     intro: ["You can ask Maya for a refund until ", { time: "2026-11-21T17:00:00.000Z" }, "."],
     reasons: [
-      { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional)", record: true },
+      { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional)", record: true },
       { reason: "other", label: "Something else", noteLabel: "What went wrong?", record: false },
     ],
     noteMax: 300,
@@ -103,10 +103,10 @@ describe("what a call's results say about a refund", () => {
 });
 
 describe("the connection record before asking", () => {
-  it("needs its sentence, the record and the mark of what was seen", () => {
-    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record, seen: "0123456789abcdef01234567" })).toBe(true);
-    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record, seen: "" })).toBe(false);
-    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
+  it("needs the record and the mark of what was seen", () => {
+    expect(isRefundLook({ record, seen: "0123456789abcdef01234567" })).toBe(true);
+    expect(isRefundLook({ record, seen: "" })).toBe(false);
+    expect(isRefundLook({ record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
   });
 });
 

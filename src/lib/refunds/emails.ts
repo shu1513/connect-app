@@ -99,7 +99,7 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
     to: host.email,
     key: `refund-request:${request.id}:host`,
     subject: `${customer.name} asked for a refund`,
-    text: `${customer.name} asked for a refund for your call on ${whenFor(host, call.startsAt)}.\n\nReason: ${request.reason === "connection" ? "The connection was bad." : "Something else."}\n${quoted("What they wrote:", request.note)}\n${deadline}\n\nYou cannot collect the money for this call until you have answered.\n\nAnswer here:\n${results(call)}\n`,
+    text: `${customer.name} asked for a refund for your call on ${whenFor(host, call.startsAt)}.\n\nReason: ${request.reason === "connection" ? "Connection issue." : "Something else."}\n${quoted("What they wrote:", request.note)}\n${deadline}\n\nYou cannot collect the money for this call until you have answered.\n\nAnswer here:\n${results(call)}\n`,
   });
   // On her phones too (plans/45-phone-apps/12-notifications.md): looked at again before it is sent, and not sent once answered.
   if (told) await queueNotice(tx, { to: host.id, kind: "refund_asked", key: `refund-request:${request.id}:host`, aboutId: request.id });
