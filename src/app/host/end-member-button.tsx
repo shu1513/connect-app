@@ -1,5 +1,6 @@
 "use client";
 
+import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { useId, useRef } from "react";
 
 /**
@@ -7,12 +8,12 @@ import { useId, useRef } from "react";
  * "Are you sure you want to…", in place of the tick "End it for good").
  *
  * The box is the browser's own dialog, as the box before a call is cancelled is (src/app/calls/[id]/cancel-button.tsx):
- * the page behind is dimmed, and the Escape key ends nothing. When it opens its sentence has the keyboard, not a
+ * the page behind is not greyed out (a little box right at the button: `showAt`, plans/172), and the Escape key ends nothing. When it opens its sentence has the keyboard, not a
  * button, so a key that was on its way to the page cannot answer it. Only the box's own "End membership" writes the
  * "sure" the server asks for and sends the form the button stands in; the red button sends nothing by itself, so a
  * press before the scripts have loaded is lost and not an ending without the question.
  *
- * The box opens in the middle of the screen, which can be right where the red button was pressed. So its own
+ * The box opens right at the red button. Even so, its own
  * "End membership" does nothing for the first half second: the second press of a double click is not a "yes".
  */
 const TOO_SOON_MS = 500;
@@ -29,10 +30,10 @@ export function EndMemberButton({ label, sure }: { label: string; sure: { title:
       <button
         type="button"
         className="rounded border border-red-600 px-3 py-1.5 text-sm text-red-600"
-        onClick={() => {
+        onClick={(event) => {
           if (!box.current) return;
           if (!box.current.open) {
-            box.current.showModal();
+            showAt(box.current, event.currentTarget);
             openedAt.current = Date.now();
           }
           sentence.current?.focus();
@@ -44,7 +45,7 @@ export function EndMemberButton({ label, sure }: { label: string; sure: { title:
         ref={box}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-sentence`}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50"
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
         data-end-sure
       >
         <h2 id={`${id}-title`} className="text-lg font-bold">

@@ -24288,3 +24288,21 @@ Checked: `scripts/quiet-host-email-check.ts` (new, 46 checks on a private databa
 day 44 and day 45, once only, once more after a return, everyone who gets none, the link, and the last look before
 sending), `src/lib/profiles/quiet-host-rules.test.ts`, the tests of the legal documents, the page and the one-click
 address in a real browser.
+
+## Plan 172: no pop-up in the middle of the screen, part 1 (23 December 2026)
+
+The founder, on seeing the "i" beside "Follow up" open a box in the middle of the screen with the page greyed out:
+"extremely intrusive", and "we should have NO intrusive pop up of this center then grey out the rest anywhere in the
+app". The plan: `plans/172-no-centre-pop-ups.md`.
+
+Part 1, the website's small ones. The "i" beside "earned" (Home and Insights) opens the little box of "Follow up"
+(`src/components/about-pop.tsx`; `insights-about.tsx` is gone). The seven questions before something ends or is
+cancelled ("Cancel this call", "End call", "End membership", a large tip, "Block", "Decline", "Cancel request") keep
+their sentence and their two buttons, and open as a little box right under the pressed button, with nothing greyed
+out (`src/components/pop-at.ts`). What each of them does, and when, is unchanged.
+
+Not built yet: the large boxes with a calendar in them, the two that open by themselves (a call right now, an
+invitation after a call), and both phone apps. See the plan.
+
+Checked: `scripts/home-browser-check.ts` and `scripts/home-check.ts` ("Decline" and "Cancel request" still ask first
+and still do what they did), the website's unit tests, and real pictures of "Decline" and of the "i" beside "earned".

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
+import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { ROOM_WORDS } from "@/lib/call-page/room-words";
 
 /**
@@ -9,7 +10,7 @@ import { ROOM_WORDS } from "@/lib/call-page/room-words";
  * the call stays one press, as hanging up a phone is.
  *
  * The browser's own dialog, as the box before a membership is ended is (src/app/host/end-member-button.tsx): the
- * page behind is dimmed, the Escape key ends nothing, and the box's own "End call" does nothing for its first half
+ * page behind is not greyed out (a little box right at the button: `showAt`, plans/172), the Escape key ends nothing, and the box's own "End call" does nothing for its first half
  * second, so the second press of a double click is not a "yes".
  */
 const TOO_SOON_MS = 500;
@@ -26,10 +27,10 @@ export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () 
         disabled={disabled}
         className="mt-4 rounded border border-current px-4 py-2 text-sm font-medium"
         data-end-call
-        onClick={() => {
+        onClick={(event) => {
           if (!box.current) return;
           if (!box.current.open) {
-            box.current.showModal();
+            showAt(box.current, event.currentTarget);
             openedAt.current = performance.now();
           }
           title.current?.focus();
@@ -40,7 +41,7 @@ export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () 
       <dialog
         ref={box}
         aria-labelledby={`${id}-title`}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50"
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
         data-end-call-sure
       >
         <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
