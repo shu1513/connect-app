@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { stopFollowEmailsWithToken } from "@/lib/follows/emails";
-import { readStops, unsubscribeWithToken } from "@/lib/notifications/unsubscribe";
+import { readStops, stopMarketingWithToken, unsubscribeWithToken } from "@/lib/notifications/unsubscribe";
 import { switches } from "@/lib/safety/switches";
 import { hostNameForStop, stopWaitWithToken } from "@/lib/waits/waits";
 import { SitePage } from "@/components/site-page";
@@ -11,13 +11,15 @@ export const metadata: Metadata = { title: "Email choices" };
  * The page behind the "stop these emails" link of an email. Opening it does nothing; pressing
  * the button does. No login needed. The link says which emails it stops: reminders, or with
  * `what=follows` the emails about hosts the person follows (plans/31), or with `what=wait` and a host
- * being told when that one host has a time open (plans/149). Each stops only its own.
+ * being told when that one host has a time open (plans/149), or with `what=marketing` advertising emails from
+ * Connect itself (plans/170). Each stops only its own.
  */
 export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) {
   const { token, done, what, host } = await props.searchParams;
   const value = typeof token === "string" ? token : "";
   const follows = readStops(what) === "follows";
   const wait = readStops(what) === "wait";
+  const marketing = readStops(what) === "marketing";
   const handle = typeof host === "string" ? host : "";
   // Her name is shown only to the person the link belongs to, and only for a host he waits for: never words out of
   // the address itself, and never whether a handle is somebody's.
@@ -33,15 +35,28 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
       const { redirect: go } = await import("next/navigation");
       go(`/unsubscribe?done=${stopped ? "yes" : "no"}&what=wait`);
     }
+    if (readStops(formData.get("what")) === "marketing") {
+      const stopped = await stopMarketingWithToken(secret);
+      const { redirect: go } = await import("next/navigation");
+      go(`/unsubscribe?done=${stopped ? "yes" : "no"}&what=marketing`);
+    }
     const ok = stopsFollows ? await stopFollowEmailsWithToken(secret) : await unsubscribeWithToken(secret);
     const { redirect } = await import("next/navigation");
     redirect(`/unsubscribe?done=${ok ? "yes" : "no"}${stopsFollows ? "&what=follows" : ""}`);
   }
   return (
     <SitePage className="mx-auto w-full max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold">{wait ? "A time that opens" : follows ? "Emails about hosts you follow" : "Reminder emails"}</h1>
-      {wait && done === "yes" ? (
+      <h1 className="text-2xl font-semibold">{wait ? "A time that opens" : marketing ? "Advertising emails" : follows ? "Emails about hosts you follow" : "Reminder emails"}</h1>
+      {(wait || marketing) && done === "yes" ? (
         <p className="mt-4 text-sm">Stopped.</p>
+      ) : marketing && done !== "no" ? (
+        <form action={stop} className="mt-4 text-sm">
+          <input type="hidden" name="token" value={value} />
+          <input type="hidden" name="what" value="marketing" />
+          <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+            Stop these emails
+          </button>
+        </form>
       ) : wait && done !== "no" ? (
         hostName ? (
           <form action={stop} className="mt-4 text-sm">
@@ -62,7 +77,7 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
             : "Done. You will not get reminder emails any more. You can switch them back on from your account page."}
         </p>
       ) : done === "no" ? (
-        <p className="mt-4 text-sm">That link is not valid. Sign in and change your choice on your account page instead.</p>
+        <p className="mt-4 text-sm">{marketing ? "That link is not valid." : "That link is not valid. Sign in and change your choice on your account page instead."}</p>
       ) : (
         <form action={stop} className="mt-4 text-sm">
           <input type="hidden" name="token" value={value} />

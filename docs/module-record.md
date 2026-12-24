@@ -24227,3 +24227,49 @@ browser), `scripts/not-lately-check.ts` and `scripts/not-lately-app-check.ts` (t
 row in the apps' answer), `check-in-check`, `home-check`, `home-browser-check`, `app-sweep-check`, the tests of
 the website and the apps.
 
+
+## Plan 170: one email to a host who has gone quiet (23 December 2026)
+
+The founder: "Maybe we should send an automatic email to hosts who haven't been active for 45 days." A quiet host
+with money waiting is already reminded (plan 79), and one whose requests ran out is paused and told (plan 155);
+only a quiet host with neither got nothing. The founder: "I think we should email in this case. so we don't lose a
+potential host", in a tone that does not read like business, and "we can do the unsubscribe thing for marketing
+materials". Told that the builder is no lawyer: "you can research". The first draft of the words was "too much
+useless words"; the short one was built on "do it". The plan is `plans/170-quiet-host-email.md`.
+
+What was read (23 December 2026): the Federal Trade Commission's guide to the CAN-SPAM Act (no yes needed first;
+the email must say it is an advertisement, carry a postal address and a way to stop), the United Kingdom's
+regulation 22 and the European Union's Article 13 (a yes first; our sign-up has no way to refuse, so no exception).
+Canada and Switzerland only in summaries.
+
+What a host gets: Maya, in the United States, quiet for 45 days, with no money waiting and no pause, gets one
+email, "Your page is still here": "Your followers would love to talk with you. Open a few hours and let them book
+a call", the link to her host page, then Connect's name and postal address and "Advertisement. To stop emails like
+this:" with a link. One more only after she came back and went quiet again.
+
+**Switched off.** Nothing is written while the setting `QUIET_HOST_EMAILS_ADDRESS` (the postal address) is empty.
+It is the founder's to get an address and to set it at Render.
+
+- `user.marketing_emails` (`drizzle/0153_marketing_emails.sql`), on to begin with: her own stop for advertising
+  emails. Nothing switches it on again.
+- `src/lib/profiles/quiet-host-rules.ts`: 45 days, the window up to day 90, the key (it carries the date her
+  silence is counted from), the setting, who gets none, and the words.
+- `src/lib/profiles/quiet-host-email.ts`: the daily round (`writeQuietHostEmails`) and the last look before
+  sending (`quietHostEmailProblem`, asked by `noLongerWanted` in `src/lib/notifications/delivery.ts`).
+- The stop link has a fourth kind, `what=marketing`: `src/lib/notifications/unsubscribe.ts`
+  (`stopMarketingWithToken`), the page `/unsubscribe` ("Advertising emails", one button "Stop these emails",
+  then "Stopped.") and the one-click address `/api/unsubscribe`.
+- `src/lib/notifications/provider-events.ts`: marking an email as spam switches advertising emails off too.
+- `worker/closer.ts`: once a day, in a loop of its own.
+- The Privacy Policy, draft of 24 December 2026: section 3 names the email and its ground, section 9.1 the link.
+- `docs/for-the-lawyer.md`, section 115.
+- The phone apps need nothing: an email only.
+
+The builder's choices, all in the plan: hosts quiet for 90 days or longer get none (so the first day does not write
+to everyone who left long ago); any share waiting at Connect, however small, means no email; the same words for a
+host who already has hours open; no switch on the Account page.
+
+Checked: `scripts/quiet-host-email-check.ts` (new, 43 checks on a private database: nothing without an address,
+day 44 and day 45, once only, once more after a return, everyone who gets none, the link, and the last look before
+sending), `src/lib/profiles/quiet-host-rules.test.ts`, the tests of the legal documents, the page and the one-click
+address in a real browser.

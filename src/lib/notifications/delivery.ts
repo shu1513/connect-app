@@ -28,6 +28,7 @@ import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
+import { readQuietHostKey } from "@/lib/profiles/quiet-host-rules";
 
 /** How many emails one call of deliverEmails sends at most. */
 const BATCH = 20;
@@ -189,6 +190,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   // "Maya has a time open" (plans/149): asked in full as things stand now, and never sent while there is no postal address.
   // (Loaded only for such an email: that file reads open times, and itself writes messages.)
   if (readWaitKey(email.dedupeKey ?? "")) return (await (await import("@/lib/waits/waits")).waitEmailProblem(email, new Date())) ?? null;
+  // "Your page is still here", to a host who has gone quiet (plans/170): asked in full as things stand now, and never
+  // sent while there is no postal address. (Loaded only for such an email: that file reads her earnings.)
+  if (readQuietHostKey(key)) return (await (await import("@/lib/profiles/quiet-host-email")).quietHostEmailProblem(email)) ?? null;
   // The notice of a coming version of a legal document (plans/46, part 2): not to a closed account, and not once its day was moved.
   const notice = await noticeEmailProblem(key, new Date());
   if (notice !== undefined) return notice;

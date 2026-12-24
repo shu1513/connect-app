@@ -4,7 +4,8 @@
  * person: reminders, or (with `what=follows`) the emails about hosts they
  * follow (plans/31; that switch itself is in follows/emails.ts), or (with
  * `what=wait` and a host) being told when that one host has a time open
- * (plans/149; src/lib/waits/waits.ts). Opening the
+ * (plans/149; src/lib/waits/waits.ts), or (with `what=marketing`) advertising
+ * emails from Connect itself (plans/170). Opening the
  * link does nothing by itself (link scanners open links); a button on the
  * page, or the one-click header, does.
  */
@@ -32,9 +33,9 @@ export async function unsubscribeTokenFor(userId: string): Promise<string> {
 }
 
 /** Which emails a link stops. */
-export type Stops = "reminders" | "follows" | "wait";
-export const readStops = (value: unknown): Stops => (value === "follows" ? "follows" : value === "wait" ? "wait" : "reminders");
-const whatPart = (what: Stops) => (what === "follows" ? "&what=follows" : "");
+export type Stops = "reminders" | "follows" | "wait" | "marketing";
+export const readStops = (value: unknown): Stops => (value === "follows" ? "follows" : value === "wait" ? "wait" : value === "marketing" ? "marketing" : "reminders");
+const whatPart = (what: Stops) => (what === "follows" ? "&what=follows" : what === "marketing" ? "&what=marketing" : "");
 
 /** The page with the button (for the email's text). */
 export function unsubscribeUrl(person: Person, what: Stops = "reminders"): string {
@@ -63,5 +64,12 @@ export const isUnsubscribeToken = (token: string): boolean => /^[A-Za-z0-9_-]{20
 export async function unsubscribeWithToken(token: string): Promise<boolean> {
   if (!isUnsubscribeToken(token)) return false;
   const changed = await db.update(schema.user).set({ reminderEmails: false }).where(eq(schema.user.unsubscribeToken, token)).returning({ id: schema.user.id });
+  return changed.length > 0;
+}
+
+/** Switches advertising emails off for the person the token belongs to (plans/170). Returns false for an unknown token. */
+export async function stopMarketingWithToken(token: string): Promise<boolean> {
+  if (!isUnsubscribeToken(token)) return false;
+  const changed = await db.update(schema.user).set({ marketingEmails: false }).where(eq(schema.user.unsubscribeToken, token)).returning({ id: schema.user.id });
   return changed.length > 0;
 }
