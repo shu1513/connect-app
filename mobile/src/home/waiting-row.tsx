@@ -1,0 +1,32 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { shape, type, useColors } from "@/ui/theme";
+
+/**
+ * "4 people are waiting for a time with you" (plans/149, part 3; plans/162): the way to her hours, as a row of its
+ * own (the founder, 24 December 2026: as plain text it was easy to miss). White, with a small calendar, the count in
+ * bold and the small arrow of a row that is pressed whole; not orange, yellow or green, which are requests,
+ * reminders and "available now". The server says the words, and which of them begin the sentence (`lead`); with
+ * none, or one the sentence does not begin with, nothing is bold.
+ */
+export function WaitingRow({ words, lead, onPress }: { words: string; lead?: string | null; onPress: () => void }) {
+  const colors = useColors();
+  const bold = lead && words.startsWith(lead) ? lead : "";
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={words} onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.surface, borderColor: colors.line }]}>
+      <Ionicons name="calendar-outline" size={20} color={colors.accent} importantForAccessibility="no" accessibilityElementsHidden />
+      <Text style={[styles.text, { color: colors.text }]}>
+        {bold ? <Text style={styles.bold}>{bold}</Text> : null}
+        {words.slice(bold.length)}
+      </Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  // A little tighter and smaller than a body line, so the sentence stays on one line on a narrow iPhone (seen on the simulator, 24 December 2026).
+  row: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: shape.field, minHeight: 52, paddingHorizontal: 12, paddingVertical: 8 },
+  text: { flex: 1, fontSize: type.body - 1, lineHeight: 22 },
+  bold: { fontWeight: "700" },
+});

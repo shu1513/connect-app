@@ -4,6 +4,7 @@ import { Pressable } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { AvailableForYou } from "@/home/available-for-you";
+import { WaitingRow } from "@/home/waiting-row";
 import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
 import { NotLately } from "@/home/not-lately";
@@ -27,7 +28,7 @@ import { greetingFor } from "@/lib/kept-feed-rules";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
-import { Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
 /** Said over the feed the phone kept, while the new one is on its way. */
 const KEPT_WAIT = "One moment…";
@@ -174,10 +175,10 @@ export default function HomePlace() {
 
       {/* Each request with Accept, Decline and "Propose another time"; after an answer the page is read again (plans/143, rule B). */}
       <RequestsForYou toAnswer={home.toAnswer} onChanged={reload} onSent={setSentWords} />
-      {/* "4 people are waiting for an opening": the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
+      {/* "4 people are waiting for a time with you", a row of its own (the founder, 24 December 2026): the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
           Right under "Requests for you" (the founder, 24 December 2026): both are people who want a time with her. With no request it
           stands where they would, and there also while she has no calendar yet (plans/161, part 5). Nothing while nobody waits. */}
-      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
+      {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />

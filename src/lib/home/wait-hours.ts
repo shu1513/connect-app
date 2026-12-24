@@ -251,8 +251,13 @@ export const WAIT_WORDS = {
   /** Under the small week, which draws 7 AM to 10 PM at first (plans/150). */
   wholeDay: "Show the whole day",
   fewerHours: "Show fewer hours",
-  /** For the host: on her home page, the way to her hours, where the numbers stand (plans/162: "an opening", and the number is people). */
-  waiting: (people: number) => (people === 1 ? "1 person is waiting for an opening" : `${people} people are waiting for an opening`),
+  /**
+   * For the host: on her home page, the way to her hours, where the numbers stand (plans/162: the number is people).
+   * "… for a time with you" since 24 December 2026 (the founder's choice among three; before: "… for an opening").
+   */
+  waiting: (people: number) => `${WAIT_WORDS.waitingPeople(people)} ${people === 1 ? "is" : "are"} waiting for a time with you`,
+  /** How that sentence begins: the part the row draws in bold. */
+  waitingPeople: (people: number): string => (people === 1 ? "1 person" : `${people} people`),
   /** On the person's own Following page. */
   listTitle: "Waiting for a time",
   /** Said once after saving, stopping, or when something is refused. */

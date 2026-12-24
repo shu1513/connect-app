@@ -137,8 +137,10 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           visits,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
           followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
-          // "3 people are waiting for a time", the way to her hours (plans/149, part 3): nothing while nobody waits.
+          // "4 people are waiting for a time with you", the way to her hours (plans/149, part 3): nothing while nobody waits.
           waiting: home.waitingCount > 0 ? WAIT_WORDS.waiting(home.waitingCount) : null,
+          // How that sentence begins, for the app's row to draw in bold (the founder's chosen look, 24 December 2026).
+          waitingLead: home.waitingCount > 0 ? WAIT_WORDS.waitingPeople(home.waitingCount) : null,
           callsPause,
           // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers, a post people can see,
           // or lines about visits (they stand on "Insights" and nowhere else). Like that line, not for someone whose only

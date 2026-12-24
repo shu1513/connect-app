@@ -23703,6 +23703,14 @@ The same light green row on top of the app's home screen, one touch to her page
 `app-home-check` against a running website, and a look on both phones. Phone notifications are still switched
 off in the apps, so no real one was sent.
 
+## Plan 162: "4 people are waiting for a time with you" as a row of its own (24 December 2026)
+
+The founder found the plain line easy to miss and chose, from pictures, a slim white row with a small calendar,
+the count in bold and a small arrow, and the words "… are waiting for a time with you"
+(`plans/162-waiting-on-her-hours.md`, "The row on her Home"). Website and both apps; the apps are also sent how
+the sentence begins (`hosting.waitingLead`). No database change. Checked by `home-check`,
+`hosting-browser-check` and `app-home-check`, and looked at on the website and both phones.
+
 ## Plan 160: the row "is available now" gets a small arrow and an "×" (24 December 2026)
 
 The founder asked whether the row can be pressed and whether it should have an "×", and left the decision to me

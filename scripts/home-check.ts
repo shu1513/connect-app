@@ -1454,11 +1454,11 @@ async function main() {
         check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
         check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
 
-        // "2 people are waiting for an opening": out of the top, right under "Requests for you".
+        // "2 people are waiting for a time with you": out of the top, right under "Requests for you", as a row of its own.
         // (Not looked at while "tell me when a time opens" is switched off: the line is then not there at all.)
         if (!switchBefore.timeWaitsOff) {
           const clean = markup(full.html);
-          check('"2 people are waiting for an opening" left the top: it stands below it, also while she has no calendar yet, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"'], "2 people are waiting for an opening") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
+          check('"2 people are waiting for a time with you" left the top: it stands below it, also while she has no calendar yet, the count in bold, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"']) && tagWith(clean.match(/<a\b[^>]*data-waiting-count="2"[\s\S]*?<\/a>/)?.[0] ?? "", ["data-waiting-words"], "<strong>2 people</strong> are waiting for a time with you") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
           const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
           const withCalendar = markup((await whole(nina.jar)).html);
           const at = (html: string, mark: string) => html.indexOf(mark);
@@ -1480,9 +1480,9 @@ async function main() {
             return -1;
           };
           const askedEnd = partEnd(withOwn, asked);
-          // Between that end and the line's own link there is only the line's paragraph: no other part, no other element.
+          // Between that end and the row's own link there is nothing: no other part, no other element.
           const between = withOwn.slice(askedEnd, line).replace(/<!--[\s\S]*?-->/g, "").trim();
-          check('the line stands right under "Requests for you": above "Upcoming calls", "Your requests" and her calendar, with nothing between the requests and the line', asked > 0 && askedEnd > asked && askedEnd < line && line < coming && coming < ownList && ownList < calendarAt && /^<p\b[^<>]*><a\b[^<>]*$/.test(between), `${asked} / ${askedEnd} / ${line} / ${coming} / ${ownList} / ${calendarAt} / ${between.slice(0, 160)}`);
+          check('the line stands right under "Requests for you": above "Upcoming calls", "Your requests" and her calendar, with nothing between the requests and the line', asked > 0 && askedEnd > asked && askedEnd < line && line < coming && coming < ownList && ownList < calendarAt && /^<a\b[^<>]*$/.test(between), `${asked} / ${askedEnd} / ${line} / ${coming} / ${ownList} / ${calendarAt} / ${between.slice(0, 160)}`);
           await db.delete(schema.bookings).where(eq(schema.bookings.id, forHer.id));
           await db.delete(schema.bookings).where(eq(schema.bookings.id, own.id));
           await remove(hers.id);
