@@ -25,8 +25,9 @@ export function AboutPop({ label, lines }: { label: string; lines: ReadonlyArray
     };
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // The keyboard goes back to the "i" only from inside the box: from anywhere else on the page it stays where it is.
+      if (box.current?.contains(document.activeElement)) mark.current?.focus();
       setOpen(false);
-      mark.current?.focus();
     };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", key);
@@ -45,7 +46,19 @@ export function AboutPop({ label, lines }: { label: string; lines: ReadonlyArray
         </span>
       </button>
       {open && (
-        <div ref={box} id={id} role="group" aria-label={label} className="absolute top-full left-0 z-20 mt-1 w-[min(22rem,100%)] rounded-2xl border border-stone-300 bg-white py-3 pr-11 pl-4 text-left text-sm font-normal text-stone-900 shadow-lg" data-about-box>
+        <div
+          ref={box}
+          id={id}
+          role="group"
+          aria-label={label}
+          // Tabbing out of the box closes it, so the keyboard never stands on a person hidden behind it.
+          onBlur={(event) => {
+            const to = event.relatedTarget;
+            if (to instanceof Node && !event.currentTarget.contains(to) && !mark.current?.contains(to)) setOpen(false);
+          }}
+          className="absolute top-full left-0 z-20 mt-1 w-[min(22rem,100%)] rounded-2xl border border-stone-300 bg-white py-3 pr-11 pl-4 text-left text-sm font-normal text-stone-900 shadow-lg"
+          data-about-box
+        >
           <button
             type="button"
             onClick={() => {

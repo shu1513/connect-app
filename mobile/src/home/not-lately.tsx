@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversationOpened, AppFollowUp, AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -53,6 +53,8 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
     .slice(0, SHOWN)
     .map((person) => ({ ...person, step: "not-lately-hide", button: more?.button }));
   const shown: Person[] = [...first, ...after];
+  // With nobody left the box goes, and the little box of the "i" with it: it does not open by itself when someone comes back.
+  if (shown.length === 0 && aboutOpen) setAboutOpen(false);
   if (shown.length === 0) return null;
   const title = merged?.title ?? row?.title ?? more?.title ?? "";
   const about = merged?.about ?? null;
@@ -102,7 +104,15 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
       {about ? (
         <View style={styles.top} onLayout={({ nativeEvent: { layout } }) => setUnder({ top: layout.y + layout.height + 6, left: layout.x, width: layout.width })}>
           <Heading>{title}</Heading>
-          <Pressable accessibilityRole="button" accessibilityLabel={about.label} accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(!aboutOpen)} hitSlop={14} style={styles.about}>
+          <Pressable accessibilityRole="button" accessibilityLabel={about.label} accessibilityState={{ expanded: aboutOpen }}
+            onPress={() => {
+              // Read out at once: on the screen the little box comes after the people in a screen reader's order.
+              if (!aboutOpen) AccessibilityInfo.announceForAccessibility(about.lines.join(" "));
+              setAboutOpen(!aboutOpen);
+            }}
+            hitSlop={14}
+            style={styles.about}
+          >
             <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
               <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
                 i
@@ -148,7 +158,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
         <View style={[styles.aboutBox, under, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
           <View style={styles.aboutLines}>
             {about.lines.map((line) => (
-              <Text key={line} style={[styles.aboutLine, { color: colors.text }]}>
+              <Text key={line} maxFontSizeMultiplier={1.4} style={[styles.aboutLine, { color: colors.text }]}>
                 {line}
               </Text>
             ))}

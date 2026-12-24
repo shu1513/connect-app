@@ -435,6 +435,11 @@ async function main() {
     check('and so does the "i" again', await until(`${aboutBox} === null`));
     await open(390, "/", "[data-follow-up]");
     check("phone-sized: still side by side, and nothing is wider than the screen", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    check('phone-sized: the little box of the "i" stays inside the screen and inside its own box of the page', (await inPage<boolean>(`(() => { const box = ${aboutBox}.getBoundingClientRect(); const card = document.querySelector("[data-follow-up]").getBoundingClientRect(); return box.left >= card.left && box.right <= card.right && box.right <= window.innerWidth && box.bottom <= card.bottom && document.documentElement.scrollWidth <= window.innerWidth && document.querySelector(":modal") === null; })()`)) === true);
+    await inPage(`${aboutBox}.querySelector('button[aria-label="Close"]').click()`);
+    await until(`${aboutBox} === null`);
 
     check('each "×" is large enough for a finger', (await inPage<boolean>(`[...document.querySelectorAll("[data-follow-up-person] form:last-child button")].every((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)`)) === true);
     await inPage(`document.querySelector('[data-follow-up-person="${cal.id}"] form:last-child button').click()`);
