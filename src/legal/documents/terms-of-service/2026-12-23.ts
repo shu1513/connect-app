@@ -73,8 +73,8 @@ accept them again whenever we ask you to accept a new version in the same way. W
 of the version you accepted and when. If you do not accept them, you may not use the Service.
 Pressing the button is your agreement whether or not you opened the links or read the
 documents. If a link does not open, do not press the button: the documents are linked at the
-foot of the pages of the website, and you can ask [SUPPORT EMAIL] for a copy. Nobody can use
-an account without having taken this step. So if our record of your acceptance is ever
+foot of the pages of the website, and you can ask [SUPPORT EMAIL] for a copy. The Service is built
+so that nobody can use an account without having taken this step. So if our record of your acceptance is ever
 missing or incomplete, your having used an account shows that you accepted the version in
 force when you created it, and every later version you were asked to accept in order to go on
 (section 17.6). Whoever presses the button for another person states that they are allowed
@@ -370,8 +370,8 @@ refund, to approve a payment, to accept, to collect) is counted by the Service's
 and is not made longer by an interruption or by a problem with your device, your connection,
 your browser or your email.** Where a fault of the Service itself, and not your own
 equipment, kept you from doing something in time, write to [SUPPORT EMAIL] within 7 days and
-say what happened. We may then treat it as done in time, or give back a charge. Whether we do
-is our decision, and that, with sections 16 and 17, is all we owe for an interruption. The
+say what happened. We may then treat it as done in time, or give back a charge. That, with
+sections 16 and 17, is all we owe for an interruption. The
 Payment Terms, section 14.4, say more about clocks and time zones.
 
 ## 5. Your agreement with the host
@@ -761,7 +761,9 @@ obliged to look into anything, to reach a result, or to tell you or anyone else 
 found.
 
 9.4 **Telling you.** When we pause or close an account we tell the person by email which rule
-it is about, unless the law or another person's safety means we cannot. We do not tell you who
+it is about, unless the law or another person's safety means we cannot. That does not hold
+where we pause an account while we look into it (section 9.3c), or close one under section
+24.2 without giving a reason: there is then no rule to name. We do not tell you who
 reported you or what they said. You can answer at [SUPPORT EMAIL] if you think we made a
 mistake, and a person will read it. We need not answer a complaint about the same decision
 more than once, and we may stop answering a person who keeps sending it, or who threatens or
@@ -1205,18 +1207,19 @@ to keep a record must be in writing to [LEGAL EMAIL], must name the record, and 
 if we confirm it. That a record was deleted in the ordinary way, or never existed, is not
 something you may hold against us.
 
-17.7 **Our remedies.** Some breaches cause harm that money cannot repair, and you agree that
-these do: recording a call or passing on anything from one (section 7.2); breaking section 8
-(for example getting around a block, a pause or a closed account); misusing the Service, its
+17.7 **Our remedies.** Some breaches can cause harm that money cannot repair. Examples are:
+recording a call or passing on anything from one (section 7.2); breaking section 8 (for
+example getting around a block, a pause or a closed account); misusing the Service, its
 content or our name and marks (section 11); misusing what you learned about another user;
 taking payment for a Connect call outside Connect (section 6.4); and threatening or harassing
-our staff or another user. We may ask any court that has authority, also one where you live,
-for an order to stop it or to keep things as they are, at once, and also while an arbitration
-is being started or is running, without having to prove loss and, where the law allows,
-without posting a bond. That is in addition to anything else the law allows. Our rights and
-remedies add to each other; using one does not give up another. **Set-off.** We may set off
-anything you owe us, under any of these documents and whether you owe it as a customer or as
-a host, against anything we owe you. You may not hold back or set off what you owe.
+our staff or another user. For such a breach we may ask a court that has authority, also one
+where you live, for an order to stop it or to keep things as they are, at once, and also
+while an arbitration is being started or is running. Where section 20 applies, section 20.4
+says which orders a court gives, and it gives you the same way to a court. That is in
+addition to anything else the law allows. Our rights and remedies add to each other; using
+one does not give up another. **Set-off.** We may set off anything these documents say you
+owe, to us or to a host through us, and whether you owe it as a customer or as a host,
+against anything they say is due to you. You may not hold back or set off what you owe.
 
 17.8 **Who else is protected, and one limit for all.** Sections 16 to 21 protect not only
 [COMPANY NAME] but also: every company that owns it, is owned by it or is under the same
@@ -1259,8 +1262,8 @@ us because of it; and the amount itself where money was wrongly taken back or pa
 Payment Terms, section 9.7, say what you still owe after your bank has taken back a charge
 that these Terms allowed). **If you owe us money and do not pay it when it is due,** we may
 add interest at the rate the law sets for unpaid debts, and you pay what collecting it
-reasonably costs us (for example a collection agency's charge and court costs), as far as
-the law of your place allows. Section 17.7 says how we may take what you owe from what we owe
+reasonably costs us (a collection agency's charge and court costs, but not lawyers' fees), as
+far as the law of your place allows. Section 17.7 says how we may take what you owe from what we owe
 you. Section 17.2 does not limit what you owe under this section 18.
 
 ## 19. Disputes between users
@@ -1441,7 +1444,7 @@ amount of money that these Terms or the documents of section 1.3 say is owed, by
 by us to you (for example a charge, a refund, earnings, or money to be paid back after a bank
 dispute): for such a claim the time the law gives applies. Taking back, holding or setting
 off money as these documents allow (for example under section 17.7, or under section 9 of the
-Host Agreement) is not starting a claim, and has no time limit.
+Host Agreement) is not starting a claim, and this section 21.3 sets no time limit for it.
 
 21.4 Sections 21.1 to 21.3 do not take away any right that the consumer law of the place where
 you live gives you and that cannot be given up by contract. In particular, **if you live in
@@ -1470,7 +1473,8 @@ your claim, or a claim that comes from your use of the Service, is bound by sect
 as you are; and if an association, a claims company or anyone else brings a group or
 representative case that covers you although these Terms do not let you join one, you will
 take no money from it, and you will leave it where you are given the choice. Nothing here
-stops an authority from acting on its own, or you from talking to one (section 20.4).
+stops an authority from acting on its own, or you from talking to one or from taking what an
+authority's own case gives you (section 20.4).
 
 ## 22. If you live in the United Kingdom, the European Economic Area or Switzerland
 
@@ -1481,8 +1485,9 @@ comes first.
 22.1 **Your legal rights stay.** Nothing in these Terms takes away rights that the consumer law
 of your country gives you and that a contract cannot remove.
 
-22.2 **Our liability.** Sections 1.4, 1.4a, 1.6, 1.7, 2.6, 3.2, 3.2a, 3.3a, 4.7, 4.9, 4.10,
-7.1, 7.2, 7.2a, 7.4a, 9.3a, 9.3c, 9.6, 9.6a, 9.7, 10.4a, 10.5, 13.3, 13a.4, 14, 15.6, 16, 17
+22.2 **Our liability.** Sections 1.4, 1.4a, 1.6, 1.7, 2.5, 2.6, 3.2, 3.2a, 3.3a, 4.6, 4.7, 4.9,
+4.10, 5.3, 6.4, 7.1, 7.2, 7.2a, 7.4a, 7.7, 7a.6, 9.3a, 9.3c, 9.5, 9.6, 9.6a, 9.7, 10.4a, 10.5,
+13.3, 13a.4, 14, 15.6, 16, 17
 (with every clause in those two sections), 19.2, 21.5, 21.6, 24.2a, 24.4, 25.1, 25.3, 25.4,
 25.5, 25.8, 25.10 and 25.16, and every other part of these Terms that limits or takes away
 what we owe you, apply to you only as far as your law allows. The same holds for the
@@ -1535,7 +1540,7 @@ can pay to be shown higher.
 take part in a dispute-settlement procedure before a consumer arbitration board, and we do not
 do so.
 
-22.10 **Decisions the Service takes by itself.** Section 9.3a lists them. If one of them has a
+22.10 **Decisions the Service takes by itself.** Section 9.3a lists the main ones. If one of them has a
 serious effect on you, you may ask for a person to look at it, give your side, and contest the
 result: write to [SUPPORT EMAIL]. The Privacy Policy says more.
 
@@ -1578,8 +1583,8 @@ summary is a help: the new version itself, which the email links, is what you ac
 23.3 **If you do not agree,** stop using the Service and ask us to close your account before
 the change takes effect (section 24.1 says what closing does to booked calls). **What a
 change does not touch:** a call that was already asked for or booked, a membership month that had already
-begun, and a payment you had already agreed to keep the price, the cancelling rule and the
-refund rules they were agreed with. Everything else follows the new version from its day:
+begun, and a payment you had already agreed to: each keeps the price, the cancelling rule and
+the refund rules it was agreed with. Everything else follows the new version from its day:
 your later calls, the later months of a membership or of a monthly contribution, and, for
 facts that happen from that day on, sections 16 to 21. A membership or a monthly contribution
 is not frozen at the version of the day you joined.
@@ -1637,7 +1642,8 @@ customers, members, followers, income or content you no longer have because of i
 and does not undo anything done or agreed before. These stay in force: sections 1, 2.3, 2.4,
 2.6, 3.1, 3.2, 3.2a, 4.2 to 4.7, 4.9, 4.10, 5.1 to 5.3, 6.3, 6.4, 7.1 to 7.4a, 7a.3 to 7a.6,
 8.2, 8.3, 9.1, 9.3 to 9.7, 10.3 (as far as it says), 10.4 to 10.7, 11, 12, 13, 13a, 14, 15.1,
-15.6, 16 to 22, 23.4, 24 and 25, rules 6 and 7 of the Community Rules, and every other part
+15.6, 16 to 22, 23.4, 24 and 25, rules 6 and 7 of the Community Rules, sections 4.4a, 4a.6,
+9.6, 9.6a, 9.7, 14.1 and 14.5 of the Payment Terms, and every other part
 of these documents that, by what it says, is meant to apply after an account is closed. The
 bans on recording a call and on passing on anything from one (section 7.2 and those two
 rules), and on copying or collecting from the Service (section 8.2), bind you for good, and
@@ -1659,7 +1665,7 @@ shows us.** Until then everything done through the account, and every charge the
 allow, stands. Section 14.5 of the Payment Terms says what holds for a customer's payments,
 and section 17.3a of the Host Agreement for a host's earnings and for what a host owes. **We
 give nobody the sign-in of an account, and we hand over messages, notes and other contents
-of an account only where the law requires us to.** We may give the person who acts for the
+of an account only where the law requires or allows it (section 9.7).** We may give the person who acts for the
 estate a list of the account's payments.
 
 ## 25. General
@@ -1751,13 +1757,15 @@ more, that law decides. **Notices to us.** A legal notice to us (a claim, a dema
 under section 20.2, court or arbitration papers) counts only if it is in writing, in English,
 names you and the email address of your account, says what it is about, and is sent to
 [LEGAL EMAIL] or delivered to [ADDRESS] by post or courier with proof of delivery. It counts
-from the day we receive it. An opt-out under section 20.9 and a rejection under section 20.10
+from the day we receive it (for the pause of time limits in sections 20.2 and 20.8, from the
+day you sent it in this way). An opt-out under section 20.9 and a rejection under section 20.10
 are sent as those sections say, and a copyright notice as the Copyright Policy says. A
 message to our support, in a conversation on the Service, on a social network, to an app
 store, or to an employee's or a founder's own address is not a legal notice to us. This does
 not change how the law says court papers must be served on us, or a notice that the law lets
-you give in another way. **Papers for you.** Where the law allows, you agree that we may send
-you court or arbitration papers at the email address of your account.
+you give in another way. **Papers in an arbitration.** Where the law and the provider's rules
+allow, you and we agree that papers in an arbitration between us may be sent by email: to you
+at the email address of your account, to us at [LEGAL EMAIL].
 
 25.9 **Language.** These Terms and the documents of section 1.3 are written in English, and
 our agreement with you is made in English. Help is given in English. If a screen, an email or
@@ -1810,8 +1818,7 @@ the Service works on the effective date of this version: that can change as thes
 say, and the words promise nothing for later (section 4.9). "In writing" includes email, and
 a message from us on the Service (section 7a.7). A "day" is a calendar day, and a number of
 hours or days is counted by the Service's clock. A law, a company or another document that is
-named means it as it stands at the time. These documents are not read against us only because
-we wrote them, as far as the law allows.
+named means it as it stands at the time.
 
 25.14 **United States Government users.** The Service and its software are commercial
 computer software and commercial services. A government user gets only the rights these Terms

@@ -112,7 +112,7 @@ export function noticeEmail(coming: Pick<Coming, "name" | "version">, person: { 
       ? [
           `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use ${APP_NAME}.`,
           "",
-          `If you do not agree with the change, you can end the Host Agreement by closing your host page before ${day}: write to ${SUPPORT_EMAIL}. The change does not apply to calls already booked or to membership months already begun.`,
+          `If you do not agree with the change, you can end the Host Agreement by closing your host page before ${day}: write to ${SUPPORT_EMAIL}. A call already asked for or booked and a membership month already begun keep the price, the cancelling rule and the refund rules they were agreed with.`,
         ]
       : accepted
         ? [

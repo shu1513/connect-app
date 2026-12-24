@@ -63,7 +63,8 @@ the [Copyright Policy](copyright-policy.md) apply to you too. On anything about 
 agreement comes first. **Two roles.** If you host and also book calls, each thing you do is
 judged by the role you did it in. What you do as a host is done in the course of your own
 activity, not as a consumer: rights that the law gives only to consumers, and section 22 of
-the Terms of Service where it speaks of consumers, do not reach your hosting, as far as the
+the Terms of Service where it speaks of consumers, do not reach your hosting (section 19.1
+says what holds for disputes), as far as the
 law allows, also if you are a consumer when you book a call yourself. The limit in
 section 17.2 of the Terms of Service is one limit for both roles together.
 
@@ -411,8 +412,9 @@ out unanswered while you are away.
 
 5.1 **You appoint us as your payment agent.** You appoint Connect as your agent for one limited
 purpose: to accept, hold and pass on the money customers pay for your calls, memberships,
-contributions and tips, and to give refunds of it as this agreement and the Payment Terms
-allow. By having a page on the Service you tell customers that Connect accepts payment for
+contributions and tips, to ask a customer for money still owed for them (also through a
+collection agency or a lawyer), and to give refunds of it as this agreement and the Payment
+Terms allow. By having a page on the Service you tell customers that Connect accepts payment for
 you.
 
 5.2 **Payment to us is payment to you.** You agree that when a customer pays Connect for your
@@ -826,9 +828,9 @@ were earned and whatever they are for (calls, memberships, contributions or tips
 earnings on any other account you hold or open. If neither covers it within 30 days, we may
 send you a request to pay, and you agree to pay within 30 days. An amount still unpaid after
 that carries interest of 1% a month, or the highest rate the law of your place allows if that
-is lower, from the day it was due. We may pass it to a collection agency or a lawyer, and you
-owe what collecting it reasonably costs us (for example a collection agency's charge and
-court costs), as far as the law allows. Closing your page, or our closing it, does not end
+is lower, from the end of those 30 days. We may pass it to a collection agency or a lawyer, and
+you owe what collecting it reasonably costs us: a collection agency's charge and court costs,
+but not lawyers' fees, as far as the law allows. Closing your page, or our closing it, does not end
 what you owe. A payment you make
 to us outside the Service is recorded against what you owe. For one bank dispute you never
 owe more than the bank took back, plus the bank's fee and any fine or charge where
@@ -1089,7 +1091,7 @@ about a customer, and when you are paid or given something to mention a brand, a
 service you say so in the post. That duty is yours alone.
 
 13.7a **What we may do about a post.** We may hide or take down any post, and stop you from
-posting, at any time. Section 9.3a of the Terms of Service lists the steps the Service takes
+posting, at any time. Section 9.3a of the Terms of Service lists the main steps the Service takes
 by itself, without a person deciding first. You are told on your own page, beside the post or
 where you write; for a post we took down, the line there names the rule it is about. No email
 is sent. If you think a step was wrong, write to [HOST COMPLAINTS EMAIL] and a person looks at it.
@@ -1273,7 +1275,7 @@ close your account, where we believe, acting reasonably, that:
 - the law, or an order of an authority, requires it.
 
 **The Service also pauses an account by itself,** without a person deciding. Section 9.3a of
-the Terms of Service lists the steps the Service takes by itself. You are told by email which
+the Terms of Service lists the main steps the Service takes by itself. You are told by email which
 rule it was. Write to [HOST COMPLAINTS EMAIL] and a person looks at it.
 
 We may also stop offering hosting in your country, or altogether. Section 24.2a of the Terms
@@ -1285,7 +1287,9 @@ or member was in the call. A call you joined during its booked time, however lat
 starts the count again. A call that was cancelled, a call nobody came to and a "call now" do
 not count either way. A booked call that you did not enter because a face check was not
 passed or not taken (section 2.7) counts as missed if it was not cancelled and the customer
-was in it. While your hosting is stopped nobody can book you or ask you for a call,
+was in it. That is a stop of your hosting for missed calls, as this section says; your account
+is not paused because of a face check (the Face Check Notice). While your hosting is stopped
+nobody can book you or ask you for a call,
 requests waiting for your answer end, calls that have not started are cancelled at no charge to
 the customers, and section 10.7a applies to your memberships. Everything else about your
 account, your earnings and monthly contributions to your project stays as it is. You are told
@@ -1363,7 +1367,8 @@ and does not stop you or us going to court.
 
 17.8 **What stays.** The end of this agreement does not cancel money owed in either direction
 and does not undo anything done before. Sections 1, 2.2 (your earlier payout account), 2.3,
-2.4b, 2.5, 3, 4.8, 5, 6.5, 7.3 to 7.8, 8, 9, 12.3, 13 (as far as it says), 14, 15, 16, 17.3,
+2.4b, 2.5, 3, 4.8, 5, 6.4, 6.5, 7.3 to 7.8, 8, 9, 10.7, 10.7a, 12.3, 13 (as far as it says), 14,
+15, 16, 17.3,
 17.3a, 17.3b, 17.6, 18, 19 and 21 stay in force after this agreement ends, and so does every
 other part that, by what it says, is meant to apply afterwards.
 
@@ -1434,7 +1439,7 @@ we owe you for such an error (section 17.6).
 
 ## 19. Disputes, law and changes
 
-19.1 **Disputes and law.** Sections 20, 21 and 22.4 of the Terms of Service apply to disputes
+19.1 **Disputes and law.** Sections 20 and 21 of the Terms of Service apply to disputes
 between you and us about this agreement: **binding arbitration, one person at a time, with no
 class actions and no jury**, and your right to opt out. **Opting out as a host.** You can
 refuse arbitration for disputes about hosting by writing to [LEGAL EMAIL], from the email
@@ -1445,7 +1450,8 @@ course of your own activity, and you bring any claim as an individual. If you ho
 business and live in the United Kingdom, the European Economic Area or Switzerland, section 20
 of the Terms of Service (arbitration) does not apply to you, and disputes are for the courts
 in section 21.2 of the Terms of Service unless the law of your country gives you the right to
-sue at home.
+sue at home. If you live in one of those places and do not host as a business, section 22.4 of
+the Terms of Service applies to you.
 
 19.2 **Changes to this agreement.** We may change this agreement. We tell you by email at least
 30 days before a change takes effect, unless the law or an urgent risk requires a shorter time.
@@ -1458,7 +1464,10 @@ you do not enter is a call you were not there for (sections 4.2 and 17.2a). If y
 host less than 30 days before that day, pressing the button is also your agreement to the
 shorter notice. If for any reason you were not asked, hosting after the day the new version
 took effect, having been told of it by email, counts as accepting it. A
-change does not apply to calls already booked or membership months already begun.
+change does not touch the price, the cancelling rule or the refund rules of a call that was
+already asked for or booked, or of a membership month that had already begun; section 6.7 says
+what holds for our fees. Everything else follows the new version from its day, as section 23.3
+of the Terms of Service says.
 
 19.3 **The rest.** Section 25 of the Terms of Service (general terms) applies to this agreement
 too. When section 25.4 of the Terms of Service passes this agreement to another company, your

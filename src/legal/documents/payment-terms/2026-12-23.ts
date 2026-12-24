@@ -89,7 +89,8 @@ with a card, typed then or saved before, you agree that Connect may:
 - charge it the full booked price if you cancel late (section 6).
 
 A saved card is used only for calls you ask for yourself, and the page shows you which card
-before you send the request. It is not used for a membership, a contribution or a tip. If a
+before you send the request. It is not used for a membership, a contribution or a tip. Section 14.1 says when a saved card
+may be charged to put right the charge for such a call. If a
 card fails and you put in another on the call's page, that card is kept for that call only, is
 used in the same way, and is removed from Stripe once the call is over and settled.
 
@@ -297,7 +298,7 @@ payment for a call: Connect takes it for the host (section 1.1). Section 4.4a sa
 for an amount that stays unpaid.
 
 4a.7 **From the moment your bank refuses, and until you have paid, you cannot ask for or book
-a new call** with any host, including a free call and a call from a membership. The Service
+a new call** with any host, including a call that costs nothing and a call from a membership. The Service
 decides this by itself, from what is owed. Calls you had already booked stay as they are, and
 your memberships run on. You can still sign in, see the call and pay. As soon as your bank has
 agreed to your payment, you can ask for and book calls again; nobody at Connect has to do
@@ -335,8 +336,7 @@ You are shown this rule, with the exact time, before you ask for the call.
 to the host, or an email to us, is not a cancellation (section 12.5 says how a person with a
 right under section 12 can also cancel). A cancellation counts at the moment the Service
 receives it (section 14.4). If a fault of the Service itself kept you from cancelling in time,
-section 4.10 of the Terms of Service says what you can do: we may treat your cancellation as
-in time, and whether we do is our decision.
+section 4.10 of the Terms of Service says what you can do.
 
 **A call asked for on short notice.** You can ask for a time that starts sooner than the
 host's time for free cancelling. The page tells you so before you ask. For such a call,
@@ -358,7 +358,9 @@ will look at it (section 9.5).
 6.2 **The host cancels.** You pay nothing.
 
 6.3 **We cancel.** If we cancel a call (for example because an account was paused or closed,
-because you reported the host or the host blocked you, or for safety), you pay nothing. That is all we owe you for a call that does not take place; we do
+because you reported the host or the host blocked you, or for safety), you pay nothing. One case is different: a call that is cancelled because you
+closed your own account may be charged as section 6.1 says for a late cancellation (Terms of
+Service, section 24.1). That is all we owe you for a call that does not take place; we do
 not pay for anything else you lose because of it.
 
 6.3a **When the Service has stopped a host's calls.** The Service stops a host from taking
@@ -803,7 +805,8 @@ be charged, or not at all (for example a hold that was let go although the amoun
   the price you were shown and agreed to. Before we charge the difference we tell you by email
   what was charged, what should have been, and why. No sooner than 3 days after that email,
   and within 120 days of the day the amount should have been charged, we may charge the
-  difference to the card you used, or to another card saved in your account, without asking
+  difference to the card you used, or, where the amount is for a call, to another card saved in
+  your account, without asking
   you again: you agree to this now. After those 120 days, or if no card can be charged, the
   amount stays owed and you can pay it (section 4.4a); we then charge no card for it without
   your new approval.
@@ -848,7 +851,8 @@ it, and paying that person frees us.
 
 We may change these Payment Terms as section 23 of the Terms of Service says. A change does
 not touch the price, the cancelling rule or the refund rules of a call you had already asked
-for, a membership month that had begun, a single contribution or a tip you had already agreed
+for or booked, a membership month that had begun, a single contribution or a tip you had
+already agreed
 to, or a month of a monthly contribution that was already held on your card. It applies to
 everything else from its day, as section 23.3 of the Terms of Service says: to every later
 call, and to every later month of a membership or a monthly contribution, which you can
