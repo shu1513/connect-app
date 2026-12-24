@@ -4,7 +4,7 @@ import { BAR, barHeight } from "@/lib/insights-rules";
 import { type, useColors } from "@/ui/theme";
 
 /**
- * The requests sent to a host on each of the last 28 days (plans/161-post-results.md, R7 and part 4), as on the
+ * The requests sent to a host on each of the last 30 days (plans/161-post-results.md, R7 and part 4), as on the
  * website: one bar for each day, as tall as that day's requests, with the number over it; under the line, a dot on
  * each day she posted. Plain boxes. It claims nothing about which post brought which request. To a screen reader
  * the whole chart is one picture, said in the server's words.

@@ -7,7 +7,7 @@ import { type, useColors } from "@/ui/theme";
 
 /**
  * The one graph of a host's numbers (plans/161-post-results.md, part 5), as on the website: her followers of the
- * last 28 days as a line above, the requests of the same days as bars below it, each day in one column of both.
+ * last 30 days as a line above, the requests of the same days as bars below it, each day in one column of both.
  * The lower, warm part of a bar is the requests counted for one of her posts. A change of her price is a small
  * diamond under its day, and one line under the graph. Under that: the sentence about her followers, which opens
  * her list of followers, and "25 requests ▪ 14 from posts · 6 from Available now". Over the drawing, right under

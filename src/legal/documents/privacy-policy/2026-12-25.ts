@@ -499,12 +499,12 @@ notice; we answer within 30 days.
   followers is shown none of these numbers. A request for a call always shows the host who sent
   it, so a host who watches a post's number of requests go up as your request arrives may be
   able to tell that your request came from that post.
-- **A host sees, for each of the last 28 days, how many of that day's requests came from a
+- **A host sees, for each of the last 30 days, how many of that day's requests came from a
   post,** as a number: never which post, and never who. A host with fewer than 5 followers is
   not shown it. On a day with few requests a host may be able to tell from it that your request
   came from a post, also after the post is gone.
 - **A host sees their own totals:** how many people followed them at the end of each of the
-  last 28 days, and a list of the people they talked with in the last 28 days, each with what
+  last 30 days, and a list of the people they talked with in the last 30 days, each with what
   the host earned from that person, how long the two talked and in how many calls. The host
   can put that list in order by money or by time. It is added up from calls and payments the
   host already sees one by one.

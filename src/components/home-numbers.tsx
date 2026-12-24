@@ -27,7 +27,7 @@ export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pag
 }
 
 /**
- * A host's numbers on her home page (plans/161-post-results.md, part 5, F18): "Last 28 days" with the one graph of
+ * A host's numbers on her home page (plans/161-post-results.md, part 5, F18): "Last 30 days" with the one graph of
  * her page "Insights" (over it "9 hours 30 minutes talked · $412.50 earned", part 6; her followers as a line, her
  * requests as bars, a change of her price), the two sentences under it, "Share your link", and at most three of her posts that brought requests. The link "Insights" stands at
  * the right of the heading. Whoever draws it has seen that the person has a host profile.
@@ -36,7 +36,7 @@ export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pag
  * moment and stays the very same button when the graph arrives over it and the posts under it: a menu she has
  * opened meanwhile stays open. (Two parts that arrive, one reading: `numbers`.)
  *
- * - A host with neither a follower on any of the 28 days nor a request has no graph and no heading: she sees "Share
+ * - A host with neither a follower on any of the 30 days nor a request has no graph and no heading: she sees "Share
  *   your link" (and, after this part, the box for writing a post). The link "Insights" then stands alone, and only
  *   when that page has something to read: a post, or lines about visits.
  * - A host whose page is not open to everyone (`shareHandle` null) has her numbers, if there are any, and no

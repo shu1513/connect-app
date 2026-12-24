@@ -476,8 +476,8 @@ async function main() {
       const insights = await insightsOf(anna);
       const read = insights.json as AppInsights | null;
       check("\"Insights\" answers her, and the app's own reader takes it", insights.status === 200 && isInsights(read), `${insights.status}`);
-      check("her followers day by day: 28 days, today's number 5, and the line under the graph", read?.followers.days?.length === 28 && read.followers.days[27].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
-      check("\"Share your link\" carries her page's own address, and the requests chart has the same 28 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 28 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
+      check("her followers day by day: 30 days, today's number 5, and the line under the graph", read?.followers.days?.length === 30 && read.followers.days[29].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
+      check("\"Share your link\" carries her page's own address, and the requests chart has the same 30 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 30 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
       check("her posts are listed with how each did, the newest first", read?.posts[0]?.words === `Video 1 of ${RUN}` && read.posts[0].line === line && read.posts[2]?.line === null && read.noPosts === null, JSON.stringify(read?.posts.slice(0, 3)));
       check("nobody is named in it: no follower's name or account id, and not her own account id", ![sam, ...fans].some((one) => insights.text.includes(one.id) || insights.text.includes(one.name)) && !insights.text.includes(anna.id));
 
@@ -486,8 +486,8 @@ async function main() {
       const { dayOf } = await import("../src/lib/home/rules");
       const twoLines = resultParts({ views: 1, opens: 1, requests: 0, newRequests: 0 });
       check(
-        "part 5, with followers and no request: the graph has her followers on each of the same 28 days, no bar, and no word about requests; never a \"0\"",
-        read?.graph?.title === "Last 28 days" && read.graph.days.length === 28 && read.graph.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.graph.days[27].followers === 5 && read.graph.days.every((day) => day.requests === 0 && day.fromPosts === 0 && day.prices === 0 && !day.crowded) && read.graph.followers === read.followers.line && read.graph.requests === null && read.graph.fromPosts === null && read.graph.fromNow === null && read.graph.prices.length === 0 && !/\b0 (requests|from)/.test(JSON.stringify(read.graph)),
+        "part 5, with followers and no request: the graph has her followers on each of the same 30 days, no bar, and no word about requests; never a \"0\"",
+        read?.graph?.title === "Last 30 days" && read.graph.days.length === 30 && read.graph.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.graph.days[29].followers === 5 && read.graph.days.every((day) => day.requests === 0 && day.fromPosts === 0 && day.prices === 0 && !day.crowded) && read.graph.followers === read.followers.line && read.graph.requests === null && read.graph.fromPosts === null && read.graph.fromNow === null && read.graph.prices.length === 0 && !/\b0 (requests|from)/.test(JSON.stringify(read.graph)),
         JSON.stringify([read?.graph?.title, read?.graph?.followers, read?.graph?.requests]),
       );
       check(
@@ -561,12 +561,12 @@ async function main() {
           const noTips = (await insightsOf(anna)).json as AppInsights | null;
           check(
             "the \"i\" at the end of that line: \"About these numbers\" with a line for \"talked\" and one for \"earned\", no word about members, and none about a tip while tips are off for the apps",
-            noTips?.graph?.about?.label === "About these numbers" && JSON.stringify(noTips.graph.about.lines) === JSON.stringify(["Talked: 30 minutes in your calls.", "Earned: $56.76 received in these 28 days, after fees."]),
+            noTips?.graph?.about?.label === "About these numbers" && JSON.stringify(noTips.graph.about.lines) === JSON.stringify(["Talked: 30 minutes in your calls.", "Earned: $56.76 received in these 30 days, after fees."]),
             JSON.stringify(noTips?.graph?.about),
           );
           await setSwitches({ appTips: true });
           const withTips = (await insightsOf(anna)).json as AppInsights | null;
-          check("with tips on for the apps it says \"tips included\"", withTips?.graph?.about?.lines[1] === "Earned: $56.76 received in these 28 days, tips included, after fees.", JSON.stringify(withTips?.graph?.about));
+          check("with tips on for the apps it says \"tips included\"", withTips?.graph?.about?.lines[1] === "Earned: $56.76 received in these 30 days, tips included, after fees.", JSON.stringify(withTips?.graph?.about));
         } finally {
           await setSwitches({ tipsOff: was.tipsOff, appTips: was.appTips });
         }
