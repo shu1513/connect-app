@@ -11,7 +11,8 @@
  */
 import "server-only";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
-import { declineRequest, RequestError } from "@/lib/refunds/requests";
+import { declineRequest, REFUND_ON_ITS_WAY, refundOnItsWay, RequestError } from "@/lib/refunds/requests";
+import { AMOUNT_CHANGED } from "@/lib/refunds/rules";
 import { gatherRefund } from "./refund";
 import { REFUND_WORDS } from "./refund-words";
 import { gatherResults } from "./results";
@@ -19,7 +20,7 @@ import { gatherResults } from "./results";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** What was chosen for one payment. `refundCents`: the amount typed beside "Partial refund". `requestId`: made when the form was shown, so the same form sent twice gives back once. */
-export type AfterGiven = { paymentId: string; choice: string; refundCents?: number | null; requestId?: string };
+export type AfterGiven = { paymentId: string; choice: string; refundCents?: number | null; requestId?: string; /** The most a partial refund could be as her screen showed it (one cent under the whole amount): an answer about another amount is not carried out. */ mostCents?: number | null };
 type Line = { paymentId: string; label: string; choice: "full" | "less" | "nothing"; /** What goes back of this payment. */ cents: number; requestId: string };
 
 /** The answer checked against what her page shows now. "not_found": not this call's host. "no_longer": the request no longer waits for this kind of answer. */
@@ -28,10 +29,17 @@ async function checked(userId: string, callId: string, answers: AfterGiven[], no
   if (!results || results.role !== "host") return "not_found";
   const form = (await gatherRefund(results, now, { founder: false, asking: null })).request?.words.after;
   if (!form) return "no_longer";
+  // A refund that is on its way may still become the answer: no second one, and no "no", until it is known.
+  if (results.request && (await refundOnItsWay(callId, results.request.request.askedAt))) throw new RequestError(REFUND_ON_ITS_WAY);
+  // An answer for a payment her page no longer asks about (it can no longer be given back of): nothing is carried
+  // out, or what she chose for it would silently fall away and the rest could read as a "no" to everything.
+  if (answers.some((one) => !form.charges.some((charge) => charge.paymentId === one.paymentId))) throw new RequestError(REFUND_WORDS.noLongerSo);
   const lines = form.charges.map((charge): Line => {
     const given = answers.find((one) => one.paymentId === charge.paymentId);
     if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError("Choose an answer for each charge.");
     const choice = given.choice as Line["choice"];
+    // What is paid of it is no longer what her screen showed: a full or partial refund would be of another amount.
+    if (choice !== "full" && typeof given.mostCents === "number" && given.mostCents !== charge.lessMostCents) throw new RequestError(AMOUNT_CHANGED);
     let cents = choice === "nothing" ? charge.fullCents : 0;
     if (choice === "less") {
       cents = given.refundCents ?? NaN;

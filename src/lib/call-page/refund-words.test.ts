@@ -63,11 +63,14 @@ describe("a refund request", () => {
   });
 
   it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
-    const words = requestWords(input({ charges: [], answerBy: null }));
+    const withForm = [{ paymentId: "p1", label: "The call itself", paidCents: 5000, member: false }];
+    const words = requestWords(input({ charges: [], answerBy: null, afterCharges: withForm }));
     expect(words.answer).toBeNull();
+    // Where no payment has a form to give back with (she has collected, or the founder answers in her place), none is pointed to.
+    expect(requestWords(input({ charges: [], answerBy: null })).decline?.intro).toBe("The money for this call has been taken. You can collect this call's money once you have answered.");
     expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to Dana (optional)", button: "No refund" });
     // On the phone the form to give back is a box of its own, under this one.
-    expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
+    expect(requestWords(input({ charges: [], answerBy: null, app: true, afterCharges: withForm })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
   });
 
   it("a member's call and a frozen month have their own sentences", () => {

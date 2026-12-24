@@ -91,7 +91,8 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
       const form = giveBack.get(p.id)?.form;
       return form ? [{ paymentId: p.id, label: chargeLabel(p), paidCents: form.maxCents, member: form.fromMembership }] : [];
     }),
-    givenBackAll: !results.payments.some((p) => p.status === "held" || (p.status === "charged" && paidCents(p) > 0)),
+    // (A part that still waits for its payment, on a call paid for afterwards, can still be taken too.)
+    givenBackAll: !results.payments.some((p) => p.status === "held" || p.status === "awaiting_payment" || (p.status === "charged" && paidCents(p) > 0)),
     callAt: call.startsAt,
     fromMembership: payment?.kind === "member_call",
     // (The call's own payment's month. On a call with member time and the rest by card, plans/169, the card's part

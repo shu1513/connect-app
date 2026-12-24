@@ -67,8 +67,6 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
    * the question names the amount that is really at stake, whatever was typed into the field meanwhile.
    */
   const kept = useRef(new Map<string, { paymentId: string; amount: string; message: string; requestId: string }>());
-  /** The same for the answer from the one box after the money was taken: what was sent and has no clear answer yet. */
-  const keptAfter = useRef<Record<string, unknown> | null>(null);
   /** The payments whose folded form to give back was opened. */
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   /** The numbers of forms that got a clear answer: such a form is used up, and the next press needs the form of a fresh reading. */
@@ -196,24 +194,16 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
       }),
     );
 
-  /** The answer from the one box after the money was taken. One that was sent and not clearly answered goes again as it was, so that a refund can only count once. */
+  /**
+   * The answer from the one box after the money was taken. (Nothing is kept to send again: while a refund of the call
+   * has no outcome yet, the server takes no second answer, and says so.)
+   */
   const sendAfter = () =>
-    alone("answer", () => {
-      const body = keptAfter.current ?? { answers: (after?.charges ?? []).map((charge) => ({ paymentId: charge.paymentId, choice: choices[charge.paymentId] ?? "", max: most[charge.paymentId] ?? "", requestId: charge.requestId })), message };
-      return money(
-        "request",
-        "answer-after",
-        body,
-        refund.notConfirmed,
-        (done) => {
-          keptAfter.current = null;
-          if (done) setMessage("");
-        },
-        () => {
-          keptAfter.current = body;
-        },
-      );
-    });
+    alone("answer", () =>
+      money("request", "answer-after", { answers: (after?.charges ?? []).map((charge) => ({ paymentId: charge.paymentId, choice: choices[charge.paymentId] ?? "", max: most[charge.paymentId] ?? "", most: charge.lessMostCents, requestId: charge.requestId })), message }, refund.notConfirmed, (done) => {
+        if (done) setMessage("");
+      }),
+    );
 
   const sendDecline = () =>
     alone("decline", () =>

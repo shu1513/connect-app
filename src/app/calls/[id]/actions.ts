@@ -208,7 +208,8 @@ export async function answerAfterAction(formData: FormData) {
       .filter((key) => key.startsWith("choice:"))
       .map((key) => {
         const paymentId = key.slice("choice:".length);
-        return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), requestId: String(formData.get(`request:${paymentId}`) ?? "") };
+        const most = formData.get(`most:${paymentId}`);
+        return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), requestId: String(formData.get(`request:${paymentId}`) ?? ""), mostCents: typeof most === "string" && /^-?\d+$/.test(most) ? Number(most) : null };
       });
     notice = (await answerAfterCharge({ callId, userId: user.id, answers, message: String(formData.get("message") ?? "") })).words;
   } catch (error) {

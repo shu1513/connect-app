@@ -405,7 +405,8 @@ export function requestWords(input: RequestInput): RequestWords {
     decline:
       open && input.deciding && input.charges.length === 0
         ? {
-            intro: `The money for this call has been taken. To answer, give a refund with the form ${input.app ? "below" : "in the payment below"} (all or part), or say no here.${collectAfter ? ` ${collectAfter}` : ""}`,
+            // (Where no payment has a form to give back with, none is pointed to: the founder in her place, or a host who has collected.)
+            intro: `The money for this call has been taken.${(input.afterCharges ?? []).length > 0 ? ` To answer, give a refund with the form ${input.app ? "below" : "in the payment below"} (all or part), or say no here.` : ""}${collectAfter ? ` ${collectAfter}` : ""}`,
             messageLabel: `Message to ${names.customer} (optional)`,
             button: "No refund",
           }

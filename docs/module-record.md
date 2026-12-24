@@ -24730,8 +24730,8 @@ back once). The first refund that goes through is the answer to the request, as 
 the box: the founder in her place keeps the "No refund" button and her own refund page.
 
 **The "Payment" box.** Its table is one column. While a request waits for her answer, "Payout" says "Not collected
-yet. You can collect once you have answered the refund request." (it named a date on which she could not have
-collected: Astra). While the answer box is shown, the payment has no refund form of its own; otherwise the form is
+yet. It waits for your answer to the refund request." (it named a date on which she could not have collected:
+Astra). While the answer box is shown, the payment has no refund form of its own; otherwise the form is
 folded to one line, "Refund" or "Refund more" ("Give back" for a member's time), so that it no longer reads like
 something still to do. After an answer by a refund the request says "Answered: partial refund." or "Answered: full
 refund." (before: "Answered with a refund. It is listed in the payment below.").
@@ -24739,6 +24739,17 @@ refund." (before: "Answered with a refund. It is listed in the payment below.").
 **The phone apps.** The same box (`request.after`, POST `…/refund/answer-after`, asked once more with what goes back:
 "The call itself: partial refund of $20.00"), the folded form (`giveBack.open`). An app built before reads what it
 read: the "No refund" button and each payment's form, which the server still sends beside the box.
+
+**Astra's read, and what was done.** While a refund of the call has no outcome yet, the request takes neither a "no"
+(the box, the old button, an app from before) nor a second refund from the box: "A refund for this call is on its
+way. Look again in a minute." (a "no refund" email could have been followed by the refund). An answer that names a
+payment her page does not ask about is not carried out at all. A full or partial refund is only given of the amount
+her screen showed (`most`, as before the charge). "Answered: full refund." is not said while a part of a call paid
+for afterwards still waits for its payment. The apps keep nothing to send again. The "No refund" box points to no
+form where no payment has one. **Left:** two tabs sending two different partial refunds in the same instant both go
+through, as two of the payment's own forms always could (each within what is left of the payment); and with several
+payments, a first refund that went through and a second with no outcome yet are told to the app as "could not be
+confirmed, look again", which then shows what was given back.
 
 **Checked.** Unit tests (the words, the payout line, the apps' guard). On a private database, `app-refunds-check`
 section 5b with a real test charge: the box as sent, the refusals, the question, $4.00 really refunded under the

@@ -136,7 +136,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   if (step === "answer-after") {
     const answers: AfterGiven[] = (Array.isArray(sent.answers) ? sent.answers : []).flatMap((one: unknown) => {
       const given = (one !== null && typeof one === "object" ? one : {}) as Record<string, unknown>;
-      return typeof given.paymentId === "string" && typeof given.choice === "string" ? [{ paymentId: given.paymentId, choice: given.choice, refundCents: typedCents(typeof given.max === "string" ? given.max : null), requestId: text(given.requestId) }] : [];
+      return typeof given.paymentId === "string" && typeof given.choice === "string" ? [{ paymentId: given.paymentId, choice: given.choice, refundCents: typedCents(typeof given.max === "string" ? given.max : null), requestId: text(given.requestId), mostCents: typeof given.most === "number" && Number.isInteger(given.most) ? given.most : null }] : [];
     });
     try {
       if (!sure) {

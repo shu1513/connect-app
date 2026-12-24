@@ -540,7 +540,7 @@ function Receipt(
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-neutral-300/30 py-1">
-      <dt className="shrink-0 opacity-70">{label}</dt>
+      <dt className="min-w-24 opacity-70">{label}</dt>
       <dd className="text-right tabular-nums">{value}</dd>
     </div>
   );

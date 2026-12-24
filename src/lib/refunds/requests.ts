@@ -94,6 +94,24 @@ async function refundedSince(reader: Reader, callId: string, askedAt: Date): Pro
 }
 
 /** A request counts as answered once the host answered or declined, the founder closed it, or a refund started after it went through. */
+/** Said while a refund of the call has no outcome yet: it may still become the answer. */
+export const REFUND_ON_ITS_WAY = "A refund for this call is on its way. Look again in a minute.";
+
+/**
+ * A refund of this call was started after the request and has no outcome yet. It is not an answer yet, and it may
+ * become one: until then the request takes no "no" and no second refund from the answer box (Astra, 24 December
+ * 2026: a "no refund" email could be followed by the refund).
+ */
+export async function refundOnItsWay(callId: string, askedAt: Date, reader: Reader = db): Promise<boolean> {
+  const [begun] = await reader
+    .select({ id: schema.refunds.id })
+    .from(schema.refunds)
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.refunds.paymentId))
+    .where(and(eq(schema.payments.callId, callId), eq(schema.refunds.status, "in_progress"), gt(schema.refunds.createdAt, askedAt)))
+    .limit(1);
+  return Boolean(begun);
+}
+
 export async function isAnswered(request: RefundRequest, reader: Reader = db): Promise<boolean> {
   return request.status !== "asked" || (await refundedSince(reader, request.callId, request.askedAt));
 }
@@ -428,6 +446,7 @@ export async function declineRequest(input: { callId: string; by: string; as: "h
     const { call, request } = await lockedForDeciding(tx, input);
     if ((await openCharges(tx, call.id)).length > 0) throw new RequestError("The money for this call has not been taken yet. Answer for each charge instead.");
     if (await anyOnHold(tx, call.id)) throw new RequestError("The charge for this call is still being decided, so there is nothing to say no to yet.");
+    if (await refundOnItsWay(call.id, request.askedAt, tx)) throw new RequestError(REFUND_ON_ITS_WAY);
     await tx
       .update(schema.refundRequests)
       .set({ status: "declined", decidedBy: input.by, decidedAs: input.as, decidedAt: input.now ?? new Date(), message })

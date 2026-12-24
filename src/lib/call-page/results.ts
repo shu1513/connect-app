@@ -137,7 +137,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     refunds: refunds.filter((r) => r.paymentId === p.id),
     toCard: toCard.filter((line) => line.paymentId === p.id),
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
-    awaitsAnswer: needsAnAnswer(request),
+    awaitsAnswer: needsAnAnswer(request) && !request.beingDecided,
     monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
     addedMinutes: p.extensionId && !memberPartIds.has(p.extensionId) ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
     ordinary: !p.extensionId || extensionOf.get(p.extensionId)?.status === "accepted",

@@ -434,7 +434,8 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
               ? ["Nothing to pay out"]
               : input.awaitsAnswer
                 ? // (A date alone said she could collect then, which is not so while a request waits: Astra, 24 December 2026.)
-                  [role === "host" ? "Not collected yet. You can collect once you have answered the refund request." : "Not collected yet. It waits for the host's answer to the refund request."]
+                  // (And not "you can collect once you have answered": the wait of a call with a request may still run then.)
+                  [`Not collected yet. It waits for ${role === "host" ? "your" : "the host's"} answer to the refund request.`]
                 : payment.transferDueAt
                 ? ["Not collected yet. Ready to collect from ", { time: payment.transferDueAt.toISOString() }]
                 : ["Not scheduled yet"]),
