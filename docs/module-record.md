@@ -24520,3 +24520,34 @@ picture.
 
 The same day the table's own heading became "Connection quality" in place of "About how long at each grade" (the
 founder: "not the greatest wording").
+
+### The "i" beside "Call connection": its third line (24 December 2026)
+
+The founder: "I don't think we need to include "Nothing here shows whose fault a problem was or what was said or seen
+on the call"", and "maybe we can say something like "This is only a connection check. We cannot see your video or
+audio during the call"". The third line now reads "This is only a connection check. We cannot see or hear your call."
+The builder's choice: "see or hear your call", the Privacy Policy's own words ("Staff cannot see or hear calls"), in
+place of "see your video or audio". The lawyer file, section 42, point 20, asks about both the line that went and
+the one that came. Where: `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same line.
+
+### The box to ask for a refund: a shorter sentence, and no "One request per call." (24 December 2026)
+
+The founder: "One request per call." is unnecessary, and the sentence about the connection reads, in his words, "For a
+connection issue, if the call connection clearly shows that Maya's connection was bad, you get an automatic refund."
+Built as: "For a connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an
+automatic refund." (the builder's choice: "Call connection" stays in quotation marks, as the heading of the box under
+it). The rule of one request per call is unchanged; only the words are gone. The lawyer file, section 42, point 17,
+asks about the firmer "you get". Where: `askWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent
+the same words.
+
+### The refund form: an "×" back to the two reasons (24 December 2026)
+
+The founder: after pressing "Connection issue" "you can't go back", and asked for an "×". After "Connection issue" the
+"Call connection" box now has an "×" at its right that leads back to the two reasons, "Connection issue" and
+"Something else"; nothing is sent. (The builder also showed an "×" at the top of the whole form and advised that one;
+the founder saw both pictures: "I like second version better", the one in the "Call connection" box.) The form after
+"Something else" has no such box and keeps only "Do not ask". On the
+website it is a link to `?refund=1#refund` (and the box with the two reasons now stands open there also when it is not
+behind the three dots); in the phone apps it does what "Do not ask" does. "Do not ask" stays. Where:
+`src/app/calls/[id]/results/refund-request.tsx`, `mobile/src/results/refund-box.tsx`. The phone screen was not looked
+at on a phone.

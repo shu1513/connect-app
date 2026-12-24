@@ -57,7 +57,8 @@ Sam: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.
   what was said or seen on the call."
 - **The sentence over it** stays as the founder wrote it: "For a connection issue, the app checks "Call connection":
   if it clearly shows that Maya's connection was bad, you can get a refund without Maya's approval." It is now
-  exactly true: the table is the record the app decides by.
+  exactly true: the table is the record the app decides by. (Changed by the founder on 24 December 2026: "For a
+  connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an automatic refund.")
 - **What is saved with a request.** The record a customer looked at is saved with the request, so that the host and
   the founder later see exactly what the customer saw. That stays; what is saved now holds the trusted record. A
   request saved before this change has none, and shows the devices' own reports like any call without one.

@@ -134,7 +134,8 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
       lines: [
         grades?.from === "devices" ? "Approximate times, as each person's own device reported them." : "Approximate times, as the video service reported them.",
         "A missing report does not show that a connection worked.",
-        "Nothing here shows whose fault a problem was, or what was said or seen on the call.",
+        // (The founder, 24 December 2026, in place of "Nothing here shows whose fault a problem was, or what was said or seen on the call." The words are the Privacy Policy's own: "cannot see or hear calls".)
+        "This is only a connection check. We cannot see or hear your call.",
       ],
     },
     unknown: grades ? null : "No connection reports; quality unknown.",
@@ -170,10 +171,11 @@ export type AskWords = {
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
 export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  const byItself = appMayAnswer ? ` For a connection issue, the app checks "Call connection": if it clearly shows that ${names.host}'s connection was bad, you can get a refund without ${names.host}'s approval.` : "";
+  // (The founder's sentence, 24 December 2026. Before: "the app checks "Call connection": if it clearly shows ... you can get a refund without Maya's approval.")
+  const byItself = appMayAnswer ? ` For a connection issue, if "Call connection" clearly shows that ${names.host}'s connection was bad, you get an automatic refund.` : "";
   return {
     title: "Ask for a refund",
-    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
+    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself}`],
     reasons: [
       { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
