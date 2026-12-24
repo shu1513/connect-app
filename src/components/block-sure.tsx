@@ -1,5 +1,6 @@
 "use client";
 
+import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { useId, useRef, useState } from "react";
 
 /**
@@ -8,7 +9,7 @@ import { useId, useRef, useState } from "react";
  * "in case someone accidentally click it"). The box says what the block ends before anything is ended.
  *
  * The box is the browser's own dialog, as the box before a membership is ended is (src/app/host/end-member-button.tsx):
- * the page behind is dimmed, and the Escape key blocks nobody. When it opens its sentence has the keyboard, not a
+ * the page behind is not greyed out (a little box right at the button: `showAt`, plans/172), and the Escape key blocks nobody. When it opens its sentence has the keyboard, not a
  * button, so a key that was on its way to the page cannot answer it. Only the box's own "Block" sends the form the
  * button stands in; the button on the page sends nothing by itself, so a press before the scripts have loaded is
  * lost and not a block without the question.
@@ -21,7 +22,7 @@ import { useId, useRef, useState } from "react";
  * off there is no box: the line then stands on the page beside the button, and the button sends the form itself.
  * (A press before the page's script has loaded sends no line at all, and the server changes nothing without one.)
  *
- * The box opens in the middle of the screen, which can be right where the button was pressed. So its own "Block"
+ * The box opens right at the button. Even so, its own "Block"
  * does nothing for the first half second: the second press of a double click is not a "yes".
  */
 const TOO_SOON_MS = 500;
@@ -54,7 +55,7 @@ export function BlockSure({ label, className, sure, quote, field }: { label: str
           event.preventDefault();
           if (!box.current) return;
           if (!box.current.open) {
-            box.current.showModal();
+            showAt(box.current, event.currentTarget);
             openedAt.current = Date.now();
           }
           (field ? line : sentence).current?.focus();
@@ -67,7 +68,7 @@ export function BlockSure({ label, className, sure, quote, field }: { label: str
         ref={box}
         aria-labelledby={`${id}-title`}
         aria-describedby={sure.words ? `${id}-sentence` : undefined}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl backdrop:bg-black/50"
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl`}
         data-block-sure
       >
         <h2 id={`${id}-title`} className="text-lg font-bold">
