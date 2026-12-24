@@ -1,5 +1,6 @@
 "use client";
 
+import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { useId, useRef } from "react";
 
 /**
@@ -8,7 +9,7 @@ import { useId, useRef } from "react";
  *
  * Small grey text, not a button (the founder: a big button looks like an invitation to cancel). The box is the
  * browser's own dialog, as the one before "End membership" is (src/app/host/end-member-button.tsx): the page behind
- * is dimmed, the Escape key cancels nothing, and its sentence has the keyboard when it opens. Only the box's own
+ * is not greyed out (a little box right at the button: `showAt`, plans/172), the Escape key cancels nothing, and its sentence has the keyboard when it opens. Only the box's own
  * "Cancel request" sends the form this stands in. It does nothing for the first half second, so the second press of
  * a double click is not a "yes".
  */
@@ -26,10 +27,10 @@ export function CancelRequestLink({ label, sure }: { label: string; sure: { titl
         ref={opener}
         type="button"
         className="min-h-11 text-sm text-[#78716c] underline underline-offset-2"
-        onClick={() => {
+        onClick={(event) => {
           if (!box.current) return;
           if (!box.current.open) {
-            box.current.showModal();
+            showAt(box.current, event.currentTarget);
             openedAt.current = Date.now();
           }
           sentence.current?.focus();
@@ -41,7 +42,7 @@ export function CancelRequestLink({ label, sure }: { label: string; sure: { titl
         ref={box}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-sentence`}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50"
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
         data-cancel-request-sure
       >
         <h2 id={`${id}-title`} className="text-lg font-bold">
