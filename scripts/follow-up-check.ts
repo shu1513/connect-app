@@ -420,14 +420,14 @@ async function main() {
     const aboutBox = `document.querySelector("[data-follow-up] [data-about-box]")`;
     await inPage(`${mark}.click()`);
     const aboutWords = await inPage<string>(`${aboutBox}?.innerText ?? ""`);
-    check('the "i" says who is on the list, in two short lines', FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays).every((line) => aboutWords.includes(line)), aboutWords);
+    check('the "i" says who is on the list: the line that leads in ("Suggested people to follow up with:"), then two short points and nothing else', same(aboutWords.split("\n").map((line) => line.trim()).filter((line) => line !== "" && line !== "✕"), [FOLLOW_UP_WORDS.aboutLead, ...FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)]) && same(await inPage<string[]>(`[...${aboutBox}.querySelectorAll("ul > li")].map((li) => li.textContent.trim())`), [...FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)]) && (await inPage<boolean>(`(() => { const lead = ${aboutBox}.querySelector("[data-about-lead]"); return lead !== null && lead.textContent.trim() === ${JSON.stringify(FOLLOW_UP_WORDS.aboutLead)} && Number(getComputedStyle(lead).fontWeight) >= 600 && lead.closest("ul") === null; })()`)) === true, aboutWords);
     check("it is a little box right under the \"i\", inside the same box of the page: no dialog, nothing over the page, and the people can still be pressed", (await inPage<boolean>(`(() => { document.querySelector("[data-follow-up]").scrollIntoView({ block: "center" }); const box = ${aboutBox}.getBoundingClientRect(); const i = ${mark}.getBoundingClientRect(); const card = document.querySelector("[data-follow-up]").getBoundingClientRect(); const late = document.querySelector("[data-follow-up] [data-not-lately-person] button").getBoundingClientRect(); const under = document.elementFromPoint(late.left + late.width / 2, late.top + late.height / 2); return document.querySelector("dialog[open]") === null && document.querySelector(":modal") === null && box.top >= i.top && box.top - i.bottom < 24 && box.left >= card.left && box.right <= card.right && box.height < 200 && Boolean(under?.closest("[data-not-lately-person]")); })()`)) === true);
     // Closed by its own "✕", as she would.
     await inPage(`${aboutBox}.querySelector('button[aria-label="Close"]').click()`);
     check("its own ✕ closes it again", await until(`${aboutBox} === null`));
     await inPage(`${mark}.click()`);
     await until(`${aboutBox} !== null`);
-    await inPage(`document.querySelector("[data-follow-up] ul").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))`);
+    await inPage(`document.querySelector("[data-follow-up] > ul").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))`);
     check("a press anywhere else closes it too", await until(`${aboutBox} === null`));
     await inPage(`${mark}.click()`);
     await until(`${aboutBox} !== null`);

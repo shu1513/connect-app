@@ -59,7 +59,7 @@ and can no longer be pressed. The grey paragraph under "How was your call with M
 
 **4. The tip.** The tip box stands right under the stars, as today, but only once Sam has given 4 or 5 stars. At 3
 stars or fewer no tip is offered (that was the rule already: `TIP.lowStars`, checked by the server on every step
-of a tip, so nothing in the rule changes; only the screen does). While he has not rated, a small link "Give a tip" stands in the box's place and
+of a tip, so nothing in the rule changes; only the screen does). While he has not rated, a small link "Give a tip" ("Send a thank-you" since 23 December 2026, the founder) stands in the box's place and
 opens the same box, so that somebody who does not want to rate can still thank her. Every other rule of a tip
 (when one can be given, the amounts, the fee) is unchanged.
 
