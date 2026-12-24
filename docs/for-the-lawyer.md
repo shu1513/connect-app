@@ -2528,6 +2528,16 @@ Seven things differ from, or add to, what is written above:
     decides. Is the one line enough to keep a reader from taking a device's report for the
     trusted record? And should the sentence be left out for such a call?
 
+23. **The host is no longer told, at the request, what happens if she does not answer** (the
+    founder, 24 December 2026: the line invited her to wait). Her box and her two emails used
+    to say: "With no answer by then, the card is charged in full, and you can still refund Tom
+    afterwards." They now say only: "Tom's card has not been charged yet. Answer by {time} to
+    choose what to charge. You can collect this call's money once you have answered." The rule
+    is unchanged, and the customer is still told it on his side. Does the host have to be told
+    the rule at that moment, or is the Host Agreement enough? And does "You can collect this
+    call's money once you have answered" mislead, when she can also collect after the time has
+    passed without an answer?
+
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 
 From `docs/legal/lawyer-review-2026-12-03.md`. The documents' versions 2026-12-03 already carry

@@ -294,7 +294,7 @@ export function requestWords(input: RequestInput): RequestWords {
         : [
             // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
             `${names.customer}'s card has not been charged yet.`,
-            ...(input.answerBy ? [" Answer by ", { time: input.answerBy.toISOString() }, ` to choose what to charge. With no answer by then, the card is charged in full, and you can still refund ${names.customer} afterwards.`] : []),
+            ...(input.answerBy ? [" Answer by ", { time: input.answerBy.toISOString() }, ` to choose what to charge.`] : []),
           ]),
     ` ${collectAfter}`,
   ];
