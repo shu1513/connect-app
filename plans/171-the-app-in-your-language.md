@@ -55,10 +55,12 @@ Maya is a host in Los Angeles; everything of hers is English.
   and "Tue, Jan 6". The time zone rules do not change.
 - **Arabic is written from right to left**, so in Arabic every screen is mirrored: what is on the left for
   Maya is on the right there.
-- **Later changes come in all 25 languages.** When the founder asks for a new screen or other words after this
-  plan, the change is written in every language in the same step. The founder does nothing extra (he asked on
-  23 December 2026: "in the future when I make changes to my app, the changes would automatically be
-  translated to all these languages?").
+- **Later changes are translated in rounds** (the founder, 24 December 2026: "rather than every time I make a
+  change, we need a translation for everything, I would just do periodic manual translations"). A change of
+  words is made in English only, as today. A sentence that is new, or was changed since the last round, shows
+  in English in every language until the next round: Lena may see a few English lines for a while, but never
+  an old rule in German. When the founder says "translate", the waiting sentences are written in all 24
+  languages in one change.
 
 ## What only the founder can decide
 
@@ -117,9 +119,11 @@ Maya is a host in Los Angeles; everything of hers is English.
   change is checked against: "held", never "paid", before a call; never "declined" to a customer; never "free"
   for a call; "one-on-one"; "Reserve"; "inner circle"; "Unlink"; "Notify me"; "fee for hosting" and "payment
   processing fee". Whether a longer translation still fits its button or row is looked at in the walk (part 7).
-- **From this plan on, a change of words is a change in 25 languages**, in the same pull request. A check
-  fails when one language lacks a sentence, has a blank the English one does not have, or the other way round.
-  This makes every later change of words a little bigger. It is the cost of the feature.
+- **A translation remembers the English sentence it was made from.** That is how the app knows a sentence
+  changed: the remembered English no longer matches, so English is shown until the next round. One command
+  lists what is waiting in each language. A check fails when a translation has a blank the English sentence
+  does not have, or lacks one. A good moment for a round is before each update of the live site (my
+  suggestion; the founder decides when).
 - **Arabic is the last part**, and Arabic stays closed until that part is done: a mirrored screen is its own
   piece of work.
 
@@ -227,11 +231,15 @@ could break a rule, not only a look.
 
 ## How it is built (my choice; checked again on the day part 1 is built)
 
-- **One family of tools for all three places:** `next-intl` on the website (version 4 works with this
-  project's Next.js 16, and with web addresses that do not change: its own guide, read on 23 December 2026),
-  and its plain core, `use-intl`, for the sentences the server writes (emails, notifications, the answers for
-  the apps) and inside the phone apps. One way of writing a sentence with blanks and plurals everywhere (the
-  "ICU" format, the common standard).
+- **No outside tool after all; a small piece of our own** (changed on 24 December 2026, when part 1 was
+  planned against the code; the first version of this plan named `next-intl`). The code already keeps its
+  English sentences in "words" files, one object per area, which the website, the apps, the emails and the
+  tests all read. Those objects stay where they are, with the founder's decisions written beside the
+  sentences, and stay the one place English is written. A translation is a file beside them with the same
+  names. `next-intl` wants every sentence fetched by a name through its own machinery, which would mean
+  rewriting every place a sentence is used, and it does not know "show English when the sentence changed".
+  The piece of our own is small: fill the blanks, choose the plural, fall back to English. Why and
+  how: `plans/171-the-app-in-your-language/01-the-groundwork.md`.
 - **The server's sentences get the language handed in.** Today a file such as
   `src/lib/booking/request-words.ts` holds English sentences as fixed text. After this plan it asks for a
   language and answers in it. It must be handed in, not guessed from who is looking: when Maya accepts, the

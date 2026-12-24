@@ -39,6 +39,15 @@ export const user = pgTable("user", {
   // our own server code, never taken from what a browser sends.
   /** The person's time zone, for example "America/New_York". */
   timeZone: text("time_zone"),
+  /**
+   * The person's language, as one of our codes ("de", "pt-BR"; src/lib/home/languages.ts): the one they chose, or else
+   * the one their phone or browser last told the sign-in kit. Empty until either is known. Emails and phone
+   * notifications to them are written in it while the founder has that language open
+   * (plans/171-the-app-in-your-language.md).
+   */
+  language: text("language"),
+  /** They picked `language` themselves, on their account page or with the small link while signed out. It is then never written over by what a phone or browser says. */
+  languageChosen: boolean("language_chosen").notNull().default(false),
   /** When they ticked "I am 18 or older". */
   adultConfirmedAt: timestamp("adult_confirmed_at", { withTimezone: true }),
   /** When they accepted the terms, and which version. */
@@ -714,6 +723,12 @@ export const siteSwitches = pgTable("site_switches", {
   tipsOff: boolean("tips_off").notNull().default(false),
   /** "Tell me when a time opens" (plans/149): on unless the founder switches it off. Off hides the link and stops the round. */
   timeWaitsOff: boolean("time_waits_off").notNull().default(false),
+  /**
+   * The languages the founder has opened, as our codes with commas between them ("de,ja"). A language that is not
+   * here shows English to everybody but a founder's account that chose it. English is always open and never listed.
+   * Born empty: nothing changes for anybody until the founder ticks a language (plans/171).
+   */
+  openLanguages: text("open_languages").notNull().default(""),
   /**
    * The moment the tool against known pictures of child abuse first answered correctly. From then on it
    * counts as switched on, whether or not its settings are still there (plans/24, child-safety.ts).
