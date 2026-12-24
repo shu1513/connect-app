@@ -6,6 +6,7 @@ import { AboutCustomer } from "./about-customer";
 import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
 import type { NowRequest } from "./now-keeper";
+import { POP_LOOK_TOP } from "./pop-at";
 
 function secondsLeft(iso: string, now: number): number {
   return Math.max(0, Math.round((new Date(iso).getTime() - now) / 1000));
@@ -13,7 +14,7 @@ function secondsLeft(iso: string, now: number): number {
 
 /**
  * The box that pops out when someone asks a host for a call right now (plans/89-available-now-everywhere.md,
- * decisions 9 and 10): in the middle of the screen, over whatever page is in front, with the page behind dimmed.
+ * decisions 9 and 10): at the top of the screen, over whatever page is in front, with nothing greyed out (plans/172).
  * Each person asking is shown as her "Available now" page showed them: photo, name, rating as a customer, "ID
  * confirmed", her own note about them, the countdown, and Accept and Decline (no "Decline and block": the founder, 20 December 2026; a person is blocked after a call, or on their page). No sentences to read
  * and no price (it is her own): she has two minutes (the founder, 19 December 2026).
@@ -21,11 +22,11 @@ function secondsLeft(iso: string, now: number): number {
  * It is the browser's own dialog. When it opens, the heading has the keyboard, not a button: a key she was about
  * to press on the page behind cannot answer a call. The box has no button to put it aside (the founder, 20 December
  * 2026: "no need to even have the 'Later' button"): it goes by itself when the time to answer is over. The Escape
- * key and a press on the dimmed page beside it still put it aside, so that nobody is ever held by it: nothing is
+ * key and a press on the page beside it still put it aside, so that nobody is ever held by it: nothing is
  * answered, the time to answer goes on, and a button in the top bar brings the box back. What she had typed on the
  * page behind is still there.
  */
-/** Whether a point is on the dimmed page beside the box, not in it. */
+/** Whether a point is on the page beside the box, not in it. */
 function beside(box: HTMLElement, x: number, y: number): boolean {
   const at = box.getBoundingClientRect();
   return x < at.left || x > at.right || y < at.top || y > at.bottom;
@@ -34,7 +35,7 @@ function beside(box: HTMLElement, x: number, y: number): boolean {
 export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; busy: string | null; problem: string | null; retryBlock: string | null; onAnswer: (id: string, what: "accept" | "decline" | "block") => void; onAside: () => void }) {
   const { open, requests, busy } = props;
   const box = useRef<HTMLDialogElement>(null);
-  /** The press now under way began on the dimmed page beside the box. */
+  /** The press now under way began on the page beside the box. */
   const downBeside = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // The clock for the countdowns: only while the box is open.
@@ -71,7 +72,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
         event.preventDefault();
         props.onAside();
       }}
-      // A press on the dimmed page beside the box, begun and ended there, not one inside it: the same. (A press that
+      // A press on the page beside the box, begun and ended there, not one inside it: the same. (A press that
       // begins in the box and is let go beside it, as when text is marked, does nothing.)
       onPointerDown={(event) => {
         downBeside.current = event.target === event.currentTarget && beside(event.currentTarget, event.clientX, event.clientY);
@@ -81,7 +82,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
         downBeside.current = false;
         if (began && event.target === event.currentTarget && beside(event.currentTarget, event.clientX, event.clientY)) props.onAside();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl backdrop:bg-black/50"
+      className={`${POP_LOOK_TOP} max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl`}
     >
       {open && (
         <>

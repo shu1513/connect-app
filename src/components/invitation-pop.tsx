@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { InvitationPop as Invitation } from "@/app/api/membership/invitation/route";
 import { LocalTime } from "./local-time";
+import { closeBeside, POP_LOOK_TOP, pressBegan } from "./pop-at";
 import { warm } from "./warm-ui";
 
 /** How often a page in view asks whether its person has been invited. */
@@ -30,14 +31,15 @@ function markShown(inviteId: string) {
 }
 
 /**
- * An invitation to a host's membership, shown once in the middle of the screen, over whatever page
+ * An invitation to a host's membership, shown once at the top of the screen (not in the middle, and with nothing
+ * greyed out: plans/172-no-centre-pop-ups.md), over whatever page
  * is in front (plans/124-invite-after-a-call.md; the founder, 14 December 2026: "The goal is for
  * the customer to see right away the invite while it is still fresh just from the call.").
  *
  * It is drawn with the top bar of every page of someone who is signed in, so it is never on the
  * page of a live call, which has no bar. It asks when the page is drawn and every few seconds while
- * the page is in view. "See the invitation" leads to the invitation's own page; "Not now", the X
- * and the Escape key close the box. Either way it does not come back in this browser: the
+ * the page is in view. "See the invitation" leads to the invitation's own page; "Not now", the
+ * Escape key and a press beside the box close it. Either way it does not come back in this browser: the
  * invitation stays on the host's page and in the email, as before.
  */
 export function InvitationPop({ userId }: { userId: string }) {
@@ -85,7 +87,10 @@ export function InvitationPop({ userId }: { userId: string }) {
       aria-labelledby="invitation-pop-heading"
       data-invitation-pop={shown?.inviteId ?? ""}
       onClose={() => setShown(null)}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl backdrop:bg-black/50"
+      // Nothing behind it is greyed out, so the page looks as it is; a press on the page beside the box closes it, as "Not now" does.
+      onPointerDown={pressBegan}
+      onClick={closeBeside}
+      className={`${POP_LOOK_TOP} max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl`}
     >
       {shown && (
         <>

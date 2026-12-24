@@ -34,9 +34,13 @@ Nothing opens in the middle of the screen, and nothing greys out the page. A box
    places (a block's box at the lower edge, the two with a calendar fill the screen). Still the browser's own
    dialog: the keyboard stays inside and Escape closes. `showLargeAt`, `watchPresses`, `pressedLast` in
    `src/components/pop-at.ts`. It is placed again when its own size or the window's changes.
-3. **Website, the two that open by themselves. Not built yet; the place is the founder's choice.** The box when
-   someone asks for a call right now (`now-requests-box.tsx`, it rings) and the invitation to a membership after a
-   call (`invitation-pop.tsx`). Nothing was pressed, so there is no "where you clicked".
+3. **Website, the two that open by themselves. Built (23 December 2026).** The box when someone asks for a call
+   right now (`now-requests-box.tsx`, it rings) and the invitation to a membership after a call
+   (`invitation-pop.tsx`). Nothing was pressed, so there is no "where you clicked": both stand at the top of the
+   screen, on a phone too, with nothing greyed out (`POP_LOOK_TOP`). The place is my choice: the founder was asked
+   and went on to something else; he sees it in pictures. What they do is unchanged, with one addition: a press on
+   the page beside the invitation closes it, as "Not now" does (with no grey the page looks usable, so a press on
+   it must not do nothing). The ringing box already did that ("put aside").
 4. **Both phone apps. Not built yet.** About 29 files use the phone's own alert (`Alert.alert`, always in the middle
    with the screen dimmed) or a dimmed `Modal`: the same questions, the calendar's box, the ringing box, the
    invitation, a few "could not…" notices. Each becomes a little box at the pressed button, or a line on the screen
