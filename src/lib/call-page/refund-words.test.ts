@@ -37,15 +37,15 @@ describe("asking for a refund", () => {
     expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
     // While the app may answer a clear case by itself (plans/77), "Maya decides" alone would not be true.
     expect(said(askWords(names, BY, true).intro)).toBe(
-      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. If you say the connection was bad and the video service's record clearly shows that it was Maya's connection, ${APP_NAME}'s app answers by itself. One request per call.`,
+      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. For a connection issue, the app checks the call's connection record: if it clearly shows that Maya's connection was bad, you can get a refund without Maya's approval. One request per call.`,
     );
-    expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: The connection was bad / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
+    expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: Connection issue / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
   });
 });
 
 describe("a refund request", () => {
   it("says who asked and why, to each in their own words", () => {
-    expect(said(requestWords(input()).asked)).toBe(`Dana asked for a refund on <${ASKED.toISOString()}>. Reason: The connection was bad.`);
+    expect(said(requestWords(input()).asked)).toBe(`Dana asked for a refund on <${ASKED.toISOString()}>. Reason: Connection issue.`);
     expect(said(requestWords(input({ role: "customer", deciding: false })).asked)).toMatch(/^You asked for a refund on /);
     expect(requestWords(input()).note).toBe('"It froze."');
   });

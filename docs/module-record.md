@@ -24288,3 +24288,24 @@ Checked: `scripts/quiet-host-email-check.ts` (new, 46 checks on a private databa
 day 44 and day 45, once only, once more after a return, everyone who gets none, the link, and the last look before
 sending), `src/lib/profiles/quiet-host-rules.test.ts`, the tests of the legal documents, the page and the one-click
 address in a real browser.
+
+## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
+
+The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
+
+- The first reason reads "Connection issue" in place of "The connection was bad": on the choice itself, where the
+  request is read back ("Reason: Connection issue."), in the host's email and on the founder's "Reports and safety"
+  page. The second reason, "Something else", is unchanged.
+- While the app may answer a clear case by itself (plan 77, the switch "On"), the sentence before the two reasons now
+  reads: "For a connection issue, the app checks the call's connection record: if it clearly shows that Maya's
+  connection was bad, you can get a refund without Maya's approval." Before: "If you say the connection was bad and
+  the video service's record clearly shows that it was Maya's connection, Creator Blvd's app answers by itself."
+- The builder's choices: "the app checks the call's connection record" in place of the founder's 'check "call
+  connection"' (the box under it is titled "The call's connection record", and it must still be said that a program
+  decides); "clearly shows" and "can" are kept, because the rule gives the refund only in a clear case; "One request
+  per call." stays.
+
+Words only: `src/lib/call-page/refund-words.ts` (the phone apps are sent the same words), `src/lib/refunds/emails.ts`,
+`src/app/admin/reports/page.tsx`, the pinned copies in the tests and in `scripts/app-refunds-check.ts` and
+`scripts/refunds-check.ts`. `docs/for-the-lawyer.md`, section 42, point 17, carries the new sentence and two
+questions about it. No Astra read and no CodeRabbit: a change of words only.

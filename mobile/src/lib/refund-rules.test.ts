@@ -24,7 +24,7 @@ const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", m
 const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
 const request = {
   title: "Refund request",
-  asked: ["Dana asked for a refund on ", { time: "2026-11-20T18:00:00.000Z" }, ". Reason: The connection was bad."],
+  asked: ["Dana asked for a refund on ", { time: "2026-11-20T18:00:00.000Z" }, ". Reason: Connection issue."],
   note: '"It froze."',
   decided: null,
   message: null,
@@ -44,7 +44,7 @@ const customer = {
     title: "Ask for a refund",
     intro: ["You can ask Maya for a refund until ", { time: "2026-11-21T17:00:00.000Z" }, "."],
     reasons: [
-      { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional)", record: true },
+      { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional)", record: true },
       { reason: "other", label: "Something else", noteLabel: "What went wrong?", record: false },
     ],
     noteMax: 300,

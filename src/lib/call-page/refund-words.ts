@@ -33,7 +33,7 @@ const answerLine = (choice: string, maxCents: number | null) => (choice === "not
 
 export const REFUND_WORDS = {
   /** The two reasons a customer can give, as they are read back with a request. */
-  reasons: { connection: "The connection was bad.", other: "Something else." } as Record<string, string>,
+  reasons: { connection: "Connection issue.", other: "Something else." } as Record<string, string>,
 
   /** What the customer is told after sending a request. */
   sent: "Your request was sent. The host has been told and decides. You will get an email with the answer.",
@@ -159,12 +159,12 @@ export type AskWords = {
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
 export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  const byItself = appMayAnswer ? ` If you say the connection was bad and the video service's record clearly shows that it was ${names.host}'s connection, ${APP_NAME}'s app answers by itself.` : "";
+  const byItself = appMayAnswer ? ` For a connection issue, the app checks the call's connection record: if it clearly shows that ${names.host}'s connection was bad, you can get a refund without ${names.host}'s approval.` : "";
   return {
     title: "Ask for a refund",
     intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
     reasons: [
-      { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional, one or two sentences)" },
+      { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
     ],
     recordIntro: `This is the record of the connection on this call. ${names.host} will see the same record with your request. Look at it first; then send your request if you still want to.`,
