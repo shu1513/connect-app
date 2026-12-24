@@ -11,6 +11,7 @@ import { secondsLeft } from "@/lib/now-rules";
 import { choicesOf, ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
+import { RowPress } from "./row-press";
 import { type, useColors } from "@/ui/theme";
 import { askedHere, markStraightIn, takeAskedHere } from "@/lib/straight-in";
 
@@ -32,7 +33,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
       <Heading>{box.title}</Heading>
       <View>
         {box.calls.map((call, index) => (
-          <View key={call.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+          <RowPress key={call.id} label={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
             <Photo photoId={call.photoId} name={call.name} small />
             <View style={styles.words}>
               <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
@@ -46,10 +47,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
                 </Pressable>
               ) : null}
             </View>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.end} hitSlop={4}>
-              <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{box.open}</Text>
-            </Pressable>
-          </View>
+          </RowPress>
         ))}
       </View>
       {box.more ? <Text style={[styles.small, { color: colors.soft }]}>{box.more}</Text> : null}
@@ -162,7 +160,8 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
           <View>
             <ChoiceRows choices={choices} />
             {box.rows.map((row, index) => (
-              <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
+              // A request that waits is opened by a press anywhere on its row (plans/143, rule C1; the founder, 23 December 2026): its own screen shows it, told that the row led there, and "Cancel request" is on it.
+              <RowPress key={row.id} label={row.open ? `${row.open}: your request to ${row.name}, ${localTime(row.startsAt)}` : undefined} onPress={row.open ? () => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } }) : undefined} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
                 {/* The host's small picture beside her name (the founder, 23 December 2026). A server from before sends none, and none is drawn. */}
                 {row.photoId !== undefined ? <Photo photoId={row.photoId} name={row.name} small /> : null}
                 <View style={styles.words}>
@@ -179,12 +178,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
                   {/* The two rare other standings say what is to do. */}
                   {row.line ? <Text style={[styles.small, { color: colors.soft }]}>{row.line}</Text> : null}
                 </View>
-                {row.open ? (
-                  // "Open", as on a call (plans/143, rule C1): the request's own screen shows it, told that "Open" led there, and "Cancel request" is on it.
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.open}: your request to ${row.name}, ${localTime(row.startsAt)}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } })} style={styles.end} hitSlop={4}>
-                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.open}</Text>
-                  </Pressable>
-                ) : row.cancel ? (
+                {row.open ? null : row.cancel ? (
                   // Small grey words, not a button (the founder, 16 December 2026): cancelling is not what the row is for.
                   <Pressable accessibilityRole="button" accessibilityLabel={`${row.cancel.label}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => cancel(row)} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{row.cancel.label}</Text>
@@ -198,7 +192,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
                     <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.finish}</Text>
                   </Pressable>
                 ) : null}
-              </View>
+              </RowPress>
             ))}
             {box.ended.map((ended, index) => (
               <View key={ended.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && box.rows.length === 0 && choices.length === 0 ? styles.first : null]}>

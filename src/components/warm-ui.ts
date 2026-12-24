@@ -16,6 +16,9 @@ export const warm = {
   dayToday: "warm-dayToday",
   document: "warm-document",
   focus: "warm-focus",
+  /** A row that is pressed as a whole, and its one link (`RowLink`). */
+  row: "warm-row",
+  rowLink: "warm-rowLink",
   footer: "warm-footer",
   footerLinks: "warm-footerLinks",
   go: "warm-go",

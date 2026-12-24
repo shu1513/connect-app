@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { RowLink } from "@/components/row-link";
+import { warm } from "@/components/warm-ui";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { CustomerVideos } from "@/components/customer-videos";
 import { CustomerAccounts } from "@/components/customer-accounts";
@@ -120,16 +121,15 @@ export const callAddress = (call: ListedCall) => (call.finished ? `/calls/${call
 
 /**
  * A call's row, in a list by day. A call
- * that is over says so, says what it earned, and leads to its results instead of its room ("Details").
+ * that is over says so, says what it earned, and leads to its results instead of its room.
  */
 export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
   return (
-    <li className={`flex ${call.about ? "items-start" : "items-center"} gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-call={call.id}>
+    <li className={`${warm.row} flex ${call.about ? "items-start" : "items-center"} gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-call={call.id}>
       <CallPhoto call={call} />
       <CallWords call={call} timeOnly={timeOnly} />
-      <Link href={callAddress(call)} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
-        {call.finished ? "Details" : "Open"}
-      </Link>
+      {/* The whole row is pressed (the founder, 23 December 2026): no "Open" and no "Details" on every row. */}
+      <RowLink href={callAddress(call)} label={`${call.finished ? "Details" : "Open"}: ${call.name}`} />
     </li>
   );
 }

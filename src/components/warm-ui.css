@@ -848,3 +848,54 @@
   cursor: wait;
   opacity: 0.6;
 }
+
+/*
+ * A row that is pressed as a whole (the founder, 23 December 2026: "Open" on every row "repeats itself";
+ * "just make those clickable"). The row's one link is a small grey "›" at its end, and reaches over the whole
+ * row: a soft tint under the mouse or the finger, and an outline around the row for someone who moves with
+ * the keyboard. Anything else in the row that can be pressed (a name that leads somewhere, a note) stays
+ * above it, and is pressed by itself.
+ */
+.warm-row {
+  position: relative;
+  isolation: isolate;
+}
+.warm-rowLink {
+  /* At the row's very end, also after a small week picture that stands beside a request on a wide screen. */
+  order: 1;
+  flex-shrink: 0;
+  align-self: center;
+  padding: 0 0.125rem 0 0.5rem;
+  color: #a8a29e;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.warm-rowLink::before,
+.warm-rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.5rem;
+  border-radius: 0.5rem;
+}
+.warm-rowLink::before {
+  z-index: -1;
+}
+@media (hover: hover) {
+  .warm-row:hover .warm-rowLink::before {
+    background: #f5f5f4;
+  }
+}
+.warm-row:active .warm-rowLink::before {
+  background: #f5f5f4;
+}
+.warm-page .warm-rowLink:focus-visible {
+  outline: none;
+}
+.warm-rowLink:focus-visible::after {
+  outline: 2px solid #c2410c;
+}
+.warm-row :is(a, button, summary, input, select, textarea):not(.warm-rowLink) {
+  position: relative;
+  z-index: 1;
+}
