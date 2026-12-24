@@ -245,12 +245,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
             refund.ask.reasons.map((one) => <Button key={one.reason} label={one.label} kind="plain" busy={busy === "look" && one.record} disabled={off} onPress={() => choose(one)} />)
           ) : (
             <>
-              {reason.record && look ? (
-                <>
-                  <Words>{look.intro}</Words>
-                  <Record record={look.record} />
-                </>
-              ) : null}
+              {reason.record && look ? <Record record={look.record} /> : null}
               <Field label={reason.noteLabel} value={note} onChangeText={setNote} editable={!off} maxLength={refund.ask.noteMax} multiline numberOfLines={3} textAlignVertical="top" />
               <Button label={refund.ask.send} busy={busy === "ask"} disabled={off} onPress={() => void alone("ask", () => sendRequest(reason))} />
               <TextLink

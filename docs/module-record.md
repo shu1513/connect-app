@@ -24305,7 +24305,15 @@ The founder looked at the pictures of a refund request and asked for plainer wor
   decides); "clearly shows" and "can" are kept, because the rule gives the refund only in a clear case; "One request
   per call." stays.
 
-Words only: `src/lib/call-page/refund-words.ts` (the phone apps are sent the same words), `src/lib/refunds/emails.ts`,
-`src/app/admin/reports/page.tsx`, the pinned copies in the tests and in `scripts/app-refunds-check.ts` and
-`scripts/refunds-check.ts`. `docs/for-the-lawyer.md`, section 42, point 17, carries the new sentence and two
-questions about it. No Astra read and no CodeRabbit: a change of words only.
+- The sentence above the call's connection record is gone (the founder: "we can remove this"): "This is the record
+  of the connection on this call. Maya will see the same record with your request. Look at it first; then send your
+  request if you still want to." The record itself is shown as before, and a request is still sent only if the record
+  is the one the customer saw.
+
+Where: `src/lib/call-page/refund-words.ts` (the phone apps are sent the same words), `src/lib/refunds/emails.ts`,
+`src/app/admin/reports/page.tsx`, `src/app/calls/[id]/results/refund-request.tsx`, the pinned copies in the tests and
+in `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts`. The phone apps: the answer with the record
+(`AppRefundLook`) no longer carries `intro`, and the apps' box (`mobile/src/results/refund-box.tsx`) no longer draws
+it; an app built before this change does not accept the answer without it, so the apps need a new build.
+`docs/for-the-lawyer.md`, section 42: point 17 carries the new sentence and two questions about it, point 19 the
+removed sentence.

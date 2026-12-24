@@ -79,7 +79,7 @@ export function isRefund(data: unknown): data is AppRefund {
 
 /** Whether an answer really is the connection record for a customer about to ask, with its mark. */
 export function isRefundLook(data: unknown): data is AppRefundLook {
-  return isThing(data) && said(data.intro) && isRecord(data.record) && said(data.seen);
+  return isThing(data) && isRecord(data.record) && said(data.seen);
 }
 
 /** Whether an answer really says what became of asking: sent, or nothing sent because the record changed. */

@@ -106,7 +106,7 @@ export async function refundRecordFor(person: { id: string }, callId: string, no
   const found = await read(person, callId, now, "connection");
   const ask = found?.refund.ask;
   if (!ask?.record) return null;
-  return { intro: ask.words.recordIntro, record: recordFor(ask.record.words), seen: ask.record.seen };
+  return { record: recordFor(ask.record.words), seen: ask.record.seen };
 }
 
 /**

@@ -148,8 +148,6 @@ export type AskWords = {
   intro: Part[];
   /** The two reasons to choose from, each with the label of its box for a sentence or two. */
   reasons: Array<{ reason: "connection" | "other"; label: string; noteLabel: string }>;
-  /** Said above the connection record, which the customer is shown before a request about the connection is sent. */
-  recordIntro: string;
   send: string;
   no: string;
 };
@@ -167,7 +165,6 @@ export function askWords(names: Names, until: Date, appMayAnswer = false): AskWo
       { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
     ],
-    recordIntro: `This is the record of the connection on this call. ${names.host} will see the same record with your request. Look at it first; then send your request if you still want to.`,
     send: "Send request",
     no: "Do not ask",
   };

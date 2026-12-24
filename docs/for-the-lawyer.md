@@ -2461,6 +2461,14 @@ Seven things differ from, or add to, what is written above:
     to Connect." (Astra's proposal; the founder left the choice to the builder, 3 December
     2026.) Is "may measure" enough as a notice, or does the law want the firmer "measures"
     together with a line that only shows while the program really runs?
+19. **The customer is no longer told, on that screen, that the host sees the same record**
+    (23 December 2026, at the founder's wish: less to read). Before a request about the
+    connection is sent, the customer is still shown the call's connection record, and the
+    request is still sent only if the record is the one they saw. The sentence above it is
+    gone: "This is the record of the connection on this call. Tom will see the same record
+    with your request. Look at it first; then send your request if you still want to." The
+    host is shown the record with the request as before. Does the Privacy Policy say plainly
+    enough that the host sees this record, now that the screen itself no longer says it?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 

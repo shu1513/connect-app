@@ -132,12 +132,7 @@ export function RefundRequest(props: {
         <p className="mt-1 opacity-80">
           <Parts parts={words.intro} />
         </p>
-        {record && (
-          <>
-            <p className="mt-3">{words.recordIntro}</p>
-            <QualityRecord record={record.words} />
-          </>
-        )}
+        {record && <QualityRecord record={record.words} />}
         <form action={askRefundAction} className="mt-3 max-w-xl">
             <input type="hidden" name="callId" value={call.id} />
             <input type="hidden" name="reason" value={chosen.reason} />
