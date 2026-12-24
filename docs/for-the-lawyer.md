@@ -6335,8 +6335,7 @@ either account. Connect sends nothing to anyone: no email, no message, no phone 
 "Follow up": first the people after a first call, then the people of "Haven't seen lately",
 each with their own line ("First call Dec 22", "Last call Oct 22"). Who is on it, what is
 stored and what is sent are unchanged. A small "i" beside the title opens two lines for the
-host: "People a day after their first call with you." and "People you have not talked with
-in 45 days, or later than usual for a regular." It promises no result. Nothing new is stored.
+host: "People who had their first call with you in the last week." and "People you have not talked with for more than 45 days, or for longer than is usual for them." It promises no result. Nothing new is stored.
 
 9. Question 5 again, sharper: this box suggests that a host write to a customer one day
    after his first call, when he has not booked again. Is her message then advertising that

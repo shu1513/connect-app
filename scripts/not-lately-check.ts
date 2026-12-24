@@ -393,7 +393,7 @@ async function main() {
     check('"×" on the first: he is gone, the fourth person moves up, she is still on her home page, and it is stored', afterHide && same(await peopleShown(), [eve.id, ann.id, fay.id]) && (await inPage<string>("location.pathname")) === "/" && (await db.select().from(hidden).where(and(eq(hidden.hostId, maria.id), eq(hidden.customerId, cal.id)))).length === 1, await peopleShown());
 
     const calHome = await send("/", { jar: cal.jar });
-    check("the customer's own home page has none of it", calHome.status === 200 && !calHome.text.includes("data-not-lately") && !calHome.text.includes(NOT_LATELY_WORDS.title.replace("'", "&#x27;")) && !calHome.text.includes(NOT_LATELY_WORDS.title), calHome.status);
+    check("the customer's own home page has none of it: no box, no title, no \"i\"", calHome.status === 200 && !calHome.text.includes("data-follow-up") && !calHome.text.includes(`>${FOLLOW_UP_WORDS.title}<`) && !calHome.text.includes(FOLLOW_UP_WORDS.aboutLabel) && !calHome.text.includes("data-not-lately") && !calHome.text.includes(NOT_LATELY_WORDS.title.replace("'", "&#x27;")) && !calHome.text.includes(NOT_LATELY_WORDS.title), calHome.status);
 
     await inPage(`document.querySelector('[data-not-lately-person="${eve.id}"] form:first-child button').click()`);
     const opened = await until(`location.pathname.startsWith("/conversations/")`);

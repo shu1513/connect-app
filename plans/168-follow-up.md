@@ -125,11 +125,12 @@ and in both apps:
   "Haven't seen lately" (up to three), in lines of three. Each keeps their own line ("First call Dec 22", "Last
   call Oct 22"), their own rule and their own "×" (a first-call person is gone for good, the other comes back
   after his next call). The title "Haven't seen lately" is on no screen any more. No box when nobody is on either.
-- **The small "i"** beside the title opens two short lines: "People a day after their first call with you." and
-  "People you have not talked with in 45 days, or later than usual for a regular." The founder's own draft said
+- **The small "i"** beside the title opens two short lines: "People who had their first call with you in the last week." and "People you have not talked with for more than 45 days, or for longer than is usual for them." The founder's own draft said
   "We found that following up ... could increase the chance of a reconnect call"; we have no numbers for that, so
   the lines say who is on the list and claim no result (mine; he said "you know a better way of saying it"). The
   second line names the regulars because their limit is their own rhythm, not 45 days (`RHYTHM`, plan 158).
+  Astra's read (23 December 2026) found the first wording too simple ("a day after" is one to seven days; "in 45
+  days" is 45 days or more with few calls), so each line was made true of everyone it is about.
 - **Where:** `FOLLOW_UP_WORDS.about` and `aboutLabel` (`src/lib/home/follow-up.ts`); `src/app/page.tsx` draws the
   one box with the "i" of "Insights" (`InsightsAbout`); the apps' home answer has a new `followUpRow` (title and
   what the "i" says), and `mobile/src/home/not-lately.tsx` draws both lists in one card when it is sent. An app

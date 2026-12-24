@@ -38,8 +38,11 @@ export const FOLLOW_UP_WORDS = {
   /**
    * The small "i" beside the title (the founder, 23 December 2026), since the row also holds the people of "Haven't
    * seen lately": who is on it, in two short lines. `days`: the days after a last call (`RHYTHM.fallbackDays`); a
-   * regular has a rhythm of his own, so the line says so. It says who is here, and claims no result.
+   * regular has a rhythm of his own, so the line says so. It says who is here, and claims no result. Each line is
+   * true of everyone it is about (Astra's read, 23 December 2026): a first-call person is here from one day to seven
+   * days after that call; with few calls the limit is 45 days or more (two calls 60 days apart: 90), and he is here once more days than that have passed, with many it is
+   * his own rhythm.
    */
   aboutLabel: "About this list",
-  about: (days: number) => ["People a day after their first call with you.", `People you have not talked with in ${days} days, or later than usual for a regular.`],
+  about: (days: number) => ["People who had their first call with you in the last week.", `People you have not talked with for more than ${days} days, or for longer than is usual for them.`],
 } as const;

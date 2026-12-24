@@ -207,7 +207,7 @@ describe("the server's answer for the home page", () => {
   });
 
   it("the two rows as one box: absent, none, or a title with what the \"i\" says", () => {
-    const about = { label: "About this list", lines: ["People a day after their first call with you.", "People you have not talked with in 45 days, or later than usual for a regular."] };
+    const about = { label: "About this list", lines: ["People who had their first call with you in the last week.", "People you have not talked with for more than 45 days, or for longer than is usual for them."] };
     expect(isHome({ ...home, followUpRow: null })).toBe(true);
     expect(isHome({ ...home, followUpRow: { title: "Follow up", about } })).toBe(true);
     for (const broken of [{ title: "", about }, { title: "Follow up" }, { title: "Follow up", about: { ...about, label: "" } }, { title: "Follow up", about: { ...about, lines: [] } }, { title: "Follow up", about: { ...about, lines: ["", "x"] } }, { title: "Follow up", about: { ...about, lines: "x" } }, "Follow up"]) expect(isHome({ ...home, followUpRow: broken })).toBe(false);
