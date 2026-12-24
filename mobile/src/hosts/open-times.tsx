@@ -1,7 +1,7 @@
 import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type Shown, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
+import { type Shown, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
 import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
 import { phoneZone } from "@/lib/home-rules";
@@ -76,6 +76,8 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   });
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
   const [pressed, setPressed] = useState(0);
+  // The parts of the day the person folded away ("Morning", "Afternoon", "Evening"): none when the screen opens.
+  const [folded, setFolded] = useState<string[]>([]);
   // The time touched last. It counts only while the day shown still has it: another day, another length or a time
   // that was taken since leaves nothing chosen, and no button.
   const [picked, setPicked] = useState<string | null>(first ?? null);
@@ -249,11 +251,16 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
           </Text>
           {timesInParts(times, zone).map((part) => (
             <View key={part.heading ?? "all"} style={styles.part}>
+              {/* A press on the heading folds its times away, another brings them back (the founder, 23 December 2026); all are open at first. */}
               {part.heading ? (
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.partName, { color: colors.soft }]}>
-                  {part.heading}
-                </Text>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded.includes(part.heading) }} hitSlop={8} onPress={() => setFolded(foldedAfterPress(folded, part.heading!))}>
+                  <Text maxFontSizeMultiplier={1.5} style={[styles.partName, { color: colors.soft }]}>
+                    {folded.includes(part.heading) ? "▸ " : "▾ "}
+                    {partHeadingWords(part.heading, part.starts.length, folded.includes(part.heading))}
+                  </Text>
+                </Pressable>
               ) : null}
+              {part.heading !== null && folded.includes(part.heading) ? null : (
               <View style={styles.times}>
                 {part.starts.map((iso) => {
                   const label = labelOf.get(iso);
@@ -283,6 +290,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
                   );
                 })}
               </View>
+              )}
             </View>
           ))}
           {/* "Reserve": there once a time is chosen, under the times, and it leads on with that time. A screen reader hears

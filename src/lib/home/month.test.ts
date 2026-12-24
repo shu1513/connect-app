@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOpenDay, firstOpenDayIn, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partOfDay, showMonth, timesInParts, weeksOf, whatToShow } from "./month";
+import { firstOpenDay, firstOpenDayIn, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, partOfDay, showMonth, timesInParts, weeksOf, whatToShow } from "./month";
 
 const LA = "America/Los_Angeles";
 const NY = "America/New_York";
@@ -175,5 +175,21 @@ describe("morning, afternoon and evening (plans/75, choice F)", () => {
     expect(timesInParts(from9(9), NY).map((part) => part.heading)).toEqual(["Morning", "Afternoon"]);
     // The same sixteen for a visitor in Los Angeles (6:00 to 2:45): morning and afternoon only.
     expect(timesInParts(all, LA).map((part) => [part.heading, part.starts.length])).toEqual([["Morning", 11], ["Afternoon", 5]]);
+  });
+});
+
+describe("folding the parts of a day (the founder, 23 December 2026)", () => {
+  it("an open heading is its name alone; a folded one says how many times it holds", () => {
+    expect(partHeadingWords("Morning", 9, false)).toBe("Morning");
+    expect(partHeadingWords("Morning", 9, true)).toBe("Morning · 9 times");
+    expect(partHeadingWords("Evening", 1, true)).toBe("Evening · 1 time");
+  });
+
+  it("nothing is folded at first; a press folds a heading, another opens it, and the others stay as they are", () => {
+    const first = foldedAfterPress([], "Morning");
+    expect(first).toEqual(["Morning"]);
+    const second = foldedAfterPress(first, "Evening");
+    expect(second).toEqual(["Morning", "Evening"]);
+    expect(foldedAfterPress(second, "Morning")).toEqual(["Evening"]);
   });
 });

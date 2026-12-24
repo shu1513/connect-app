@@ -373,7 +373,7 @@ async function main() {
     /** The groups the times of the chosen day stand in: each with its heading ("" for none), how many times it has, and whether every one of them belongs under that heading by the browser's own clock. */
     const parts = () =>
       inPage<Array<{ heading: string; count: number; right: boolean }>>(
-        `[...document.querySelectorAll("#ask [data-times-part]")].map((part) => { const heading = part.querySelector("h4")?.innerText ?? ""; const hours = [...part.querySelectorAll('button[data-go*="start="]')].map((a) => new Date(new URL(a.dataset.go, location.href).searchParams.get("start")).getHours()); return { heading, count: hours.length, right: hours.every((hour) => heading === "" || heading === (hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening")) }; })`,
+        `[...document.querySelectorAll("#ask [data-times-part]")].map((part) => { const heading = (part.querySelector("h4")?.innerText ?? "").replace(/^[▾▸]\\s*/, ""); const hours = [...part.querySelectorAll('button[data-go*="start="]')].map((a) => new Date(new URL(a.dataset.go, location.href).searchParams.get("start")).getHours()); return { heading, count: hours.length, right: hours.every((hour) => heading === "" || heading === (hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening")) }; })`,
       );
     /** The widths and heights of the time buttons, and how many stand in the first row. */
     const sizes = () =>
@@ -398,6 +398,20 @@ async function main() {
     const all = await parts();
     check('a day that is open all day has "Morning", "Afternoon" and "Evening" in that order, each time under the right one, and every time in view', many > 30 && all.map((part) => part.heading).join(", ") === "Morning, Afternoon, Evening" && all.every((part) => part.right && part.count > 0) && all.reduce((sum, part) => sum + part.count, 0) === many && (await count(times("ask"))) === many, `${many} times: ${partsText(all)}`);
     const manySizes = await sizes();
+    // Each heading folds its own times away and brings them back (the founder, 23 December 2026); all are open at first.
+    const foldPart = (heading: string) => press(`#ask [data-fold-part="${heading}"]`);
+    const headingOf = async (heading: string) => (await textOf(`#ask [data-fold-part="${heading}"]`)).replace(/\s+/g, " ");
+    const morning = all[0].count;
+    const openAtFirst = (await inPage<boolean>(`[...document.querySelectorAll("#ask [data-fold-part]")].every((one) => one.getAttribute("aria-expanded") === "true")`)) && (await headingOf("Morning")) === "▾ Morning";
+    await foldPart("Morning");
+    const foldedParts = await parts();
+    check(
+      'all three are open at first; a press on "Morning" folds only its times away and the heading says how many it holds',
+      openAtFirst && (await headingOf("Morning")) === `▸ Morning · ${morning} times` && (await count(times("ask"))) === many - morning && foldedParts[0].count === 0 && foldedParts[1].count === all[1].count && foldedParts[2].count === all[2].count,
+      `${await headingOf("Morning")}, ${await count(times("ask"))} of ${many}`,
+    );
+    await foldPart("Morning");
+    check("another press brings them back", (await headingOf("Morning")) === "▾ Morning" && (await count(times("ask"))) === many);
     check("all time buttons are equally wide, under every heading and on a day without headings, three in a row, each on one line 44 pixels tall", manySizes.widths.length === 1 && fewSizes.widths.length === 1 && manySizes.widths[0] === fewSizes.widths[0] && manySizes.inRow === 3 && fewSizes.inRow === 3 && manySizes.heights.join() === "44" && fewSizes.heights.join() === "44", JSON.stringify({ manySizes, fewSizes }));
     check("no time's words are cut or run out of its button, and nothing on the page is wider than the screen", (await inPage<boolean>(`[...document.querySelectorAll(${JSON.stringify(times("ask"))})].every((a) => a.scrollWidth <= a.clientWidth + 1)`)) && (await notWider()));
 

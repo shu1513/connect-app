@@ -56,6 +56,21 @@ export function timesInParts(starts: string[], timeZone: string): Array<{ headin
   return parts;
 }
 
+/**
+ * "Morning", "Afternoon" and "Evening" can each be folded away with a press on the heading, and brought back with
+ * another (the founder, 23 December 2026: "make the Morning, afternoon, Evening collapsible", "but default is still
+ * uncollapsed"). Every day opens with all of them open. What is folded stays folded while the person goes from day
+ * to day. A folded heading says how many times it holds: "Morning · 9 times".
+ */
+export function partHeadingWords(heading: string, count: number, folded: boolean): string {
+  return folded ? `${heading} · ${count === 1 ? "1 time" : `${count} times`}` : heading;
+}
+
+/** The folded headings after a press on one: folded when it was open, open when it was folded. */
+export function foldedAfterPress(folded: readonly string[], heading: string): string[] {
+  return folded.includes(heading) ? folded.filter((one) => one !== heading) : [...folded, heading];
+}
+
 /** The month a day is in. */
 export function monthOf(day: string): string {
   return day.slice(0, 7);
