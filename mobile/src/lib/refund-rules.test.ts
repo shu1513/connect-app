@@ -110,7 +110,7 @@ describe("the connection record before asking", () => {
   it("needs the record and the mark of what was seen", () => {
     expect(isRefundLook({ record, seen: "0123456789abcdef01234567" })).toBe(true);
     expect(isRefundLook({ record, seen: "" })).toBe(false);
-    expect(isRefundLook({ record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
+    expect(isRefundLook({ record: { ...record, rows: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
   });
 });
 

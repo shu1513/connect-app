@@ -52,7 +52,7 @@ describe("a refund request", () => {
 
   it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
     const words = requestWords(input());
-    expect(said(words.answer?.intro)).toBe(`The money has not been taken yet. An answer before <${BY.toISOString()}> costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the money for this call until you have answered.`);
+    expect(said(words.answer?.intro)).toBe(`Dana's card has not been charged yet. Answer by <${BY.toISOString()}> to choose what to charge. With no answer by then, the card is charged in full, and you can still refund Dana afterwards. You can collect this call's money once you have answered.`);
     expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
     expect(words.decline).toBeNull();
     expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
@@ -61,7 +61,7 @@ describe("a refund request", () => {
   it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
     const words = requestWords(input({ charges: [], answerBy: null }));
     expect(words.answer).toBeNull();
-    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You cannot collect the money for this call until you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
+    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
     // On the phone the form to give back is a box of its own, under this one.
     expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
   });
@@ -208,7 +208,9 @@ describe("the call's connection record", () => {
   });
 
   it("says that quality is unknown when there is neither, and still shows the connections", () => {
-    const words = recordWords({ ...summary, anyNotes: false, server: undefined }, names);
+    const silent = { ...times, excellent: 0, poor: 0, reported: 0, unknown: 1800 };
+    // (A device that only reported about the OTHER person has said nothing that is shown.)
+    const words = recordWords({ ...summary, server: undefined, host: { ...summary.host, ownBrowser: silent }, customer: { ...summary.customer, ownBrowser: silent } }, names);
     expect(words.unknown).toBe("No connection reports; quality unknown.");
     expect(words.source).toBeNull();
     expect(words.rows).toEqual([]);

@@ -253,7 +253,7 @@ export function requestWords(input: RequestInput): RequestWords {
   const byItself = request.status === "answered" ? readAutoAnswer(request.autoRecord) : null;
   const open = waiting && !input.nothingAtStake && !input.beingDecided;
   // Said to the host only: the founder, answering in her place, collects nothing.
-  const collectAfter = role === "host" ? "You cannot collect the money for this call until you have answered." : "";
+  const collectAfter = role === "host" ? "You can collect this call's money once you have answered." : "";
 
   const standing = (): RequestWords["standing"] => {
     if (request.status !== "asked") return null;
@@ -289,8 +289,9 @@ export function requestWords(input: RequestInput): RequestWords {
             ...(input.answerBy ? [" If you answer before ", { time: input.answerBy.toISOString() }, ", what you do not charge goes back to the member. After that the full amount is used, and you can still give time back."] : []),
           ]
         : [
-            "The money has not been taken yet.",
-            ...(input.answerBy ? [" An answer before ", { time: input.answerBy.toISOString() }, " costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible."] : []),
+            // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
+            `${names.customer}'s card has not been charged yet.`,
+            ...(input.answerBy ? [" Answer by ", { time: input.answerBy.toISOString() }, ` to choose what to charge. With no answer by then, the card is charged in full, and you can still refund ${names.customer} afterwards.`] : []),
           ]),
     ` ${collectAfter}`,
   ];

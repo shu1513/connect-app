@@ -114,11 +114,12 @@ export type QualitySummary = {
  * The grades a person is shown for a call (plans/173): the trusted record where there is one. Where the hidden
  * member saved nothing for the call (or the summary is from before plan 173), what each person's OWN device
  * reported about its own connection, and that is said with it (the founder, 23 December 2026: "I rather show
- * the browsers' reports in that case than having nothing"). Null when there is neither.
+ * the browsers' reports in that case than having nothing"). Null when there is neither: a device that only
+ * reported about the other person has said nothing that is shown.
  */
 export function shownGrades(summary: QualitySummary): { from: "server" | "devices"; host: GradeTimes; customer: GradeTimes } | null {
   if (summary.server?.any) return { from: "server", host: summary.server.host, customer: summary.server.customer };
-  if (summary.anyNotes) return { from: "devices", host: summary.host.ownBrowser, customer: summary.customer.ownBrowser };
+  if (summary.host.ownBrowser.reported > 0 || summary.customer.ownBrowser.reported > 0) return { from: "devices", host: summary.host.ownBrowser, customer: summary.customer.ownBrowser };
   return null;
 }
 

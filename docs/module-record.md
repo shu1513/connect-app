@@ -24400,3 +24400,34 @@ lint and the type check; `scripts/app-refunds-check.ts` (new: the fall-back says
 takes its place; a tampered browser changes neither table nor mark), `scripts/refunds-check.ts` and
 `scripts/auto-refund-check.ts`, all on a private database with Stripe's test mode; the box in a real browser with a
 trusted record and without one (pictures for the founder). The phone screens were not looked at on a phone.
+
+Astra's check of the code (GPT-6.3 Astra, high): four points, no finding about the mark of "what was seen", the
+locked step, or who is sent the record. Taken: a test of the apps' guard still spoke the old shape and would have
+failed; the fall-back now needs a report of a person's OWN device (a device that only reported about the other
+person has said nothing that is shown, so "No connection reports; quality unknown." stays); and a grade in the table
+now ends when the person leaves the call, as the app's own answer has always counted: before, the last "poor" before a
+drop was carried for 45 seconds more, and the table could show 2:45 "Poor" for a host who was connected for 2:10
+(`whileThere` in `src/lib/quality-member/record.ts`; the founder's page of reports counts as before). Not taken: role
+labels on the lines "Maya: connected from …" for two people with the same name. The rows above them say "(host)" and
+"(customer)", and the lines stand in the same order.
+
+### The host's box: a plainer sentence about answering (23 December 2026)
+
+The founder, on the sentence over the three choices "Charge in full / Charge less / Charge nothing": "this is
+confusing verbiage". Before: "The money has not been taken yet. An answer before {time} costs nothing: charging less or
+nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the
+money for this call until you have answered." Now: "Sam's card has not been charged yet. Answer by {time} to choose
+what to charge. With no answer by then, the card is charged in full, and you can still refund Sam afterwards. You can
+collect this call's money once you have answered." The part about the card fee is gone, as the founder said: Connect
+carries that fee, not the host.
+
+- The last sentence ("You can collect this call's money once you have answered.") is one for every case, so it also
+  closes the box after the money was taken and the box of a call paid from a membership.
+- The email to the host says the same two sentences, and the reminder halfway reads "Answer by {time} to choose what to
+  charge. With no answer by then, the card is charged in full." The emails about a call paid from a membership keep
+  their words.
+- The builder's choice: "to choose what to charge" and "the card is charged in full" in place of "what he is charged"
+  and "he is charged in full" as first shown to the founder: the app does not know whether a customer is "he".
+
+Where: `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`. The phone apps are sent the
+same words and need no new build for this. Checked with the unit test, the three check scripts and a picture.
