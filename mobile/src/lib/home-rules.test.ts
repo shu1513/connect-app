@@ -165,7 +165,7 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, refundRequests: [row] })).toBe(true);
     // After that time has passed the row stays, without its second line.
     expect(isHome({ ...home, refundRequests: [{ ...row, answerBy: null }] })).toBe(true);
-    for (const broken of [{ ...row, callId: "the call" }, { ...row, callId: "-".repeat(36) }, { ...row, lead: "" }, { ...row, callAt: "24 December" }, { ...row, call: 4 }, { ...row, answerBy: "tomorrow" }, { ...row, answerBy: { words: "", at: row.answerBy.at } }, { ...row, answerBy: { words: "Answer by ", at: "soon" } }, { ...row, answerBy: undefined }, "Sam"]) expect(isHome({ ...home, refundRequests: [broken] })).toBe(false);
+    for (const broken of [{ ...row, callId: "the call" }, { ...row, callId: "-".repeat(36) }, { ...row, lead: "" }, { ...row, callAt: "one day" }, { ...row, call: 4 }, { ...row, answerBy: "tomorrow" }, { ...row, answerBy: { words: "", at: row.answerBy.at } }, { ...row, answerBy: { words: "Answer by ", at: "soon" } }, { ...row, answerBy: undefined }, "Sam"]) expect(isHome({ ...home, refundRequests: [broken] })).toBe(false);
     expect(isHome({ ...home, refundRequests: "none" })).toBe(false);
   });
 
