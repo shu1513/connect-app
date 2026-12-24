@@ -18,6 +18,7 @@ import { RefreshEvery } from "@/components/refresh-every";
 import { LEGAL_LINKS, SitePage } from "@/components/site-page";
 import { SuggestedHosts } from "@/components/suggested-hosts";
 import { MakeSuggestions } from "@/components/suggestions-watch";
+import { RowLink } from "@/components/row-link";
 import { warm } from "@/components/warm-ui";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { roomOpensAt, roomState } from "@/lib/calls";
@@ -409,7 +410,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <h2 className={sectionTitle}>{HOME_LIST_WORDS.upcoming}</h2>
           <ul className="mt-2">
             {[...upcoming, ...upcomingMoving].map((call) => (
-              <li key={call.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-upcoming-call={call.id}>
+              <li key={call.id} className={`${warm.row} flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-upcoming-call={call.id}>
                 <HostPhoto photoId={call.photoId} name={call.name} small />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{call.name}</p>
@@ -428,9 +429,7 @@ export default async function HomePage(props: PageProps<"/">) {
                     </p>
                   )}
                 </div>
-                <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>
-                  {HOME_LIST_WORDS.open}
-                </Link>
+                <RowLink href={`/calls/${call.id}`} label={`${HOME_LIST_WORDS.open}: ${call.name}`} />
               </li>
             ))}
           </ul>
@@ -489,7 +488,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {[...ownAsks]
               .sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0))
               .map((ask) => (
-                <li key={ask.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-request={ask.id}>
+                <li key={ask.id} className={`${ask.stage === "waiting" && !ask.answerBy && !heldBack.has(ask.id) ? `${warm.row} ` : ""}flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-own-request={ask.id}>
                   <HostPhoto photoId={rowPhotos.get(ask.id) ?? null} name={ask.name} small />
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="text-base font-bold">{ask.name}</p>
@@ -508,10 +507,8 @@ export default async function HomePage(props: PageProps<"/">) {
                     {ask.stage === "paying" && <p className="text-[#57534e]">{HOME_LIST_WORDS.paying}</p>}
                   </div>
                   {ask.stage === "waiting" && !ask.answerBy && !heldBack.has(ask.id) ? (
-                    // "Open", as on a call (plans/143, rule C1): the request's page shows it, and "Cancel request" is there.
-                    <Link href={openRequestPath(ask.id)} className={`${plainLink} shrink-0`}>
-                      {HOME_LIST_WORDS.open}
-                    </Link>
+                    // The whole row opens it, as a call's row does (plans/143, rule C1; the founder, 23 December 2026): the request's page shows it, and "Cancel request" is there.
+                    <RowLink href={openRequestPath(ask.id)} label={`${HOME_LIST_WORDS.open}: ${ask.name}`} />
                   ) : ask.stage === "waiting" ? (
                     // A call asked for right now keeps "Cancel request" on its row: in its two minutes there is no time to open anything.
                     // So does a request whose details are held back (plans/143, rule C1): its page would not show it.

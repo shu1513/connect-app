@@ -430,3 +430,25 @@ Six are not taken:
 - **"Accept" on a clashing request when the home could not be read again.** The helper's read
   already named this one (its point 4): the server refuses the second "Accept" and says so, and
   no call is booked twice.
+
+## Added on 23 December 2026: the rows are pressed as a whole, with no word "Open"
+
+The founder, on the home page: "I see 'Open', I feel that it is unnecessary because seeing all these text 'Open'
+repeats itself feels strange. how about just make those clickable", and then, after a picture: "Build both" (this
+and the folding of a day's times, plans/75).
+
+- **What changed.** A row of "Upcoming calls", a waiting request in "Your requests" (rule C1), and a call's row in
+  the calendar's list are pressed anywhere, and lead where "Open" (or, for a call that is over, "Details") led. The
+  word is gone; a small grey "›" stands at the row's end. Under the mouse or the finger the row gets a soft tint;
+  someone who moves with the keyboard sees an outline around the row.
+- **What stays.** A row with a step of its own keeps it and gets no "›": "Cancel request", "Finish", "Book it",
+  "Proposed other times". What can be pressed inside a row (the line "… asks to move this call", a customer's
+  account, a note) is still pressed by itself.
+- **For someone who listens to the page** the row's link is called as before: "Open: Maya Lopez".
+- **How.** Website: `RowLink` (`src/components/row-link.tsx`) with `warm-row` and `warm-rowLink` in
+  `src/components/warm-ui.css`. Phone apps: `RowPress` (`mobile/src/home/row-press.tsx`). The server still sends the
+  word "Open" to the apps; the new app uses it only as the link's name, and an app installed before keeps drawing it.
+- **Not changed:** "Past calls" (its cards keep "Details", "Rate"), and the lists a host answers requests from.
+- **Checked:** `scripts/home-check.ts` and `scripts/home-browser-check.ts` (with a real press of the mouse on a
+  row's words). The look, the tint and the place of the "›" at the row's very end are Fable's, agreed with Astra
+  before building.
