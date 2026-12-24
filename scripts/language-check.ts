@@ -261,6 +261,11 @@ async function main() {
       subject = await subjectOf("kim", "confirm", since);
       check("the language chosen on that browser comes before what the browser says", subject.startsWith("Bestätige deine E-Mail-Adresse für "), subject);
 
+      since = new Date();
+      await signUp(device({ "accept-language": "fr-CA,de;q=0.9,en;q=0.8" }), "lea");
+      subject = await subjectOf("lea", "confirm", since);
+      check("a browser whose first language is closed: the first that is open, as on the page", subject.startsWith("Bestätige deine E-Mail-Adresse für "), subject);
+
       const ivan = await joined("ivan");
       await db.update(schema.user).set({ language: "de" }).where(eq(schema.user.id, ivan));
       since = new Date();
@@ -286,7 +291,7 @@ async function main() {
   } finally {
     if (before) await db.update(schema.siteSwitches).set({ openLanguages: before.open }).where(eq(schema.siteSwitches.id, 1));
     else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "ivan", "jo"]) await idOf(kind);
+    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo"]) await idOf(kind);
     if (ids.length > 0) {
       await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

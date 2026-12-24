@@ -7,9 +7,9 @@ import { CopyLink } from "@/components/copy-link";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
 import { FACEBOOK } from "@/lib/facebook-sign-in";
-import { say } from "@/lib/home/say";
 import { SIGN_IN_WORDS, type SignInWords } from "@/lib/home/sign-in-words";
 import { googleNote, type InAppBrowser } from "@/lib/in-app-browser";
+import { AgreementSentence, type AgreementShown } from "./agreement-sentence";
 import { Marked } from "./marked";
 import { OwnTimeZone } from "./own-time-zone";
 import { usePageLanguage } from "./page-language";
@@ -157,7 +157,7 @@ function GoogleNote({ found, page, next, errorTo }: { found: InAppBrowser; page:
       <p className="font-medium">{note.lead}</p>
       <p className="mt-2">{note.how}</p>
       <p className="mt-3">
-        <CopyLink label={words.copyLink} notCopied={words.notCopied} />
+        <CopyLink label={words.copyLink} notCopied={words.notCopied} copied={words.copied} />
       </p>
       <GoogleButton quiet next={next} errorTo={errorTo} />
     </div>
@@ -305,16 +305,7 @@ export function LoginForm({ ways, inApp, next, words }: { ways: OutsideSignIns; 
 
 /** `next` is the page the person was on their way to (a booking, usually). It travels through the confirmation email and the welcome step. */
 /** The documents the sign-up button accepts: `signUpStep` (src/lib/welcome.ts), handed over by the page. */
-export type SignUpStep = { agreements: { name: string; title: string; version: string; href: string }[] };
-
-/** The sentence above the button, for one, two or three documents (the sign-up shows three; anything else is said with the last). */
-function agreeing(words: SignInWords, titles: string[], language: string): string {
-  const button = words.createAccount;
-  const [first = "", second = "", third = ""] = titles;
-  if (titles.length <= 1) return say(words.agreeOne, { button, first }, language);
-  if (titles.length === 2) return say(words.agreeTwo, { button, first, second }, language);
-  return say(words.agreeThree, { button, first, second, third }, language);
-}
+export type SignUpStep = { agreements: AgreementShown[] };
 
 /**
  * `step`: the tick "I am 18 or older" and the documents the button accepts (plans/112-sign-up-on-one-page.md).
@@ -353,17 +344,6 @@ export function SignUpForm({ ways, inApp, next, step, words }: { ways: OutsideSi
     router.push(carrying("/check-email", next));
   }
 
-  // Each document's name is a link to the exact version, by its place in the sentence.
-  function linked(place: number, said: string) {
-    const agreement = step.agreements[place];
-    if (!agreement) return said;
-    return (
-      <Link href={agreement.href} target="_blank" className="font-medium text-blue-700 underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-        {said}
-      </Link>
-    );
-  }
-
   return (
     <Said value={words}>
       <div className="mt-6">
@@ -386,7 +366,7 @@ export function SignUpForm({ ways, inApp, next, step, words }: { ways: OutsideSi
           <p className="text-sm" data-agreement-sentence>
             {/* The sentence names the button's own words and stands right above it, and the links look like links: as on
                 the welcome step (docs/legal/lawyer-review-2026-12-03.md, point 1). It must never move away from the button. */}
-            <Marked sentence={agreeing(words, step.agreements.map((agreement) => agreement.title), language)} marks={{ first: (said) => linked(0, said), second: (said) => linked(1, said), third: (said) => linked(2, said) }} />
+            <AgreementSentence words={words} agreements={step.agreements} language={language} />
           </p>
           <Problem text={error} />
           <button type="submit" disabled={busy} className={primary}>

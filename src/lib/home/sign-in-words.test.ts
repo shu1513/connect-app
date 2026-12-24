@@ -18,10 +18,11 @@ describe("the sentences of the pages before someone is in", () => {
     expect(say(SIGN_IN_WORDS.agreeTwo, { button: "Create account", first: "A", second: "B" }, "en").replace(/<\/?[a-z]+>/g, "")).toBe('By pressing "Create account" you agree to the A and the B.');
   });
 
-  it("the form fills the button's name from the same words, so the two never disagree in a language", () => {
+  it("the form draws that sentence with the button's own words, and its button says them", () => {
     const form = source("src/components/auth-forms.tsx");
-    expect(form).toContain("const button = words.createAccount;");
+    expect(form).toContain("<AgreementSentence words={words} agreements={step.agreements} language={language} />");
     expect(form).toContain("{busy ? words.creating : words.createAccount}");
+    // (What the sentence draws, each name a link to its own version, is tried in src/components/agreement-sentence.test.ts.)
   });
 
   it("a few sentences are pinned to the letter (the founder's words, and what nobody is told)", () => {

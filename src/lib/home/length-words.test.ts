@@ -21,8 +21,10 @@ describe("a length of time in words", () => {
   });
 
   it("an English sentence that stands in keeps English forms, whatever the reader's language", () => {
-    // French counts 0 and 1 alike, and would say "1 minutes" by its own rule for "other".
+    // French counts 0 like 1: by its own rule the English sentence would say "0 minute".
     const french = translated(LENGTH_WORDS, {});
+    expect(lengthSaid(french, 0, "fr")).toBe("0 minutes");
+    expect(lengthSaid(LENGTH_WORDS, 0, "fr")).toBe("0 minute");
     expect(lengthSaid(french, 1, "fr")).toBe("1 minute");
     expect(lengthSaid(french, 90, "fr")).toBe("1 hour 30 minutes");
   });

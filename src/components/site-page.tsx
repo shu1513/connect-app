@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { topBarCount } from "@/lib/conversations/read";
 import { isAdmin } from "@/lib/payments/access";
@@ -13,8 +14,7 @@ import { warm } from "./warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { ENGLISH } from "@/lib/home/languages";
-import { viewerLanguage } from "@/lib/language";
-import { switches } from "@/lib/safety/switches";
+import { openLanguagesNow, viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { LanguageLink } from "./language-link";
 
@@ -77,16 +77,21 @@ async function SiteFooter() {
             {said[link.key]}
           </Link>
         ))}
-        {choice && <LanguageLink label={said.language} />}
+        {/* (It reads the page's own address in the browser; a page that is made ahead of time draws it there.) */}
+        {choice && (
+          <Suspense fallback={null}>
+            <LanguageLink label={said.language} />
+          </Suspense>
+        )}
       </p>
     </footer>
   );
 }
 
-/** Whether the founder has opened a language. A foot is never kept from being drawn by it. */
+/** Whether the founder has opened a language (his list is read once for a page, whoever asks). A foot is never kept from being drawn by it. */
 async function anyLanguageOpen(): Promise<boolean> {
   try {
-    return (await switches()).openLanguages.length > 0;
+    return (await openLanguagesNow()).length > 0;
   } catch {
     return false;
   }

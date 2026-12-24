@@ -202,7 +202,7 @@ they are in; the second half is the welcome step and the account page.
 - **Choosing a language**: `/language`, each language by its own name, as a button; English and the open
   languages (every language for a founder's account). The choice is written to the account when signed in,
   and always to the browser (cookie `connect-language`, one year), so the sign-in page keeps it after signing
-  out. The small link "Language" stands at the foot of every page with a frame, only while a language is open
+  out. Nothing can be chosen, and nothing is written, while no language is open. The small link "Language" stands at the foot of every page with a frame, only while a language is open
   or the page is itself in another language; it carries the page it stands on, with what follows the "?".
 - **The founder's ticks**: "Languages" on `/admin/reports`, one box for each of the 24, with a link to choose
   his own. Saving is written to the list of admin actions.
@@ -230,10 +230,43 @@ Not in this half, on purpose:
 - **A new line in the Privacy Policy about the cookie**: asked of the lawyer (point 116, question 10). The
   cookie cannot be written before a language is open.
 
-Checked: 3,004 unit tests; `scripts/language-check.ts` on the private database (37 checks, seven new ones for
+Checked: 3,008 unit tests; `scripts/language-check.ts` on the private database (38 checks, eight new ones for
 the three emails); `scripts/facebook-sign-in-check.ts` and `scripts/google-in-app-check.ts` in English,
 unchanged; and by hand in a browser: the six pages in German, the sign-in page in Arabic (mirrored), a wrong
 password answered in German, a signed-in person's choice kept on the account.
+
+## Astra's read of piece 1b's first half (GPT-6.3 Astra, high, 24 December 2026)
+
+Its verdict: no way in for a stranger, English word for word as before, the 126 translated sentences sound;
+"not ready" for two points about opening and closing a language. Ten points, nine taken:
+
+1. **A language the founder closes again stayed open** for every browser that had chosen it, for up to a
+   year: a person's choice was kept in the same cookie as the founder's look at a closed language, which
+   counts whatever is open. Now two cookies. A person's choice (`connect-language`) counts only while its
+   language is open. A founder's look at a closed language is in `connect-language-look`, which only a
+   founder's account gets written.
+2. **The cookie could be written before any language was open** (by opening `/language` by hand and
+   pressing "English"), and a signed-in person was then marked as having chosen English, which would have
+   kept their phone's language from ever being taken up. While nothing is open, the page sends everyone but
+   a founder back, and the press writes nothing.
+3. **The "Language" link copied a one-time key** into another address on the new-password page (and on
+   "unsubscribe"). The link is not drawn on a page whose address carries such a key.
+4. Not taken: see below.
+5. **"Confirm your address" could be in English where the sign-up page was German** (a browser that says
+   French first and German second, with only German open). The email now follows the page's own rule.
+6. **The founder's list was read up to three times for one page.** Once now, whoever asks.
+7. **The "Language" link lost the "?…" of its page** when pressed before the page had finished starting
+   in the browser. It reads the address while it is drawn.
+8. **"Copied"** under the note about Google was English on a German page.
+9. A test of the English stand-in for plurals could not fail; it now tries 0, where French differs.
+10. The tests of the sign-up sentence did not draw it. The sentence is a part of its own now
+    (`src/components/agreement-sentence.tsx`), and a test draws it and reads each link's address and version,
+    also for a translation that names the documents in another order.
+
+Not taken: **a stranger can choose the language of a confirmation email that is sent again** (point 4). The
+email goes to an address that is not confirmed yet, the link in it is the same, and only the address's
+owner gets it. The fix would give a person who chose German on an English laptop their second email in
+English, which is the more likely annoyance.
 
 ## Astra's read of piece 1a's code (GPT-6.3 Astra, high, 24 December 2026)
 

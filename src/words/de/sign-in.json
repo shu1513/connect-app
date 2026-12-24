@@ -74,6 +74,7 @@
   "googleHowSignUp": ["Use your email above. Or open this page in Safari or Chrome: tap the ⋯ or share button on this screen and choose \"Open in browser\", or copy the link and paste it there.", "Nimm oben deine E-Mail-Adresse. Oder öffne diese Seite in Safari oder Chrome: Tippe auf ⋯ oder auf „Teilen“ und wähle „Im Browser öffnen“, oder kopiere den Link und füge ihn dort ein."],
   "googleHowSignIn": ["Sign in with your email above. If you joined with Google, open this page in Safari or Chrome: tap the ⋯ or share button on this screen and choose \"Open in browser\", or copy the link and paste it there.", "Melde dich oben mit deiner E-Mail-Adresse an. Wenn du dich mit Google registriert hast, öffne diese Seite in Safari oder Chrome: Tippe auf ⋯ oder auf „Teilen“ und wähle „Im Browser öffnen“, oder kopiere den Link und füge ihn dort ein."],
   "copyLink": ["Copy link", "Link kopieren"],
+  "copied": ["Copied", "Kopiert"],
   "notCopied": ["Could not copy. The link:", "Kopieren ging nicht. Der Link:"],
   "googleAnyway": ["Try Google anyway", "Google trotzdem versuchen"]
 }

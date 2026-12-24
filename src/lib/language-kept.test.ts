@@ -12,7 +12,17 @@ beforeEach(() => {
 });
 
 describe("what a request says about its sender's language", () => {
-  const told = (headers: Record<string, string>) => languageToldBy(new Headers(headers));
+  /** The choice and the first known language; everything the sender said, in order, is tried on its own below. */
+  const told = (headers: Record<string, string>) => {
+    const { picked, detected } = languageToldBy(new Headers(headers));
+    return { picked, detected };
+  };
+
+  it("everything the sender said is handed on in its order, for the page's rule: the first that is OPEN", () => {
+    expect(languageToldBy(new Headers({ "accept-language": "fr-CA,de;q=0.9,en;q=0.8" })).tags).toEqual(["fr-CA", "de", "en"]);
+    expect(languageToldBy(new Headers({ [APP_HEADER]: "ios 1.2.0", [LANGUAGE_HEADER]: "ja-JP,en-US", "accept-language": "de" })).tags).toEqual(["ja-JP", "en-US"]);
+    expect(languageToldBy(new Headers({ [APP_HEADER]: "android 1.0.0", "accept-language": "ja" })).tags).toEqual([]);
+  });
 
   it("a browser says it in Accept-Language: the first language that is one of ours, open or not", () => {
     expect(told({ "accept-language": "de-CH,de;q=0.9,en;q=0.8" })).toEqual({ picked: null, detected: "de" });

@@ -114,6 +114,7 @@ export const SIGN_IN_WORDS = {
   /** It speaks to the person who joined with Google, and does not send her to "Forgot password?": that path would lose the page she was heading for. */
   googleHowSignIn: 'Sign in with your email above. If you joined with Google, open this page in Safari or Chrome: tap the ⋯ or share button on this screen and choose "Open in browser", or copy the link and paste it there.',
   copyLink: "Copy link",
+  copied: "Copied",
   notCopied: "Could not copy. The link:",
   googleAnyway: "Try Google anyway",
 } as const;

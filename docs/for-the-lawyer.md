@@ -7034,7 +7034,10 @@ nobody but the founder can see any of it):**
   before the first language is opened, and does a cookie a person asks for by choosing a
   language need consent anywhere we work? (Fable's understanding, not checked: a cookie that
   remembers a choice the person made themselves is exempt in the EU and the UK.) The link
-  is not shown while no language is open, so the cookie cannot be written before then.
+  is not shown while no language is open, and the page behind it writes nothing then, so the
+  cookie cannot be written before a language is opened. (A second cookie of the same kind,
+  `connect-language-look`, is written only for the founder's own account, to look at a
+  language before it is opened.)
 - 11. The emails "reset your password" and "you already have an account" go out in the
   language saved on the account they are sent to, never in the language of whoever asked
   for them. "Confirm your email address" is in the language of the page the person signed

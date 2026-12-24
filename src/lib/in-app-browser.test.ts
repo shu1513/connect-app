@@ -81,7 +81,7 @@ describe("the note in the Google button's place", () => {
     const forms = source("src/components/auth-forms.tsx");
     // The note's sentences are with the sign-in pages' own (src/lib/home/sign-in-words.ts), so that they are said in the page's language.
     expect(forms).toContain("googleNote(found, page, words, usePageLanguage())");
-    for (const key of ["copyLink", "notCopied", "googleAnyway"]) expect(forms, key).toContain(`words.${key}`);
+    for (const key of ["copyLink", "notCopied", "copied", "googleAnyway"]) expect(forms, key).toContain(`words.${key}`);
     for (const page of ["src/app/login/page.tsx", "src/app/signup/page.tsx"]) expect(source(page), page).toContain('inAppBrowser((await headers()).get("user-agent"))');
   });
 });
