@@ -548,8 +548,8 @@ refunded, your share and our fee shrink in the same proportion.
 6.7 **Changing our fees.** We may change our fees for any reason, for example when Stripe
 changes its prices,
 when an exchange rate moves a fixed amount, when the law changes, or when our own costs
-change. We tell you by email at least 30 days before
-a change takes effect. A change never applies to a call that was booked, or a membership month
+change. We show a notice on this agreement's page on the Service at least 30 days before
+a change takes effect (section 19.2). A change never applies to a call that was booked, or a membership month
 that began, before it took effect. If you do not accept a change you may stop hosting before it
 takes effect.
 
@@ -1460,8 +1460,9 @@ in section 21.2 of the Terms of Service unless the law of your country gives you
 sue at home. If you live in one of those places and do not host as a business, section 22.4 of
 the Terms of Service applies to you.
 
-19.2 **Changes to this agreement.** We may change this agreement. We tell you by email at least
-30 days before a change takes effect, unless the law or an urgent risk requires a shorter time.
+19.2 **Changes to this agreement.** We may change this agreement. We show a notice on this
+agreement's page on the Service at least 30 days before a change takes effect, unless the law
+or an urgent risk requires a shorter time. We do not send an email about it.
 You may end this agreement before the change takes effect by closing your host page. From the
 day a new version takes effect, the Service asks you to accept it the next time you open
 Connect, on one screen, before anything else. Until you have accepted it you cannot use
@@ -1470,7 +1471,7 @@ the Service offers it, delete your account. So accept it before a booked call st
 you do not enter is a call you were not there for (sections 4.2 and 17.2a). If you became a
 host less than 30 days before that day, pressing the button is also your agreement to the
 shorter notice. If for any reason you were not asked, hosting after the day the new version
-took effect, having been told of it by email, counts as accepting it. A
+took effect counts as accepting it. A
 change does not touch the price, the cancelling rule or the refund rules of a call that was
 already asked for or booked, or of a membership month that had already begun; section 6.7 says
 what holds for our fees. Everything else follows the new version from its day, as section 23.3

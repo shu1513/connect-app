@@ -3391,11 +3391,11 @@ The founder asked for it to work as on Uber (`plans/91-accept-new-terms-when-ope
   effect.
 - The boxes that announced a coming version are gone: from the Hosting page, from the Hosting
   screen of the app, and from the last step of signing up (where they also named a coming
-  Privacy Policy or Copyright Policy). What is left as announcement: the email sent ahead of a
-  new version, which says "From (day) we ask you to accept the new version the next time you use
-  Connect", and the document's own page, where the version in effect still says that a new one
+  Privacy Policy or Copyright Policy). What is left as announcement (the email sent ahead of a
+  new version, named here until 24 December 2026, is gone too: section 119): the document's own page, where the version in effect still says that a new one
   takes effect on its day, with a sentence about what changes and a link.
-- The screen does not say what changed. The email does, and the link leads to the new text.
+- The screen does not say what changed. The link leads to the new text, and the notice on the
+  document's page says what changes (the email that said it is gone: section 119).
 
 Questions:
 
@@ -7316,3 +7316,69 @@ licensed lawyer should weigh:
 48. **The offer to settle in an arbitration** (Terms 20.7) no longer moves any fee onto a
     customer (California Code of Civil Procedure 1284.3). Could a narrower rule that still
     deters be kept?
+
+## 119. No email about a coming version of an agreement (new, 24 December 2026; decided by the founder; built)
+
+**What changed.** Until now, everyone a coming version concerned was emailed once, at least 30
+days ahead for a published version ("Our Terms of Service will change on ..."). The founder
+decided there is to be no such email at all: "next time the user logs on, he will have to
+agree on the app the new agreements, just like Uber. we do not bother them with an email".
+What is left: a notice on the document's own page at least 30 days before the day, with a
+link to the new version and a short summary (one for every version that is coming, not only
+the next), and one screen with one button the next time the person opens the Service on or
+after the day (section 51). Nobody can go on using the Service without pressing it. **That
+screen comes only for the documents a person accepts:** the Terms of Service, the Payment
+Terms, the Community Rules and, for a host, the Host Agreement. A new Privacy Policy or
+Copyright Policy brings no screen: its only announcement is now the notice on its own page.
+
+**The words that changed** (newest drafts; none of them had been online):
+
+- Terms 23.2: "we show a notice on that document's page on the Service at least 30 days before
+  it takes effect ... We do not send an email about it." The 30 days count from the day the
+  notice is first shown. The fallback "using the Service after the day the new version took
+  effect counts as accepting it" stays, without "having been told of it by email".
+- Terms 20.10: a change to the arbitration section can be rejected "within 30 days after the
+  day you accept the version that contains it; this section as you had accepted it before
+  then keeps applying to you". It was "within 30 days of our notice", and the notice was the
+  email. Counted from the acceptance, the 30 days cannot run out before the person has seen
+  the change (my choice; Astra's point).
+- Terms 15.1: agreements and notices are given "by email or on the Service" (it said "and").
+- Terms 25.8: notices go to the account's email address, "except the notice of a new version
+  of these documents, which we show on the Service (section 23.2) and which counts as given
+  when it is first shown there".
+- Host Agreement 6.7 and 19.2: the same for a change of the agreement and of our fees.
+- Privacy Policy 13: "we tell you before it takes effect, by a notice on the Service."
+
+**Questions.**
+
+1. Is a notice on the document's page, which a person only sees if they open that page, enough
+   notice of a change, given that every person must then accept the new version on a screen
+   before they can use the Service again? Does the answer differ for the arbitration section?
+2. **Hosts in the European Union and the United Kingdom.** The rules for online platforms and
+   their business users (Regulation (EU) 2019/1150, article 3, and the United Kingdom's kept
+   version) ask that a business user is told of a change to the terms "on a durable medium",
+   at least 15 days ahead. A page on the Service may not count; an email does. Must hosts
+   there still be emailed? The same for a change of our fees (Host Agreement 6.7).
+3. The fallback sentence (use after the day counts as accepting): without an email, does it
+   still help, or should it go?
+4. Someone who joins less than 30 days before a version's day is told nothing ahead; they
+   accept the new version on its day. Is the sentence about "the shorter notice" still right?
+5. A customer with a membership or a monthly contribution that renews: does the law of any
+   place we serve ask for a direct message before a change to it (Payment Terms)?
+6. **The Copyright Policy and the Privacy Policy.** The Copyright Policy is part of the Terms
+   (Terms 1.3), but a new version of it alone asks nobody to accept anything, and nobody is
+   emailed any more: someone who never opens its page learns nothing of the change. Should a
+   new Copyright Policy bring the accept screen too? And for the Privacy Policy: where personal
+   information is to be used for a new purpose, must the person be told directly before that
+   use begins (GDPR articles 13(3) and 14(4)), also someone who does not open the Service?
+7. **People in the European Union generally** (Digital Services Act, article 14(2)): is a
+   significant change to the terms "informed" to them by a notice on the document's page and
+   the accept screen, also for a change that brings no screen?
+8. **The arbitration section's new clock (Terms 20.10).** The 30 days to reject a change run
+   from the day the person accepts the version that contains it. Is it clear enough which
+   version of section 20 holds for something that happens between that acceptance and the
+   rejection? (The first opt-out, Terms 20.9 and Host Agreement 19.1, is not touched.)
+9. **When the 30 days begin.** The app refuses a published version added to its code less than
+   30 days before its day, but the notice is seen only once that code is online. The founder
+   puts new code online by hand; a version must go online the day it is added.
+

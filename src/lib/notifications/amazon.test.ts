@@ -103,7 +103,7 @@ describe("what a failed call to Amazon means", () => {
   });
 
   it("a server error or no answer leaves the outcome unknown, and does not read as a refusal", () => {
-    const refused = /^4[0-9][0-9]([^0-9]|$)/; // what `wasRefused` in src/legal/notices.ts looks for
+    const refused = /^4[0-9][0-9]([^0-9]|$)/; // a certain refusal begins with a 4xx number
     const server = outcomeOfError(failure("InternalFailure", 500));
     const silent = outcomeOfError(failure("TimeoutError", null, "The operation was aborted due to timeout"));
     expect(server).toEqual({ ok: false, permanent: false, error: "500 InternalFailure words" });

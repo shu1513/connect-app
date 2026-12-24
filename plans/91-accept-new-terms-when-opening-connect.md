@@ -32,7 +32,9 @@ The founder said yes to building it as described below.
    back by itself. "Your account" still says "Your ID: Confirmed."
 2. **No announcements on the pages.** The boxes about a coming version are gone from the
    Hosting page, the Hosting screen of the app, and the last step of signing up (website and
-   app). The email that is sent ahead of a new version stays, and is the announcement. The
+   app). The email that was sent ahead of a new version stayed at first and is gone since
+   24 December 2026 (the founder: "No email at all"; plans/46-agreements-live.md, "No email about a coming
+   version"). The
    document's own page still says, on the version in effect, that a new one is coming
    (`src/legal/document-page.tsx`): that is where a person who looks for it finds it.
 3. **A new version of the Host Agreement is asked for on the screen that already asks for new
@@ -47,7 +49,8 @@ The founder said yes to building it as described below.
 5. **One yes counts everywhere.** It is saved on the server beside her account (one line in
    `agreement_acceptances`, occasion `host_new_version`), so accepting on the website also
    settles the app, and the other way round.
-6. **The email ahead of a new Host Agreement says the new place:** "From (day) we ask you to
+6. *(Gone since 24 December 2026: no email is sent about a coming version at all, the founder's decision;
+   plans/46-agreements-live.md, "No email about a coming version".)* **The email ahead of a new Host Agreement says the new place:** "From (day) we ask you to
    accept the new version the next time you use Connect."
 
 ## How
@@ -75,11 +78,11 @@ The founder said yes to building it as described below.
   above.
 - **No tick for a new version.** The founder asked for one button, as Uber does it. The first
   acceptance, when applying to host, keeps its tick.
-- **The screen does not say what changed.** It links to the new version; the email sent ahead
-  says what changes. With several versions piled up, one version's summary would mislead.
+- **The screen does not say what changed.** It links to the new version; the notice on the
+  document's page says what changes (the email that said it is gone since 24 December 2026). With several versions piled up, one version's summary would mislead.
 - **The announcements at sign-up went too.** A person who signs up a day before a new version
-  accepts today's version, is sent the email about the coming one in the same step (as
-  before), and is asked on its day.
+  accepts today's version and is asked on its day (the email about the coming one, sent in the same
+  step until 24 December 2026, is gone).
 - **The app's answers keep their place for announcements (`coming`), always empty,** because a
   copy of the app that is already installed checks that the place is there.
 
