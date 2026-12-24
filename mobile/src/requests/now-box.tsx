@@ -1,8 +1,10 @@
 import { usePathname } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useNow } from "@/lib/now";
 import { NowRequests } from "@/requests/now-requests";
+import { askAside, AskArea } from "@/ui/ask-box";
 import { Heading, Notice } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -17,7 +19,7 @@ const SCREEN = "/now";
  * It follows the list of people asking as the server last gave it, not the moment one arrived: someone she saw on
  * the "Available now" screen and has not answered is in the box when she moves to another screen. The box has no
  * button to put it aside (the founder, 20 December 2026: "no need to even have the 'Later' button"): it goes by
- * itself when the time to answer is over. A touch on the dimmed screen beside it and Android's back button still
+ * itself when the time to answer is over. A touch on the screen beside it and Android's back button still
  * put it aside for the people in it, so that nobody is ever held by it: nothing is answered, their time goes on, and
  * the phone stops ringing for them (who is put aside is kept above all screens, lib/now.tsx: the ring goes by it).
  * A new person asking brings it up again. The way back to someone put aside is the card on the home screen.
@@ -59,11 +61,15 @@ export function NowBox() {
   }, [askEvery, look]);
 
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={later}>
-      <View style={styles.dim}>
-        {/* The dimmed screen beside the box: a touch on it puts the box aside. (Not read out: it is no button to find.) */}
+    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => (askAside() ? undefined : later())}>
+      {/* (A question asked from inside this box is drawn inside it: the phone lays this box over everything else.) */}
+      <SafeAreaProvider>
+      <AskArea>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.around}>
+        {/* The screen beside the box: a touch on it puts the box aside. (Not read out: it is no button to find.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={later} accessible={false} importantForAccessibility="no" />
         {/* (For someone who has the screen read out, the touch beside the box is not there to find: the screen reader's own "go back" sign puts the box aside, as Android's back button does.) */}
+        <View style={[styles.lift, { backgroundColor: colors.page }]}>
         <View accessibilityViewIsModal onAccessibilityEscape={later} style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           {now ? (
             <ScrollView contentContainerStyle={styles.inside}>
@@ -76,13 +82,18 @@ export function NowBox() {
             </ScrollView>
           ) : null}
         </View>
-      </View>
+        </View>
+      </SafeAreaView>
+      </AskArea>
+      </SafeAreaProvider>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  dim: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.5)" },
-  box: { maxHeight: "90%", borderWidth: 1, borderRadius: 24, overflow: "hidden" },
+  // It opens by itself, so nothing was pressed: at the top of the screen, with nothing greyed out (plans/172-no-centre-pop-ups.md).
+  around: { flex: 1, justifyContent: "flex-start", padding: 12 },
+  lift: { flexShrink: 1, borderRadius: 24, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
+  box: { flexShrink: 1, borderWidth: 1, borderRadius: 24, overflow: "hidden" },
   inside: { padding: 20, gap: 12 },
 });

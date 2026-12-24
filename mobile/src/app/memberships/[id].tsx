@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, AppState, StyleSheet, Text } from "react-native";
+import { AppState, StyleSheet, Text } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppApprove, AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipPay, AppSure } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -169,7 +170,7 @@ function OneMembership({ id }: { id: string }) {
   /** Asks once more, in the server's words. A "yes" only counts while this membership is still the screen in front. */
   function confirm(sure: AppSure, yes: () => void) {
     const still = watch();
-    Alert.alert(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
+    askAt(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
       { text: sure.no, style: "cancel" },
       { text: sure.yes, style: "destructive", onPress: () => (still() ? yes() : undefined) },
     ]);

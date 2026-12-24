@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import type { AppDeclineSure } from "../../../src/lib/app-door/types";
+import { askAside, AskArea } from "@/ui/ask-box";
 import { Button, Field, Heading } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -29,10 +31,16 @@ export function DeclineBox({ sure, text, onText, onYes, onClose }: { sure: AppDe
     openedAt.current = Date.now();
   }, []);
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.dim} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => (askAside() ? undefined : onClose())}>
+      <SafeAreaProvider>
+      {/* (A notice that comes while this box is up is drawn inside it: the phone lays this box over everything else.) */}
+      <AskArea>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {/* (The room kept clear of the phone's own bars is measured here, inside the box's own window: a screen inside the tabs counts the tab bar too. And it is on a layer of its own: over an iPhone's keyboard the layer above sets its own.) */}
+      <SafeAreaView edges={["top", "bottom"]} style={styles.around}>
         {/* A tap beside the box closes it. (Not offered to a screen reader: "Cancel" is.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
+        <View style={[styles.lift, { backgroundColor: colors.page }]}>
         <View accessibilityViewIsModal style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           <ScrollView contentContainerStyle={styles.inside} keyboardShouldPersistTaps="handled">
             <Heading>{sure.title}</Heading>
@@ -53,13 +61,20 @@ export function DeclineBox({ sure, text, onText, onYes, onClose }: { sure: AppDe
             </View>
           </ScrollView>
         </View>
+        </View>
+      </SafeAreaView>
       </KeyboardAvoidingView>
+      </AskArea>
+      </SafeAreaProvider>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  dim: { flex: 1, justifyContent: "flex-start", paddingHorizontal: 16, paddingTop: "22%", paddingBottom: 16, backgroundColor: "rgba(0,0,0,0.5)" },
+  // At the lower edge, right over the keyboard, with nothing greyed out (plans/172-no-centre-pop-ups.md).
+  fill: { flex: 1 },
+  around: { flex: 1, justifyContent: "flex-end", padding: 12 },
+  lift: { flexShrink: 1, borderRadius: 24, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
   // (It may shrink: with the keyboard up there is less room, and what is inside then scrolls.)
   box: { flexShrink: 1, borderWidth: 1, borderRadius: 24, overflow: "hidden" },
   inside: { padding: 20, gap: 12 },

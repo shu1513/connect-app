@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppInsightsGraph } from "../../../src/lib/app-door/types";
 import { BAR, barParts, endSide, GRAPH, graphBoxes, graphPoints } from "@/lib/insights-rules";
 import { type, useColors } from "@/ui/theme";
@@ -59,7 +60,7 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
               </View>
             ))}
             {about ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={about.label} onPress={() => Alert.alert(graph.title, about.lines.join("\n\n"))} hitSlop={14} style={styles.about}>
+              <Pressable accessibilityRole="button" accessibilityLabel={about.label} onPress={() => askAt(graph.title, about.lines.join("\n\n"))} hitSlop={14} style={styles.about}>
                 <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
                   <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
                     i

@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
-import { Alert, AppState, Platform } from "react-native";
+import { AppState, Platform } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -191,7 +192,7 @@ export default function HostProfileScreen() {
 
   const press = () =>
     applying
-      ? Alert.alert("Create your host profile?", rules.forGood, [
+      ? askAt("Create your host profile?", rules.forGood, [
           { text: "Not yet", style: "cancel" },
           { text: "Create my host profile", onPress: () => void send() },
         ])
@@ -248,7 +249,7 @@ export default function HostProfileScreen() {
                   kind="plain"
                   disabled={sending || newCountry === ""}
                   onPress={() =>
-                    Alert.alert(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.notes?.[newCountry] ? `${countryChange.notes[newCountry]} ` : ""}${countryChange.hint}`, [
+                    askAt(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.notes?.[newCountry] ? `${countryChange.notes[newCountry]} ` : ""}${countryChange.hint}`, [
                       { text: "Not yet", style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
                     ])
@@ -264,7 +265,7 @@ export default function HostProfileScreen() {
                 <TextLink
                   label={move.cancel}
                   onPress={() =>
-                    Alert.alert(move.cancel, move.cancelSure, [
+                    askAt(move.cancel, move.cancelSure, [
                       { text: "Not yet", style: "cancel" },
                       { text: move.cancel, style: "destructive", onPress: () => void moveStep("move-cancel") },
                     ])

@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Fragment, useCallback, useRef, useState } from "react";
-import { Alert, AppState, Linking, Platform, View } from "react-native";
+import { AppState, Linking, Platform, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../../../src/lib/app-door/types";
 import { CALENDAR_WAYS, calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, subscribeStart, type CalendarWay } from "@/lib/account-rules";
 import { ask } from "@/lib/api";
@@ -289,7 +290,7 @@ export default function AccountPlace() {
    * (plans/137). Done, it says nothing: the line is gone, and the button is back.
    */
   function unlinkCalendar(unlink: { label: string; ask: string }) {
-    Alert.alert(unlink.ask, undefined, [
+    askAt(unlink.ask, undefined, [
       { text: "Not now", style: "cancel" },
       {
         text: unlink.label,

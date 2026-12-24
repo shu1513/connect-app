@@ -18,7 +18,8 @@ import { AndroidImportance, SchedulableTriggerInputTypes } from "expo-notificati
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useRef } from "react";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
@@ -100,7 +101,7 @@ export async function askForNotices(who: keyof typeof WHY, me: string): Promise<
   try {
     const now = await Notifications.getPermissionsAsync();
     if (!mayAsk({ granted: now.granted, canAskAgain: now.canAskAgain, askedBefore: await noticesAskedBefore() })) return;
-    await new Promise<void>((resolve) => Alert.alert("Notifications", WHY[who], [{ text: "Continue", onPress: () => resolve() }], { cancelable: false }));
+    await new Promise<void>((resolve) => askAt("Notifications", WHY[who], [{ text: "Continue", onPress: () => resolve() }]));
     await noteNoticesAsked();
     phoneAsking = true;
     const got = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }).finally(() => {
@@ -254,13 +255,13 @@ async function follow(notice: string | null, who: string, still: () => boolean):
   const answer = notice && mine ? await ask<AppNoticeOpened>("/api/app/phones/notice", { body: { phone: mine.phone, notice } }) : null;
   if (!still()) return;
   if (!answer || !answer.ok || !isNoticeOpened(answer.data)) {
-    Alert.alert(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
+    askAt(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
     return;
   }
   // (A touch on a notification is another way in than the ring: the call it leads to shows "Join". plans/151, part 3.)
   forgetTheRing();
   const leads = leadsTo(answer.data);
-  if ("words" in leads) Alert.alert(APP_NAME, leads.words);
+  if ("words" in leads) askAt(APP_NAME, leads.words);
   else if ("call" in leads) router.push({ pathname: "/results", params: { call: leads.call } });
   else if ("person" in leads) router.push({ pathname: "/contacts", params: { person: leads.person } });
   else if ("kept" in leads) router.push({ pathname: "/book/[handle]", params: { handle: leads.handle, kept: leads.kept } });

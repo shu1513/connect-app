@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
 import { nextCallWords } from "@/lib/next-call-words";
 import { WriteTo } from "@/messages/write-to";
@@ -565,7 +566,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             label={page.block.label}
             onPress={() => {
               const sure = page.block!;
-              Alert.alert(sure.label, sure.sure, [
+              askAt(sure.label, sure.sure, [
                 { text: sure.no, style: "cancel" },
                 { text: sure.yes, style: "destructive", onPress: () => void setFollow("block") },
               ]);
