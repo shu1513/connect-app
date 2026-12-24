@@ -1,0 +1,46 @@
+/**
+ * The app's own sentences in the language in effect (plans/171-the-app-in-your-language/01-the-groundwork.md,
+ * piece 1c). English is written in the code, in the same lists the website reads; a translation is laid over
+ * it sentence by sentence, and only where it was made from exactly the English sentence the app has
+ * (src/lib/home/translated.ts). So a copy of the app never shows a translation of a sentence it does not say.
+ *
+ * Plain logic, no phone in it. A screen asks with `useWords("sign-in")` and code that is not a screen with
+ * `wordsNow` (both in language.ts, which knows the language in effect).
+ */
+import { DOOR_WORDS } from "../../../src/lib/app-door/door-words";
+import { APP_WORDS } from "../../../src/lib/home/app-words";
+import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
+import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
+import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
+import { translated, type Translations } from "../../../src/lib/home/translated";
+import { WELCOME_WORDS } from "../../../src/lib/home/welcome-words";
+import { BUNDLED } from "./bundled-words";
+
+/** The areas the app says itself, by the name of their translation file. */
+export const APP_AREAS = {
+  app: APP_WORDS,
+  door: DOOR_WORDS,
+  frame: FRAME_WORDS,
+  "on-the-way": WAY_WORDS,
+  "sign-in": SIGN_IN_WORDS,
+  welcome: WELCOME_WORDS,
+} as const;
+export type AppArea = keyof typeof APP_AREAS;
+
+const made = new Map<string, unknown>();
+
+/** An area's sentences in a language: English where the app carries no translation that is up to date. */
+export function wordsIn<Area extends AppArea>(language: string, area: Area): (typeof APP_AREAS)[Area] {
+  const english = APP_AREAS[area];
+  if (language === "en") return english;
+  const key = `${language}/${area}`;
+  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area])));
+  return made.get(key) as (typeof APP_AREAS)[Area];
+}
+
+/** A bundled file as pairs, leaving out anything that is not a pair of two texts. */
+function pairsOf(kept: Record<string, unknown> | undefined): Translations {
+  const pairs: Record<string, readonly [string, string]> = {};
+  for (const [name, pair] of Object.entries(kept ?? {})) if (Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string") pairs[name] = [pair[0], pair[1]];
+  return pairs;
+}

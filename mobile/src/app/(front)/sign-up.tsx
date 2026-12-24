@@ -1,19 +1,17 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { AppSignUpStep } from "../../../../src/lib/app-door/types";
-import { WAY_WORDS } from "../../../../src/lib/home/on-the-way";
 import { say } from "../../../../src/lib/home/say";
 import { ask } from "@/lib/api";
 import { rememberCheckEmail, signUp } from "@/lib/auth";
 import { signUpProblem } from "@/lib/auth-rules";
 import { wantedHostPage } from "@/lib/after-sign-in";
 import { localSpan } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { openWebsite } from "@/lib/website";
 import { isSignUpStep } from "@/lib/where-rules";
-import { Button, Field, Page, TextLink, Tick, Words } from "@/ui/pieces";
-
-/** Said when the keyboard's own "done" sends the form with the box not ticked. The same words as the website's welcome step. */
-const TICK_FIRST = "Please tick the box to continue.";
+import { AgreementWords } from "@/ui/agreement-words";
+import { Button, Field, MarkedWords, Page, Tick, Words } from "@/ui/pieces";
 
 /** The phone's own time zone, as the phone names it; null if it will not say. */
 function phoneTimeZone(): string | null {
@@ -54,6 +52,12 @@ export default function SignUp() {
   const sending = useRef(false);
   // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
   const [way] = useState(() => wantedHostPage());
+  const language = useLanguage();
+  const words = useWords("sign-in");
+  const app = useWords("app");
+  // "Please tick the box": said when the keyboard's own "done" sends the form with the box not ticked. The website's welcome step's words.
+  const welcome = useWords("welcome");
+  const onTheWay = useWords("on-the-way");
 
   useEffect(() => {
     let left = false;
@@ -69,7 +73,7 @@ export default function SignUp() {
     // Still asking what the form shows: the button is not there yet, and the keyboard's own "done" waits too.
     if (sending.current || step === undefined) return;
     const address = email.trim();
-    const first = signUpProblem({ name, email: address, password }) ?? (step && !adult ? TICK_FIRST : null);
+    const first = signUpProblem({ name, email: address, password }, { signIn: words, app, language }) ?? (step && !adult ? welcome.boxes : null);
     if (first) {
       setProblem(first);
       return;
@@ -93,12 +97,12 @@ export default function SignUp() {
   }
 
   return (
-    <Page title={way ? say(WAY_WORDS.signUp, { host: way.name }, "en") : "Create your account"}>
+    <Page title={way ? say(onTheWay.signUp, { host: way.name }, language) : words.signUpTitle}>
       {way?.chosen ? <Words>{localSpan(way.chosen.start, way.chosen.minutes)}</Words> : null}
-      <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={50} />
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
+      <Field label={words.yourName} value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={50} />
+      <Field label={words.email} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
       <Field
-        label="Password (at least 12 characters)"
+        label={words.passwordForNew}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -111,26 +115,22 @@ export default function SignUp() {
         onSubmitEditing={() => void submit()}
       />
       {step === undefined ? (
-        <Button label="Create account" busy onPress={() => {}} />
+        <Button label={words.createAccount} busy onPress={() => {}} />
       ) : step ? (
         <>
           <Tick label={step.adult} checked={adult} onChange={setAdult} />
           {/* The sentence names the button's own words and stands right above it, with each document a link to its exact version: that is what makes pressing the button an acceptance. */}
-          <Words>{step.sentence}:</Words>
-          {step.agreements.map((agreement) => (
-            <TextLink key={agreement.name} label={agreement.title} onPress={() => void openWebsite(agreement.href)} />
-          ))}
+          <AgreementWords step={step} />
           <Button label={step.button} busy={busy} disabled={!adult} onPress={() => void submit()} />
-          <Words soft>Our Privacy Policy explains what we do with your information.</Words>
-          <TextLink label="Read the Privacy Policy" onPress={() => void openWebsite("/privacy")} />
+          <MarkedWords soft sentence={words.privacy} links={{ privacy: () => void openWebsite("/privacy") }} />
         </>
       ) : (
         <>
-          <Button label="Create account" busy={busy} onPress={() => void submit()} />
-          <Words soft>Next, we will ask you to confirm that you are 18 or older and that you accept the terms.</Words>
+          <Button label={words.createAccount} busy={busy} onPress={() => void submit()} />
+          <Words soft>{app.termsNext}</Words>
         </>
       )}
-      <TextLink label="Already have an account? Sign in" onPress={() => router.replace("/sign-in")} />
+      <MarkedWords sentence={words.haveAccount} links={{ signIn: () => router.replace("/sign-in") }} />
     </Page>
   );
 }

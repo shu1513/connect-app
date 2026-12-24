@@ -1,7 +1,8 @@
 import { Redirect, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { codeIsPending, forgetStep, verifyCode } from "@/lib/auth";
-import { CODE_TOO_MANY, GENERIC, NOT_REACHED } from "@/lib/auth-rules";
+import { unreachable } from "@/lib/api";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { someoneSignedIn } from "@/lib/opening-rules";
 import { Button, Field, Loading, Page, TextLink, Words } from "@/ui/pieces";
@@ -21,6 +22,8 @@ export default function Code() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const words = useWords("sign-in");
+  const app = useWords("app");
   useEffect(() => {
     void codeIsPending().then(setPending);
   }, []);
@@ -34,7 +37,7 @@ export default function Code() {
       const wrong = await verifyCode(typed);
       if (wrong?.startOver) {
         // The server no longer waits for a code from this sign-in: back to signing in, with the reason.
-        router.replace({ pathname: "/sign-in", params: { again: wrong.words === CODE_TOO_MANY ? "many" : "late" } });
+        router.replace({ pathname: "/sign-in", params: { again: wrong.why } });
         return;
       }
       if (wrong) {
@@ -43,7 +46,7 @@ export default function Code() {
       }
       await forgetStep();
       const now = await refresh();
-      if (!someoneSignedIn(now)) setProblem(now.ok ? GENERIC : now.message || NOT_REACHED);
+      if (!someoneSignedIn(now)) setProblem(now.ok ? words.wentWrong : now.message || unreachable());
     } finally {
       sending.current = false;
       setBusy(false);
@@ -53,11 +56,11 @@ export default function Code() {
   if (pending === null) return <Loading />;
   if (!pending) return <Redirect href="/sign-in" />;
   return (
-    <Page title="One more step">
-      <Words>Enter the 6-digit code from your authenticator app, or one of your backup codes.</Words>
-      <Field label="Code" value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" textContentType="oneTimeCode" problem={problem ?? undefined} onSubmitEditing={() => void submit()} />
-      <Button label="Continue" busy={busy} disabled={!typed.trim()} onPress={() => void submit()} />
-      <TextLink label="Back to sign in" onPress={() => router.replace("/sign-in")} />
+    <Page title={app.codeTitle}>
+      <Words>{app.codeLead}</Words>
+      <Field label={words.code} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" textContentType="oneTimeCode" problem={problem ?? undefined} onSubmitEditing={() => void submit()} />
+      <Button label={words.goOn} busy={busy} disabled={!typed.trim()} onPress={() => void submit()} />
+      <TextLink label={words.backToSignIn} onPress={() => router.replace("/sign-in")} />
     </Page>
   );
 }

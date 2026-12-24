@@ -71,7 +71,7 @@ export async function accountFor(
       save: said.save,
     },
     // A host has here what her Hosting screens have (the founder, 15 December 2026); anyone else has their own photo.
-    photo: await photoOn(person, host),
+    photo: await photoOn(person, host, language),
     // The host's line only for someone with a host profile (plans/61-walk-findings.md).
     ratings: { title: said.ratingsTitle, words: said.ratings, lines: [...(host ? [ratingLine(said.asHost, asHost, said.notEnough)] : []), ratingLine(said.asCustomer, asCustomer, said.notEnough)] },
     identity: {
@@ -132,11 +132,13 @@ export async function accountFor(
  * the letter; plans/129 gave everyone else the same part). As everywhere on this screen, a paused account has no
  * button (the website sends a paused person away from every step).
  */
-async function photoOn(person: { id: string; paused: boolean }, host: boolean): Promise<AppAccount["photo"]> {
+async function photoOn(person: { id: string; paused: boolean }, host: boolean, language: Language): Promise<AppAccount["photo"]> {
   const part = await photoPartFor(person.id, host);
   const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [], accounts: [] } : part;
   // The way to the photo's screen. Beside a locked photo there is one only while a connected account is listed there:
   // it can still be disconnected (plans/137-disconnect-an-account.md), and that screen is where.
   const open = person.paused ? null : !part.locked ? PHOTO_WORDS.openOwn : (own.accounts ?? []).length > 0 ? PHOTO_WORDS.openAccounts : null;
-  return { title: PHOTO_WORDS.title, onHosting: null, own, open };
+  // The card's name is the website's own heading over the same part, so it is in the asker's language as there
+  // (the part's own sentences move with the photo part, plans/171).
+  return { title: words(language, "account-web").photoTitle, onHosting: null, own, open };
 }

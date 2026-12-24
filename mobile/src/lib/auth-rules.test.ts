@@ -1,4 +1,6 @@
-import { changeOutcome, CODE_RAN_OUT, CODE_TOO_MANY, CODE_WRONG, codeProblem, emailLinks, GENERIC, newPasswordProblem, NO_MATCH, NOT_REACHED, passwordProblem, signInOutcome, signUpProblem, TOO_MANY, typedCode } from "./auth-rules";
+import { changeOutcome, CODE_RAN_OUT, CODE_TOO_MANY, CODE_WRONG, codeProblem, emailLinks, GENERIC, newPasswordProblem, NO_MATCH, NOT_REACHED, notReachedIn, passwordProblem, signInOutcome, signUpProblem, TOO_MANY, typedCode, type AuthWords } from "./auth-rules";
+import { wordsIn } from "./words";
+import { APP_NAME } from "../../../src/lib/home/app-name";
 
 describe("what signing in led to", () => {
   it("is signed in when the login tool says so", () => {
@@ -45,8 +47,8 @@ describe("a typed second-step code", () => {
   });
 
   it("sends the person back to sign in when the server no longer waits for a code", () => {
-    expect(codeProblem({ status: 401, code: "INVALID_TWO_FACTOR_COOKIE" })).toEqual({ words: CODE_RAN_OUT, startOver: true });
-    expect(codeProblem({ status: 400, code: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" })).toEqual({ words: CODE_TOO_MANY, startOver: true });
+    expect(codeProblem({ status: 401, code: "INVALID_TWO_FACTOR_COOKIE" })).toEqual({ words: CODE_RAN_OUT, startOver: true, why: "late" });
+    expect(codeProblem({ status: 400, code: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" })).toEqual({ words: CODE_TOO_MANY, startOver: true, why: "many" });
   });
 });
 
@@ -54,7 +56,8 @@ describe("a problem with a new password or account", () => {
   it("uses the website's sentences", () => {
     expect(passwordProblem({ status: 400, code: "PASSWORD_TOO_SHORT" })).toBe("Use a password of at least 12 characters.");
     expect(passwordProblem({ status: 400, code: "PASSWORD_TOO_LONG" })).toBe("That password is too long.");
-    expect(passwordProblem({ status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." })).toBe("Leaked.");
+    // Our own sentence, by the code (the login tool's own is English only): the one the server sets for it too.
+    expect(passwordProblem({ status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." })).toBe("This password has appeared in a data leak, so it is not safe. Please choose a different one.");
     expect(passwordProblem({ status: 400, code: "INVALID_EMAIL" })).toBe("That email address does not look right.");
     expect(passwordProblem({ status: 429 })).toBe(TOO_MANY);
     expect(passwordProblem({ status: 500 })).toBe(GENERIC);
@@ -64,7 +67,7 @@ describe("a problem with a new password or account", () => {
   it("is caught on the phone first where that is plain", () => {
     const fine = { name: "Ada Lovelace", email: "ada@example.com", password: "a-long-enough-one" };
     expect(signUpProblem(fine)).toBeNull();
-    expect(signUpProblem({ ...fine, name: " A " })).toMatch(/your name/);
+    expect(signUpProblem({ ...fine, name: " A " })).toBe("Your name must be 2 to 50 characters long.");
     expect(signUpProblem({ ...fine, email: "  " })).toMatch(/email/);
     expect(signUpProblem({ ...fine, password: "short" })).toBe("Use a password of at least 12 characters.");
     expect(signUpProblem({ ...fine, password: "x".repeat(129) })).toBe("That password is too long.");
@@ -95,7 +98,7 @@ describe("a new password for someone who is signed in", () => {
   it("everything else gets the sentences signing up already has", () => {
     expect(changeOutcome({ error: { status: 400, code: "PASSWORD_TOO_SHORT" } })).toEqual({ kind: "problem", words: "Use a password of at least 12 characters." });
     expect(changeOutcome({ error: { status: 400, code: "PASSWORD_TOO_LONG" } })).toEqual({ kind: "problem", words: "That password is too long." });
-    expect(changeOutcome({ error: { status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." } })).toEqual({ kind: "problem", words: "Leaked." });
+    expect(changeOutcome({ error: { status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." } })).toEqual({ kind: "problem", words: "This password has appeared in a data leak, so it is not safe. Please choose a different one." });
     // Too many tries, also when the last of them was a wrong password; and no answer at all.
     expect(changeOutcome({ error: { status: 429, code: "INVALID_PASSWORD" } })).toEqual({ kind: "problem", words: TOO_MANY });
     expect(changeOutcome({ error: { status: 500 } })).toEqual({ kind: "problem", words: GENERIC });
@@ -108,5 +111,27 @@ describe("a new password for someone who is signed in", () => {
     expect(newPasswordProblem("x".repeat(128), limits)).toBeNull();
     expect(newPasswordProblem("short", limits)).toBe("Use a password of at least 12 characters.");
     expect(newPasswordProblem("x".repeat(129), limits)).toBe("That password is too long.");
+  });
+});
+
+describe("the same rules in another language (plans/171)", () => {
+  const german: AuthWords = { signIn: wordsIn("de", "sign-in"), app: wordsIn("de", "app"), language: "de" };
+
+  it("answer with that language's sentences, the website's own where the website has them", () => {
+    expect(signInOutcome({ error: { status: 401, code: "INVALID_EMAIL_OR_PASSWORD" } }, german)).toEqual({ kind: "problem", words: german.signIn.noMatch });
+    expect(german.signIn.noMatch).not.toBe(NO_MATCH);
+    expect(signInOutcome({ error: {} }, german)).toEqual({ kind: "problem", words: `${APP_NAME} ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.` });
+    expect(notReachedIn(german)).not.toBe(NOT_REACHED);
+    expect(codeProblem({ status: 401, code: "INVALID_TWO_FACTOR_COOKIE" }, german)).toEqual({ words: "Das hat zu lange gedauert. Bitte melde dich noch einmal an.", startOver: true, why: "late" });
+    expect(codeProblem({ status: 401, code: "INVALID_CODE" }, german)).toEqual({ words: german.signIn.codeWrong, startOver: false });
+    expect(passwordProblem({ status: 400, code: "PASSWORD_COMPROMISED", message: "English from the login tool." }, german)).toBe(german.signIn.passwordLeaked);
+    expect(signUpProblem({ name: "A", email: "a@example.com", password: "a-long-enough-one" }, german)).toBe(german.signIn.nameWrong);
+    expect(signUpProblem({ name: "Ada", email: "", password: "a-long-enough-one" }, german)).toBe("Bitte gib deine E-Mail-Adresse ein.");
+    expect(changeOutcome({ error: { status: 429 } }, german)).toEqual({ kind: "problem", words: german.signIn.tooMany });
+  });
+
+  it("the limit the server hands over is put into the sentence", () => {
+    expect(newPasswordProblem("short", { min: 14, max: 128 })).toBe("Use a password of at least 14 characters.");
+    expect(newPasswordProblem("short", { min: 14, max: 128 }, german)).toBe("Verwende ein Passwort mit mindestens 14 Zeichen.");
   });
 });

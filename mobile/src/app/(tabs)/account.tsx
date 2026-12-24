@@ -4,12 +4,12 @@ import { Fragment, useCallback, useRef, useState } from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../../../src/lib/app-door/types";
-import { CALENDAR_WAYS, calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, subscribeStart, type CalendarWay } from "@/lib/account-rules";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { CALENDAR_WAYS, calendarStart, isAccount, saidAfterStep, startZone, subscribeStart, type CalendarWay } from "@/lib/account-rules";
+import { ask, unreachable as cannotReach } from "@/lib/api";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
 import { checkWords } from "@/lib/connection-rules";
 import { deleteLink } from "@/lib/delete-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zoneShown } from "@/lib/where-rules";
@@ -17,6 +17,7 @@ import { Photo } from "@/ui/photo";
 import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { ZoneList } from "@/ui/zone-list";
+import { say } from "../../../../src/lib/home/say";
 
 /** The phone's own time zone, as the phone names it; null if it will not say. */
 function phoneTimeZone(): string | null {
@@ -76,6 +77,10 @@ export default function AccountPlace() {
   const me = start?.me ?? null;
   const myId = me?.id ?? null;
   const toDelete = deleteLink(start);
+  // The screen's own few words, in the language the server answers in (plans/171). Everything else here is the server's.
+  const language = useLanguage();
+  const app = useWords("app");
+  const frame = useWords("frame");
   const [account, setAccount] = useState<AppAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -123,7 +128,7 @@ export default function AccountPlace() {
       if (myId) nowCalled(myId, { name: answer.data.details.name.value, timeZone: answer.data.details.zone.saved });
       return true;
     }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    setProblem(answer.ok ? cannotReach() : answer.message);
     // Not for this person as things stand (signed out, "18 and terms" owed again, this copy too old). What was on
     // the screen (an email address, the people they blocked) goes at once, whether or not the opening question then
     // gets through; that question says where they belong.
@@ -168,10 +173,10 @@ export default function AccountPlace() {
         }
         return true;
       }
-      setSaid(answer.ok ? (typeof answer.data?.said === "string" && answer.data.said !== "" ? answer.data.said : null) : unreachable ? NOT_KNOWN : answer.message);
+      setSaid(answer.ok ? (typeof answer.data?.said === "string" && answer.data.said !== "" ? answer.data.said : null) : unreachable ? app.notKnown : answer.message);
       return true;
     },
-    [myId, read],
+    [myId, read, app.notKnown],
   );
 
   useFocusEffect(
@@ -244,7 +249,7 @@ export default function AccountPlace() {
     if (!started) {
       // Refused, not reached, or an answer that names no page of Google's: nothing was opened and nothing changed.
       if (!(await read())) setAccount(null);
-      setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
+      setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? cannotReach() : answer.message);
       setBusy(null);
       return;
     }
@@ -281,7 +286,7 @@ export default function AccountPlace() {
         )
       : false;
     if (opened) atApple.current = true;
-    else setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
+    else setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? cannotReach() : answer.message);
     setBusy(null);
   }
 
@@ -291,7 +296,7 @@ export default function AccountPlace() {
    */
   function unlinkCalendar(unlink: { label: string; ask: string }) {
     askAt(unlink.ask, undefined, [
-      { text: "Not now", style: "cancel" },
+      { text: app.notNow, style: "cancel" },
       {
         text: unlink.label,
         style: "destructive",
@@ -304,7 +309,7 @@ export default function AccountPlace() {
             const answer = await ask<AppAccountDone>(`${CALENDAR_WAYS.google.door}/unlink`, { body: {} });
             if (!(await read())) setAccount(null);
             // Nothing is said for Google and Outlook; for Apple's Calendar the server has one sentence.
-            setSaid(answer.ok ? answer.data.said || null : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+            setSaid(answer.ok ? answer.data.said || null : answer.code === "unreachable" ? app.notKnown : answer.message);
             setBusy(null);
           })(),
       },
@@ -330,7 +335,7 @@ export default function AccountPlace() {
 
   return (
     <Page
-      title="Account"
+      title={app.account}
       said={said}
       refreshing={pulling}
       onRefresh={() => {
@@ -343,7 +348,7 @@ export default function AccountPlace() {
       }}
     >
       {/* A paused account: the fixed sentences of part 09a, as on the home screen. Never the stored reason. */}
-      {me?.paused ? <Notice>{pausedWords(start?.supportEmail ?? "").join("\n\n")}</Notice> : null}
+      {me?.paused ? <Notice>{pausedWords(start?.supportEmail ?? "", app, language).join("\n\n")}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {/* With the account on the screen, what could not be read is said beside it; without it, in its place. */}
       {account && problem ? <Notice>{problem}</Notice> : null}
@@ -367,7 +372,7 @@ export default function AccountPlace() {
               {details.zone.label}: {zoneShown(shownZone, details.zone.common)}
             </Words>
             <TextLink
-              label={choosing ? "Close the list" : "Change your time zone"}
+              label={choosing ? app.closeList : app.changeZone}
               onPress={() => {
                 edits.current++;
                 setChoosing(!choosing);
@@ -429,16 +434,26 @@ export default function AccountPlace() {
         </>
       ) : null}
 
+      {/* "Language" (plans/171): the language in effect under its own name, and the way to the list. Only while the
+          server sends it, which is while there is a language to choose. */}
+      {account?.language ? (
+        <Card>
+          <Heading>{account.language.title}</Heading>
+          <Words>{account.language.name}</Words>
+          <TextLink label={account.language.change} name={`${account.language.title}: ${account.language.change}`} onPress={() => router.push("/language")} />
+        </Card>
+      ) : null}
+
       {/* A person's own memberships: always here, whatever is switched on for the apps (plans/45-phone-apps/13-memberships.md, decision 2). */}
       {/* A person's two lists, as the website has them in its top line (plans/45-phone-apps/17-contacts-and-following.md). */}
-      <Button label="Hosts you follow" kind="plain" onPress={() => router.push("/following")} />
-      <Button label="People you have talked to" kind="plain" onPress={() => router.push("/contacts")} />
-      <Button label="Your memberships" kind="plain" onPress={() => router.push("/memberships")} />
-      <Button label="Your cards" kind="plain" onPress={() => router.push("/cards")} />
+      <Button label={app.following} kind="plain" onPress={() => router.push("/following")} />
+      <Button label={app.contacts} kind="plain" onPress={() => router.push("/contacts")} />
+      <Button label={app.memberships} kind="plain" onPress={() => router.push("/memberships")} />
+      <Button label={app.cards} kind="plain" onPress={() => router.push("/cards")} />
       {/* Hosting, for everyone: a host's profile and rules, and where someone who is not a host applies (plans/45-phone-apps/14-becoming-a-host.md). */}
-      <Button label="Hosting" kind="plain" onPress={() => router.push("/hosting")} />
+      <Button label={app.hosting} kind="plain" onPress={() => router.push("/hosting")} />
       {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}
-      {me?.host ? <Button label="Hosting: your membership" kind="plain" onPress={() => router.push("/host-membership")} /> : null}
+      {me?.host ? <Button label={app.hostMembership} kind="plain" onPress={() => router.push("/host-membership")} /> : null}
       {/* The connection check on a screen of its own, for any time (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */}
       <Button label={checkWords("app").start} kind="plain" onPress={() => router.push("/connection-check")} />
 
@@ -508,12 +523,12 @@ export default function AccountPlace() {
         </>
       ) : null}
 
-      <Button label="Sign out" kind="plain" busy={leaving} onPress={() => void leave()} />
-      {notOut ? <Notice>Signing out did not work on this phone. Please try again.</Notice> : null}
+      <Button label={frame.signOut} kind="plain" busy={leaving} onPress={() => void leave()} />
+      {notOut ? <Notice>{app.signOutFailed}</Notice> : null}
       {/* The last button, only while the server says deleting is switched on; until then, the website's sentence about closing an account. */}
       {toDelete ? <Button label={toDelete} kind="plain" onPress={() => router.push("/delete-account")} /> : account ? <Words soft>{account.close}</Words> : null}
       <Words soft>
-        App version {APP_VERSION}.{TEST_SCREENS ? ` Server: ${SERVER || "not set"}.` : ""}
+        {say(app.version, { version: APP_VERSION }, language)}{TEST_SCREENS ? ` Server: ${SERVER || "not set"}.` : ""}
       </Words>
       {TEST_SCREENS ? (
         <Card>

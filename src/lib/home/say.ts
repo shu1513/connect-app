@@ -10,8 +10,8 @@
  *   say("{count, plural, one {# minute} other {# minutes}}", { count: 30 }, language)
  *
  * English has two such forms ("one", "other"); Polish and Czech have four, Arabic six, Japanese
- * one. Which form a number takes in a language is the phone's or browser's own knowledge
- * (`Intl.PluralRules`); "=0" and the like name one exact number. Inside a form, "#" is the number
+ * one. Which form a whole number takes in a language is written out below (`wholeNumberForm`),
+ * because the phone apps do not have the browser's knowledge of it; "=0" and the like name one exact number. Inside a form, "#" is the number
  * as that language writes it, and a form may hold blanks of its own. Every plural has the form
  * "other".
  *
@@ -165,13 +165,42 @@ function numberIn(language: string, value: number): string {
   }
 }
 
+/**
+ * Which form a whole number takes in each of Connect's languages, written out here because the phone
+ * apps' engine does not have `Intl.PluralRules` at all (seen on the Android test phone, 24 December
+ * 2026: without this every count would take "other", and one call would read "1 calls"). The same
+ * answers as the browser's own knowledge, which a test holds it to; null for a language that is not
+ * one of ours and for a number that is not whole or below zero, which the browser's knowledge decides.
+ */
+const ONE_OR_OTHER = ["en", "de", "nl", "sv", "da", "nb", "fi", "el", "hu", "tr"];
+const NO_FORMS = ["zh-Hans", "zh-Hant", "ja", "ko", "id"];
+const between = (n: number, from: number, to: number) => n >= from && n <= to;
+export function wholeNumberForm(language: string, n: number): string | null {
+  if (!Number.isInteger(n) || n < 0) return null;
+  // The form for a whole million, which French, Spanish, Italian and Portuguese have.
+  const million = n !== 0 && n % 1_000_000 === 0;
+  if (ONE_OR_OTHER.includes(language)) return n === 1 ? "one" : "other";
+  if (NO_FORMS.includes(language)) return "other";
+  if (language === "es" || language === "it" || language === "pt-PT") return n === 1 ? "one" : million ? "many" : "other";
+  if (language === "fr" || language === "pt-BR") return n <= 1 ? "one" : million ? "many" : "other";
+  if (language === "hi") return n <= 1 ? "one" : "other";
+  if (language === "pl") return n === 1 ? "one" : between(n % 10, 2, 4) && !between(n % 100, 12, 14) ? "few" : "many";
+  if (language === "cs") return n === 1 ? "one" : between(n, 2, 4) ? "few" : "other";
+  if (language === "ro") return n === 1 ? "one" : n === 0 || between(n % 100, 1, 19) ? "few" : "other";
+  if (language === "ar") return n === 0 ? "zero" : n === 1 ? "one" : n === 2 ? "two" : between(n % 100, 3, 10) ? "few" : between(n % 100, 11, 99) ? "many" : "other";
+  return null;
+}
+
 function formFor(language: string, value: number, forms: Record<string, Piece[]>): Piece[] {
   if (Object.hasOwn(forms, `=${value}`)) return forms[`=${value}`];
-  let kind = "other";
-  try {
-    kind = new Intl.PluralRules(language).select(value);
-  } catch {
-    // A phone without this knowledge, or a language it does not know: the form every language has.
+  let kind = wholeNumberForm(language, value);
+  if (kind === null) {
+    try {
+      kind = new Intl.PluralRules(language).select(value);
+    } catch {
+      // A phone without this knowledge, or a language it does not know: the form every language has.
+      kind = "other";
+    }
   }
   return Object.hasOwn(forms, kind) ? forms[kind] : forms.other;
 }

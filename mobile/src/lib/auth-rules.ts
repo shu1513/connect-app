@@ -3,18 +3,30 @@
  * the website's own sentences for each thing that can go wrong, what a typed code is, and where
  * the links in the emails must lead. Plain logic with no phone in it, tested on its own.
  *
- * The sentences are the website's (src/components/auth-forms.tsx), word for word, so the app and
- * the website never say different things about the same mistake. None of them says whether an
- * address has an account.
+ * The sentences are the website's (src/lib/home/sign-in-words.ts), read from the same list, so the
+ * app and the website never say different things about the same mistake, in any language. None of
+ * them says whether an address has an account. A rule is handed the sentences in the language in
+ * effect (`AuthWords`); with none handed over it answers in English.
  */
 
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { APP_WORDS, type AppWords } from "../../../src/lib/home/app-words";
+import { say } from "../../../src/lib/home/say";
+import { SIGN_IN_WORDS, type SignInWords } from "../../../src/lib/home/sign-in-words";
 
-export const TOO_MANY = "Too many attempts. Please wait a while and try again.";
-export const GENERIC = "Something went wrong. Please try again.";
-export const NO_MATCH = "That email and password did not match.";
-export const CODE_WRONG = "That code did not work. Check the app and try again.";
-export const NOT_REACHED = `Cannot reach ${APP_NAME}. Check your connection and try again.`;
+/** The sentences these rules answer with, in one language: the website's own for signing in, and the app's own beside them. */
+export type AuthWords = { signIn: SignInWords; app: AppWords; language: string };
+export const ENGLISH_AUTH: AuthWords = { signIn: SIGN_IN_WORDS, app: APP_WORDS, language: "en" };
+
+/** "Cannot reach Connect", in the language of `words`. */
+export const notReachedIn = (words: AuthWords): string => say(words.app.unreachable, { app: APP_NAME }, words.language);
+
+// The same sentences in English, by name: for a place that has no language to hand over, and for the tests.
+export const TOO_MANY = SIGN_IN_WORDS.tooMany;
+export const GENERIC = SIGN_IN_WORDS.wentWrong;
+export const NO_MATCH = SIGN_IN_WORDS.noMatch;
+export const CODE_WRONG = SIGN_IN_WORDS.codeWrong;
+export const NOT_REACHED = notReachedIn(ENGLISH_AUTH);
 
 /** What the login tool hands back when something is wrong. `status` is missing when it could not be reached at all. */
 export type AuthError = { code?: string; message?: string; status?: number } | null | undefined;
@@ -25,20 +37,21 @@ export function notReached(error: AuthError): boolean {
 }
 
 /** Words for a problem with a new password or a new account. */
-export function passwordProblem(error: AuthError): string {
-  if (notReached(error)) return NOT_REACHED;
-  if (error?.status === 429) return TOO_MANY;
+export function passwordProblem(error: AuthError, words: AuthWords = ENGLISH_AUTH): string {
+  if (notReached(error)) return notReachedIn(words);
+  if (error?.status === 429) return words.signIn.tooMany;
   switch (error?.code) {
     case "PASSWORD_TOO_SHORT":
-      return "Use a password of at least 12 characters.";
+      return words.signIn.passwordShort;
     case "PASSWORD_TOO_LONG":
-      return "That password is too long.";
+      return words.signIn.passwordLong;
     case "PASSWORD_COMPROMISED":
-      return error.message ?? "This password has appeared in a data leak. Please choose a different one.";
+      // Our own sentence, by the code, as the website says it: the login tool's own is English only.
+      return words.signIn.passwordLeaked;
     case "INVALID_EMAIL":
-      return "That email address does not look right.";
+      return words.signIn.emailWrong;
     default:
-      return GENERIC;
+      return words.signIn.wentWrong;
   }
 }
 
@@ -52,14 +65,14 @@ export type SignInOutcome =
   | { kind: "confirm" }
   | { kind: "problem"; words: string };
 
-export function signInOutcome(result: { data?: unknown; error?: AuthError }): SignInOutcome {
+export function signInOutcome(result: { data?: unknown; error?: AuthError }, words: AuthWords = ENGLISH_AUTH): SignInOutcome {
   const error = result.error;
   if (error) {
-    if (notReached(error)) return { kind: "problem", words: NOT_REACHED };
-    if (error.status === 429) return { kind: "problem", words: TOO_MANY };
+    if (notReached(error)) return { kind: "problem", words: notReachedIn(words) };
+    if (error.status === 429) return { kind: "problem", words: words.signIn.tooMany };
     if (error.code === "EMAIL_NOT_VERIFIED") return { kind: "confirm" };
     // A wrong password, an address with no account and a closed account all get this one sentence.
-    return { kind: "problem", words: NO_MATCH };
+    return { kind: "problem", words: words.signIn.noMatch };
   }
   if ((result.data as { twoFactorRedirect?: boolean } | null | undefined)?.twoFactorRedirect) return { kind: "code" };
   return { kind: "in" };
@@ -71,19 +84,22 @@ export function typedCode(typed: string): { kind: "app" | "backup"; code: string
   return { kind: /^\d{6}$/.test(code) ? "app" : "backup", code };
 }
 
-export const CODE_RAN_OUT = "That took too long. Please sign in again.";
-export const CODE_TOO_MANY = "Too many codes did not work. Please sign in again.";
+export const CODE_RAN_OUT = APP_WORDS.codeRanOut;
+export const CODE_TOO_MANY = APP_WORDS.codeTooMany;
 
-/** A second-step code that was not taken: the words to show, and whether the person has to sign in afresh. */
-export type CodeProblem = { words: string; startOver: boolean };
+/**
+ * A second-step code that was not taken: the words to show, and whether the person has to sign in afresh.
+ * `why`: which of the two reasons for signing in afresh it was (the sign-in screen says it, in the language in effect).
+ */
+export type CodeProblem = { words: string; startOver: false } | { words: string; startOver: true; why: "late" | "many" };
 
-export function codeProblem(error: AuthError): CodeProblem {
-  if (notReached(error)) return { words: NOT_REACHED, startOver: false };
-  if (error?.status === 429) return { words: TOO_MANY, startOver: false };
+export function codeProblem(error: AuthError, words: AuthWords = ENGLISH_AUTH): CodeProblem {
+  if (notReached(error)) return { words: notReachedIn(words), startOver: false };
+  if (error?.status === 429) return { words: words.signIn.tooMany, startOver: false };
   // The server no longer waits for a code from this sign-in: no code, however right, can be taken.
-  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") return { words: CODE_RAN_OUT, startOver: true };
-  if (error?.code === "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE") return { words: CODE_TOO_MANY, startOver: true };
-  return { words: CODE_WRONG, startOver: false };
+  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") return { words: words.app.codeRanOut, startOver: true, why: "late" };
+  if (error?.code === "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE") return { words: words.app.codeTooMany, startOver: true, why: "many" };
+  return { words: words.signIn.codeWrong, startOver: false };
 }
 
 /**
@@ -96,12 +112,12 @@ export function emailLinks(server: string): { afterConfirming: string; newPasswo
 }
 
 /** What is checked on the phone before a new account is sent. The server still decides. */
-export function signUpProblem(given: { name: string; email: string; password: string }): string | null {
+export function signUpProblem(given: { name: string; email: string; password: string }, words: AuthWords = ENGLISH_AUTH): string | null {
   const name = given.name.trim();
-  if (name.length < 2 || name.length > 50) return "Please enter your name (2 to 50 characters).";
-  if (!given.email.trim()) return "Please enter your email address.";
-  if (given.password.length < 12) return "Use a password of at least 12 characters.";
-  if (given.password.length > 128) return "That password is too long.";
+  if (name.length < 2 || name.length > 50) return words.signIn.nameWrong;
+  if (!given.email.trim()) return words.app.emailMissing;
+  if (given.password.length < 12) return words.signIn.passwordShort;
+  if (given.password.length > 128) return words.signIn.passwordLong;
   return null;
 }
 
@@ -123,12 +139,12 @@ export type ChangeOutcome = { kind: "changed" } | { kind: "wrong" } | { kind: "p
  * way), so that is "not known", never "try again"; and so is an answer with no error and nothing
  * in it.
  */
-export function changeOutcome(result: { data?: unknown; error?: AuthError }): ChangeOutcome {
+export function changeOutcome(result: { data?: unknown; error?: AuthError }, words: AuthWords = ENGLISH_AUTH): ChangeOutcome {
   const error = result.error;
   if (error) {
     if (notReached(error)) return { kind: "unknown" };
     if (error.status !== 429 && error.code === "INVALID_PASSWORD") return { kind: "wrong" };
-    return { kind: "problem", words: passwordProblem(error) };
+    return { kind: "problem", words: passwordProblem(error, words) };
   }
   const done = result.data as { token?: unknown; user?: unknown } | null | undefined;
   return typeof done?.token === "string" && done.token !== "" && typeof done.user === "object" && done.user !== null ? { kind: "changed" } : { kind: "unknown" };
@@ -138,8 +154,8 @@ export function changeOutcome(result: { data?: unknown; error?: AuthError }): Ch
  * What is checked on the phone before a new password is sent, with the limits the server handed
  * over: the website's form has the same two limits on its field. The server still decides.
  */
-export function newPasswordProblem(password: string, limits: { min: number; max: number }): string | null {
-  if (password.length < limits.min) return `Use a password of at least ${limits.min} characters.`;
-  if (password.length > limits.max) return "That password is too long.";
+export function newPasswordProblem(password: string, limits: { min: number; max: number }, words: AuthWords = ENGLISH_AUTH): string | null {
+  if (password.length < limits.min) return say(words.app.passwordAtLeast, { n: limits.min }, words.language);
+  if (password.length > limits.max) return words.signIn.passwordLong;
   return null;
 }

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { askForNewPassword } from "@/lib/auth";
+import { useWords } from "@/lib/language";
 import { Button, Field, Notice, Page, TextLink, Words } from "@/ui/pieces";
 
 /**
@@ -14,6 +15,8 @@ export default function Forgot() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const words = useWords("sign-in");
+  const app = useWords("app");
 
   async function submit() {
     const address = email.trim();
@@ -30,20 +33,20 @@ export default function Forgot() {
 
   if (done) {
     return (
-      <Page title="Check your email">
-        <Notice>If that address has an account, we have sent a link to choose a new password. It works for one hour.</Notice>
-        <Words>Choose your new password on the page the link opens. Then come back here and sign in with it.</Words>
-        <Words soft>It can take a minute to arrive. Look in your spam or junk folder too.</Words>
-        <Button label="Back to sign in" onPress={() => router.replace({ pathname: "/sign-in", params: { email: email.trim() } })} />
+      <Page title={words.checkTitle}>
+        <Notice>{words.resetSent}</Notice>
+        <Words>{app.thenNewPassword}</Words>
+        <Words soft>{words.slowEmail}</Words>
+        <Button label={words.backToSignIn} onPress={() => router.replace({ pathname: "/sign-in", params: { email: email.trim() } })} />
       </Page>
     );
   }
   return (
-    <Page title="Forgot your password?">
-      <Words>Enter your email address and we will send you a link to choose a new password.</Words>
-      <Field label="Your email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" problem={problem ?? undefined} onSubmitEditing={() => void submit()} />
-      <Button label="Send me a link" busy={busy} disabled={!email.trim()} onPress={() => void submit()} />
-      <TextLink label="Back to sign in" onPress={() => router.replace("/sign-in")} />
+    <Page title={words.forgotTitle}>
+      <Words>{words.forgotLead}</Words>
+      <Field label={words.yourEmail} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" problem={problem ?? undefined} onSubmitEditing={() => void submit()} />
+      <Button label={words.sendLink} busy={busy} disabled={!email.trim()} onPress={() => void submit()} />
+      <TextLink label={words.backToSignIn} onPress={() => router.replace("/sign-in")} />
     </Page>
   );
 }

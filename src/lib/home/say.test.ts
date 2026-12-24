@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf, say } from "./say";
+import { LANGUAGES } from "./languages";
+import { alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf, say, wholeNumberForm } from "./say";
 
 const MINUTES = "{count, plural, one {# minute} other {# minutes}}" as const;
 
@@ -200,5 +201,35 @@ describe("a sentence with marked words in it", () => {
     expect(partsOf("Your account")).toEqual(["Your account"]);
     expect(partsOf("a <b>bold start")).toEqual(["a <b>bold start"]);
     expect(partsOf("")).toEqual([]);
+  });
+});
+
+describe("the form a whole number takes, written out for the phone apps", () => {
+  it("is the browser's own answer, in every language of ours", () => {
+    const numbers = [...Array.from({ length: 1300 }, (_, n) => n), 2000, 10_000, 999_999, 1_000_000, 1_000_001, 2_000_000, 3_000_011];
+    for (const { code } of LANGUAGES) {
+      const rules = new Intl.PluralRules(code);
+      for (const n of numbers) expect(`${code} ${n}: ${wholeNumberForm(code, n)}`).toBe(`${code} ${n}: ${rules.select(n)}`);
+    }
+  });
+
+  it("leaves the rest to the browser: another language, a fraction, a number below zero", () => {
+    expect(wholeNumberForm("ru", 3)).toBeNull();
+    expect(wholeNumberForm("en", 1.5)).toBeNull();
+    expect(wholeNumberForm("en", -1)).toBeNull();
+  });
+
+  it("is what a phone without the browser's knowledge says", () => {
+    // The phone apps' engine has none.
+    const intl = Intl as unknown as { PluralRules?: typeof Intl.PluralRules };
+    const real = intl.PluralRules;
+    intl.PluralRules = undefined;
+    try {
+      expect(say("{count, plural, one {# minute} other {# minutes}}", { count: 1 }, "en")).toBe("1 minute");
+      expect(say("{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}", { count: 5 }, "pl")).toBe("5 minut");
+      expect(say("{count, plural, one {# minute} other {# minutes}}", { count: 1.5 }, "en")).toBe("1.5 minutes");
+    } finally {
+      intl.PluralRules = real;
+    }
   });
 });

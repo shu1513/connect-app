@@ -9,6 +9,8 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type ViewProps } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWords } from "@/lib/language";
+import { partsOf } from "../../../src/lib/home/say";
 import { shape, type, useColors } from "./theme";
 
 /**
@@ -257,6 +259,7 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
   const colors = useColors();
   const hides = Boolean(input.secureTextEntry);
   const [shown, setShown] = useState(false);
+  const words = useWords("sign-in");
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
@@ -270,10 +273,10 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
           secureTextEntry={hides && !shown}
         />
         {hides ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} onPress={() => setShown((now) => !now)} style={styles.peek}>
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? words.hidePassword : words.showPassword} onPress={() => setShown((now) => !now)} style={styles.peek}>
             {/* The word grows with the phone's text size only as far as the room kept for it in the field. */}
             <Text maxFontSizeMultiplier={1.3} style={[styles.peekWords, { color: colors.soft }]}>
-              {shown ? "Hide" : "Show"}
+              {shown ? words.hide : words.show}
             </Text>
           </Pressable>
         ) : null}
@@ -353,11 +356,45 @@ export function QuietLink({ label, onPress, busy = false, disabled = false, says
  */
 export function BackLink({ onBack }: { onBack: () => void }) {
   const colors = useColors();
+  const { back } = useWords("app");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back} hitSlop={4}>
-      <Text style={[styles.words, { color: colors.accent, fontWeight: "600" }]}>‹ Back</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={onBack} style={styles.back} hitSlop={4}>
+      <Text style={[styles.words, { color: colors.accent, fontWeight: "600" }]}>‹ {back}</Text>
     </Pressable>
   );
+}
+
+/**
+ * One paragraph with links inside the line (plans/171): plain stretches of words, and stretches that are a
+ * link, in the order they are read. A sentence is drawn this way where its links cannot be cut out and put
+ * under it, because in another language they stand in another place.
+ */
+export function LinkedWords({ parts, soft = false }: { parts: readonly (string | { label: string; onPress: () => void })[]; soft?: boolean }) {
+  const colors = useColors();
+  if (parts.length === 0) return null;
+  return (
+    <Text style={[styles.words, { color: soft ? colors.soft : colors.text }]}>
+      {parts.map((part, at) =>
+        typeof part === "string" ? (
+          part
+        ) : (
+          <Text key={at} accessibilityRole="link" onPress={part.onPress} style={[styles.linkWords, { color: colors.accent }]}>
+            {part.label}
+          </Text>
+        ),
+      )}
+    </Text>
+  );
+}
+
+/**
+ * A sentence of a word list with marked stretches in it, each mark a link inside the line:
+ * "Our <privacy>Privacy Policy</privacy> explains…". `links` says, for each mark's name, what pressing it does.
+ * A mark that `links` does not name is drawn as plain words.
+ */
+export function MarkedWords({ sentence, links, soft = false }: { sentence: string; links: Record<string, () => void>; soft?: boolean }) {
+  const parts = partsOf(sentence).map((part) => (typeof part === "string" ? part : Object.hasOwn(links, part.mark) ? { label: part.text, onPress: links[part.mark] } : part.text));
+  return <LinkedWords parts={parts} soft={soft} />;
 }
 
 /** Something the person should know: a result, a rule, what happens next. */
@@ -371,12 +408,14 @@ export function Notice({ children }: { children: ReactNode }) {
 }
 
 /** Shown while the app is waiting for the server. */
-export function Loading({ words = "One moment…" }: { words?: string }) {
+export function Loading({ words }: { words?: string }) {
   const colors = useColors();
+  const { oneMoment } = useWords("app");
+  const said = words ?? oneMoment;
   return (
-    <View style={styles.centre} accessibilityRole="progressbar" accessibilityLabel={words}>
+    <View style={styles.centre} accessibilityRole="progressbar" accessibilityLabel={said}>
       <ActivityIndicator size="large" color={colors.accent} />
-      <Text style={[styles.words, { color: colors.soft }]}>{words}</Text>
+      <Text style={[styles.words, { color: colors.soft }]}>{said}</Text>
     </View>
   );
 }
@@ -388,6 +427,7 @@ export function Loading({ words = "One moment…" }: { words?: string }) {
  */
 export function Problem({ words, more, also, onRetry, onBack }: { words: string; more?: string; /** The one thing to do about it, where there is one (opening the store's page). */ also?: { label: string; onPress: () => void }; onRetry?: () => void; onBack?: () => void }) {
   const colors = useColors();
+  const app = useWords("app");
   return (
     <View style={styles.centre}>
       <Text accessibilityRole="alert" style={[styles.words, styles.centred, { color: colors.text }]}>
@@ -395,8 +435,8 @@ export function Problem({ words, more, also, onRetry, onBack }: { words: string;
       </Text>
       {more ? <Text style={[styles.words, styles.centred, { color: colors.soft }]}>{more}</Text> : null}
       {also ? <Button label={also.label} onPress={also.onPress} /> : null}
-      {onRetry ? <Button label="Try again" onPress={onRetry} kind="plain" /> : null}
-      {onBack ? <Button label="Back" onPress={onBack} kind="plain" /> : null}
+      {onRetry ? <Button label={app.tryAgain} onPress={onRetry} kind="plain" /> : null}
+      {onBack ? <Button label={app.back} onPress={onBack} kind="plain" /> : null}
     </View>
   );
 }

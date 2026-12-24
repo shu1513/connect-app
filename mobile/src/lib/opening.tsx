@@ -5,15 +5,19 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { AppStart } from "../../../src/lib/app-door/types";
-import { ask } from "./api";
+import { ask, unreachable } from "./api";
 import type { Answer } from "./api-rules";
 import { RENEW_LOOK_MS, renewSignIn, signOut, startLeaving } from "./auth";
 import { forFront, keepForFront } from "./delete-rules";
 import { forgetKeptFeed, keptFeedIsFor } from "./kept-feed";
-import { isStart, openingAfter, signedOut, SIGNED_OUT_HERE, withDetails, type Opening } from "./opening-rules";
+import { languageIs, languageNow, wordsNow } from "./language";
+import { languageNamed } from "./language-rules";
+import { isStart, openingAfter, signedOut, withDetails, type Opening } from "./opening-rules";
 import { syncPhone } from "./phone-notices";
 import { forgetPhotos } from "./photos";
 import { whereFor } from "./where-rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
+import { say } from "../../../src/lib/home/say";
 
 type Value = {
   opening: Opening;
@@ -53,16 +57,22 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
         if (who.current !== undefined && who.current !== now) forgetPhotos();
         // The feed kept on the phone from last time stays only for the person the server names.
         keptFeedIsFor(now);
+        // The language the server answers in is the one the app's own screens are said in (plans/171). When it is
+        // another one than before, the feed kept from last time goes: its sentences are in the old language.
+        const language = languageNamed(answer.data);
+        if (language && languageIs(language)) forgetKeptFeed();
         // Somebody was signed in here, and the server now says nobody is, without "Sign out" having been pressed on this
         // phone (pressing it clears `who` first): the first screen says so, unless it already has a sentence to say
         // (plans/61-walk-findings.md).
-        if (who.current && now === null && forFront() === null) keepForFront(SIGNED_OUT_HERE);
+        if (who.current && now === null && forFront() === null) keepForFront(wordsNow("app").signedOutHere);
         who.current = now;
         // This phone's registration for notifications follows who is signed in and at home in the app: registered
         // for them, ended for whoever was there before (plans/45-phone-apps/12-notifications.md, decision 8).
         void syncPhone(whereFor(answer.data) === "home" ? now : null);
       }
-      setOpening((now) => openingAfter(now, answer));
+      // The two sentences the app itself puts on the opening screen, in the language in effect.
+      const said = { pleaseUpdate: say(wordsNow("door").update_needed, { app: APP_NAME }, languageNow()), unreachable: unreachable() };
+      setOpening((now) => openingAfter(now, answer, said));
     }
     return answer;
   }, []);

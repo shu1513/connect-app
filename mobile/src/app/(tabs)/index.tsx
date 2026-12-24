@@ -26,6 +26,7 @@ import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useKeptFeed } from "@/lib/kept-feed";
 import { greetingFor } from "@/lib/kept-feed-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
@@ -54,6 +55,9 @@ const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you 
  */
 export default function HomePlace() {
   const start = useStart();
+  // The pause notice is one of the app's own, said in the language the server answers in (plans/171).
+  const pausedLanguage = useLanguage();
+  const pausedSaid = useWords("app");
   const me = start?.me;
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
@@ -150,7 +154,7 @@ export default function HomePlace() {
       {me?.paused ? (
         // Told in the app, in fixed words: that the account is paused, what it can still do, where the reason is, and
         // where to write. The reason itself is not sent to the app (it is typed by a person at Connect).
-        <Notice>{pausedWords(start?.supportEmail ?? "").join("\n\n")}</Notice>
+        <Notice>{pausedWords(start?.supportEmail ?? "", pausedSaid, pausedLanguage).join("\n\n")}</Notice>
       ) : null}
       {home.dispute ? (
         // A bank dispute waits for her choice (plans/45-phone-apps/16c-a-bank-disputes-page.md): the server's one line, with

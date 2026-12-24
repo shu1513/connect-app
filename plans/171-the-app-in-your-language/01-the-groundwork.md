@@ -348,6 +348,113 @@ private database (87 checks: 32 new, which ask the running website as a phone do
 and as a copy of the app that names no language); `app-account-check`, `app-delete-check`,
 `calendar-connect-check`, `agreements-check`; `app-sweep-check` (its one failure is the one above).
 
+## Piece 1c, second half, as built (24 December 2026)
+
+**The phone apps themselves.** Every language is closed, so the apps are answered "English" and say English.
+Four English lines read a little differently in a new copy of the app, because the apps now say the
+website's own sentence where they had one of their own for the same thing: the sentence beside the sign-up
+button is one sentence with the documents as links inside it (before: its beginning, a colon and a list);
+"Our Privacy Policy explains what we do with your information." has the link inside it (before: a second line,
+"Read the Privacy Policy"); a name of the wrong length is answered "Your name must be 2 to 50 characters
+long." (before: "Please enter your name (2 to 50 characters)."); and a leaked password with the website's
+sentence, which adds ", so it is not safe". Everything else is word for word as before.
+
+- **The app tells the server the phone's languages** with every request (`x-connect-language`, the phone's own
+  list in its order, `mobile/src/lib/language-rules.ts`), also when the login kit asks. The server decides, as
+  for a browser: the person's own choice, else the first of the phone's languages that is open, else English.
+- **The app says its own screens in the language the server answered in** (`AppStart.language`), so a screen
+  never mixes two. That language is kept on the phone (`connect_language`), so the very first screen after
+  the app is opened again is already in it. A language the app has no words for reads English.
+- **The translations travel inside the app** (`mobile/src/lib/bundled-words.ts`, `words.ts`): the same files
+  the website reads (`src/words/<language>/<area>.json`), for the six areas the apps say themselves (`app`,
+  `door`, `frame`, `on-the-way`, `sign-in`, `welcome`). The apps' bundler now reads a fourth folder of the
+  website, `src/words` (`mobile/metro.config.js`). A test holds the bundled list to the folder, both ways: a
+  new language's file that is not bundled fails it.
+- **A new area, `app`** (`src/lib/home/app-words.ts`, 49 sentences, with German): what only the apps say:
+  "Opening {app}…", "Cannot reach {app}…", the store sentences, the check-email screen, the paused notice,
+  the Account screen's own buttons.
+- **In German now:** the opening and "please update" screens, the first screen, sign in, sign up, check your
+  email, the code screen, forgot password, the welcome step, the Account screen, the change-password screen,
+  and every refusal of the door. Sign-in and sign-up problems are said from the website's own sentences
+  (`mobile/src/lib/auth-rules.ts`), so the two cannot drift.
+- **The sentence beside the sign-up button is one sentence with the documents as links inside it**
+  (`mobile/src/ui/agreement-words.tsx`), as on the website, each link to that document's exact version.
+  Before, the apps showed the beginning, a colon and a list. An answer without the whole sentence (an older
+  server) is still drawn the old way.
+- **The "Language" row on the Account screen and its screen** (`mobile/src/app/language.tsx`): the languages
+  to choose from, each under its own name, the one in effect marked. A press saves it on the account, asks the
+  opening question again, and every screen is in the new language at once. The kept home feed is thrown away
+  when the language changes, so no English lines stay behind.
+- **From the right for Arabic:** the whole app is laid out from the right when the language in effect is
+  written that way (one `direction` on the root, `mobile/src/app/_layout.tsx`). Seen on both phones.
+- **The photo card's name** on the Account screen is the website's heading over the same part, so it is in
+  the person's language too ("Dein Foto"); the card's inside moves with the photo part.
+
+**Found on the phones, and mended: the apps cannot count.** Their engine has no `Intl.PluralRules` at all
+(seen on the iPhone simulator and the Android test phone). `say` fell back to the form "other" for every
+number, so the first counted sentence said by an app would have read "1 minutes". Which form a whole number
+takes is now written out for our 25 languages in `say` itself (`wholeNumberForm`), and a test holds it to the
+browser's own answers for every language and 1,300 numbers. Seen on both phones afterwards: "1 minute",
+Polish "5 minut", German "1.200 Minuten". No sentence the apps say today has a count; the server counts its
+own.
+
+Not in this half, on purpose:
+
+- **Every other screen of the apps** (home, search, calls, messages, booking, hosting, the tabs' names, the
+  signed-out "find a host" screens, the delete-account screen, the list of time zones) stays English, with
+  its own fall-back sentences ("Cannot reach…"). Each moves with its part, as on the website.
+- **A signed-out choice of language in the app.** Signed out, the app goes by the phone's language; a person
+  chooses on the Account screen.
+- **A new translation reaches the phones only with a new version of the app,** because the files travel
+  inside it. What the SERVER says (most of every screen, later) changes at once. Fetching the apps' own
+  words from the server was weighed and left: the first screen must be readable with no connection.
+- **The test screens** of a test build stay English.
+
+The look (24 December 2026, private database, German and Arabic opened there for the look and closed again;
+iPhone 17 simulator and the Android test phone, both set to German): the first screen, sign up (the German
+confirmation email arrived, the account was saved with "de"), a wrong password ("E-Mail und Passwort passen
+nicht zusammen."), sign in, the welcome step with the sentence and its three links, the Account screen, the
+"Sprache" screen (to Arabic: the screen turns to the right; to English; back to German, saved on the
+account), change password, sign out. Afterwards the test person was removed and the phones set back.
+
+## Astra's read of piece 1c's second half (GPT-6.3 Astra, high, 24 December 2026)
+
+Six points; it found no copy of the app that breaks and no number whose plural form is wrong (it compared
+315,000). Which ones to take was the builder's decision.
+
+1. **A name of the wrong length reads differently in English.** True, and meant: the apps now say the website's
+   sentence. *Not changed;* the four English lines that differ are now named at the top of the section above,
+   which had said "word for word".
+2. **"Read the Privacy Policy" is no longer a line of its own.** The same: the link is inside the sentence
+   that stood above it, as on the website, which is one line less to read. *Not changed,* and named above.
+3. **A choice that was saved while the opening question after it found no connection** left the tick on German
+   and the app in English. *Fixed:* the app takes the language from the answer to the choice itself, at once,
+   and throws the kept feed away; the opening question still follows.
+4. **Signing out with no connection keeps the last person's language** on the signed-out screens until the
+   next opening answer. *Not taken:* it is one word ("de"), it is no secret, and the next answer from the
+   server puts it right; a rule of its own for a sign-out without a connection is not worth its weight.
+5. **The ticked language could not be pressed,** so a language the phone brought could not be made the
+   person's own choice without choosing another one first. *Fixed:* pressing the ticked one keeps it too.
+6. **A phone's language with an addition was thrown away.** An Android phone names German
+   "de-DE-u-ca-gregory" and Arabic often "ar-EG-u-nu-latn"; the app's mark took neither, and such a phone
+   would have been answered in its second language. *Fixed:* everything from the first one-letter piece on is
+   cut off before the tag is read (`mobile/src/lib/language-rules.ts`), with tests.
+
+After the fixes: the apps' 613 tests, types and lint; and a second look on the iPhone simulator, this time
+set to English, with German opened in the private database: the app is in English; pressing the ticked
+"English" keeps it as the person's own choice (seen on her account); pressing "Deutsch" turns the screen
+German at once. The choice whose opening question finds no connection was not staged on the phone; the order
+of the two steps is plain in the code.
+
+## The second read of pull request 637 (Claude's own, 24 December 2026)
+
+CodeRabbit was at its limit again ("Review limit reached"), so by the founder's rule the builder read the whole
+change line by line instead (38 files). Two faults, both in comments, both mended: a comment left behind in
+`mobile/src/lib/opening-rules.ts` from a sentence that moved to the word list, and `bundled-words.ts` naming a
+test file that does not exist (the test is `words.test.ts`). Nothing in the code. Read for and not found: a
+screen that still says a moved sentence in English, a request that leaves without the language mark, a rule
+that answers English when it was handed a language, a link that lost its press.
+
 ## Astra's read of piece 1c's first half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: the door refuses as before, word for word and for the same reasons; nobody can write another

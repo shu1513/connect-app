@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Linking, useColorScheme } from "react-native";
+import { Linking, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
 import { PLATFORM, STORE_PAGE } from "@/lib/config";
@@ -13,13 +13,16 @@ import { InvitationBox } from "@/memberships/invitation-box";
 import { KeptFeedCards } from "@/posts/home-feed";
 import { NowBox } from "@/requests/now-box";
 import { OpeningProvider, useOpening } from "@/lib/opening";
-import { notInStoreYet, storeName } from "@/lib/opening-rules";
+import { useLanguage, useWords } from "@/lib/language";
+import { storeWords } from "@/lib/opening-rules";
 import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
 import { AskArea } from "@/ui/ask-box";
 import { Loading, Page, Problem, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { directionOf } from "../../../src/lib/home/languages";
+import { say } from "../../../src/lib/home/say";
 
 /**
  * The frame every screen sits in (plans/45-phone-apps/02-the-frame.md). Before any screen is
@@ -36,16 +39,20 @@ export default function RootLayout() {
   const dark = useColorScheme() === "dark";
   // Android's notification channels, before anything could be sent to this phone (lib/phone-notices.ts).
   useEffect(() => void makeChannels(), []);
+  // A language written from right to left (Arabic) lays every screen out from the right (plans/171).
+  const direction = directionOf(useLanguage());
   return (
     <SafeAreaProvider>
       <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
         <StatusBar style={dark ? "light" : "dark"} />
-        {/* The little box that asks or tells something is drawn over whatever screen is in front (plans/172). */}
-        <AskArea>
-          <OpeningProvider>
-            <Opened />
-          </OpeningProvider>
-        </AskArea>
+        <View style={{ flex: 1, direction }}>
+          {/* The little box that asks or tells something is drawn over whatever screen is in front (plans/172). */}
+          <AskArea>
+            <OpeningProvider>
+              <Opened />
+            </OpeningProvider>
+          </AskArea>
+        </View>
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -61,6 +68,10 @@ function Opened() {
   // The feed the phone kept from the last visit (plans/119-kept-feed-on-the-phone.md). While the first question is
   // on its way it is on the screen in place of the turning wheel: to look at only, with nothing to press.
   const kept = useKeptFeed();
+  const language = useLanguage();
+  const words = useWords("app");
+  const openingWords = say(words.opening, { app: APP_NAME }, language);
+  const store = storeWords(PLATFORM, words);
   if (opening.kind === "ready") {
     const where = whereFor(opening.start);
     const me = opening.start.me;
@@ -120,6 +131,8 @@ function Opened() {
           {/* The Account screen's two own screens: the photo of someone with no host profile, and a new password. */}
           <Stack.Screen name="photo" />
           <Stack.Screen name="password" />
+          {/* "Language", from the Account screen: the languages to choose from (plans/171). */}
+          <Stack.Screen name="language" />
         </Stack.Protected>
         <Stack.Protected guard={where === "welcome"}>
           <Stack.Screen name="(welcome)" />
@@ -147,14 +160,14 @@ function Opened() {
   if (opening.kind === "asking" && kept) {
     return (
       <Page title={greetingFor(kept.firstName)}>
-        <Words soft>{`Opening ${APP_NAME}…`}</Words>
+        <Words soft>{openingWords}</Words>
         <KeptFeedCards feed={kept.feed} />
       </Page>
     );
   }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
-      {opening.kind === "asking" ? <Loading words={`Opening ${APP_NAME}…`} /> : null}
+      {opening.kind === "asking" ? <Loading words={openingWords} /> : null}
       {opening.kind === "unreachable" ? <Problem words={opening.message} onRetry={askAgain} /> : null}
       {/* With a store page built in: a button that opens it. While the app is in no store: one sentence that says the
           new version is not there yet (plans/61-walk-findings.md). "Try again" asks the server once more, so an app left
@@ -162,8 +175,8 @@ function Opened() {
       {opening.kind === "update" ? (
         <Problem
           words={opening.message}
-          more={STORE_PAGE ? undefined : notInStoreYet(PLATFORM)}
-          also={STORE_PAGE ? { label: `Open ${storeName(PLATFORM)}`, onPress: () => void Linking.openURL(STORE_PAGE).catch(() => {}) } : undefined}
+          more={STORE_PAGE ? undefined : store.notYet}
+          also={STORE_PAGE ? { label: store.open, onPress: () => void Linking.openURL(STORE_PAGE).catch(() => {}) } : undefined}
           onRetry={askAgain}
         />
       ) : null}
