@@ -24780,6 +24780,10 @@ something Sam receives. Asked what to do: "do what you think is the best".
 **Not built.** The lasting note is not taken off the page for good, as first proposed: a host who has written "Likes
 sourdough" about Sam should read it where she writes about the call.
 
+**Astra's read, and what was done.** Once her lasting note is drawn on that page it stays for as long as the page is
+open (`LastingNote`): a fresh reading that found it emptied on another device would have taken away what she was
+typing. A screen reader hears each box by its own heading. A long name in the heading wraps.
+
 **Checked.** Unit tests. On a private database: `call-notes-check`, `app-conversations-check` (two of its field lists
 had fallen behind other work, the opening answer's "language" and four fields of a person on Contacts: brought up to
 date), `app-results-check`, `app-people-check`, `check-in-check`. Pictures of the page with and without a lasting

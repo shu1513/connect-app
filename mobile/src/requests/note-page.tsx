@@ -239,7 +239,7 @@ export function NotePage({
       ]}
     >
       <View style={styles.top}>
-        <Text style={[styles.small, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label)}</Text>
+        <Text style={[styles.small, styles.topWords, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label)}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.soft }]}>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
         </Text>
@@ -260,7 +260,7 @@ export function NotePage({
         </Text>
         <TextInput
           ref={field}
-          accessibilityLabel={note.title}
+          accessibilityLabel={heading ?? note.title}
           multiline
           scrollEnabled={false}
           maxLength={note.max}
@@ -300,6 +300,17 @@ export function NotePage({
  * hosted, and only the day of a call where she was the customer. The first three stand open; the rest are behind
  * "4 earlier calls". Once opened they are only folded away, so what she typed stays, and what waits is sent.
  */
+/**
+ * Her lasting note on the screen after a call: drawn only where she has written one (`always`: or where the call has
+ * no note of its own, or the server is from before a call had one). Once drawn it stays for as long as the screen
+ * is open: a fresh reading that finds the note emptied somewhere else must not take away what she is typing, or the
+ * sentence about a refused save.
+ */
+export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] & { always: boolean }) {
+  const [shown] = useState(always || Boolean(page.note.text));
+  return shown ? <NotePage {...page} /> : null;
+}
+
 export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes with Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
   const colors = useColors();
   const [earlierOpen, setEarlierOpen] = useState(false);
@@ -386,6 +397,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   top: { flexDirection: "row", justifyContent: "space-between" },
+  /** A long name in the heading wraps, and leaves "Saved" its place. */
+  topWords: { flexShrink: 1, marginRight: 8 },
   small: { fontSize: type.small, lineHeight: 20 },
   dayOnly: { paddingHorizontal: 14 },
   earlier: { gap: 12 },

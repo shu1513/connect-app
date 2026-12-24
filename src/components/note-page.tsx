@@ -189,7 +189,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
   return (
     <div className="mt-3 rounded-[14px] bg-[#fff7ed] px-4 pt-2.5 pb-4 text-base focus-within:ring-2 focus-within:ring-[#fdba74]" data-note-page={customerId} data-call-note={callId}>
       <p className="flex justify-between text-xs opacity-70">
-        <span>{heading ?? (call ? <CallDay iso={call.startsAt} /> : NOTE_PAGE_WORDS.label)}</span>
+        <span className="min-w-0 break-words">{heading ?? (call ? <CallDay iso={call.startsAt} /> : NOTE_PAGE_WORDS.label)}</span>
         {/* Always on the page, filled when there is something to say: a screen reader announces a change inside it. */}
         <span role="status" data-note-status>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
@@ -206,7 +206,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
         rows={1}
         maxLength={max}
         value={value}
-        aria-label={NOTE_PAGE_WORDS.about(name)}
+        aria-label={heading ?? NOTE_PAGE_WORDS.about(name)}
         placeholder={call ? NOTE_PAGE_WORDS.add : NOTE_PAGE_WORDS.empty}
         onChange={(event) => typed(event.target.value)}
         onFocus={entered}
@@ -242,6 +242,17 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
  * A call she hosted is a notes page of its own; a call where she was the customer is its day only (rule 14). The
  * first `open` stand open, the rest behind "4 earlier calls".
  */
+/**
+ * Her lasting note on the page after a call: drawn only where she has written one (`always`: or where the call has
+ * no note of its own). Once drawn it stays for as long as the page is open: a fresh reading of the page that finds
+ * the note emptied somewhere else must not take away what she is typing, or the sentence about a refused save
+ * (Astra, 24 December 2026).
+ */
+export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] & { always: boolean }) {
+  const [shown] = useState(always || Boolean(page.text));
+  return shown ? <NotePage {...page} /> : null;
+}
+
 export function CallNotes({ hostId, customerId, name, max, calls, open = CALL_NOTES_OPEN }: { hostId: string; customerId: string; name: string; max: number; calls: CallNote[]; open?: number }) {
   const entry = (call: CallNote) =>
     call.hosted ? (

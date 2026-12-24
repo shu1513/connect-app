@@ -8,7 +8,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { blockAction } from "@/app/report/actions";
 import { BlockSure } from "@/components/block-sure";
-import { CallNotes, NotePage } from "@/components/note-page";
+import { CallNotes, LastingNote, NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
@@ -252,7 +252,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         // the person); and the calls before this one folded shut. A missed or cancelled call has no note: the lasting note alone.
         <section className="mt-4" data-host-note>
           {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} heading={NOTE_PAGE_WORDS.thisCall} />}
-          {(!ownNote || notes.lasting) && <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} heading={NOTE_PAGE_WORDS.about(otherName)} />}
+          <LastingNote key={user.id} always={!ownNote} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} heading={NOTE_PAGE_WORDS.about(otherName)} />
           {ownNote && <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.startsAt < ownNote.startsAt)} open={0} />}
         </section>
       )}
