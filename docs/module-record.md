@@ -24529,3 +24529,13 @@ audio during the call"". The third line now reads "This is only a connection che
 The builder's choice: "see or hear your call", the Privacy Policy's own words ("Staff cannot see or hear calls"), in
 place of "see your video or audio". The lawyer file, section 42, point 20, asks about both the line that went and
 the one that came. Where: `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same line.
+
+### The box to ask for a refund: a shorter sentence, and no "One request per call." (24 December 2026)
+
+The founder: "One request per call." is unnecessary, and the sentence about the connection reads, in his words, "For a
+connection issue, if the call connection clearly shows that Maya's connection was bad, you get an automatic refund."
+Built as: "For a connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an
+automatic refund." (the builder's choice: "Call connection" stays in quotation marks, as the heading of the box under
+it). The rule of one request per call is unchanged; only the words are gone. The lawyer file, section 42, point 17,
+asks about the firmer "you get". Where: `askWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent
+the same words.
