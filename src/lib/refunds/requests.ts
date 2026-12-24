@@ -14,6 +14,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { memberPartOf } from "@/lib/membership/part-call";
+import { isFrozen } from "@/lib/membership/rules";
 import { partChargeLabel } from "@/lib/membership/part-words";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
@@ -29,6 +30,7 @@ import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { refundRowsInOrder, type RefundRow } from "@/lib/home/refund-row";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year, or longer while a case about it is open.)";
 
@@ -432,6 +434,63 @@ export async function unansweredRequests(): Promise<Array<{ request: RefundReque
     if (needsAnAnswer(view)) list.push({ request, call, view });
   }
   return list;
+}
+
+/**
+ * The requests about this host's own calls that she can answer right now: the rows "Sam asked for a refund" on her
+ * home page (the founder, 24 December 2026). By the rule of the box on the call's page: a request that still needs
+ * an answer (`needsAnAnswer`) and is not "still being decided" (then there is nothing for her to answer yet). Not
+ * one the app answered by itself, and not one whose time has merely passed: after the money was taken she can still
+ * refund or say no, so it stays, without a time to answer by. In the page's order (`refundRowsInOrder`).
+ *
+ * Asked by the host's id alone, whatever her page's state and wherever her calendar is looking: a request about a
+ * past call is often the only hosting matter she has left.
+ *
+ * Her home page is read often, and a request keeps the status "asked" for ever when a refund answered it or nothing
+ * was charged in the end. So the one question leaves those out by itself (the rules of `isAnswered` and
+ * `moneyAtStake`, which `requestViewOf` then applies once more), and only requests that really wait are looked at
+ * one by one: the oldest twenty. A host with more than that sees the next ones as she answers.
+ *
+ * A member's month that the bank froze has no time to answer by (the call's page and her emails say none either:
+ * nothing of that month moves, whatever she answers), so the row is there without that line.
+ */
+
+const ROWS_AT_MOST = 20;
+
+/** Whether every one of these open charges is time set aside in a member's month that the bank froze. */
+async function allFrozen(open: Payment[]): Promise<boolean> {
+  const monthIds = open.flatMap((p) => (p.kind === "member_call" && p.monthId ? [p.monthId] : []));
+  if (monthIds.length === 0 || monthIds.length < open.length) return false;
+  const months = await db.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds));
+  const frozen = new Set(months.filter(isFrozen).map((month) => month.id));
+  return monthIds.every((id) => frozen.has(id));
+}
+
+export async function requestsToAnswerOf(hostId: string, now: Date): Promise<RefundRow[]> {
+  const rows = await db
+    .select({ call: schema.calls, name: schema.user.name })
+    .from(schema.refundRequests)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.refundRequests.callId))
+    .innerJoin(schema.user, eq(schema.user.id, schema.calls.customerId))
+    .where(
+      and(
+        eq(schema.refundRequests.status, "asked"),
+        eq(schema.calls.hostId, hostId),
+        sql`exists (select 1 from ${schema.payments} paid where paid.call_id = ${schema.calls.id} and paid.status in ('held', 'charged'))`,
+        sql`not exists (select 1 from ${schema.refunds} given join ${schema.payments} of_call on of_call.id = given.payment_id where of_call.call_id = ${schema.calls.id} and given.status = 'done' and given.created_at > ${schema.refundRequests.askedAt})`,
+      ),
+    )
+    .orderBy(asc(schema.refundRequests.askedAt))
+    .limit(ROWS_AT_MOST);
+  const list: RefundRow[] = [];
+
+  for (const { call, name } of rows) {
+    const view = await requestViewOf(call);
+    if (!needsAnAnswer(view) || view.beingDecided) continue;
+    const answerBy = view.answerBy && view.answerBy.getTime() > now.getTime() && !(await allFrozen(view.open)) ? view.answerBy.toISOString() : null;
+    list.push({ callId: call.id, name, startsAt: call.startsAt.toISOString(), askedAt: view.request.askedAt.toISOString(), answerBy });
+  }
+  return refundRowsInOrder(list);
 }
 
 /**

@@ -509,6 +509,15 @@ export type AppCallsPause = { title: string; paragraphs: AppPart[][]; button: st
 /** A followed host's week bars (plans/154): what a screen reader says, and seven days, today first. */
 export type AppWeek = { label: string; days: Array<{ letter: string; open: boolean }> };
 
+/**
+ * One row "Sam asked for a refund · Dec 24 call" on a host's home screen (the founder, 24 December 2026): a refund
+ * request she can answer right now. `lead`: the bold beginning. `callAt` and `call`: when the call began and the
+ * word after its day, which the phone writes in its own time zone. `answerBy`: the words "Answer by " and the time,
+ * while that time is still to come; null when there is none, or it has passed (the row stays: she can still refund
+ * or say no). A touch opens the call's screen, where the request is.
+ */
+export type AppRefundRow = { callId: string; lead: string; callAt: string; call: string; answerBy: { words: string; at: string } | null };
+
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
   serverNow: string;
@@ -607,6 +616,12 @@ export type AppHome = {
    * away, and by a server from before the "×": the app then draws none.
    */
   nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string; hide?: string }>;
+  /**
+   * "Sam asked for a refund": the refund requests about her own calls that she can answer right now, in the screen's
+   * order, right under "Requests for you". Empty for nearly everyone. Sent whatever her page's state (not inside
+   * `hosting`: a past call's request can be all she has left to host). Left out by a server from before the rows.
+   */
+  refundRequests?: AppRefundRow[];
   /**
    * "Haven't called lately" (plans/158-check-in.md, part 4): up to three of her past customers, in the row's order.
    * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left

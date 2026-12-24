@@ -158,6 +158,17 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" } })).toBe(true);
   });
 
+  it('"Sam asked for a refund": each row whole, with or without a time to answer by; a server from before the rows is still taken', () => {
+    const row = { callId: "0b0e7c8a-5f0e-4a57-9d0c-3a8f1f2c9d11", lead: "Sam asked for a refund", callAt: "2026-12-24T17:00:00.000Z", call: " call", answerBy: { words: "Answer by ", at: "2026-12-25T19:02:00.000Z" } };
+    expect(isHome(home)).toBe(true);
+    expect(isHome({ ...home, refundRequests: [] })).toBe(true);
+    expect(isHome({ ...home, refundRequests: [row] })).toBe(true);
+    // After that time has passed the row stays, without its second line.
+    expect(isHome({ ...home, refundRequests: [{ ...row, answerBy: null }] })).toBe(true);
+    for (const broken of [{ ...row, callId: "the call" }, { ...row, callId: "-".repeat(36) }, { ...row, lead: "" }, { ...row, callAt: "24 December" }, { ...row, call: 4 }, { ...row, answerBy: "tomorrow" }, { ...row, answerBy: { words: "", at: row.answerBy.at } }, { ...row, answerBy: { words: "Answer by ", at: "soon" } }, { ...row, answerBy: undefined }, "Sam"]) expect(isHome({ ...home, refundRequests: [broken] })).toBe(false);
+    expect(isHome({ ...home, refundRequests: "none" })).toBe(false);
+  });
+
   it('"Maya Chen is available now": each host whole; a server from before the rows is still taken', () => {
     const row = { name: "Maya Chen", handle: "mayacooks", photoId: null, words: "Maya Chen is available now" };
     expect(isHome({ ...home, nowForYou: [row] })).toBe(true);

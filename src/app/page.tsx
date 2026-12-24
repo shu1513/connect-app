@@ -62,6 +62,7 @@ import { RHYTHM } from "@/lib/people/rhythm";
 import { doneCheckInAction, hideFollowUpAction, hideNotLatelyAction } from "./contacts/actions";
 import { hideAvailableNowAction } from "./h/[handle]/wait-actions";
 import { openConversationAction } from "./conversations/actions";
+import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
 /**
@@ -172,7 +173,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
+  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
   // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
   // "Haven't seen lately", each with their own line. Nobody stands in it twice.
   const followRow = [
@@ -427,6 +428,40 @@ export default async function HomePage(props: PageProps<"/">) {
           )}
         </section>
       )}
+
+      {/* "Sam asked for a refund" (the founder, 24 December 2026): one row for each refund request she can answer right
+          now, pressed whole, the way to the request on the call's page. Right under "Requests for you" and above the
+          people who wait for a time: it is about money, and it has a time to answer by. White, like that row: orange is
+          for booking requests. A small orange "!" stands before it (the founder): this one waits for her. It stays after that time for as long as she can still refund or say no (the founder);
+          only the second line goes. Whatever her page's state: a past call's request can be all she has left to host. */}
+      {refundRows.map((row, at) => (
+        <Link
+          key={row.callId}
+          href={`/calls/${row.callId}/results#refund`}
+          className={`${at === 0 ? "mt-6" : "mt-2"} flex min-h-12 items-center gap-3 rounded-2xl border border-[#e7e5e4] bg-white px-4 py-2 text-sm text-[#1c1917] hover:bg-[#fafaf9]`}
+          data-refund-row={row.callId}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5M12 16.5h.01" />
+          </svg>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <span className="block">
+              <strong>{REFUND_ROW_WORDS.lead(row.name)}</strong> · <LocalTime iso={row.startsAt} dayOnly />
+              {REFUND_ROW_WORDS.call}
+            </span>
+            {row.answerBy && (
+              <span className="block text-[#57534e]" data-refund-row-by>
+                {REFUND_ROW_WORDS.answerBy}
+                <LocalTime iso={row.answerBy} />
+              </span>
+            )}
+          </span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </Link>
+      ))}
 
       {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
           Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.

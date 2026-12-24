@@ -11,7 +11,7 @@ import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock,
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
-import { isDisputeId } from "./phone-notice-rules";
+import { isDisputeId, isUuid } from "./phone-notice-rules";
 import { isFeed, isWriteBox } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -95,6 +95,9 @@ export function isHome(data: unknown): data is AppHome {
   if (data.reminders !== undefined && !isListOf(data.reminders, isReminder)) return false;
   // "Maya Chen is available now" (plans/160, part 2; an older server sends none): her name, her page, her photo or none, and the row's words.
   if (data.nowForYou !== undefined && !isListOf(data.nowForYou, (one) => isText(one.name) && isText(one.handle) && /^[A-Za-z0-9_-]+$/.test(one.handle) && (one.photoId === null || isText(one.photoId)) && isText(one.words) && one.words !== "" && (one.hide === undefined || (isText(one.hide) && one.hide !== "")))) return false;
+  // "Sam asked for a refund" (24 December 2026; an older server sends none): each with its call's number, its words
+  // and its moments. "Answer by" is there with its time, or not at all.
+  if (data.refundRequests !== undefined && !isListOf(data.refundRequests, (one) => isUuid(one.callId) && isText(one.lead) && one.lead !== "" && isMoment(one.callAt) && isText(one.call) && (one.answerBy === null || (isThing(one.answerBy) && isText(one.answerBy.words) && one.answerBy.words !== "" && isMoment(one.answerBy.at))))) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.followUp !== undefined && data.followUp !== null && !(isThing(data.followUp) && isText(data.followUp.title) && data.followUp.title !== "" && isText(data.followUp.button) && data.followUp.button !== "" && Array.isArray(data.followUp.people) && data.followUp.people.length > 0 && isListOf(data.followUp.people, isNotLately))) return false;
@@ -312,6 +315,11 @@ export function timeOnly(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 }
 /** Only the day, with its year: "Nov 12, 2026". */
+/** Only the day, without its year: beside a call of the last days ("Dec 24 call"). */
+export function shortDay(iso: string, zone?: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: zone });
+}
+
 export function dateOnly(iso: string, zone?: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: zone });
 }
