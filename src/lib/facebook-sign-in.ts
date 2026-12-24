@@ -15,7 +15,6 @@
  */
 
 /** The login tool's name for Facebook. */
-import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { SIGN_IN_WORDS, type SignInWords } from "@/lib/home/sign-in-words";
 import { resetEmail, SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
@@ -102,7 +101,7 @@ export const FACEBOOK_WORDS = {
   title: "Signing in with Facebook",
   on: "You can sign in with Facebook.",
   /** Facebook is on for the account, but Connect itself has no Facebook sign-in at the moment (its keys are out). */
-  onButClosed: `Your Facebook account is joined to this account, but signing in with Facebook is switched off on ${APP_NAME} at the moment.`,
+  onButClosed: "Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.",
   // Beside the sentence about an account with no password, when Facebook signs in to it.
   passwordNote: "Setting a password switches Facebook off for this account; you can switch it on again below.",
   off: "Also sign in with Facebook",
@@ -112,16 +111,22 @@ export const FACEBOOK_WORDS = {
   switchedOn: "You can now sign in with Facebook.",
   switchedOff: "Signing in with Facebook is switched off for this account.",
   needsPassword: 'Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use "Forgot password" on the sign-in page.',
+  // After the switch was pressed and Facebook was not joined.
+  otherEmail: "That Facebook account uses a different email address from this account, so it was not connected.",
+  otherAccount: "That Facebook account already signs in to another account.",
+  noEmail: "Facebook gave us no email address for that account, so it was not connected.",
+  notWorked: "Connecting Facebook did not work. Please try again.",
 } as const;
+
+export type FacebookWords = typeof FACEBOOK_WORDS;
 
 /**
  * What the sign-in page says after an outside sign-in that did not work, in the page's language. `via` is the
  * button that was pressed. Fixed sentences only (src/lib/home/sign-in-words.ts).
  */
-export function outsideSignInProblem(code: string, via: unknown, words: SignInWords = SIGN_IN_WORDS, language: string = "en"): string {
+export function outsideSignInProblem(code: string, via: unknown, words: SignInWords = SIGN_IN_WORDS, language: string = "en", /** The switch's name on the Account page, in the same language. */ switchName: string = FACEBOOK_WORDS.off): string {
   const service = via === FACEBOOK ? "Facebook" : "Google";
-  // (The switch's name is the Account page's, which is not in other languages yet.)
-  if (code === FACEBOOK_NEEDS_SIGN_IN) return say(words.outsideSignInFirst, { switch: FACEBOOK_WORDS.off }, language);
+  if (code === FACEBOOK_NEEDS_SIGN_IN) return say(words.outsideSignInFirst, { switch: switchName }, language);
   if (code === FACEBOOK_ONLY_ACCOUNT) return say(words.outsideFacebookOnly, { button: words.facebook }, language);
   if (code === "account_not_linked") return words.outsideNeverConfirmed;
   if (code === "email_not_found" && via === FACEBOOK) return words.outsideNoEmail;
@@ -129,14 +134,12 @@ export function outsideSignInProblem(code: string, via: unknown, words: SignInWo
   return say(words.outsideFailed, { service }, language);
 }
 
-/** What the Account page says after the switch was pressed and Facebook was not joined. */
-export function facebookSwitchProblem(code: string): string {
-  if (code === "email_does_not_match" || code === "email_doesn't_match") {
-    return "That Facebook account uses a different email address from this account, so it was not connected.";
-  }
-  if (code === "account_already_linked_to_different_user") return "That Facebook account already signs in to another account.";
-  if (code === "email_not_found") return "Facebook gave us no email address for that account, so it was not connected.";
-  return "Connecting Facebook did not work. Please try again.";
+/** What the Account page says after the switch was pressed and Facebook was not joined, in the page's language. Fixed sentences only. */
+export function facebookSwitchProblem(code: string, words: Pick<FacebookWords, "otherEmail" | "otherAccount" | "noEmail" | "notWorked"> = FACEBOOK_WORDS): string {
+  if (code === "email_does_not_match" || code === "email_doesn't_match") return words.otherEmail;
+  if (code === "account_already_linked_to_different_user") return words.otherAccount;
+  if (code === "email_not_found") return words.noEmail;
+  return words.notWorked;
 }
 
 /** The text of the email after "Forgot password?", in English: the sentences are in src/lib/sign-in-emails.ts, where another language's are read from. */

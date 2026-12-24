@@ -1,9 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ACCOUNT_WEB_WORDS } from "./account-web-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords, tidiedName } from "./account-words";
+import { YOUR_CARDS } from "@/lib/booking/saved-card-rules";
+import { partsOf, say } from "@/lib/home/say";
+import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const source = (path: string) => readFileSync(path, "utf8");
+const saidAfterUnlinkSource = source("src/lib/calendar/connections.ts");
 
 describe("the account page, as the website and the app both say it", () => {
   it("the sentences the website's account page has always shown, to the letter", () => {
@@ -24,7 +29,7 @@ describe("the account page, as the website and the app both say it", () => {
     // The second switch (plans/145-calls-in-your-own-calendar, part 1).
     expect(ACCOUNT_WORDS.calendar).toBe("Email me calendar invitations for my calls");
     expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Unblock", "Unblocked. You can have calls with each other again."]);
-    expect(ACCOUNT_WORDS.close("support@connect.example")).toBe("To close your account, write to support@connect.example.");
+    expect(say(ACCOUNT_WORDS.close, { supportEmail: "support@connect.example" }, "en")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
   });
 
@@ -58,14 +63,22 @@ describe("the account page, as the website and the app both say it", () => {
     const readElsewhere = ["emailLead", "emailChange", "remindersApp", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarAgain", ...ofAService, ...ofApple];
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
-    for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
+    // The page says them in the reader's language: `said` is this file's sentences in it (the area "account").
+    expect(page).toContain('const said = words(language, "account");');
+    // (What a step answers is found by its short name in the address: `NOTICES`.)
+    for (const key of onThePage) expect(page.includes(`said.${key}`) || page.includes(`: "${key}"`), key).toBe(true);
     // The website no longer says the line about the email address (the founder, 15 December 2026). The app's answer still
     // carries it, because installed apps look for it; the app does not show it either.
     expect(page).not.toContain("emailWords(");
     expect(page).toContain("minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax}");
     // The password form runs in the browser, and reads its words and limits from the same file.
     const form = source("src/components/auth-forms.tsx");
-    for (const key of ["passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"]) expect(form, key).toContain(`ACCOUNT_WORDS.${key}`);
+    // (English where a page hands over none; the Account page hands over the five in the reader's language.)
+    expect(form).toContain("account = ACCOUNT_WORDS");
+    for (const key of ["passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"]) {
+      expect(form, key).toContain(`account.${key}`);
+      expect(page, key).toContain(`${key}: said.${key}`);
+    }
     expect(form).toContain("minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax}");
     // What "Unblock" answers.
     expect(source("src/app/report/actions.ts")).toContain("ACCOUNT_WORDS.unblocked");
@@ -99,7 +112,9 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.appleSubscribed).toBe("Subscribed in Apple Calendar.");
     expect(ACCOUNT_WORDS.appleUnlinkAsk).toBe("Unlink Apple Calendar?");
     expect(ACCOUNT_WORDS.appleStopped).toBe("Your Apple Calendar is no longer connected.");
-    expect(ACCOUNT_WORDS.appleUnlinked("Creator Blvd")).toBe('Now remove "Creator Blvd" in Apple\'s Calendar too.');
+    expect(say(ACCOUNT_WORDS.appleUnlinked, { app: "Creator Blvd" }, "en")).toBe('Now remove "Creator Blvd" in Apple\'s Calendar too.');
+    // The same sentence, as "Unlink" answers it.
+    expect(saidAfterUnlinkSource).toContain('say(ACCOUNT_WORDS.appleUnlinked, { app: appName }, "en")');
     expect(ACCOUNT_WORDS.calendarAgain).toBe("Connect again");
     expect(ACCOUNT_WORDS.calendarSaidNo).toBe("You did not connect Google Calendar. Nothing was changed.");
     expect(ACCOUNT_WORDS.calendarNotConnected).toBe("Google Calendar was not connected. Nothing was changed. Please try again.");
@@ -111,17 +126,50 @@ describe("the account page, as the website and the app both say it", () => {
 
   it("the page still writes its own sentence around the link to the ID check, in these pieces", () => {
     const page = source("src/app/account/page.tsx");
-    for (const piece of ['{ACCOUNT_WORDS.idNot}{" "}', '<Link href="/identity"', "{ACCOUNT_WORDS.idButton}"]) expect(page).toContain(piece);
+    for (const piece of ['{said.idNot}{" "}', '<Link href="/identity"', "{said.idButton}"]) expect(page).toContain(piece);
   });
 
   it("says nothing about a project, a contribution, a diary, a tip, a membership, or hosts a person follows", () => {
-    const all = [...Object.values(ACCOUNT_WORDS).map((words) => (typeof words === "function" ? words("support@connect.example") : words)), emailWords("hana@example.test", "support@connect.example")].join(" ").toLowerCase();
+    // Every entry is a sentence (plans/171-the-app-in-your-language): what it names is put into a blank.
+    for (const words of Object.values(ACCOUNT_WORDS)) expect(typeof words).toBe("string");
+    const all = [...Object.values(ACCOUNT_WORDS), emailWords("hana@example.test", "support@connect.example")].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat", "membership", "follow"]) expect(all, word).not.toContain(word);
   });
 
-  it("the website's own lists of contributions and tips, and its switch for followed hosts, stay written in its page", () => {
+  it("the website's own lists of contributions and tips, and its switch for followed hosts, are said by the website only", () => {
     const page = source("src/app/account/page.tsx");
-    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "so there is no password here.", "FACEBOOK_WORDS.passwordNote"]) expect(page).toContain(piece);
+    // In a file of their own, which the app's door does not read (the test below).
+    expect([ACCOUNT_WEB_WORDS.projectsTitle, ACCOUNT_WEB_WORDS.tipsTitle, ACCOUNT_WEB_WORDS.followEmails]).toEqual(["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it"]);
+    expect(say(ACCOUNT_WEB_WORDS.noPassword, { service: "Google", forgot: "Forgot password" }, "en")).toBe('You sign in with Google, so there is no password here. To add one, sign out and use "Forgot password" on the sign-in page.');
+    expect(page).toContain('const web = words(language, "account-web");');
+    for (const key of Object.keys(ACCOUNT_WEB_WORDS)) expect(page, key).toContain(key.startsWith("membership") && key !== "membershipsTitle" && key !== "membershipsLead" ? `"${key}"` : `web.${key}`);
+    expect(page).toContain("facebookSaid.passwordNote");
+    expect(source("src/lib/app-door/account.ts")).not.toContain("account-web-words");
+    // Two words of other pages, as those pages say them.
+    expect(ACCOUNT_WEB_WORDS.cardsTitle).toBe(YOUR_CARDS.title);
+    expect(ACCOUNT_WEB_WORDS.deleteLink).toBe(DELETE_WORDS.link);
+  });
+
+  it("the sentences of the lists, word for word as the page wrote them before they were whole sentences", () => {
+    const W = ACCOUNT_WEB_WORDS;
+    expect(`${say(W.monthly, { amount: "$5.00" }, "en")} ${W.running}`).toBe("$5.00 every month. Running.");
+    expect(`${say(W.once, { amount: "$20.00" }, "en")} ${W.paid}`).toBe("$20.00, once. Paid.");
+    expect(say(W.projectBy, { project: "A studio", host: "Maya" }, "en")).toBe("A studio, by Maya");
+    expect(say(W.tipFor, { amount: "$5.00", host: "Maya" }, "en")).toBe("$5.00 for Maya");
+    expect(say(W.paidBack, { amount: "$2.00" }, "en")).toBe("Paid; $2.00 of it was paid back to your card.");
+    expect(say(W.lookedAt, { app: "Creator Blvd" }, "en")).toBe("Being looked at by Creator Blvd.");
+    // The day stands where the page puts it, written by the reader's own device.
+    expect(partsOf(W.held)).toEqual(["Held on your card; taken on ", { mark: "when", text: "" }, ". You can cancel until then."]);
+    expect(partsOf(W.forCall)).toEqual(["For your call on ", { mark: "when", text: "" }, "."]);
+    expect([W.membershipInvited, W.membershipJoining, W.membershipActive, W.membershipUnpaid, W.membershipPaused, W.membershipEnded]).toEqual(["Invited", "At the card step", "Member", "Payment did not go through", "Paused", "Ended"]);
+  });
+
+  it("the \"Language\" row: the language's own name and the way to the page \"Language\", only while there is one to choose", () => {
+    const page = source("src/app/account/page.tsx");
+    expect([ACCOUNT_WORDS.languageTitle, ACCOUNT_WORDS.languageChange]).toEqual(["Language", "Change"]);
+    expect(page).toContain("const languageRow = language !== ENGLISH || site.openLanguages.length > 0;");
+    expect(page).toContain("{languageRow && (");
+    expect(page).toContain('`/language?next=${encodeURIComponent("/account#language")}`');
   });
 });
 

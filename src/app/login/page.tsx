@@ -36,7 +36,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   if (person && !person.closed && person.emailVerified) redirect(next);
   const language = await viewerLanguage();
   const said = words(language, "sign-in");
-  const message = typeof error === "string" ? outsideSignInProblem(error, via, said, language) : typeof notice === "string" && Object.hasOwn(NOTICES, notice) ? said[NOTICES[notice]] : undefined;
+  const message = typeof error === "string" ? outsideSignInProblem(error, via, said, language, words(language, "facebook").off) : typeof notice === "string" && Object.hasOwn(NOTICES, notice) ? said[NOTICES[notice]] : undefined;
 
   // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
   const way = await bookingWayOf(next);

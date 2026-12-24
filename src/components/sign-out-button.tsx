@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useNowKeeper } from "./now-keeper";
 
-export function SignOutButton() {
+/** `label`: the button's words in the page's language, on a page that is in other languages already. */
+export function SignOutButton({ label = "Sign out" }: { label?: string }) {
   const router = useRouter();
   const { leave } = useNowKeeper();
   return (
@@ -21,7 +22,7 @@ export function SignOutButton() {
         router.refresh();
       }}
     >
-      Sign out
+      {label}
     </button>
   );
 }

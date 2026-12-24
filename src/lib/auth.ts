@@ -11,7 +11,7 @@ import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { shownFrom } from "./app-door/shown";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
-import { FACEBOOK, FACEBOOK_WORDS, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, withoutFacebookKeys } from "./facebook-sign-in";
+import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, withoutFacebookKeys } from "./facebook-sign-in";
 import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
@@ -111,7 +111,7 @@ export const auth = betterAuth({
       const language = await languageOfAccount(user.id);
       // An account that signs in with Facebook is told that it needs no password, and what setting one does.
       // (The switch's name is the Account page's, which is not in other languages yet.)
-      const email = resetEmail(words(language, "sign-in-emails"), { app: APP_NAME, url, facebook: await signsInWithFacebook(user.id), button: words(language, "sign-in").facebook, switchName: FACEBOOK_WORDS.off }, language);
+      const email = resetEmail(words(language, "sign-in-emails"), { app: APP_NAME, url, facebook: await signsInWithFacebook(user.id), button: words(language, "sign-in").facebook, switchName: words(language, "facebook").off }, language);
       await sendEmailInBackground({ to: user.email, kind: "reset", ...email });
     },
     // A password set by "Forgot password?" switches Facebook off for the account. Whoever joined a Facebook

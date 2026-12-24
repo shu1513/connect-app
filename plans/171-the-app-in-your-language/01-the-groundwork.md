@@ -235,6 +235,97 @@ the three emails); `scripts/facebook-sign-in-check.ts` and `scripts/google-in-ap
 unchanged; and by hand in a browser: the six pages in German, the sign-in page in Arabic (mirrored), a wrong
 password answered in German, a signed-in person's choice kept on the account.
 
+## Piece 1b, second half, as built (24 December 2026)
+
+The welcome step and the account page, in the reader's language; German for all of it. Every language is
+still closed, so everyone reads English, word for word as before.
+
+- **Four more areas of sentences**, 131 in all (233 with the first half): `welcome`, `account`,
+  `account-web`, `facebook`; and "Sign out" in `frame`.
+  - `account` is `ACCOUNT_WORDS` (`src/lib/account/account-words.ts`), which the phone apps' account screen
+    is answered from too. Its three entries that took a value are sentences with a blank now
+    (`{supportEmail}`, `{app}`).
+  - `account-web` (`src/lib/account/account-web-words.ts`) is what only the website's account page says:
+    memberships, projects, tips, the emails about followed hosts, saved cards. A file of its own, because
+    the apps must show nothing of those (the stores' rules), and a test holds the apps' door to that.
+  - `facebook` is `FACEBOOK_WORDS`, with the four sentences for a switch that did not join Facebook.
+- **The welcome step** (`/welcome`): its three forms ("One last step", "We have updated our terms", "We
+  have updated the Host Agreement") from `src/lib/home/welcome-words.ts`. The sentence beside the button is
+  one sentence in the reader's language, with the button's own words put in and each document's name a link
+  by its place, for one to four documents, plain or "the updated …". It is drawn by the same part as the
+  sign-up page's sentence (`src/components/agreement-sentence.tsx`). The phone apps are still answered in
+  English by `welcomeWords`, built from the same words.
+- **The account page** (`/account`): every sentence the page itself writes, the password form, the
+  Facebook switch, "Sign out". The lines of the three lists are whole sentences now ("{amount} every
+  month.", "Held on your card; taken on <when></when>. You can cancel until then."), with the day written
+  by the reader's own device where the sentence puts it.
+- **The "Language" row** on the account page, under "Your details": the language's own name and "Change",
+  which leads to the page "Language" and back to the row. Shown only while there is a language to choose
+  (one is open, or the page is not in English).
+  The three Facebook notices that travel as a short name are shown only while they are true of the account.
+- **Sentences that reach the page as finished English** (`src/lib/home/said-again.ts`): a notice that
+  travelled in the web address ("Unblocked. You can have calls with each other again."), and the calendar
+  buttons' names, which one rule hands to the website and the phone apps alike. Where such a text is, to
+  the letter, one of the page's own English sentences, the page says that sentence in the reader's
+  language; any other text is shown as it came. So the places that make these sentences (the calendar
+  services read once at start, the steps shared with the apps) are not changed, and a notice still has
+  to be signed by us to be shown at all. What a step answers by a short name in the address ("saved") is
+  looked up by that name.
+- The sign-in page's sentence and the email that name the switch "Also sign in with Facebook" say it in
+  the reader's language now.
+- German: the fixed words for money and the account are in `docs/translating/german.md` ("held" is
+  "vorgemerkt", never "bezahlt").
+
+Not in this half, on purpose:
+
+- **The photo part** ("Your photo", with the accounts a person connects) is the same part the Hosting page
+  shows, to the letter. It moves with the Hosting page, with its notices ("Your photo was removed.").
+  Until then it is English inside a German account page.
+- **The names of the time zones** ("Pacific Time (Los Angeles)") are one list for every page that shows a
+  zone, and move with the host's page. **A person's average** ("★ 4.8 from 21 ratings") likewise.
+- **Money** is written "$50.00" in every language: every price is in US dollars.
+- **The bar on top** is part 4, as before.
+- **The phone apps** are answered in English: piece 1c.
+- **The calendar entry itself** ("Call with Maya (Creator Blvd)") and the emails about calls: the parts
+  that move calls.
+
+Checked: 3,020 unit tests; `scripts/language-check.ts --app` on the private database (54 checks: 16 new
+ones read the welcome step and the account page from the running website, in German and in English, with
+the "Language" row, a signed and an unsigned notice, and a language closed again); the older checks that
+read these pages (`app-account-check`, `app-delete-check`, `facebook-sign-in-check`, `google-in-app-check`,
+`calendar-connect-check`); and by hand in a browser: "We have updated our terms" in German and its button
+pressed, the account page in German, a wrong password answered in German, the language changed from the
+row and back on the row in English.
+
+## Astra's read of piece 1b's second half (GPT-6.3 Astra, high, 24 December 2026)
+
+Its verdict: English and the answers to the phone apps are word for word as before; no way for a visitor to
+put words of their own on a page; "not ready" for one point about the sentence that accepts documents.
+Seven points, five taken, two in part:
+
+1. **A faulty translation could have made a document's name lead to another document** (a translation that
+   wrote the second document's name inside the first one's mark passed every check). A marked place is now
+   drawn as that place's own document, name and link together, whatever stands inside the mark; with no
+   sentence for the number of documents the page fails and draws nothing; and a test reads every
+   translation file and holds each of these sentences to one mark for each place, with its own name in it.
+2. Taken in part. **An address could make the account page say "You can now sign in with Facebook"** to
+   someone whose account has no Facebook (so on `main` already). The three Facebook notices are shown only
+   while they are true of the account. "Your details were saved." can still be shown by an address: it
+   says nothing about the account that could mislead, and it was so before.
+3. **The "Language" row read the founder's list a second way**, which could fail the page where the page's
+   language had already fallen back to English. It uses the one reading the page makes anyway.
+4. **The real check did not look at the versions.** It now compares each link's document, version and
+   address with the ones due today, in German and in English, reads the form's hidden "shown" field, and
+   finishes the step with what the page carried.
+5. **German: "Kontonummer"** reads as a bank account's number. Now "die ID deines Facebook-Kontos".
+6. Not taken. A German sentence names the link „Passwort vergessen“ without the question mark the link
+   has. English does the same ("Forgot password" for the link "Forgot password?"), and the sentence fills
+   the same blank in every language.
+7. A test of a counted sentence could not fail. It has a translation and a count now.
+
+Checked after these: all unit tests (3,023), lint, types, a build, `scripts/language-check.ts --app` on the
+private database (55 checks), `facebook-sign-in-check`, `app-account-check`, `app-delete-check`.
+
 ## Astra's read of piece 1b's first half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: no way in for a stranger, English word for word as before, the 126 translated sentences sound;

@@ -12,6 +12,7 @@
  * `true` alone is not proof of what a person was shown.
  */
 import { SIGN_IN_WORDS } from "./home/sign-in-words";
+import { WELCOME_WORDS, welcomeKind, welcomeSaid } from "./home/welcome-words";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { cache } from "react";
@@ -31,11 +32,8 @@ export type WelcomeResult =
   /** Between being let in and the writing, the account was closed or its email address stopped being confirmed: nothing is written. */
   | "gone";
 
-/** The sentence for each thing that can be wrong, the same on the website and in the app. */
-export const WELCOME_PROBLEMS = {
-  boxes: "Please tick the box to continue.",
-  changed: "The documents changed while this page was open. Please read them again.",
-} as const;
+/** The sentence for each thing that can be wrong, the same on the website and in the app (in English: the apps are moved in piece 1c of plan 171). */
+export const WELCOME_PROBLEMS = { boxes: WELCOME_WORDS.boxes, changed: WELCOME_WORDS.changed } as const;
 
 /** What the step asks one person to accept: the general documents, a new version of the Host Agreement (plans/91), or both. */
 export type Owed = { general: boolean; hostAgreement: boolean };
@@ -56,11 +54,11 @@ export function welcomeAgreements(owes: Owed, now: Date): AgreementToAccept[] {
  * who is only asked for a new version of the Host Agreement: she ticked it when she signed up.
  */
 export function welcomeWords(owes: Owed, returning: boolean, name: string): { title: string; intro: string; adult: boolean; sentence: string; button: string } {
-  if (!owes.general && owes.hostAgreement)
-    return { title: "We have updated the Host Agreement", intro: `${name}, please read the new version and accept it to carry on.`, adult: false, sentence: 'By pressing "Accept the new version" you agree to the updated', button: "Accept the new version" };
-  if (returning)
-    return { title: "We have updated our terms", intro: `${name}, please read the current terms and accept them to carry on.`, adult: true, sentence: 'By pressing "Accept the updated terms" you agree to the updated', button: "Accept the updated terms" };
-  return { title: "One last step", intro: `Welcome, ${name}. Your email address is confirmed.`, adult: true, sentence: 'By pressing "Finish sign-up" you agree to the', button: "Finish sign-up" };
+  // In English, for the phone apps and for a tab's name before the reader is known. The website says the step from
+  // the same words in the reader's language (src/lib/home/welcome-words.ts), with the sentence beside the button whole;
+  // `sentence` is its English beginning, which the apps still put in front of the documents' names.
+  const { title, intro, button, adult, updated } = welcomeSaid(WELCOME_WORDS, welcomeKind(owes, returning), name, "en");
+  return { title, intro, adult, sentence: `By pressing "${button}" you agree to the${updated ? " updated" : ""}`, button };
 }
 
 /**

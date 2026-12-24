@@ -20,7 +20,7 @@ describe("the sentences of the pages before someone is in", () => {
 
   it("the form draws that sentence with the button's own words, and its button says them", () => {
     const form = source("src/components/auth-forms.tsx");
-    expect(form).toContain("<AgreementSentence words={words} agreements={step.agreements} language={language} />");
+    expect(form).toContain("<AgreementSentence sentences={[words.agreeOne, words.agreeTwo, words.agreeThree]} button={words.createAccount} agreements={step.agreements} language={language} />");
     expect(form).toContain("{busy ? words.creating : words.createAccount}");
     // (What the sentence draws, each name a link to its own version, is tried in src/components/agreement-sentence.test.ts.)
   });

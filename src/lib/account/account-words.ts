@@ -11,6 +11,7 @@
  * of memberships, its note for accounts made with Google, and its switch for emails about hosts a
  * person follows (that switch also rules emails about a diary, so it stays on the website).
  */
+import { say } from "@/lib/home/say";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 
 export const ACCOUNT_WORDS = {
@@ -20,7 +21,7 @@ export const ACCOUNT_WORDS = {
   detailsTitle: "Your details",
   emailLead: "Email:",
   /** How an email address is changed: with the address to write to (`supportEmail`). */
-  emailChange: (supportEmail: string) => `To change your email address, write to ${supportEmail}.`,
+  emailChange: "To change your email address, write to {supportEmail}.",
   name: "Your name",
   zone: "Time zone",
   save: "Save",
@@ -95,7 +96,7 @@ export const ACCOUNT_WORDS = {
   appleUnlinkAsk: "Unlink Apple Calendar?",
   appleStopped: "Your Apple Calendar is no longer connected.",
   // Said once, after "Unlink": our side is ended, and only the person can remove the subscription at Apple.
-  appleUnlinked: (appName: string) => `Now remove "${appName}" in Apple's Calendar too.`,
+  appleUnlinked: 'Now remove "{app}" in Apple\'s Calendar too.',
   appleNotOpened: "Apple's Calendar could not be opened on this phone. Nothing was changed. Please try again.",
 
   // People you have blocked.
@@ -105,8 +106,14 @@ export const ACCOUNT_WORDS = {
   unblocked: "Unblocked. You can have calls with each other again.",
 
   // The end of the page.
-  close: (supportEmail: string) => `To close your account, write to ${supportEmail}.`,
+  close: "To close your account, write to {supportEmail}.",
+
+  // The person's language (plans/171-the-app-in-your-language): its own name stands beside this, with a link to the page "Language".
+  languageTitle: "Language",
+  languageChange: "Change",
 } as const;
+
+export type AccountWords = typeof ACCOUNT_WORDS;
 
 /** The two limits of a name, and of a new password, as the website's forms have them. */
 export const ACCOUNT_LIMITS = { nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 } as const;
@@ -124,5 +131,5 @@ export function tidiedName(sent: string): string | null {
 
 /** The line under "Your details": the person's own email address, and how it is changed. */
 export function emailWords(email: string, supportEmail: string): string {
-  return `${ACCOUNT_WORDS.emailLead} ${email}. ${ACCOUNT_WORDS.emailChange(supportEmail)}`;
+  return `${ACCOUNT_WORDS.emailLead} ${email}. ${say(ACCOUNT_WORDS.emailChange, { supportEmail }, "en")}`;
 }

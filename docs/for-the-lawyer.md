@@ -7065,6 +7065,18 @@ nobody but the founder can see any of it):**
   language saved on the account they are sent to, never in the language of whoever asked
   for them. "Confirm your email address" is in the language of the page the person signed
   up on.
+- 12. The step "We have updated our terms" exists in German too (the second half of piece
+  1b). A person who is asked to accept a new version reads: "Wir haben unsere Bedingungen
+  aktualisiert", and beside the button: "Wenn du auf „Den neuen Bedingungen zustimmen“
+  drückst, stimmst du der neuen Fassung dieser Dokumente zu: Terms of Service, Payment Terms
+  und Community Rules." The documents' names stay English and each leads to the exact new
+  version, which is in English. Is accepting a NEW version this way good enough where the
+  person cannot read the changes in their language? (Question 1, for a change of terms.)
+- 13. The account page exists in German, with its lines about money: "Auf deiner Karte
+  vorgemerkt; abgebucht wird am … Bis dahin kannst du stornieren." for "Held on your card;
+  taken on … You can cancel until then." "Held" is "vorgemerkt" in every German sentence,
+  never "bezahlt" (`docs/translating/german.md`). This is question 5 above, with the first
+  real sentences about money.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
