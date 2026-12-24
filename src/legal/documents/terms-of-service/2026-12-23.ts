@@ -1021,8 +1021,8 @@ The rights that the privacy law of your place gives you stay as they are.
 
 ## 15. How we write to you
 
-15.1 **You agree to hear from us electronically.** We send agreements, receipts, notices and
-other information by email and on the Service, and you agree that this meets any legal
+15.1 **You agree to hear from us electronically.** We give you agreements, receipts, notices and
+other information by email or on the Service, and you agree that this meets any legal
 requirement that such things be in writing, and that pressing a button or ticking a box on the
 Service is your signature. To read them you need a device with an up-to-date browser or our
 app, and a working email address. If your email address changes, tell us at [SUPPORT EMAIL],
@@ -1416,8 +1416,8 @@ before these Terms were in force, or who moves to the United States. The Host Ag
 section 19.1, gives a host 30 days of their own for disputes about hosting.
 
 20.10 **Changes.** If we change this section (other than our address), you may reject the
-change by writing to [LEGAL EMAIL] within 30 days of our notice; the version you had accepted
-then keeps applying to you.
+change by writing to [LEGAL EMAIL] within 30 days after the day you accept the version that
+contains it; this section as you had accepted it before then keeps applying to you.
 
 20.11 **If part of this section fails.** If a part of this section cannot be enforced, the
 rest stays, with two special rules. If 20.6 cannot be enforced for a claim or a remedy, that
@@ -1574,25 +1574,25 @@ sentence of section 24.2, we tell you by email at least 30 days before.
 23.1 We may change these Terms: because the law changes, because the Service changes, to make
 them clearer, or for security or business reasons.
 
-23.2 **We tell you first.** For a change that matters to your rights or duties, we email you,
-and show a notice on that document's page on the Service, at least 30 days before it takes
-effect, unless the law or a
-security risk requires it sooner. When the new version takes effect you are asked to accept it
+23.2 **We tell you first.** For a change that matters to your rights or duties, we show a
+notice on that document's page on the Service at least 30 days before it takes effect, unless
+the law or a security risk requires it sooner. We do not send an email about it. When the new
+version takes effect you are asked to accept it
 the next time you open the Service while signed in, and you cannot go on using the Service
 until you have. If for any
-reason you were not asked, then using the Service after the day the new version took effect,
-having been told of it by email, counts as accepting it. The 30 days count from the day we
-send the email, not from the day it is read (section 25.8). A version takes effect at the
+reason you were not asked, then using the Service after the day the new version took effect
+counts as accepting it. The 30 days count from the day the notice is first shown on that page,
+not from the day it is read. A version takes effect at the
 start of its day in universal time (UTC), which can be the evening before where you live.
-**If you created your account less than 30 days before that day,** we email you about the
-coming version when you join; it applies to you from its day all the same, and pressing the
+**If you created your account less than 30 days before that day,** the new version applies to
+you from its day all the same, and pressing the
 button then is also your agreement to the shorter notice. **Accept before a booked call.**
 Until you have accepted you cannot enter a call. A booked call you do not enter for that
 reason is treated as a call you did not come to (Payment Terms, section 7). If you do not
 want to accept the new version, cancel the call in time (Payment Terms, section 6), or write
 to [SUPPORT EMAIL] before it: we may then cancel it without a charge. **The summary is
-not the change.** Our email and the notice say in a sentence or two what changes. That
-summary is a help: the new version itself, which the email links, is what you accept.
+not the change.** The notice says in a sentence or two what changes. That
+summary is a help: the new version itself, which the notice links, is what you accept.
 
 23.3 **If you do not agree,** stop using the Service and ask us to close your account before
 the change takes effect (section 24.1 says what closing does to booked calls). **What a
@@ -1762,7 +1762,9 @@ says what a host and a customer owe each other.
 employer and employee, or makes either of us the agent of the other, except for the limited
 payment agency in section 5.2.
 
-25.8 **Notices.** We send notices to the email address of your account. A notice counts as
+25.8 **Notices.** We send notices to the email address of your account, except the notice of a
+new version of these documents, which we show on the Service (section 23.2) and which counts
+as given when it is first shown there. A notice by email counts as
 given when we send it there, also if the address was wrong, was never confirmed, is no longer
 yours, no longer works or is not read. Keeping that address yours and working is your duty
 (sections 3.1 and 3.4); write to [SUPPORT EMAIL] if it has to change. This does not shorten a
