@@ -21,6 +21,7 @@ function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBa
     hostId: "maya",
     shareCents: over.cents ?? 1238,
     heldBack: over.heldBack ?? null,
+    addedTime: Boolean(over.added),
     own: null,
   } as unknown as Earning;
 }
