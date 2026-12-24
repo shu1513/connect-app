@@ -32,8 +32,6 @@ export type WelcomeResult =
   /** Between being let in and the writing, the account was closed or its email address stopped being confirmed: nothing is written. */
   | "gone";
 
-/** The sentence for each thing that can be wrong, the same on the website and in the app (in English: the apps are moved in piece 1c of plan 171). */
-
 /** What the step asks one person to accept: the general documents, a new version of the Host Agreement (plans/91), or both. */
 export type Owed = { general: boolean; hostAgreement: boolean };
 
@@ -90,6 +88,18 @@ export function signUpStep(
   return { adult: said.signIn.adult, sentence: `By pressing "${button}" you agree to the`, whole, button, agreements };
 }
 
+/**
+ * Records that the person ticked "18 or older" and, by finishing the step, accepted the documents
+ * the step asked of them in the versions it showed (`shown`). Written by the server only, with the
+ * server's own clock. The caller has already made sure who the person is, and that the email
+ * address is confirmed. `timeZone` is what the browser or the phone sent as its own zone (an older
+ * copy of the app sends a chosen one); which zone is kept is decided in `zoneAtSignUp`.
+ *
+ * The writing itself asks once more, with the person's line locked, that the account is still
+ * open, still confirmed, and still has the step to do. So two requests at the same moment write
+ * once (the second finds it done and changes nothing), and an account closed a moment ago is not
+ * written to.
+ */
 export async function finishSigningUp(person: { id: string; welcomed: boolean }, given: { adult: boolean; shown: Shown; timeZone: string }): Promise<WelcomeResult> {
   if (person.welcomed) return "already";
   // The tick belongs to the general documents; a host who is only asked for a new Host Agreement is not asked for

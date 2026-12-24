@@ -32,7 +32,7 @@ is on her Home page, so the list is one press from Home. Then:
 Maya is a host. Sam is one of her members.
 
 - **The line looks exactly as it does today.** No underline, no new word, no new button (the founder).
-- **Maya presses "$897.75 earned".** A small box opens, headed **"Earned · last 28 days"**, with one short line
+- **Maya presses "$897.75 earned".** A small box opens, headed **"Earned · last 30 days"** (28 until 24 December 2026; it follows the graph: plans/161, "30 days in place of 28"), with one short line
   for each kind of money she received in those days:
 
   > Calls **$520.00**
@@ -199,8 +199,8 @@ links on members' names out of a first version (see "My choices").
 - **Everything**, until the founder says "build": this is a plan only, and the other session's part 7 must be
   merged first.
 - No box for "talked" (part 7's "Your customers" says who she talked with and for how long).
-- No link from the box to the yearly statement, no other length than the graph's 28 days, no graph of the
-  kinds over time, no comparison with the 28 days before.
+- No link from the box to the yearly statement, no other length than the graph's 30 days, no graph of the
+  kinds over time, no comparison with the 30 days before.
 - No change to "Your members" on Hosting, to the people list or to "Your account".
 - No search, pages or sorting on the members page: it is one short row per member.
 - No photo beside a member's name.

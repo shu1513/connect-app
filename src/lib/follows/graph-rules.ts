@@ -16,7 +16,7 @@ export type FollowSpan = { from: Date; until: Date | null };
 export type FollowerDay = { day: string; label: string; followers: number };
 
 export type FollowerGraph = {
-  /** The 28 days, the oldest first and today last. */
+  /** The 30 days, the oldest first and today last. */
   days: FollowerDay[];
   /** How many followed her at the end of the day before the first day. (No longer said in words; the checks read it.) */
   before: number;
@@ -65,7 +65,7 @@ export function followerLine(graph: FollowerGraph): string {
 
 /** The words around the graph. */
 export const GRAPH_WORDS = {
-  /** The heading over it, beside "Requests · last 28 days" over the chart under it. */
+  /** The heading over it, beside "Requests · last 30 days" over the chart under it. */
   title: (days: number) => `Followers · last ${days} days`,
   /** In place of the graph for a host whose number was zero on every day (F7). */
   none: "Nobody follows you yet.",
@@ -103,7 +103,7 @@ export function endSide(points: ReadonlyArray<{ y: number }>, end: "first" | "la
 }
 
 /**
- * For someone who cannot see the graph: "Followers, last 28 days: from 118 on Nov 25 to 128 on Dec 22. Lowest 117,
+ * For someone who cannot see the graph: "Followers, last 30 days: from 118 on Nov 23 to 128 on Dec 22. Lowest 117,
  * highest 128." and then each day on which the number changed, with its number: " Nov 27: 117. Dec 5: 128."
  */
 export function graphSaid(days: readonly FollowerDay[]): string {

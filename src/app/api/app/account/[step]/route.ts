@@ -37,7 +37,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   const no = (code: "not_found" | "not_valid", message?: string) => refuse(code, message, undefined, asked.language);
   if (step !== "details" && step !== "reminders" && step !== "calendar" && step !== "unblock") return no("not_found");
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  const done = (said: string) => answer({ said } satisfies AppAccountDone);
+  const done = (sentence: string) => answer({ said: sentence } satisfies AppAccountDone);
   try {
     if (step === "details") {
       if (typeof sent.name !== "string") return no("not_valid", said.nameWrong);

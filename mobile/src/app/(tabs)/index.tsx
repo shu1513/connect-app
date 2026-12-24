@@ -44,7 +44,7 @@ const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you 
  * within 15 minutes, or is under way); the requests other people sent to this person as a host,
  * each with its answers; the calls that are coming and the requests this person sent; one calendar
  * with their calls, their own requests and, for a host, her dated notes and the times she is
- * keeping for one person; their member time; for a host her numbers ("Last 28 days": the graph,
+ * keeping for one person; their member time; for a host her numbers ("Last 30 days": the graph,
  * "Share your link", the posts that brought requests) and the box for writing a post
  * (plans/161-post-results.md, part 5); the hosts they follow; and suggested hosts. One page
  * for everyone; a host sees more on it. No diary, no project, no tip. Nothing about rating: that is

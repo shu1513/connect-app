@@ -2,25 +2,25 @@
  * Post results (plans/161-post-results.md): the plain rules. No database here.
  *
  * Maya is a host. Her page "Post results" has a chart on top: every request for a call that was sent to her, day
- * by day, for the last 28 days on her own clock, with a dot on each day she posted (R7). The chart claims nothing
+ * by day, for the last 30 days on her own clock, with a dot on each day she posted (R7). The chart claims nothing
  * about which post brought which request. Under it stand her newest posts.
  */
 import { dayOf } from "@/lib/home/rules";
 
 export const RESULTS = {
-  /** The chart: today on her own clock and the 27 days before (R7). */
-  chartDays: 28,
+  /** The chart: today on her own clock and the 29 days before (R7). 30 days since 24 December 2026 (the founder: people think in months, and 28 looked odd); 28 before. */
+  chartDays: 30,
   /** How many of her posts stand under the chart, the newest first. */
   listed: 30,
   /** How many of her text posts are read at most: she can keep 3 of a day, so the chart's days never hold more. */
   textsRead: 100,
   /** The tallest bar, in pixels. */
   barPixels: 64,
-  /** How long a day's number of requests from a post, and a change of her price, are kept (part 5): the graph's 28 days and a week to spare. */
+  /** How long a day's number of requests from a post, and a change of her price, are kept (part 5): the graph's 30 days and five days to spare. Left at 35 when the graph went from 28 days to 30 (24 December 2026): nothing is kept longer than before, and the Privacy Policy's "35 days" stays true. */
   keptDays: 35,
   /** How many of her posts that brought requests stand on her home page (part 5, choice F). */
   homePosts: 3,
-  /** How many changes of her price the graph marks at most: the last two of its 28 days (F20). */
+  /** How many changes of her price the graph marks at most: the last two of its 30 days (F20). */
   priceMarks: 2,
   /** How many of her customers of the graph's days are listed before "Show all 23" (part 7). */
   customersShown: 5,

@@ -49,7 +49,7 @@ export async function hasShownPosts(hostId: string): Promise<boolean> {
 export type ResultPost = { id: string; words: string; day: string; line: string | null; requests: string | null; views: string | null; count: number };
 
 export type PostResults = {
-  /** The graph's 28 days, the oldest first. */
+  /** The graph's 30 days, the oldest first. */
   days: ChartDay[];
   /** How many of the requests of those days came from a post: the sum of what the bars show in their second colour. */
   fromPosts: number;
@@ -82,7 +82,7 @@ export type PostResults = {
   /** Her newest posts, at most 30: the order "Newest". */
   posts: ResultPost[];
   /**
-   * The order "Most requests": her posts of the graph's 28 days, the one with the most requests first. Null when
+   * The order "Most requests": her posts of the graph's 30 days, the one with the most requests first. Null when
    * there is nothing to order by: no post of those days has a request, the counting is off, or she has fewer than 5
    * followers. The row of two choices is only there when this is.
    */
@@ -92,7 +92,7 @@ export type PostResults = {
 };
 
 /**
- * The page "Insights" of one host at this moment: every request that was sent to her in the last 28 days, on the
+ * The page "Insights" of one host at this moment: every request that was sent to her in the last 30 days, on the
  * day it was sent by her own clock, whatever became of it (`askedOfHost`: a booking with membership time is not a
  * request here, F19), and her posts. A host whose page is not open to everyone has no posts here: nobody sees them.
  *
@@ -102,7 +102,7 @@ export type PostResults = {
 export async function postResultsFor(hostId: string, timeZone: string, now: Date): Promise<PostResults> {
   const profiles = schema.hostProfiles;
   const kept = schema.postRequestDays;
-  // The graph's own 28 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
+  // The graph's own 30 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
   const shown = new Set(chartDays(now, timeZone, [], []).map((day) => day.day));
   const firstDay = [...shown][0];
   const moments = graphMoments(now, timeZone);

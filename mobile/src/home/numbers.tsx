@@ -8,7 +8,7 @@ import { Button, Card, Heading, TextLink } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /**
- * A host's numbers on her home screen (plans/161-post-results.md, part 5, F18), as on the website: "Last 28 days"
+ * A host's numbers on her home screen (plans/161-post-results.md, part 5, F18), as on the website: "Last 30 days"
  * with the link "Insights" beside it, the one graph, "Share your link", and at most three of her posts that
  * brought requests. Under everything of today, and right over the box for writing a post.
  *

@@ -9,11 +9,12 @@ const LA = "America/Los_Angeles";
 const now = new Date("2026-12-22T21:00:00.000Z");
 
 describe("the chart's days", () => {
-  it("are the last 28 days on her own clock, the oldest first and today last", () => {
+  it("are the last 30 days on her own clock, the oldest first and today last", () => {
     const days = chartDays(now, LA, [], []);
-    expect(days).toHaveLength(28);
-    expect(days[0]).toEqual({ day: "2026-11-25", label: "Nov 25", requests: 0, posts: 0, fromPosts: 0 });
-    expect(days[27]).toEqual({ day: "2026-12-22", label: "Dec 22", requests: 0, posts: 0, fromPosts: 0 });
+    expect(days).toHaveLength(30);
+    expect(RESULTS.chartDays).toBe(30);
+    expect(days[0]).toEqual({ day: "2026-11-23", label: "Nov 23", requests: 0, posts: 0, fromPosts: 0 });
+    expect(days[29]).toEqual({ day: "2026-12-22", label: "Dec 22", requests: 0, posts: 0, fromPosts: 0 });
   });
 
   it("put a request on the day it was sent, by her clock and not the world's", () => {
@@ -32,10 +33,10 @@ describe("the chart's days", () => {
   });
 
   it("leave out what is older than the chart, and today is in it", () => {
-    const days = chartDays(now, LA, [new Date("2026-11-25T07:59:00.000Z"), new Date("2026-11-25T08:00:00.000Z"), now], [new Date("2026-10-01T12:00:00.000Z")]);
-    // 11:59 PM on 24 November in Los Angeles is the day before the chart begins.
+    const days = chartDays(now, LA, [new Date("2026-11-23T07:59:00.000Z"), new Date("2026-11-23T08:00:00.000Z"), now], [new Date("2026-10-01T12:00:00.000Z")]);
+    // 11:59 PM on 22 November in Los Angeles is the day before the chart begins.
     expect(days[0].requests).toBe(1);
-    expect(days[27].requests).toBe(1);
+    expect(days[29].requests).toBe(1);
     expect(days.reduce((sum, day) => sum + day.requests, 0)).toBe(2);
     expect(days.every((day) => day.posts === 0)).toBe(true);
   });
@@ -44,7 +45,7 @@ describe("the chart's days", () => {
     // Clocks go back in Los Angeles on 1 November 2026: that day has 25 hours.
     const days = chartDays(new Date("2026-11-10T20:00:00.000Z"), LA, [new Date("2026-11-01T07:30:00.000Z"), new Date("2026-11-02T07:30:00.000Z")], []);
     expect(days.map((day) => day.day)).toContain("2026-11-01");
-    expect(new Set(days.map((day) => day.day)).size).toBe(28);
+    expect(new Set(days.map((day) => day.day)).size).toBe(30);
     expect(days.find((day) => day.day === "2026-11-01")?.requests).toBe(2);
   });
 
@@ -82,7 +83,7 @@ describe("the day of a post in the list", () => {
 describe("the words of the page", () => {
   it("are the plan's", () => {
     expect(RESULT_WORDS.title).toBe("Insights");
-    expect(RESULT_WORDS.chartTitle(28)).toBe("Requests · last 28 days");
+    expect(RESULT_WORDS.chartTitle(30)).toBe("Requests · last 30 days");
     expect(RESULT_WORDS.requests(1)).toBe("1 request");
     expect(RESULT_WORDS.requests(11)).toBe("11 requests");
   });
@@ -90,8 +91,8 @@ describe("the words of the page", () => {
     expect(RESULT_WORDS.daySaid("Dec 12", 3, 1)).toBe("Dec 12: 3 requests, 1 post");
     expect(RESULT_WORDS.daySaid("Dec 13", 0, 0)).toBe("Dec 13: 0 requests");
     // Each day with a request or a post is named, so two charts with the same total do not sound alike.
-    expect(RESULT_WORDS.chartSaid(28, 4, [RESULT_WORDS.daySaid("Dec 8", 1, 1), RESULT_WORDS.daySaid("Dec 12", 3, 0), RESULT_WORDS.daySaid("Dec 14", 0, 2)])).toBe("Last 28 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
-    expect(RESULT_WORDS.chartSaid(28, 0, [])).toBe("Last 28 days: 0 requests.");
+    expect(RESULT_WORDS.chartSaid(30, 4, [RESULT_WORDS.daySaid("Dec 8", 1, 1), RESULT_WORDS.daySaid("Dec 12", 3, 0), RESULT_WORDS.daySaid("Dec 14", 0, 2)])).toBe("Last 30 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
+    expect(RESULT_WORDS.chartSaid(30, 0, [])).toBe("Last 30 days: 0 requests.");
   });
 });
 
@@ -191,14 +192,14 @@ describe("part 5: the one graph", () => {
     expect(keptSince(now).toISOString()).toBe("2026-11-17T21:00:00.000Z");
   });
 
-  it('"Most requests": her posts of the 28 days, the most requests first, the newer of two first, the ones without a request after them', () => {
+  it('"Most requests": her posts of the 30 days, the most requests first, the newer of two first, the ones without a request after them', () => {
     const post = (id: string, at: string, requests: number) => ({ id, at: new Date(at), requests });
-    const posts = [post("new-none", "2026-12-21T18:00:00.000Z", 0), post("six", "2026-12-12T18:00:00.000Z", 6), post("two-older", "2026-12-05T18:00:00.000Z", 2), post("two-newer", "2026-12-15T18:00:00.000Z", 2), post("old-none", "2026-12-01T18:00:00.000Z", 0), post("before", "2026-11-24T18:00:00.000Z", 40)];
+    const posts = [post("new-none", "2026-12-21T18:00:00.000Z", 0), post("six", "2026-12-12T18:00:00.000Z", 6), post("two-older", "2026-12-05T18:00:00.000Z", 2), post("two-newer", "2026-12-15T18:00:00.000Z", 2), post("old-none", "2026-12-01T18:00:00.000Z", 0), post("before", "2026-11-22T18:00:00.000Z", 40)];
     const shown = new Set(chartDays(now, LA, [], []).map((day) => day.day));
     expect(byMostRequests(posts, shown, LA).map((one) => one.id)).toEqual(["six", "two-newer", "two-older", "new-none", "old-none"]);
     // A post of the graph's first day by her clock belongs to it; one of the evening before does not, nor one of the
     // day after the graph's last (the page was asked for a moment before midnight).
-    expect(byMostRequests([post("first", "2026-11-25T08:00:00.000Z", 1), post("eve", "2026-11-25T07:59:00.000Z", 9), post("last", "2026-12-23T07:59:00.000Z", 2), post("tomorrow", "2026-12-23T08:00:00.000Z", 9)], shown, LA).map((one) => one.id)).toEqual(["last", "first"]);
+    expect(byMostRequests([post("first", "2026-11-23T08:00:00.000Z", 1), post("eve", "2026-11-23T07:59:00.000Z", 9), post("last", "2026-12-23T07:59:00.000Z", 2), post("tomorrow", "2026-12-23T08:00:00.000Z", 9)], shown, LA).map((one) => one.id)).toEqual(["last", "first"]);
     // Ordered before the cut to 30: the best post may be the oldest of 40.
     const many = Array.from({ length: 40 }, (_, index) => post(`p${index}`, new Date(now.getTime() - index * 3_600_000).toISOString(), index === 39 ? 3 : 0));
     const ordered = byMostRequests(many, shown, LA);
@@ -214,7 +215,7 @@ describe("part 5: the one graph", () => {
   });
 
   it("the words: the heading, the two totals beside the requests, the two orders, a day under the pointer and the bars read aloud", () => {
-    expect(RESULT_WORDS.graphTitle(28)).toBe("Last 28 days");
+    expect(RESULT_WORDS.graphTitle(30)).toBe("Last 30 days");
     expect([RESULT_WORDS.fromPosts(14), RESULT_WORDS.fromPosts(1)]).toEqual(["14 from posts", "1 from a post"]);
     expect([RESULT_WORDS.fromNow(6), RESULT_WORDS.fromNow(1)]).toEqual(["6 from Available now", "1 from Available now"]);
     expect([RESULT_WORDS.orderMost, RESULT_WORDS.orderNewest]).toEqual(["Most requests", "Newest"]);
@@ -232,7 +233,7 @@ describe("part 5: the one graph", () => {
   it("a change of her price: the last two of the graph's days, the earlier first, on the day of its moment on her clock; never from or to zero", () => {
     const shown = new Set(chartDays(now, LA, [], []).map((day) => day.day));
     const change = (at: string, was: number, to: number) => ({ changedAt: new Date(at), wasPer15Cents: was, nowPer15Cents: to });
-    const marks = priceMarks([change("2026-12-20T18:00:00.000Z", 3000, 3500), change("2026-12-05T18:00:00.000Z", 2500, 3000), change("2026-12-01T18:00:00.000Z", 2000, 2500), change("2026-11-24T18:00:00.000Z", 1000, 2000)], shown, LA);
+    const marks = priceMarks([change("2026-12-20T18:00:00.000Z", 3000, 3500), change("2026-12-05T18:00:00.000Z", 2500, 3000), change("2026-12-01T18:00:00.000Z", 2000, 2500), change("2026-11-22T18:00:00.000Z", 1000, 2000)], shown, LA);
     expect(marks.map((mark) => `${mark.day} ${mark.wasPer15Cents}>${mark.nowPer15Cents}`)).toEqual(["2026-12-05 2500>3000", "2026-12-20 3000>3500"]);
     // Up at 9 AM and back at noon: both are kept, side by side under that day.
     expect(priceMarks([change("2026-12-10T17:00:00.000Z", 2500, 3000), change("2026-12-10T20:00:00.000Z", 3000, 2500)], shown, LA).map((mark) => mark.day)).toEqual(["2026-12-10", "2026-12-10"]);
@@ -240,7 +241,7 @@ describe("part 5: the one graph", () => {
     expect(priceMarks([change("2026-12-10T07:00:00.000Z", 2500, 3000)], shown, LA)[0].day).toBe("2026-12-09");
     expect(priceMarks([change("2026-12-10T07:00:00.000Z", 2500, 3000)], shown, "America/New_York")[0].day).toBe("2026-12-10");
     // Never "free", never a change that changed nothing, and nothing from before the graph's first day or after its last.
-    expect(priceMarks([change("2026-12-10T18:00:00.000Z", 0, 2500), change("2026-12-11T18:00:00.000Z", 2500, 0), change("2026-12-12T18:00:00.000Z", 2500, 2500), change("2026-11-25T07:59:00.000Z", 2000, 2500), change("2026-12-23T08:00:00.000Z", 2000, 2500)], shown, LA)).toEqual([]);
+    expect(priceMarks([change("2026-12-10T18:00:00.000Z", 0, 2500), change("2026-12-11T18:00:00.000Z", 2500, 0), change("2026-12-12T18:00:00.000Z", 2500, 2500), change("2026-11-23T07:59:00.000Z", 2000, 2500), change("2026-12-23T08:00:00.000Z", 2000, 2500)], shown, LA)).toEqual([]);
     expect(RESULT_WORDS.priceLine("Dec 5", "$50.00", "$60.00", "30 minutes")).toBe("Dec 5 · $50.00 → $60.00 for 30 minutes");
     expect(RESULT_WORDS.priceSaid("Dec 5", "$50.00", "$60.00", "1 hour")).toBe("Dec 5: your price changed from $50.00 to $60.00 for 1 hour");
   });
@@ -306,12 +307,12 @@ describe("her customers of the graph's days (part 7)", () => {
     customerOrder(given, "earned");
     expect(given).toEqual([dan, ana]);
   });
-  it("reads the graph's days as two moments on her clock: 28 days, today included", () => {
+  it("reads the graph's days as two moments on her clock: 30 days, today included", () => {
     const now = new Date("2026-12-23T20:00:00.000Z");
-    // Noon on 23 December in Los Angeles: from 26 November, midnight there, to 24 December, midnight there.
-    expect(graphMoments(now, "America/Los_Angeles")).toEqual({ from: new Date("2026-11-26T08:00:00.000Z"), before: new Date("2026-12-24T08:00:00.000Z") });
+    // Noon on 23 December in Los Angeles: from 24 November, midnight there, to 24 December, midnight there.
+    expect(graphMoments(now, "America/Los_Angeles")).toEqual({ from: new Date("2026-11-24T08:00:00.000Z"), before: new Date("2026-12-24T08:00:00.000Z") });
     // In Tokyo it is already the 24th.
-    expect(graphMoments(now, "Asia/Tokyo")).toEqual({ from: new Date("2026-11-26T15:00:00.000Z"), before: new Date("2026-12-24T15:00:00.000Z") });
+    expect(graphMoments(now, "Asia/Tokyo")).toEqual({ from: new Date("2026-11-24T15:00:00.000Z"), before: new Date("2026-12-24T15:00:00.000Z") });
     const days = chartDays(now, "America/Los_Angeles", [], []);
     expect(dayBegins(days[0].day, "America/Los_Angeles")).toEqual(graphMoments(now, "America/Los_Angeles").from);
   });

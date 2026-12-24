@@ -1,6 +1,6 @@
 /**
  * "People you talked with" (first called "Your customers") on a host's page "Insights" (plans/161-post-results.md, part 7; the founder, 23 December 2026):
- * the people she earned from or talked with in the graph's 28 days, each with what she earned from them, how long
+ * the people she earned from or talked with in the graph's 30 days, each with what she earned from them, how long
  * the two talked and in how many calls. One list; the page puts it in one of two orders.
  *
  * The numbers are the line over the graph taken apart by person (`earnedByCustomer`): her share after the fees,
