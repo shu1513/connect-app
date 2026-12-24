@@ -33,7 +33,7 @@ import { publicProfile } from "@/lib/profiles/profiles";
 import { myRatingGiven, ratingViewOf } from "@/lib/ratings/ratings";
 import { callIsOver, ratingDeadline } from "@/lib/ratings/rules";
 import { answeredByItself } from "@/lib/quality-member/words";
-import { requestViewOf } from "@/lib/refunds/requests";
+import { needsAnAnswer, requestViewOf } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { END_WORDS, endMoneyFor } from "./end-words";
 
@@ -45,6 +45,8 @@ export type ResultsReceipt = {
   toCard: Array<typeof schema.membershipRefunds.$inferSelect>;
   /** The payment's month is frozen by a bank dispute. */
   monthFrozen: boolean;
+  /** A refund request on this call still waits for the host's answer. */
+  awaitsAnswer: boolean;
   /** The payment's month was charged in the host's name, and the host has collected it: the call's time counts as collected (plans/78, piece 5d). */
   monthCollected: boolean;
   /** Null for the call's own payment. Otherwise the minutes this payment was asked for. */
@@ -135,6 +137,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     refunds: refunds.filter((r) => r.paymentId === p.id),
     toCard: toCard.filter((line) => line.paymentId === p.id),
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
+    awaitsAnswer: needsAnAnswer(request) && !request.beingDecided,
     monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
     addedMinutes: p.extensionId && !memberPartIds.has(p.extensionId) ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
     ordinary: !p.extensionId || extensionOf.get(p.extensionId)?.status === "accepted",

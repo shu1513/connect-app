@@ -367,7 +367,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         )}
 
         {receipts.map((receipt) => (
-          <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />
+          <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
         ))}
 
       {/* For the two people, only what they need (the founder, 21 December 2026): a record that is not final or needs
@@ -479,7 +479,8 @@ function Receipt(
       {words.closedNote && <p className="mt-1 text-sm opacity-70">{words.closedNote}</p>}
 
       {payment.status === "charged" && (
-        <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        // One column, read from the top down (the founder, 24 December 2026: two columns side by side read zig-zag).
+        <dl className="mt-3 max-w-md text-sm">
           {words.rows.map((row) => (
             <Row key={row.label} label={row.label} value={<Parts parts={row.value} />} />
           ))}
@@ -503,7 +504,9 @@ function Receipt(
       )}
 
       {giveBack && (
-        <form action={refundAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-neutral-400/40 pt-4 text-sm">
+        <details className="mt-4 border-t border-neutral-400/40 pt-2 text-sm" data-give-back>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{giveBack.open}</summary>
+        <form action={refundAction} className="mt-1 flex flex-wrap items-end gap-3">
           <input type="hidden" name="callId" value={props.callId} />
           <input type="hidden" name="paymentId" value={payment.id} />
           <input type="hidden" name="requestId" value={randomUUID()} />
@@ -528,6 +531,7 @@ function Receipt(
           </button>
           <p className="basis-full opacity-70">{giveBack.hint}</p>
         </form>
+        </details>
       )}
     </section>
   );
@@ -536,7 +540,7 @@ function Receipt(
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-neutral-300/30 py-1">
-      <dt className="opacity-70">{label}</dt>
+      <dt className="min-w-24 opacity-70">{label}</dt>
       <dd className="text-right tabular-nums">{value}</dd>
     </div>
   );

@@ -20,6 +20,7 @@ import { recordVisibleTo } from "@/lib/refunds/rules";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { askWords, giveBackWords, recordWords, REFUND_WORDS, requestWords, type AskWords, type GiveBackWords, type Names, type RecordWords, type RequestWords } from "./refund-words";
 import type { CallResults } from "./results";
+import { paidCents } from "./results-words";
 
 const parseSummary = (text: string | null): QualitySummary | null => {
   try {
@@ -85,6 +86,13 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
       recordCents: results.toBeCharged.get(p.id) ?? null,
       bookedCents: p.bookedCents,
     })),
+    // After the money was taken: the payments she can still give back of, as their own forms would offer it.
+    afterCharges: results.payments.flatMap((p) => {
+      const form = giveBack.get(p.id)?.form;
+      return form ? [{ paymentId: p.id, label: chargeLabel(p), paidCents: form.maxCents, member: form.fromMembership }] : [];
+    }),
+    // (A part that still waits for its payment, on a call paid for afterwards, can still be taken too.)
+    givenBackAll: !results.payments.some((p) => p.status === "held" || p.status === "awaiting_payment" || (p.status === "charged" && paidCents(p) > 0)),
     callAt: call.startsAt,
     fromMembership: payment?.kind === "member_call",
     // (The call's own payment's month. On a call with member time and the rest by card, plans/169, the card's part

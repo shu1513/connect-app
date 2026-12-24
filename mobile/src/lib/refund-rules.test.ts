@@ -52,6 +52,32 @@ const customer = {
 };
 const before = { ...host, request: { ...request, decline: null, answer: { intro: ["The money has not been taken yet."], messageLabel: "Message to the customer (optional)", messageMax: 300, send: "Send answer", small: "An answer cannot be changed afterwards." } }, payments: [{ ...payment, moment: "before", charge, giveBack: null }] };
 
+const afterBox = {
+  intro: "You can collect this call's money once you have answered.",
+  charges: [{ paymentId: PAYMENT, legend: "The call itself: $40.00 charged", full: "No refund", less: "Partial refund:", lessField: "Partial refund, in US dollars", nothing: "Full refund", lessMostCents: 3999, lessOver: 'A partial refund can be $39.99 at most. For more, choose "Full refund".', requestId: FORM }],
+  messageLabel: "Message to Dana (optional)",
+  messageMax: 300,
+  send: "Send answer",
+  small: "A refund cannot be taken back afterwards.",
+};
+
+describe("the one answer box after the money was taken", () => {
+  it("is taken whole, beside what an app from before it reads; a server from before it sends none", () => {
+    expect(isRefund({ ...host, request: { ...request, after: afterBox } })).toBe(true);
+    expect(isRefund({ ...host, request: { ...request, after: null } })).toBe(true);
+    expect(isRefund(host)).toBe(true);
+    expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, open: "Refund" } }] })).toBe(true);
+  });
+  it("is refused with a part missing, with no payment, beside the answer of before, or for the customer", () => {
+    for (const key of ["intro", "messageLabel", "messageMax", "send", "small"]) expect(isRefund({ ...host, request: { ...request, after: { ...afterBox, [key]: undefined } } })).toBe(false);
+    for (const key of ["paymentId", "requestId", "legend", "full", "less", "lessField", "nothing", "lessMostCents", "lessOver"]) expect(isRefund({ ...host, request: { ...request, after: { ...afterBox, charges: [{ ...afterBox.charges[0], [key]: undefined }] } } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, after: { ...afterBox, charges: [] } } })).toBe(false);
+    expect(isRefund({ ...before, request: { ...before.request, after: afterBox } })).toBe(false);
+    expect(isRefund({ ...host, role: "customer", payments: [], request: { ...request, decline: null, after: afterBox } })).toBe(false);
+    expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, open: "" } }] })).toBe(false);
+  });
+});
+
 describe("what a call's results say about a refund", () => {
   it("a whole answer is taken: the host's after the money was taken, before it, and the customer's", () => {
     expect(isRefund(host)).toBe(true);

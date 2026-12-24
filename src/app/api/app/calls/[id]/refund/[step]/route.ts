@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { answerQuestion, declineQuestion, refundRecordFor } from "@/lib/app-door/refund";
+import { afterQuestion, answerAfterCharge, type AfterGiven } from "@/lib/call-page/answer-after";
 import type { AppRefundAsked, AppRefundStep } from "@/lib/app-door/types";
 import { REFUND_WORDS } from "@/lib/call-page/refund-words";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
@@ -56,8 +57,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
  *                                              answer BEFORE the money is taken: what to charge for each charge,
  *                                              in full, less (`max`, in dollars, as typed) or nothing
  *                                              (`answerRequest`)
+ *   POST /api/app/calls/[id]/refund/answer-after { answers: [{ paymentId, choice, max, requestId }], message, sure }:
+ *                                              the host's answer AFTER the money was taken, from the one box: for
+ *                                              each payment a full refund, a partial one (`max`, in dollars, as
+ *                                              typed) or none (`answerAfterCharge`)
  *   POST /api/app/calls/[id]/refund/decline    { message, sure }: "no refund", AFTER the money was taken
- *                                              (`declineRequest`)
+ *                                              (`declineRequest`); what an app built before the one box sends
  *   POST /api/app/calls/[id]/refund/give-back  { paymentId, amount, message, requestId, sure }: the host gives
  *                                              back all or part of a payment, AFTER its money was taken, with or
  *                                              without a request (`giveMoneyBack`, the step behind the website's
@@ -68,14 +73,14 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
  * back after the host has collected. A call that does not exist, one that is somebody else's, and a step that
  * is the other person's are the same "not found".
  *
- * The three steps about money are asked once more. Sent without `sure`, a step changes nothing and answers
+ * The steps about money are asked once more. Sent without `sure`, a step changes nothing and answers
  * with the question to ask, in which the amounts are named as the server read them. Only sent again with
  * `sure: true` is it carried out. An amount is sent as it was typed and read here, the one way the website's
  * forms are read; every limit is the money function's own.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/refund/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "ask" && step !== "answer" && step !== "decline" && step !== "give-back") {
+  if (step !== "ask" && step !== "answer" && step !== "answer-after" && step !== "decline" && step !== "give-back") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -124,6 +129,34 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     } catch (error) {
       if (error instanceof RequestError) return refusalOf(error);
       logged(`answering failed for call ${id}`, error);
+      return notKnown();
+    }
+  }
+
+  if (step === "answer-after") {
+    const answers: AfterGiven[] = (Array.isArray(sent.answers) ? sent.answers : []).flatMap((one: unknown) => {
+      const given = (one !== null && typeof one === "object" ? one : {}) as Record<string, unknown>;
+      return typeof given.paymentId === "string" && typeof given.choice === "string" ? [{ paymentId: given.paymentId, choice: given.choice, refundCents: typedCents(typeof given.max === "string" ? given.max : null), requestId: text(given.requestId), mostCents: typeof given.most === "number" && Number.isInteger(given.most) ? given.most : null }] : [];
+    });
+    try {
+      if (!sure) {
+        const question = await afterQuestion(me, id, answers, new Date());
+        if (question === "not_found") return refuse("not_found");
+        if (question === "no_longer") return refuse("not_valid", REFUND_WORDS.noLongerSo);
+        const toAsk: AppRefundStep = { ask: question, notice: null };
+        return answer(toAsk);
+      }
+      // As the host of this very call, and as nobody else.
+      const done = await answerAfterCharge({ callId: id, userId: me.id, answers, message: text(sent.message) });
+      if (done.is === "not_found") return refuse("not_found");
+      if (done.is === "refused") return refuse("not_valid", done.words);
+      // A refund was asked for, and what came of it cannot be told yet: neither given back nor refused.
+      if (done.is === "not_known") return notKnown();
+      const said: AppRefundStep = { ask: null, notice: done.words };
+      return answer(said);
+    } catch (error) {
+      if (error instanceof RequestError) return refusalOf(error);
+      logged(`answering after the charge failed for call ${id}`, error);
       return notKnown();
     }
   }

@@ -279,6 +279,8 @@ export type ReceiptInput = {
    * record is final), when the money is taken, and whether a refund request was made and decided.
    */
   waiting: { cents: number | null; takeAt: Date | null; decided: boolean; askedFor: boolean } | null;
+  /** A refund request on this call still waits for the host's answer: nothing of the call can be collected until then. */
+  awaitsAnswer?: boolean;
   /** Connect's fee and the host's share of what was charged, as they stand now (`currentSplit`). Shown to the host and the founder, never to the customer. */
   split: { feeCents: number; hostShareCents: number };
 };
@@ -430,7 +432,11 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
             ? [`Sent ${formatMoney(payment.transferCents ?? 0)}${payment.payoutFeeCents ? ` after a ${formatMoney(payment.payoutFeeCents)} collection charge` : ""}`]
             : payment.transferStatus === "not_owed"
               ? ["Nothing to pay out"]
-              : payment.transferDueAt
+              : input.awaitsAnswer
+                ? // (A date alone said she could collect then, which is not so while a request waits: Astra, 24 December 2026.)
+                  // (And not "you can collect once you have answered": the wait of a call with a request may still run then.)
+                  [`Not collected yet. It waits for ${role === "host" ? "your" : "the host's"} answer to the refund request.`]
+                : payment.transferDueAt
                 ? ["Not collected yet. Ready to collect from ", { time: payment.transferDueAt.toISOString() }]
                 : ["Not scheduled yet"]),
       );

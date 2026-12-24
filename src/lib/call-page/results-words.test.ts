@@ -63,6 +63,10 @@ describe("a receipt, by who reads it", () => {
     expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.96 (4.9%)"]);
     expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04 (95.1%)"]);
     expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
+    // While a refund request waits for her answer, no date is promised: she cannot collect before she has answered.
+    const payout = (role: "host" | "admin") => receiptWords(input({ role, awaitsAnswer: true })).rows.find((row) => row.label === "Payout")?.value;
+    expect(payout("host")).toEqual(["Not collected yet. It waits for your answer to the refund request."]);
+    expect(payout("admin")).toEqual(["Not collected yet. It waits for the host's answer to the refund request."]);
   });
 
   it("the two people read \"Total\", the founder \"Paid by the customer\"; a wait of the host's is said only when there was one (the founder, 21 December 2026)", () => {

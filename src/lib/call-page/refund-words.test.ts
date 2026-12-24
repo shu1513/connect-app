@@ -63,11 +63,14 @@ describe("a refund request", () => {
   });
 
   it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
-    const words = requestWords(input({ charges: [], answerBy: null }));
+    const withForm = [{ paymentId: "p1", label: "The call itself", paidCents: 5000, member: false }];
+    const words = requestWords(input({ charges: [], answerBy: null, afterCharges: withForm }));
     expect(words.answer).toBeNull();
+    // Where no payment has a form to give back with (she has collected, or the founder answers in her place), none is pointed to.
+    expect(requestWords(input({ charges: [], answerBy: null })).decline?.intro).toBe("The money for this call has been taken. You can collect this call's money once you have answered.");
     expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to Dana (optional)", button: "No refund" });
     // On the phone the form to give back is a box of its own, under this one.
-    expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
+    expect(requestWords(input({ charges: [], answerBy: null, app: true, afterCharges: withForm })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
   });
 
   it("a member's call and a frozen month have their own sentences", () => {
@@ -92,8 +95,31 @@ describe("a refund request", () => {
     expect(said(nothing.standing?.words)).toBe("Nothing was charged for this call, so there is nothing to refund. The payment below says why.");
     expect(nothing.answer ?? nothing.decline).toBeNull();
     const refunded = requestWords(input({ answered: true, charges: [], answerBy: null }));
-    expect(said(refunded.standing?.words)).toBe("Answered with a refund. It is listed in the payment below.");
-    expect(refunded.answer ?? refunded.decline).toBeNull();
+    // In the words of the answer itself, as "Past calls" says it.
+    expect(said(refunded.standing?.words)).toBe("Answered: partial refund.");
+    expect(said(requestWords(input({ answered: true, charges: [], answerBy: null, givenBackAll: true })).standing?.words)).toBe("Answered: full refund.");
+    expect(refunded.answer ?? refunded.after ?? refunded.decline).toBeNull();
+  });
+
+  it("after the money was taken the host answers in the one box, with the same three choices", () => {
+    const taken = { charges: [], answerBy: null, afterCharges: [{ paymentId: "p1", label: "The call itself", paidCents: 5000, member: false }, { paymentId: "p2", label: "The 15 minutes added during the call", paidCents: 1500, member: true }] };
+    const { after, answer } = requestWords(input(taken));
+    expect(answer).toBeNull();
+    expect(after?.intro).toBe("You can collect this call's money once you have answered.");
+    expect(after?.charges.map((charge) => charge.legend)).toEqual(["The call itself: $50.00 charged", "The 15 minutes added during the call: $15.00 of membership time used"]);
+    expect(after?.charges[0]).toMatchObject({ nothing: "Full refund", less: "Partial refund:", full: "No refund", fullCents: 5000, lessMostCents: 4999, lessOver: 'A partial refund can be $49.99 at most. For more, choose "Full refund".' });
+    expect([after?.messageLabel, after?.send, after?.small]).toEqual(["Message to Dana (optional)", "Send answer", "A refund cannot be taken back afterwards."]);
+    // The question the app asks once more names what goes back.
+    expect(REFUND_WORDS.sureAfterLine("The call itself", "nothing", 5000)).toBe("The call itself: full refund of $50.00");
+    expect(REFUND_WORDS.sureAfterLine("The call itself", "less", 2000)).toBe("The call itself: partial refund of $20.00");
+    expect(REFUND_WORDS.sureAfterLine("The call itself", "full", 0)).toBe("The call itself: no refund");
+    // Not for the founder in her place (she has her own refund page), not for the customer, and not once nothing can be given back: then "no refund" alone, as before.
+    expect(requestWords(input({ ...taken, role: "admin" })).after).toBeNull();
+    expect(requestWords(input({ ...taken, role: "admin" })).decline?.button).toBe("No refund");
+    expect(requestWords(input({ ...taken, role: "customer", deciding: false })).after).toBeNull();
+    expect(requestWords(input({ charges: [], answerBy: null, afterCharges: [] })).after).toBeNull();
+    // An app built before the one box still reads "no refund" beside it.
+    expect(requestWords(input(taken)).decline?.button).toBe("No refund");
   });
 
   it("an answer is read back with who gave it, and each charge's line", () => {
@@ -128,6 +154,10 @@ describe("giving money back", () => {
     const { form, collected } = back();
     expect(form?.label).toBe("Refund to the customer (US dollars, up to $35.00)");
     expect(form?.button).toBe("Refund");
+    // Folded to one line until it is pressed: "Refund more" after a refund, "Refund" before any.
+    expect(form?.open).toBe("Refund more");
+    expect(back({ refundedCents: 0 }).form?.open).toBe("Refund");
+    expect(back({ kind: "member_call" }).form?.open).toBe("Give back more");
     expect(form?.maxCents).toBe(3500);
     expect(collected).toBeNull();
     expect(back({ kind: "member_call" }).form?.label).toBe("Give back to the member (US dollars, up to $35.00)");

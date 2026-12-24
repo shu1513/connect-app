@@ -2172,7 +2172,7 @@ export type AppRefundPayment = {
    * `label` says up to how much. `requestId` was made for this showing of the form and goes back with it: a
    * second try of the same press uses it again, so that it can only ever count once.
    */
-  giveBack: { label: string; messageLabel: string; messageMax: number; button: string; hint: string; requestId: string } | null;
+  giveBack: { /** The one line the form is folded behind until it is pressed ("Refund", "Refund more"); none from a server before it. */ open?: string; label: string; messageLabel: string; messageMax: number; button: string; hint: string; requestId: string } | null;
   collected: string | null;
 };
 
@@ -2206,6 +2206,20 @@ export type AppRefund = {
     recordGone: string | null;
     /** For the host, BEFORE the money is taken: the answer for every payment that has a `charge`, sent together. */
     answer: { intro: AppPart[]; messageLabel: string; messageMax: number; send: string; small: string } | null;
+    /**
+     * For the host, AFTER the money was taken: the same three choices for each payment she can still give back of,
+     * one message and one button (POST …/refund/answer-after). While it is here, the app shows neither `decline` nor
+     * those payments' own `giveBack`; an app built before it shows those, as before. Left out by a server from before it.
+     * `requestId`: made for this showing, and sent back with the answer.
+     */
+    after?: {
+      intro: string;
+      charges: Array<{ paymentId: string; legend: string; full: string; less: string; lessField: string; nothing: string; lessMostCents: number; lessOver: string; requestId: string }>;
+      messageLabel: string;
+      messageMax: number;
+      send: string;
+      small: string;
+    } | null;
     /** For the host, AFTER the money was taken: "no refund". (A refund is given with a payment's `giveBack`.) */
     decline: { intro: string; messageLabel: string; messageMax: number; button: string } | null;
   } | null;
@@ -2226,8 +2240,8 @@ export type AppRefundLook = { record: AppRefundRecord; seen: string };
 export type AppRefundAsked = { state: "sent" | "changed"; notice: string };
 
 /**
- * The answer of the three steps about money (POST /api/app/calls/[id]/refund/answer, decline and
- * give-back). Sent without `sure`, a step does nothing and answers with the question to ask once
+ * The answer of the steps about money (POST /api/app/calls/[id]/refund/answer, answer-after, decline
+ * and give-back). Sent without `sure`, a step does nothing and answers with the question to ask once
  * more, in which the server names the amounts as it read them (`ask`). Sent again with
  * `sure: true`, it is carried out, and `notice` says what the record says.
  */
