@@ -167,6 +167,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   // The account page.
   read("account", "account-rules:isAccount"),
   change("account/[step]", "app-account-check"),
+  // The "Language" screen behind the row of that name (plans/171-the-app-in-your-language.md, piece 1c).
+  read("account/language", "account-rules:isLanguages"),
+  change("account/language", "language-check"),
   change("account/photo", "app-account-check"),
   change("account/photo/remove", "app-account-check"),
   change("account/accounts/[id]/disconnect", "app-account-check"),
