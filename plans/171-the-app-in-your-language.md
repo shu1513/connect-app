@@ -1,4 +1,4 @@
-# Plan 170: the app in your language
+# Plan 171: the app in your language
 
 **Status:** a plan only, written on 23 December 2026 by Fable, from the code on `main` after pull request 603.
 Nothing is built. Each part gets its own short plan on the day it is built, read against the code of that day.
@@ -288,7 +288,7 @@ pages and the file of wording rules (both are small, and the wording rules are t
 
 ## For the lawyer
 
-Written into `docs/for-the-lawyer.md`, section 115, in this same change: whether English-only legal pages
+Written into `docs/for-the-lawyer.md`, section 116, in this same change: whether English-only legal pages
 bind a person who used the app in another language; which countries demand their own language; whether
 offering a language counts as aiming the service at that country; translations nobody checked; the word
 filter and reports in languages the founder cannot read; support in English only; the saved language as a

@@ -6861,13 +6861,13 @@ Questions:
 4. The missing minutes cost the regular price while he is a member with a lower price. Is one
    line in the offer enough to make that plain, given that the amount is shown before he asks?
 
-## 115. The app in 24 more languages (new, plan 170, 23 December 2026; asked for by the founder; a plan only, nothing is built)
+## 116. The app in 24 more languages (new, plan 171, 23 December 2026; asked for by the founder; a plan only, nothing is built)
 
 The founder wants the website and both phone apps in 24 languages besides English: German,
 French, Spanish, Italian, Portuguese (Brazil and Portugal), Simplified and Traditional
 Chinese, Japanese, Korean, Dutch, Polish, Turkish, Indonesian, Arabic, Hindi, Swedish,
 Danish, Norwegian, Finnish, Greek, Czech, Hungarian and Romanian. The plan
-(`plans/170-the-app-in-your-language.md`):
+(`plans/171-the-app-in-your-language.md`):
 
 - The app shows the language of the person's phone or browser, or the one they chose on
   their account page; English when it has neither. The place a person is in plays no part.
