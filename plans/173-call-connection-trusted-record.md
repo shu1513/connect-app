@@ -34,8 +34,8 @@ The table shows the trusted record, one row per person:
 Call connection (i)
 
 About how long at each grade   Excellent  Good  Poor  Lost  Unknown
-Maya (host)                    30:00      —     —     —     —
-Sam (customer)                 20:00      —     7:00  3:00  —
+Maya                           30:00      —     —     —     —
+Sam                            20:00      —     7:00  3:00  —
 
 Maya: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.
 Sam: connected from Dec 23, 8:45:00 PM until Dec 23, 9:15:00 PM.

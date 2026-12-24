@@ -12,8 +12,8 @@ const record = {
   gradesTitle: "About how long at each grade",
   columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
   rows: [
-    { label: "Maya (host)", cells: ["29:00", "—", "1:00", "—", "—"] },
-    { label: "Sam (customer)", cells: ["30:00", "—", "—", "—", "—"] },
+    { label: "Maya", cells: ["29:00", "—", "1:00", "—", "—"] },
+    { label: "Sam", cells: ["30:00", "—", "—", "—", "—"] },
   ],
   connections: [["Maya: connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
 };
@@ -46,7 +46,7 @@ const customer = {
       { reason: "other", label: "Something else", noteLabel: "What went wrong?", record: false },
     ],
     noteMax: 300,
-    send: "Send request",
+    send: "Ask for a refund",
     no: "Do not ask",
   },
 };
@@ -94,7 +94,7 @@ describe("what a call's results say about a refund", () => {
     expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, requestId: "one" } }] })).toBe(false);
     expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, label: "" } }] })).toBe(false);
     expect(isRefund({ ...host, request: { ...request, asked: [] } })).toBe(false);
-    expect(isRefund({ ...host, request: { ...request, record: { ...record, rows: [{ label: "Maya (host)", cells: ["29:00"] }] } } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, rows: [{ label: "Maya", cells: ["29:00"] }] } } })).toBe(false);
     // Rows, or the sentence that there are none: never both, never neither. The rows may be the devices' own, and then it is said.
     expect(isRefund({ ...host, request: { ...request, record: { ...record, rows: [] } } })).toBe(false);
     expect(isRefund({ ...host, request: { ...request, record: { ...record, unknown: "No connection reports; quality unknown." } } })).toBe(false);
