@@ -28,11 +28,12 @@ export const AREA_NAME = /^[a-z][a-z0-9-]*$/;
 export function translationsFrom(text: string): Translations {
   const read: unknown = JSON.parse(text);
   if (read === null || typeof read !== "object" || Array.isArray(read)) throw new Error("a translation file must hold one object");
-  const good: Record<string, readonly [string, string]> = {};
-  for (const [name, pair] of Object.entries(read)) {
-    if (Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string") good[name] = [pair[0], pair[1]];
-  }
-  return good;
+  // (Built from its entries, so that a sentence named like something every object has, "__proto__", is kept as a sentence.)
+  return Object.fromEntries(
+    Object.entries(read).flatMap(([name, pair]): Array<[string, readonly [string, string]]> =>
+      Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string" ? [[name, [pair[0], pair[1]]]] : [],
+    ),
+  );
 }
 
 /**

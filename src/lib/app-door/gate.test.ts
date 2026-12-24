@@ -84,6 +84,17 @@ describe("the language the gate answers in (plans/171)", () => {
     founders.mockResolvedValue([{ userId: "u1" }]);
     expect(await languageOf(signedIn, "member")).toBe("ja");
   });
+
+  it("never keeps a request out: when the language cannot be worked out, the answer is in English", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    signedInFrom.mockResolvedValue(kept("ja", true));
+    founders.mockRejectedValue(new Error("the database did not answer"));
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    // "End call now", a report and a block come through this gate.
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" }, "member")).toBe("en");
+    expect(said).toHaveBeenCalledTimes(1);
+    said.mockRestore();
+  });
 });
 
 describe("the gate for the app's addresses", () => {

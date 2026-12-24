@@ -299,7 +299,9 @@ export const auth = betterAuth({
           // Started and not waited for. A sign-in made by a password alone is not a sign-in yet for an account with
           // a second step: the login tool takes it away again and asks for the code. Such an account learns nothing
           // from it (the writing itself looks at the account), so knowing a password changes nothing about it.
-          void learnLanguageQuietly(session.userId, ctx?.headers ?? ctx?.request?.headers, { at: "signed in", secondStepOpen: !ctx?.path?.startsWith("/two-factor/") });
+          // Only the login tool's own "/sign-in/…" addresses work that way; a sign-in that came back from Google or
+          // Facebook, from an emailed link, or from the code itself is finished.
+          void learnLanguageQuietly(session.userId, ctx?.headers ?? ctx?.request?.headers, { at: "signed in", secondStepOpen: ctx?.path?.startsWith("/sign-in/") ?? true });
         },
       },
       update: {

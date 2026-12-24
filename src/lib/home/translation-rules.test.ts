@@ -80,6 +80,21 @@ describe("a translation the filler could not read is never sound (Astra, 24 Dece
   });
 });
 
+describe("languages with fewer or more plural forms than English (CodeRabbit, 24 December 2026)", () => {
+  it("a plural inside a plural may be written fewer times, or more often", () => {
+    const english = "{a, plural, one {{b, plural, one {one} other {many}}} other {{b, plural, one {one} other {many}}}}";
+    expect(faultsOf("ja", english, "{a, plural, other {{b, plural, other {個}}}}")).toEqual([]);
+    expect(faultsOf("ja", english, "{a, plural, other {個}}")).toEqual(["the blanks differ: English has {a}, {b}, the translation has {a}", "a number that chooses a form in English must choose one in the translation too, and no other"]);
+  });
+
+  it("a link that English always shows is not lost for some numbers, and may stand in every form", () => {
+    const english = "Read the <terms>terms</terms>: {n, plural, one {# call} other {# calls}}";
+    expect(faultsOf("de", english, "{n, plural, one {<terms>Bedingungen</terms>: # Anruf} other {# Anrufe}}")).toEqual(["<terms> is always shown in English, and in the translation only for some numbers"]);
+    expect(faultsOf("de", english, "{n, plural, one {<terms>Bedingungen</terms>: # Anruf} other {<terms>Bedingungen</terms>: # Anrufe}}")).toEqual([]);
+    expect(faultsOf("de", english, "<terms>Bedingungen</terms>: {n, plural, one {# Anruf} other {# Anrufe}}")).toEqual([]);
+  });
+});
+
 describe("an English sentence in the code", () => {
   it("closes its braces and writes a plural with one and other", () => {
     expect(faultsOfEnglish(MINUTES)).toEqual([]);

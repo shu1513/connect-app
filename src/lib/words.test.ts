@@ -48,6 +48,8 @@ describe("a translation file, read from the disk", () => {
   it("is read strictly", () => {
     expect(() => translationsFrom("null")).toThrow();
     expect(translationsFrom('{"a":["x","y"],"b":["x",1],"c":["x","y","z"]}')).toEqual({ a: ["x", "y"] });
+    // A sentence may be named like something every object has.
+    expect(Object.entries(translationsFrom('{"__proto__":["Source","Translation"]}'))).toEqual([["__proto__", ["Source", "Translation"]]]);
   });
 });
 

@@ -10,6 +10,7 @@
  * never looked at here (see SIGN_IN_HEADER).
  */
 import "server-only";
+import { errorSummary } from "@/lib/email";
 import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
 import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
@@ -121,6 +122,14 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // A copy of the app from before this plan sends none, and is answered in English whatever its owner chose on the
   // website: its own screens are English, and half a screen in another language helps nobody.
   const said = request.headers.get(LANGUAGE_HEADER);
-  const language = said === null ? ENGLISH : await languageOfAsker({ person, tags: tagsOf(said), open: all.openLanguages });
+  // The language never keeps a request out ("End call now", a report, a block come through here): when it cannot
+  // be worked out, the answer is in English.
+  const language =
+    said === null
+      ? ENGLISH
+      : await languageOfAsker({ person, tags: tagsOf(said), open: all.openLanguages }).catch((error) => {
+          console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
+          return ENGLISH;
+        });
   return { client, person, switches: all, updateNeeded, language };
 }

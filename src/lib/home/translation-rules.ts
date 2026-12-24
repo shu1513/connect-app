@@ -10,7 +10,7 @@
  * In this folder and importing only its neighbours, because the phone app's own check reads it too.
  */
 import type { Language } from "./languages";
-import { alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf } from "./say";
+import { alwaysMarked, alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf } from "./say";
 import { sentencesOf, type Translations } from "./translated";
 
 /**
@@ -28,7 +28,9 @@ export function formsNeeded(language: Language): string[] {
 
 const sorted = (list: readonly string[]) => [...list].sort();
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && sorted(a).every((one, place) => one === sorted(b)[place]);
-const marksOf = (sentence: string) => partsOf(sentence).flatMap((part) => (typeof part === "string" ? [] : [part.mark]));
+/** Each mark and each counted blank once: a language with fewer plural forms writes a form's link or inner plural fewer times, one with more forms more often. */
+const marksOf = (sentence: string) => [...new Set(partsOf(sentence).flatMap((part) => (typeof part === "string" ? [] : [part.mark])))];
+const countedIn = (sentence: string) => [...new Set(pluralsOf(sentence).map((one) => one.name))];
 
 /**
  * What is wrong with a translation of `english` into `language`, in plain words; an empty list
@@ -44,9 +46,11 @@ export function faultsOf(language: Language, english: string, translation: strin
   const always = alwaysShown(translation);
   for (const name of alwaysShown(english)) if (blanksOf(translation).includes(name) && !always.includes(name)) faults.push(`{${name}} is always shown in English, and in the translation only for some numbers`);
   if (!same(marksOf(english), marksOf(translation))) faults.push(`the marks differ: English has <${sorted(marksOf(english)).join(">, <")}>, the translation has <${sorted(marksOf(translation)).join(">, <")}>`);
+  const marked = alwaysMarked(translation);
+  for (const mark of alwaysMarked(english)) if (marksOf(translation).includes(mark) && !marked.includes(mark)) faults.push(`<${mark}> is always shown in English, and in the translation only for some numbers`);
   if (translation.includes("plural:")) faults.push('"plural:" with a language is never written by hand');
   const theirs = pluralsOf(translation);
-  if (!same(pluralsOf(english).map((one) => one.name), theirs.map((one) => one.name))) faults.push("a number that chooses a form in English must choose one in the translation too, and no other");
+  if (!same(countedIn(english), countedIn(translation))) faults.push("a number that chooses a form in English must choose one in the translation too, and no other");
   const needed = formsNeeded(language);
   const known = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
   for (const plural of theirs) {

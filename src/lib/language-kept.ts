@@ -57,10 +57,11 @@ export function languageToldBy(requestHeaders: Headers): { picked: Language | nu
  *   - "made": the account was just made. Only what the phone or browser says is kept. The cookie's
  *     choice is not taken yet: whoever filled in the form has not shown that the address is theirs.
  *   - "signed in": a sign-in was just made. A choice made while signed out becomes the account's own.
- *     `secondStepOpen`: the sign-in was made by a password alone, and an account with a second
- *     step has not been signed in to yet (the sign-in kit makes the sign-in, then takes it away
- *     again and asks for the code). Such an account learns nothing here; it learns from the
- *     sign-in that the code makes.
+ *     `secondStepOpen`: the sign-in was made by a password alone (the sign-in kit's own
+ *     "/sign-in/…" addresses), and an account with a second step has not been signed in to yet:
+ *     the kit makes the sign-in, then takes it away again and asks for the code. Such an account
+ *     learns nothing here; it learns from the sign-in that the code makes. A sign-in that came
+ *     back from Google or Facebook, or from an emailed link, is finished.
  *   - "still here": a sign-in was extended. Only what the phone or browser says is kept: this
  *     can happen on the way to another account's sign-in, in the same browser.
  */

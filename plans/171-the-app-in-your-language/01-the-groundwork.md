@@ -171,7 +171,7 @@ apps on both phones.
   and her emails come in English until French opens. Keeping the first open one instead would make every
   account lag by up to a day whenever the founder opens a language, and people who do not come back would
   never be written to in it.
-- Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (30 checks; it
+- Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (it
   signs people up and in through the sign-in kit itself, with real requests), the unit tests, and a full build.
 
 ## Astra's read of piece 1a's code (GPT-6.3 Astra, high, 24 December 2026)
@@ -205,6 +205,26 @@ checks that let broken translations through. All worked in before the pull reque
 
 Not taken: a way to mark single texts inside a words object as "not to be translated". Instead, the rule is
 written where areas are listed (`src/words/areas.ts`): an object listed there holds sentences only.
+
+## CodeRabbit's read of pull request 619 (24 December 2026)
+
+Seven points, all small. Six taken:
+
+- A sign-in that came back from Google or Facebook, or from an emailed link, is finished: an account with a
+  second step learns its language from it. Only a password sign-in can still have the code to come.
+- The language never keeps a request of the apps out: if it cannot be worked out, the gate answers in
+  English. "End call now", a report and a block come through that gate.
+- A translation may write a plural inside a plural fewer times than English (Japanese has one form), or
+  more often. What is compared is which numbers choose a form, not how often they are written.
+- A link that English always shows must not be there for some numbers only in a translation, the same rule
+  as for a blank; and it may stand in every form.
+- A sentence may be named anything, also like something every object has ("__proto__").
+- The check script removes the sign-in kit's own notes for an open second step too.
+
+Not taken: a way to repair accounts that an OLDER copy of the always-on helper finished wiping while the
+newer website had already written a language to them. The website and the helper are put online together
+from the same code, what could be left behind is a language code such as "de" on an emptied account, and
+nothing reads it there.
 
 ## Astra's read of this plan (GPT-6.3 Astra, high, 24 December 2026)
 

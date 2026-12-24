@@ -221,6 +221,21 @@ export function pluralsOf(sentence: string): Array<{ name: string; forms: string
   return eachOf(piecesOf(sentence)).flatMap((piece) => ("count" in piece ? [{ name: piece.count, forms: Object.keys(piece.forms) }] : []));
 }
 
+/** What a sentence holds whatever the numbers are: outside every plural, or in ALL of a plural's forms. Blanks, or the marks that open. */
+function always(pieces: Piece[], marks: boolean): string[] {
+  return [
+    ...new Set(
+      pieces.flatMap((piece) => {
+        if (typeof piece === "string") return marks ? [...piece.matchAll(/<([a-z][A-Za-z0-9]*)>/g)].map((found) => found[1]) : [];
+        if ("broken" in piece) return [];
+        if ("blank" in piece) return marks ? [] : [piece.blank];
+        const inForms = Object.values(piece.forms).map((form) => always(form, marks));
+        return [...(marks ? [] : [piece.count]), ...inForms[0].filter((name) => inForms.every((names) => names.includes(name)))];
+      }),
+    ),
+  ];
+}
+
 /**
  * The blanks a sentence shows whatever the numbers are: those that stand outside every plural, a
  * plural's own number, and those that stand in ALL of a plural's forms. "Pay {price} for
@@ -228,17 +243,12 @@ export function pluralsOf(sentence: string): Array<{ name: string; forms: string
  * would lose it for every other number.
  */
 export function alwaysShown(sentence: string): string[] {
-  const always = (pieces: Piece[]): string[] => [
-    ...new Set(
-      pieces.flatMap((piece) => {
-        if (typeof piece === "string" || "broken" in piece) return [];
-        if ("blank" in piece) return [piece.blank];
-        const inForms = Object.values(piece.forms).map(always);
-        return [piece.count, ...inForms[0].filter((name) => inForms.every((names) => names.includes(name)))];
-      }),
-    ),
-  ];
-  return always(piecesOf(sentence));
+  return always(piecesOf(sentence), false);
+}
+
+/** The same for the marks of a sentence ("<terms>"): a link that English always shows must not be there for some numbers only. */
+export function alwaysMarked(sentence: string): string[] {
+  return always(piecesOf(sentence), true);
 }
 
 /** One stretch of a sentence: plain words, or words that stand inside a mark such as `<terms>…</terms>`. */

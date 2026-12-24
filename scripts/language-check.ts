@@ -120,6 +120,9 @@ async function main() {
   }
 
   const [before] = await db.select({ open: schema.siteSwitches.openLanguages }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+  // The login tool keeps notes of its own for a second step that is still open (the question, and a count of tries),
+  // and they name nobody a clean-up could find them by. What was there before the run is kept; what the run added goes.
+  const notesBefore = new Set((await db.select({ id: schema.verification.id }).from(schema.verification)).map((row) => row.id));
 
   try {
     console.log("\n1. The writing itself");
@@ -242,7 +245,10 @@ async function main() {
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
       await db.delete(schema.session).where(inArray(schema.session.userId, ids));
       await db.delete(schema.account).where(inArray(schema.account.userId, ids));
-      await db.delete(schema.verification).where(like(schema.verification.value, `%lang-${RUN}%`));
+    }
+    const notesAdded = (await db.select({ id: schema.verification.id }).from(schema.verification)).map((row) => row.id).filter((id) => !notesBefore.has(id));
+    if (notesAdded.length > 0) await db.delete(schema.verification).where(inArray(schema.verification.id, notesAdded));
+    if (ids.length > 0) {
       await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `language-${RUN}-%@example.test`));
       await db.delete(schema.user).where(inArray(schema.user.id, ids));
     }
