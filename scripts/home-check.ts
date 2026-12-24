@@ -1462,6 +1462,13 @@ async function main() {
           const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
           const withCalendar = markup((await whole(nina.jar)).html);
           check("with a call on her calendar, the line stands right above the calendar", withCalendar.includes('data-calendar="true"') && withCalendar.indexOf("data-waiting-count=") > withCalendar.indexOf("</nav>", withCalendar.indexOf("data-host-shortcuts")) && withCalendar.indexOf("data-waiting-count=") < withCalendar.indexOf('data-calendar="true"') && count(withCalendar.slice(withCalendar.indexOf("data-waiting-count="), withCalendar.indexOf('data-calendar="true"')), "<section") === 1, `${withCalendar.indexOf("data-waiting-count=")} / ${withCalendar.indexOf('data-calendar="true"')}`);
+          // With a request she sent herself, the line stands above "Your requests" (the founder, 23 December 2026): it is part of her hosting.
+          const dana = await asHost(await signUp("numbers2"), "numbers2", `Dana Display ${RUN}`);
+          const own = await waitingRequest(dana.id, nina.id, 6 * 24 * 60, "");
+          const withOwn = markup((await whole(nina.jar)).html);
+          const [line, ownList, calendarAt] = [withOwn.indexOf("data-waiting-count="), withOwn.indexOf("data-own-requests"), withOwn.indexOf('data-calendar="true"')];
+          check('with a request she sent herself, the line stands above "Your requests", and those above her calendar', line > 0 && line < ownList && ownList < calendarAt, `${line} / ${ownList} / ${calendarAt}`);
+          await db.delete(schema.bookings).where(eq(schema.bookings.id, own.id));
           await remove(hers.id);
         }
 

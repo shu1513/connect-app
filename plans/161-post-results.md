@@ -740,7 +740,9 @@ On the website only. The apps' Home answer keeps every field it had.
 - **Her Home, in the founder's order.** At the top the line "Hosting" keeps its four ways (Available hours,
   Earnings, Hosting settings, Your page, now in one row). "134 followers", "Insights" and "Share your link"
   left the top. "3 people are waiting for an opening" stands right above her calendar, and also when there is
-  no calendar yet. After "Haven't called lately" and her member time comes the new part (`data-home-numbers`,
+  no calendar yet. (The founder, 23 December 2026: the line stands above "Your requests", the requests she sent
+  herself, because it is part of her hosting and those are not. With no such request it is right above her
+  calendar as before. On the website and in both apps.) After "Haven't called lately" and her member time comes the new part (`data-home-numbers`,
   `src/components/home-numbers.tsx`): "Last 28 days" with the link "Insights" at its right, the graph, a change
   of her price, "134 followers · 10 more than 28 days ago" (the words open her list of followers, on
   "Insights" too), "25 requests ▪ 14 from posts · 6 from Available now", "Share your link", and at most three
