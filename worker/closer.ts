@@ -65,6 +65,7 @@ async function main() {
   const { runPublicVideoRound } = await import("../src/lib/profiles/public-video");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
+  const { writeQuietHostEmails } = await import("../src/lib/profiles/quiet-host-email");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
   const { letGoKeptClaims } = await import("../src/lib/safety/id-claims");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
@@ -337,6 +338,22 @@ async function main() {
       console.error("[earnings reminders] the daily round failed; it is tried again in ten minutes", error);
     }
   }
+  /**
+   * Once a day: a host in the United States who has given no sign of life for 45 days, with no money waiting and no
+   * pause, gets one email (plans/170-quiet-host-email.md). This asks only the database, and writes nothing while
+   * there is no postal address.
+   */
+  let nextQuietHostEmailsAt = 0;
+  async function quietHostEmailsPass() {
+    if (Date.now() < nextQuietHostEmailsAt) return;
+    try {
+      await writeQuietHostEmails(new Date());
+      nextQuietHostEmailsAt = Date.now() + UNCOLLECTED_ROUND_EVERY_MS;
+    } catch (error) {
+      nextQuietHostEmailsAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
+      console.error("[quiet hosts] the daily round failed; it is tried again in ten minutes", error);
+    }
+  }
   let uncollectedReruns = 0;
   async function uncollectedRerunPass() {
     if (!stripeConfigured()) return;
@@ -445,6 +462,7 @@ async function main() {
     await noticePass();
     await uncollectedPass();
     await earningsRemindersPass();
+    await quietHostEmailsPass();
     await uncollectedRerunPass();
     await uncollectedTellPass();
     await wipePass();
@@ -471,7 +489,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

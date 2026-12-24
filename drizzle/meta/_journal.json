@@ -1072,6 +1072,13 @@
       "when": 1798083157628,
       "tag": "0152_part_call",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1798088464393,
+      "tag": "0153_marketing_emails",
+      "breakpoints": true
     }
   ]
 }

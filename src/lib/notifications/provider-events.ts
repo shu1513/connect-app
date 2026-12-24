@@ -87,12 +87,13 @@ export async function applyReport(report: Report, now: Date = new Date()): Promi
   if (report.stopAddress) await suppressAddress(email.to, report.stopAddress);
   if (report.complained) {
     const address = email.to.trim().toLowerCase();
-    // Marking our email as spam is the clearest "stop": reminders are switched off for that account too. Once only,
+    // Marking our email as spam is the clearest "stop": reminders are switched off for that account too, and so are
+    // advertising emails (plans/170). Once only,
     // when the complaint is new for the address, and in one step with keeping it: the topic may post a report twice,
     // and a person who switched their reminders on again afterwards keeps them on.
     await db.transaction(async (tx) => {
       const [fresh] = await tx.insert(schema.emailSuppressions).values({ address, reason: "complained" }).onConflictDoNothing().returning({ address: schema.emailSuppressions.address });
-      if (fresh) await tx.update(schema.user).set({ reminderEmails: false }).where(eq(schema.user.email, address));
+      if (fresh) await tx.update(schema.user).set({ reminderEmails: false, marketingEmails: false }).where(eq(schema.user.email, address));
     });
   }
   return true;

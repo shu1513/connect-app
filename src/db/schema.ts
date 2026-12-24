@@ -93,12 +93,18 @@ export const user = pgTable("user", {
    */
   followEmails: boolean("follow_emails").notNull().default(true),
   /**
+   * Advertising emails from Connect itself (plans/170-quiet-host-email.md): today the one email to a host who has
+   * gone quiet. On to begin with. The stop link in such an email switches it off, and so does marking one as spam;
+   * nothing switches it on again.
+   */
+  marketingEmails: boolean("marketing_emails").notNull().default(true),
+  /**
    * "Tell me about new messages on my phone" (plans/45-phone-apps/17b-messages-between-two-people.md,
    * decision 19): the person's own switch for the phone alert about a new message from a host or a
    * customer. On to begin with. It stops that one alert and nothing else.
    */
   messageAlerts: boolean("message_alerts").notNull().default(true),
-  /** The secret in this person's unsubscribe link. Only ever switches emails off: reminders, or those about hosts they follow. */
+  /** The secret in this person's unsubscribe link. Only ever switches emails off: reminders, those about hosts they follow, or advertising emails. */
   unsubscribeToken: text("unsubscribe_token").unique(),
   /**
    * For a person who hosts: when they last gave a sign of life (signed in or used a sign-in that is still valid,
