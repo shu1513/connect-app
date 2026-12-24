@@ -453,8 +453,13 @@ lost; a month whose dispute was won is not frozen.
   card's minutes are the first of the call and the member's minutes the last; each part is then
   set aside, held, used, charged or given back by the rules of its own kind, for its own minutes.
   Cents of the month that pay for no whole minute stay free and expire as small leftovers do.
-  Extra time during such a call is paid by card at the regular price: it is a call at the regular
-  price.
+  Extra time during such a call is paid by card at the regular price, also when member time has
+  come back to the month meanwhile: it is a call at the regular price, and "taken from the
+  membership time first" is for calls that were booked from a membership in full. A late
+  cancellation while the card is not held yet is free, as for every card booking. A call whose
+  card was never held costs nothing, and the member's part comes back as the member's own. After
+  the call both parts are decided at the card's moment. If the membership ends first, the call is
+  cancelled with the member's other calls.
 - What goes to the host from a month can never be more than the month's charge, because every
   share comes from money that is "used" or "expired".
 

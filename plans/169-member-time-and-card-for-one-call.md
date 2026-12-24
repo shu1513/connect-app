@@ -1,8 +1,9 @@
 # Plan 169: the last minutes of a membership, with the rest paid by card
 
 **Status:** a plan, second version, written on 23 December 2026 by Fable from the code on `main` after pull
-request 599. Nothing is built. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the
-rulebook is changed in this same change and both are checked by Astra before anything is built.
+request 599. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the rulebook is changed in
+this same change. Astra checked both twice; its second check ended "ready after these changes", and those ten
+changes are worked in (the last section). Nothing is built yet.
 
 The first version of this plan said that the pieces existed. Astra's check showed they did not (its twelve
 findings are answered one by one near the end). The founder then chose, of three ways forward, the one that keeps
@@ -43,12 +44,14 @@ $10.00 of his month.
    month is frozen by a bank dispute), Emma reads "This request can no longer be accepted" and the request ends.
    If MORE time has come back to him meanwhile, the request still stands as he sent it.
 8. **Cancelling** follows Emma's cancelling rule, as for every call. In time, by Sam: his minutes come back to his
-   month and the hold is let go. Late, by Sam: his minutes are used and the $6.67 is charged. By Emma, always
+   month and the hold is let go. Late, by Sam, with his card held: his minutes are used and the $6.67 is charged.
+   (Late, while his card is not held yet: free, as for every card booking today, and his minutes come back.) By Emma, always
    free: the hold is let go, and his minutes come back as time "because of the host" (paid back to his card when
    the month ends, if he does not use them, as for every member call she cancels).
 9. **The card cannot be held in time.** As for every card booking: one reminder, and at the time to pay by the
    call is cancelled. His minutes then come back to his month as his own, not as "because of the host": it was
-   his card.
+   his card. The same for a call that ended without his card ever being held (he pressed "End call now" on a
+   call that was not paid for): nobody could enter it, it costs nothing, and his minutes come back as his own.
 10. **Emma comes late, or not at all.** Only her time in the room counts, as always. The card's 5 minutes are the
     first 5 of the call and the member's 10 minutes are the last 10. So if she is 5 minutes late, Sam's card is
     charged nothing and his 10 minutes are used. Each part follows the rule it follows today.
@@ -65,6 +68,11 @@ $10.00 of his month.
 16. **The phone apps** do the same. Where an app may not take a payment, the offer is not shown, as for every
     booking with a card.
 17. **No new email.** The emails a request and a call send today say both parts where they say a price.
+18. **His membership ends before such a call** (Emma ends it, one of them blocks the other, an account is paused
+    or closed, he cancels within 14 days): the call is cancelled with his other member calls, at no charge, and
+    the hold is let go.
+19. **After the call both parts are decided at the same moment,** the card's: the day his card is charged is
+    the day his minutes count as used, and the page after the call shows that one day.
 
 ## Which points are whose
 
@@ -74,8 +82,10 @@ The founder's: a member whose time is shorter than the host's shortest call can 
 
 Mine, each one changeable before building: only when nothing fits and only her shortest call (1); general hours
 only (3, the rulebook's own rule for a request); the minutes are set aside at her yes and not before (4, 5); one
-at a time (6); what happens when the minutes are gone (7); the card's minutes come first (10); extra time at the
-regular price (11); no moving (12); the small amounts (13); nothing while the month is only held (14).
+at a time (6); what happens when the minutes are gone (7); a call that was never paid for gives the minutes
+back as his own (9); the card's minutes come first (10); extra time at the regular price (11); no moving (12);
+the small amounts (13); nothing while the month is only held (14); cancelled with the membership (18); one
+moment for both parts (19).
 
 ## How it is built
 
@@ -120,12 +130,28 @@ minutes, with the member's minutes added to it at the booking.**
   Connect cancelled, his own when he cancelled in time or the call was cancelled as unpaid (rule 9).
   `settleCancelledMemberIn` today reads the call's own payment; it will read the call's member payment that is
   its own or its member's part.
+  Whether it comes back as his own is read from the reason written on the booking, so a month that was frozen
+  by a dispute at the time gives the same answer when the helper settles it later.
+- **A call that was never paid for** (`settleMemberOne`): when the call's own card payment was closed without
+  ever being held, the member's part comes back as his own. Until the card payment is decided, the member's part
+  waits.
+- **The membership ends** (`cancelUpcomingMemberCalls`, also for the 14 days): the calls with a member's part
+  are found too, and cancelled through their own payment.
+- **The hold and the room** (`enterCall`, `gatherCallPage`): the card's hold must outlast the whole booked call
+  by a day, not only the card's minutes.
+- **Taking the money** (`holdEndFor`, `settleOrdinaryCharges`, `timingOfCall`): on such a call the member's part
+  shares the card's moment (rule 19).
+- **A bank dispute** (`disputes/evidence.ts`, `proof.ts`): the bank is told the whole booking, 15 minutes, and
+  that the card paid for 5 of them.
 - **Added time during the call** (`src/lib/extend/extend.ts`): the member's part is left out where requests are
   counted and shown (the most per call, "the last request"), as a `stretch` is.
 - **Moving** (`whyNotMovable`): refused for a call with a member's part.
 - **The pages:** the offer in his box on her page with the times of rule 3; the request's row, the request's
-  page, the call's page, the receipt after the call and the emails say both parts; `memberTimeOf` gives the home
-  line also when the offer is possible. One function words the two parts, for the website and the apps.
+  page, the call's page, the line of a coming call on both home pages (`paymentLine`), the receipt after the
+  call, the refund form and the founder's review (which today would call the member's part "time added during
+  the call", and which must know a frozen month), her earnings on the website and in the app, and the emails say
+  both parts; `memberTimeOf` gives the home line also when the offer is possible. One function words the two
+  parts, for the website and the apps.
 - **The phone apps:** the same offer and the same words, through the app's door.
 
 **In pieces.** (1) This plan and the rulebook. (2) The rule, the columns, the request, her yes, cancelling, the
@@ -190,3 +216,23 @@ ready", twelve findings.
 11. **Refund requests, the review, disputes.** Each payment is decided as its kind is today; the card payment
     starts at the call's start, so a bank is told the right booked start.
 12. **Hours for members only contradict the rulebook.** Rule 3: general hours.
+
+## Astra's second check (23 December 2026): "ready after these changes"
+
+Ten findings on the new shape, each read in the code and worked in above.
+
+1. A membership that ends did not cancel such a call (`cancelUpcomingMemberCalls` looks for own member
+   payments). Rule 18.
+2. A call that was never paid for and was ended with "End call now" would have left the minutes set aside for
+   good. Rule 9, second half.
+3. A late cancellation before the card is held is free by today's rule for card bookings. Said in rule 8.
+4. A frozen month, settled later, would have forgotten that the call was cancelled as unpaid. Read from the
+   booking's reason.
+5. The room compared the hold with the end of the card's minutes. Compared with the whole call's end.
+6. The page showed the card's day for both parts while the member's part waited for its own. Rule 19.
+7. The bank's evidence would have described a 5-minute booking. The whole booking is told.
+8. The refund form and the founder's review would have called the member's part added time, and missed a
+   frozen month. In the list of pages.
+9. The home page's line of a coming call and her earnings were missing from the list of pages. Added.
+10. The rulebook said two things about extra time when minutes come back before such a call. One sentence in
+    the rulebook now says: by card, at the regular price.
