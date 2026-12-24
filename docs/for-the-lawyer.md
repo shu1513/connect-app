@@ -16,6 +16,12 @@ drafts) carry the changes. **Neither set of answers comes from a licensed lawyer
 below stay as they are: they are what a licensed lawyer is asked, and the two reviews are what
 that lawyer can start from. The points the review itself raised are in section 43.
 
+**A second answer to every point (23 December 2026).** At the founder's request every section was
+researched again at the source, sections 44 to 116 for the first time, and seven documents got a
+new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the wording and the links are in
+`docs/legal/lawyer-review-2026-12-23/` (start with its `README.md`). **These answers do not come from a
+licensed lawyer either.** The points that review raised are in section 117.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered
@@ -6992,3 +6998,75 @@ Questions:
 8. Help is given in English only. Must that be said before a person signs up?
 9. A person's language is a new piece of saved data. Is one line in the Privacy Policy
    enough? Can a language ever be sensitive data (it can hint at where someone comes from)?
+
+## 117. Points raised by the review of 23 December 2026 (new, 23 December 2026)
+
+At the founder's request every section of this file was researched a second time, at the source
+(the laws, the regulators, the courts, and how comparable companies word the same things), and
+seven documents got a new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the
+wording and the links are in `docs/legal/lawyer-review-2026-12-23/`; its `README.md` is the way
+in. None of it comes from a licensed lawyer. These are the questions that review itself raised
+and could not settle:
+
+1. **Hosts in the European Union and the app's own pauses.** Directive 2024/2831, Article
+   10(5), says a decision to restrict or suspend an account "shall be taken by a human being".
+   Is Connect a "digital labour platform" under the law of each EU country that has adopted it?
+   If so, the pauses the app makes by itself (after reports, a low star average, two missed
+   calls, 14 days away) may not run for hosts there. (g1, section 62; g7a, section 15; g7b,
+   section 26.)
+2. **The button that books a paid call, for customers in the United Kingdom and Europe.** The
+   Consumer Rights Directive, Article 8(2), and UK regulation 14 bind a consumer only if the
+   button itself names the payment. "Choose this time", "Request to book", "Book this call" and
+   "Call now" do not. Does this reach a request that a host must still accept, and a call now?
+   (g3, sections 79 and 95.)
+3. **"Business or private person" folded under "Full details".** Is that enough under Article
+   6a of the same directive, and is "do not apply" the right statement of what a customer of a
+   private host loses? (g1, section 74.)
+4. **A card kept with no tick box, and the 14-day sentence with no tick,** for customers in the
+   United Kingdom and Europe. (g2, sections 76 and 94.)
+5. **The introduction video and the count of a post's "views"** under Article 5(3) of Directive
+   2002/58 and UK regulation 6: both use the visitor's device without a yes. (g5, section 85;
+   g4, section 110; g7b, section 39, for visit counting.)
+6. **Advertising email.** Must one link stop all three kinds (15 U.S.C. 7704(a)(3))? Is a
+   post office box in the founder's own name a valid address before the company exists? Is a
+   host's invitation email "commercial"? (g6, sections 93 and 115; g3, section 100.)
+7. **YouTube's API terms and Developer Policies** for a player shown without a key: the "made
+   for kids" look-up, the 30-day rule for stored names and pictures, no box over the player,
+   and "agree to a privacy policy" (met by one confirming sentence in the Terms, 4.5, while the
+   Privacy Policy stays shown and not accepted). (g5, sections 56 to 58; g4, section 78.)
+8. **Stripe's terms for the identity check** against sending the selfie to Amazon for the face
+   check before a call. (g4, section 49.)
+9. **AI readers on host pages.** A host's account name reached Connect through her sign-in at
+   Google, Meta or TikTok. Is her express agreement in the Host Agreement (13.8) enough to hand
+   her page to readers that only collect training text? (g5, section 112.)
+10. **Money that cannot be paid.** A refund that cannot reach a card, a payout that comes back:
+    which state's unclaimed-property law reaches it, who reports it (Connect or Stripe), and is
+    notice by email enough? When may the founder press "Nothing is owed"? (g2, sections 80 and
+    81; g7b, sections 30 to 32a.)
+11. **A higher monthly amount accepted late in a month,** against the notice periods of
+    California (Business and Professions Code 17602) and New York (General Business Law 527-a).
+    (g2, section 83.)
+12. **A block that costs the late-cancellation charge:** the box a host sees says "cancelled at
+    no charge" when she is also the customer of a booked call; and a call booked before the
+    rule was accepted. (g2, section 88.)
+13. **The arbitration section as changed:** the way out to court for many claims at once, 45
+    days to pay a fee, the offer-to-settle rule, the state exceptions to the one-year limit,
+    and whether the chosen provider will run the stages as written. (g8, C3.)
+14. **The narrower carve-out for injury caused by negligence** (Terms 17.3): it now applies
+    only where the law requires it. Safer or riskier before a judge than the old wording? (g8,
+    C4.)
+15. **Tax from the first host abroad:** the yearly report of EU hosts' earnings (DAC7), VAT on
+    Connect's fee to a private host in the EU or the UK, and whether a tax office could treat
+    Connect as the seller of the calls. (g7a, section 6.)
+16. **Tips worded as an extra payment for the call** (Payment Terms 11.5 and 12.4), so that
+    "agent of the payee" covers them: does that bring a tip into a host's VAT or sales tax?
+    And contributions, which buy nothing: are they covered at all? (g7a, section 11.)
+17. **The app in other languages over English-only agreements,** in Germany, France and Quebec
+    above all. (g3, section 116.)
+18. **The picture on the page for creators:** a release from both people, or, if a tool made
+    it, New York's rule that an advertisement must say so. (g5, section 72.)
+19. **Age.** The phone stores' age-group signal under the laws of Texas, Utah, Louisiana and
+    (from 1 January 2027) California; and the United Kingdom, where a tick is not an age check.
+    (g7a, section 1; g3, section 46.)
+20. **A request with words that cannot be reported in the app,** against Apple's guideline 1.2
+    and Google Play's rules. (g3, section 86.)

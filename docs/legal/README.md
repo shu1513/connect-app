@@ -273,3 +273,27 @@ the builder decided what to take from it.
 - **Still true:** nothing here is in force, the blanks in section 5 are still blanks, and no
   licensed lawyer has read any of it.
 
+
+## 11. The review of 23 December 2026
+
+At the founder's request ("change the agreements of users if necessary to resolve each of these
+points and maximize our protection") every point of `docs/for-the-lawyer.md` was researched
+again at the source, sections 44 to 116 for the first time, and the documents were changed.
+
+- **New versions.** The Terms of Service, the Payment Terms, the Community Rules, the Host
+  Agreement, the Copyright Policy and the Identity Check Notice have a version 2026-12-23, and
+  the Privacy Policy a version 2026-12-25 (its earlier days were taken). All are still drafts.
+  The Face Check Notice needed no change.
+- **Where everything is.** `lawyer-review-2026-12-23/README.md`: how the review was made, the
+  findings that matter most, what only the founder can do, what the app would need (none of it
+  built), the wording that waits for a switch, and what a licensed lawyer still has to settle.
+  The research files beside it hold the law, the links and the exact wording; the `applied-`
+  files say what went into each document, clause by clause.
+- **Two new blanks** (section 5 above): [TRADE NAME], the name the app is shown under (Terms
+  1.1 and 25.15), and [SUPPORT PHONE], a telephone number Apple requires in an app's terms
+  (Terms 13a.3).
+- **`connect-google-calendar-proposed-wording.md`** is replaced by the research file
+  `g6-emails-calendars.md`, section 91: its changes 1 to 13 are in the documents, and 14 to 16
+  wait until a connected calendar is switched on.
+- **Still true:** nothing here is in force, the blanks are still blanks, and no licensed lawyer
+  has read any of it.
