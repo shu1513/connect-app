@@ -6906,3 +6906,54 @@ Questions:
    one?
 8. A host in the United States who lives in, or has moved to, another country without changing
    her profile: is the country on her profile enough to go by?
+
+## 116. The app in 24 more languages (new, plan 171, 23 December 2026; asked for by the founder; a plan only, nothing is built)
+
+The founder wants the website and both phone apps in 24 languages besides English: German,
+French, Spanish, Italian, Portuguese (Brazil and Portugal), Simplified and Traditional
+Chinese, Japanese, Korean, Dutch, Polish, Turkish, Indonesian, Arabic, Hindi, Swedish,
+Danish, Norwegian, Finnish, Greek, Czech, Hungarian and Romanian. The plan
+(`plans/171-the-app-in-your-language.md`):
+
+- The app shows the language of the person's phone or browser, or the one they chose on
+  their account page; English when it has neither. The place a person is in plays no part.
+- The screens, the emails and the phone notifications are translated. The translations are
+  written by an AI (Fable) and, as planned, read by no native speaker before they go live.
+- The legal documents (Terms of Service, Payment Terms, Community Rules, Host Agreement,
+  Privacy Policy, the copyright policy, and the notices before the ID check and the face
+  check) stay in English until these questions are answered. The sentence a person
+  ticks at sign-up ("I am 18 or older and agree to ...") would be in their language.
+- A person's language is saved on their account, so that an email can be written in it.
+- What people write themselves is not translated. The word filter for messages between a
+  host and a customer knows English only. Reports, refund reasons and emails to support
+  reach the founder in whatever language the person wrote.
+- Hosts can still be in 39 countries only. Customers can be anywhere, as today.
+
+Questions:
+
+1. A person signs up on German screens and ticks a German sentence, but the documents
+   behind it are in English. Are they bound by them? Does the answer differ for a consumer
+   in the EU or the UK, and for a host (who is self-employed)?
+2. Which of the countries we work in demand consumer terms, or a whole website, in their
+   own language? (As far as Fable knows, and not checked: France, and Quebec in Canada,
+   have such laws.) What should the app do there while the documents are English only?
+3. If the documents are translated later: may we say that the English one counts when two
+   differ, and does that hold against a consumer in the EU?
+4. Does offering a language count as aiming the service at that language's country, so that
+   its consumer law applies and a customer there may sue at home? With this plan the app
+   would speak Turkish, Hindi, Indonesian, Korean, Arabic and Chinese, among others. Should
+   any language be left out for that reason?
+5. The screens state rules about money: what cancelling costs, when a refund is given, that
+   an amount is "held" and not yet paid. If a translation written by an AI says one of them
+   wrongly, which sentence binds us: the English one or the one the person read? Should the
+   screens about money and rules be read by a native speaker before a language opens?
+6. Some emails are notices we owe (new terms take effect on a day; a payment failed; a
+   membership renews). Must each be in the person's language, in English, or both?
+7. Apple asks for "a method for filtering objectionable material" where people write to
+   each other, and the UK and the EU have their own safety laws. Is a filter that knows
+   English only, together with report and block in every language, enough once the app is
+   offered in 25 languages? What do we owe for reports the founder can read only through a
+   translator?
+8. Help is given in English only. Must that be said before a person signs up?
+9. A person's language is a new piece of saved data. Is one line in the Privacy Policy
+   enough? Can a language ever be sensitive data (it can hint at where someone comes from)?
