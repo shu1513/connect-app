@@ -238,7 +238,7 @@ could break a rule, not only a look.
   sentences, and stay the one place English is written. A translation is a file beside them with the same
   names. `next-intl` wants every sentence fetched by a name through its own machinery, which would mean
   rewriting every place a sentence is used, and it does not know "show English when the sentence changed".
-  The piece of our own is about 150 lines: fill the blanks, choose the plural, fall back to English. Why and
+  The piece of our own is small: fill the blanks, choose the plural, fall back to English. Why and
   how: `plans/171-the-app-in-your-language/01-the-groundwork.md`.
 - **The server's sentences get the language handed in.** Today a file such as
   `src/lib/booking/request-words.ts` holds English sentences as fixed text. After this plan it asks for a

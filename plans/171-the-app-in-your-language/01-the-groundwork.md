@@ -45,9 +45,19 @@ sentence in the language where there is a translation made from exactly this Eng
 otherwise. English itself is handed back untouched. Remembered per language and area.
 
 **A translation file** is `src/words/<language>/<area>.json`: for each name, the English sentence it was made
-from and the translation. The server reads a file the first time a language is asked for that area; a
-language nobody uses costs no memory. The browser never loads these files: the server hands a page's
-sentences, already in the person's language, to the parts of the page that run in the browser.
+from and the translation. The server reads a file from the disk the first time a language is asked for that
+area (plain file reading, which works alike in the website, the always-on helper and the tests), keeps the
+finished object and lets the file's text go: the website runs in 256 MB, the helper in 160 MB. The browser
+never loads these files: the server hands a page's sentences, already in the person's language, to the parts
+of the page that run in the browser. The apps bundle the few areas they draw themselves; their bundler is
+told about this one folder more (decided in 1c).
+
+**An English sentence that stands in** for a missing translation keeps English plural forms: it is marked
+"plural:en" on the way out. Without that a French reader would get "0 minute" (in French 0 takes the form of
+one) and a Japanese reader "1 minutes".
+
+**A sentence with a link or strong words in it** carries marks: "…accept the <terms>Terms of Service</terms>".
+The page draws each marked stretch; the translator moves the marks to where they belong.
 
 **The languages** are one list in `src/lib/home/languages.ts`: code, its own name ("Deutsch"), the direction
 (right to left for Arabic), and the rule that turns what a phone or browser says into one of the 25
@@ -59,10 +69,17 @@ Norwegian; anything else is English).
 themselves). In `site_switches`: `open_languages`, the codes the founder ticked.
 
 - Website: the person's own choice; else what the browser says (`Accept-Language`); else English. A signed-out
-  person who used the small link has their choice in a cookie. A language that is not open counts as English,
-  except for a founder's account that chose it.
-- When a signed-in person who never chose arrives with another language than the one on their account, the
-  account is brought up to date (one small write, only when it differs), so their emails follow.
+  person who used the small link has their choice in a cookie; it counts on that browser until the account
+  they sign in to has a choice of its own, and an account without one takes it over at sign-in. A language
+  that is not open counts as English, except for a founder's account that chose it. The founder's page also
+  has a link "see it signed out", which puts a closed language into the founder's own cookie: the sign-up and
+  sign-in pages send a signed-in person away, so they cannot be looked at any other way. (Someone who writes
+  such a cookie by hand sees an unfinished translation in their own browser, and nothing else.)
+- **Nothing is written while a page is drawn** (the reading of who is signed in never writes, on purpose:
+  `src/lib/session.ts`; and a browser fetches pages ahead of a click). The account learns its language at the
+  moments the sign-in kit writes anyway: when the account is made (by the form, by Google or by Facebook),
+  at each sign-in, and each time a sign-in is extended (about once a day; on a phone when the app opens). A
+  language the person chose themselves is never written over this way.
 - Apps: every request carries the phone's languages in a mark of its own, `x-connect-language`; the mark the
   apps send today (`x-connect-app`) keeps its form. The gate (`appRequest`) works the language out once, by
   the same rule, and hands it to the address. A copy of the app from before this part sends no mark: English,
@@ -74,17 +91,29 @@ themselves). In `site_switches`: `open_languages`, the codes the founder ticked.
 
 **1a. The groundwork. Nothing to see.** `languages.ts` and `say.ts` with their tests; `wordsIn` and the reading
 of translation files; the two columns and the switch (one migration); the language of a request on the
-website and at the apps' gate; `<html lang dir>` in `src/app/layout.tsx`; the check of all translation files
-as a unit test (names that exist in English, the same blanks, plural forms the language has); `npm run
-words:waiting`. No sentence is moved yet.
+website and at the apps' gate; the account learning its language in the sign-in kit's own writes; the two
+columns emptied when an account is wiped (`src/lib/profiles/wiping.ts`); `<html lang dir>` in
+`src/app/layout.tsx`; the list of areas (which English object belongs to which file name); `npm run
+words:waiting`; and the check of all translation files as a unit test. That check judges a translation
+against the English sentence it was MADE FROM, not against today's: the same blanks, plural forms the
+language has, "other" always there. A translation whose English has since changed, or whose sentence is gone
+from the code, is not a failure. It is waiting, and is tidied in the next round. No sentence is moved yet.
 
 **1b. The website's screens, in English, German and a little Arabic.** `/signup`, `/login`,
 `/forgot-password`, `/reset-password`, `/check-email`, `/welcome`, `/account` and the forms in
 `src/components/auth-forms.tsx`: every sentence that is written inside a page moves into a words object; the
 pages ask for the person's language. The "Language" row on the account page, the small link at the foot of
 the signed-out pages, the list of ticks on the founder's page. The sign-in kit's own error sentences are
-turned into ours by their codes. The three emails (confirm your address, reset your password, "you already
-have an account") in the language of the request that caused them. German for all of it; Arabic for the
+turned into ours by their codes. The three emails: "confirm your address" in the language of the sign-up
+that caused it; "reset your password" and "you already have an account" in the language of the account they
+go to, never of whoever asked (a stranger can ask for both). The "Language" row and the small link are not
+shown while no language is open. One helper that writes a date and a clock time in a person's language: the
+sign-up and sign-in pages show the time someone chose on a host's page (`src/components/booking-way.tsx`),
+and the account page shows payment dates. The account page's two side roads are moved with it: the calendar
+names read once when the server starts (`src/lib/calendar/services.ts`), and the short notices that travel
+in a web address as finished English (`src/app/account/actions.ts`, `src/lib/notice.ts`). The sentence at
+sign-up that names its own button ("By pressing Create account you accept…", `src/lib/welcome.ts`) gets the
+button's words put in, so the two can never disagree in a language. German for all of it; Arabic for the
 sign-in page only, to see a mirrored page (left and right in that page's styles become "start" and "end").
 The legal documents stay English, with the line "This document is in English." A file of the founder's
 wording rules for German.
@@ -102,8 +131,6 @@ Arabic for all of it. Pictures of the German, Japanese and Arabic screens for th
 
 ## What is not in this part
 
-- The one helper for dates and clock times: none of these screens draws one except "Member since" lines that
-  belong to part 4. It comes with part 2, where the first dates are.
 - The phone's own settings list of the app's languages, and the stores' texts: part 7 (a new app version).
 - Arabic beyond the sign-in page: part 6.
 - Nothing about a host's page, booking or calls: parts 2 and 3.
@@ -117,3 +144,23 @@ English while German is closed and German once it is open; the person's choice w
 app (no mark) gets English and changes nothing; a new app with a German phone gets German sentences from the
 door; the three emails; a changed English sentence shows English. A look at the pages in a browser, and the
 apps on both phones.
+
+## Astra's read of this plan (GPT-6.3 Astra, high, 24 December 2026)
+
+"Ready with changes": the piece of our own fits this code; four things had to be settled before 1a.
+
+Taken into the text above: an English stand-in keeps English plural forms; marks for a link inside a
+sentence; files read plainly from the disk, the reader free of anything only the website has; nothing
+written while a page is drawn, the account learns its language in the sign-in kit's own writes, for Google
+and Facebook accounts too; the reset and "you already have an account" emails in the owner's language; the
+signed-out cookie's rule, and a way for the founder to see the signed-out pages in a closed language; the
+controls hidden while nothing is open; the check judges a translation against the English it was made from,
+so a round is never forced by a failing check; the button's words put into the sentence that names it; the
+date helper belongs in this part after all; the account page's two side roads; the language emptied when an
+account is wiped; where the apps' bundled translations live is settled in 1c; the gate reads the language
+from the request itself, and its refusals are translated in 1c.
+
+Not taken: giving a translated object another type than the English one (Astra: "unsound"). It is on
+purpose: it is what lets the code check a sentence's blanks where the sentence is used, and the check of the
+files keeps a translation's blanks equal to its English sentence's. And the claim "about 150 lines" is
+dropped from the parent plan: the piece is as long as it needs to be.
