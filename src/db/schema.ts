@@ -1535,6 +1535,26 @@ export const notLatelyHidden = pgTable(
 );
 
 /**
+ * "×" on the row "Follow up" (plans/168-follow-up.md): a host took this person off that row. The row is only ever
+ * about his first call with her, so he does not come back onto it. A table of its own, not `notLatelyHidden`: a
+ * press here must not keep him off "Haven't seen lately" weeks later. One row for each pair. Only she ever sees
+ * its effect; deleted with either account.
+ */
+export const followUpHidden = pgTable(
+  "follow_up_hidden",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.customerId] }), index("follow_up_hidden_customer_idx").on(t.customerId), check("follow_up_hidden_two_people", sql`${t.hostId} <> ${t.customerId}`)],
+);
+
+/**
  * One person follows a host (plans/30). One line per pair, for good: unfollowing fills
  * `unfollowedAt`, following again empties it. A line that is ended also means "never follow this
  * host for me by yourself": the automatic follow after a call only ever writes a new line.

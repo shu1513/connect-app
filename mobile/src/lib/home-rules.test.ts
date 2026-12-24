@@ -195,16 +195,27 @@ describe("the server's answer for the home page", () => {
     for (const bad of [null, {}, { people: "Sam" }, { people: [{ key: "", name: "Sam" }] }, { people: [{ key: "mark" }] }, { people: ["Sam"] }]) expect(isReminderPeople(bad)).toBe(false);
   });
 
-  it("a host's row \"Haven't called lately\": absent, none, or a title with whole people", () => {
+  it("a host's row \"Follow up\": absent, none, or a title and a button with whole people", () => {
+    const one = { key: "k".repeat(43), name: "Sam Rivera", photoId: null, last: "First call Dec 21", says: "Message Sam Rivera", hide: "Take Sam Rivera off this list" };
+    const row = { title: "Follow up", button: "Message" };
+    expect(isHome({ ...home, followUp: null })).toBe(true);
+    expect(isHome({ ...home, followUp: { ...row, people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
+    for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, says: "" }, { ...one, hide: undefined }, "Sam"]) expect(isHome({ ...home, followUp: { ...row, people: [broken] } })).toBe(false);
+    expect(isHome({ ...home, followUp: { ...row, people: [] } })).toBe(false);
+    expect(isHome({ ...home, followUp: { ...row, title: "", people: [one] } })).toBe(false);
+    expect(isHome({ ...home, followUp: { title: "Follow up", people: [one] } })).toBe(false);
+  });
+
+  it("a host's row \"Haven't seen lately\": absent, none, or a title with whole people", () => {
     const one = { key: "k".repeat(43), name: "Sam Rivera", photoId: null, last: "Last call Nov 2", says: "Message Sam Rivera", hide: "Take Sam Rivera off this list" };
     expect(isHome({ ...home, lately: null })).toBe(true);
-    expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
-    for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, hide: "" }, "Sam"]) expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [broken] } })).toBe(false);
-    expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [] } })).toBe(false);
+    expect(isHome({ ...home, lately: { title: "Haven't seen lately", people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
+    for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, hide: "" }, "Sam"]) expect(isHome({ ...home, lately: { title: "Haven't seen lately", people: [broken] } })).toBe(false);
+    expect(isHome({ ...home, lately: { title: "Haven't seen lately", people: [] } })).toBe(false);
     expect(isHome({ ...home, lately: { title: "", people: [one] } })).toBe(false);
     // The small button's word: there or not (a server of before it), never something else.
-    expect(isHome({ ...home, lately: { title: "Haven't called lately", button: "Message", people: [one] } })).toBe(true);
-    expect(isHome({ ...home, lately: { title: "Haven't called lately", button: 7, people: [one] } })).toBe(false);
+    expect(isHome({ ...home, lately: { title: "Haven't seen lately", button: "Message", people: [one] } })).toBe(true);
+    expect(isHome({ ...home, lately: { title: "Haven't seen lately", button: 7, people: [one] } })).toBe(false);
     expect(isHome({ ...home, lately: "nobody" })).toBe(false);
   });
 

@@ -24197,3 +24197,33 @@ when the host accepts." on the home page, and on the home screen of the phone ap
 Checked: the tests of the website and of the phone app's rule, the type check and lint of both, and
 `scripts/home-check.ts` against the running app on a private database (it now reads the whole sentence). A small
 text change: no Astra and no CodeRabbit, by the standing rule.
+
+## Plan 168: the row "Follow up" on a host's home page (23 December 2026)
+
+The founder asked for a hint on the host's home page to write to a customer a day after their first call, when
+he has not booked her again: "if a customer didn't book the host again yet, and 24 hours has passed since their
+initial call, then above 'people you haven't talked to lately', we do something like 'thank you note'". On the
+title: not "Say thanks", which tells her what to do, but "Follow up". The plan is `plans/168-follow-up.md`.
+
+What a host sees: a box "Follow up" directly above "Haven't seen lately", with up to three people (the newest
+first call first): picture, name, "First call Dec 21", "Message". A press opens her conversation with that person.
+Someone leaves the box when she presses "×", when she has written to him, when he has booked again, or 7 days
+after the call. Connect sends nothing to anyone.
+
+- The row under it, "Haven't called lately" (plan 158), is now called "Haven't seen lately" (the founder, the same
+  day): one word in `src/lib/home/not-lately.ts`.
+- `src/lib/home/follow-up.ts`: 24 hours, 7 days, three people, and the words.
+- `src/lib/people/suggest.ts` (new): whom a host's home page may suggest she write to. The rule was inside
+  `src/lib/people/not-lately.ts`; both rows ask it now, so neither can suggest someone the other would not.
+- `src/lib/people/follow-up.ts`: who is on the row, and `hideFollowUp` for the "×". One new table,
+  `follow_up_hidden` (`drizzle/0151_follow_up_hidden.sql`), deleted with either account. The apps' "×" goes to
+  `POST /api/app/contacts/[key]/follow-up-hide`.
+- Website: `gatherHome` reads it (the page is drawn without it if the reading fails), `src/app/page.tsx` draws it.
+- Phone apps: `followUp` in the home answer (`AppHome`, `AppFollowUp`), only while the apps' messages are on;
+  `mobile/src/home/not-lately.tsx` draws both rows.
+
+Checked: `scripts/follow-up-check.ts` (new: who is on the row, everyone who is left out, the box in a real
+browser), `scripts/not-lately-check.ts` and `scripts/not-lately-app-check.ts` (the latter now also reads the new
+row in the apps' answer), `check-in-check`, `home-check`, `home-browser-check`, `app-sweep-check`, the tests of
+the website and the apps.
+

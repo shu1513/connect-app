@@ -26,6 +26,7 @@ import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppContacts, AppConversationOpened, AppHome, AppNotLatelyHidden, Refusal } from "../src/lib/app-door/types";
 import { checkInToday } from "../src/lib/home/check-in";
+import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "../src/lib/home/not-lately";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -242,11 +243,48 @@ async function main() {
     check("signed out: refused, nothing stored", signedOut.status === 401 && (await stored()).length === 1, signedOut.status);
 
     // ----------------------------------------------------------------------
+    console.log('\n2b. The row "Follow up" (plans/168-follow-up.md)');
+    check("with nobody a day or more after a first call, the answer has no such row", (await home(maria)).followUp === null);
+    // Gil's first call with her was 2 days ago, Hal's 3 days ago.
+    const [gil, hal] = [await person("Gil"), await person("Hal")];
+    await called(maria.id, gil.id, 2);
+    await called(maria.id, hal.id, 3);
+    const withFollowUp = await home(maria);
+    const gilRow = withFollowUp.followUp?.people[0];
+    const gilKey = (await list(maria)).people.find((one) => one.name === gil.name)?.key ?? "";
+    check('a host\'s home answer has the row: "Follow up", "Message", and the two people, the newest call first', withFollowUp.followUp?.title === FOLLOW_UP_WORDS.title && withFollowUp.followUp?.button === "Message" && JSON.stringify(withFollowUp.followUp?.people.map((one) => one.name)) === JSON.stringify([gil.name, hal.name]), withFollowUp.followUp);
+    check(
+      'each person: exactly the mark her People list names them by, the name, no photo, "First call …" and the two things a screen reader hears',
+      Boolean(gilRow) && Object.keys(gilRow!).sort().join(",") === "hide,key,last,name,photoId,says" && gilRow!.hide === FOLLOW_UP_WORDS.hide(gil.name) && gilRow!.key === gilKey && gilKey.length >= 20 && gilRow!.photoId === null && gilRow!.last === FOLLOW_UP_WORDS.first(checkInToday(ZONE, new Date(now.getTime() - 2 * DAY)), today) && gilRow!.says === FOLLOW_UP_WORDS.message(gil.name),
+      gilRow,
+    );
+    check('"Haven\'t called lately" is as it was', JSON.stringify(names(withFollowUp)) === JSON.stringify(names(afterHide)), names(withFollowUp));
+    check("a customer's home answer has no such row", (await home(cal)).followUp === null);
+    await setSwitches({ appConversations: false });
+    const followUpOff = await home(maria);
+    await setSwitches({ appConversations: true });
+    check("while the apps' messages are switched off, nobody's has", followUpOff.followUp === null);
+    const gilOpened = await asApp("/api/app/conversations", { who: maria, body: { contact: gilKey } });
+    const [gilTalk] = await db.select().from(schema.conversations).where(and(eq(schema.conversations.hostId, maria.id), eq(schema.conversations.customerId, gil.id)));
+    check("a person's mark opens her conversation with him; he stays on the row until she writes", gilOpened.status === 200 && Boolean(gilTalk) && (await home(maria)).followUp?.people.length === 2, gilOpened.text);
+    // As if she had written to him there.
+    if (gilTalk) await db.update(schema.conversations).set({ lastNumber: 1, lastMessageAt: new Date(), hostLastWroteAt: new Date() }).where(eq(schema.conversations.id, gilTalk.id));
+    const afterWriting = await home(maria);
+    check("when she has written to him, only the other is left", JSON.stringify(afterWriting.followUp?.people.map((one) => one.name)) === JSON.stringify([hal.name]), afterWriting.followUp);
+    const halKey = afterWriting.followUp?.people[0]?.key ?? "";
+    const borrowedFollowUp = await asApp(`/api/app/contacts/${halKey}/follow-up-hide`, { who: cal, body: {} });
+    const followUpStored = () => db.select().from(schema.followUpHidden).where(inArray(schema.followUpHidden.hostId, made));
+    check('"×" there by someone else using her mark: refused as not found, nothing stored', borrowedFollowUp.status === 404 && refusal(borrowedFollowUp) === "not_found" && (await followUpStored()).length === 0, borrowedFollowUp.text);
+    const halHidden = await asApp(`/api/app/contacts/${halKey}/follow-up-hide`, { who: maria, body: {} });
+    const afterFollowUpHide = await home(maria);
+    check('"×" there: he is taken off, one row is stored, the row is gone with nobody left, and the other row\'s "×" stored nothing more', halHidden.status === 200 && (halHidden.json as AppNotLatelyHidden).hidden === true && afterFollowUpHide.followUp === null && (await followUpStored()).length === 1 && (await stored()).length === 1, halHidden.text);
+
+    // ----------------------------------------------------------------------
     console.log("\n3. Nobody else, and nothing else");
     const mariaRead = answered.filter((one) => one.who === maria.id);
-    check("nothing the door answered Maria contains a customer's account number", mariaRead.length >= 5 && mariaRead.every((one) => [cal.id, eve.id, ann.id, fay.id].every((id) => !one.text.includes(id))));
+    check("nothing the door answered Maria contains a customer's account number", mariaRead.length >= 5 && mariaRead.every((one) => [cal.id, eve.id, ann.id, fay.id, gil.id, hal.id].every((id) => !one.text.includes(id))));
     const calRead = answered.filter((one) => one.who === cal.id);
-    check("nothing the door answered Cal says he was on a row or taken off one", calRead.length >= 1 && calRead.every((one) => !one.text.includes(NOT_LATELY_WORDS.title) && !one.text.includes("Last call")), calRead.map((one) => one.path));
+    check("nothing the door answered Cal says he was on a row or taken off one", calRead.length >= 1 && calRead.every((one) => !one.text.includes(NOT_LATELY_WORDS.title) && !one.text.includes("Last call") && !one.text.includes(FOLLOW_UP_WORDS.title) && !one.text.includes("First call")), calRead.map((one) => one.path));
     const end = await queues();
     check("no email and no message was written for any of it", JSON.stringify(end) === JSON.stringify(before), { before, end });
   } finally {
@@ -265,6 +303,7 @@ async function main() {
     const ids = all.length ? all : ["-"];
     await quietly(setSwitches({ appConversations: switchesBefore.appConversations, conversationsOff: switchesBefore.conversationsOff }));
     await quietly(db.delete(hidden).where(or(inArray(hidden.hostId, ids), inArray(hidden.customerId, ids))));
+    await quietly(db.delete(schema.followUpHidden).where(or(inArray(schema.followUpHidden.hostId, ids), inArray(schema.followUpHidden.customerId, ids))));
     await quietly(db.delete(schema.conversations).where(or(inArray(schema.conversations.hostId, ids), inArray(schema.conversations.customerId, ids))));
     await quietly(db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids))));
     if (callIds.length) await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));
