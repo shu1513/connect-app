@@ -24277,6 +24277,9 @@ And the last look asks for the whole address line, so that an email written with
 once the setting says "1 Main Street". Astra found nothing wrong in the stop link, the daily round, the migration,
 account wiping, retention, the admin pages or the apps' account answer.
 
+CodeRabbit was at its review limit twice (pull request 605), so the builder read the whole change line by line in
+its place and found nothing more to change.
+
 Checked: `scripts/quiet-host-email-check.ts` (new, 46 checks on a private database: nothing without an address,
 day 44 and day 45, once only, once more after a return, everyone who gets none, the link, and the last look before
 sending), `src/lib/profiles/quiet-host-rules.test.ts`, the tests of the legal documents, the page and the one-click
