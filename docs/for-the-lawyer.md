@@ -6860,3 +6860,49 @@ Questions:
    or should the rule's sentence say so for such a call?
 4. The missing minutes cost the regular price while he is a member with a lower price. Is one
    line in the offer enough to make that plain, given that the amount is shown before he asks?
+
+## 115. One advertising email to a host who has gone quiet (new, plan 170, 23 December 2026; asked for by the founder; built and switched off: there is no postal address yet)
+
+The founder wants to write once to a host who has stopped using Connect, "so we don't lose a
+potential host". The plan (`plans/170-quiet-host-email.md`):
+
+- Maya hosts from the United States. She has not signed in for 45 days, has no money waiting at
+  Connect, and neither her hosting nor her account is paused. She gets one email: "Your
+  followers would love to talk with you. Open a few hours and let them book a call", with a
+  link to her host page. No sum of money is promised.
+- Its last lines name Connect and its postal address, say "Advertisement", and give a link
+  that stops such emails for good with one press and no sign-in. The link does not stop her
+  call reminders or any email about calls or money. Marking the email as spam stops them too.
+- She gets one more only if she comes back and goes quiet for 45 days again.
+- Nothing is written or sent while Connect has no postal address to put into the email.
+- Hosts in every other country get no such email.
+
+What the builder read on 23 December 2026: the Federal Trade Commission's guide to the CAN-SPAM
+Act; regulation 22 of the United Kingdom's Privacy and Electronic Communications Regulations;
+Article 13 of the European Union's Directive 2002/58. Canada and Switzerland only in
+summaries. Australia, Singapore, New Zealand, Japan, Hong Kong and Gibraltar not at all.
+
+Questions:
+
+1. Is the email as described enough for the CAN-SPAM Act: the sender's name and domain, the
+   subject "Your page is still here", the word "Advertisement" in the last line, the postal
+   address, and the link? Must "Advertisement" stand higher up or in the subject?
+2. Which postal address may be used: must it be the registered company's, or is a registered
+   post office box or private mailbox in the founder's name enough before the company exists?
+3. The link stops this kind of email. The emails about hosts a person follows (section 5) and
+   "a time opened" (section 93) each have a link of their own. The Act asks for a way to stop
+   all marketing email from a sender. Must one link stop all three kinds?
+4. Do state laws ask for more than the federal Act for such an email (California, for
+   example)?
+5. "Your followers would love to talk with you": is that a claim that needs proof, for a host
+   whose page nobody follows yet?
+6. Hosts outside the United States get nothing, because their countries ask for a yes first.
+   If the founder wants to write to them too: is a tick on the "Become a host" form ("Email me
+   tips about hosting") enough everywhere, and may hosts in Canada be written to without it,
+   since the Host Agreement is a contract between them and Connect?
+7. The Privacy Policy (draft of 24 December 2026, section 3) names "our legitimate interest in
+   hosts using the Service" as the ground. Only hosts in the United States are written to. Is
+   a ground under European and United Kingdom law needed at all here, and is this the right
+   one?
+8. A host in the United States who lives in, or has moved to, another country without changing
+   her profile: is the country on her profile enough to go by?
