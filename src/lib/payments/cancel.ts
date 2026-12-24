@@ -128,7 +128,9 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // else known: when a person cancels from a page (`shown`), and always for a member's call, a free period that
     // ended, or a call that started, while this step waited counts. (Everything else keeps the moment it was
     // handed: the helper, and the check scripts with their own clocks.)
-    const at = input.shown !== undefined || fromMembership ? afterTheWait(now) : now;
+    // (So for a call with a member's part, plans/169: the membership's clean-up cancels it with no `shown`, and must
+    // not give its time back when the call started while this step waited.)
+    const at = input.shown !== undefined || fromMembership || withMemberPart ? afterTheWait(now) : now;
 
     // From here on a "no" is handed back, not thrown: a hold that was just found and written down above must stay
     // written down when nothing is cancelled, and a thrown error would undo it with the rest of this step.
