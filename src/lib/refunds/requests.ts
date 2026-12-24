@@ -208,7 +208,7 @@ export async function askBy(call: Call, now: Date, reader: Reader = db): Promise
 const clean = (text: string | null | undefined, max: number) => (text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /**
- * The customer asks. For "the connection was bad" the customer has looked at
+ * The customer asks. For "connection issue" the customer has looked at
  * the call's quality record first: `seen` is the mark of the summary their
  * page showed. If the record is no longer that one, nothing is sent and
  * "changed" comes back, so the page can show it as it now is and ask again.

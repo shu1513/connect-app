@@ -103,7 +103,7 @@ describe("what a call's results say about a refund", () => {
 });
 
 describe("the connection record before asking", () => {
-  it("needs its sentence, the record and the mark of what was seen", () => {
+  it("needs the record and the mark of what was seen", () => {
     expect(isRefundLook({ record, seen: "0123456789abcdef01234567" })).toBe(true);
     expect(isRefundLook({ record, seen: "" })).toBe(false);
     expect(isRefundLook({ record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);

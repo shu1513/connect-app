@@ -2292,7 +2292,8 @@ runs with real calls of 3 December 2026 its guard found nothing still arriving 1
 a sign-up, also not after a microphone was switched off and on again.
 
 **What is planned.** Today a customer can ask for a refund after a call and give "The
-connection was bad" as the reason, and the host decides. Plan 77 adds two things.
+connection was bad" as the reason (since 23 December 2026 the choice reads "Connection
+issue"), and the host decides. Plan 77 adds two things.
 
 First, for every call a small program on Connect's server joins the call's room at the video
 service (LiveKit) as a hidden member. With Tom as the host and Maria as the customer: neither of
@@ -2443,8 +2444,8 @@ Seven things differ from, or add to, what is written above:
     still say nothing about a decision by the app. The switch must not be set to "On" before
     their new versions are in force (plan 77, "The agreements and the law", point 7).
 17. **One more sentence before a customer sends a request,** only while the switch is "On":
-    "For a connection issue, the app checks the call's connection record: if it clearly shows
-    that Tom's connection was bad, you can get a refund without Tom's approval." Without it the
+    "For a connection issue, the app checks the video service's record of the call: if it
+    clearly shows that Tom's connection was bad, you can get a refund without Tom's approval." Without it the
     page would say only "Tom decides", which would not be the whole truth. Is the sentence right
     as it stands, and is it enough as the notice, before the decision, that a program may decide?
     (The words were changed on 23 December 2026, at the founder's wish. Before, the sentence
@@ -2452,7 +2453,8 @@ Seven things differ from, or add to, what is written above:
     it was Tom's connection, Connect's app answers by itself." Two new questions come with the
     change. Does "the app checks" still say plainly enough that a program decides? And does
     "you can get a refund" promise more than the rule gives, which also asks that no charge of
-    the call was taken yet and that neither person had blocked the other?)
+    the call was taken yet and that neither person had blocked the other? And is "refund" the
+    right word, when what the app does in that case is not to charge the card at all?)
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that

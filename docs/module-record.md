@@ -24297,12 +24297,12 @@ The founder looked at the pictures of a refund request and asked for plainer wor
   request is read back ("Reason: Connection issue."), in the host's email and on the founder's "Reports and safety"
   page. The second reason, "Something else", is unchanged.
 - While the app may answer a clear case by itself (plan 77, the switch "On"), the sentence before the two reasons now
-  reads: "For a connection issue, the app checks the call's connection record: if it clearly shows that Maya's
-  connection was bad, you can get a refund without Maya's approval." Before: "If you say the connection was bad and
+  reads: "For a connection issue, the app checks the video service's record of the call: if it clearly shows that
+  Maya's connection was bad, you can get a refund without Maya's approval." Before: "If you say the connection was bad and
   the video service's record clearly shows that it was Maya's connection, Creator Blvd's app answers by itself."
-- The builder's choices: "the app checks the call's connection record" in place of the founder's 'check "call
-  connection"' (the box under it is titled "The call's connection record", and it must still be said that a program
-  decides); "clearly shows" and "can" are kept, because the rule gives the refund only in a clear case; "One request
+- The builder's choices: "the app checks the video service's record of the call" in place of the founder's 'check
+  "call connection"' (it must still be said that a program decides; and the app decides by the video service's own
+  record, not by the browsers' reports that the box "Call connection" shows: Astra's point); "clearly shows" and "can" are kept, because the rule gives the refund only in a clear case; "One request
   per call." stays.
 
 - The sentence above the call's connection record is gone (the founder: "we can remove this"): "This is the record
@@ -24328,3 +24328,11 @@ built before this change does not accept the new answer, so the apps need a new 
 looked at on a phone: the apps' own tests and type check run with the pull request.
 `docs/for-the-lawyer.md`, section 42: point 17 carries the new sentence and two questions about it, point 19 the
 removed sentence.
+
+Astra's check of the code (GPT-6.3 Astra, high), first round, on the words and the removed sentence: four points.
+Taken: the sentence had said the app checks "the call's connection record", which is the name of the browsers'
+reports shown under it, while the app decides by the video service's own record (the hidden member's grades), so it
+now says "the video service's record of the call"; four comments and one test's name still spoke the old words. Not
+taken: showing the sentence only for calls where the app could really answer by itself (every charge still open, no
+frozen month, no block before the end). It was so before this change too, the sentence says "can", and it is a
+question in the lawyer file (section 42, point 17).

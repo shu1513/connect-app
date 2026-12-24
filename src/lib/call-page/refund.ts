@@ -6,7 +6,7 @@
  * of each payment. It only reads, and it starts from the page's own reading (results.ts).
  *
  * Who may open the connection record is decided here, on the server: the customer before asking,
- * when they choose "the connection was bad"; after a request, the customer and the host only if
+ * when they choose "connection issue"; after a request, the customer and the host only if
  * that is the saved reason; the founder for any request. Nobody else, and nobody for a call
  * without a request.
  */
