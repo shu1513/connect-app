@@ -132,10 +132,23 @@ async function main() {
     const now = after(c, minutes);
     const payments = await db.select().from(schema.payments).where(eq(schema.payments.callId, c.call.id));
     const given: Array<{ paymentId: string; choice: string; refundCents?: number }> = [];
+    let notFinal = false;
+    // (The call as the tables hold it now: whether it was closed decides whether its record is final.)
+    const [callNow] = await db.select().from(schema.calls).where(eq(schema.calls.id, c.call.id));
     for (const one of answers) {
       const payment = payments.find((p) => p.id === one.paymentId);
-      const fullCents = payment ? ((await R.recordCentsOf(c.call, payment, now)) ?? payment.bookedCents) : 0;
-      given.push({ paymentId: one.paymentId, choice: one.choice, ...(one.maxCents === undefined ? {} : { refundCents: fullCents - one.maxCents }) });
+      const record = payment ? await R.recordCentsOf(callNow, payment, now) : null;
+      if (one.choice === "less" && one.maxCents !== undefined && payment && record === null) notFinal = true;
+      given.push({ paymentId: one.paymentId, choice: one.choice, ...(one.maxCents === undefined ? {} : { refundCents: (record ?? payment?.bookedCents ?? 0) - one.maxCents }) });
+    }
+    // A partial answer while the record is not final: the step refuses it now (see 6.), but such an answer can still
+    // be in the tables (saved while the record stood, which a late message then unsettled), and the helper must
+    // carry it out. So it is written as the tables hold it.
+    if (notFinal && as === "host" && !by) {
+      const request = await requestOf(c);
+      for (const one of answers) await db.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: one.paymentId, choice: one.choice, maxCents: one.choice === "less" ? (one.maxCents ?? null) : null });
+      await db.update(schema.refundRequests).set({ status: "answered", decidedBy: host.id, decidedAs: "host", decidedAt: now, message }).where(eq(schema.refundRequests.id, request.id));
+      return;
     }
     return R.answerRequest({ callId: c.call.id, by: by ?? (as === "admin" ? founder.id : host.id), as, answers: given, message, now });
   };
@@ -320,6 +333,8 @@ async function main() {
     // The host answers in the first minute after the call, before its record is final: nothing can be carried out yet.
     const c = await paid();
     await ask(c, 0.5);
+    const early = await problem(R.answerRequest({ callId: c.call.id, by: host.id, as: "host", answers: [{ paymentId: c.payment.id, choice: "less", refundCents: 500 }], message: null, now: after(c, 0.6) }));
+    check("a partial refund is not taken while the record is not final, and nothing is saved", early instanceof RequestError && /not final yet/.test(early.message) && (await requestOf(c)).status === "asked", early?.message);
     await answer(c, 0.6, [{ paymentId: c.payment.id, choice: "less", maxCents: 700 }]);
     check("the answer is saved, the money still on hold", (await requestOf(c)).status === "answered" && (await reload(c.payment.id)).status === "held");
     check("the whole call is kept from collection while the answer is being applied", (await holdOn(c)) === "answer_applying");

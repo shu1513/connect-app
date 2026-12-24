@@ -181,7 +181,9 @@ export async function answerRequestAction(formData: FormData) {
       .filter((key) => key.startsWith("choice:"))
       .map((key) => {
         const paymentId = key.slice("choice:".length);
-        return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)) };
+        const most = formData.get(`most:${paymentId}`);
+        // (`most`: the most a partial refund could be as the form showed it. An answer about another amount is not saved.)
+        return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), mostCents: typeof most === "string" && /^-?\d+$/.test(most) ? Number(most) : null };
       });
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetId: callId });
     await answerRequest({ callId, by: who.userId, as: who.as, answers, message: String(formData.get("message") ?? "") });

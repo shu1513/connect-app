@@ -15,7 +15,18 @@ export type Choice = "full" | "less" | "nothing";
  * (the founder, 24 December 2026: she is asked what to refund, not what to charge). What is saved is still the most
  * that may be charged (`maxCents`): the charge as the call's record gives it now, less what she gives back.
  */
-export type GivenAnswer = { paymentId: string; choice: string; refundCents?: number | null };
+export type GivenAnswer = {
+  paymentId: string;
+  choice: string;
+  refundCents?: number | null;
+  /** The most a partial refund could be as her screen showed it: an answer about another amount than the one she saw is not saved. (None from an app built before it.) */
+  mostCents?: number | null;
+};
+
+/** A partial refund while the call's record is not final: it could not be taken off an amount that is not known yet. */
+export const PARTIAL_NOT_YET = "The amount for this call is not final yet. A partial refund can be given in a few minutes.";
+/** The record gives another amount than her screen showed. */
+export const AMOUNT_CHANGED = "The amount for this call changed while you were looking. Nothing was saved. Look again.";
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -57,8 +68,12 @@ export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCent
   const choice = given.choice as Choice;
   let maxCents: number | null = null;
   if (choice === "less") {
-    // What the charge comes to in full: by the call's record as it stands now, or its price while the record is not final.
-    const fullCents = recordCents ?? payment.bookedCents;
+    // Taken off what the call's record gives for the charge. While the record is not final there is no such amount:
+    // taken off the price, a partial refund could come to nothing once the record gave less (Astra, 24 December 2026).
+    if (recordCents === null) throw new RequestError(PARTIAL_NOT_YET);
+    const fullCents = recordCents;
+    // And only off the amount she was shown: a record that changed since (a late message from the video service) is shown again first.
+    if (typeof given.mostCents === "number" && given.mostCents !== partialMostCents(fullCents)) throw new RequestError(AMOUNT_CHANGED);
     const refundCents = given.refundCents ?? NaN;
     // An amount is never rounded.
     if (!Number.isInteger(refundCents) || refundCents < 1) throw new RequestError("Type how much to refund.");

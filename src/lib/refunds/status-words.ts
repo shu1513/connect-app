@@ -25,16 +25,20 @@ export type RefundStatusFacts = {
   refundedSince: boolean;
   /** What is still charged for the call, after everything that was given back. */
   leftCents: number;
+  /** A charge of the call is still on hold: it can still be taken. */
+  stillHeld: boolean;
   /** Money of the call is on hold or was taken: there is something to refund. */
   atStake: boolean;
 };
 
 /** The words for one call's request, or null where there is nothing to say (asked, and nothing was charged in the end). */
 export function refundStatusWord(facts: RefundStatusFacts): string | null {
-  if (facts.refundedSince) return facts.leftCents <= 0 ? REFUND_STATUS.full : REFUND_STATUS.partial;
+  // "Full" only when nothing of the call stays paid and nothing can still be taken: a call can have several charges.
+  if (facts.refundedSince) return facts.leftCents <= 0 && !facts.stillHeld ? REFUND_STATUS.full : REFUND_STATUS.partial;
   if (facts.status === "answered") {
     if (facts.answers.length === 0) return null;
-    if (facts.answers.every((choice) => choice === "nothing")) return REFUND_STATUS.full;
+    // (An answer covers the charges still on hold. One taken before it stays paid.)
+    if (facts.answers.every((choice) => choice === "nothing")) return facts.leftCents <= 0 ? REFUND_STATUS.full : REFUND_STATUS.partial;
     return facts.answers.every((choice) => choice === "full") ? REFUND_STATUS.none : REFUND_STATUS.partial;
   }
   if (facts.status === "declined") return REFUND_STATUS.none;

@@ -24672,8 +24672,22 @@ partial refund can be $49.50 at most. For more, choose "Full refund"." The phone
 
 **What is saved did not change.** An answer is still the most that may be charged (`maxCents`), carried out at once.
 She now types how much goes back (`refundCents`), and `checkedAnswer` takes it off what the call's record gives for
-the charge at that moment (`recordCentsOf`, the one rule the answer form shows too), or off its price while the
-record is not final. What is left must be 50 cents or more. The apps still send the typed amount as `max`.
+the charge at that moment (`recordCentsOf`, the one rule the answer form shows too). What is left must be 50 cents or
+more. The apps still send the typed amount as `max`.
+
+**Astra's read, and what was done.** (1) While the record is not final there is no partial refund ("The amount for
+this call is not final yet. A partial refund can be given in a few minutes."): taken off the price, it could come to
+nothing once the record gave less. "Full refund" and "No refund" need no amount and stay. (2) A partial refund is only
+taken off the amount her screen showed: the form and the apps send back the most it could be (`most`), and an answer
+about another amount is not saved ("The amount for this call changed while you were looking. Nothing was saved. Look
+again."). (3) "Past calls" says "Full refund" only when nothing of the call stays paid and no charge is still on
+hold. (4) On the website the red line goes when another choice is ticked, and the amount field is a plain one, so an
+amount left in it keeps no other choice from being sent. (5) The results page asks `owedFor` once for a charge again.
+**Left as they are:** an app built before this change whose question was asked of the old server and whose "yes"
+reaches the new one (a deploy in those seconds) would have its "no more than $10.00" read as "$10.00 back": it cannot
+be told apart without a new app build, there are no real hosts yet, and it is over with the first new build. And the
+customer's email for a member's call with time added by card says what is refunded goes back to the membership: that
+sentence was there before, with other words.
 
 **The same words everywhere.** The answer read back to both ("full refund", "partial refund: no more than $30.00 is
 charged", "no refund"), the app's question before sending ("partial refund of $20.00 ($30.00 is charged)"), the

@@ -71,8 +71,19 @@ describe("the answer given for one charge", () => {
     expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1 }], 4000)).toEqual({ choice: "less", maxCents: 3999 });
     // Off what the call's record gives now, not off the price: a call that comes to $30.00 with $10.00 back is $20.00.
     expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000 }], 3000)).toEqual({ choice: "less", maxCents: 2000 });
-    // While the record is not final, off the price.
-    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000 }], null)).toEqual({ choice: "less", maxCents: 3000 });
+  });
+  it("no partial refund while the record is not final: taken off the price, it could come to nothing", () => {
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 1000 }], card, null)).toBe("The amount for this call is not final yet. A partial refund can be given in a few minutes.");
+    // The two other choices need no amount.
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "nothing" }], null)).toEqual({ choice: "nothing", maxCents: null });
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "full" }], null)).toEqual({ choice: "full", maxCents: null });
+  });
+  it("a partial refund is only taken off the amount her screen showed", () => {
+    // Her screen showed $30.00 (the most: $29.50); a late message made it $40.00. $10.00 back would now charge $30.00, not the $20.00 she saw.
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 1000, mostCents: 2950 }], card, 4000)).toBe("The amount for this call changed while you were looking. Nothing was saved. Look again.");
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000, mostCents: 3950 }], 4000)).toEqual({ choice: "less", maxCents: 3000 });
+    // An app built before it sends none: read as before.
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000, mostCents: null }], 4000)).toEqual({ choice: "less", maxCents: 3000 });
   });
   it("a partial refund leaves 50 cents or more to charge: the most is said, and only then", () => {
     expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 3950 }], 4000)).toEqual({ choice: "less", maxCents: 50 });

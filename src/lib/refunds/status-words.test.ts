@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { refundStatusWord, type RefundStatusFacts } from "./status-words";
 
-const facts = (over: Partial<RefundStatusFacts> = {}): RefundStatusFacts => ({ status: "asked", answers: [], refundedSince: false, leftCents: 5000, atStake: true, ...over });
+const facts = (over: Partial<RefundStatusFacts> = {}): RefundStatusFacts => ({ status: "asked", answers: [], refundedSince: false, leftCents: 0, stillHeld: false, atStake: true, ...over });
 
 describe('a refund request\'s status in "Past calls"', () => {
+  it("a call with several charges: \"Full refund\" only when nothing stays paid and nothing can still be taken", () => {
+    // One charge was taken before the answer, and the answer let the other go.
+    expect(refundStatusWord(facts({ status: "answered", answers: ["nothing"], leftCents: 2500 }))).toBe("Partial refund");
+    // One charge was refunded whole, and another is still on hold.
+    expect(refundStatusWord(facts({ refundedSince: true, leftCents: 0, stillHeld: true }))).toBe("Partial refund");
+  });
+
   it("while it waits for an answer", () => {
     expect(refundStatusWord(facts())).toBe("Refund requested");
   });

@@ -182,6 +182,7 @@ export async function refundStatusOf(callIds: string[]): Promise<Map<string, str
       // The rule of `isAnswered`: a refund started after the request.
       refundedSince: given.some((refund) => ids.has(refund.paymentId) && refund.createdAt.getTime() > request.askedAt.getTime()),
       leftCents: own.filter((p) => p.status === "charged").reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0),
+      stillHeld: own.some((p) => p.status === "held"),
       // The rule of `moneyAtStake`.
       atStake: own.some((p) => p.status === "held" || p.status === "charged"),
     });
@@ -196,7 +197,11 @@ export async function refundStatusOf(callIds: string[]): Promise<Map<string, str
  */
 export async function recordCentsOf(call: Call, held: Payment, now: Date, reader: Reader = db): Promise<number | null> {
   // The same rule the money step asks (owed.ts): also "the whole booking" after the customer ended the call himself.
-  const owed = await owedFor(call, held, now, reader);
+  return recordCentsFrom(await owedFor(call, held, now, reader), held);
+}
+
+/** The same, from an answer of `owedFor` that was already asked for. */
+export function recordCentsFrom(owed: Awaited<ReturnType<typeof owedFor>>, held: Pick<Payment, "kind" | "payAfter" | "bookedCents">): number | null {
   const byRecord = owed.is === "amount" ? owed.cents : null;
   // Never more than was set aside for a call paid from a membership.
   // (Nor more than the bank agreed to for a stretch of a call that is paid for afterwards: plans/85.)

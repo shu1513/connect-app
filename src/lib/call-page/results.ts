@@ -23,7 +23,7 @@ import { MEMBER_PART } from "@/lib/membership/part-call";
 import { isFrozen } from "@/lib/membership/rules";
 import { callForViewer } from "@/lib/payments/access";
 import { owedFor } from "@/lib/payments/owed";
-import { recordCentsOf } from "@/lib/refunds/requests";
+import { recordCentsFrom } from "@/lib/refunds/requests";
 import { paymentsOfCall } from "@/lib/payments/own";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { moneyTiming } from "@/lib/payments/rules";
@@ -106,9 +106,9 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // which comes right after the call and offers shares of what the call cost (plans/126-tip-at-once.md).
   const likely = new Map<string, number>();
   for (const held of plan?.held ?? []) {
-    // (The one rule for it, shared with the saving of a partial refund: `recordCentsOf`.)
+    // (The one rule for it, shared with the saving of a partial refund: `recordCentsFrom`.)
     const owed = await owedFor(call, held, now);
-    const record = await recordCentsOf(call, held, now);
+    const record = recordCentsFrom(owed, held);
     // With an answer already saved for this charge, what will be taken is what the answer allows, not what the record gives.
     const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
     const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;

@@ -181,7 +181,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
 
   const sendAnswer = () =>
     alone("answer", () =>
-      money("request", "answer", { answers: toCharge.map((payment) => ({ paymentId: payment.paymentId, choice: choices[payment.paymentId] ?? "", max: most[payment.paymentId] ?? "" })), message }, refund.notConfirmed, (done) => {
+      money("request", "answer", { answers: toCharge.map((payment) => ({ paymentId: payment.paymentId, choice: choices[payment.paymentId] ?? "", max: most[payment.paymentId] ?? "", most: payment.charge?.lessMostCents })), message }, refund.notConfirmed, (done) => {
         if (done) setMessage("");
       }),
     );
