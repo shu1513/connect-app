@@ -163,6 +163,8 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
             <ChoiceRows choices={choices} />
             {box.rows.map((row, index) => (
               <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
+                {/* The host's small picture beside her name (the founder, 23 December 2026). A server from before sends none, and none is drawn. */}
+                {row.photoId !== undefined ? <Photo photoId={row.photoId} name={row.name} small /> : null}
                 <View style={styles.words}>
                   <Text style={[styles.name, { color: colors.text }]}>{row.name}</Text>
                   {row.now ? (
@@ -200,6 +202,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
             ))}
             {box.ended.map((ended, index) => (
               <View key={ended.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && box.rows.length === 0 && choices.length === 0 ? styles.first : null]}>
+                {ended.photoId !== undefined ? <Photo photoId={ended.photoId} name={ended.name} small /> : null}
                 <View style={styles.words}>
                   <Text style={[styles.name, { color: colors.text }]}>{ended.name}</Text>
                   <Text style={[styles.small, { color: colors.text }]}>{localTime(ended.startsAt)}</Text>
@@ -229,6 +232,8 @@ export function ChoiceRows({ choices, line }: { choices: AppWaitingChoice[]; lin
         const open = () => (choice.kind === "kept" ? router.push({ pathname: "/book/[handle]", params: { handle: choice.handle!, kept: choice.id } }) : router.push({ pathname: "/proposals/[id]", params: { id: choice.id } }));
         return (
           <View key={choice.id} style={[styles.row, { borderTopColor: line ?? colors.line }, index === 0 ? styles.first : null]}>
+            {/* Only a row of the person's own requests is sent a photo: it is the host's. */}
+            {choice.photoId !== undefined ? <Photo photoId={choice.photoId} name={choice.name} small /> : null}
             <View style={styles.words}>
               <Text style={[styles.name, { color: colors.text }]}>{choice.name}</Text>
               <Text style={[styles.small, { color: colors.text }]}>{words}</Text>

@@ -77,8 +77,8 @@ export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"
   // `pending` and `open`: "Pending" after the time and the link "Open" (plans/143, rules C1 and C2); a server from before that plan sends neither.
   const word = (one: unknown) => one === undefined || isTextOrNull(one);
   const row = (one: unknown): one is AppOwnRequest =>
-    isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish) && word(one.pending) && word(one.open);
-  const ended = (one: unknown): one is AppOwnEnded => isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isText(one.words) && isTextOrNull(one.handle);
+    isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish) && word(one.pending) && word(one.open) && word(one.photoId);
+  const ended = (one: unknown): one is AppOwnEnded => isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isText(one.words) && isTextOrNull(one.handle) && word(one.photoId);
   return value.rows.every(row) && value.ended.every(ended) ? (value as unknown as NonNullable<AppHome["ownRequests"]>) : null;
 }
 
