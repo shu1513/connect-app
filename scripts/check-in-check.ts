@@ -362,6 +362,7 @@ async function main() {
     const [due] = await rowsOf(maria.id);
     const farDay = dayFrom(today, 40);
     await open(1280, `/?day=${farDay}`, `[data-check-in-due="${due.id}"]`);
+    check("the row starts with the bell her calendar marks a reminder with, drawn only: it adds no words (the founder, 23 December 2026)", await inPage<boolean>(`(() => { const row = document.querySelector('[data-check-in-due="${due.id}"]'); const bell = row.querySelector("[data-check-in-bell] svg"); return Boolean(bell) && row.firstElementChild === bell.parentElement && bell.getAttribute("aria-hidden") === "true"; })()`));
     check('her home page has the row, yellow, with the words and "Done"', (await textOf(`[data-check-in-due="${due.id}"]`)).replace(/\s+/g, " ").trim() === `${dueWords} ${CHECK_IN_WORDS.done}` && (await inPage<string>(`getComputedStyle(document.querySelector('[data-check-in-due]')).backgroundColor`)) === "rgb(254, 249, 195)", await textOf(`[data-check-in-due="${due.id}"]`));
     await open(390, "/", `[data-check-in-due="${due.id}"]`);
     check("phone-sized: the row is there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
