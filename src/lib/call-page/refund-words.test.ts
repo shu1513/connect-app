@@ -183,7 +183,7 @@ describe("the call's connection record", () => {
       "Maya: connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
       "Dana: the video service recorded no connection inside the call's time.",
     ]);
-    expect(words.about.lines[0]).toBe("Approximate times, as the video service reported them.");
+    expect(words.about.lines).toEqual(["Approximate times, as the video service reported them.", "A missing report does not show that a connection worked.", "This is only a connection check. We cannot see or hear your call."]);
     expect(JSON.stringify(words)).not.toContain("1800");
     expect(JSON.stringify(words)).not.toMatch(/browser|device/);
   });

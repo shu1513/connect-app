@@ -134,7 +134,8 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
       lines: [
         grades?.from === "devices" ? "Approximate times, as each person's own device reported them." : "Approximate times, as the video service reported them.",
         "A missing report does not show that a connection worked.",
-        "Nothing here shows whose fault a problem was, or what was said or seen on the call.",
+        // (The founder, 24 December 2026, in place of "Nothing here shows whose fault a problem was, or what was said or seen on the call." The words are the Privacy Policy's own: "cannot see or hear calls".)
+        "This is only a connection check. We cannot see or hear your call.",
       ],
     },
     unknown: grades ? null : "No connection reports; quality unknown.",

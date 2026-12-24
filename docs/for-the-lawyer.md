@@ -2486,6 +2486,14 @@ Seven things differ from, or add to, what is written above:
     caution that must be pressed for enough, or should one of the lines stay in plain sight?
     (Since plan 173, point 21, the first line reads "Approximate times, as the video service
     reported them.")
+    **Changed on 24 December 2026, at the founder's wish:** the third line is gone. In its
+    place: "This is only a connection check. We cannot see or hear your call." Two questions.
+    First, the box no longer says that the record does not show whose fault a problem was; is
+    that needed, now that the table is the record the app itself decides by? Second, the new
+    line is a promise about privacy on a screen. It uses the Privacy Policy's own words ("Staff
+    cannot see or hear calls"; "We do not record calls"). The Policy names one exception, the
+    still picture a person on the call sends with a report. Is the short line true enough beside
+    that exception, or should it be narrower ("This record holds no sound and no picture")?
 21. **The customer and the host are now shown the record of the silent program** (plan 173,
     23 December 2026, at the founder's wish). Until now the table under "Call connection" was
     put together from what the two people's own browsers or phones reported, two rows for each
