@@ -6,7 +6,7 @@
  * No rule about an account is here: no length of a name, no list of time zones, no shortest
  * password. The app shows what it is sent, and the server says what is wrong with what was typed.
  */
-import type { AppAccount } from "../../../src/lib/app-door/types";
+import type { AppAccount, AppLanguages } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
 import { isPhoto } from "./hosting-rules";
 import { isZoneChoices } from "./where-rules";
@@ -46,8 +46,27 @@ export function isAccount(value: unknown): value is AppAccount {
   // person, sends none. One that is sent must be whole.
   if (value.yourCalendar !== undefined && !isYourCalendar(value.yourCalendar)) return false;
 
+  // The "Language" row (plans/171): sent only while there is a language to choose. One that is sent must be whole.
+  if (value.language !== undefined && (!isThing(value.language) || !isWords(value.language.title) || !isWords(value.language.name) || !isWords(value.language.change))) return false;
+
   if (!isThing(blocked) || !isText(blocked.title) || !isTextOrNull(blocked.none) || !isWords(blocked.unblock) || !Array.isArray(blocked.list)) return false;
   return blocked.list.every((one) => isThing(one) && isWords(one.id) && isText(one.name));
+}
+
+/**
+ * Whether the answer for the "Language" screen is whole (plans/171): the screen's name, and at least one
+ * language, each with its code ("de", "pt-BR", "zh-Hans") and its own name, none twice, and at most one marked
+ * as the one in effect.
+ */
+export function isLanguages(value: unknown): value is AppLanguages {
+  if (!isThing(value) || !isWords(value.title) || !Array.isArray(value.languages) || value.languages.length === 0) return false;
+  const whole = value.languages.every((one) => isThing(one) && typeof one.code === "string" && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(one.code) && isWords(one.name) && typeof one.chosen === "boolean");
+  return whole && new Set(value.languages.map((one) => one.code)).size === value.languages.length && value.languages.filter((one) => one.chosen).length <= 1;
+}
+
+/** The language a choice put in effect, from the answer to that choice; null when the answer does not say one. */
+export function languageChosen(data: unknown): string | null {
+  return isThing(data) && typeof data.language === "string" && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(data.language) ? data.language : null;
 }
 
 /** "Your calendar" as the server sent it: a title, a line or none, a button's words or none, "Unlink" with its question or none. */

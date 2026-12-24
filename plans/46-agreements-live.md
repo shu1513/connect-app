@@ -1,5 +1,10 @@
 # Plan 46: The agreements go live
 
+**No email about a coming version (24 December 2026, the founder's decision).** Part 2's email is taken out again:
+see "No email about a coming version" at the end. Wherever this plan says people are emailed about a coming
+version, that no longer happens.
+
+
 **Status:** a plan. Written 20 November 2026 by the builder alone (no helper agents), from the
 code as it is on `main` after pull requests 80 and 81. Astra (gpt-6.2-astra) checked it twice
 against the code, "not ready" both times; the second list was short and exact. Every point of
@@ -672,3 +677,44 @@ places, and says why:
   effect and accepted before Stripe's time for the charge; otherwise the app never takes the
   debt by itself.
 
+## No email about a coming version (24 December 2026)
+
+The founder: "i thought how it would work is that if we change something with legal agreements, next time the
+user logs on, he will have to agree on the app the new agreements, just like Uber. we do not bother them with an
+email", then, asked whether no email for drafts only or none at all: "No email at all".
+
+How it came up: every version here is still a draft, and a draft named for a later day (because the day's own
+name was taken) counted as "coming", so every account would have been emailed "Our Privacy Policy will change"
+about a wording fix.
+
+- **What stays:** a version whose day has not come is "coming"; the page of the current version says so with a
+  link and the summary, 30 days ahead for a published version (the test in `registry.test.ts` still refuses
+  less). The page now says it for EVERY coming version, not only the next one: with no email, a second change
+  planned behind the first would otherwise be announced only once the first had taken effect (Astra). On its day, the person accepts it on one screen the next time they open the Service
+  (plans/91-accept-new-terms-when-opening-connect.md).
+- **What is gone:** the email to everyone a coming version concerns; the same email in the step that finishes
+  signing up and the one that makes a host profile; the helper's round; the founder's warnings about a late or
+  failed notice; "Notices of new terms" and "Send the refused ones again" on the founder's Emails page;
+  `src/legal/notices.ts`. An email of that kind written earlier and still waiting (to a person, or a warning to
+  the founders) is given up by the sender as "not sent by email", the reason the Emails page does not count as
+  a failure; it still goes behind other mail.
+- **The agreements' words** (the newest drafts, corrected in place: none had ever been online):
+  - Terms 23.2: a notice on the document's page at least 30 days before, no email. The 30 days count from the
+    day the notice is first shown. "Using the Service after that day counts as accepting it" no longer rests on
+    an email. Nothing is said to someone who joins less than 30 days before the day.
+  - Terms 20.10: a change to the arbitration section can be rejected within 30 days after the person accepts
+    the version that contains it (it was "within 30 days of our notice", and the notice was the email). From the
+    acceptance, so the 30 days cannot run out before the person has seen the change.
+  - Terms 15.1 and 25.8: notices go to the account's email address, except the notice of a new version, which
+    counts as given when it is first shown on the Service.
+  - Host Agreement 6.7 (our fees) and 19.2: the same notice on the agreement's page, no email.
+  - Privacy Policy 13: a change that matters is told by a notice on the Service ("by email or" is gone).
+- **Not changed:** the emails about closing an account or a host page, and about stopping the Service
+  (Terms 22.13, 24.2a; Host Agreement 17.4, 17.5). Those are not about a new version.
+- **Not built, and why:** an accept screen for a new Copyright Policy or Privacy Policy (those are not accepted
+  today; whether they should be is a question for the lawyer, section 119, point 6). An email kept only for
+  hosts in the European Union and the United Kingdom (the founder said "No email at all"; point 2 there asks
+  whether the law wants one).
+- **To keep in mind when a version is published for real:** the 30 days on the page begin when the code is
+  online, so a new version goes online the day it is added.
+- **For the lawyer:** docs/for-the-lawyer.md, section 119.

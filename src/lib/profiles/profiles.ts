@@ -13,7 +13,6 @@ import { hostPriceProblem, MAX_PRICE_PER_15_CENTS, topPriceOf, topPriceProblem }
 import { recordAdminAction } from "@/lib/safety/audit";
 import { identityState } from "@/lib/safety/identity";
 import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, type Shown } from "@/legal/accept";
-import { queueNoticesFor } from "@/legal/notices";
 import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
@@ -214,8 +213,6 @@ export async function createHostProfile(
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
       await noteHostActive(userId, now, tx);
-      // A Host Agreement that is coming: the new host is written to about it in this same step (plans/46, part 2).
-      await queueNoticesFor(tx, userId, "hosts", now);
       // Someone who connected an account as a customer has what a page needs already: it goes live in this step
       // (plans/129-customers-connect-accounts.md, rule 6).
       return { live: await approveIfReadyIn(tx, userId) };

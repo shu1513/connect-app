@@ -589,6 +589,7 @@ async function main() {
       get("messages", "messages", "Connect's own messages"),
       get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),
       get("account", "account"),
+      get("account/language", "account/language", "the languages to choose from"),
       get("account/delete", "account/delete", "deleting the account"),
     ];
     const EARNINGS = "Maya: hosting/earnings";

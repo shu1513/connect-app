@@ -130,6 +130,6 @@ export function tidiedName(sent: string): string | null {
 }
 
 /** The line under "Your details": the person's own email address, and how it is changed. */
-export function emailWords(email: string, supportEmail: string): string {
-  return `${ACCOUNT_WORDS.emailLead} ${email}. ${say(ACCOUNT_WORDS.emailChange, { supportEmail }, "en")}`;
+export function emailWords(email: string, supportEmail: string, said: Pick<AccountWords, "emailLead" | "emailChange"> = ACCOUNT_WORDS, language: string = "en"): string {
+  return `${said.emailLead} ${email}. ${say(said.emailChange, { supportEmail }, language)}`;
 }

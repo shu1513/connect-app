@@ -24599,3 +24599,14 @@ refuses a host who tries before the check. The draft was corrected in place: it 
 (`creatorblvd.com/identity-notice?version=2026-12-23` answered 404 that day), so nobody had agreed to it. A test in
 `src/legal/registry.test.ts` now refuses the four words in the notice in effect. The lawyer file, section 118,
 point 49, asks whether a pointer is enough. Where: `src/legal/documents/identity-check-notice/2026-12-23.ts`.
+
+## Agreements: no email about a coming version (24 December 2026)
+
+The founder: a changed agreement is accepted on one screen the next time the person opens the Service, "just like
+Uber. we do not bother them with an email"; "No email at all" (`plans/46-agreements-live.md`, "No email about a
+coming version"). Gone: `src/legal/notices.ts` with its test, the helper's round, the email in the sign-up and
+host steps, and the notices part of the founder's Emails page. The sender gives up an email of that kind that still
+waits. The notice on the document's page (30 days ahead) and the accept screen stay. The newest drafts of the Terms,
+the Host Agreement and the Privacy Policy no longer promise an email (corrected in place; none had been online).
+For the lawyer: `docs/for-the-lawyer.md`, section 119. No database change.
+

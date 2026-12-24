@@ -16,6 +16,9 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, ownNameOf, type Language } from "@/lib/home/languages";
+import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
 import { yourCalendarOf } from "@/lib/calendar/connections";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
@@ -25,13 +28,26 @@ import { blockedBy } from "@/lib/safety/blocks";
 import { identityState } from "@/lib/safety/identity";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { timeZones, zoneList } from "@/lib/time-zones";
+import { words } from "@/words/areas";
 import { hasProfile, photoPartFor } from "./hosting";
 import type { AppAccount, AppHostingPhoto } from "./types";
 
 /** One average as the website writes it out: "★ 4.8 from 21 ratings", or that there are not enough ratings yet. Never one particular rating. */
-const ratingLine = (lead: string, shown: ShownAverage | null) => `${lead} ${shown ? `★ ${averageText(shown)}` : ACCOUNT_WORDS.notEnough}`;
+const ratingLine = (lead: string, shown: ShownAverage | null, notEnough: string) => `${lead} ${shown ? `★ ${averageText(shown)}` : notEnough}`;
 
-export async function accountFor(person: { id: string; name: string; email: string; timeZone: string | null; paused: boolean }, now: Date = new Date()): Promise<AppAccount> {
+export async function accountFor(
+  person: { id: string; name: string; email: string; timeZone: string | null; paused: boolean },
+  /** The language to answer in, and the languages the founder has opened (`AppRequest`). English, with none open, when left out. */
+  asked: { language: Language; open: readonly string[] } = { language: ENGLISH, open: [] },
+  now: Date = new Date(),
+): Promise<AppAccount> {
+  const { language } = asked;
+  // The account page's own sentences in the asker's language (plans/171, piece 1c). What other parts of the app
+  // also say (the photo part, a person's average, the names of the time zones) moves with those parts.
+  const said = words(language, "account");
+  // The calendar's line and buttons reach here as finished English, from code the website shares: each is said
+  // again in the asker's language when it is, to the letter, one of the account page's own sentences.
+  const again = saidAgain([[ACCOUNT_WORDS, said]], { app: APP_NAME, supportEmail: SUPPORT_EMAIL }, language);
   const [[row], blocked, asHost, asCustomer, identity, host, calendar] = await Promise.all([
     db.select({ reminders: schema.user.reminderEmails, calendar: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, person.id)),
     blockedBy(person.id),
@@ -48,64 +64,66 @@ export async function accountFor(person: { id: string; name: string; email: stri
   const appleButton = calendar?.buttons.find((one) => one.service === "apple");
   return {
     details: {
-      title: ACCOUNT_WORDS.detailsTitle,
-      email: emailWords(person.email, SUPPORT_EMAIL),
-      name: { label: ACCOUNT_WORDS.name, value: person.name, min: ACCOUNT_LIMITS.nameMin, max: ACCOUNT_LIMITS.nameMax },
-      zone: { label: ACCOUNT_WORDS.zone, saved: person.timeZone, zones: timeZones(), common: zoneList(person.timeZone) },
-      save: ACCOUNT_WORDS.save,
+      title: said.detailsTitle,
+      email: emailWords(person.email, SUPPORT_EMAIL, said, language),
+      name: { label: said.name, value: person.name, min: ACCOUNT_LIMITS.nameMin, max: ACCOUNT_LIMITS.nameMax },
+      zone: { label: said.zone, saved: person.timeZone, zones: timeZones(), common: zoneList(person.timeZone) },
+      save: said.save,
     },
     // A host has here what her Hosting screens have (the founder, 15 December 2026); anyone else has their own photo.
     photo: await photoOn(person, host),
     // The host's line only for someone with a host profile (plans/61-walk-findings.md).
-    ratings: { title: ACCOUNT_WORDS.ratingsTitle, words: ACCOUNT_WORDS.ratings, lines: [...(host ? [ratingLine(ACCOUNT_WORDS.asHost, asHost)] : []), ratingLine(ACCOUNT_WORDS.asCustomer, asCustomer)] },
+    ratings: { title: said.ratingsTitle, words: said.ratings, lines: [...(host ? [ratingLine(said.asHost, asHost, said.notEnough)] : []), ratingLine(said.asCustomer, asCustomer, said.notEnough)] },
     identity: {
-      title: ACCOUNT_WORDS.idTitle,
+      title: said.idTitle,
       confirmed: identity.passed,
-      words: identity.passed ? ACCOUNT_WORDS.idConfirmed : ACCOUNT_WORDS.idNot,
-      button: identity.passed ? null : ACCOUNT_WORDS.idButton,
+      words: identity.passed ? said.idConfirmed : said.idNot,
+      button: identity.passed ? null : said.idButton,
       // Empty since 21 December 2026 (less to read): an app draws no empty sentence. The key stays for apps from before.
       small: "",
     },
     password: {
-      title: ACCOUNT_WORDS.passwordTitle,
-      current: ACCOUNT_WORDS.passwordCurrent,
-      next: ACCOUNT_WORDS.passwordNew,
+      title: said.passwordTitle,
+      current: said.passwordCurrent,
+      next: said.passwordNew,
       min: ACCOUNT_LIMITS.passwordMin,
       max: ACCOUNT_LIMITS.passwordMax,
-      button: ACCOUNT_WORDS.passwordButton,
-      wrong: ACCOUNT_WORDS.passwordWrong,
-      changed: ACCOUNT_WORDS.passwordChanged,
-      notKnown: ACCOUNT_WORDS.passwordNotKnown,
+      button: said.passwordButton,
+      wrong: said.passwordWrong,
+      changed: said.passwordChanged,
+      notKnown: said.passwordNotKnown,
     },
     notifications: {
-      title: ACCOUNT_WORDS.noticesTitle,
+      title: said.noticesTitle,
       words: "",
-      reminders: { label: ACCOUNT_WORDS.remindersApp, also: "", on: Boolean(row?.reminders) },
+      reminders: { label: said.remindersApp, also: "", on: Boolean(row?.reminders) },
       // "Email me calendar invitations for my calls" (plans/145, part 1): the website's second line.
-      calendar: { label: ACCOUNT_WORDS.calendar, on: Boolean(row?.calendar) },
-      save: ACCOUNT_WORDS.save,
+      calendar: { label: said.calendar, on: Boolean(row?.calendar) },
+      save: said.save,
     },
     blocked: {
-      title: ACCOUNT_WORDS.blockedTitle,
+      title: said.blockedTitle,
       none: null,
       // The name and the id, and nothing else of them: not when they were blocked.
       list: blocked.map(({ id, name }) => ({ id, name })),
-      unblock: ACCOUNT_WORDS.unblock,
+      unblock: said.unblock,
     },
     ...(calendar
       ? {
           yourCalendar: {
-            title: ACCOUNT_WORDS.yourCalendarTitle,
-            line: calendar.line,
-            connect: googleButton?.label ?? null,
-            unlink: calendar.unlinkAsk ? { label: ACCOUNT_WORDS.calendarUnlink, ask: calendar.unlinkAsk } : null,
-            notOpened: ACCOUNT_WORDS.calendarNotOpened,
-            outlook: { connect: outlookButton?.label ?? null, notOpened: ACCOUNT_WORDS.outlookNotOpened },
-            apple: { connect: appleButton?.label ?? null, notOpened: ACCOUNT_WORDS.appleNotOpened },
+            title: said.yourCalendarTitle,
+            line: calendar.line === null ? null : again(calendar.line),
+            connect: googleButton ? again(googleButton.label) : null,
+            unlink: calendar.unlinkAsk ? { label: said.calendarUnlink, ask: again(calendar.unlinkAsk) } : null,
+            notOpened: said.calendarNotOpened,
+            outlook: { connect: outlookButton ? again(outlookButton.label) : null, notOpened: said.outlookNotOpened },
+            apple: { connect: appleButton ? again(appleButton.label) : null, notOpened: said.appleNotOpened },
           },
         }
       : {}),
-    close: say(ACCOUNT_WORDS.close, { supportEmail: SUPPORT_EMAIL }, "en"),
+    // Only while there is a language to choose, as on the website's page.
+    ...(language !== ENGLISH || asked.open.length > 0 ? { language: { title: said.languageTitle, name: ownNameOf(language), change: said.languageChange } } : {}),
+    close: say(said.close, { supportEmail: SUPPORT_EMAIL }, language),
   };
 }
 

@@ -4,7 +4,7 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { LegalText } from "./legal-text";
 import { parse, type LinkFor } from "./parse";
-import { comingVersion, currentVersion, dayOf, DOCUMENTS, findVersion, isDocumentName, linkFor, textOf, versionHref, versionsOf, type DocumentName } from "./registry";
+import { comingVersions, currentVersion, dayOf, DOCUMENTS, findVersion, isDocumentName, linkFor, textOf, versionHref, versionsOf, type DocumentName } from "./registry";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** A day as people read it: "20 November 2026". The same for everyone, so a version's day is one day. */
@@ -26,7 +26,7 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
   const shown = asked === undefined ? current : typeof asked === "string" ? findVersion(name, asked) : null;
   const text = shown ? textOf(name, shown.version) : null;
   if (!shown || text === null) notFound();
-  const coming = comingVersion(name, now);
+  const coming = comingVersions(name, now);
   const { title, path } = DOCUMENTS[name];
   const isCurrent = shown.version === current.version;
   const isComing = dayOf(shown.effectiveFrom).getTime() > now.getTime();
@@ -74,15 +74,16 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
           .
         </p>
       )}
-      {isCurrent && coming && (
-        <p role="note" className={note} data-legal-coming={coming.version}>
-          <strong>A new version takes effect on {dayWords(coming.effectiveFrom)}.</strong> {coming.summary}{" "}
-          <Link href={versionHref(name, coming.version)} className="underline underline-offset-2">
-            Read the new version
-          </Link>
-          .
-        </p>
-      )}
+      {isCurrent &&
+        coming.map((one) => (
+          <p key={one.version} role="note" className={note} data-legal-coming={one.version}>
+            <strong>A new version takes effect on {dayWords(one.effectiveFrom)}.</strong> {one.summary}{" "}
+            <Link href={versionHref(name, one.version)} className="underline underline-offset-2">
+              Read the new version
+            </Link>
+            .
+          </p>
+        ))}
       <LegalText blocks={blocks} />
       {others.length > 0 && (
         <section className="mt-10 text-sm">

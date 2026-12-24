@@ -56,7 +56,6 @@ async function main() {
   const { answerDisputes } = await import("../src/lib/disputes/answer");
   const { takeBackPass } = await import("../src/lib/disputes/takeback");
   const { announceAvailable, announcePosts } = await import("../src/lib/follows/emails");
-  const { runNoticeRound } = await import("../src/legal/notices");
   const { runRetention } = await import("../src/lib/retention");
   const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
@@ -288,16 +287,6 @@ async function main() {
     disputePasses++;
   }
 
-  /**
-   * The notices of a coming version of a legal document (plans/46, part 2), in a loop of their own, about once a
-   * minute: writing to many people must never delay a room or the money work, and a failure there must never hold up
-   * a notice that has a date. With nothing coming, this asks the database nothing.
-   */
-  let noticePasses = 0;
-  async function noticePass() {
-    if (noticePasses++ % 12 !== 0) return;
-    await runNoticeRound(new Date()).catch((error) => console.error("[agreements] the round of notices of a coming version failed; will retry", error));
-  }
 
   /**
    * What a host who deleted her account left is sent to her without being asked (plans/45, part 19b), in a loop of
@@ -459,7 +448,6 @@ async function main() {
     await picturePass();
     await followPass();
     await disputePass();
-    await noticePass();
     await uncollectedPass();
     await earningsRemindersPass();
     await quietHostEmailsPass();
@@ -489,7 +477,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

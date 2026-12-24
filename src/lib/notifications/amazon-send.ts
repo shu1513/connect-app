@@ -55,9 +55,8 @@ const MINUTE = 60 * SECOND;
 const SET_UP = new Set(["AccountSuspendedException", "SendingPausedException", "MailFromDomainNotVerifiedException", "NotFoundException", "LimitExceededException", "RequestExpired"]);
 
 /**
- * What a failed call means. The text begins with the number of Amazon's answer when there was one: a notice of new
- * legal terms is sent again by hand only when that number says it was certainly refused (`wasRefused` in
- * src/legal/notices.ts). A server error or no answer at all leaves the outcome unknown: Amazon may have accepted it.
+ * What a failed call means. The text begins with the number of Amazon's answer when there was one: a 4xx says it was
+ * certainly refused. A server error or no answer at all leaves the outcome unknown: Amazon may have accepted it.
  */
 export function outcomeOfError(error: unknown): Outcome {
   const failure = (typeof error === "object" && error !== null ? error : {}) as { name?: unknown; message?: unknown; $metadata?: { httpStatusCode?: unknown } };
