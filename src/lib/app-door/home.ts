@@ -199,6 +199,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         .map((ask) => ({
           id: ask.id,
           name: ask.name,
+          // The host's photo beside her name (the founder, 23 December 2026); null: her letter.
+          photoId: home.rowPhotos.get(ask.id) ?? null,
           startsAt: ask.startsAt,
           // The two rare other standings say what is to do.
           line: ask.stage === "card" ? HOME_LIST_WORDS.cardNotSaved : ask.stage === "paying" ? HOME_LIST_WORDS.paying : null,
@@ -215,11 +217,11 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           finish: mayFinish.has(ask.id) ? MEMBER_BOOK_WORDS.finish : null,
         })),
       // No host to open (plans/142): the link "Choose another time" is gone, and an app built before draws it only with one.
-      ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: null })),
+      ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: null, photoId: home.rowPhotos.get(ended.id) ?? null })),
       // The link's words stay: an app built before refuses the whole box without them.
       chooseAnother: HOME_LIST_WORDS.chooseAnother,
       // Times a host proposed in place of a request, and a time a host keeps (plans/142). Not a proposal to move a booked call: that is on its call (plans/143, rule A).
-      choices: appChoices(home.requestChoices),
+      choices: appChoices(home.requestChoices, home.rowPhotos),
     },
     toAnswer: {
       count: home.toAnswer.length,
@@ -257,6 +259,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         : home.memberTime.map((line) => ({
             name: line.name,
             handle: line.handle,
+            photoId: line.photoId,
             left: `${timeWords(line.minutesLeft)} left`,
             until: line.monthEndsAt.toISOString(),
             book: mayInApp(switches.memberships, line.held ? "book_held" : "book_paid"),

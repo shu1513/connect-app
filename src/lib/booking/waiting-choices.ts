@@ -28,7 +28,7 @@ export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: strin
  * `atCardStep`: the kept times this person has a request at its card step for, which is in "Your requests" already
  * ("Finish"). Neither that kept time nor the proposal it was chosen from is listed a second time.
  */
-export async function choicesWaitingFor(personId: string, now: Date, atCardStep: ReadonlySet<string> = new Set()): Promise<{ own: WaitingChoice[]; asHost: WaitingChoice[] }> {
+export async function choicesWaitingFor(personId: string, now: Date, atCardStep: ReadonlySet<string> = new Set()): Promise<{ own: WaitingChoice[]; asHost: WaitingChoice[]; /** For each of the person's own rows, the host it is about: for her small picture beside her name. Never handed to a page. */ hostOf: Map<string, string> }> {
   const proposals = schema.timeProposals;
   const [proposed, kept] = await Promise.all([
     // The one who chooses is the one who did not propose: the customer for a host's proposal, the host for a customer's.
@@ -48,6 +48,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
   const begun = new Set(kept.filter((one) => one.proposalId && atCardStep.has(one.id)).map((one) => one.proposalId));
   const own: WaitingChoice[] = [];
   const asHost: WaitingChoice[] = [];
+  const hostOf = new Map<string, string>();
   /** The proposals that have a row here, or a request at the card step for a time chosen from them. */
   const stands = new Set(begun);
   for (const one of proposed) {
@@ -55,6 +56,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     const page = await proposalPage(personId, one.id, now);
     if (page.kind !== "found" || page.role !== "chooser" || !page.canChoose || page.starts.length === 0) continue;
     (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null, callId: one.callId, askedAt: one.invitation ? null : (one.askedAt?.toISOString() ?? null), invited: one.invitation });
+    if (one.hostId !== personId) hostOf.set(one.id, one.hostId);
     stands.add(one.id);
   }
   const offers = new Map<string, Offer | null>();
@@ -68,6 +70,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).
     if (await customerTakenThen(db, personId, one.startsAt, new Date(one.startsAt.getTime() + one.lengthMinutes * 60_000))) continue;
     own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id), handle: offer.handle, callId: null, askedAt: null });
+    hostOf.set(one.id, one.hostId);
   }
-  return { own, asHost };
+  return { own, asHost, hostOf };
 }
