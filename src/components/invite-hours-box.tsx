@@ -9,14 +9,14 @@ import { type ReactNode, useEffect, useRef } from "react";
  *
  * The button that opens it is a link to the same page with the box named in its address, so the page draws the box,
  * and it is open when it comes. It is the browser's own dialog, as the box of "Propose another time" is: the page
- * behind is dimmed and stays as it was; on a phone it fills the screen. "Close", the Escape key and a press beside
+ * behind is not greyed out (plans/172) and stays as it was; on a phone it fills the screen. "Close", the Escape key and a press beside
  * the box close it: the address goes back to the page's own (`closeTo`), nothing is saved and nobody is invited.
  */
 export function InviteHoursBox({ title, close, closeTo, children }: { title: string; close: string; closeTo: string; children: ReactNode }) {
   const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  /** The press now under way began on the dimmed page beside the box. */
+  /** The press now under way began on the page beside the box. */
   const pressedBeside = useRef(false);
   useEffect(() => {
     const dialog = box.current;
@@ -40,7 +40,8 @@ export function InviteHoursBox({ title, close, closeTo, children }: { title: str
       onClick={(event) => {
         if (event.target === event.currentTarget && pressedBeside.current) event.currentTarget.close();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
+      // (It opens with the page, so nothing was pressed here: it stands at the top of the screen, not in the middle, and nothing is greyed out. The founder, 23 December 2026.)
+      className="mx-auto mt-4 mb-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-transparent max-sm:m-auto max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
       data-invite-hours
     >
       <div className="p-5">

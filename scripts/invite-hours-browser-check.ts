@@ -269,6 +269,10 @@ async function main() {
     check("no box is on the page until it is pressed", (await boxNow()) === null);
     await press("a[data-invite-hours-open]");
     check("a press opens the box", (await there("dialog[data-invite-hours][open]")) && (await there("dialog[data-invite-hours] [data-hours-window]")));
+    // No box in the middle of the screen, nothing greyed out (the founder, 23 December 2026: plans/172-no-centre-pop-ups.md).
+    const boxLook = await inPage<string>(`JSON.stringify((() => { const box = document.querySelector("dialog[data-invite-hours]"); const tall = box.style.maxHeight; box.style.maxHeight = "200px"; const short = box.getBoundingClientRect(); box.style.maxHeight = tall; return { grey: getComputedStyle(box, "::backdrop").backgroundColor, top: Math.round(short.top), under: Math.round(innerHeight - short.bottom), wide: innerWidth }; })())`).then((text) => JSON.parse(text) as { grey: string; top: number; under: number; wide: number });
+    // (Measured while made short for a moment: a box as tall as the screen stands at the top wherever it is put.)
+    check("nothing behind the box is greyed out, and on a wide window it stands at the top of the screen, not in the middle", boxLook.grey === "rgba(0, 0, 0, 0)" && (boxLook.wide < 640 || (boxLook.top <= 24 && boxLook.under > boxLook.top + 100)), JSON.stringify(boxLook));
     let box = await boxNow();
     check('its title is "Invite Sam"', box?.title === INVITE_HOURS_WORDS.title(sam.name), box?.title);
     check('one line says what is missing: "To invite Sam, add 30 more minutes to your week."', box?.line === `To invite ${sam.name}, add 30 more minutes to your week.`, box?.line);
