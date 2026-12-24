@@ -23,6 +23,7 @@ import type { CalendarConnection } from "@/db/schema";
 import { readNote, sameValue, writeNote } from "@/lib/profiles/login-note";
 import { lockKey, unlockKey } from "./key-lock";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
+import { say } from "@/lib/home/say";
 import { appleCalendarOpenFor, appleStillFetches } from "./apple";
 import { CALENDAR_SERVICES, calendarSecrets, serviceOf, type CalendarService, type ServiceName } from "./services";
 
@@ -196,7 +197,7 @@ export async function unlinkCalendar(userId: string, now: Date): Promise<string 
  * What is said once after "Unlink": nothing for Google and Outlook (the line is gone, the buttons are back). For
  * Apple's Calendar one sentence: we ended our side, and only the person can remove the subscription at Apple.
  */
-export const saidAfterUnlink = (service: string | null, appName: string): string => (service === "apple" ? ACCOUNT_WORDS.appleUnlinked(appName) : "");
+export const saidAfterUnlink = (service: string | null, appName: string): string => (service === "apple" ? say(ACCOUNT_WORDS.appleUnlinked, { app: appName }, "en") : "");
 
 // ---------------------------------------------------------------------------
 // Connecting

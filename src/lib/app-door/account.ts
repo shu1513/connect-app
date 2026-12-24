@@ -16,6 +16,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
+import { say } from "@/lib/home/say";
 import { yourCalendarOf } from "@/lib/calendar/connections";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
@@ -104,7 +105,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
           },
         }
       : {}),
-    close: ACCOUNT_WORDS.close(SUPPORT_EMAIL),
+    close: say(ACCOUNT_WORDS.close, { supportEmail: SUPPORT_EMAIL }, "en"),
   };
 }
 

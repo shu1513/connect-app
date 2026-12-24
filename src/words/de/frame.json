@@ -6,5 +6,6 @@
   "hostAgreement": ["Host agreement", "Host-Vereinbarung"],
   "copyright": ["Copyright and complaints", "Urheberrecht und Beschwerden"],
   "identityCheck": ["Identity check", "Identitätsprüfung"],
-  "language": ["Language", "Sprache"]
+  "language": ["Language", "Sprache"],
+  "signOut": ["Sign out", "Abmelden"]
 }

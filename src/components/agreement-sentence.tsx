@@ -1,26 +1,26 @@
 import Link from "next/link";
-import { say } from "@/lib/home/say";
-import type { SignInWords } from "@/lib/home/sign-in-words";
+import { blanksOf, say } from "@/lib/home/say";
 import { Marked } from "./marked";
 
 /** A document the sign-up button accepts, with the address of exactly the version in effect. */
 export type AgreementShown = { name: string; title: string; version: string; href: string };
 
-/** The sentence for one, two or three documents (the sign-up shows three; anything else is said with the last). */
-function agreeing(words: SignInWords, titles: string[], language: string): string {
-  const button = words.createAccount;
-  const [first = "", second = "", third = ""] = titles;
-  if (titles.length <= 1) return say(words.agreeOne, { button, first }, language);
-  if (titles.length === 2) return say(words.agreeTwo, { button, first, second }, language);
-  return say(words.agreeThree, { button, first, second, third }, language);
-}
+/** The places of the documents in a sentence: `<first>…</first>`, `{first}`, and so on. */
+const PLACES = ["first", "second", "third", "fourth"] as const;
 
 /**
- * The sentence right above the sign-up button (plans/112-sign-up-on-one-page.md): it names the button's own
- * words, in the same language as the button, and each document's name is a link to the exact version, by its
- * place in the sentence. The names and the links look like links (docs/legal/lawyer-review-2026-12-03.md, point 1).
+ * The sentence right above a button that accepts documents (plans/112-sign-up-on-one-page.md; the welcome
+ * step): it names the button's own words, in the same language as the button, and each document's name is a
+ * link to the exact version, by its place in the sentence. The names and the links look like links
+ * (docs/legal/lawyer-review-2026-12-03.md, point 1).
+ *
+ * `sentences`: the sentence for one document, for two, and so on (src/lib/home/sign-in-words.ts,
+ * src/lib/home/welcome-words.ts). There is one for every number of documents a page can show; a number past
+ * the last is said with the last.
  */
-export function AgreementSentence({ words, agreements, language }: { words: SignInWords; agreements: AgreementShown[]; language: string }) {
+export function AgreementSentence({ sentences, button, agreements, language }: { sentences: readonly string[]; button: string; agreements: AgreementShown[]; language: string }) {
+  const sentence = sentences[Math.min(agreements.length, sentences.length) - 1] ?? "";
+  const titles = Object.fromEntries(PLACES.map((place, at) => [place, agreements[at]?.title ?? ""]));
   function linked(place: number, said: string) {
     const agreement = agreements[place];
     if (!agreement) return said;
@@ -30,5 +30,7 @@ export function AgreementSentence({ words, agreements, language }: { words: Sign
       </Link>
     );
   }
-  return <Marked sentence={agreeing(words, agreements.map((agreement) => agreement.title), language)} marks={{ first: (said) => linked(0, said), second: (said) => linked(1, said), third: (said) => linked(2, said) }} />;
+  // (A sentence for fewer documents has fewer blanks; the values it does not name are not handed to it.)
+  const values = { button, ...Object.fromEntries(blanksOf(sentence).filter((blank) => blank in titles).map((blank) => [blank, titles[blank]])) };
+  return <Marked sentence={say(sentence as string, values, language)} marks={Object.fromEntries(PLACES.map((place, at) => [place, (said: string) => linked(at, said)]))} />;
 }

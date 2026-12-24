@@ -15,7 +15,6 @@ import { readNotice } from "@/lib/notice";
 import { Rating } from "@/components/rating";
 import { averageFor } from "@/lib/ratings/ratings";
 import { blockedBy } from "@/lib/safety/blocks";
-import { YOUR_CARDS } from "@/lib/booking/saved-card-rules";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { unblockAction } from "../report/actions";
@@ -23,47 +22,49 @@ import { timeZones } from "@/lib/time-zones";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
-import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
+import type { AccountWebWords } from "@/lib/account/account-web-words";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS, type AccountWords } from "@/lib/account/account-words";
 import { PhotoPart } from "@/components/photo-part";
 import { saveAccount, saveCalendarEmails, saveFollowEmails, saveReminders, stopFacebookSignIn, unlinkGoogleCalendar } from "./actions";
 import { onAppleDevice } from "@/lib/calendar/apple";
 import { yourCalendarOf } from "@/lib/calendar/connections";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
-import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
+import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn, type FacebookWords } from "@/lib/facebook-sign-in";
 import { signInWaysOf } from "@/lib/facebook-sign-in-store";
 import { SitePage } from "@/components/site-page";
-import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, LANGUAGES } from "@/lib/home/languages";
+import { saidAgain } from "@/lib/home/said-again";
+import { say } from "@/lib/home/say";
+import { openLanguagesNow, viewerLanguage } from "@/lib/language";
+import { Marked } from "@/components/marked";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: ACCOUNT_WORDS.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "account").title };
+}
 
-// The sentences this page shares with the phone app are read from one file (src/lib/account/account-words.ts).
-const NOTICES: Record<string, string> = {
-  saved: ACCOUNT_WORDS.saved,
-  reminders: ACCOUNT_WORDS.remindersSaved,
-  name: ACCOUNT_WORDS.nameWrong,
-  zone: ACCOUNT_WORDS.zoneWrong,
-  "facebook-on": FACEBOOK_WORDS.switchedOn,
-  "facebook-off": FACEBOOK_WORDS.switchedOff,
-  "facebook-only": FACEBOOK_WORDS.needsPassword,
-};
+// What a step answers travels in the address as a short name; the page has a sentence for each, in the reader's
+// language. The sentences this page shares with the phone app are read from one file (src/lib/account/account-words.ts).
+const NOTICES = { saved: "saved", reminders: "remindersSaved", name: "nameWrong", zone: "zoneWrong" } as const satisfies Record<string, keyof AccountWords>;
+const FACEBOOK_NOTICES = { "facebook-on": "switchedOn", "facebook-off": "switchedOff", "facebook-only": "needsPassword" } as const satisfies Record<string, keyof FacebookWords>;
 
-const MEMBERSHIP_STATE: Record<string, string> = {
-  invited: "Invited",
-  joining: "At the card step",
-  active: "Member",
-  unpaid: "Payment did not go through",
-  paused: "Paused",
-  ended: "Ended",
-};
+const MEMBERSHIP_STATE = {
+  invited: "membershipInvited",
+  joining: "membershipJoining",
+  active: "membershipActive",
+  unpaid: "membershipUnpaid",
+  paused: "membershipPaused",
+  ended: "membershipEnded",
+} as const satisfies Record<string, keyof AccountWebWords>;
 
 /**
  * A sentence that names the support address, with the address as a link that opens the email app
  * (plans/75-easier-to-use.md, choice M), the way the page of a paused person writes it. The words stay
- * those of account-words.ts, which the phone apps read too.
+ * those of account-words.ts, which the phone apps read too; the address is found in a sentence of any language.
  */
 function WithSupportLink({ words }: { words: string }) {
   // The last place it stands: a person's own address comes first in the sentence about their email.
@@ -84,16 +85,27 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const user = await requireUser("/account");
   const query = await props.searchParams;
   const { notice } = query;
+  const language = await viewerLanguage();
+  const said = words(language, "account");
+  const web = words(language, "account-web");
+  const facebookSaid = words(language, "facebook");
+  const signIn = words(language, "sign-in");
+  // Some sentences reach this page as finished English: a notice that travelled in the address ("Unblocked. …"), the
+  // calendar buttons' names, which one rule hands to the website and the phone apps alike. One that is, to the letter,
+  // a sentence of this page is said in the reader's language (src/lib/home/said-again.ts).
+  const again = saidAgain([[ACCOUNT_WORDS, said], [FACEBOOK_WORDS, facebookSaid]], { app: APP_NAME, supportEmail: SUPPORT_EMAIL }, language);
   const sentence = readNotice("/account", query);
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
+  // (The photo part's own sentences are moved with the Hosting page, which shows the same part.)
   const photoSaid = saidAtPhoto(query) ? sentence : null;
-  const signed = photoSaid ? null : sentence;
+  const signed = photoSaid || sentence === null ? null : again(sentence);
+  const named = typeof notice !== "string" ? null : Object.hasOwn(NOTICES, notice) ? said[NOTICES[notice as keyof typeof NOTICES]] : Object.hasOwn(FACEBOOK_NOTICES, notice) ? facebookSaid[FACEBOOK_NOTICES[notice as keyof typeof FACEBOOK_NOTICES]] : null;
   // How this account signs in: with a password, with Google, with Facebook (plans/107-continue-with-facebook.md).
   const ways = await signInWaysOf(user.id);
   const password = ways.includes("credential");
   const facebook = ways.includes(FACEBOOK);
   // The switch came back from Facebook without joining it: a fixed sentence for the reason, never the address bar's own words.
-  const facebookProblem = query.via === FACEBOOK && typeof query.error === "string" ? facebookSwitchProblem(query.error) : null;
+  const facebookProblem = query.via === FACEBOOK && typeof query.error === "string" ? facebookSwitchProblem(query.error, facebookSaid) : null;
   const blocked = await blockedBy(user.id);
   const [hasCards] = await db.select({ id: schema.savedCards.id }).from(schema.savedCards).where(and(eq(schema.savedCards.userId, user.id), isNull(schema.savedCards.removedAt))).limit(1);
   const [{ reminders, calendarEmails }] = await db.select({ reminders: schema.user.reminderEmails, calendarEmails: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, user.id));
@@ -120,75 +132,95 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // "Subscribe in Apple Calendar" (part 5) shows only to a browser on an iPhone, an iPad or a Mac.
   const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused, appleDevice: onAppleDevice((await headers()).get("user-agent")) });
   const deletion = (await switches()).accountDeletion;
+  // The "Language" row (plans/171-the-app-in-your-language): only while there is a language to choose.
+  const languageRow = language !== ENGLISH || (await openLanguagesNow()).length > 0;
+  const top = facebookProblem ?? signed ?? named;
+  const when = (at: Date) => ({ when: () => <LocalTime iso={at.toISOString()} /> });
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">{ACCOUNT_WORDS.title}</h1>
+      <h1 className="text-2xl font-semibold">{said.title}</h1>
 
-      {((typeof notice === "string" && NOTICES[notice]) || signed || facebookProblem) && (
+      {top && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
-          {facebookProblem ?? signed ?? NOTICES[String(notice)]}
+          {top}
         </p>
       )}
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.detailsTitle}</h2>
+        <h2 className="text-lg font-semibold">{said.detailsTitle}</h2>
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
-            {ACCOUNT_WORDS.name}
+            {said.name}
             <input name="name" type="text" defaultValue={user.name} required minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax} className={field} />
           </label>
           <label className="block text-sm">
-            {ACCOUNT_WORDS.zone}
+            {said.zone}
             <TimeZoneSelect zones={timeZones()} saved={user.timeZone} />
           </label>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            {ACCOUNT_WORDS.save}
+            {said.save}
           </button>
         </form>
       </section>
 
+      {/* The language's own name, and the way to the page "Language", which leads back here. */}
+      {languageRow && (
+        <section id="language" className="mt-10 scroll-mt-4" data-account-language={language}>
+          <h2 className="text-lg font-semibold">{said.languageTitle}</h2>
+          <p className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+            <span lang={language}>{LANGUAGES.find((one) => one.code === language)?.name}</span>
+            <Link href={`/language?next=${encodeURIComponent("/account#language")}`} className="underline underline-offset-2">
+              {said.languageChange}
+            </Link>
+          </p>
+        </section>
+      )}
+
       <section id="photo" className="mt-10 scroll-mt-4" data-account-photo>
-        <h2 className="text-lg font-semibold">Your photo</h2>
+        <h2 className="text-lg font-semibold">{web.photoTitle}</h2>
         <PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.ratingsTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.ratings}</p>
+        <h2 className="text-lg font-semibold">{said.ratingsTitle}</h2>
+        <p className="mt-1 text-sm opacity-70">{said.ratings}</p>
         {hostProfile && (
           <p className="mt-2 text-sm">
-            {ACCOUNT_WORDS.asHost} <Rating shown={asHost} newText={ACCOUNT_WORDS.notEnough} />
+            {said.asHost} <Rating shown={asHost} newText={said.notEnough} />
           </p>
         )}
         <p className="mt-1 text-sm">
-          {ACCOUNT_WORDS.asCustomer} <Rating shown={asCustomer} newText={ACCOUNT_WORDS.notEnough} />
+          {said.asCustomer} <Rating shown={asCustomer} newText={said.notEnough} />
         </p>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.idTitle}</h2>
+        <h2 className="text-lg font-semibold">{said.idTitle}</h2>
         {idConfirmed ? (
-          <p className="mt-2 text-sm text-green-700">{ACCOUNT_WORDS.idConfirmed}</p>
+          <p className="mt-2 text-sm text-green-700">{said.idConfirmed}</p>
         ) : (
           <p className="mt-2 text-sm">
-            {ACCOUNT_WORDS.idNot}{" "}
+            {said.idNot}{" "}
             <Link href="/identity" className="underline underline-offset-2">
-              {ACCOUNT_WORDS.idButton}
+              {said.idButton}
             </Link>
           </p>
         )}
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.passwordTitle}</h2>
+        <h2 className="text-lg font-semibold">{said.passwordTitle}</h2>
         {password ? (
-          <ChangePasswordForm />
+          <ChangePasswordForm
+            words={signIn}
+            account={{ passwordCurrent: said.passwordCurrent, passwordNew: said.passwordNew, passwordButton: said.passwordButton, passwordWrong: said.passwordWrong, passwordChanged: said.passwordChanged }}
+          />
         ) : (
           <p className="mt-2 text-sm opacity-70">
-            You sign in with {facebook ? (ways.includes("google") ? "Google or Facebook" : "Facebook") : "Google"}, so there is no password here. To
-            add one, sign out and use &quot;Forgot password&quot; on the sign-in page.{facebook ? ` ${FACEBOOK_WORDS.passwordNote}` : ""}
+            {say(web.noPassword, { service: facebook ? (ways.includes("google") ? web.googleOrFacebook : "Facebook") : "Google", forgot: signIn.forgotTab }, language)}
+            {facebook ? ` ${facebookSaid.passwordNote}` : ""}
           </p>
         )}
       </section>
@@ -196,25 +228,25 @@ export default async function AccountPage(props: PageProps<"/account">) {
       {/* "Also sign in with Facebook" (plans/107-continue-with-facebook.md): shown while Facebook sign-in is set up, and to anyone who has it on. */}
       {(facebook || facebookSignInConfigured) && (
         <section id="facebook" className="mt-10 scroll-mt-4" data-account-facebook>
-          <h2 className="text-lg font-semibold">{FACEBOOK_WORDS.title}</h2>
+          <h2 className="text-lg font-semibold">{facebookSaid.title}</h2>
           {facebook ? (
             <>
-              <p className="mt-2 text-sm">{facebookSignInConfigured ? FACEBOOK_WORDS.on : FACEBOOK_WORDS.onButClosed}</p>
+              <p className="mt-2 text-sm">{facebookSignInConfigured ? facebookSaid.on : say(facebookSaid.onButClosed, { app: APP_NAME }, language)}</p>
               {hasAnotherWayIn(ways, googleSignInConfigured) ? (
                 <form action={stopFacebookSignIn} className="mt-3">
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-                    {FACEBOOK_WORDS.switchOff}
+                    {facebookSaid.switchOff}
                   </button>
                 </form>
               ) : (
-                <p className="mt-1 text-sm opacity-70">{FACEBOOK_WORDS.needsPassword}</p>
+                <p className="mt-1 text-sm opacity-70">{facebookSaid.needsPassword}</p>
               )}
             </>
           ) : (
             <>
-              <p className="mt-2 text-sm opacity-70">{FACEBOOK_WORDS.offNote}</p>
+              <p className="mt-2 text-sm opacity-70">{facebookSaid.offNote}</p>
               <div className="mt-3">
-                <FacebookSwitchOn />
+                <FacebookSwitchOn label={facebookSaid.off} notWorked={facebookSaid.notWorked} />
               </div>
             </>
           )}
@@ -223,15 +255,15 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       {memberships.length > 0 && (
         <section id="memberships" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">Memberships</h2>
-          <p className="mt-1 text-sm opacity-70">Your memberships with hosts: your time, your receipts, and cancelling or resuming.</p>
+          <h2 className="text-lg font-semibold">{web.membershipsTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">{web.membershipsLead}</p>
           <ul className="mt-2 space-y-1 text-sm">
             {memberships.map((membership) => (
               <li key={membership.id}>
                 <Link href={`/memberships/${membership.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                  {hostNames.get(membership.hostId) ?? "A host"}
+                  {hostNames.get(membership.hostId) ?? web.aHost}
                 </Link>
-                <span className="ml-2 opacity-70">{MEMBERSHIP_STATE[membership.status] ?? ""}</span>
+                <span className="ms-2 opacity-70">{Object.hasOwn(MEMBERSHIP_STATE, membership.status) ? web[MEMBERSHIP_STATE[membership.status as keyof typeof MEMBERSHIP_STATE]] : ""}</span>
               </li>
             ))}
           </ul>
@@ -240,30 +272,27 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       {supported.length > 0 && (
         <section id="projects" className="mt-10 scroll-mt-4" data-supported>
-          <h2 className="text-lg font-semibold">Projects you support</h2>
-          <p className="mt-1 text-sm opacity-70">Your contributions to hosts&apos; projects: each payment, cancelling one that is only held, and stopping a monthly one.</p>
+          <h2 className="text-lg font-semibold">{web.projectsTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">{web.projectsLead}</p>
           <ul className="mt-2 space-y-1 text-sm">
             {supported.map(({ contribution, projectName, hostName, latest }) => (
               <li key={contribution.id}>
                 <Link href={`/contributions/${contribution.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                  {projectName}, by {hostName}
+                  {say(web.projectBy, { project: projectName, host: hostName }, language)}
                 </Link>
-                <span className="ml-2 opacity-70">
-                  {moneyText(contribution.amountCents)}
-                  {contribution.kind === "monthly" ? " every month" : ", once"}.{" "}
+                <span className="ms-2 opacity-70">
+                  {say(contribution.kind === "monthly" ? web.monthly : web.once, { amount: moneyText(contribution.amountCents) }, language)}{" "}
                   {contribution.status === "ended" ? (
-                    contribution.endedHow === "paid" ? "Paid." : "Ended."
+                    contribution.endedHow === "paid" ? web.paid : web.ended
                   ) : contribution.status === "card_step" ? (
-                    "Waiting for your card."
+                    web.waitingCard
                   ) : latest?.status === "held" && !latest.endedHow && latest.takeAt ? (
-                    <>
-                      Held on your card; taken on <LocalTime iso={latest.takeAt.toISOString()} />. You can cancel until then.
-                    </>
+                    <Marked sentence={web.held} marks={when(latest.takeAt)} />
                   ) : contribution.kind === "monthly" ? (
                     contribution.accountPausedAt ? (
-                      "Paused with one of the two accounts; nothing is charged."
+                      web.pausedAccount
                     ) : (
-                      "Running."
+                      web.running
                     )
                   ) : (
                     ""
@@ -277,40 +306,38 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       {tips.length > 0 && (
         <section id="tips" className="mt-10 scroll-mt-4" data-tips>
-          <h2 className="text-lg font-semibold">Tips you gave</h2>
-          <p className="mt-1 text-sm opacity-70">Your tips to hosts after a call. A tip that is only held can be cancelled on its own page.</p>
+          <h2 className="text-lg font-semibold">{web.tipsTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">{web.tipsLead}</p>
           <ul className="mt-2 space-y-1 text-sm">
             {tips.map(({ tip, row, hostName, callStartsAt }) => {
               const state = stateOf(row.payment);
               return (
                 <li key={tip.id}>
                   <Link href={`/contributions/${tip.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    {moneyText(tip.amountCents)} for {hostName}
+                    {say(web.tipFor, { amount: moneyText(tip.amountCents), host: hostName }, language)}
                   </Link>
-                  <span className="ml-2 opacity-70">
+                  <span className="ms-2 opacity-70">
                     {callStartsAt && (
                       <>
-                        For your call on <LocalTime iso={callStartsAt.toISOString()} />.{" "}
+                        <Marked sentence={web.forCall} marks={when(callStartsAt)} />{" "}
                       </>
                     )}
                     {state === "held" && row.payment.takeAt ? (
-                      <>
-                        Held on your card; taken on <LocalTime iso={row.payment.takeAt.toISOString()} />. You can cancel until then.
-                      </>
+                      <Marked sentence={web.held} marks={when(row.payment.takeAt)} />
                     ) : state === "taken" ? (
                       row.payment.refundedCents > 0 ? (
-                        `Paid; ${moneyText(row.payment.refundedCents)} of it was paid back to your card.`
+                        say(web.paidBack, { amount: moneyText(row.payment.refundedCents) }, language)
                       ) : (
-                        "Paid."
+                        web.paid
                       )
                     ) : state === "cancelled" ? (
-                      "Cancelled; nothing was charged."
+                      web.cancelled
                     ) : state === "cancelling" ? (
-                      "Being cancelled."
+                      web.cancelling
                     ) : state === "problem" ? (
-                      `Being looked at by ${APP_NAME}.`
+                      say(web.lookedAt, { app: APP_NAME }, language)
                     ) : (
-                      "Waiting for your card."
+                      web.waitingCard
                     )}
                   </span>
                 </li>
@@ -321,47 +348,52 @@ export default async function AccountPage(props: PageProps<"/account">) {
       )}
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Hosting</h2>
+        <h2 className="text-lg font-semibold">{web.hostingTitle}</h2>
         <p className="mt-2 text-sm">
           <Link href="/host" className="inline-flex min-h-11 items-center underline underline-offset-2">
-            Your host profile, payouts and calendar
+            {web.hostingLink}
           </Link>
         </p>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.noticesTitle}</h2>
+        <h2 className="text-lg font-semibold">{said.noticesTitle}</h2>
         <form action={saveReminders} className="mt-2 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="reminders" defaultChecked={reminders} /> {ACCOUNT_WORDS.reminders}
+            <input type="checkbox" name="reminders" defaultChecked={reminders} /> {said.reminders}
           </label>
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-            {ACCOUNT_WORDS.save}
+            {said.save}
           </button>
         </form>
         {/* The second line (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day. */}
         <form action={saveCalendarEmails} className="mt-4 text-sm" data-calendar-emails>
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="calendar" defaultChecked={calendarEmails} /> {ACCOUNT_WORDS.calendar}
+            <input type="checkbox" name="calendar" defaultChecked={calendarEmails} /> {said.calendar}
           </label>
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-            {ACCOUNT_WORDS.save}
+            {said.save}
           </button>
         </form>
         {followEmails !== null && (
           <form action={saveFollowEmails} className="mt-4 text-sm" data-follow-emails>
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="follows" defaultChecked={followEmails} /> Email me about hosts I follow, where I asked for it
+              <input type="checkbox" name="follows" defaultChecked={followEmails} /> {web.followEmails}
             </label>
             <p className="mt-1 opacity-70">
-              Which emails, for which host, is chosen under{" "}
-              <Link href="/following" className="underline underline-offset-2">
-                Hosts you follow
-              </Link>
-              . Nothing is sent about a host you have not ticked there.
+              <Marked
+                sentence={web.followWhere}
+                marks={{
+                  following: (name) => (
+                    <Link href="/following" className="underline underline-offset-2">
+                      {name}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
             <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-              Save
+              {said.save}
             </button>
           </form>
         )}
@@ -370,15 +402,16 @@ export default async function AccountPage(props: PageProps<"/account">) {
       {/* No sentence explains the buttons (the founder, 17 December 2026): what connecting does is on the privacy page. */}
       {calendar && (
         <section id="calendar" className="mt-10 scroll-mt-4" data-account-calendar={calendar.state}>
-          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.yourCalendarTitle}</h2>
+          <h2 className="text-lg font-semibold">{said.yourCalendarTitle}</h2>
           {calendar.line && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-              <span>{calendar.line}</span>
+              <span>{again(calendar.line)}</span>
               {/* Small and grey, as beside a connected social account (plans/137): taking away is the quiet thing here. */}
               {calendar.unlinkAsk && (
                 <form action={unlinkGoogleCalendar}>
-                  <button type="submit" className="underline underline-offset-2 opacity-70 hover:opacity-100" aria-label={calendar.unlinkAsk.replace("?", "")}>
-                    {ACCOUNT_WORDS.calendarUnlink}
+                  {/* (The question without its question mark, as each language writes one.) */}
+                  <button type="submit" className="underline underline-offset-2 opacity-70 hover:opacity-100" aria-label={again(calendar.unlinkAsk).replace(/[?？؟¿\u037e]/g, "").trim()}>
+                    {said.calendarUnlink}
                   </button>
                 </form>
               )}
@@ -390,7 +423,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
               {calendar.buttons.map((button) => (
                 <form key={button.service} method="post" action={`/api/calendar/${button.service}/start`}>
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm" data-calendar-connect={button.service}>
-                    {button.label}
+                    {again(button.label)}
                   </button>
                 </form>
               ))}
@@ -402,10 +435,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
       {/* The cards kept for calls (plans/121-saved-cards.md): a line here once there is one. A card is added by asking for a call. */}
       {hasCards && (
         <section id="cards" className="mt-10 scroll-mt-4" data-account-cards>
-          <h2 className="text-lg font-semibold">{YOUR_CARDS.title}</h2>
+          <h2 className="text-lg font-semibold">{web.cardsTitle}</h2>
           <p className="mt-2 text-sm">
             <Link href="/account/cards" className="inline-flex min-h-11 items-center underline underline-offset-2">
-              See or remove your saved cards
+              {web.cardsLink}
             </Link>
           </p>
         </section>
@@ -414,7 +447,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
       {/* Only when somebody is blocked (the founder, 21 December 2026: less to read). */}
       {blocked.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.blockedTitle}</h2>
+          <h2 className="text-lg font-semibold">{said.blockedTitle}</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {blocked.map((person) => (
               <li key={person.id} className="flex items-center gap-3">
@@ -422,7 +455,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                 <form action={unblockAction}>
                   <input type="hidden" name="userId" value={person.id} />
                   <button type="submit" className="underline underline-offset-2">
-                    {ACCOUNT_WORDS.unblock}
+                    {said.unblock}
                   </button>
                 </form>
               </li>
@@ -432,17 +465,17 @@ export default async function AccountPage(props: PageProps<"/account">) {
       )}
 
       <section className="mt-10 text-sm">
-        <SignOutButton />
+        <SignOutButton label={words(language, "frame").signOut} />
         {/* While the founder's switch is on, the last line is the way to the page where a person deletes their own account (plans/45-phone-apps/19). */}
         {deletion ? (
           <p className="mt-4">
             <Link href="/account/delete" className="underline underline-offset-2 opacity-70 hover:opacity-100">
-              {DELETE_WORDS.link}
+              {web.deleteLink}
             </Link>
           </p>
         ) : (
           <p className="mt-4 opacity-70">
-            <WithSupportLink words={ACCOUNT_WORDS.close(SUPPORT_EMAIL)} />
+            <WithSupportLink words={say(said.close, { supportEmail: SUPPORT_EMAIL }, language)} />
           </p>
         )}
       </section>

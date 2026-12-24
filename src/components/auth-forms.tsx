@@ -366,7 +366,7 @@ export function SignUpForm({ ways, inApp, next, step, words }: { ways: OutsideSi
           <p className="text-sm" data-agreement-sentence>
             {/* The sentence names the button's own words and stands right above it, and the links look like links: as on
                 the welcome step (docs/legal/lawyer-review-2026-12-03.md, point 1). It must never move away from the button. */}
-            <AgreementSentence words={words} agreements={step.agreements} language={language} />
+            <AgreementSentence sentences={[words.agreeOne, words.agreeTwo, words.agreeThree]} button={words.createAccount} agreements={step.agreements} language={language} />
           </p>
           <Problem text={error} />
           <button type="submit" disabled={busy} className={primary}>
@@ -521,8 +521,16 @@ export function NewPasswordForm({ token, next = "/", words }: { token: string; n
 }
 
 /** Changes the password of the logged-in person. Every other device is logged out. Its sentences are the ones the phone app's form says too (src/lib/account/account-words.ts). */
-export function ChangePasswordForm() {
-  const words = useContext(Said);
+/** The five sentences of the password form on the Account page (src/lib/account/account-words.ts). */
+export type PasswordFormWords = Pick<typeof ACCOUNT_WORDS, "passwordCurrent" | "passwordNew" | "passwordButton" | "passwordWrong" | "passwordChanged">;
+
+/**
+ * `words`: what this form shares with the sign-in pages ("Show", "Saving…", why a password is refused);
+ * `account`: its own five sentences. Both in the page's language; English where a page hands over none.
+ */
+export function ChangePasswordForm({ words: given, account = ACCOUNT_WORDS }: { words?: SignInWords; account?: PasswordFormWords }) {
+  const inherited = useContext(Said);
+  const words = given ?? inherited;
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -541,7 +549,7 @@ export function ChangePasswordForm() {
     });
     setBusy(false);
     if (result.error) {
-      setError(result.error.code === "INVALID_PASSWORD" ? ACCOUNT_WORDS.passwordWrong : passwordProblem(result.error, words));
+      setError(result.error.code === "INVALID_PASSWORD" ? account.passwordWrong : passwordProblem(result.error, words));
       return;
     }
     formElement.reset();
@@ -549,18 +557,20 @@ export function ChangePasswordForm() {
   }
 
   return (
+    <Said value={words}>
     <form method="post" onSubmit={onSubmit} className="mt-3 max-w-sm space-y-3">
-      <PasswordField label={ACCOUNT_WORDS.passwordCurrent} name="current" autoComplete="current-password" required />
-      <PasswordField label={ACCOUNT_WORDS.passwordNew} name="password" autoComplete="new-password" required minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax} />
+      <PasswordField label={account.passwordCurrent} name="current" autoComplete="current-password" required />
+      <PasswordField label={account.passwordNew} name="password" autoComplete="new-password" required minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax} />
       <Problem text={error} />
       {done && (
         <p role="status" className="text-sm text-green-700">
-          {ACCOUNT_WORDS.passwordChanged}
+          {account.passwordChanged}
         </p>
       )}
       <button type="submit" disabled={busy} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-        {busy ? words.saving : ACCOUNT_WORDS.passwordButton}
+        {busy ? words.saving : account.passwordButton}
       </button>
     </form>
+    </Said>
   );
 }

@@ -14,4 +14,5 @@ export const FRAME_WORDS = {
   copyright: "Copyright and complaints",
   identityCheck: "Identity check",
   language: "Language",
+  signOut: "Sign out",
 } as const;

@@ -7,7 +7,11 @@
  * It empties the login tool's count of presses as it goes, so it only runs against a database on this
  * computer whose name ends in "_check".
  *
- * Usage: DATABASE_URL=…/something_check npx tsx scripts/language-check.ts
+ * With `--app=http://localhost:<port>` (the website running on the same database) also the two pages of piece 1b's
+ * second half, as a browser gets them: the welcome step and the account page in German, the "Language" row, a notice
+ * that travelled in the address, and all of it in English again once the language is closed.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/language-check.ts [--app=http://localhost:3000]
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -19,6 +23,10 @@ import { requireLocalDatabase } from "./local-only";
 const SITE = "http://localhost:3000";
 process.env.BETTER_AUTH_URL = SITE;
 process.env.PUBLIC_APP_URL = SITE;
+
+/** The running website, when its pages are to be read too. Only this computer's own. */
+const APP = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? null;
+if (APP && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(APP)) throw new Error(`--app must be this computer's own website (http://localhost:<port>), not "${APP}".`);
 
 const RUN = randomUUID().slice(0, 8);
 const PASSWORD = `check-${RUN}-not-a-real-password`;
@@ -35,9 +43,12 @@ async function main() {
   if (!database.endsWith("_check")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
 
   // The list of leaked passwords is the one thing sign-up asks outside: nothing is on it. Nothing else may leave this computer.
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname === "api.pwnedpasswords.com") return new Response("", { status: 200 });
+    // (The website under `--app`, on this computer.)
+    if (APP && url.origin === APP) return realFetch(input, init);
     throw new Error(`The check tried to reach ${url.hostname}: nothing may leave this computer.`);
   }) as typeof fetch;
 
@@ -288,10 +299,86 @@ async function main() {
       subject = await subjectOf("ivan", "reset", since);
       check("with German closed again, the same account is written to in English", subject.startsWith("Reset your "), subject);
     }
+
+    if (APP) {
+      console.log("\n8. The welcome step and the account page, as a browser gets them (piece 1b, second half)");
+      const { acceptGeneralAgreements } = await import("../src/legal/accept");
+      const { agreementsToAccept } = await import("../src/legal/versions");
+      const { withNotice } = await import("../src/lib/notice");
+      const { ACCOUNT_WORDS } = await import("../src/lib/account/account-words");
+      /** A page of the website, asked for by a device with its cookies; what it says as plain words, and its marks. */
+      const page = async (from: Device, path: string) => {
+        const cookies = [...from.jar].map(([name, value]) => `${name}=${value}`);
+        const response = await fetch(`${APP}${path}`, { headers: { ...(from.says["accept-language"] ? { "accept-language": from.says["accept-language"] } : {}), cookie: cookies.join("; ") }, redirect: "manual" });
+        const html = await response.text();
+        const said = html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+        return { status: response.status, to: response.headers.get("location") ?? "", html, said };
+      };
+      /** The emailed link, once the email is written (a moment after sign-up answers). */
+      const linkFor = async (kind: string) => {
+        for (let tries = 0; tries < 60; tries++) {
+          const link = await confirmLink(kind);
+          if (link) return link;
+          await new Promise((done) => setTimeout(done, 50));
+        }
+        return "";
+      };
+      const welcome = async (id: string) => acceptGeneralAgreements({ userId: id, adult: true, shown: Object.fromEntries(agreementsToAccept("sign_up", new Date()).map((one) => [one.name, one.version])), timeZone: "Europe/Berlin" });
+      await setSwitches({ openLanguages: ["de"] });
+
+      // Petra signs up in a German browser and opens the emailed link there: signed in, with the last step still to do.
+      const petras = device({ "accept-language": "de-DE,de;q=0.9,en;q=0.5" });
+      await signUp(petras, "petra");
+      await ask(petras, "GET", await linkFor("petra"));
+      const petra = await idOf("petra");
+      let got = await page(petras, "/welcome");
+      check("the welcome step in German: its title, its greeting with her name, the tick", got.status === 200 && got.said.includes("Ein letzter Schritt") && got.said.includes("Willkommen, Language petra. Deine E-Mail-Adresse ist bestätigt.") && got.said.includes("Ich bin 18 Jahre oder älter."), `${got.status} ${got.to}`);
+      const sentence = /<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "";
+      const sentenceSaid = sentence.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
+      check("the sentence beside the button names the button's own German words and the three documents", sentenceSaid === "Wenn du auf „Registrierung abschließen“ drückst, stimmst du diesen Dokumenten zu: Terms of Service, Payment Terms und Community Rules.", sentenceSaid);
+      const linked = [...sentence.matchAll(/data-agreement="([^"@]+)@[^"]+"/g)].map((found) => found[1]);
+      check("each document's name is a link to its exact version, and the button says those words", linked.join() === "terms-of-service,payment-terms,community-rules" && />Registrierung abschließen<\/button>/.test(got.html), linked.join());
+      check("\"Not you?\" and \"Sign out\" in German; nothing of the step is left in English", got.said.includes("Nicht du?") && got.said.includes("Abmelden") && !got.said.includes("One last step") && !got.said.includes("By pressing"), "");
+
+      check("she finishes the step", (await welcome(petra)) === "done");
+      got = await page(petras, "/account");
+      check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Dein Konto", "Deine Angaben", "Dein Name", "Zeitzone", "Speichern", "Deine Bewertungen", "Dein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
+      // (From the page's own title on: the bar on top moves in part 4 of the plan. The photo part and the names of the time zones move with the pages that share them.)
+      const own = got.said.slice(got.said.indexOf("Dein Konto Deine Angaben"));
+      const left = ["Your account", "Your details", "Change password", "Notifications", "Your ratings", "Your ID", "Save", "Time zone", "Sign out", "Hosting", "Password"].filter((piece) => own.includes(piece));
+      check("nothing of the page's own sentences is left in English", own.length > 500 && left.length === 0, left.join(" | "));
+      check("the \"Language\" row: \"Deutsch\", and the way to the page \"Language\", which leads back to the row", /data-account-language="de"/.test(got.html) && /<span lang="de">Deutsch<\/span>/.test(got.html) && got.html.includes('href="/language?next=%2Faccount%23language"') && got.said.includes("Sprache") && got.said.includes("Ändern"), "");
+      got = await page(petras, "/account?notice=saved");
+      check("what a step answers by a short name is said in German", got.said.includes("Deine Angaben wurden gespeichert."), "");
+      got = await page(petras, withNotice("/account", ACCOUNT_WORDS.unblocked));
+      check("a notice that travelled in the address as English is said in German", got.said.includes("Blockierung aufgehoben. Ihr könnt wieder Anrufe miteinander haben.") && !got.said.includes("Unblocked."), "");
+      got = await page(petras, `/account?notice=${encodeURIComponent(ACCOUNT_WORDS.unblocked)}&ns=made-up`);
+      check("a notice we did not sign is not shown, in any language", !got.said.includes("Blockierung aufgehoben.") && !got.said.includes("Unblocked."), "");
+      got = await page(petras, withNotice("/account", "A sentence of no page."));
+      check("a signed notice that is none of the page's sentences is shown as it came", got.said.includes("A sentence of no page."), "");
+
+      // Olaf's browser says English.
+      const olafs = device({ "accept-language": "en-US,en;q=0.9" });
+      await signUp(olafs, "olaf");
+      await ask(olafs, "GET", await linkFor("olaf"));
+      const olaf = await idOf("olaf");
+      got = await page(olafs, "/welcome");
+      const english = (/<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
+      check("an English browser: the welcome step word for word as before", got.said.includes("One last step") && got.said.includes("Welcome, Language olaf. Your email address is confirmed.") && english === 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.', english);
+      await welcome(olaf);
+      got = await page(olafs, "/account");
+      check("his account page is in English, and has the \"Language\" row while a language is open", got.said.includes("Your account") && got.said.includes("Change password") && /data-account-language="en"/.test(got.html) && /<span lang="en">English<\/span>/.test(got.html), `${got.status} ${got.to}`);
+
+      await setSwitches({ openLanguages: [] });
+      got = await page(olafs, "/account");
+      check("with no language open there is no \"Language\" row", got.status === 200 && !got.html.includes("data-account-language"), "");
+      got = await page(petras, "/account");
+      check("and Petra's page is in English again, at once", got.said.includes("Your account") && !got.said.includes("Dein Konto") && !got.html.includes("data-account-language"), "");
+    } else console.log("\n8. (The welcome step and the account page as a browser gets them: not tried without --app.)");
   } finally {
     if (before) await db.update(schema.siteSwitches).set({ openLanguages: before.open }).where(eq(schema.siteSwitches.id, 1));
     else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo"]) await idOf(kind);
+    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo", "petra", "olaf"]) await idOf(kind);
     if (ids.length > 0) {
       await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

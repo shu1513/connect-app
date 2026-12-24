@@ -14,15 +14,25 @@
  * For the server only (it reads the disk through src/lib/words.ts): never import it from a file
  * that runs in a browser or in the phone app.
  */
+import { ACCOUNT_WEB_WORDS } from "@/lib/account/account-web-words";
+import { ACCOUNT_WORDS } from "@/lib/account/account-words";
+import { FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import type { Language } from "@/lib/home/languages";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { WELCOME_WORDS } from "@/lib/home/welcome-words";
 import { SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
 import { wordsIn } from "@/lib/words";
 
 export const AREAS = {
+  /** The account page, as the website and the phone apps both say it. */
+  account: ACCOUNT_WORDS,
+  /** What only the website's account page says: memberships, projects, tips. */
+  "account-web": ACCOUNT_WEB_WORDS,
+  /** "Also sign in with Facebook", on the account page. */
+  facebook: FACEBOOK_WORDS,
   /** The foot of every page. */
   frame: FRAME_WORDS,
   /** "45 minutes", "1 hour 30 minutes". */
@@ -33,6 +43,8 @@ export const AREAS = {
   "sign-in": SIGN_IN_WORDS,
   /** The three emails of signing up and signing in. */
   "sign-in-emails": SIGN_IN_EMAILS,
+  /** The last step of signing up, and "we have updated our terms". */
+  welcome: WELCOME_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

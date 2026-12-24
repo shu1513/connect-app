@@ -251,6 +251,7 @@ async function main() {
   const { createPaymentForCall } = await import("../src/lib/payments/hold");
   const { formatMoney } = await import("../src/lib/payments/access");
   const { ACCOUNT_WORDS } = await import("../src/lib/account/account-words");
+  const CLOSE_LINE = ACCOUNT_WORDS.close.replace("{supportEmail}", SUPPORT_EMAIL);
   const { MEMBER_WORDS } = await import("../src/lib/membership/member-words");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   // The phone app's own checks of the two answers: an answer it would not take is no answer for the app.
@@ -455,7 +456,7 @@ async function main() {
       const page = await sitePage(ben.web);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
       const closeLines = linesWithEmailLink(account, SUPPORT_EMAIL);
-      check("off: the website's page is not there, and the account page still says to contact support, word for word, with the address as a link that opens the email app", page.status === 404 && closeLines.includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)) && !words(account).includes(W.link), `${page.status}: ${closeLines.join(" | ")}`);
+      check("off: the website's page is not there, and the account page still says to contact support, word for word, with the address as a link that opens the email app", page.status === 404 && closeLines.includes(CLOSE_LINE) && !words(account).includes(W.link), `${page.status}: ${closeLines.join(" | ")}`);
     }
 
     // ----------------------------------------------------------------------
@@ -464,7 +465,7 @@ async function main() {
     {
       const start = await startOf(ben);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
-      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !linesWithEmailLink(account, SUPPORT_EMAIL).includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)) && !words(account).includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL).split(SUPPORT_EMAIL)[0].trim()));
+      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !linesWithEmailLink(account, SUPPORT_EMAIL).includes(CLOSE_LINE) && !words(account).includes(CLOSE_LINE.split(SUPPORT_EMAIL)[0].trim()));
       check("nobody signed in is refused at both addresses, and a browser is not the app", refusal(await get(null)) === "not_signed_in" && refusal(await press(null, { understood: true, password: "x" })) === "not_signed_in" && refusal(await asBrowser(DEL, { jar: ben.web })) === "not_the_app");
       const signedOut = await sitePage();
       const said = words(signedOut.text);
