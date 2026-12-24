@@ -34,6 +34,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { checkInToday } from "../src/lib/home/check-in";
+import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "../src/lib/home/not-lately";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -373,16 +374,17 @@ async function main() {
     await chromeDo("Network.enable");
     for (const [name, value] of maria.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
 
-    await open(1280, "/", "[data-not-lately]");
+    await open(1280, "/", "[data-follow-up]");
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
-    const boxWords = (await inPage<string>(`document.querySelector("[data-not-lately]").innerText`)).split("\n").map((line) => line.trim()).filter(Boolean);
+    const boxWords = (await inPage<string>(`document.querySelector("[data-follow-up]").innerText`)).split("\n").map((line) => line.trim()).filter(Boolean);
     // (With no photo, a person's first letter stands in its place.)
-    const expected = [NOT_LATELY_WORDS.title, "C", cal.name, lastWords(28), "Message", "×", "E", eve.name, lastWords(70), "Message", "×", "A", ann.name, lastWords(50), "Message", "×"];
-    check('the box says "Haven\'t called lately" and, for each of the three, the name, "Last call …", "Message" and a "×": nothing else', same(boxWords, expected), boxWords);
+    // One box with "Follow up" since 23 December 2026 (the founder): its title, the small "i", then the people.
+    const expected = [FOLLOW_UP_WORDS.title, "i", "C", cal.name, lastWords(28), "Message", "×", "E", eve.name, lastWords(70), "Message", "×", "A", ann.name, lastWords(50), "Message", "×"];
+    check('the box says "Follow up", the "i", and for each of the three, the name, "Last call …", "Message" and a "×": nothing else', same(boxWords, expected), boxWords);
     check("in the row's order", same(await peopleShown(), [cal.id, eve.id, ann.id]), await peopleShown());
     const sideBySide = `(() => { const tops = [...document.querySelectorAll("[data-not-lately-person]")].map((li) => Math.round(li.getBoundingClientRect().top)); return tops.length === 3 && tops.every((top) => top === tops[0]); })()`;
-    check("the three stand side by side, directly under the calendar", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`document.querySelector("[data-calendar]").nextElementSibling === document.querySelector("[data-not-lately]") && document.querySelector("[data-not-lately]").getBoundingClientRect().top > document.querySelector("[data-calendar]").getBoundingClientRect().top`)) === true);
-    await open(390, "/", "[data-not-lately]");
+    check("the three stand side by side, directly under the calendar", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`document.querySelector("[data-calendar]").nextElementSibling === document.querySelector("[data-follow-up]") && document.querySelector("[data-follow-up]").getBoundingClientRect().top > document.querySelector("[data-calendar]").getBoundingClientRect().top`)) === true);
+    await open(390, "/", "[data-follow-up]");
     check("phone-sized: still side by side, and nothing is wider than the screen", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     check('each "×" is large enough for a finger', (await inPage<boolean>(`[...document.querySelectorAll("[data-not-lately-person] form:last-child button")].every((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)`)) === true);
 

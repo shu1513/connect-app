@@ -28,6 +28,7 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
+import { RHYTHM } from "@/lib/people/rhythm";
 import { hasShownPosts } from "@/lib/posts/results";
 import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -326,6 +327,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
             }),
           }
         : null,
+    // The two as one box for an app that knows it (the founder, 23 December 2026): the title and what the "i" says.
+    followUpRow: switches.messages && home.followUps.length + home.lately.length > 0 ? { title: FOLLOW_UP_WORDS.title, about: { label: FOLLOW_UP_WORDS.aboutLabel, lines: FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays) } } : null,
     // "Haven't called lately" (plans/158-check-in.md, part 4): each person by their mark. Only while the apps'
     // messages are on: a touch opens the conversation.
     lately:

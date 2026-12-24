@@ -206,6 +206,13 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, followUp: { title: "Follow up", people: [one] } })).toBe(false);
   });
 
+  it("the two rows as one box: absent, none, or a title with what the \"i\" says", () => {
+    const about = { label: "About this list", lines: ["People a day after their first call with you.", "People you have not talked with in 45 days, or later than usual for a regular."] };
+    expect(isHome({ ...home, followUpRow: null })).toBe(true);
+    expect(isHome({ ...home, followUpRow: { title: "Follow up", about } })).toBe(true);
+    for (const broken of [{ title: "", about }, { title: "Follow up" }, { title: "Follow up", about: { ...about, label: "" } }, { title: "Follow up", about: { ...about, lines: [] } }, { title: "Follow up", about: { ...about, lines: ["", "x"] } }, { title: "Follow up", about: { ...about, lines: "x" } }, "Follow up"]) expect(isHome({ ...home, followUpRow: broken })).toBe(false);
+  });
+
   it("a host's row \"Haven't seen lately\": absent, none, or a title with whole people", () => {
     const one = { key: "k".repeat(43), name: "Sam Rivera", photoId: null, last: "Last call Nov 2", says: "Message Sam Rivera", hide: "Take Sam Rivera off this list" };
     expect(isHome({ ...home, lately: null })).toBe(true);

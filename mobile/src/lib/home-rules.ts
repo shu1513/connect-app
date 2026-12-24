@@ -98,6 +98,8 @@ export function isHome(data: unknown): data is AppHome {
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.followUp !== undefined && data.followUp !== null && !(isThing(data.followUp) && isText(data.followUp.title) && data.followUp.title !== "" && isText(data.followUp.button) && data.followUp.button !== "" && Array.isArray(data.followUp.people) && data.followUp.people.length > 0 && isListOf(data.followUp.people, isNotLately))) return false;
+  // The two as one box (the founder, 23 December 2026; an older server sends none, and null means nobody): a title, and what the "i" says.
+  if (data.followUpRow !== undefined && data.followUpRow !== null && !(isThing(data.followUpRow) && isText(data.followUpRow.title) && data.followUpRow.title !== "" && isThing(data.followUpRow.about) && isText(data.followUpRow.about.label) && data.followUpRow.about.label !== "" && Array.isArray(data.followUpRow.about.lines) && data.followUpRow.about.lines.length > 0 && data.followUpRow.about.lines.every((line: unknown) => isText(line) && line !== ""))) return false;
   if (data.lately !== undefined && data.lately !== null && !(isThing(data.lately) && isText(data.lately.title) && data.lately.title !== "" && (data.lately.button === undefined || isText(data.lately.button)) && Array.isArray(data.lately.people) && data.lately.people.length > 0 && isListOf(data.lately.people, isNotLately))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;

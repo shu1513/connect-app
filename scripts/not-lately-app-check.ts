@@ -27,6 +27,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppContacts, AppConversationOpened, AppHome, AppNotLatelyHidden, Refusal } from "../src/lib/app-door/types";
 import { checkInToday } from "../src/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
+import { RHYTHM } from "../src/lib/people/rhythm";
 import { NOT_LATELY_WORDS } from "../src/lib/home/not-lately";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -206,6 +207,8 @@ async function main() {
     const keyOf = (name: string) => people.find((one) => one.name === name)?.key ?? "";
     const first = await home(maria);
     check("a host's home answer has the row: its title, the word \"Message\" for the small button, and three people in the row's order", first.lately?.title === NOT_LATELY_WORDS.title && first.lately?.button === "Message" && JSON.stringify(names(first)) === JSON.stringify([cal.name, eve.name, ann.name]), first.lately);
+    check('and for an app that knows it, the two rows as ONE box (the founder, 23 December 2026): the title "Follow up" and what its "i" says, also when only people of "Haven\'t seen lately" are on it', first.followUpRow?.title === FOLLOW_UP_WORDS.title && first.followUpRow?.about.label === FOLLOW_UP_WORDS.aboutLabel && JSON.stringify(first.followUpRow?.about.lines) === JSON.stringify(FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)), first.followUpRow);
+    check("someone nobody is suggested to has no such box in the answer", (await home(cal)).followUpRow === null);
     const calRow = first.lately?.people[0];
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
     check(

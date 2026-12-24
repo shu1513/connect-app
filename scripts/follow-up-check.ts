@@ -35,6 +35,7 @@ import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { checkInToday } from "../src/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
+import { RHYTHM } from "../src/lib/people/rhythm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -404,11 +405,19 @@ async function main() {
     const firstWords = (endedHoursAgo: number) => FOLLOW_UP_WORDS.first(checkInToday(ZONE, new Date(now.getTime() - endedHoursAgo * HOUR - 30 * MINUTE)), today);
     const boxWords = (await inPage<string>(`document.querySelector("[data-follow-up]").innerText`)).split("\n").map((line) => line.trim()).filter(Boolean);
     // (With no photo, a person's first letter stands in its place.)
-    const expected = [FOLLOW_UP_WORDS.title, "B", ben.name, firstWords(30), "Message", "×", "A", ann.name, firstWords(48), "Message", "×", "C", cal.name, firstWords(72), "Message", "×"];
-    check('the box says "Follow up" and, for each of the three, the name, "First call …", "Message" and a "×": nothing else', same(boxWords, expected), boxWords);
+    // One box since 23 December 2026 (the founder): after the title comes the small "i", and after the three the one of "Haven't seen lately" (Zed), with his own line.
+    const expected = [FOLLOW_UP_WORDS.title, "i", "B", ben.name, firstWords(30), "Message", "×", "A", ann.name, firstWords(48), "Message", "×", "C", cal.name, firstWords(72), "Message", "×"];
+    const [mine, rest] = [boxWords.slice(0, expected.length), boxWords.slice(expected.length)];
+    check('the box says "Follow up", the "i", and for each of the three the name, "First call …", "Message" and a "×"', same(mine, expected), boxWords);
+    check('after them, in the same box, the one of "Haven\'t seen lately" with "Last call …": and nothing else', rest.length === 5 && rest[0] === "Z" && rest[1] === zed.name && rest[2].startsWith("Last call ") && rest[3] === "Message" && rest[4] === "×", rest);
     check("in the row's order", same(await peopleShown(), [ben.id, ann.id, cal.id]), await peopleShown());
     const sideBySide = `(() => { const tops = [...document.querySelectorAll("[data-follow-up-person]")].map((li) => Math.round(li.getBoundingClientRect().top)); return tops.length === 3 && tops.every((top) => top === tops[0]); })()`;
-    check('the three stand side by side, directly over "Haven\'t seen lately"', (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`document.querySelector("[data-follow-up]").nextElementSibling === document.querySelector("[data-not-lately]") && document.querySelector("[data-not-lately]") !== null`)) === true);
+    check('the three stand side by side; the one of "Haven\'t seen lately" stands under them in the same box, and there is no second box', (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`(() => { const box = document.querySelector("[data-follow-up]"); const late = box.querySelectorAll("[data-not-lately-person]"); const first = box.querySelector("[data-follow-up-person]"); return late.length === 1 && late[0].getBoundingClientRect().top > first.getBoundingClientRect().bottom - 1 && document.querySelectorAll("[data-not-lately-person]").length === 1 && document.querySelector("[data-not-lately]") === null; })()`)) === true);
+    // The "i" opens a box with the two lines that say who is here, and closes again.
+    await inPage(`document.querySelector("[data-follow-up] [data-insights-about]").click()`);
+    const aboutWords = await inPage<string>(`document.querySelector("[data-follow-up] dialog[open]")?.innerText ?? ""`);
+    check('the "i" says who is on the list, in two short lines', FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays).every((line) => aboutWords.includes(line)) && aboutWords.includes(FOLLOW_UP_WORDS.title), aboutWords);
+    await inPage(`document.querySelector("[data-follow-up] dialog[open]").close()`);
     await open(390, "/", "[data-follow-up]");
     check("phone-sized: still side by side, and nothing is wider than the screen", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
 

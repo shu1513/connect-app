@@ -115,3 +115,24 @@ Not taken, and why:
   helper is updated minutes after the website.
 - The cut of forty again (point 5 above).
 
+## One box for both rows (23 December 2026, the founder)
+
+Looking at the picture of her home page the founder asked: "for Follow up and Haven't seen lately, we can merge
+them into just Follow up right? maybe with an 'i' with a circle popup", and then "Build it". Built on the website
+and in both apps:
+
+- **One box, "Follow up".** First the people a day after their first call (up to three), then the people of
+  "Haven't seen lately" (up to three), in lines of three. Each keeps their own line ("First call Dec 22", "Last
+  call Oct 22"), their own rule and their own "×" (a first-call person is gone for good, the other comes back
+  after his next call). The title "Haven't seen lately" is on no screen any more. No box when nobody is on either.
+- **The small "i"** beside the title opens two short lines: "People a day after their first call with you." and
+  "People you have not talked with in 45 days, or later than usual for a regular." The founder's own draft said
+  "We found that following up ... could increase the chance of a reconnect call"; we have no numbers for that, so
+  the lines say who is on the list and claim no result (mine; he said "you know a better way of saying it"). The
+  second line names the regulars because their limit is their own rhythm, not 45 days (`RHYTHM`, plan 158).
+- **Where:** `FOLLOW_UP_WORDS.about` and `aboutLabel` (`src/lib/home/follow-up.ts`); `src/app/page.tsx` draws the
+  one box with the "i" of "Insights" (`InsightsAbout`); the apps' home answer has a new `followUpRow` (title and
+  what the "i" says), and `mobile/src/home/not-lately.tsx` draws both lists in one card when it is sent. An app
+  from before it, and a server from before it, show the two boxes as they were.
+- **Mine:** six people at most (three of each kind, not three in all); first-call people first.
+- **Checks:** `scripts/follow-up-check.ts`, `scripts/not-lately-check.ts`, `scripts/not-lately-app-check.ts`.
