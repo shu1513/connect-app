@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppHome, AppOwnRequest, AppWaitingChoice } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
@@ -142,7 +143,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
     if (!row.cancel || busy) return;
     // Sent only while this screen is still the one the question was asked on.
     const still = watch();
-    Alert.alert(row.cancel.title, row.cancel.words, [
+    askAt(row.cancel.title, row.cancel.words, [
       { text: row.cancel.no, style: "cancel" },
       { text: row.cancel.yes, style: "destructive", onPress: () => (still() ? void send(row.id, "take-back") : undefined) },
     ]);

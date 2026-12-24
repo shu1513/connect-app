@@ -1,13 +1,15 @@
 import { useEffect, type ReactNode } from "react";
 import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useOpening } from "@/lib/opening";
 import { RequestGroup, useRequestList, type RequestList } from "@/requests/list";
+import { askAside, AskArea } from "@/ui/ask-box";
 import { Button, Heading, Notice, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /**
- * The box a tapped block of the home screen's calendar opens (plans/93-calendar-pop-up.md): over the screen, with
- * the screen behind dimmed, as the box for a call right now is. The X, a tap beside the box and Android's back
+ * The box a tapped block of the home screen's calendar opens (plans/93-calendar-pop-up.md): over the screen, at its
+ * lower edge, with nothing behind it greyed out (plans/172-no-centre-pop-ups.md), as on a narrow web page. The X, a tap beside the box and Android's back
  * button close it, and she is where she was on the home screen.
  *
  * `foot`: what stays in view under the part that scrolls, for a box that can grow taller than the screen (the
@@ -16,11 +18,17 @@ import { useColors } from "@/ui/theme";
 export function CalendarBox({ open, title, onClose, foot, children }: { open: boolean; title: string; onClose: () => void; foot?: ReactNode; children: ReactNode }) {
   const colors = useColors();
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => (askAside() ? undefined : onClose())}>
       {/* A box with a field in it (a new reminder) moves up over an iPhone's keyboard, as the box of "Decline" does. */}
-      <KeyboardAvoidingView style={styles.dim} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {/* (A question asked from inside this box is drawn inside it: the phone lays this box over everything else.) */}
+      <SafeAreaProvider>
+      <AskArea>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {/* (The room kept clear of the phone's own bars is measured here, inside the box's own window: a screen inside the tabs counts the tab bar too. And it is on a layer of its own: over an iPhone's keyboard the layer above sets its own.) */}
+      <SafeAreaView edges={["top", "bottom"]} style={styles.around}>
         {/* A tap beside the box closes it. (Not offered to a screen reader: the X is.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
+        <View style={[styles.lift, { backgroundColor: colors.page }]}>
         <View accessibilityViewIsModal style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           <ScrollView contentContainerStyle={styles.inside} keyboardShouldPersistTaps="handled">
             <View style={styles.head}>
@@ -35,7 +43,11 @@ export function CalendarBox({ open, title, onClose, foot, children }: { open: bo
           </ScrollView>
           {foot ? <View style={[styles.foot, { borderColor: colors.line }]}>{foot}</View> : null}
         </View>
+        </View>
+      </SafeAreaView>
       </KeyboardAvoidingView>
+      </AskArea>
+      </SafeAreaProvider>
     </Modal>
   );
 }
@@ -106,8 +118,11 @@ export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: str
 }
 
 const styles = StyleSheet.create({
-  dim: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.5)" },
-  box: { maxHeight: "90%", borderWidth: 1, borderRadius: 24, overflow: "hidden" },
+  fill: { flex: 1 },
+  around: { flex: 1, justifyContent: "flex-end", padding: 12 },
+  // (The shadow is what sets the box off from the screen, now that nothing is greyed out. It has its own layer: a layer that cuts off what sticks out casts none.)
+  lift: { flexShrink: 1, borderRadius: 24, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
+  box: { flexShrink: 1, borderWidth: 1, borderRadius: 24, overflow: "hidden" },
   inside: { padding: 20, gap: 12 },
   foot: { paddingHorizontal: 20, paddingVertical: 12, gap: 12, borderTopWidth: 1 },
   head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },

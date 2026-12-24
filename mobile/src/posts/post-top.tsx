@@ -1,4 +1,5 @@
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import { dateOnly } from "@/lib/home-rules";
 import { friendlyTime } from "@/lib/post-rules";
 import { Photo } from "@/ui/photo";
@@ -46,7 +47,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
           hitSlop={8}
           style={styles.more}
           onPress={() =>
-            Alert.alert(name, undefined, [
+            askAt(name, undefined, [
               ...actions.map((one) => ({ text: one.label, style: one.danger ? ("destructive" as const) : ("default" as const), onPress: one.onPress })),
               { text: "Cancel", style: "cancel" as const },
             ])

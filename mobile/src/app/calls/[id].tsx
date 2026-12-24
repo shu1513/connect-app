@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppApprove, AppCallPage, AppPayStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -497,7 +498,7 @@ function OneCall({ id }: { id: string }) {
               // What cancelling means is said once more, and goes along with the yes. The question stays on the phone's
               // screen whatever happens beneath it: the yes counts only while this call's page is still the one in front.
               const still = watch();
-              Alert.alert(cancelling.button, cancelling.words, [
+              askAt(cancelling.button, cancelling.words, [
                 { text: cancelling.no, style: "cancel" },
                 { text: cancelling.yes, style: "destructive", onPress: () => (still() ? void cancel(cancelling.shown) : undefined) },
               ]);

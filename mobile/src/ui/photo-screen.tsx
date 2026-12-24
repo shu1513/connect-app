@@ -3,7 +3,8 @@ import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
-import { Alert, AppState, Platform, Switch, Text, View } from "react-native";
+import { AppState, Platform, Switch, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -169,7 +170,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     const key = consentKey(me.id);
     if (saidYes(await SecureStore.getItemAsync(key).catch(() => null), me.id)) return true;
     const yes = await new Promise<boolean>((resolve) =>
-      Alert.alert(photo.consent.title, photo.consent.words, [
+      askAt(photo.consent.title, photo.consent.words, [
         { text: photo.consent.no, style: "cancel", onPress: () => resolve(false) },
         { text: photo.consent.agree, onPress: () => resolve(true) },
       ]),
@@ -285,7 +286,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const youtube = to.youtube ?? null;
   const tiktokTo = to.tiktok ?? null;
   const remove = () =>
-    Alert.alert(photo.title, "Remove your photo?", [
+    askAt(photo.title, "Remove your photo?", [
       { text: "Not now", style: "cancel" },
       { text: photo.remove ?? "Remove", style: "destructive", onPress: () => void step("remove", photo, false, async () => sent(await ask<AppHostingDone>(to.remove, { body: {} }))) },
     ]);
@@ -297,7 +298,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   // account's line, as on the website, and not a button: taking away is the quiet thing on this screen.
   const toDisconnect = to.disconnect;
   const disconnect = (one: { id: string; name: string; disconnect: string; ask: string }, address: string) =>
-    Alert.alert(one.ask, one.name, [
+    askAt(one.ask, one.name, [
       { text: "Not now", style: "cancel" },
       { text: one.disconnect, style: "destructive", onPress: () => void step(`disconnect:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(address, { body: {} }))) },
     ]);

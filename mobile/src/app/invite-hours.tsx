@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppContacts, AppInviteHours, AppResults } from "../../../src/lib/app-door/types";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
 import { INVITE_HOURS_WORDS, missingInWeek } from "../../../src/lib/home/invite-hours";
@@ -93,7 +93,7 @@ export default function InviteHoursScreen() {
   // Leaving with time that was marked and not sent asks first. While it is being sent the screen stays.
   usePreventRemove((painted && !sent) || busy, ({ repeat }) => {
     if (busy) return;
-    Alert.alert(INVITE_HOURS_WORDS.leave, INVITE_HOURS_WORDS.leaveAsk, [
+    askAt(INVITE_HOURS_WORDS.leave, INVITE_HOURS_WORDS.leaveAsk, [
       { text: "Stay", style: "cancel" },
       {
         text: "Leave",

@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -90,7 +91,7 @@ export default function HostAccountsScreen() {
   const intro = accounts.introVideo ?? null;
   // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
-    Alert.alert(one.ask ?? `${one.remove}?`, one.name, [
+    askAt(one.ask ?? `${one.remove}?`, one.name, [
       { text: "Not now", style: "cancel" },
       { text: one.remove, style: "destructive", onPress: () => void step(`remove:${one.id}`, `/api/app/hosting/accounts/${one.id}/remove`, {}) },
     ]);

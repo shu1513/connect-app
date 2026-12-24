@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -167,7 +168,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         }
         await onSettled();
       });
-    Alert.alert(question.title, question.words, [
+    askAt(question.title, question.words, [
       { text: question.no, style: "cancel" },
       {
         text: question.yes,
