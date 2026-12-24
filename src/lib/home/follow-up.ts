@@ -42,7 +42,12 @@ export const FOLLOW_UP_WORDS = {
    * true of everyone it is about (Astra's read, 23 December 2026): a first-call person is here from one day to seven
    * days after that call; with few calls the limit is 45 days or more (two calls 60 days apart: 90), and he is here once more days than that have passed, with many it is
    * his own rhythm.
+   *
+   * A line leads in, and the two kinds of people follow as short points (the founder, 23 December 2026: "how about
+   * 'Suggested people to follow up:' then that description", and to "First call with you in the last week": "is
+   * fine then"). "Suggested": it is a hint, nothing she has to do.
    */
   aboutLabel: "About this list",
-  about: (days: number) => ["People who had their first call with you in the last week.", `People you have not talked with for more than ${days} days, or for longer than is usual for them.`],
+  aboutLead: "Suggested people to follow up with:",
+  about: (days: number) => ["First call with you in the last week", `No call for more than ${days} days, or for longer than is usual for them`],
 } as const;
