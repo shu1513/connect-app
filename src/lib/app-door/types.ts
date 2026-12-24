@@ -603,8 +603,10 @@ export type AppHome = {
    * "Maya Chen is available now" (plans/160-available-now-in-my-hours.md, part 2): the hosts he pressed "Notify me"
    * for who are available now inside the hours he marked, and whom he could call. Green rows on top; a touch opens
    * her page. Empty while "available now" is off for the apps. Left out by a server from before it.
+   * `hide`: what the row's "×" is called (the founder, 24 December 2026). Left out when there is nothing to put
+   * away, and by a server from before the "×": the app then draws none.
    */
-  nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string }>;
+  nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string; hide?: string }>;
   /**
    * "Haven't called lately" (plans/158-check-in.md, part 4): up to three of her past customers, in the row's order.
    * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left
@@ -3596,3 +3598,6 @@ export type AppMessageSent = { sent: true; key: string; number: number };
 
 /** "Write to …" went through: the conversation to open. */
 export type AppConversationOpened = { id: string };
+
+/** POST /api/app/hosts/[handle]/wait/hide-now: the "×" on "Maya Chen is available now" was taken. The same answer whatever there was to put away. */
+export type AppNowRowHidden = { done: true };

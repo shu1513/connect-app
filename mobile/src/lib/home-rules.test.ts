@@ -162,6 +162,9 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, nowForYou: [row] })).toBe(true);
     expect(isHome({ ...home, nowForYou: [{ ...row, photoId: "photo-1" }] })).toBe(true);
     expect(isHome({ ...home, nowForYou: [] })).toBe(true);
+    // The name of the row's "×": a server from before it sends none.
+    expect(isHome({ ...home, nowForYou: [{ ...row, hide: 'Hide "Maya Chen is available now"' }] })).toBe(true);
+    for (const broken of [{ ...row, hide: "" }, { ...row, hide: 4 }, { ...row, hide: null }]) expect(isHome({ ...home, nowForYou: [broken] })).toBe(false);
     for (const broken of [{ ...row, handle: "" }, { ...row, handle: "maya chen" }, { ...row, handle: null }, { ...row, words: "" }, { ...row, photoId: 7 }, { ...row, name: undefined }, "Maya"]) expect(isHome({ ...home, nowForYou: [broken] })).toBe(false);
     expect(isHome({ ...home, nowForYou: "none" })).toBe(false);
   });

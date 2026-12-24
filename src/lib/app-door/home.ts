@@ -312,7 +312,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
     reminders: home.checkIns.map(reminderFor(person.id)),
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
-    nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: WAIT_WORDS.availableNow(host.name) })) : [],
+    nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: WAIT_WORDS.availableNow(host.name), ...(host.canHide ? { hide: WAIT_WORDS.hideAvailableNow(host.name) } : {}) })) : [],
     checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),
     // "Follow up" (plans/168-follow-up.md): each person by their mark. Only while the apps' messages are on: a touch
     // opens the conversation.

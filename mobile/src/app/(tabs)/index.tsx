@@ -162,7 +162,7 @@ export default function HomePlace() {
       {/* "Share your link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
-      <AvailableForYou hosts={home.nowForYou} />
+      <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
       <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}

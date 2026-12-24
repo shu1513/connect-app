@@ -123,6 +123,11 @@ async function main() {
     check("the row is on Sam's home page at once, and leads to her page", (await rowFor(sam.id, at(t))) === maya.handle);
     check("Leo marked Monday afternoon only: no row", (await rowFor(leo.id, at(t))) === "");
     check("Priya marked this hour and has no phone: the row is hers too", (await rowFor(priya.id, at(t))) === maya.handle);
+    // The row's "×" (rule 5; the founder, 24 December 2026): put away for this stretch of hers, and only for the one who pressed.
+    check('Priya presses "×": a row is put away, hers is gone, and Sam keeps his', (await W.hideAvailableNow(priya.id, maya.handle)) === true && (await rowFor(priya.id, at(t))) === "" && (await rowFor(sam.id, at(t))) === maya.handle);
+    check('pressed twice, it is still away', (await W.hideAvailableNow(priya.id, maya.handle)) === true && (await rowFor(priya.id, at(t))) === "");
+    check('a "×" for a handle nobody has, or from someone who marked no hours for her, puts nothing away', !(await W.hideAvailableNow(sam.id, `nobody${RUN}`)) && !(await W.hideAvailableNow(maya.id, maya.handle)) && (await rowFor(sam.id, at(t))) === maya.handle);
+    check("her hours are as she marked them: only the row was put away", JSON.stringify((await db.select({ hours: schema.timeWaits.hours }).from(schema.timeWaits).where(eq(schema.timeWaits.customerId, priya.id)))[0]?.hours) === JSON.stringify([MON_9]));
     check("the round writes one notification, for Sam alone", (await round(at(t))) === 1 && (await noticesTo(leo.id)).length === 0 && (await noticesTo(priya.id)).length === 0);
     let sams = await noticesTo(sam.id);
     // (A notification is stamped by the database's own clock; this run's pretend clock is days ahead of it.)
@@ -140,6 +145,7 @@ async function main() {
     console.log("\n3. She switches off, and on again");
     await off(maya.id, at(10 * MINUTE));
     check("the row goes with her switch", (await rowFor(sam.id, at(10 * MINUTE + SECOND))) === "");
+    check('while she is off there is nothing for a "×" to put away', !(await W.hideAvailableNow(sam.id, maya.handle)));
     check("a notification that was still held would not go", !(await W.nowNoticeStillSo(sam.id, maya.id, first, at(10 * MINUTE + SECOND))));
     check("touched late, it still opens her page", (await W.hostHandleForNow(sam.id, maya.id)) === maya.handle);
     // The first one never reached him (she was off again inside the minute): it does not count against the one a day.
@@ -147,6 +153,9 @@ async function main() {
     await on(maya.id, at(12 * MINUTE));
     const second = await periodOf(maya.id);
     check("switching on again is a new stretch", second !== null && second !== first);
+    check('the row Priya put away is back: her "×" was for the stretch before', (await rowFor(priya.id, at(12 * MINUTE + SECOND))) === maya.handle);
+    // Sam puts this stretch's row away. Only the row: the round below still tells him, and the third stretch brings the row back.
+    check('Sam presses "×" in the new stretch: his row is put away', (await W.hideAvailableNow(sam.id, maya.handle)) === true && (await rowFor(sam.id, at(12 * MINUTE + SECOND))) === "");
     check("the old notification is not true for the new stretch", !(await W.nowNoticeStillSo(sam.id, maya.id, first, at(12 * MINUTE + SECOND))));
     check("one that never reached him does not count: he is told for the new stretch", (await round(at(12 * MINUTE + 5 * SECOND))) === 1 && (await noticesTo(sam.id)).length === 2);
     // Dropped again in this same stretch (he was in a call just then): written once more, and a third time, and then no more.

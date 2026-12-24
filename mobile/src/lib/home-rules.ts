@@ -94,7 +94,7 @@ export function isHome(data: unknown): data is AppHome {
   // Her reminders whole (plans/159, part 3): each on a real day, with her words and the people by their marks. Left out by a server from before it.
   if (data.reminders !== undefined && !isListOf(data.reminders, isReminder)) return false;
   // "Maya Chen is available now" (plans/160, part 2; an older server sends none): her name, her page, her photo or none, and the row's words.
-  if (data.nowForYou !== undefined && !isListOf(data.nowForYou, (one) => isText(one.name) && isText(one.handle) && /^[A-Za-z0-9_-]+$/.test(one.handle) && (one.photoId === null || isText(one.photoId)) && isText(one.words) && one.words !== "")) return false;
+  if (data.nowForYou !== undefined && !isListOf(data.nowForYou, (one) => isText(one.name) && isText(one.handle) && /^[A-Za-z0-9_-]+$/.test(one.handle) && (one.photoId === null || isText(one.photoId)) && isText(one.words) && one.words !== "" && (one.hide === undefined || (isText(one.hide) && one.hide !== "")))) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.followUp !== undefined && data.followUp !== null && !(isThing(data.followUp) && isText(data.followUp.title) && data.followUp.title !== "" && isText(data.followUp.button) && data.followUp.button !== "" && Array.isArray(data.followUp.people) && data.followUp.people.length > 0 && isListOf(data.followUp.people, isNotLately))) return false;

@@ -23703,6 +23703,14 @@ The same light green row on top of the app's home screen, one touch to her page
 `app-home-check` against a running website, and a look on both phones. Phone notifications are still switched
 off in the apps, so no real one was sent.
 
+## Plan 160: the row "is available now" gets a small arrow and an "×" (24 December 2026)
+
+The founder asked whether the row can be pressed and whether it should have an "×", and left the decision to me
+(`plans/160-available-now-in-my-hours.md`, "The row's arrow and its "×""). The row ends in "›" and has an "×"
+beside it, on the website and in both apps. The "×" puts the row away for the stretch she is switched on in
+(`time_waits.now_hidden_period`, migration 0155); it is back when she switches on again. His hours and his
+notifications stay. Checked by `available-now-in-hours-check` and section 13 of `app-home-check`.
+
 ## Plan 161, part 1: the page "Post results" with its chart (22 December 2026)
 
 The founder's idea of 21 December, and "you know the build flow, do it carefully" on 22 December
