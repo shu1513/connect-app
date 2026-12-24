@@ -406,6 +406,8 @@ export type AppOwnRequest = {
   finish: string | null;
   pending?: string | null;
   open?: string | null;
+  /** The host's photo, beside her name; null: her letter. Left out by a server from before 23 December 2026: the app then draws no picture. */
+  photoId?: string | null;
 };
 
 /**
@@ -416,20 +418,20 @@ export type AppOwnRequest = {
  * Since plans/143 (rule C3) a proposal's `at` is the time that was asked for: "Cannot do ", that time, a full stop, and
  * "Proposed other times" as the words of its link. A proposal to move a booked call is no such row: it is on its call (`AppUpcomingCall`).
  */
-export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; before: string; at: string | null; after: string; button: string; handle: string | null };
+export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; before: string; at: string | null; after: string; button: string; handle: string | null; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null };
 
 /**
  * A request of this person's that got a "no" in the last 24 hours: how it ended. `handle` is always null since
  * plans/142 (the link "Choose another time" is gone, also for apps built before, which draw it only with a handle).
  */
-export type AppOwnEnded = { id: string; name: string; startsAt: string; words: string; handle: string | null };
+export type AppOwnEnded = { id: string; name: string; startsAt: string; words: string; handle: string | null; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null };
 
 /**
  * One line of "Your member time" (plans/69, choice X): a host this person has a month with that still has time in it.
  * `left`: "45 minutes left". `until`: when the month ends. `book`: the app may offer a booking from it, as the apps'
  * switch for memberships stands (with "use only", not from a month whose money is only held).
  */
-export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean };
+export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null };
 
 /**
  * A request waiting for this host's answer, as the home page lists it. `callsBefore`, `lastCallAt`: how many calls the two

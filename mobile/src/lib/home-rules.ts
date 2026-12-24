@@ -115,7 +115,7 @@ export function isHome(data: unknown): data is AppHome {
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
   if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)) && Number.isInteger(r.callsBefore) && (r.callsBefore as number) >= 0 && (r.lastCallAt === null || isMoment(r.lastCallAt)) && !(r.callsBefore === 0 && r.lastCallAt !== null))) return false;
-  if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean")) return false;
+  if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean" && (line.photoId === undefined || isTextOrNull(line.photoId)))) return false;
   // "New from your hosts" (plans/103, part 3): a server from before it sends none; none is also "nothing to show".
   if (data.feed !== undefined && data.feed !== null && !isFeed(data.feed)) return false;
   // The line a host writes a post in (plans/144, part 4): a server from before it sends none; none is also "not for this person".

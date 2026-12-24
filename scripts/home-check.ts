@@ -1243,7 +1243,8 @@ async function main() {
           const section = home.html.match(/<section[^>]*data-member-time[\s\S]*?<\/section>/)?.[0] ?? "";
           return { home, section, said: words(section) };
         };
-        const line = new RegExp(`${club.displayName}\\s*: 45 minutes left until\\s*${monthEnds.toISOString().slice(0, 10)}\\s*· Book a time`);
+        // Her name, the time left and the day, then "Book" and nothing after it (the founder, 23 December 2026: a row like one of "Upcoming calls", and "Book" for "Book a time").
+        const line = new RegExp(`${club.displayName}\\s*45 minutes left until\\s*${monthEnds.toISOString().slice(0, 10)}\\s*Book\\s*$`);
         const shown = await memberTime();
         check("a member with 45 minutes left has one line: the host by the name on her page, the minutes, the day the month ends, and the way to her page to book", count(shown.section, "data-member-line=") === 1 && shown.section.includes(`data-member-line="${club.handle}"`) && line.test(shown.said) && shown.section.includes(`href="/h/${club.handle}"`), shown.said.slice(0, 160));
         check("it is under the calendar's place and has nothing of the host's account", !shown.home.text.includes(club.id) && !shown.home.text.includes(club.name));

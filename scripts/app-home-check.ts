@@ -319,8 +319,15 @@ async function main() {
       const coming = body?.upcoming?.calls.find((c) => c.id === booked.id);
       check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, no move waiting, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && coming.move === null && Object.keys(coming).sort().join(",") === "hosting,id,minutes,move,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
       const row = body?.ownRequests?.rows.find((r) => r.id === asked.id);
+      {
+        // The host's photo beside her name (the founder, 23 December 2026): the row carries it by its id, as a call of "Upcoming calls" does; before she has one, null.
+        const hostBPhoto = await photoOf(hostB.id);
+        const withPhoto = (await home(cust.jar)).body?.ownRequests?.rows.find((r) => r.id === asked.id);
+        check("\"Your requests\" carries the host's photo for the row, and none while she has no photo", row?.photoId === null && withPhoto?.photoId === hostBPhoto, JSON.stringify([row?.photoId, withPhoto?.photoId]));
+        await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.id, hostBPhoto));
+      }
       // plans/143, rules C1 and C2: "Pending" after its time, and "Open" where "Cancel request" stood. ("Cancel request" is still sent: an app built before the plan draws it.)
-      check("\"Your requests\" has the request that waits: \"Pending\" and \"Open\", no other line, not a call now; and still \"Cancel request\" with a question that names the host and says it is free, for an app built before", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.pending === "Pending" && row.open === "Open" && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling this request is free.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,open,pending,startsAt", JSON.stringify(row ?? null));
+      check("\"Your requests\" has the request that waits: \"Pending\" and \"Open\", no other line, not a call now; and still \"Cancel request\" with a question that names the host and says it is free, for an app built before", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.pending === "Pending" && row.open === "Open" && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling this request is free.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,open,pending,photoId,startsAt", JSON.stringify(row ?? null));
       check("nothing has ended with a \"no\"", body?.ownRequests?.ended.length === 0);
       // plans/143, rule C1: what "Open" shows, which rows have no "Open", and cancelling from the request's own screen.
       {
@@ -855,7 +862,7 @@ async function main() {
       );
       // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended, and no host to open (plans/142: the link "Choose another time" is gone, also for apps built before).
       const gotNo = seen.app?.ownRequests?.ended ?? [];
-      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,startsAt,words", JSON.stringify(gotNo));
+      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,photoId,startsAt,words", JSON.stringify(gotNo));
       // plans/142, rule C, as plans/143 left it: what waits for a person's own choice is sent as the top rows of "Your
       // requests", and a move of a booked call is on its call.
       {
@@ -887,7 +894,7 @@ async function main() {
         // Rule C3: the row names the time the host cannot do, the one that was asked for, with its hour.
         check(
           "\"Your requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, a full stop, the link \"Proposed other times\", and nothing else",
-          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === "." && own[0].button === "Proposed other times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
+          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === "." && own[0].button === "Proposed other times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name,photoId",
           JSON.stringify(own),
         );
         check("then the time the host keeps for her: its moment, \"Book it\", and the host's page to book it on", own[1]?.id === keptOpen.id && own[1].kind === "kept" && own[1].name === hostB.displayName && own[1].before === "Keeping " && own[1].at === keptOpen.startsAt.toISOString() && own[1].after === " for you" && own[1].button === "Book it" && own[1].handle === hostB.handle, JSON.stringify(own[1] ?? null));
@@ -973,16 +980,16 @@ async function main() {
       const line = onPaid.lines?.[0];
       check(
         "a member with 45 minutes left has one line in the app: the host by the name on her page, her page, the time left, the day the month ends, and a booking is offered",
-        onPaid.lines?.length === 1 && line !== undefined && Object.keys(line).sort().join(",") === "book,handle,left,name,until" && line.name === club.displayName && line.handle === club.handle && line.left === "45 minutes left" && line.until === monthEnds.toISOString() && line.book === true,
+        onPaid.lines?.length === 1 && line !== undefined && Object.keys(line).sort().join(",") === "book,handle,left,name,photoId,until" && line.name === club.displayName && line.handle === club.handle && line.left === "45 minutes left" && line.until === monthEnds.toISOString() && line.book === true,
         JSON.stringify(onPaid.lines),
       );
-      check("the website's line says the same", onPaid.section.includes(`data-member-line="${club.handle}"`) && onPaid.said.includes("45 minutes left until") && onPaid.said.includes(club.displayName) && onPaid.said.includes("Book a time"), onPaid.said.slice(0, 120));
+      check("the website's line says the same", onPaid.section.includes(`data-member-line="${club.handle}"`) && onPaid.said.includes("45 minutes left until") && onPaid.said.includes(club.displayName) && onPaid.said.trimEnd().endsWith(" Book"), onPaid.said.slice(0, 120));
       const useOnlyPaid = await stand("use_only", paidFor);
       check("with \"use only\", a month that is paid for still offers a booking", useOnlyPaid.lines?.length === 1 && useOnlyPaid.lines[0].book === true);
       const onHeld = await stand("on", onlyHeld);
       check("a month whose money is only held shows all of its time, and offers a booking where the app may take the payment (\"on\")", onHeld.lines?.length === 1 && onHeld.lines[0].left === "2 hours left" && onHeld.lines[0].book === true && onHeld.said.includes("2 hours left until"), JSON.stringify(onHeld.lines));
       const useOnlyHeld = await stand("use_only", onlyHeld);
-      check("...and with \"use only\" the line stays without a booking: booking from that month would take the payment (the website still offers it)", useOnlyHeld.lines?.length === 1 && useOnlyHeld.lines[0].left === "2 hours left" && useOnlyHeld.lines[0].book === false && useOnlyHeld.said.includes("Book a time"), JSON.stringify(useOnlyHeld.lines));
+      check("...and with \"use only\" the line stays without a booking: booking from that month would take the payment (the website still offers it)", useOnlyHeld.lines?.length === 1 && useOnlyHeld.lines[0].left === "2 hours left" && useOnlyHeld.lines[0].book === false && useOnlyHeld.said.trimEnd().endsWith(" Book"), JSON.stringify(useOnlyHeld.lines));
       const offPaid = await stand("off", paidFor);
       check("with memberships off for the apps there is no line in the app; the website keeps its own", offPaid.lines?.length === 0 && offPaid.section.includes(`data-member-line="${club.handle}"`), JSON.stringify(offPaid.lines));
       // Where the website has no line, the app has none either: both read the one gathering.

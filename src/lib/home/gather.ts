@@ -77,13 +77,13 @@ export async function requestStanding(booking: { source: string; stage: string; 
  * apps ask about before they offer a booking (src/lib/app-door/home.ts).
  */
 async function memberTimeOf(userId: string, now: Date) {
-  const lines: Array<{ name: string; handle: string; minutesLeft: number; monthEndsAt: Date; held: boolean }> = [];
+  const lines: Array<{ hostId: string; name: string; handle: string; minutesLeft: number; monthEndsAt: Date; held: boolean }> = [];
   for (const membership of await membershipsOf(userId)) {
     if (membership.status !== "active" || (await isBlockedEitherWay(userId, membership.hostId))) continue;
     const view = await memberBookingView(userId, membership.hostId, now);
     if (!view || view.lengths.length === 0) continue;
     const [host] = await db.select({ name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-    if (host) lines.push({ ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt, held: view.month.status === "held" });
+    if (host) lines.push({ hostId: membership.hostId, ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt, held: view.month.status === "held" });
   }
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -201,6 +201,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const ownEnded = requests
     .filter(({ booking }) => gotANo(booking, now))
     .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
+  // The host of each row of "Your requests", for her small picture beside her name (the founder, 23 December 2026).
+  // Only her photo is handed to the page, never who she is.
+  const rowHost = new Map<string, string>(choices.hostOf);
+  for (const { booking } of requests) if (ownAsks.some((ask) => ask.id === booking.id) || ownEnded.some((ended) => ended.id === booking.id)) rowHost.set(booking.id, booking.hostId);
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -218,7 +222,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const [photos, pictures, suggested, weeks] = await Promise.all([
     // A photo is fetched from its own address, which decides afresh who may see it; a followed host whose page is not open is shown by name only.
     // (Only of hosts whose page anyone may see now: a host of one's own calls is named whatever has become of her page.)
-    openPhotosOf([...new Set([...myHostIds, ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId), ...nowForYou.map((host) => host.hostId)])]),
+    openPhotosOf([...new Set([...myHostIds, ...rowHost.values(), ...memberTime.map((line) => line.hostId), ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId), ...nowForYou.map((host) => host.hostId)])]),
     // Only the pictures everyone may see. With no news (always so for the phone app) there is nothing to ask for, and nothing is read.
     picturesOf(news.map((post) => post.postId)),
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
@@ -234,6 +238,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,
   // so the time the reads took is not lost. (Which calls are not over was asked at `now`, a moment earlier.)
   const drawn = new Date();
+  // The photo of each row of "Your requests", by the row's own id. A host with no photo to show has none here, and is drawn by her letter.
+  const rowPhotos = new Map<string, string>();
+  for (const [id, hostId] of rowHost) {
+    const photoId = photos.get(hostId);
+    if (photoId) rowPhotos.set(id, photoId);
+  }
   // Each call as the page draws it, through the one function that describes a call for every list (list-calls.ts).
   const context = { userId: user.id, drawn, paymentsOf, photos, aboutOf, otherOf };
   const listed: ListedCall[] = every.map((call) => listedCall(call, context));
@@ -307,7 +317,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     hasNotes,
     /** Her open kept times, on whatever day: for her calendar, which is drawn for one alone too (plans/69, choices F2 and H). */
     keptTimes,
-    memberTime,
+    memberTime: memberTime.map(({ hostId, ...line }) => ({ ...line, photoId: photos.get(hostId) ?? null })),
+    rowPhotos,
     paymentsOf,
     requests,
     toAnswer,

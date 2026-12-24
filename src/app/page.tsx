@@ -166,7 +166,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
+  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -440,6 +440,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {/* On top: what waits for this person's own choice (plans/142, rule C): times a host proposed in place of a request, and a time a host keeps for them. */}
             {requestChoices.map((choice) => (
               <li key={choice.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-waiting-choice={choice.id}>
+                <HostPhoto photoId={rowPhotos.get(choice.id) ?? null} name={choice.name} small />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{choice.name}</p>
                   {choice.startsAt ? (
@@ -471,6 +472,7 @@ export default async function HomePage(props: PageProps<"/">) {
               .sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0))
               .map((ask) => (
                 <li key={ask.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-request={ask.id}>
+                  <HostPhoto photoId={rowPhotos.get(ask.id) ?? null} name={ask.name} small />
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="text-base font-bold">{ask.name}</p>
                     {/* A call asked for right now: who is being asked and the countdown, and the way into the call when the host accepts. Any other request: its day and time. */}
@@ -525,6 +527,7 @@ export default async function HomePage(props: PageProps<"/">) {
               ))}
             {ownEnded.map((ended) => (
               <li key={ended.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-ended={ended.id}>
+                <HostPhoto photoId={rowPhotos.get(ended.id) ?? null} name={ended.name} small />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{ended.name}</p>
                   <p>
@@ -600,16 +603,25 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {/* A member's unused time, one line for each host (plans/69, choice X). The time itself is green and bold (the founder, 23 December 2026): it is there to be used. */}
+      {/*
+        A member's unused time, one row for each host (plans/69, choice X): her small picture, her name, the time left and
+        "Book", as a row of "Upcoming calls" (the founder, 23 December 2026). The time itself is green and bold: it is there to be used.
+      */}
       {memberTime.length > 0 && (
         <section className={`${warm.card} mt-6`} data-member-time>
           <h2 className={sectionTitle}>Your member time</h2>
-          <ul className="mt-1 text-sm">
+          <ul className="mt-2">
             {memberTime.map((line) => (
-              <li key={line.handle} data-member-line={line.handle}>
-                <strong>{line.name}</strong>: <span className="font-semibold text-[#166534]" data-member-minutes>{timeWords(line.minutesLeft)}</span> left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly /> ·{" "}
-                <Link href={`/h/${line.handle}`} className={plainLink}>
-                  Book a time
+              <li key={line.handle} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-member-line={line.handle}>
+                <HostPhoto photoId={line.photoId} name={line.name} small />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="text-base font-bold">{line.name}</p>
+                  <p>
+                    <span className="font-semibold text-[#166534]" data-member-minutes>{timeWords(line.minutesLeft)}</span> left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly />
+                  </p>
+                </div>
+                <Link href={`/h/${line.handle}`} className={`${plainLink} shrink-0`} aria-label={`Book a time with ${line.name}`}>
+                  Book
                 </Link>
               </li>
             ))}

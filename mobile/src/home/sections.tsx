@@ -73,10 +73,11 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
 }
 
 /**
- * "Your member time" (plans/69, choice X): one line for each host this person has a month with that
- * still has time in it. "Book a time" leads to her page, and is there only where the server says the
- * app may book from that month. The time itself ("45 minutes") is green and bold, as on the website (the founder,
- * 23 December 2026): the server sends it with its " left", which stays in the plain colour.
+ * "Your member time" (plans/69, choice X): one row for each host this person has a month with that still has time in
+ * it, drawn as a row of "Upcoming calls" (the founder, 23 December 2026): her small picture, her name, the time left
+ * and "Book". "Book" leads to her page, and is there only where the server says the app may book from that month.
+ * The time itself ("45 minutes") is green and bold, as on the website: the server sends it with its " left", which
+ * stays in the plain colour. A server from before the pictures sends no photo, and none is drawn.
  */
 export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   const colors = useColors();
@@ -84,15 +85,19 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   return (
     <Card>
       <Heading>Your member time</Heading>
-      {lines.map((line) => {
+      {lines.map((line, index) => {
         const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
         return (
-          <View key={line.handle}>
-            <Text style={[styles.small, { color: colors.text }]}>
-              <Text style={styles.bold}>{line.name}</Text>: <Text style={[styles.time, { color: colors.goDeep }]}>{time}</Text>
-              {line.left.slice(time.length)} until {dateOnly(line.until)}
-            </Text>
-            {line.book ? <TextLink label="Book a time" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
+          <View key={line.handle} style={[styles.person, styles.memberRow, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+            {line.photoId !== undefined ? <Photo photoId={line.photoId} name={line.name} small /> : null}
+            <View style={styles.personWords}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>{line.name}</Text>
+              <Text style={[styles.small, { color: colors.text }]}>
+                <Text style={[styles.time, { color: colors.goDeep }]}>{time}</Text>
+                {line.left.slice(time.length)} until {dateOnly(line.until)}
+              </Text>
+            </View>
+            {line.book ? <TextLink label="Book" name={`Book a time with ${line.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
           </View>
         );
       })}
@@ -285,6 +290,7 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   time: { fontWeight: "600" },
+  memberRow: { alignItems: "center" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   person: { flexDirection: "row", gap: 12, paddingTop: 12, borderTopWidth: 1, alignItems: "flex-start" },
   first: { borderTopWidth: 0, paddingTop: 0 },
