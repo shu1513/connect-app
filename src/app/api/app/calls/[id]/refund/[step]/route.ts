@@ -103,9 +103,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   }
 
   if (step === "answer") {
+    // (`max` is the amount she typed beside the middle choice. Since 24 December 2026 that choice is "Partial refund"
+    // and the amount is how much goes back; the words on her screen are the server's, so an app from before reads the same.)
     const answers: GivenAnswer[] = (Array.isArray(sent.answers) ? sent.answers : []).flatMap((one: unknown) => {
       const given = (one !== null && typeof one === "object" ? one : {}) as Record<string, unknown>;
-      return typeof given.paymentId === "string" && typeof given.choice === "string" ? [{ paymentId: given.paymentId, choice: given.choice, maxCents: typedCents(typeof given.max === "string" ? given.max : null) }] : [];
+      return typeof given.paymentId === "string" && typeof given.choice === "string" ? [{ paymentId: given.paymentId, choice: given.choice, refundCents: typedCents(typeof given.max === "string" ? given.max : null), mostCents: typeof given.most === "number" && Number.isInteger(given.most) ? given.most : null }] : [];
     });
     try {
       if (!sure) {

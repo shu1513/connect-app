@@ -24651,3 +24651,59 @@ there without "Answer by" after the money was taken, gone after her "no". `scrip
 (run with `--conditions=react-server`: it loads the home page's own files) on the same database. A picture of the
 website. **Not built, not checked:** nothing on "Past calls"; the phone screen was not looked at on a phone; the apps' results screen does not
 scroll to the request by itself.
+
+## Refund request: the host answers in refund words, and "Past calls" says where a request stands (24 December 2026)
+
+The founder, on the host's answer box: "Charge in full / Charge less / Charge nothing" should be "No refund", a partial
+refund she types the amount of, and "Full refund", with the full refund on top; no "(50 cents or more)", a red line
+instead when it matters; the request named by its call; "Message to Sam". The builder's additions, which the founder
+took: no second "refund" in "Partial refund:", and above the choices only "Answer by {time}." (not "Sam's card has not
+been charged yet", which read oddly beside "Full refund"). And for the customer: a status in "Past calls" (Astra and
+the builder: nothing on his home page, where rows are things to do; no new notification, he already gets an email and
+"Your refund request has an answer").
+
+**The answer box, before the money is taken.** "Sam asked for a refund for the Dec 24, 12:15 PM PST call. Reason: …"
+(the call's time, no longer when he asked). "Answer by {time}. You can collect this call's money once you have
+answered." Then, for each charge: "Full refund", "Partial refund: [amount] US dollars", "No refund"; "Message to Sam
+(optional)"; "Send answer"; "An answer cannot be changed afterwards." The same after the money was taken for "Message
+to Sam". On the website a typed amount ticks "Partial refund", and a red line appears only when it is too much: "A
+partial refund can be $49.50 at most. For more, choose "Full refund"." The phone apps get the new order, the red line
+(`lessMostCents`, `lessOver`, optional) and no hint line; an app built before reads the new words in its old order.
+
+**What is saved did not change.** An answer is still the most that may be charged (`maxCents`), carried out at once.
+She now types how much goes back (`refundCents`), and `checkedAnswer` takes it off what the call's record gives for
+the charge at that moment (`recordCentsOf`, the one rule the answer form shows too). What is left must be 50 cents or
+more. The apps still send the typed amount as `max`.
+
+**Astra's read, and what was done.** (1) While the record is not final there is no partial refund ("The amount for
+this call is not final yet. A partial refund can be given in a few minutes."): taken off the price, it could come to
+nothing once the record gave less. "Full refund" and "No refund" need no amount and stay. (2) A partial refund is only
+taken off the amount her screen showed: the form and the apps send back the most it could be (`most`), and an answer
+about another amount is not saved ("The amount for this call changed while you were looking. Nothing was saved. Look
+again."). (3) "Past calls" says "Full refund" only when nothing of the call stays paid and no charge is still on
+hold. (4) On the website the red line goes when another choice is ticked, and the amount field is a plain one, so an
+amount left in it keeps no other choice from being sent. (5) The results page asks `owedFor` once for a charge again.
+**Left as they are:** an app built before this change whose question was asked of the old server and whose "yes"
+reaches the new one (a deploy in those seconds) would have its "no more than $10.00" read as "$10.00 back": it cannot
+be told apart without a new app build, there are no real hosts yet, and it is over with the first new build. And the
+customer's email for a member's call with time added by card says what is refunded goes back to the membership: that
+sentence was there before, with other words.
+
+**The same words everywhere.** The answer read back to both ("full refund", "partial refund: no more than $30.00 is
+charged", "no refund"), the app's question before sending ("partial refund of $20.00 ($30.00 is charged)"), the
+customer's email, the host's two emails ("Answer by {time}."), the membership sentences ("what you refund goes back to
+the member"), and the two refusals a later charge by hand gives. The agreements still say "charge in full, charge
+less, or charge nothing": left as they are, and asked of the lawyer (`docs/for-the-lawyer.md`, section 42, point 24).
+
+**"Past calls".** The call's line says "Refund requested" while a request waits, then "Full refund", "Partial refund",
+"No refund" or "Refund request closed", to both people: in the "Status" column on the website, and in the place of
+"Finished" in the apps (the list's own status word, so no new app build). What was really given back since the
+request counts before the request's own state. Rules in `src/lib/refunds/status-words.ts`, read for a page of calls
+by `refundStatusOf` (one question when no call on the page has a request).
+
+**Checked.** Unit tests (the rule of a partial refund, the words, the status, the apps' red line). On a private
+database: `app-refunds-check`, `refunds-check` (its answers now say how much goes back; the one case no form can give
+any more, a saved "no more than" above what the record comes to, is written as the tables hold it), `auto-refund-check`,
+`app-results-check`, `app-calls-check`, `member-calls-check`. Pictures of the box and of "Past calls". **Not built, not
+checked:** the status on "Past calls" has no check script of its own beyond its unit tests and a picture; the phone
+screens were not looked at on a phone; the screen after the money was taken still has its two places to answer (next).

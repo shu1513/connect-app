@@ -18,6 +18,7 @@ import type { Payment } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
+import { partialMostCents, partialTooMuch } from "@/lib/refunds/rules";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { AUTO_WORDS, autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
 import { ENDED_WORDS, shownGrades, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
@@ -28,8 +29,8 @@ export type Names = { host: string; customer: string };
 type Role = "host" | "customer" | "admin";
 type AnswerChoice = "full" | "less" | "nothing";
 
-/** One charge's answer, as it is read back: what the host chose to charge. */
-const answerLine = (choice: string, maxCents: number | null) => (choice === "nothing" ? "charge nothing" : choice === "less" ? `charge no more than ${formatMoney(maxCents ?? 0)}` : "the charge stays as the call's record gives it");
+/** One charge's answer, as it is read back, in the words she chose it with (the founder, 24 December 2026: "Full refund", "Partial refund", "No refund"). */
+const answerLine = (choice: string, maxCents: number | null) => (choice === "nothing" ? "full refund" : choice === "less" ? `partial refund: no more than ${formatMoney(maxCents ?? 0)} is charged` : "no refund");
 
 export const REFUND_WORDS = {
   /** The two reasons a customer can give, as they are read back with a request. */
@@ -71,7 +72,7 @@ export const REFUND_WORDS = {
   sureAnswerTitle: "Send this answer?",
   /** One charge of the answer about to be sent: which charge, and what was chosen for it (for "in full", what the record gives now). */
   sureAnswerLine: (label: string, choice: AnswerChoice, maxCents: number | null, recordCents: number | null) =>
-    `${label}: ${choice === "full" ? `charge in full${recordCents !== null ? ` (${formatMoney(recordCents)} by the call's record now)` : ""}` : answerLine(choice, maxCents)}.`,
+    `${label}: ${choice === "full" ? `no refund${recordCents !== null ? ` (${formatMoney(recordCents)} is charged)` : ""}` : choice === "less" && recordCents !== null && maxCents !== null && recordCents > maxCents ? `partial refund of ${formatMoney(recordCents - maxCents)} (${formatMoney(maxCents)} is charged)` : answerLine(choice, maxCents)}.`,
   sureDeclineTitle: "No refund?",
   sureDecline: (customer: string) => `${customer} is told that there is no refund. An answer cannot be changed afterwards.`,
   /** The button that gives back: time to a member, money to a customer who paid by card. */
@@ -202,7 +203,9 @@ export type RequestInput = {
   /** With charges an answer can still change: until when an answer costs nothing. */
   answerBy: Date | null;
   /** For each charge an answer can still change: its label and what the record gives now. */
-  charges: Array<{ paymentId: string; label: string; recordCents: number | null }>;
+  charges: Array<{ paymentId: string; label: string; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number }>;
+  /** When the call began: the request is named by its call ("for the Dec 24, 10:45 AM call"). */
+  callAt: Date;
   /** The call was booked with a membership: its money is membership time set aside in the member's month, never a hold on a card. */
   fromMembership: boolean;
   /** That month's payment is disputed at the member's bank: nothing of it moves until the bank has decided, so nothing is promised here. */
@@ -233,7 +236,12 @@ export type RequestWords = {
    */
   answer: {
     intro: Part[];
-    charges: Array<{ paymentId: string; /** "The call itself", or the minutes added. */ label: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string }>;
+    /**
+     * `nothing`, `less`, `full`: "Full refund", "Partial refund:", "No refund", shown in that order. For a partial
+     * refund she types how much goes back; `lessMostCents` is the most that can be, and `lessOver` the red line that
+     * appears when she types more (no line about 50 cents before that: the founder, 24 December 2026).
+     */
+    charges: Array<{ paymentId: string; /** "The call itself", or the minutes added. */ label: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; lessMostCents: number; lessOver: string }>;
     messageLabel: string;
     send: string;
     small: string;
@@ -289,19 +297,21 @@ export function requestWords(input: RequestInput): RequestWords {
       : input.fromMembership
         ? [
             "Nothing has been used from the member's membership for this call yet.",
-            ...(input.answerBy ? [" If you answer before ", { time: input.answerBy.toISOString() }, ", what you do not charge goes back to the member. After that the full amount is used, and you can still give time back."] : []),
+            ...(input.answerBy ? [" If you answer before ", { time: input.answerBy.toISOString() }, ", what you refund goes back to the member. After that the full amount is used, and you can still give time back."] : []),
           ]
         : [
             // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
-            `${names.customer}'s card has not been charged yet.`,
-            ...(input.answerBy ? [" Answer by ", { time: input.answerBy.toISOString() }, ` to choose what to charge.`] : []),
+            // (24 December 2026: the choices are "Full refund", "Partial refund", "No refund", so nothing here says that the
+            // card "has not been charged yet" or "what to charge": only until when.)
+            ...(input.answerBy ? ["Answer by ", { time: input.answerBy.toISOString() }, "."] : []),
           ]),
-    ` ${collectAfter}`,
+    ...(collectAfter ? [` ${collectAfter}`] : []),
   ];
 
   return {
     title: "Refund request",
-    asked: [`${role === "customer" ? "You" : names.customer} asked for a refund on `, { time: request.askedAt.toISOString() }, `. Reason: ${REFUND_WORDS.reasons[request.reason] ?? request.reason}`],
+    // Named by its call, not by when it was asked (the founder, 24 December 2026): "for the Dec 24, 10:45 AM PST call".
+    asked: [`${role === "customer" ? "You" : names.customer} asked for a refund for the `, { time: input.callAt.toISOString() }, ` call. Reason: ${REFUND_WORDS.reasons[request.reason] ?? request.reason}`],
     note: request.note ? `"${request.note}"` : null,
     decided:
       byItself
@@ -331,22 +341,24 @@ export function requestWords(input: RequestInput): RequestWords {
               paymentId: charge.paymentId,
               label: charge.label,
               legend: `${charge.label}${charge.recordCents !== null ? `: ${formatMoney(charge.recordCents)} by the call's record` : " (the record is not final yet)"}`,
-              full: "Charge in full",
-              less: "Charge less: no more than",
-              lessField: "The most to charge, in US dollars",
-              lessHint: "US dollars (50 cents or more)",
-              nothing: "Charge nothing",
+              full: "No refund",
+              less: "Partial refund:",
+              lessField: "Partial refund, in US dollars",
+              lessHint: "US dollars",
+              nothing: "Full refund",
+              lessMostCents: partialMostCents(charge.recordCents ?? charge.bookedCents),
+              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents)),
             })),
-            messageLabel: "Message to the customer (optional)",
+            messageLabel: `Message to ${names.customer} (optional)`,
             send: "Send answer",
-            small: 'An answer cannot be changed afterwards. "In full" is what the call\'s record gives when the money is taken.',
+            small: "An answer cannot be changed afterwards.",
           }
         : null,
     decline:
       open && input.deciding && input.charges.length === 0
         ? {
             intro: `The money for this call has been taken. To answer, give a refund with the form ${input.app ? "below" : "in the payment below"} (all or part), or say no here.${collectAfter ? ` ${collectAfter}` : ""}`,
-            messageLabel: "Message to the customer (optional)",
+            messageLabel: `Message to ${names.customer} (optional)`,
             button: "No refund",
           }
         : null,
@@ -371,7 +383,7 @@ export type GiveBackWords = {
 };
 
 /** What the call's host can still do with one payment once its money was taken. Nobody else is offered anything. */
-export function giveBackWords(input: { payment: Payment; role: Role; monthFrozen: boolean; /** The call's month was charged in the host's name, and she has collected it. */ monthCollected?: boolean }): GiveBackWords {
+export function giveBackWords(input: { payment: Payment; role: Role; /** The customer's name, for "Message to Sam". */ customer?: string; monthFrozen: boolean; /** The call's month was charged in the host's name, and she has collected it. */ monthCollected?: boolean }): GiveBackWords {
   const { payment } = input;
   const paid = paidCents(payment);
   const hers = input.role === "host" && payment.status === "charged" && paid > 0;
@@ -383,7 +395,7 @@ export function giveBackWords(input: { payment: Payment; role: Role; monthFrozen
       hers && !collected && !payment.disputeOpen && !input.monthFrozen
         ? {
             label: `${fromMembership ? "Give back to the member" : "Refund to the customer"} (US dollars, up to ${formatMoney(paid)})`,
-            messageLabel: "Message to the customer (optional)",
+            messageLabel: `Message to ${input.customer ?? "the customer"} (optional)`,
             button: REFUND_WORDS.giveBackButton(fromMembership),
             hint: fromMembership
               ? "This call was paid from the member's membership. What you give back is membership time again while they can still book from that month; after that, its money is paid back to their card. You can give back until your share is sent to you, and our fee is returned in the same proportion."

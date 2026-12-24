@@ -10,7 +10,33 @@ import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 export class RequestError extends Error {}
 
 export type Choice = "full" | "less" | "nothing";
-export type GivenAnswer = { paymentId: string; choice: string; maxCents?: number | null };
+/**
+ * One charge's answer as a person gave it. `refundCents`: for a partial refund, how much of the charge goes back
+ * (the founder, 24 December 2026: she is asked what to refund, not what to charge). What is saved is still the most
+ * that may be charged (`maxCents`): the charge as the call's record gives it now, less what she gives back.
+ */
+export type GivenAnswer = {
+  paymentId: string;
+  choice: string;
+  refundCents?: number | null;
+  /** The most a partial refund could be as her screen showed it: an answer about another amount than the one she saw is not saved. (None from an app built before it.) */
+  mostCents?: number | null;
+};
+
+/** A partial refund while the call's record is not final: it could not be taken off an amount that is not known yet. */
+export const PARTIAL_NOT_YET = "The amount for this call is not final yet. A partial refund can be given in a few minutes.";
+/** The record gives another amount than her screen showed. */
+export const AMOUNT_CHANGED = "The amount for this call changed while you were looking. Nothing was saved. Look again.";
+
+const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+/** The most a partial refund of this charge can be: what is left to charge must be 50 cents or more (no card takes less). */
+export const partialMostCents = (fullCents: number): number => fullCents - MIN_CHARGE_CENTS;
+
+/** The red line under a partial refund that is too large; also what the step itself refuses with. */
+export const partialTooMuch = (mostCents: number): string =>
+  mostCents >= 1 ? `A partial refund can be ${dollars(mostCents)} at most. For more, choose "Full refund".` : 'This charge is too small for a partial refund. Choose "Full refund" or "No refund".';
+
 
 /**
  * A phone whose region writes "12,50" has a comma key on its number pad and no dot key. So a comma followed by one
@@ -31,22 +57,28 @@ export function typedCents(typed: unknown): number | null {
 }
 
 /**
- * The answer given for one charge, checked: one of the three choices, and for "less" an amount the charge can
- * really be lowered to. Asked at the moment of answering, and by the phone app before that, when it words the
+ * The answer given for one charge, checked: one of the three choices, and for "less" (a partial refund) an amount
+ * that leaves 50 cents or more to charge. `recordCents`: what the call's record gives for this charge right now, as
+ * her screen showed it; null while the record is not final. Asked at the moment of answering, and by the phone app before that, when it words the
  * question it asks once more: so that question is only ever about an answer that could be saved.
  */
-export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCents">, answers: GivenAnswer[]): { choice: Choice; maxCents: number | null } {
+export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCents">, answers: GivenAnswer[], recordCents: number | null): { choice: Choice; maxCents: number | null } {
   const given = answers.find((a) => a.paymentId === payment.id);
   if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError("Choose an answer for each charge.");
   const choice = given.choice as Choice;
   let maxCents: number | null = null;
   if (choice === "less") {
-    maxCents = given.maxCents ?? NaN;
-    // A card cannot be charged under 50 cents, and an amount is never rounded up.
-    if (!Number.isInteger(maxCents) || maxCents < MIN_CHARGE_CENTS) {
-      throw new RequestError(payment.kind === "member_call" ? "Less than 50 cents cannot be used from a membership. Choose \"charge nothing\" instead." : "A card cannot be charged less than 50 cents. Choose \"charge nothing\" instead.");
-    }
-    if (maxCents >= payment.bookedCents) throw new RequestError("That is not less than the price of this charge. Choose \"charge in full\" instead.");
+    // Taken off what the call's record gives for the charge. While the record is not final there is no such amount:
+    // taken off the price, a partial refund could come to nothing once the record gave less (Astra, 24 December 2026).
+    if (recordCents === null) throw new RequestError(PARTIAL_NOT_YET);
+    const fullCents = recordCents;
+    // And only off the amount she was shown: a record that changed since (a late message from the video service) is shown again first.
+    if (typeof given.mostCents === "number" && given.mostCents !== partialMostCents(fullCents)) throw new RequestError(AMOUNT_CHANGED);
+    const refundCents = given.refundCents ?? NaN;
+    // An amount is never rounded.
+    if (!Number.isInteger(refundCents) || refundCents < 1) throw new RequestError("Type how much to refund.");
+    if (refundCents > partialMostCents(fullCents)) throw new RequestError(partialTooMuch(partialMostCents(fullCents)));
+    maxCents = fullCents - refundCents;
   }
   return { choice, maxCents };
 }

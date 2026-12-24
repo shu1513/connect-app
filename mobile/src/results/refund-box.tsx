@@ -6,7 +6,7 @@ import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRef
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
-import { isRefundAsked, isRefundLook, isRefundStep } from "@/lib/refund-rules";
+import { isRefundAsked, isRefundLook, isRefundStep, partialOver } from "@/lib/refund-rules";
 import { Button, Card, Field, Heading, Notice, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { shape, type, useColors } from "@/ui/theme";
@@ -181,7 +181,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
 
   const sendAnswer = () =>
     alone("answer", () =>
-      money("request", "answer", { answers: toCharge.map((payment) => ({ paymentId: payment.paymentId, choice: choices[payment.paymentId] ?? "", max: most[payment.paymentId] ?? "" })), message }, refund.notConfirmed, (done) => {
+      money("request", "answer", { answers: toCharge.map((payment) => ({ paymentId: payment.paymentId, choice: choices[payment.paymentId] ?? "", max: most[payment.paymentId] ?? "", most: payment.charge?.lessMostCents })), message }, refund.notConfirmed, (done) => {
         if (done) setMessage("");
       }),
     );
@@ -298,15 +298,22 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
                 return (
                   <View key={payment.paymentId} accessibilityRole="radiogroup" accessibilityLabel={charge.legend}>
                     <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
-                    {row("full", charge.full)}
-                    {row("less", charge.less)}
+                    {/* "Full refund", "Partial refund", "No refund", in that order; beside the middle one she types how much goes
+                        back, and a red line says the most it can be only when she typed more (the founder, 24 December 2026). */}
+                    {row("nothing", charge.nothing)}
+                    {/* (The server's label ends in a colon for the website, where the field stands beside it.) */}
+                    {row("less", charge.less.replace(/:\s*$/, ""))}
                     {chosen === "less" ? (
                       <>
                         <Field label={charge.lessField} value={most[payment.paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
-                        <Words soft>{charge.lessHint}</Words>
+                        {charge.lessOver && partialOver(most[payment.paymentId] ?? "", charge.lessMostCents) ? (
+                          <Text accessibilityRole="alert" style={[styles.words, { color: colors.danger }]}>
+                            {charge.lessOver}
+                          </Text>
+                        ) : null}
                       </>
                     ) : null}
-                    {row("nothing", charge.nothing)}
+                    {row("full", charge.full)}
                   </View>
                 );
               })}

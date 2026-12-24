@@ -125,8 +125,33 @@ async function main() {
   const problem = <T,>(work: Promise<T>) => work.then(() => null, (e: unknown) => e as Error);
   const ask = (c: Made, minutes: number, reason = "other", note = "The picture kept freezing.", seen: string | null = null, customerId = customer.id) =>
     R.askForRefund({ callId: c.call.id, customerId, reason, note, seen, now: after(c, minutes) });
-  const answer = (c: Made, minutes: number, answers: Array<{ paymentId: string; choice: string; maxCents?: number }>, as: "host" | "admin" = "host", message: string | null = null, by?: string) =>
-    R.answerRequest({ callId: c.call.id, by: by ?? (as === "admin" ? founder.id : host.id), as, answers, message, now: after(c, minutes) });
+  // The checks below say what may be charged at most ("less", 500), which is what an answer is saved as. The step itself
+  // is told how much goes back (the founder, 24 December 2026: "Partial refund"): what the call's record gives for the
+  // charge at that moment, or its price while the record is not final, less that most.
+  const answer = async (c: Made, minutes: number, answers: Array<{ paymentId: string; choice: string; maxCents?: number }>, as: "host" | "admin" = "host", message: string | null = null, by?: string) => {
+    const now = after(c, minutes);
+    const payments = await db.select().from(schema.payments).where(eq(schema.payments.callId, c.call.id));
+    const given: Array<{ paymentId: string; choice: string; refundCents?: number }> = [];
+    let notFinal = false;
+    // (The call as the tables hold it now: whether it was closed decides whether its record is final.)
+    const [callNow] = await db.select().from(schema.calls).where(eq(schema.calls.id, c.call.id));
+    for (const one of answers) {
+      const payment = payments.find((p) => p.id === one.paymentId);
+      const record = payment ? await R.recordCentsOf(callNow, payment, now) : null;
+      if (one.choice === "less" && one.maxCents !== undefined && payment && record === null) notFinal = true;
+      given.push({ paymentId: one.paymentId, choice: one.choice, ...(one.maxCents === undefined ? {} : { refundCents: (record ?? payment?.bookedCents ?? 0) - one.maxCents }) });
+    }
+    // A partial answer while the record is not final: the step refuses it now (see 6.), but such an answer can still
+    // be in the tables (saved while the record stood, which a late message then unsettled), and the helper must
+    // carry it out. So it is written as the tables hold it.
+    if (notFinal && as === "host" && !by) {
+      const request = await requestOf(c);
+      for (const one of answers) await db.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: one.paymentId, choice: one.choice, maxCents: one.choice === "less" ? (one.maxCents ?? null) : null });
+      await db.update(schema.refundRequests).set({ status: "answered", decidedBy: host.id, decidedAs: "host", decidedAt: now, message }).where(eq(schema.refundRequests.id, request.id));
+      return;
+    }
+    return R.answerRequest({ callId: c.call.id, by: by ?? (as === "admin" ? founder.id : host.id), as, answers: given, message, now });
+  };
   const holdOn = async (c: Made) => (await R.requestHolds(db, [c.call.id])).get(c.call.id) ?? null;
   const soon = () => new Date(Date.now() + 5 * 60_000);
 
@@ -172,7 +197,7 @@ async function main() {
     const saved = await requestOf(a);
     check("the record saved with the request is the one the customer confirmed", saved.reason === "connection" && saved.summary === second.json && saved.note === "It froze for minutes.");
     const toHost = await mail(`refund-request:${saved.id}:host`);
-    check("the host is told at once, with the reason and the time to answer by", toHost?.to === host.email && toHost.body.includes("Connection issue.") && toHost.body.includes("It froze for minutes.") && toHost.body.includes("card has not been charged yet. Answer by ") && toHost.body.includes("You can collect this call's money once you have answered."));
+    check("the host is told at once, with the reason and the time to answer by", toHost?.to === host.email && toHost.body.includes("Connection issue.") && toHost.body.includes("It froze for minutes.") && toHost.body.includes("Answer by ") && !toHost.body.includes("what to charge") && !toHost.body.includes("has not been charged yet") && toHost.body.includes("You can collect this call's money once you have answered."));
 
     const b = await paid();
     await ask(b, 60, "other", "The host was rude.");
@@ -189,8 +214,8 @@ async function main() {
     await settle(full, 5);
     await ask(full, 60);
     check("a stranger cannot answer, and an answer must be given for the charge", (await problem(answer(full, 120, one(full, "full"), "host", null, customer.id))) instanceof RequestError && (await problem(answer(full, 120, []))) instanceof RequestError);
-    check("an amount from 1 to 49 cents is not accepted, and never rounded up", (await problem(answer(full, 120, one(full, "less", 49)))) instanceof RequestError && (await problem(answer(full, 120, one(full, "less", 0)))) instanceof RequestError);
-    check("\"less\" must be less than the price", (await problem(answer(full, 120, one(full, "less", 1333)))) instanceof RequestError && (await requestOf(full)).status === "asked" && (await reload(full.payment.id)).status === "held");
+    check("a partial refund that would leave 1 to 49 cents, or nothing, to charge is not accepted", (await problem(answer(full, 120, one(full, "less", 49)))) instanceof RequestError && (await problem(answer(full, 120, one(full, "less", 0)))) instanceof RequestError);
+    check("a partial refund of nothing at all is not accepted", (await problem(answer(full, 120, one(full, "less", 1333)))) instanceof RequestError && (await requestOf(full)).status === "asked" && (await reload(full.payment.id)).status === "held");
     await answer(full, 120, one(full, "full"), "host", "Everything worked on my side.");
     let p = await reload(full.payment.id);
     check("in full: the money is taken at once, as the record gives it", p.status === "charged" && p.chargedCents === 1333 && p.loweredBy === null && (await received(full.payment.id)).amount_received === 1333, `${p.status} ${p.chargedCents}`);
@@ -219,7 +244,13 @@ async function main() {
     const capped = await paid(host.id, [["host", 60, 540], ["customer", 0, 600]]);
     await settle(capped, 5);
     await ask(capped, 60);
-    await answer(capped, 120, one(capped, "less", 1200));
+    // "No more than $12.00", saved while the record gave more than it does in the end. The form cannot give such an
+    // answer any more (a partial refund is taken off what the record gives now), but a record can still come to less
+    // after an answer was saved. So it is written as the tables hold it, and the helper carries it out.
+    const cappedRequest = await requestOf(capped);
+    await db.insert(schema.refundRequestAnswers).values({ requestId: cappedRequest.id, paymentId: capped.payment.id, choice: "less", maxCents: 1200 });
+    await db.update(schema.refundRequests).set({ status: "answered", decidedBy: host.id, decidedAs: "host", decidedAt: after(capped, 120) }).where(eq(schema.refundRequests.id, cappedRequest.id));
+    await settle(capped, 121);
     p = await reload(capped.payment.id);
     check("\"at most $12\" when the record gives $10.67: the lower amount is taken, and nothing was lowered", p.status === "charged" && p.chargedCents === 1067 && p.loweredBy === null, `${p.chargedCents} ${p.loweredBy}`);
 
@@ -302,6 +333,8 @@ async function main() {
     // The host answers in the first minute after the call, before its record is final: nothing can be carried out yet.
     const c = await paid();
     await ask(c, 0.5);
+    const early = await problem(R.answerRequest({ callId: c.call.id, by: host.id, as: "host", answers: [{ paymentId: c.payment.id, choice: "less", refundCents: 500 }], message: null, now: after(c, 0.6) }));
+    check("a partial refund is not taken while the record is not final, and nothing is saved", early instanceof RequestError && /not final yet/.test(early.message) && (await requestOf(c)).status === "asked", early?.message);
     await answer(c, 0.6, [{ paymentId: c.payment.id, choice: "less", maxCents: 700 }]);
     check("the answer is saved, the money still on hold", (await requestOf(c)).status === "answered" && (await reload(c.payment.id)).status === "held");
     check("the whole call is kept from collection while the answer is being applied", (await holdOn(c)) === "answer_applying");
@@ -505,7 +538,7 @@ async function main() {
 
     const free = await reviewed("nothing");
     const any = await decide(free, 500);
-    check("after \"charge nothing\" the founder cannot charge at all; the hold can only be let go", any instanceof MoneyError && /charge nothing/.test(any.message) && (await reload(free.payment.id)).status === "held", any?.message);
+    check("after \"Full refund\" the founder cannot charge at all; the hold can only be let go", any instanceof MoneyError && /Full refund/.test(any.message) && (await reload(free.payment.id)).status === "held", any?.message);
   }
 
   console.log("\n10c. Two charges whose holds end at different times share one moment, also after one of them went through");

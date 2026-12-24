@@ -33,10 +33,25 @@ function isRecord(value: unknown): value is AppRefundRecord {
  * One payment, for its host. The two moments never mix: what to charge is only ever there before
  * the money is taken, and what to give back (or that it was collected) only after.
  */
+/** The most a partial refund can be, in whole cents (it can be under zero for a very small charge); none from a server before it. */
+const isMost = (value: unknown): boolean => value === undefined || (typeof value === "number" && Number.isInteger(value));
+
+/**
+ * Whether the amount typed beside "Partial refund" is more than it can be: the red line under the field (the
+ * founder, 24 December 2026: nothing is said about 50 cents before that). An amount as the server reads it: a comma
+ * before one or two last digits is the decimal point. Nothing typed, or no number at all, is not "too much": the
+ * step itself says what is wrong when the answer is sent.
+ */
+export function partialOver(typed: string, mostCents: number | undefined): boolean {
+  if (mostCents === undefined || typed.trim() === "") return false;
+  const dollars = Number(typed.trim().replace(/^(\d+),(\d{1,2})$/, "$1.$2"));
+  return Number.isFinite(dollars) && Math.round(dollars * 100) > mostCents;
+}
+
 function isPayment(value: unknown): value is AppRefundPayment {
   if (!isThing(value) || !isId(value.paymentId) || !said(value.title) || !(value.moment === null || value.moment === "before" || value.moment === "after")) return false;
   const { charge, giveBack } = value;
-  if (charge !== null && !(isThing(charge) && said(charge.legend) && said(charge.full) && said(charge.less) && said(charge.lessField) && said(charge.lessHint) && said(charge.nothing))) return false;
+  if (charge !== null && !(isThing(charge) && said(charge.legend) && said(charge.full) && said(charge.less) && said(charge.lessField) && said(charge.lessHint) && said(charge.nothing) && isMost(charge.lessMostCents) && (charge.lessOver === undefined || said(charge.lessOver)))) return false;
   if (giveBack !== null && !(isThing(giveBack) && said(giveBack.label) && said(giveBack.messageLabel) && isLimit(giveBack.messageMax) && said(giveBack.button) && said(giveBack.hint) && isId(giveBack.requestId))) return false;
   if (!saidOrNull(value.collected)) return false;
   if (charge !== null && value.moment !== "before") return false;

@@ -314,8 +314,8 @@ export async function decideMemberReview(input: { paymentId: string; amountCents
       .from(schema.refundRequestAnswers)
       .innerJoin(schema.refundRequests, eq(schema.refundRequests.id, schema.refundRequestAnswers.requestId))
       .where(and(eq(schema.refundRequestAnswers.paymentId, payment.id), eq(schema.refundRequests.status, "answered")));
-    if (answer?.choice === "nothing") throw new MoneyError("The answer to this call's refund request was \"charge nothing\" for this charge. Release it instead.");
-    if (answer?.choice === "less" && amountCents > (answer.maxCents ?? 0)) throw new MoneyError(`The answer to this call's refund request was "no more than ${moneyText(answer.maxCents ?? 0)}" for this charge. Use that or less.`);
+    if (answer?.choice === "nothing") throw new MoneyError("The answer to this call's refund request was \"Full refund\" for this charge. Release it instead.");
+    if (answer?.choice === "less" && amountCents > (answer.maxCents ?? 0)) throw new MoneyError(`The answer to this call's refund request was a partial refund: no more than ${moneyText(answer.maxCents ?? 0)} for this charge. Use that or less.`);
     if (!Number.isInteger(amountCents) || amountCents < 50) throw new MoneyError("The amount is below the minimum that can be used.");
     if (amountCents > payment.bookedCents) throw new MoneyError("The amount is more than was set aside for this call.");
     if (input.maxCents !== undefined && amountCents > input.maxCents) throw new MoneyError("The amount is more than the time before the call was stopped allows.");

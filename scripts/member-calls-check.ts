@@ -871,9 +871,9 @@ async function main() {
     check("with a request open, nothing is used at the usual moment", (await pay(b.call)).status === "held");
     const view = await requestViewOf(b.call);
     check("the host's time to answer is 24 hours from the request, with no hold to cut it short", view?.answerBy?.getTime() === afterEnd.getTime() + DAY, view?.answerBy);
-    await answerRequest({ callId: b.call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(b.call)).id, choice: "less", maxCents: 600 }], message: null, now: new Date(afterEnd.getTime() + 2 * HOUR) });
+    await answerRequest({ callId: b.call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(b.call)).id, choice: "less", refundCents: 900 }], message: null, now: new Date(afterEnd.getTime() + 2 * HOUR) });
     const less = await pay(b.call);
-    check("answered \"less\": $6.00 is used and $9.00 goes to the card", less.chargedCents === 600 && less.recordCents === 1500 && less.loweredBy === "host" && (await places(m.monthId)) === "0/1500/1600/1500/1400/0", `${less.chargedCents} ${await places(m.monthId)}`);
+    check("answered with a partial refund of $9.00: $6.00 is used and $9.00 goes to the card", less.chargedCents === 600 && less.recordCents === 1500 && less.loweredBy === "host" && (await places(m.monthId)) === "0/1500/1600/1500/1400/0", `${less.chargedCents} ${await places(m.monthId)}`);
     check("its share waits the 2 days of a call with a request", less.transferDueAt?.getTime() === Math.max(b.call.endsAt.getTime() + 2 * DAY, less.chargedAt!.getTime()));
 
     // The third comes under review, and nobody decides.
@@ -905,14 +905,14 @@ async function main() {
     const d = await booked(m, { nth: 3 });
     for (const { call } of [a, b, c, d]) await bothThere(m, call);
     const ask = (call: Call) => askForRefund({ callId: call.id, customerId: m.member.id, reason: "other", note: "Please look at this.", seen: null, now: new Date(call.endsAt.getTime() + HOUR) });
-    const answer = async (call: Call, choice: string, maxCents?: number) => answerRequest({ callId: call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(call)).id, choice, maxCents }], message: null, now: new Date(call.endsAt.getTime() + 2 * HOUR) });
+    const answer = async (call: Call, choice: string, refundCents?: number) => answerRequest({ callId: call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(call)).id, choice, refundCents }], message: null, now: new Date(call.endsAt.getTime() + 2 * HOUR) });
 
     await ask(a.call);
     await answer(a.call, "full");
     check("answered \"in full\" before the money is used: all of it is used at once", (await pay(a.call)).chargedCents === 1500 && (await pay(a.call)).loweredBy === null);
     await ask(b.call);
-    const tooLittle = await refused(answer(b.call, "less", 40));
-    check("\"less\" under 50 cents is refused, in words for a membership", /cannot be used from a membership/.test(tooLittle ?? ""), tooLittle);
+    const tooLittle = await refused(answer(b.call, "less", 1460));
+    check("a partial refund that would leave under 50 cents to use is refused, with the most it can be", tooLittle === 'A partial refund can be $14.50 at most. For more, choose "Full refund".', tooLittle);
     await answer(b.call, "nothing");
     check("answered \"nothing\": nothing is used and all of it is free again, because of the host", (await pay(b.call)).status === "closed_uncharged" && (await pay(b.call)).loweredBy === "host" && (await M(m.monthId)).freeCents === 1500 && (await M(m.monthId)).hostCausedCents === 1500, await places(m.monthId));
     await ask(c.call);
@@ -2162,7 +2162,7 @@ async function main() {
     await askForRefund({ callId: longer.id, customerId: m.member.id, reason: "other", note: "Please look.", seen: null, now: new Date(longer.endsAt.getTime() + HOUR) });
     const view = await requestViewOf(longer);
     check("one refund request covers both charges of the call, each to be answered", view?.open.length === 2 && view.open.some((p) => p.kind === "member_call") && view.open.some((p) => p.kind === "card"));
-    await answerRequest({ callId: longer.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(longer)).id, choice: "less", maxCents: 1000 }, { paymentId: itsPayment.id, choice: "full" }], message: null, now: new Date(longer.endsAt.getTime() + 2 * HOUR) });
+    await answerRequest({ callId: longer.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(longer)).id, choice: "less", refundCents: 500 }, { paymentId: itsPayment.id, choice: "full" }], message: null, now: new Date(longer.endsAt.getTime() + 2 * HOUR) });
     const [own, extra] = [await pay(longer), await paymentOfRequest(asked.extensionId)];
     const charged = await stripe().paymentIntents.retrieve(extra.stripePaymentIntentId!);
     // $2.50 by card: 4.9% is 12 cents, plus the usual 30 cents of a card payment.
@@ -2249,7 +2249,7 @@ async function main() {
     await askForRefund({ callId: call.id, customerId: m.member.id, reason: "other", note: "Please look.", seen: null, now: new Date(call.startsAt.getTime() + 10 * HOUR) });
     const view = await requestViewOf(call);
     check("the one request lists what can still be lowered: the member's part", view?.open.length === 1 && view.open[0].kind === "member_call");
-    await answerRequest({ callId: call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(call)).id, choice: "less", maxCents: 900 }], message: null, now: new Date(call.startsAt.getTime() + 11 * HOUR) });
+    await answerRequest({ callId: call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(call)).id, choice: "less", refundCents: 600 }], message: null, now: new Date(call.startsAt.getTime() + 11 * HOUR) });
     check("answered for the member's part: $9.00 used, $6.00 back", (await pay(call)).chargedCents === 900 && (await M(m.monthId)).freeCents === 600, await places(m.monthId));
     await refundPayment({ paymentId: takenEarly.id, amountCents: 200, decidedBy: host.id, decidedAs: "host", reason: null, requestId: randomUUID() });
     const refunded = await paymentOfRequest(asked.extensionId);
