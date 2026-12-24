@@ -8,7 +8,7 @@ import type { Call } from "@/db/schema";
 import { roomClosesAt, roomOpensAt } from "@/lib/calls";
 import { queueEmail } from "@/lib/email";
 import { KEEP_NOTES_DAYS } from "@/lib/quality/notes";
-import { serverRecord, type ServerRecord } from "./record";
+import { serverRecord, type ServerRecord, type Stay } from "./record";
 import { CLOCK_SLACK_MS, GRADES_PER_CALL, type IncomingFault, type IncomingGrade } from "./rules";
 import { qualityMemberSwitch } from "./switch";
 
@@ -83,14 +83,14 @@ export async function saveMemberBatch(batch: { grades: IncomingGrade[]; faults: 
   return { saved: saved.length };
 }
 
-/** The lines saved for one call, and the record worked out from them. The call's time ends where "End call now" stopped it. */
-export async function loadServerRecord(call: Pick<Call, "id" | "startsAt" | "endsAt" | "safetyEndedAt">, reader: Pick<typeof db, "select"> = db): Promise<ServerRecord> {
+/** The lines saved for one call, and the record worked out from them. The call's time ends where "End call now" stopped it. `there`: see `serverRecord`. */
+export async function loadServerRecord(call: Pick<Call, "id" | "startsAt" | "endsAt" | "safetyEndedAt">, reader: Pick<typeof db, "select"> = db, there?: { host: Stay[]; customer: Stay[] }): Promise<ServerRecord> {
   const lines = await reader
     .select({ about: schema.qualityMemberGrades.about, grade: schema.qualityMemberGrades.grade, memberSession: schema.qualityMemberGrades.memberSession, seq: schema.qualityMemberGrades.seq, seenAt: schema.qualityMemberGrades.seenAt })
     .from(schema.qualityMemberGrades)
     .where(eq(schema.qualityMemberGrades.callId, call.id));
   const end = call.safetyEndedAt && call.safetyEndedAt < call.endsAt ? call.safetyEndedAt : call.endsAt;
-  return serverRecord({ start: call.startsAt, end, lines });
+  return serverRecord({ start: call.startsAt, end, lines, there });
 }
 
 /** The latest calls that have a record, newest first, for the founder's page. */

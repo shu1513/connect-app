@@ -24307,6 +24307,34 @@ invitation after a call), and both phone apps. See the plan.
 Checked: `scripts/home-browser-check.ts` and `scripts/home-check.ts` ("Decline" and "Cancel request" still ask first
 and still do what they did), the website's unit tests, and real pictures of "Decline" and of the "i" beside "earned".
 
+## Plan 172: no pop-up in the middle of the screen, part 2 (23 December 2026)
+
+The website's large boxes: the box of a pressed calendar block (Home, her calendar, her hours page), "Propose another
+time" / "Invite", and "Invite Sam" with her hours. Nothing behind them is greyed out any more. On a wide screen a
+block's box and "Propose another time" stand at what was pressed and stay on the screen when the page moves;
+"Invite Sam" opens with a page and stands at the top. On a phone-width screen they keep their places (lower edge,
+whole screen). What each of them does is unchanged. `showLargeAt` in `src/components/pop-at.ts`; a box that opens
+from a change of state learns the place from `watchPresses` (mouse, touch, keyboard, screen reader).
+
+Not built yet: the two that open by themselves, and both phone apps. See `plans/172-no-centre-pop-ups.md`.
+
+Checked: `scripts/home-browser-check.ts`, `scripts/hosting-browser-check.ts`, `scripts/invite-hours-browser-check.ts`,
+`scripts/home-check.ts`, `scripts/check-in-check.ts`, `scripts/app-proposals-check.ts`, the website's unit tests, and
+real pictures wide and at phone width. `scripts/dated-notes-check.ts`: all but one point, which needs a test admin
+with a second login step that the private test database does not have.
+
+## Plan 172: no pop-up in the middle of the screen, part 3 (23 December 2026)
+
+The two boxes that open by themselves, the call request that rings and the invitation to a membership after a call,
+stand at the top of the screen now, on a phone too, and nothing behind them is greyed out. A press on the page beside
+the invitation closes it, as "Not now" does. Nothing else about them changes. `POP_LOOK_TOP` in
+`src/components/pop-at.ts`.
+
+Not built yet: both phone apps (part 4 of `plans/172-no-centre-pop-ups.md`).
+
+Checked: no check script opens these two boxes in a browser. Looked at in a real browser, wide and at phone width,
+with a made-up request and a made-up invitation fed to the real page: both 16 dots from the top, nothing grey.
+
 ## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
 
 The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
@@ -24397,3 +24425,70 @@ words for one payment are a problem.
 
 A change of words only, so no Astra read of the code and no CodeRabbit. Checked: the two tests of the words,
 the type check, and `scripts/tip-check.ts` on a private database against the real pages.
+
+## Plan 173: "Call connection" shows the trusted record (23 December 2026)
+
+The founder could not read the table under "Call connection": each person had two rows, "As Maya's own browser
+reported it" and "As Sam's browser reported it". And a browser can be made to report anything. The plan:
+`plans/173-call-connection-trusted-record.md`.
+
+- The table is now the trusted record: what the video service tells Connect's own program in the call (the hidden
+  member of plan 77), the record the app itself decides by. One table, one row for each person ("Maya (host)", "Sam
+  (customer)"), the same five columns.
+- Under it, when each person was connected, the name first ("Maya: connected from … until …"). These come from the
+  video service's messages, as before.
+- A call the program saved nothing for shows what each person's own device reported about its own connection, one row
+  each, under the line "Reported by the two devices." (the founder: "I rather show the browsers' reports in that case
+  than having nothing"). The builder's choices there: each person's OWN device only, and the line. With neither, "No
+  connection reports; quality unknown." and no table.
+- The first line behind the "i" says where the times come from: "as the video service reported them", or "as each
+  person's own device reported them".
+- The mark of "what the customer was shown" (it must come back with a request about the connection) is now of exactly
+  what is shown: the connections and the table's grades. While a call has a trusted record, a late or faked report
+  from a browser changes neither the table nor the mark.
+- A request saved before this change has no trusted record in it and shows the devices' reports.
+
+Where: `shownGrades` in `src/lib/quality/summary.ts` (which grades are shown), `loadSummary` in
+`src/lib/refunds/requests.ts` (reads the trusted record with the summary; `loadServerRecord` was there),
+`recordWords` in `src/lib/call-page/refund-words.ts`, `QualityRecord` in
+`src/app/calls/[id]/results/refund-request.tsx`. For the apps: `AppRefundRecord` (`src/lib/app-door/types.ts`) has
+`rows`, `connections` and `source` in place of `people`; the guard `mobile/src/lib/refund-rules.ts` and the box
+`mobile/src/results/refund-box.tsx` follow. An app built before this change does not accept the new record, so the
+apps need a new build. No change to the database. The lawyer file: section 42, points 17, 20, 21, 22.
+
+Checked: the unit tests (the words: the trusted record, a browser's report changing nothing, the fall-back, neither),
+lint and the type check; `scripts/app-refunds-check.ts` (new: the fall-back says where it is from; the trusted record
+takes its place; a tampered browser changes neither table nor mark), `scripts/refunds-check.ts` and
+`scripts/auto-refund-check.ts`, all on a private database with Stripe's test mode; the box in a real browser with a
+trusted record and without one (pictures for the founder). The phone screens were not looked at on a phone.
+
+Astra's check of the code (GPT-6.3 Astra, high): four points, no finding about the mark of "what was seen", the
+locked step, or who is sent the record. Taken: a test of the apps' guard still spoke the old shape and would have
+failed; the fall-back now needs a report of a person's OWN device (a device that only reported about the other
+person has said nothing that is shown, so "No connection reports; quality unknown." stays); and a grade in the table
+now ends when the person leaves the call, as the app's own answer has always counted: before, the last "poor" before a
+drop was carried for 45 seconds more, and the table could show 2:45 "Poor" for a host who was connected for 2:10
+(`whileThere` in `src/lib/quality-member/record.ts`; the founder's page of reports counts as before). Not taken: role
+labels on the lines "Maya: connected from …" for two people with the same name. The rows above them say "(host)" and
+"(customer)", and the lines stand in the same order.
+
+### The host's box: a plainer sentence about answering (23 December 2026)
+
+The founder, on the sentence over the three choices "Charge in full / Charge less / Charge nothing": "this is
+confusing verbiage". Before: "The money has not been taken yet. An answer before {time} costs nothing: charging less or
+nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the
+money for this call until you have answered." Now: "Sam's card has not been charged yet. Answer by {time} to choose
+what to charge. With no answer by then, the card is charged in full, and you can still refund Sam afterwards. You can
+collect this call's money once you have answered." The part about the card fee is gone, as the founder said: Connect
+carries that fee, not the host.
+
+- The last sentence ("You can collect this call's money once you have answered.") is one for every case, so it also
+  closes the box after the money was taken and the box of a call paid from a membership.
+- The email to the host says the same two sentences, and the reminder halfway reads "Answer by {time} to choose what to
+  charge. With no answer by then, the card is charged in full." The emails about a call paid from a membership keep
+  their words.
+- The builder's choice: "to choose what to charge" and "the card is charged in full" in place of "what he is charged"
+  and "he is charged in full" as first shown to the founder: the app does not know whether a customer is "he".
+
+Where: `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`. The phone apps are sent the
+same words and need no new build for this. Checked with the unit test, the three check scripts and a picture.

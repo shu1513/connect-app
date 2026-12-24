@@ -316,7 +316,7 @@ async function main() {
       check("the host and a stranger cannot ask: for them there is no such call", refusal(await ask(a, host)) === "not_found" && refusal(await ask(a, stranger)) === "not_found" && refusal(await ask(a, founder)) === "not_found" && !(await requestOf(a.call.id)));
 
       const first = await record(a.call.id, cust.jar);
-      check("before asking about the connection the customer is shown the record: both people, the warning, and the mark of exactly this record", first.body?.record.title === "Call connection" && first.body.record.about.lines.length === 3 && first.body.record.people.map((person) => person.name).join() === `${hostName} (host),${cust.name} (customer)` && first.body.record.unknown === "No connection reports; quality unknown." && /^[0-9a-f]{24}$/.test(first.body.seen), told(first.reply));
+      check("before asking about the connection the customer is shown the record: both people, the warning, and the mark of exactly this record", first.body?.record.title === "Call connection" && first.body.record.about.lines.length === 3 && first.body.record.rows.length === 0 && first.body.record.source === null && first.body.record.connections.length >= 2 && first.body.record.unknown === "No connection reports; quality unknown." && /^[0-9a-f]{24}$/.test(first.body.seen), told(first.reply));
       check("nobody else is shown it before a request", refusal((await record(a.call.id, host.jar)).reply) === "not_found" && refusal((await record(a.call.id, stranger.jar)).reply) === "not_found" && refusal((await record(a.call.id)).reply) === "not_signed_in");
       const unseen = await ask(a, cust, "connection", "", "not-what-was-shown");
       check("a request about the connection without the mark of what was shown sends nothing", asked(unseen)?.state === "changed" && asked(unseen)?.notice === REFUND_WORDS.recordChanged && !(await requestOf(a.call.id)), told(unseen));
@@ -325,7 +325,20 @@ async function main() {
       const stale = await ask(a, cust, "connection", "", first.body?.seen ?? "");
       const second = await record(a.call.id, cust.jar);
       check("the record changed between showing and sending: nothing is sent, and it is shown again as it now stands", asked(stale)?.state === "changed" && !(await requestOf(a.call.id)) && Boolean(second.body) && second.body?.seen !== first.body?.seen, told(stale));
-      const sent = await ask(a, cust, "connection", `It froze for minutes ${RUN}.`, second.body?.seen ?? "");
+      const people = `${hostName} (host),${cust.name} (customer)`;
+      const rowsOf = (look: Awaited<ReturnType<typeof record>>) => JSON.stringify(look.body?.record.rows);
+      check("with no trusted record the table is what each person's own device reported, and says so (plans/173)", second.body?.record.source === "Reported by the two devices." && second.body.record.unknown === null && second.body.record.rows.map((row) => row.label).join() === people && second.body.record.rows[1].cells[2] !== "—", rowsOf(second));
+      // The trusted record arrives: what the video service told the hidden member. From then on the table is that record and nothing else.
+      await db.insert(schema.qualityMemberGrades).values(
+        (["host", "customer"] as const).flatMap((about) => [1, 2, 3, 4].map((seq) => ({ callId: a.call.id, about, grade: "excellent", memberSession: `apprefunds-${RUN}`, seq, seenAt: new Date(a.call.startsAt.getTime() + seq * 30_000) }))),
+      );
+      const third = await record(a.call.id, cust.jar);
+      check("with a trusted record the table is that record, one row for each person, and no longer says where it is from", third.body?.record.source === null && third.body.record.unknown === null && third.body.record.rows.map((row) => row.label).join() === people && third.body.record.rows[1].cells[2] === "—" && third.body.record.rows[0].cells[0] !== "—" && third.body.seen !== second.body?.seen, rowsOf(third));
+      // A browser that was tampered with: the customer's own device says the host's connection was poor, and his own too.
+      await db.insert(schema.qualityNotes).values([cust.id, host.id].map((aboutId, at) => ({ callId: a.call.id, reporterId: cust.id, aboutId, grade: "poor", connectionId: `apprefunds-fake-${RUN}`, seq: 10 + at, seenAt: new Date(a.call.startsAt.getTime() + 2 * MINUTE) })));
+      const fourth = await record(a.call.id, cust.jar);
+      check("what a browser reports changes nothing in that table, and does not make the record \"changed\"", rowsOf(fourth) === rowsOf(third) && fourth.body?.seen === third.body?.seen && (await page(a.call.id, cust.jar, "?ask=connection")).includes(`${hostName} (host)`) && !(await page(a.call.id, cust.jar, "?ask=connection")).includes("browser reported it"), rowsOf(fourth));
+      const sent = await ask(a, cust, "connection", `It froze for minutes ${RUN}.`, fourth.body?.seen ?? "");
       const saved = await requestOf(a.call.id);
       check("with the record as it now stands, the request is sent", asked(sent)?.state === "sent" && asked(sent)?.notice === REFUND_WORDS.sent && saved?.status === "asked" && saved.reason === "connection" && saved.customerId === cust.id && saved.summary !== null, told(sent));
       const again = await ask(a, cust, "other", "Once more.");
@@ -333,7 +346,7 @@ async function main() {
 
       const his = await box(a.call.id, cust.jar);
       const standing = said(his.body?.request?.standing);
-      check("the customer reads where the request stands, with the record that was saved, and has nothing to decide", his.body?.ask === null && said(his.body?.request?.asked).startsWith("You asked for a refund on ") && said(his.body?.request?.asked).endsWith(". Reason: Connection issue.") && his.body?.request?.note === `"It froze for minutes ${RUN}."` && his.body.request.record?.people.length === 2 && standing.startsWith(`Waiting for ${hostName}'s answer. Nothing is taken from your card before `) && his.body.request.answer === null && his.body.request.decline === null && his.body.payments.length === 0, standing);
+      check("the customer reads where the request stands, with the record that was saved, and has nothing to decide", his.body?.ask === null && said(his.body?.request?.asked).startsWith("You asked for a refund on ") && said(his.body?.request?.asked).endsWith(". Reason: Connection issue.") && his.body?.request?.note === `"It froze for minutes ${RUN}."` && his.body.request.record?.rows.length === 2 && standing.startsWith(`Waiting for ${hostName}'s answer. Nothing is taken from your card before `) && his.body.request.answer === null && his.body.request.decline === null && his.body.payments.length === 0, standing);
 
       // After the time to ask: a call that ended more than a day ago, its money taken.
       const late = await pastCall(host, cust, { endedMinutesAgo: 25 * 60 });
@@ -368,9 +381,9 @@ async function main() {
       const hers = await box(a.call.id, host.jar);
       const paid = hers.body?.payments[0];
       const intro = said(hers.body?.request?.answer?.intro);
-      check("the host is asked what to charge, never what to give back, and sees the record that came with the request", hers.body?.request?.decline === null && intro.startsWith("The money has not been taken yet. An answer before ") && intro.endsWith("You cannot collect the money for this call until you have answered.") && paid?.moment === "before" && paid.charge?.legend === "The call itself: $13.33 by the call's record" && paid.charge.full === "Charge in full" && paid.charge.less === "Charge less: no more than" && paid.charge.nothing === "Charge nothing" && paid.giveBack === null && hers.body.request.record?.people.length === 2 && said(hers.body.request.asked).startsWith(`${cust.name} asked for a refund on `), `${intro} / ${paid?.charge?.legend}`);
+      check("the host is asked what to charge, never what to give back, and sees the record that came with the request", hers.body?.request?.decline === null && intro.startsWith(`${cust.name}'s card has not been charged yet. Answer by `) && intro.includes(` to choose what to charge. With no answer by then, the card is charged in full, and you can still refund ${cust.name} afterwards.`) && intro.endsWith("You can collect this call's money once you have answered.") && paid?.moment === "before" && paid.charge?.legend === "The call itself: $13.33 by the call's record" && paid.charge.full === "Charge in full" && paid.charge.less === "Charge less: no more than" && paid.charge.nothing === "Charge nothing" && paid.giveBack === null && hers.body.request.record?.rows.length === 2 && said(hers.body.request.asked).startsWith(`${cust.name} asked for a refund on `), `${intro} / ${paid?.charge?.legend}`);
       const site = await page(a.call.id, host.jar);
-      check("the website's page asks her the same, sentence for sentence", site.includes(paid?.charge?.legend ?? "no legend") && site.includes("Charge less: no more than") && site.includes(hers.body?.request?.answer?.small ?? "no small print") && site.includes("You cannot collect the money for this call until you have answered.") && (await page(a.call.id, cust.jar)).includes(`Waiting for ${hostName}'s answer.`));
+      check("the website's page asks her the same, sentence for sentence", site.includes(paid?.charge?.legend ?? "no legend") && site.includes("Charge less: no more than") && site.includes(hers.body?.request?.answer?.small ?? "no small print") && site.includes("You can collect this call's money once you have answered.") && (await page(a.call.id, cust.jar)).includes(`Waiting for ${hostName}'s answer.`));
 
       const message = `Everything worked on my side ${RUN}.`;
       const first = await to(a.call.id, "answer", host.jar, { ...full, message });
@@ -436,7 +449,7 @@ async function main() {
       await pretendCharged(f);
       await ask(f, cust);
       const hers = (await box(f.call.id, host.jar)).body;
-      check('the host can say no here, or give back with the form of the payment; she is not asked what to charge', hers?.request?.answer === null && hers.request.decline?.intro === "The money for this call has been taken. To answer, give a refund with the form below (all or part), or say no here. You cannot collect the money for this call until you have answered." && hers.request.decline.button === "No refund" && hers.payments[0].moment === "after" && hers.payments[0].charge === null && hers.payments[0].giveBack?.label === "Refund to the customer (US dollars, up to $13.33)" && hers.payments[0].giveBack.button === "Refund", hers?.request?.decline?.intro ?? "no way to decline");
+      check('the host can say no here, or give back with the form of the payment; she is not asked what to charge', hers?.request?.answer === null && hers.request.decline?.intro === "The money for this call has been taken. To answer, give a refund with the form below (all or part), or say no here. You can collect this call's money once you have answered." && hers.request.decline.button === "No refund" && hers.payments[0].moment === "after" && hers.payments[0].charge === null && hers.payments[0].giveBack?.label === "Refund to the customer (US dollars, up to $13.33)" && hers.payments[0].giveBack.button === "Refund", hers?.request?.decline?.intro ?? "no way to decline");
       check("the website's page says the same, with its own words for where the form is", (await page(f.call.id, host.jar)).includes("To answer, give a refund with the form in the payment below (all or part), or say no here.") && (await page(f.call.id, host.jar)).includes("Refund to the customer (US dollars, up to $13.33)") && said((await box(f.call.id, cust.jar)).body?.request?.standing) === `Waiting for ${hostName}'s answer. The money for this call has been taken; a refund is still possible.`);
       const lower = await to(f.call.id, "answer", host.jar, { answers: [{ paymentId: f.payment.id, choice: "nothing", max: "" }], message: "", sure: true });
       check("an answer about what to charge is refused once the money was taken", sentence(lower) === "The money for this call has already been taken, so it can no longer be lowered. You can still give a refund, or say no.", told(lower));
@@ -612,6 +625,7 @@ async function main() {
     await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)));
     await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));
     await quietly(db.delete(schema.qualityNotes).where(inArray(schema.qualityNotes.callId, callIds)));
+    await quietly(db.delete(schema.qualityMemberGrades).where(inArray(schema.qualityMemberGrades.callId, callIds)));
     await quietly(db.delete(schema.callExtensions).where(inArray(schema.callExtensions.callId, callIds)));
     await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, callIds)));
     await quietly(db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null }).where(inArray(schema.memberships.id, membershipIds)));

@@ -2458,7 +2458,8 @@ Seven things differ from, or add to, what is written above:
     more: "Call connection" is the heading of the table the customer is shown, which is put
     together from what the two browsers reported. The app's own decision goes by a different
     record of the same call, kept by the video service's own member in the room, which the
-    customer is not shown. The founder chose the short name; is it accurate enough?)
+    customer is not shown. The founder chose the short name; is it accurate enough? Settled the
+    same day by plan 173, point 21 below: the table now shows that very record.)
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that
@@ -2483,6 +2484,26 @@ Seven things differ from, or add to, what is written above:
     not show that a connection worked." "Nothing here shows whose fault a problem was, or what
     was said or seen on the call." Both people decide about money with this record. Is a
     caution that must be pressed for enough, or should one of the lines stay in plain sight?
+    (Since plan 173, point 21, the first line reads "Approximate times, as the video service
+    reported them.")
+21. **The customer and the host are now shown the record of the silent program** (plan 173,
+    23 December 2026, at the founder's wish). Until now the table under "Call connection" was
+    put together from what the two people's own browsers or phones reported, two rows for each
+    person; the record of Connect's own program in the call (what the video service tells it
+    about each person's connection, point 1 of this section) was used only for the app's own
+    answer and shown only to the founder. A person can make their own browser report anything,
+    so the table now shows the program's record, one row for each person: about how long each
+    connection was "Excellent", "Good", "Poor", "Lost", and for how long nothing is known. It is
+    the record the app itself decides by. It is saved with a refund request, as the old table
+    was, and kept as long. Does the Privacy Policy say plainly enough that each of the two
+    people is shown these grades about the other person's connection?
+22. **A call without that record falls back to the devices' reports** (plan 173, the founder:
+    rather this than nothing). When the program saved nothing for a call, the table shows what
+    each person's own device reported about its own connection, one row for each person, under
+    the line "Reported by the two devices." The sentence over the box still says "the app
+    checks "Call connection""; for such a call the app never answers by itself, and the host
+    decides. Is the one line enough to keep a reader from taking a device's report for the
+    trusted record? And should the sentence be left out for such a call?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 

@@ -19,12 +19,7 @@ import type { AppRefund, AppRefundLook, AppRefundRecord, AppRefundStep } from ".
 
 type Question = NonNullable<AppRefundStep["ask"]>;
 
-const recordFor = (record: RecordWords): AppRefundRecord => ({
-  title: record.title,
-  about: record.about,
-  unknown: record.unknown,
-  people: record.people.map((person) => ({ name: person.name, none: person.none, connections: person.connections, gradesTitle: person.gradesTitle, columns: person.columns, rows: person.rows })),
-});
+const recordFor = (record: RecordWords): AppRefundRecord => ({ title: record.title, about: record.about, unknown: record.unknown, source: record.source, gradesTitle: record.gradesTitle, columns: record.columns, rows: record.rows, connections: record.connections });
 
 /** The shared reading of one call for one of its two people; null for anyone else, whether or not the call exists. */
 async function read(person: { id: string }, callId: string, now: Date, asking: string | null = null) {

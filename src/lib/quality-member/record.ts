@@ -51,6 +51,25 @@ function overlap(a: Stretch[], b: Stretch[]): number {
   return total;
 }
 
+/** A period a person was connected, in milliseconds. */
+export type Stay = { from: number; until: number };
+
+/**
+ * The part of a person's stretches that lies inside the periods they were connected. A grade ends when the
+ * person leaves the call: without this, the last "poor" before a drop would be carried for 45 seconds more
+ * and the table could show more time than the person was there (plans/173; the app's own answer has always
+ * counted so, src/lib/quality-member/decide.ts).
+ */
+function whileThere(stretches: Stretch[], there: Stay[]): Stretch[] {
+  const merged: Stay[] = [];
+  for (const stay of [...there].sort((a, b) => a.from - b.from)) {
+    const last = merged[merged.length - 1];
+    if (last && stay.from <= last.until) last.until = Math.max(last.until, stay.until);
+    else merged.push({ ...stay });
+  }
+  return merged.flatMap((stay) => stretches.map((one) => ({ ...one, from: Math.max(one.from, stay.from), until: Math.min(one.until, stay.until) })).filter((one) => one.until > one.from));
+}
+
 const seconds = (ms: number) => Math.round(ms / 1000);
 
 function timesOf(stretches: Stretch[], callSeconds: number): GradeTimes {
@@ -73,12 +92,19 @@ export type ServerRecord = {
   hostBadCustomerFineSeconds: number;
 };
 
-/** The whole record of one call. Depends only on what was saved. */
-export function serverRecord(input: { start: Date; end: Date; lines: RecordLine[] }): ServerRecord {
+/**
+ * The whole record of one call. Depends only on what was saved. With `there` (when each person was connected,
+ * by the video service's messages), a person's grades count only while they were connected.
+ */
+export function serverRecord(input: { start: Date; end: Date; lines: RecordLine[]; there?: { host: Stay[]; customer: Stay[] } }): ServerRecord {
   const window = { start: input.start, end: input.end };
   const callSeconds = Math.max(0, seconds(input.end.getTime() - input.start.getTime()));
-  const host = stretchesOf(input.lines.filter((line) => line.about === "host"), window);
-  const customer = stretchesOf(input.lines.filter((line) => line.about === "customer"), window);
+  const of = (about: "host" | "customer") => {
+    const all = stretchesOf(input.lines.filter((line) => line.about === about), window);
+    return input.there ? whileThere(all, input.there[about]) : all;
+  };
+  const host = of("host");
+  const customer = of("customer");
   const bad = (stretch: Stretch) => stretch.grade === "poor" || stretch.grade === "lost";
   return {
     callSeconds,
