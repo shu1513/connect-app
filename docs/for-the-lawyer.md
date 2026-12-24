@@ -2469,6 +2469,14 @@ Seven things differ from, or add to, what is written above:
     with your request. Look at it first; then send your request if you still want to." The
     host is shown the record with the request as before. Does the Privacy Policy say plainly
     enough that the host sees this record, now that the screen itself no longer says it?
+20. **The caution about the connection record is now behind a small "i"** (23 December 2026,
+    at the founder's wish: less to read). Until now it stood in plain sight under the record's
+    heading, for the customer and for the host. Now the heading reads "Call connection", and a
+    press on the "i" beside it opens three lines: "Approximate times, put together from what
+    each browser reported and from the video service's own messages." "A missing report does
+    not show that a connection worked." "Nothing here shows whose fault a problem was, or what
+    was said or seen on the call." Both people decide about money with this record. Is a
+    caution that must be pressed for enough, or should one of the lines stay in plain sight?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 

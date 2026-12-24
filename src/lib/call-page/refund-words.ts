@@ -92,8 +92,8 @@ export function refundLineWords(line: string, refund: { reason: string | null; d
 
 export type RecordWords = {
   title: string;
-  /** What the record is and is not: always shown with it. */
-  warning: string;
+  /** What the record is and is not, in short lines: behind the small "i" beside the title. */
+  about: { label: string; lines: string[] };
   /** Said when no browser sent any report. */
   unknown: string | null;
   people: Array<{
@@ -112,7 +112,7 @@ export type RecordWords = {
 
 const gradeCells = (times: GradeTimes) => [times.excellent, times.good, times.poor, times.lost, times.unknown].map((seconds) => (seconds > 0 ? formatDuration(seconds) : "—"));
 
-/** The short summary of a call's quality record, always with the plain warning about what it is and is not. */
+/** The short summary of a call's quality record. What it is and is not stands behind its "i" (the founder, 23 December 2026: "remove or tuck away"). */
 export function recordWords(summary: QualitySummary, names: Names): RecordWords {
   const person = (name: string, part: "host" | "customer", other: string, quality: PersonQuality): RecordWords["people"][number] => ({
     name: `${name} (${part})`,
@@ -131,9 +131,15 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
     ],
   });
   return {
-    title: "The call's connection record",
-    warning:
-      "These are approximate periods put together from what each browser reported, and from the video service's own messages. Missing reports do not show that a connection worked, and nothing here shows whose fault a problem was or what was said or seen on the call.",
+    title: "Call connection",
+    about: {
+      label: "About this record",
+      lines: [
+        "Approximate times, put together from what each browser reported and from the video service's own messages.",
+        "A missing report does not show that a connection worked.",
+        "Nothing here shows whose fault a problem was, or what was said or seen on the call.",
+      ],
+    },
     unknown: summary.anyNotes ? null : "No connection reports; quality unknown.",
     people: [person(names.host, "host", names.customer, summary.host), person(names.customer, "customer", names.host, summary.customer)],
   };

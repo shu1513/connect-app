@@ -24309,11 +24309,22 @@ The founder looked at the pictures of a refund request and asked for plainer wor
   of the connection on this call. Maya will see the same record with your request. Look at it first; then send your
   request if you still want to." The record itself is shown as before, and a request is still sent only if the record
   is the one the customer saw.
+- The record is headed "Call connection" in place of "The call's connection record" (the founder).
+- The grey text under that heading is tucked away (the founder: "remove or tuck away"): a small "i" beside the heading
+  opens a little box with it, in three short lines, and its own "×" (`AboutPop`, the box of plan 168; in the phone
+  apps a little box of the record's own, under the heading). The builder's choice between the two: tucked away, not
+  removed, because the lines say what the record cannot show ("A missing report does not show that a connection
+  worked", "Nothing here shows whose fault a problem was"), and both people decide about money with it.
+- The page's one line about the money ("You earned $23.47", "Payment pending") stands under the refund box, right over
+  "Details", in place of over the refund box (the founder: "completely out of place"). "Details" is what the line is
+  worked out from, so the two now stand together. The same in the phone apps. Without a refund box nothing moves.
 
 Where: `src/lib/call-page/refund-words.ts` (the phone apps are sent the same words), `src/lib/refunds/emails.ts`,
 `src/app/admin/reports/page.tsx`, `src/app/calls/[id]/results/refund-request.tsx`, the pinned copies in the tests and
 in `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts`. The phone apps: the answer with the record
-(`AppRefundLook`) no longer carries `intro`, and the apps' box (`mobile/src/results/refund-box.tsx`) no longer draws
-it; an app built before this change does not accept the answer without it, so the apps need a new build.
+(`AppRefundLook`) no longer carries `intro`, and the record in it (`AppRefundRecord`) carries `about` (a label and
+short lines) in place of `warning`; the apps' box (`mobile/src/results/refund-box.tsx`) draws accordingly. An app
+built before this change does not accept the new answer, so the apps need a new build. The phone screens were not
+looked at on a phone: the apps' own tests and type check run with the pull request.
 `docs/for-the-lawyer.md`, section 42: point 17 carries the new sentence and two questions about it, point 19 the
 removed sentence.

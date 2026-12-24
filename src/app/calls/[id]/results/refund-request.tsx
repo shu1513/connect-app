@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AboutPop } from "@/components/about-pop";
 import { LocalTime } from "@/components/local-time";
 import type { Call } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
@@ -18,12 +19,15 @@ function Parts({ parts, seconds = false }: { parts: Part[]; seconds?: boolean })
   return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} seconds={seconds} /> : <strong key={at}>{part.bold}</strong>))}</>;
 }
 
-/** The short summary of a call's quality record, always with the plain warning about what it is and is not. Its words are the ones the phone app is sent (src/lib/call-page/refund-words.ts). */
+/** The short summary of a call's quality record; what it is and is not is behind the small "i" beside its title. Its words are the ones the phone app is sent (src/lib/call-page/refund-words.ts). */
 function QualityRecord({ record }: { record: RecordWords }) {
   return (
     <div className="mt-3 rounded border border-neutral-400/60 p-3" data-quality-record>
-      <p className="font-medium">{record.title}</p>
-      <p className="mt-1 opacity-80">{record.warning}</p>
+      {/* (Positioned: the little box of the "i" hangs under this row and greys out nothing.) */}
+      <div className="relative flex items-center gap-1">
+        <p className="font-medium">{record.title}</p>
+        <AboutPop label={record.about.label} lines={record.about.lines} />
+      </div>
       {record.unknown && <p className="mt-2 font-medium">{record.unknown}</p>}
       {record.people.map((person) => (
         <div key={person.name} className="mt-3">

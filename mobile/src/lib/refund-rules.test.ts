@@ -5,8 +5,8 @@ const PAYMENT = "2c0b7a52-9a55-4c0e-8f1f-3a3d5f6b7c81";
 const FORM = "7f3d2a10-1b2c-4d3e-9f4a-5b6c7d8e9f01";
 
 const record = {
-  title: "The call's connection record",
-  warning: "These are approximate periods.",
+  title: "Call connection",
+  about: { label: "About this record", lines: ["Approximate times."] },
   unknown: null,
   people: [
     {

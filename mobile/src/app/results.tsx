@@ -434,10 +434,10 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
 
       {page.cancelled ? <Sentence parts={page.cancelled} /> : null}
 
-      {/* One line about the money, and under it everything the line is worked out from, closed until it is pressed. */}
-      {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
-      {/* Asking for a refund (one line, closed until pressed), and a request with its answer: under the line about the money. A host's own refund of a payment is under "Details". */}
+      {/* Asking for a refund (one line, closed until pressed), and a request with its answer. A host's own refund of a payment is under "Details". */}
       {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
+      {/* One line about the money, under the refund box (the founder, 23 December 2026: over a refund request it was out of place), and under it everything the line is worked out from, closed until it is pressed. */}
+      {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
       {summary ? <TextLink label={`${showDetails ? "▾" : "▸"} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>

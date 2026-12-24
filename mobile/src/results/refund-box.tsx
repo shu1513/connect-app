@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
@@ -7,7 +8,7 @@ import { useWatch } from "@/lib/here";
 import { isRefundAsked, isRefundLook, isRefundStep } from "@/lib/refund-rules";
 import { Button, Card, Field, Heading, Notice, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
-import { type, useColors } from "@/ui/theme";
+import { shape, type, useColors } from "@/ui/theme";
 
 type Choice = "full" | "less" | "nothing";
 type Reason = NonNullable<AppRefund["ask"]>["reasons"][number];
@@ -362,10 +363,34 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
 /** The call's connection record: for each of the two people, when they were connected, and about how long at each grade as each device reported it. */
 function Record({ record }: { record: AppRefundRecord }) {
   const colors = useColors();
+  const [aboutOpen, setAboutOpen] = useState(false);
   return (
     <View style={[styles.record, { borderColor: colors.line }]}>
-      <Text style={[styles.strong, { color: colors.text }]}>{record.title}</Text>
-      <Words soft>{record.warning}</Words>
+      {/* What the record is and is not: behind the small "i" beside the title (the founder, 23 December 2026), in a little box of its own with its "×". */}
+      <View style={styles.top}>
+        <Text style={[styles.strong, { color: colors.text }]}>{record.title}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={record.about.label} accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(!aboutOpen)} hitSlop={14} style={styles.about}>
+          <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
+            <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
+              i
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+      {aboutOpen ? (
+        <View style={[styles.aboutBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
+          <View style={styles.aboutLines}>
+            {record.about.lines.map((line) => (
+              <Text key={line} style={[styles.small, { color: colors.text }]}>
+                {line}
+              </Text>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
+            <Ionicons name="close" size={18} color={colors.soft} />
+          </Pressable>
+        </View>
+      ) : null}
       {record.unknown ? <Text style={[styles.strong, { color: colors.text }]}>{record.unknown}</Text> : null}
       {record.people.map((person) => (
         <View key={person.name} style={styles.person}>
@@ -402,6 +427,13 @@ const styles = StyleSheet.create({
   words: { flex: 1, fontSize: type.body, lineHeight: 22 },
   strong: { fontSize: type.body, lineHeight: 22, fontWeight: "700" },
   record: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+  top: { flexDirection: "row", alignItems: "center" },
+  about: { height: 22, justifyContent: "center", marginLeft: 10 },
+  aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
+  aboutBox: { flexDirection: "row", borderWidth: 1, borderRadius: shape.field },
+  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
+  aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   person: { gap: 4 },
   cells: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
 });

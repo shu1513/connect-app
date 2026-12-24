@@ -20,7 +20,7 @@ const isLimit = (value: unknown): value is number => typeof value === "number" &
 
 /** The record of a call's connection: both people, each with as many cells in a row as there are columns. */
 function isRecord(value: unknown): value is AppRefundRecord {
-  if (!isThing(value) || !said(value.title) || !said(value.warning) || !saidOrNull(value.unknown) || !Array.isArray(value.people) || value.people.length === 0) return false;
+  if (!isThing(value) || !said(value.title) || !isThing(value.about) || !said(value.about.label) || !allSaid(value.about.lines) || value.about.lines.length === 0 || !saidOrNull(value.unknown) || !Array.isArray(value.people) || value.people.length === 0) return false;
   return value.people.every((person) => {
     if (!isThing(person) || !said(person.name) || !saidOrNull(person.none) || !Array.isArray(person.connections) || !person.connections.every(isSentence)) return false;
     if (!said(person.gradesTitle) || !allSaid(person.columns) || !Array.isArray(person.rows)) return false;

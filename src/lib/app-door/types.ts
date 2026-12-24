@@ -2089,8 +2089,8 @@ export type AppInvitationPop = { inviteId: string; membershipId: string; title: 
  */
 export type AppRefundRecord = {
   title: string;
-  /** What the record is and is not: always shown with it. */
-  warning: string;
+  /** What the record is and is not, in short lines: behind the small "i" beside the title. */
+  about: { label: string; lines: string[] };
   /** Said when no device sent any report. */
   unknown: string | null;
   people: Array<{
