@@ -93,3 +93,30 @@ describe("the server's record of a call", () => {
     expect(serverRecord({ ...window, lines: [line("host", "unknown", 0, 1), line("host", "terrible", 10, 2)] }).host.reported).toBe(0);
   });
 });
+
+describe("a grade ends when the person leaves the call (plans/173)", () => {
+  const stay = (from: number, until: number) => ({ from: START + from * 1000, until: START + until * 1000 });
+
+  it("the last grade before a drop is not carried past the drop", () => {
+    // Poor from the start, last confirmed at 2:00, gone at 2:10: without the stay it would count 2:45.
+    const lines = held("host", "poor", 0, 121, 1);
+    expect(serverRecord({ ...window, lines }).host.poor).toBe(165);
+    const record = serverRecord({ ...window, lines, there: { host: [stay(0, 130)], customer: [] } });
+    expect(record.host.poor).toBe(130);
+    expect(record.host.unknown).toBe(770);
+  });
+
+  it("what was seen between two stays counts for neither, and stays that overlap count once", () => {
+    const lines = [...held("host", "good", 0, 300, 1), ...held("customer", "good", 0, 300, 100)];
+    const record = serverRecord({ ...window, lines, there: { host: [stay(0, 60), stay(120, 180)], customer: [stay(0, 100), stay(50, 200)] } });
+    expect(record.host.good).toBe(120);
+    expect(record.customer.good).toBe(200);
+    expect(record.bothKnownSeconds).toBe(120);
+  });
+
+  it("a person the video service never saw connected has no grade at all", () => {
+    const record = serverRecord({ ...window, lines: held("host", "good", 0, 300, 1), there: { host: [], customer: [] } });
+    expect(record.any).toBe(true);
+    expect(record.host.reported).toBe(0);
+  });
+});

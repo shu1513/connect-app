@@ -23,7 +23,8 @@ import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timin
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { oneOf } from "@/lib/one-of";
 import { automaticAnswer } from "@/lib/quality-member/auto-answer";
-import { summarise, type QualitySummary } from "@/lib/quality/summary";
+import { loadServerRecord } from "@/lib/quality-member/save";
+import { shownGrades, summarise, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
@@ -59,9 +60,18 @@ export async function loadSummary(call: Call, reader: Reader = db): Promise<{ su
   const notes = await reader.select().from(schema.qualityNotes).where(eq(schema.qualityNotes.callId, call.id));
   // A call ended with the call's button ("End call now") stops at that moment.
   const end = call.safetyEndedAt && call.safetyEndedAt < call.endsAt ? call.safetyEndedAt : call.endsAt;
-  const summary = summarise({ hostId: call.hostId, customerId: call.customerId, start: call.startsAt, end, messages, notes });
+  // The trusted record, which is what the two people are shown (plans/173): what the video service told the hidden member.
+  // A grade counts only while the person was connected, as the lines under the table say they were.
+  const base = summarise({ hostId: call.hostId, customerId: call.customerId, start: call.startsAt, end, messages, notes });
+  const stays = (person: PersonQuality) => person.connections.map((one) => ({ from: Date.parse(one.from), until: one.until ? Date.parse(one.until) : end.getTime() }));
+  const server = await loadServerRecord(call, reader, { host: stays(base.host), customer: stays(base.customer) });
+  const summary: QualitySummary = { ...base, server: { any: server.any, host: server.host, customer: server.customer } };
   const json = JSON.stringify(summary);
-  return { summary, json, seen: createHash("sha256").update(json).digest("hex").slice(0, 24) };
+  // The mark is of what a person is shown and of nothing else: the connections and the grades in the table. While
+  // there is a trusted record, what the browsers reported is saved beside it but not shown, so a note from a browser
+  // does not make the record "changed".
+  const shown = JSON.stringify({ callSeconds: summary.callSeconds, host: summary.host.connections, customer: summary.customer.connections, grades: shownGrades(summary) });
+  return { summary, json, seen: createHash("sha256").update(shown).digest("hex").slice(0, 24) };
 }
 
 // ---------------------------------------------------------------------------

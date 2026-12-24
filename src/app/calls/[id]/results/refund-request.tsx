@@ -19,7 +19,7 @@ function Parts({ parts, seconds = false }: { parts: Part[]; seconds?: boolean })
   return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} seconds={seconds} /> : <strong key={at}>{part.bold}</strong>))}</>;
 }
 
-/** The short summary of a call's quality record; what it is and is not is behind the small "i" beside its title. Its words are the ones the phone app is sent (src/lib/call-page/refund-words.ts). */
+/** A call's connection record: one table with a row for each person (the trusted record, plans/173), and under it when each was connected. What it is and is not is behind the small "i" beside its title. Its words are the ones the phone app is sent (src/lib/call-page/refund-words.ts). */
 function QualityRecord({ record }: { record: RecordWords }) {
   return (
     <div className="mt-3 rounded border border-neutral-400/60 p-3" data-quality-record>
@@ -29,50 +29,48 @@ function QualityRecord({ record }: { record: RecordWords }) {
         <AboutPop label={record.about.label} lines={record.about.lines} />
       </div>
       {record.unknown && <p className="mt-2 font-medium">{record.unknown}</p>}
-      {record.people.map((person) => (
-        <div key={person.name} className="mt-3">
-          <p className="font-medium">{person.name}</p>
-          {person.none ? (
-            <p className="opacity-80">{person.none}</p>
-          ) : (
-            <ul className="mt-1 list-disc pl-5">
-              {person.connections.map((connection, at) => (
-                <li key={at}>
-                  <Parts parts={connection} seconds />
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-2 overflow-x-auto">
-            <table className="text-left">
-              <thead>
-                <tr className="border-b border-neutral-400">
-                  <th className="py-1 pr-3 font-medium">{person.gradesTitle}</th>
-                  {person.columns.map((column, at) => (
-                    <th key={column} className={`py-1 font-medium${at < person.columns.length - 1 ? " pr-3" : ""}`}>
-                      {column}
-                    </th>
+      {record.source && (
+        <p className="mt-1 opacity-80" data-record-source>
+          {record.source}
+        </p>
+      )}
+      {record.rows.length > 0 && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="text-left" data-record-table>
+            <thead>
+              <tr className="border-b border-neutral-400">
+                <th className="py-1 pr-3 font-medium">{record.gradesTitle}</th>
+                {record.columns.map((column, at) => (
+                  <th key={column} className={`py-1 font-medium${at < record.columns.length - 1 ? " pr-3" : ""}`}>
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {record.rows.map((row) => (
+                <tr key={row.label} className="border-b border-neutral-300/30">
+                  <th scope="row" className="py-1 pr-3 text-left font-normal">
+                    {row.label}
+                  </th>
+                  {row.cells.map((cell, at) => (
+                    <td key={at} className={`py-1 tabular-nums${at < row.cells.length - 1 ? " pr-3" : ""}`}>
+                      {cell}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {person.rows.map((row) => (
-                  <tr key={row.label} className="border-b border-neutral-300/30">
-                    <th scope="row" className="py-1 pr-3 text-left font-normal">
-                      {row.label}
-                    </th>
-                    {row.cells.map((cell, at) => (
-                      <td key={at} className={`py-1 tabular-nums${at < row.cells.length - 1 ? " pr-3" : ""}`}>
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      )}
+      <ul className="mt-3 space-y-1">
+        {record.connections.map((connection, at) => (
+          <li key={at}>
+            <Parts parts={connection} seconds />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
