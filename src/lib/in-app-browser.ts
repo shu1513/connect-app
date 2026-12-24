@@ -9,6 +9,9 @@
  * nobody out (choice D).
  */
 
+import { say } from "./home/say";
+import { SIGN_IN_WORDS, type SignInWords } from "./home/sign-in-words";
+
 /** A built-in browser: the app's name when it is on the list, null for one that only a general mark gave away. */
 export type InAppBrowser = { app: string | null };
 
@@ -46,26 +49,13 @@ export function inAppBrowser(browser: string | null | undefined): InAppBrowser |
   return null;
 }
 
-const WAYS_OUT = 'tap the ⋯ or share button on this screen and choose "Open in browser", or copy the link and paste it there.';
-
-/** The words on the note's two buttons, and what stands before the address when the browser refuses to copy. */
-export const GOOGLE_NOTE_WORDS = {
-  copy: "Copy link",
-  notCopied: "Could not copy. The link:",
-  anyway: "Try Google anyway",
-} as const;
-
 /**
- * The note's two sentences (choices C, G and H). "May not work", because the check reads a name and does not
- * know what Google will answer. The sign-in page speaks to the person who joined with Google, and does not
- * send her to "Forgot password?": that path would lose the page she was heading for.
+ * The note's two sentences (choices C, G and H), in the page's language: `words` are the sign-in pages' sentences
+ * (src/lib/home/sign-in-words.ts), where the note's own are explained.
  */
-export function googleNote(found: InAppBrowser, page: "login" | "signup"): { lead: string; how: string } {
+export function googleNote(found: InAppBrowser, page: "login" | "signup", words: SignInWords = SIGN_IN_WORDS, language: string = "en"): { lead: string; how: string } {
   return {
-    lead: `Google sign-in may not work inside ${found.app ?? "this app"}.`,
-    how:
-      page === "signup"
-        ? `Use your email above. Or open this page in Safari or Chrome: ${WAYS_OUT}`
-        : `Sign in with your email above. If you joined with Google, open this page in Safari or Chrome: ${WAYS_OUT}`,
+    lead: found.app ? say(words.googleInside, { app: found.app }, language) : words.googleInsideUnknown,
+    how: page === "signup" ? words.googleHowSignUp : words.googleHowSignIn,
   };
 }

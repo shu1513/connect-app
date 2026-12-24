@@ -21,6 +21,7 @@ import { removeIntroVideoByStaff } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { requireAdmin } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
+import { LANGUAGES, openLanguagesFrom } from "@/lib/home/languages";
 
 function back(text: string): never {
   redirect(withNotice("/admin/reports", text));
@@ -138,6 +139,18 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
     console.error(`[admin] reading the kept messages of a report failed (${errorSummary(error)})`);
     return { error: "Something went wrong. Nothing was shown. Please try again.", kept: null };
   }
+}
+
+/**
+ * The languages that are open (plans/171-the-app-in-your-language/01-the-groundwork.md, piece 1b): a ticked
+ * language is shown to whoever chose it, or whose phone or browser speaks it. Unticked, everyone reads English.
+ */
+export async function openLanguagesAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const open = openLanguagesFrom(formData.getAll("open").map(String).join(","));
+  await setSwitches({ openLanguages: open });
+  await recordAdminAction({ adminId: admin.id, action: "open languages set", detail: open.length > 0 ? open.join(", ") : "none" });
+  back(open.length > 0 ? `Open besides English: ${open.map((code) => LANGUAGES.find((language) => language.code === code)?.english ?? code).join(", ")}.` : "No language is open besides English.");
 }
 
 /**

@@ -11,6 +11,8 @@
  * of memberships, its note for accounts made with Google, and its switch for emails about hosts a
  * person follows (that switch also rules emails about a diary, so it stays on the website).
  */
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+
 export const ACCOUNT_WORDS = {
   title: "Your account",
 
@@ -23,7 +25,7 @@ export const ACCOUNT_WORDS = {
   zone: "Time zone",
   save: "Save",
   saved: "Your details were saved.",
-  nameWrong: "Your name must be 2 to 50 characters long.",
+  nameWrong: SIGN_IN_WORDS.nameWrong,
   zoneWrong: "Please choose your time zone from the list.",
 
   // Your ratings.

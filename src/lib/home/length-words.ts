@@ -1,0 +1,23 @@
+/**
+ * A length of time in words, in a person's language: "45 minutes", "1 hour", "1 hour 30 minutes"
+ * (plans/171-the-app-in-your-language/01-the-groundwork.md, piece 1b). English says the same as
+ * `lengthWords` (src/lib/booking/rules.ts), which the pages that are not translated yet still use.
+ *
+ * In this folder, importing nothing outside it, because the phone app reads it too.
+ */
+import { say } from "./say";
+
+export const LENGTH_WORDS = {
+  hours: "{hours, plural, one {# hour} other {# hours}}",
+  minutes: "{minutes, plural, one {# minute} other {# minutes}}",
+  /** An hour or more with minutes left over: "1 hour 30 minutes". Both blanks are filled with the two above. */
+  both: "{hours} {minutes}",
+} as const;
+
+export function lengthSaid(words: typeof LENGTH_WORDS, minutes: number, language: string): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return say(words.minutes, { minutes: rest }, language);
+  if (rest === 0) return say(words.hours, { hours }, language);
+  return say(words.both, { hours: say(words.hours, { hours }, language), minutes: say(words.minutes, { minutes: rest }, language) }, language);
+}

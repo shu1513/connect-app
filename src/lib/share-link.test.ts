@@ -133,7 +133,7 @@ describe("where the button stands", () => {
   });
 
   it("and the Google note keeps its own button, which only copies", () => {
-    expect(read("../components/auth-forms.tsx")).toContain("<CopyLink label={GOOGLE_NOTE_WORDS.copy} notCopied={GOOGLE_NOTE_WORDS.notCopied} />");
+    expect(read("../components/auth-forms.tsx")).toContain("<CopyLink label={words.copyLink} notCopied={words.notCopied} />");
     // The copy-only button never reaches for the share menu.
     const copyOnly = read("../components/copy-link.tsx").split("export function ShareLink")[0];
     expect(copyOnly).toContain("export function CopyLink");

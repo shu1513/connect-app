@@ -196,6 +196,26 @@
 .warm-auth button[type="submit"]:hover {
   background: #9a3412;
 }
+/* The list of languages (plans/171-the-app-in-your-language, piece 1b): each language a quiet row of its own,
+   the one in use with a dark line around it. Never the orange button: nothing here is "the" thing to press. */
+.warm-auth button[type="submit"].warm-language,
+.warm-auth button[type="submit"].warm-language:hover {
+  border: 1px solid #d6d3d1;
+  border-radius: 12px;
+  background: white;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1c1917;
+  text-align: start;
+}
+.warm-auth button[type="submit"].warm-language:hover {
+  border-color: #9a3412;
+}
+.warm-auth button[type="submit"].warm-language[aria-pressed="true"] {
+  border: 2px solid #1c1917;
+  font-weight: 700;
+}
 
 /* A link that looks like the main button keeps its white words under the pointer: the links' own hover colour is the button's hover background. */
 .warm-page a.warm-button:hover {
@@ -223,14 +243,14 @@
   color: #9a3412;
 }
 
-/* "Show" / "Hide" inside a password field (plans/112-sign-up-on-one-page.md): quiet words at the field's right
-   edge, as tall as the field, never a pill. It stands after the sign-in pages' second button, which it would
+/* "Show" / "Hide" inside a password field (plans/112-sign-up-on-one-page.md): quiet words at the field's far
+   edge (the right; the left on a page written from right to left, plans/171), as tall as the field, never a pill. It stands after the sign-in pages' second button, which it would
    otherwise be. The 4px at the top is the field's own gap under its label. */
 .warm-page button[type="button"].warm-peek,
 .warm-page button[type="button"].warm-peek:hover {
   position: absolute;
   top: 4px;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   min-height: 0;
   border: 0;

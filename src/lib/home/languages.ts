@@ -55,6 +55,21 @@ export function directionOf(language: Language): "ltr" | "rtl" {
   return RIGHT_TO_LEFT.includes(language) ? "rtl" : "ltr";
 }
 
+/**
+ * How a date or a clock time is written on a page in `language`, for `toLocaleString` and its
+ * like; `own` is what the browser or the phone calls its own language ("de-AT").
+ *
+ * Undefined means "the device's own way", which is what every page did before there were
+ * languages. It stays so on an English page: someone in London goes on reading "24 Dec, 15:00".
+ * It stays so too where the device's own language IS the page's: an Austrian phone writes a date
+ * the Austrian way. Only a page in a language the device does not speak names the language, so
+ * that the month is not written in another language than the sentence around it.
+ */
+export function dateLocaleOf(language: Language, own: string | null | undefined): string | undefined {
+  if (language === ENGLISH) return undefined;
+  return own && languageOf(own) === language ? undefined : language;
+}
+
 /** A language's name in that language, as the list a person chooses from shows it: "Deutsch", "日本語". */
 export function ownNameOf(language: Language): string {
   return LANGUAGES.find((one) => one.code === language)?.name ?? language;

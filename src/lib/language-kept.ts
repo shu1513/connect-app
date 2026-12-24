@@ -17,6 +17,7 @@ import { db, schema } from "@/db";
 import { APP_HEADER, LANGUAGE_HEADER } from "./app-door/rules";
 import { errorSummary } from "./email";
 import { ENGLISH, isLanguage, languageInEffect, languageOf, tagsOf, type Language } from "./home/languages";
+import { switches } from "./safety/switches";
 
 /** Where a browser keeps the language someone picked with the small link while signed out. */
 export const LANGUAGE_COOKIE = "connect-language";
@@ -123,6 +124,40 @@ export async function isFounderAccount(userId: string): Promise<boolean> {
  */
 export function languageToWriteIn(kept: { language: string | null } | null | undefined, open: readonly string[]): Language {
   return languageInEffect({ chosen: kept?.language ?? null, tags: [], open });
+}
+
+/**
+ * The language to write an email in that goes to an account's own address, whoever caused it (a stranger can
+ * ask for "reset your password" for any address): the account's language while it is open, English otherwise.
+ * An email is never kept from going out by this: when it cannot be worked out, English.
+ */
+export async function languageOfAccount(userId: string): Promise<Language> {
+  try {
+    const [kept] = await db.select({ language: schema.user.language }).from(schema.user).where(eq(schema.user.id, userId));
+    if (!isLanguage(kept?.language) || kept.language === ENGLISH) return ENGLISH;
+    return languageToWriteIn(kept, (await switches()).openLanguages);
+  } catch (error) {
+    console.error(`[language] an account's language could not be read; English (${errorSummary(error)})`);
+    return ENGLISH;
+  }
+}
+
+/**
+ * The language of "confirm your email address": that of the sign-up that caused it, which is the page the
+ * person was reading (their choice on this browser, else what the browser or the phone says). The account
+ * itself has no language yet at that moment. A request that says nothing gets the account's.
+ */
+export async function languageOfSignUp(requestHeaders: Headers | null | undefined, userId: string): Promise<Language> {
+  try {
+    const told = requestHeaders ? languageToldBy(requestHeaders) : { picked: null, detected: null };
+    const said = told.picked ?? told.detected;
+    if (said === null) return await languageOfAccount(userId);
+    if (said === ENGLISH) return ENGLISH;
+    return languageInEffect({ chosen: said, tags: [], open: (await switches()).openLanguages });
+  } catch (error) {
+    console.error(`[language] a sign-up's language could not be worked out; English (${errorSummary(error)})`);
+    return ENGLISH;
+  }
 }
 
 /**

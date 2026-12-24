@@ -110,8 +110,7 @@ export const BECOME = {
   /** The same for someone who is signed in already and has no host profile yet. */
   afterMember: (names: string) => `You fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
 
-  // On "Create your account", for a person on her way to the Hosting page.
-  signUpLine: `First create your ${APP_NAME} account. Then you set up your host page.`,
+  // (What "Create your account" says to a person on her way to the Hosting page is with that page's own sentences: `hostingNext`, src/lib/home/sign-in-words.ts.)
 } as const;
 
 /**

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { WAY_WORDS } from "../../../../src/lib/home/on-the-way";
+import { say } from "../../../../src/lib/home/say";
 import { wantedHostPage } from "@/lib/after-sign-in";
 import { forgetStep, rememberCheckEmail, signIn } from "@/lib/auth";
 import { CODE_RAN_OUT, CODE_TOO_MANY, GENERIC, NOT_REACHED } from "@/lib/auth-rules";
@@ -56,7 +57,7 @@ export default function SignIn() {
   }
 
   return (
-    <Page title={way ? WAY_WORDS.signIn(way.name) : "Sign in"}>
+    <Page title={way ? say(WAY_WORDS.signIn, { host: way.name }, "en") : "Sign in"}>
       {way?.chosen ? <Words>{localSpan(way.chosen.start, way.chosen.minutes)}</Words> : null}
       {typeof given.again === "string" && given.again ? <Notice>{given.again === "many" ? CODE_TOO_MANY : CODE_RAN_OUT}</Notice> : null}
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />

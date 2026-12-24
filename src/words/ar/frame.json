@@ -1,0 +1,10 @@
+{
+  "rules": ["Rules", "القواعد"],
+  "terms": ["Terms", "الشروط"],
+  "paymentTerms": ["Payment terms", "شروط الدفع"],
+  "privacy": ["Privacy", "الخصوصية"],
+  "hostAgreement": ["Host agreement", "اتفاقية المضيف"],
+  "copyright": ["Copyright and complaints", "حقوق النشر والشكاوى"],
+  "identityCheck": ["Identity check", "التحقق من الهوية"],
+  "language": ["Language", "اللغة"]
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import { desc, eq, inArray, isNotNull } from "drizzle-orm";
 import Link from "next/link";
+import { ENGLISH, LANGUAGES } from "@/lib/home/languages";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { formatDuration } from "@/lib/format";
@@ -25,7 +26,7 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { postResultsSwitchAction, accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
+import { postResultsSwitchAction, accountDeletionAction, openLanguagesAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
   timeWaitsSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
@@ -767,6 +768,25 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         <button type="submit" className={button}>
           Save the phone apps&apos; switches
         </button>
+      </form>
+
+      <h2 id="languages" className="mt-10 scroll-mt-4 text-lg font-semibold">Languages</h2>
+      <form action={openLanguagesAction} className="mt-2 space-y-2 text-sm" data-open-languages>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
+          {LANGUAGES.filter((language) => language.code !== ENGLISH).map((language) => (
+            <label key={language.code} className="flex items-center gap-2">
+              <input type="checkbox" name="open" value={language.code} defaultChecked={current.openLanguages.includes(language.code)} /> {language.english}
+            </label>
+          ))}
+        </div>
+        <p className="flex flex-wrap items-center gap-4">
+          <button type="submit" className={button}>
+            Save the open languages
+          </button>
+          <Link href="/language?next=%2Fadmin%2Freports%23languages" className="underline underline-offset-2">
+            Look at the site in a language
+          </Link>
+        </p>
       </form>
 
       <h2 className="mt-10 text-lg font-semibold">Deleting an account</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionOf, isLanguage, languageFor, languageInEffect, languageOf, LANGUAGES, openLanguagesFrom, ownNameOf, tagsOf } from "./languages";
+import { directionOf, isLanguage, languageFor, languageInEffect, languageOf, LANGUAGES, openLanguagesFrom, ownNameOf, tagsOf, dateLocaleOf } from "./languages";
 
 const ALL = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
 
@@ -133,5 +133,28 @@ describe("what a browser says, read strictly (Astra, 24 December 2026)", () => {
     expect(languageOf("zh-CN-x-hant")).toBe("zh-Hans");
     expect(languageOf("pt-BR-x-pt")).toBe("pt-BR");
     expect(languageOf("zh-Hant-HK-u-nu-latn")).toBe("zh-Hant");
+  });
+});
+
+describe("how a date is written on a page", () => {
+  it("an English page writes it the device's own way, as before there were languages", () => {
+    expect(dateLocaleOf("en", "en-GB")).toBeUndefined();
+    expect(dateLocaleOf("en", "de-DE")).toBeUndefined();
+    expect(dateLocaleOf("en", null)).toBeUndefined();
+  });
+
+  it("a page in the device's own language keeps the device's own way too: an Austrian phone writes the Austrian way", () => {
+    expect(dateLocaleOf("de", "de-AT")).toBeUndefined();
+    expect(dateLocaleOf("pt-PT", "pt-PT")).toBeUndefined();
+    expect(dateLocaleOf("zh-Hant", "zh-TW")).toBeUndefined();
+  });
+
+  it("a page in a language the device does not speak names that language, so the month is not in another one", () => {
+    expect(dateLocaleOf("de", "en-US")).toBe("de");
+    expect(dateLocaleOf("pt-PT", "pt-BR")).toBe("pt-PT");
+    expect(dateLocaleOf("ja", null)).toBe("ja");
+    expect(dateLocaleOf("ar", "")).toBe("ar");
+    // Every one of our codes is a name the date tools know.
+    for (const language of LANGUAGES) expect(() => new Intl.DateTimeFormat(language.code), language.code).not.toThrow();
   });
 });

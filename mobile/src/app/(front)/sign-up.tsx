@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { AppSignUpStep } from "../../../../src/lib/app-door/types";
 import { WAY_WORDS } from "../../../../src/lib/home/on-the-way";
+import { say } from "../../../../src/lib/home/say";
 import { ask } from "@/lib/api";
 import { rememberCheckEmail, signUp } from "@/lib/auth";
 import { signUpProblem } from "@/lib/auth-rules";
@@ -92,7 +93,7 @@ export default function SignUp() {
   }
 
   return (
-    <Page title={way ? WAY_WORDS.signUp(way.name) : "Create your account"}>
+    <Page title={way ? say(WAY_WORDS.signUp, { host: way.name }, "en") : "Create your account"}>
       {way?.chosen ? <Words>{localSpan(way.chosen.start, way.chosen.minutes)}</Words> : null}
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={50} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
