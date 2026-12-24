@@ -176,10 +176,11 @@ export default function HomePlace() {
       <RequestsForYou toAnswer={home.toAnswer} onChanged={reload} onSent={setSentWords} />
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
-      <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
       {/* "4 people are waiting for an opening": the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
-          Right above her calendar (plans/161, part 5), and there also while she has no calendar yet. Nothing while nobody waits. */}
+          Above the requests she sent herself (the founder, 23 December 2026): it is part of her hosting. With no such request it stands
+          right above her calendar (plans/161, part 5), and there also while she has no calendar yet. Nothing while nobody waits. */}
       {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
+      <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
       {home.calendar.shown ? (
         <Card>
           <Heading>Your calendar</Heading>

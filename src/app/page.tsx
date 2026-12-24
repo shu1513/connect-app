@@ -433,6 +433,18 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
+          Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.
+          Above the requests she sent herself (the founder, 23 December 2026): it is part of her hosting, and those are not.
+          With no such request it stands right above her calendar, as before. */}
+      {hosts && waitingCount > 0 && (
+        <p className="mt-6 text-sm">
+          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
+            {WAIT_WORDS.waiting(waitingCount)}
+          </Link>
+        </p>
+      )}
+
       {/* The requests this person sent (plans/141): what can be done with each is right here. First the ones still alive, by the time asked for; then the ones that got a "no" in the last 24 hours. */}
       {(ownAsks.length > 0 || ownEnded.length > 0 || requestChoices.length > 0) && (
         <section className={`${warm.card} mt-6`} data-own-requests>
@@ -540,16 +552,6 @@ export default async function HomePage(props: PageProps<"/">) {
             ))}
           </ul>
         </section>
-      )}
-
-      {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
-          Right above her calendar since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet. */}
-      {hosts && waitingCount > 0 && (
-        <p className="mt-6 text-sm">
-          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
-            {WAIT_WORDS.waiting(waitingCount)}
-          </Link>
-        </p>
       )}
 
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
