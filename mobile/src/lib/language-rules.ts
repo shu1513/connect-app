@@ -11,6 +11,16 @@ import { ENGLISH, isLanguage, type Language } from "../../../src/lib/home/langua
 
 /** A language as a phone names it: "de", "de-CH", "zh-Hans-CN". Nothing else goes into the app's mark. */
 const TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+/**
+ * A phone's tag without what it says about calendars and digits: an Android phone names Arabic as
+ * "ar-EG-u-nu-latn" and German as "de-DE-u-ca-gregory". Everything from the first one-letter piece on is such
+ * an addition, and says nothing about the language.
+ */
+function plain(tag: string): string {
+  const pieces = tag.split("-");
+  const addition = pieces.findIndex((piece, place) => place > 0 && piece.length === 1);
+  return (addition === -1 ? pieces : pieces.slice(0, addition)).join("-");
+}
 /** More than a few says nothing more: the first that is open counts. */
 const MOST = 8;
 
@@ -23,7 +33,7 @@ const MOST = 8;
 export function phoneTags(locales: readonly { languageTag?: unknown }[] | null | undefined): string {
   const tags: string[] = [];
   for (const locale of locales ?? []) {
-    const tag = typeof locale?.languageTag === "string" ? locale.languageTag.trim() : "";
+    const tag = typeof locale?.languageTag === "string" ? plain(locale.languageTag.trim()) : "";
     if (TAG.test(tag) && !tags.includes(tag) && tags.length < MOST) tags.push(tag);
   }
   return tags.length > 0 ? tags.join(",") : ENGLISH;

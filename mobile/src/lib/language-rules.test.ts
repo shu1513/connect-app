@@ -4,6 +4,9 @@ describe("what the app says about its phone's languages (plans/171)", () => {
   it("the phone's languages in the owner's order, as a browser writes them", () => {
     expect(phoneTags([{ languageTag: "de-CH" }, { languageTag: "fr-CH" }, { languageTag: "en-US" }])).toBe("de-CH,fr-CH,en-US");
     expect(phoneTags([{ languageTag: "zh-Hans-CN" }])).toBe("zh-Hans-CN");
+    // An Android phone adds its calendar and digits to the tag: the language is what stands before.
+    expect(phoneTags([{ languageTag: "de-DE-u-ca-gregory" }, { languageTag: "en-US" }])).toBe("de-DE,en-US");
+    expect(phoneTags([{ languageTag: "ar-EG-u-nu-latn" }, { languageTag: "ar-EG" }])).toBe("ar-EG");
   });
 
   it("none twice, and no more than a few", () => {

@@ -350,8 +350,14 @@ and as a copy of the app that names no language); `app-account-check`, `app-dele
 
 ## Piece 1c, second half, as built (24 December 2026)
 
-**The phone apps themselves.** Still nothing changes for anyone: every language is closed, so the apps are
-answered "English" and say English, word for word as before.
+**The phone apps themselves.** Every language is closed, so the apps are answered "English" and say English.
+Four English lines read a little differently in a new copy of the app, because the apps now say the
+website's own sentence where they had one of their own for the same thing: the sentence beside the sign-up
+button is one sentence with the documents as links inside it (before: its beginning, a colon and a list);
+"Our Privacy Policy explains what we do with your information." has the link inside it (before: a second line,
+"Read the Privacy Policy"); a name of the wrong length is answered "Your name must be 2 to 50 characters
+long." (before: "Please enter your name (2 to 50 characters)."); and a leaked password with the website's
+sentence, which adds ", so it is not safe". Everything else is word for word as before.
 
 - **The app tells the server the phone's languages** with every request (`x-connect-language`, the phone's own
   list in its order, `mobile/src/lib/language-rules.ts`), also when the login kit asks. The server decides, as
@@ -410,6 +416,35 @@ confirmation email arrived, the account was saved with "de"), a wrong password (
 nicht zusammen."), sign in, the welcome step with the sentence and its three links, the Account screen, the
 "Sprache" screen (to Arabic: the screen turns to the right; to English; back to German, saved on the
 account), change password, sign out. Afterwards the test person was removed and the phones set back.
+
+## Astra's read of piece 1c's second half (GPT-6.3 Astra, high, 24 December 2026)
+
+Six points; it found no copy of the app that breaks and no number whose plural form is wrong (it compared
+315,000). Which ones to take was the builder's decision.
+
+1. **A name of the wrong length reads differently in English.** True, and meant: the apps now say the website's
+   sentence. *Not changed;* the four English lines that differ are now named at the top of the section above,
+   which had said "word for word".
+2. **"Read the Privacy Policy" is no longer a line of its own.** The same: the link is inside the sentence
+   that stood above it, as on the website, which is one line less to read. *Not changed,* and named above.
+3. **A choice that was saved while the opening question after it found no connection** left the tick on German
+   and the app in English. *Fixed:* the app takes the language from the answer to the choice itself, at once,
+   and throws the kept feed away; the opening question still follows.
+4. **Signing out with no connection keeps the last person's language** on the signed-out screens until the
+   next opening answer. *Not taken:* it is one word ("de"), it is no secret, and the next answer from the
+   server puts it right; a rule of its own for a sign-out without a connection is not worth its weight.
+5. **The ticked language could not be pressed,** so a language the phone brought could not be made the
+   person's own choice without choosing another one first. *Fixed:* pressing the ticked one keeps it too.
+6. **A phone's language with an addition was thrown away.** An Android phone names German
+   "de-DE-u-ca-gregory" and Arabic often "ar-EG-u-nu-latn"; the app's mark took neither, and such a phone
+   would have been answered in its second language. *Fixed:* everything from the first one-letter piece on is
+   cut off before the tag is read (`mobile/src/lib/language-rules.ts`), with tests.
+
+After the fixes: the apps' 613 tests, types and lint; and a second look on the iPhone simulator, this time
+set to English, with German opened in the private database: the app is in English; pressing the ticked
+"English" keeps it as the person's own choice (seen on her account); pressing "Deutsch" turns the screen
+German at once. The choice whose opening question finds no connection was not staged on the phone; the order
+of the two steps is plain in the code.
 
 ## Astra's read of piece 1c's first half (GPT-6.3 Astra, high, 24 December 2026)
 

@@ -1,15 +1,18 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppLanguageDone, AppLanguages } from "../../../src/lib/app-door/types";
+import { isLanguage } from "../../../src/lib/home/languages";
 import { isLanguages, languageChosen } from "@/lib/account-rules";
 import { ask, unreachable } from "@/lib/api";
-import { useWords } from "@/lib/language";
+import { forgetKeptFeed } from "@/lib/kept-feed";
+import { languageIs, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Loading, Notice, Page, Problem, Tick, Title } from "@/ui/pieces";
 
 /**
  * "Language", from the Account screen (plans/171-the-app-in-your-language/01-the-groundwork.md, piece 1c): the
- * languages a person can choose from, each under its own name, the one in effect ticked.
+ * languages a person can choose from, each under its own name, the one in effect ticked. Pressing the ticked
+ * one keeps it too: a language the phone brought becomes the person's own choice that way.
  *
  * The list and the choice are the server's: English, the languages the founder has opened, and for a founder's
  * account the closed ones too. A choice is kept on the account, as the website keeps it, so it holds on every
@@ -49,8 +52,12 @@ export default function LanguageScreen() {
     setSaid(null);
     try {
       const answer = await ask<AppLanguageDone>("/api/app/account/language", { body: { language: code } });
-      if (answer.ok && languageChosen(answer.data) !== null) {
-        // The opening answer names the language now in effect: the app's own screens follow it, this one too.
+      const chosen = answer.ok ? languageChosen(answer.data) : null;
+      if (chosen !== null) {
+        // The server kept it, so it is the language in effect: the app's own screens follow at once, this one
+        // too, also when the opening question after it finds no connection. What was kept of the server's
+        // sentences in the old language goes.
+        if (isLanguage(chosen) && languageIs(chosen)) forgetKeptFeed();
         await askOpening();
       } else setSaid(answer.ok || answer.code === "unreachable" ? app.notKnown : answer.message);
       // Read again either way: the tick shows what the server has.
@@ -77,7 +84,7 @@ export default function LanguageScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {failed ? <Notice>{failed}</Notice> : null}
       {list.languages.map((one) => (
-        <Tick key={one.code} radio label={one.name} checked={one.chosen} onChange={() => (one.chosen ? undefined : void choose(one.code))} />
+        <Tick key={one.code} radio label={one.name} checked={one.chosen} onChange={() => void choose(one.code)} />
       ))}
     </Page>
   );
