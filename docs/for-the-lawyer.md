@@ -2444,8 +2444,8 @@ Seven things differ from, or add to, what is written above:
     still say nothing about a decision by the app. The switch must not be set to "On" before
     their new versions are in force (plan 77, "The agreements and the law", point 7).
 17. **One more sentence before a customer sends a request,** only while the switch is "On":
-    "For a connection issue, the app checks the video service's record of the call: if it
-    clearly shows that Tom's connection was bad, you can get a refund without Tom's approval." Without it the
+    "For a connection issue, the app checks "Call connection": if it clearly shows that Tom's
+    connection was bad, you can get a refund without Tom's approval." Without it the
     page would say only "Tom decides", which would not be the whole truth. Is the sentence right
     as it stands, and is it enough as the notice, before the decision, that a program may decide?
     (The words were changed on 23 December 2026, at the founder's wish. Before, the sentence
@@ -2454,7 +2454,11 @@ Seven things differ from, or add to, what is written above:
     change. Does "the app checks" still say plainly enough that a program decides? And does
     "you can get a refund" promise more than the rule gives, which also asks that no charge of
     the call was taken yet and that neither person had blocked the other? And is "refund" the
-    right word, when what the app does in that case is not to charge the card at all?)
+    right word, when what the app does in that case is not to charge the card at all? And one
+    more: "Call connection" is the heading of the table the customer is shown, which is put
+    together from what the two browsers reported. The app's own decision goes by a different
+    record of the same call, kept by the video service's own member in the room, which the
+    customer is not shown. The founder chose the short name; is it accurate enough?)
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that
