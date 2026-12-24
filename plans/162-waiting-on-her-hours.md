@@ -49,6 +49,8 @@ The founder's example: Ana and Ben marked Tuesday 2 to 4 PM, Cy marked Tuesday 2
 
 1. **The words on her Home**: "4 people are waiting for an opening" ("1 person is waiting for an opening").
    The number is people, as today. Nothing at none. (Astra's wording, close to the founder's "openings".)
+   **Changed on 24 December 2026:** "4 people are waiting for a time with you", as a row of its own; see "The
+   row on her Home" below.
 2. **The most wanted hours stand out.** Of the hours she could still open (the exact rule is in "Changed after
    Astra's read", points 1 and 2), the ones with the highest number get a filled circle. Every other number
    gets a thin outline. In the example: Tuesday 2 to 3 PM and 3 to 4 PM read a filled "3"; Tuesday 4 to 5 PM and Monday
@@ -88,7 +90,8 @@ words come from the server); what such a copy says aloud for each hour stays as 
 
 ## Choices that are mine or Astra's, for the founder's yes or no
 
-- A. "waiting for an opening" (Astra), not "for openings" or "for a time".
+- A. "waiting for an opening" (Astra), not "for openings" or "for a time". (Since 24 December 2026: "waiting
+  for a time with you", the founder's choice.)
 - B. Filled means: the highest number among the hours she can still open. All hours with that number are
   filled, not only one. (Astra; I had asked only for "stronger".)
 - C. The press fills in one hour and "Only this date" (Astra): she tries an hour people want without promising
@@ -134,6 +137,25 @@ words come from the server); what such a copy says aloud for each hour stays as 
 - Two pull requests: the website with the server's part, then the phone apps.
 - Nothing new is kept and nothing new about a person is shown: no database change, no new lawyer point (the
   question about a count of one is with the lawyer already, `docs/for-the-lawyer.md`, plan 149).
+
+## The row on her Home (24 December 2026)
+
+The founder: the line "is just a simple text that is easy to miss. maybe the UI can be better for that? the
+wording can also be better?" He was shown three looks and three wordings in pictures, with Astra's view and
+mine, and chose:
+
+- **The look:** a slim white row with a thin warm-grey line around it, a small dark-orange calendar, the count
+  in bold ("**4 people** are waiting for a time with you") and a small grey arrow at the end. The whole row is
+  the link to her hours, as before. Not orange, yellow or green: those are requests, reminders and "available
+  now". No bell: the bell is for her own reminders.
+- **The words:** "4 people are waiting for a time with you" / "1 person is waiting for a time with you" (my
+  wording; his own first idea was "waiting for your time to open"). Astra had picked the old words; the choice
+  is the founder's.
+- **Where:** right under "Requests for you", as moved the same day (pull request 626).
+- **Apps:** the same row (`mobile/src/home/waiting-row.tsx`). The server also sends how the sentence begins
+  (`hosting.waitingLead`, "4 people"), which the app draws in bold; a server from before sends none and nothing
+  is bold. The app's text is one size smaller than a body line so the sentence stays on one line on an iPhone.
+- **Unchanged:** who is counted, when the row shows (never at none), and where it leads.
 
 ## Not in this plan, and why
 

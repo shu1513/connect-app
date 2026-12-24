@@ -88,8 +88,11 @@ describe("the marks of a week", () => {
     const winter = Date.parse("2026-12-21T17:00:00Z");
     expect(countMarks([{ marks: [markOf(3, 14)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1 });
     expect(countMarks([{ marks: [markOf(3, 14), markOf(3, 15)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1, [markOf(3, 2)]: 1 });
-    expect(WAIT_WORDS.waiting(1)).toBe("1 person is waiting for an opening");
-    expect(WAIT_WORDS.waiting(3)).toBe("3 people are waiting for an opening");
+    expect(WAIT_WORDS.waiting(1)).toBe("1 person is waiting for a time with you");
+    expect(WAIT_WORDS.waiting(3)).toBe("3 people are waiting for a time with you");
+    // The part the row draws in bold is how the sentence begins.
+    for (const people of [1, 3, 12]) expect(WAIT_WORDS.waiting(people).startsWith(`${WAIT_WORDS.waitingPeople(people)} `)).toBe(true);
+    expect([WAIT_WORDS.waitingPeople(1), WAIT_WORDS.waitingPeople(12)]).toEqual(["1 person", "12 people"]);
   });
 
   it("keeps only the times that start inside a marked hour", () => {

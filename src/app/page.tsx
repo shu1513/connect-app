@@ -431,13 +431,28 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
           Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.
           Right under "Requests for you" (the founder, 24 December 2026): both are people who want a time with her, and
-          both wait for her to act; the calls that are settled come after. With no request it stands where they would. */}
+          both wait for her to act; the calls that are settled come after. With no request it stands where they would.
+          A row of its own since 24 December 2026 (the founder: as plain text it was "easy to miss"; his choice among three
+          looks): white, a small calendar, the count in bold, and the small arrow of a row that is pressed whole. Not orange,
+          yellow or green: those are requests, reminders and "available now". */}
       {hosts && waitingCount > 0 && (
-        <p className="mt-6 text-sm">
-          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
-            {WAIT_WORDS.waiting(waitingCount)}
-          </Link>
-        </p>
+        <Link
+          href="/host/calendar?waiting=1"
+          className="mt-6 flex min-h-12 items-center gap-3 rounded-2xl border border-[#e7e5e4] bg-white px-4 py-2 text-sm text-[#1c1917] hover:bg-[#fafaf9]"
+          data-waiting-count={waitingCount}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+          <span className="min-w-0 flex-1" data-waiting-words>
+            <strong>{WAIT_WORDS.waitingPeople(waitingCount)}</strong>
+            {WAIT_WORDS.waiting(waitingCount).slice(WAIT_WORDS.waitingPeople(waitingCount).length)}
+          </span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </Link>
       )}
 
       {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}

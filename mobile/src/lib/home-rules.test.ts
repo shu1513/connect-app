@@ -114,6 +114,7 @@ describe("the server's answer for the home page", () => {
       { ...home, hosting: { page: "ada", shareUrl: null, visits: [42] } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: 5 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: 4 } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingLead: 4 } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },
       { ...home, dispute: "du_1TomsDispute" },

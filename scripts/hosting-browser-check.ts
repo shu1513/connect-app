@@ -427,8 +427,10 @@ async function main() {
         await open(1280, "/", "[data-waiting-count]");
         const line = await inPage<{ words: string; href: string }>(`(() => { const a = document.querySelector("[data-waiting-count]"); return { words: a.textContent.trim(), href: a.getAttribute("href") }; })()`);
         await picture("waiting-home.png", "[data-waiting-count]");
-        check('her home page says "4 people are waiting for an opening", and the line leads to her hours', line.words === WAIT_WORDS.waiting(4) && line.words === "4 people are waiting for an opening" && line.href === "/host/calendar?waiting=1", `${line.words} / ${line.href}`);
-        await press("[data-waiting-count]");
+        check('her home page says "4 people are waiting for a time with you", and the row leads to her hours', line.words === WAIT_WORDS.waiting(4) && line.words === "4 people are waiting for a time with you" && line.href === "/host/calendar?waiting=1", `${line.words} / ${line.href}`);
+        // A real press where the row is drawn, so something lying over it would be found (Astra, 24 December 2026).
+        await inPage(`document.querySelector("[data-waiting-count]").scrollIntoView({ block: "center" })`);
+        await pressAt("[data-waiting-count]");
         check("the line lands her on the calendar, and the address loses its mark", await until(`location.pathname === "/host/calendar" && location.search === "" && document.querySelector("[data-hours-window]") !== null`), await inPage<string>("location.pathname + location.search"));
         await pause(300);
         const landed = await inPage<{ days: string; top: number }>(`({ days: document.querySelector("[data-hours-days]").dataset.hoursDays, top: document.querySelector("[data-hours-window]").scrollTop })`);
