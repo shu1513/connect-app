@@ -1,12 +1,12 @@
 # Plan 169: the last minutes of a membership, with the rest paid by card
 
-**Status:** a plan only, written on 23 December 2026 by Fable, from the code on `main` after pull request 598.
-Nothing is built. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the rulebook is changed
-and checked first, as that plan says, and only then is anything built.
+**Status:** a plan, second version, written on 23 December 2026 by Fable from the code on `main` after pull
+request 599. Nothing is built. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the
+rulebook is changed in this same change and both are checked by Astra before anything is built.
 
-**NOT READY (Astra, 23 December 2026).** The section "How it is built" rests on a claim that is wrong: a call
-can NOT carry a member's payment and a card payment for its booked time. See "Astra's check" at the end, and
-"The ways forward", which wait for the founder.
+The first version of this plan said that the pieces existed. Astra's check showed they did not (its twelve
+findings are answered one by one near the end). The founder then chose, of three ways forward, the one that keeps
+both of his points: **"A, as I said it"** (23 December 2026).
 
 ## What the founder asked for
 
@@ -16,169 +16,177 @@ can NOT carry a member's payment and a card payment for its booked time. See "As
 
 ## What happens today
 
-Sam is a member of Emma. Emma's shortest call is 15 minutes. Sam has 10 minutes of his month left.
+Sam is a member of Emma. Emma's shortest call is 15 minutes. Sam has 10 minutes of his month left. Emma's page
+tells him: "The time you have left does not cover a call with Emma. You can still ask for one the ordinary way
+below, at the regular price." His 10 minutes expire when his month ends, and Emma is paid for them. His home page
+has no line for Emma in "Your member time".
 
-- On Emma's page, the box "Your membership" tells Sam: "The time you have left does not cover a call with Emma.
-  You can still ask for one the ordinary way below, at the regular price."
-- So Sam can only book Emma at the full regular price, and his 10 minutes expire when his month ends. Emma is
-  paid for them (rulebook, "Unused time").
-- His home page has no line for Emma in "Your member time": a line is drawn only when one of her lengths still
-  fits (`memberTimeOf`, `src/lib/home/gather.ts`).
-- The only other use of such a rest is extra time during a call that was booked from the membership, and only
-  when the rest covers the whole extra time (rulebook, "The arithmetic": "One request is never split between the
-  two").
-
-## For the founder: what changes
+## The rules, with Sam and Emma
 
 Emma's regular price is $20.00 for 15 minutes. Sam's member price is $15.00 for 15 minutes, so his 10 minutes are
 $10.00 of his month.
 
-- **Sam's box on Emma's page offers her shortest call.** In place of today's sentence:
-  "15 minutes: your 10 minutes + $6.67". He picks a time and presses "Send request".
-- **It is a request.** Emma accepts or not, like any request. Skipping her answer stays what it is today: only for
-  a call that member time pays in full (the founder, 17 November 2026).
-- **What Sam pays.** His 10 minutes are used. The missing 5 minutes go on his card at Emma's regular price:
-  5 minutes of $20.00 for 15 minutes is $6.67.
-- **Emma says no, or does not answer.** Sam keeps his 10 minutes, and nothing is charged.
-- **The call must end before Sam's month ends,** like every call from a membership.
-- **His home page shows the line** "Emma · 10 minutes left until Jan 14" with "Book", because there is now
-  something he can do with it.
-- **Emma sees an ordinary request** in "Requests for you", with the two parts named: "15 min · 10 min member time
-  + $6.67".
-- **The phone apps** do the same.
+1. **The offer.** While Sam's time covers none of Emma's lengths, his box on her page offers her shortest call:
+   "15 minutes: your 10 minutes + $6.67". The missing 5 minutes cost her regular price: 5 minutes of $20.00 for
+   15 minutes is $6.67.
+2. **It is a request.** Sam picks a time, confirms a card for the $6.67 as for any request (a card he keeps in
+   his account needs no form), and it goes to Emma. She accepts, declines or proposes other times, as always.
+3. **Which times.** Emma's general hours, with her usual notice, like every request. Not her hours for members
+   only: the rulebook keeps those for a booking that member time pays in full. And the call must end before
+   Sam's month ends.
+4. **Emma's yes.** Sam's 10 minutes are set aside in his month in that step. The $6.67 is held on his card before
+   the call and taken after it, by the rules of every card booking ("held", never "paid", before the call).
+5. **No, no answer, or Sam takes the request back.** Nothing is used and nothing is held. His minutes were never
+   touched: they are only set aside at her yes.
+6. **One such request at a time.** While one waits, Sam cannot send a second one.
+7. **If his minutes are gone at her yes** (he used them otherwise, his month ended, his membership stopped, his
+   month is frozen by a bank dispute), Emma reads "This request can no longer be accepted" and the request ends.
+   If MORE time has come back to him meanwhile, the request still stands as he sent it.
+8. **Cancelling** follows Emma's cancelling rule, as for every call. In time, by Sam: his minutes come back to his
+   month and the hold is let go. Late, by Sam: his minutes are used and the $6.67 is charged. By Emma, always
+   free: the hold is let go, and his minutes come back as time "because of the host" (paid back to his card when
+   the month ends, if he does not use them, as for every member call she cancels).
+9. **The card cannot be held in time.** As for every card booking: one reminder, and at the time to pay by the
+   call is cancelled. His minutes then come back to his month as his own, not as "because of the host": it was
+   his card.
+10. **Emma comes late, or not at all.** Only her time in the room counts, as always. The card's 5 minutes are the
+    first 5 of the call and the member's 10 minutes are the last 10. So if she is 5 minutes late, Sam's card is
+    charged nothing and his 10 minutes are used. Each part follows the rule it follows today.
+11. **More time during such a call** is paid by card at Emma's regular price, with the card of the booking: the
+    call is a regular-price call that Sam's last member minutes went into.
+12. **Such a call cannot be moved to another time.** Either of them cancels it and Sam asks again.
+13. **Small amounts.** The offer is not made when either part is under 50 cents, and not when his rest is less
+    than one whole minute. A few cents of his month that buy no whole minute stay where they are and expire with
+    the month, as today.
+14. **A month whose first payment is still only held** (its first 72 hours) makes no such offer.
+15. **His home page** shows the line "Emma · 10 minutes left until Jan 14" with "Book", because there is now
+    something he can do with it. Emma's row for the request and every page that shows its price say both parts:
+    "15 min · 10 min member time + $6.67".
+16. **The phone apps** do the same. Where an app may not take a payment, the offer is not shown, as for every
+    booking with a card.
+17. **No new email.** The emails a request and a call send today say both parts where they say a price.
 
 ## Which points are whose
 
-The founder's: a member whose time is shorter than the host's shortest call can use it and pay the difference;
-the difference is paid "regularly"; it comes in as a request.
+The founder's: a member whose time is shorter than the host's shortest call can use it and pay the difference
+(rule 1); "pay regularly", which I read as the regular price and the regular way a card is held and charged
+(rules 1 and 4); it comes in as a request (rule 2).
 
-Mine, not yet confirmed (each can be changed before building):
-
-1. **Only when nothing fits.** The offer is there only while his time left covers none of her lengths. A member
-   with 45 minutes left books 15, 30 or 45 minutes as today, without her answer.
-2. **Only her shortest call.** With 10 minutes left he can ask for 15 minutes, not for 60. Otherwise a small rest
-   would become a way to ask for any call with a discount, and the row a host reads would need explaining.
-3. **The missing minutes cost the regular price,** as I read "pay regularly". (Extra time that a member adds
-   during a call and pays by card costs the member price today. If the founder wants the member price here too,
-   one line of this plan changes: $5.00 in place of $6.67.)
-4. **All of the rest is used.** Not "5 of his 10 minutes": whatever his month has left goes into the call, and
-   the card pays for the minutes it does not cover.
-5. **He sees the times a member sees,** her hours "for members only" included: he is a member.
-6. **One such request at a time** for one membership. His minutes are not set aside while the request waits;
-   they are taken at Emma's yes. With one request at a time, two requests cannot count on the same minutes.
-7. **If his minutes are gone at her yes** (the month ended, his membership was paused, or he used them as extra
-   time in another call), the request ends and Emma reads that it can no longer be accepted. Nothing is charged.
-8. **No offer when a part is under 50 cents.** Stripe takes no payment under 50 cents, and the rulebook does not
-   use an amount under 50 cents either.
+Mine, each one changeable before building: only when nothing fits and only her shortest call (1); general hours
+only (3, the rulebook's own rule for a request); the minutes are set aside at her yes and not before (4, 5); one
+at a time (6); what happens when the minutes are gone (7); the card's minutes come first (10); extra time at the
+regular price (11); no moving (12); the small amounts (13); nothing while the month is only held (14).
 
 ## How it is built
 
-The pieces exist. A call can already carry two payments of two kinds: a member's call (`member_call`, from the
-month's money) and extra time paid by card on that same call (`card`), each with the minutes it covers
-(`covers_from`, `covers_until`) and each following the rules of its own kind (rulebook, "How it is built",
-"Card payments of the same call"). This plan makes such a pair at the booking, where today it can only come
-about during the call.
+**The shape.** Such a call is written down as what it mostly is: **an ordinary card call, for the card's
+minutes, with the member's minutes added to it at the booking.**
 
-- **The rule** (`src/lib/membership/rules.ts`, plain and tested): from the month's free money, the member price,
-  the regular price and her shortest length, either "no" or the two parts: the minutes and cents the month
-  gives, and the minutes and cents the card pays (`bookedTotalCents` for the card's minutes).
-- **The request** (`src/lib/booking/bookings.ts`, `askForCall`): an ordinary request (`source` "customer") that
-  also names the month (`month_id`) and what the month is to give. One new column on `bookings` for the month's
-  cents; one small migration. Its `totalCents` is the card's part. Its card step is the ordinary one, for the
-  card's part alone.
-- **Her yes** (`acceptInStep`): in the one step that makes the call, with the membership and the month locked in
-  the rulebook's order, the month's part is set aside as `bookAsMember` does it (`member_call`, covering the first
-  minutes of the call) and the card's payment is made as for any accepted request (covering the rest). If the
-  month cannot give its part any more, the step is refused and the request ends.
-- **After the call, cancelling, refunds, a host who was late:** nothing new. Each payment is treated by the
-  rules of its kind, for the minutes it covers, as the two payments of a member's call with paid extra time are
-  today. The fee: the month's part by the month's fee (no second 30 cents), the card's part 4.9% plus 30 cents.
-- **Emma's page for a member** (`src/lib/membership/book.ts`, `src/app/h/[handle]/page.tsx`): the offer in place
-  of today's sentence, with the member's times for her shortest length, ending before the month ends and
-  starting no sooner than a card booking may.
-- **The home page** (`memberTimeOf`): a line also when this offer is possible.
-- **The lists and pages that show a request** (hers and his, the request's own page, the emails that exist): the
-  two parts wherever a price is shown. No new email.
-- **Phone apps:** the same offer on the host's screen and the two parts on a request, in a second pull request
-  after the website's. Where the apps' switch does not let the app take a payment, the offer is not shown, as
-  for every booking with a card.
+- The call's own payment is the card payment. It covers the first 5 minutes and is booked for $6.67. So every
+  step that looks at "the call's own payment" (the time to pay by, the hold, the reminder, cancelling an unpaid
+  call, the pass for the room, the late-cancelling charge, the bank dispute) sees an ordinary card payment and
+  needs no new rule.
+- The member's part is a second payment of the kind `member_call`, set aside in the month, that covers the last
+  10 minutes. It hangs on a row of added time (`call_extensions`) of a new kind, `member_part`, written as
+  accepted in the step of her yes. Added time of a kind that the app writes by itself and never shows as a
+  request exists already (`stretch`, plans/85).
+- A call with payments of both kinds exists today too (a member's call with extra time paid by card), and every
+  step after a call already goes payment by payment: what each is owed by the host's time in the room
+  (`owedFor`, by the minutes each payment covers), taking the money (`settleOne`, `settleMemberOne`,
+  `settleOrdinaryCharges`), a refund request's answers, the founder's review, collecting.
+
+**What is new, and where.**
+
+- **The rule** (`src/lib/membership/rules.ts`, plain and tested): `partCallOf({ freeCents, memberPricePer15Cents,
+  regularPricePer15Cents, shortestMinutes })` gives "no" or the two parts. Member minutes: the whole minutes the
+  free money pays (`minutesCovered`), which must be at least 1 and less than her shortest call. Member cents:
+  `memberCallCents` for those minutes. Card minutes: the rest of her shortest call. Card cents:
+  `bookedTotalCents` at the regular price. Both amounts at least 50 cents.
+- **The request** (`askForCall`): the form says "with my member time". With the calendars locked the parts are
+  worked out again from his month as it stands; they must be what his page showed, or nothing is made. The
+  request is an ordinary one (`source` "customer") for the full length, with `total_cents` the card's part, and
+  three new columns: `part_month_id`, `member_minutes`, `member_cents`. It must end before the month ends. In
+  the step that sends it to her (`sendToHost`, also after a card form), another such request of his that is
+  waiting refuses it.
+- **Her yes** (`acceptInStep`): after the calendars, the membership and the month are locked (the order a
+  member's booking uses). The month must be the one written on the request, still bookable (`canBookFrom`) with
+  at least the member cents free, and the call must still end inside it; otherwise the request is ended in a
+  step of its own and she reads rule 7's sentence. Then: the call for the full length; the own payment for the
+  card's minutes (`createPaymentForCall`, told what it covers); the row of added time; `setAside`; the
+  `member_call` payment.
+- **Cancelling** (`cancelCallWith`, `settleCancelledMemberIn`, the helper's `settleCancelledCalls`): a call with
+  a member's part locks its month first, and the member's part is settled in the same step as the call is
+  cancelled: used after a late cancellation by the member, otherwise back; "because of the host" when she or
+  Connect cancelled, his own when he cancelled in time or the call was cancelled as unpaid (rule 9).
+  `settleCancelledMemberIn` today reads the call's own payment; it will read the call's member payment that is
+  its own or its member's part.
+- **Added time during the call** (`src/lib/extend/extend.ts`): the member's part is left out where requests are
+  counted and shown (the most per call, "the last request"), as a `stretch` is.
+- **Moving** (`whyNotMovable`): refused for a call with a member's part.
+- **The pages:** the offer in his box on her page with the times of rule 3; the request's row, the request's
+  page, the call's page, the receipt after the call and the emails say both parts; `memberTimeOf` gives the home
+  line also when the offer is possible. One function words the two parts, for the website and the apps.
+- **The phone apps:** the same offer and the same words, through the app's door.
+
+**In pieces.** (1) This plan and the rulebook. (2) The rule, the columns, the request, her yes, cancelling, the
+helper, added time, moving, with a check script: the money complete, no page yet, nothing reachable. (3) The
+website's pages. (4) The phone apps. Each is its own pull request, checked by Astra and CodeRabbit.
 
 ## What is not built, and why
 
-- **Extra time during a call stays unsplit.** It is paid from the month when the month covers all of it, and
-  otherwise by card in full. In the last minute and a half of a call there is no room for a second sum to read.
-- **Any length with a rest.** Only her shortest call (point 2).
-- **Carrying minutes into the next month.** The founder decided against it (17 November 2026).
-- **A shorter call than her shortest.** Her lengths are hers.
-- **Setting the minutes aside while the request waits.** It would be a new place where a month's money can be,
-  for a wait of at most a day (point 6).
+- **Her hours for members only.** The rulebook keeps them for bookings that member time pays in full.
+- **Any length but her shortest.** A small rest would become a discount on every call.
+- **Moving such a call.** Two payments and a month's end would have to move together; cancelling and asking
+  again does the same.
+- **Choosing a time she proposes, with member time.** When Emma answers with "Propose another time", the times
+  she proposes are booked the ordinary way, at the regular price. Sam can send a new request with his member
+  time instead.
+- **Extra time during a call split between the two.** Unchanged: from the month when it covers all of it,
+  otherwise by card.
+- **Setting the minutes aside while the request waits.** It would be a new place for a month's money, for a wait
+  of at most a day.
+- **Skipping her answer.** The founder asked for a request.
+- **A warning box before Emma cancels such a call** (plans/130): the box is for calls that member time pays in
+  full.
 
 ## For the lawyer
 
-The membership terms say how member time is used and that unused time expires. A call paid partly from member
-time and partly by card is a new way to pay, and the payment terms should name it in one sentence. To be added
-to `docs/for-the-lawyer.md` in the change that builds this.
-
-## Open for the founder
-
-- Point 3: the regular price ($6.67 in the example) or the member price ($5.00) for the missing minutes.
-- Points 1, 2 and 5 to 8 stand as written unless the founder says otherwise.
+A call paid partly from member time and partly by card is a new way to pay. The membership terms and the booking
+words beside the card box should name it in one sentence. To be added to `docs/for-the-lawyer.md` in the change
+that builds the pages.
 
 ## How it will be checked
 
-- The rule, in tests: the two parts for a rest of 10 minutes, nothing when a length fits, nothing when a part is
-  under 50 cents, the cents exact.
-- A check script on a check database, through the real pages: Sam with 10 minutes sees the offer, sends the
-  request, Emma accepts, the call has its two payments with the right minutes and cents, the month's free money
-  is zero; then each ending: she declines (his minutes are still there), no answer, his cancelling, her
-  cancelling, the minutes gone before her yes.
-- The membership checks that exist (`membership-check`, `member-calls-check`, `membership-journey-check`,
-  `home-check`, `app-home-check`) still pass.
+- **The rule, in tests:** $10.00 free at $15.00 and $20.00 with a shortest call of 15 minutes gives 10 minutes +
+  $6.67; a rest that covers a length gives "no"; under one minute, "no"; a part under 50 cents, "no"; $10.99
+  free gives the same 10 minutes and leaves 99 cents; equal prices.
+- **A check script on a check database** (`scripts/part-call-check.ts`): the request, with the wrong parts
+  refused; a second request refused; her yes, the two payments with their minutes and cents, the month's free
+  money down by the member cents; her no and no answer (the month untouched); the minutes gone at her yes; each
+  cancellation of rule 8 and the unpaid call of rule 9; a call she attends in full, one she comes 5 minutes late
+  to, one she misses; a refund request answered for each part; moving refused; extra time by card.
+- **The checks that exist** still pass: the membership ones (`membership-check`, `member-calls-check`,
+  `membership-journey-check`), the booking and payment ones, `home-check`, `app-home-check`.
 
-## Astra's check (23 December 2026): not ready
+## Astra's first check (23 December 2026) and what became of each point
 
-Astra (GPT-6.3 Astra) read this plan against the rulebook and the code. Twelve findings; the first one, which I
-then read in the code myself, takes away what "How it is built" stands on.
+The first version had the member's part as the call's own payment and the card's part beside it. Astra: "not
+ready", twelve findings.
 
-1. **The database allows one payment for a call's booked time.** `payments_own_call_uq` (`src/db/schema.ts`) lets
-   a call have a single payment without an extension, and `createPaymentForCall` (`payments/hold.ts`) makes it for
-   the whole booked time. The pair that exists today is a call's own payment plus a payment for EXTRA time (an
-   extension). A booked call split into a member's part and a card's part is a new shape, not a reuse. As written,
-   the card would even be held for the whole regular price.
-2. **The room could open without the card's money:** the pass for the room and the call page read the call's one
-   own payment (`ownPaymentOf`, `paymentBlocksJoin`, `enterCall`, `gatherCallPage`).
-3. **Cancelling decides from one payment** (`cancelCallWith`, `settleCancelledMemberIn`, `settleCancelledCalls`):
-   member money could stay set aside for good, or a late-cancelling charge could depend on which row was read.
-4. **A card that fails** cancels the call as the app's own step (`cancelUnpaidAtCutoff`); the member's part would
-   then come back as "because of the host" and be paid back to the member at Emma's cost.
-5. **Moving a call** (`booking/move-call.ts`) can cross the month's end or the card's deadline and rewrites one
-   payment for the whole call.
-6. **"All of the rest is used" can overcharge:** $10.99 at $15.00 for 15 minutes still covers 10 minutes, so the
-   card pays 5 minutes and 99 cents are paid twice; and 99 cents passes the 50-cent rule while it buys no minute.
-7. **A host who comes late** is paid by the minutes she was there, per payment (`owedFor`): being there for the
-   card's last minutes only would cost Sam more than being there for the member's first minutes.
-8. **Points 6 and 7 leak:** several requests can stand at the card step at once, a refusal thrown at her yes is
-   rolled back and ends nothing, and time that comes back while Sam waits could have paid the whole call.
-9. **Two clocks:** a month whose money is only held (its first 72 hours) cannot give its part yet, and her yes
-   may come five minutes before the start while a card may be held until the start.
-10. **Extra time during such a call:** which card and which price (`membershipForMoreTime`, `wayFor`).
-11. **Refund requests, the founder's review, disputes:** deadlines, the words that say which part is decided, and
-    the booked start a bank is told (`payments/take.ts`, `refunds/requests.ts`, `disputes/evidence.ts`).
-12. **Point 5 (members-only hours for a request) contradicts the rulebook,** which keeps an ordinary request to
-    general hours (rows 36 to 38). It would need the founder's own word.
-
-Astra's last line: "not ready".
-
-## The ways forward (for the founder; nothing chosen)
-
-- **A. As the founder said it: a request, the missing minutes at the regular price.** It needs the new shape of
-  finding 1 and a rule for each of findings 2 to 11. That is a piece of the size of "member calls" (plan 21),
-  with its own rounds of checking. It is the only way that keeps both of the founder's points.
-- **B. A smaller way, mine, not checked by Astra: Sam buys the missing minutes into his month, in the step that
-  books.** He presses "Book", his card pays the missing 5 minutes at his MEMBER price ($5.00), and the call is an
-  ordinary member's call of 15 minutes with its one payment. Everything after the booking (the room, cancelling,
-  moving, a late host, refunds, disputes) then works as it does today. It differs from what the founder said in
-  two ways: Emma is not asked (it is a member's booking), and the price is the member price. New would be: a
-  second, small payment into a month, taken in the booking step the way a held month's money is taken at the
-  first booking (`paying`, plan 21), and what it means for the month's total, the fee and room.
-- **C. Leave it as it is today.** A rest shorter than her shortest call expires, and the page says so.
+1. **One payment for a call's booked time** (`payments_own_call_uq`; `createPaymentForCall` holds the whole
+   price). True. Now the own payment is the card's, for its minutes only, and the member's part is added time.
+2. **The room could open without the card's money.** The room's pass reads the own payment, which is now the
+   card's.
+3. **Cancelling decides from one payment.** The member's part is settled in the cancelling step (see above).
+4. **A failed card would give expiring time back as cash.** Rule 9: it comes back as his own.
+5. **Moving breaks the coverage.** Rule 12: not moved.
+6. **"All of the rest" overcharges.** Rule 13: whole minutes only; spare cents stay in the month.
+7. **A late host changes Sam's bill by which minutes she missed.** Rule 10 says which part comes first, and the
+   check script tries it.
+8. **Several drafts; a thrown refusal ends nothing; time that comes back.** Rules 6 and 7: refused where a
+   request is sent, ended in a step of its own, and a request stands as sent.
+9. **Two clocks.** Rule 14 for the held month; the card follows the ordinary time to pay by.
+10. **Extra time: which card, which price.** Rule 11.
+11. **Refund requests, the review, disputes.** Each payment is decided as its kind is today; the card payment
+    starts at the call's start, so a bank is told the right booked start.
+12. **Hours for members only contradict the rulebook.** Rule 3: general hours.
