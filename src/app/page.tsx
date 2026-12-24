@@ -424,6 +424,18 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
+          Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.
+          Right under "Requests for you" (the founder, 24 December 2026): both are people who want a time with her, and
+          both wait for her to act; the calls that are settled come after. With no request it stands where they would. */}
+      {hosts && waitingCount > 0 && (
+        <p className="mt-6 text-sm">
+          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
+            {WAIT_WORDS.waiting(waitingCount)}
+          </Link>
+        </p>
+      )}
+
       {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}
       {/* A call the other person proposed to move says so, with the way to the times (plans/143, rule A). Such a call is shown also when it is later than the soonest few. */}
       {upcoming.length + upcomingMoving.length > 0 && (
@@ -456,18 +468,6 @@ export default async function HomePage(props: PageProps<"/">) {
           </ul>
           {upcomingMore && <p className="mt-2 text-sm text-[#57534e]">{HOME_LIST_WORDS.more}</p>}
         </section>
-      )}
-
-      {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
-          Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.
-          Above the requests she sent herself (the founder, 23 December 2026): it is part of her hosting, and those are not.
-          With no such request it stands right above her calendar, as before. */}
-      {hosts && waitingCount > 0 && (
-        <p className="mt-6 text-sm">
-          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
-            {WAIT_WORDS.waiting(waitingCount)}
-          </Link>
-        </p>
       )}
 
       {/* The requests this person sent (plans/141): what can be done with each is right here. First the ones still alive, by the time asked for; then the ones that got a "no" in the last 24 hours. */}

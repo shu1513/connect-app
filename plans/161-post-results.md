@@ -430,7 +430,8 @@ working: it is still sent what it reads today (the two drawings' numbers and one
      Nothing stands above it any more.
   2. "Requests for you"; what is pressing as a customer (a host who is available now, her own reminders).
   3. Her upcoming calls and the requests she sent.
-  4. "3 people are waiting for a time", then her calendar.
+  4. "3 people are waiting for a time", then her calendar. (Since 24 December 2026 the line stands right under
+     "Requests for you", above her upcoming calls: see "Her Home, in the founder's order" below.)
   5. "Haven't called lately".
   6. Her member time, when she has some.
   7. "Last 28 days": the graph, a change of her price if there was one, "134 followers · 10 more than 28 days
@@ -441,7 +442,8 @@ working: it is still sent what it reads today (the two drawings' numbers and one
   10. "New from your hosts", always last.
 - What moves: "Share your link" leaves the top of Home and has this one place (also not a second time inside
   an empty calendar week); the line "134 followers" at the top is gone (the words under the graph take its
-  place); "3 people are waiting for a time" moves down to stand right above her calendar and opens her available
+  place); "3 people are waiting for a time" moves down to stand right above her calendar (since 24 December 2026:
+  right under "Requests for you") and opens her available
   hours as today (it stays when there is no calendar to draw); the link "Insights" stands at the right of
   "Last 28 days"; the box for writing a post moves up from above the feed.
 - A new host with no call, no follower and no request sees "Share your link" and the box for writing a post,
@@ -742,7 +744,9 @@ On the website only. The apps' Home answer keeps every field it had.
   left the top. "3 people are waiting for an opening" stands right above her calendar, and also when there is
   no calendar yet. (The founder, 23 December 2026: the line stands above "Your requests", the requests she sent
   herself, because it is part of her hosting and those are not. With no such request it is right above her
-  calendar as before. On the website and in both apps.) After "Haven't called lately" and her member time comes the new part (`data-home-numbers`,
+  calendar as before. On the website and in both apps. The founder, 24 December 2026: the line stands right
+  under "Requests for you", above "Upcoming calls": both are people who want a time with her, and the calls
+  that are settled come after. With no request it stands where they would. On the website and in both apps.) After "Haven't called lately" and her member time comes the new part (`data-home-numbers`,
   `src/components/home-numbers.tsx`): "Last 28 days" with the link "Insights" at its right, the graph, a change
   of her price, "134 followers · 10 more than 28 days ago" (the words open her list of followers, on
   "Insights" too), "25 requests ▪ 14 from posts · 6 from Available now", "Share your link", and at most three
@@ -789,7 +793,8 @@ On the website only. The apps' Home answer keeps every field it had.
 - **The screen "Insights"** draws the one graph, "Share your link", the visits lines, the two orders and
   the posts in two lines. With a server from before this piece it draws what it drew before.
 - **Home** in the website's order: the three links at the top are gone, "N people are waiting for an
-  opening" stands right above her calendar, and under everything of today comes the part with her numbers
+  opening" stands right above her calendar (since 24 December 2026: right under "Requests for you", above
+  "Upcoming calls"), and under everything of today comes the part with her numbers
   ("Last 28 days" with "Insights" beside it, the graph, the price line, the followers sentence that opens
   her followers, the requests line, "Share your link", up to three posts), then the box for writing a post.
   The empty week no longer carries a second "Share your link".
