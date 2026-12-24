@@ -52,7 +52,7 @@ describe("a refund request", () => {
 
   it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
     const words = requestWords(input());
-    expect(said(words.answer?.intro)).toBe(`Dana's card has not been charged yet. Answer by <${BY.toISOString()}> to choose what to charge. With no answer by then, the card is charged in full, and you can still refund Dana afterwards. You can collect this call's money once you have answered.`);
+    expect(said(words.answer?.intro)).toBe(`Dana's card has not been charged yet. Answer by <${BY.toISOString()}> to choose what to charge. You can collect this call's money once you have answered.`);
     expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
     expect(words.decline).toBeNull();
     expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
