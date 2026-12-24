@@ -36,6 +36,7 @@ What each side gets:
 | Which times a member can book | The host's general times and the host's member-only times. |
 | The host's answer | Not needed. A member's booking is confirmed at once. The host can still cancel it. |
 | When a member's time is used up | Skipping the host's approval only works with membership time. For more calls that month the member books like any customer: general times only, the regular price, and the host's approval. So a member can never hold more of a host's calendar than the time they paid for. |
+| Time left that is shorter than the host's shortest call (23 December 2026, plans/169) | The member can ask for her shortest call with it: the time left is used, and the missing minutes are paid by card at the regular price. It is a request the host answers, for her general times. |
 | Unused time | Expires at the end of the month. This is said clearly before joining, and an email reminds the member a few days before the month ends. |
 | Time the host cancels | Comes back to the member, who can still use it until the month ends. If they do not, its price is paid back to their card in full when the month ends. It is not carried into the next month. The same applies to time a host did not show up for. |
 | How a member's call is counted | Exactly like a regular booking: the time the host is in the room counts. A member who does not show up still uses that time. |
@@ -238,6 +239,12 @@ A member's booking must start after the host's usual notice and **end before the
 ends**. (The extra hours a card booking needs, so that its money can be held in time, do not
 apply.) The host's cancelling rule applies as it does to everyone.
 
+**When the time left covers none of her lengths** (plans/169, the founder, 23 December 2026), the
+box offers her shortest call with it: "15 minutes: your 10 minutes + $6.67". The missing minutes
+cost her regular price and are paid by card. This is a request like any customer's: her general
+times only, a card confirmed for the card's part, and her answer. The time left is set aside at
+her yes, not before, and the call must end before the paid month ends.
+
 **During and after the call** everything is as for a regular booking: the same call screen, the
 same counting (the host's time in the room), the same page afterwards, the same "Ask for a refund"
 for 24 hours, the same rating. **Extra time** asked for in the last minute and a half is taken
@@ -438,6 +445,21 @@ lost; a month whose dispute was won is not frozen.
   its own added minutes: the time the host was there is counted, the 50-cent rule applied and the
   ceiling kept for those minutes alone, as for added time today. (A call a member booked the
   ordinary way, by card, keeps the ordinary rules for added time.)
+- **A call paid partly with member time** (plans/169) is the one case where a booking has two
+  parts. The member's part is the whole minutes the month's free money pays for, at the member
+  price, rounded down as above; it must be at least one minute and less than her shortest call.
+  The card's part is the rest of her shortest call at her regular price, an ordinary card payment
+  with the usual 4.9% plus 30 cents and its own hold. Neither part may be under 50 cents. The
+  card's minutes are the first of the call and the member's minutes the last; each part is then
+  set aside, held, used, charged or given back by the rules of its own kind, for its own minutes.
+  Cents of the month that pay for no whole minute stay free and expire as small leftovers do.
+  Extra time during such a call is paid by card at the regular price, also when member time has
+  come back to the month meanwhile: it is a call at the regular price, and "taken from the
+  membership time first" is for calls that were booked from a membership in full. A late
+  cancellation while the card is not held yet is free, as for every card booking. A call whose
+  card was never held costs nothing, and the member's part comes back as the member's own. After
+  the call both parts are decided at the card's moment. If the membership ends first, the call is
+  cancelled with the member's other calls.
 - What goes to the host from a month can never be more than the month's charge, because every
   share comes from money that is "used" or "expired".
 
@@ -505,6 +527,10 @@ lost; a month whose dispute was won is not frozen.
 | The member cancels late, or does not show up | The time is used, as for a regular booking. Until the host has collected, the host may still give it back with the refund form. |
 | The host cancels a member's booking | Always free. The time comes back, and if the member does not use it again that month, its price is paid back to the card. Since plans/130 the host is told so in a box before she cancels, and a pay-back that came only from calls she cancelled reads "Maya cancelled the booking." |
 | The host does not show up, or comes late | Only the host's time in the room counts, so the rest comes back in the same way. |
+| A call paid partly with member time (plans/169): the host's answer | Yes: the member's part is set aside in that step and the card's part is held before the call like any card booking. No, no answer, or the member takes it back: the month was never touched. One such request at a time. If the month can no longer give its part at her yes, the request ends and she is told it can no longer be accepted. |
+| Such a call is cancelled | In time by the member: the time comes back and the hold is let go. Late by the member: the time is used and the card's part is charged. By the host: free, the time comes back "because of the host". Cancelled because the card could not be held in time: the time comes back as the member's own, not "because of the host". |
+| Such a call: the host comes late, a refund request, the founder's review, a bank dispute | Each part by the rules of its kind, for its own minutes. The card's minutes are the first of the call, so a host who is late by the card's minutes is paid for the member's minutes only. |
+| Such a call is to be moved to another time | Not possible. It is cancelled and asked for again. |
 | A call in the last hours of a month | It is settled a day later, as always. What it uses goes to the host; what comes back goes to the card. |
 | Someone else has asked for the same time and is waiting for the host's answer | The member's booking takes the time. The other request ends with the usual "the host accepted another request" email. A call that is already accepted is never touched. |
 | The member asks for a refund after a call | As today: the host answers "in full", "less" or "nothing". What is not charged comes back to the member's month, or to the card once the month has ended or the membership was ended early (and waits while the month is frozen by a dispute). |
@@ -1463,3 +1489,16 @@ member."**
   that expires) and Stripe's points under "Before this can go live" were to be settled before
   the switch went on for everyone. They now have to be settled before the site itself goes live.
 
+
+## The founder's decision of 23 December 2026: the last minutes, with the rest by card
+
+The founder: "if a member only has 10 minutes left, and the minimum requirement to book the host is
+15 minutes, I think the member should have the option to use their minutes and the difference of
+the minutes just pay regularly, but this would come in as a request." Of three ways to do it he
+chose his own: a request, with the missing minutes at the regular price.
+
+It is an exception to "When a member's time is used up" in two directions and no more: the
+request still needs her approval, her general times and the regular price for what the card pays;
+what is new is that the member's last minutes go into it. Worked in above (the table of
+decisions, "Booking", "The arithmetic", "The awkward cases"). The whole rule, what is the
+founder's and what is the builder's, and how it is built: `plans/169-member-time-and-card-for-one-call.md`.
