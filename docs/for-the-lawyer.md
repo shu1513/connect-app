@@ -6874,7 +6874,8 @@ Danish, Norwegian, Finnish, Greek, Czech, Hungarian and Romanian. The plan
 - The screens, the emails and the phone notifications are translated. The translations are
   written by an AI (Fable) and, as planned, read by no native speaker before they go live.
 - The legal documents (Terms of Service, Payment Terms, Community Rules, Host Agreement,
-  Privacy Policy) stay in English until these questions are answered. The sentence a person
+  Privacy Policy, the copyright policy, and the notices before the ID check and the face
+  check) stay in English until these questions are answered. The sentence a person
   ticks at sign-up ("I am 18 or older and agree to ...") would be in their language.
 - A person's language is saved on their account, so that an email can be written in it.
 - What people write themselves is not translated. The word filter for messages between a
