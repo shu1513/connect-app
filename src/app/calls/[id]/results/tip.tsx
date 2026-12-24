@@ -22,12 +22,16 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  * or plain amounts after a call under $50.00. The largest tip (plans/118, decision 7) is named beside the field,
  * so that nobody has to find it out by trying. The second amount is the chosen one when the box opens (the first,
  * after a call so dear that only one is offered).
+ *
+ * The box invites with "thank-you", not "tip" (the founder, 23 December 2026: "people have a lot of negative
+ * feeling with tip"): its heading, its button, the small link that opens it and the box before a large one. The
+ * Payment Terms, the sentences before paying, the emails and a host's earnings still say "tip".
  */
 export function TipAsk({ callId, hostName, callCents }: { callId: string; hostName: string; callCents: number }) {
   const choices = tipChoices(callCents);
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
-      <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
+      <h2 className="text-base font-semibold">Send {hostName} a thank-you</h2>
       <p className="mt-1 opacity-80">You pay exactly the amount you pick.</p>
       <form action="/tips/new" method="get" className="mt-2">
         <input type="hidden" name="call" value={callId} />
@@ -46,7 +50,7 @@ export function TipAsk({ callId, hostName, callCents }: { callId: string; hostNa
           <input type="text" name="other" inputMode="decimal" maxLength={12} placeholder="7.00" className="mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
         </label>
         <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          Give a tip
+          Continue
         </button>
         <span className="ml-2 opacity-70">The next page shows the payment fee and what {hostName} receives, before anything is paid.</span>
       </form>

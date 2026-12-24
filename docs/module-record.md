@@ -24364,3 +24364,36 @@ three short lines, which say what the one sentence said.
 Checked: the unit tests, lint and the type check; `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts` on a
 private database with Stripe's test mode; the box, the form, the "i" pressed and a host's page after her answer in a
 real browser (pictures for the founder). Not looked at on a phone.
+
+## "Send Hana a thank-you": the screens that invite no longer say "tip" (23 December 2026)
+
+The founder asked whether "tip" should become a nicer word, "maybe gratitude". The builder and Astra (GPT-6.3
+Astra, asked without the builder's answer) both said: keep "tip", "a gratitude" is not something one gives. The
+founder: "I like 'Send {host name} a thank-you' more than 'Thank Hana with a tip', people have a lot of negative
+feeling with tip", and to the builder's list of words: "Yes, change them. Customer screens say 'thank-you'; terms,
+emails and earnings keep 'tip'".
+
+What changed, words only:
+
+- The box under the stars (`src/app/calls/[id]/results/tip.tsx`): "Send Hana a thank-you" (was "Thank Hana with a
+  tip"), button "Continue" (was "Give a tip").
+- The small link before he has rated (`RESULTS_WORDS.tipLink`): "Send a thank-you" (was "Give a tip").
+- The page before the card step (`src/app/tips/new/page.tsx`): headed "A thank-you for Hana" (was "A tip for
+  Hana"); the browser tab reads "Send a thank-you".
+- The box before $100 or more (`sureWords`): "You are sending Hana Host a thank-you of $150.00." (was "a gratitude
+  of", the founder's words of 11 December).
+- A refused amount (`readTip`): "The largest amount is $500." and "The smallest amount is $2." (were "tip"; the
+  second is the builder's, to match the first).
+
+What still says "tip", on purpose: the Payment Terms and the Host Agreement (a new draft would send everyone
+through "We have updated our terms"); the sentences before the card step, whose version is saved with the payment
+(`tipSentences`; one of them reads "A tip is a thank-you for a call that has taken place", which joins the two
+words); "Your tip for Hana: $5.00" on the call's page and "Tips you gave" on the account page; the refusals "A tip
+cannot be given for this call at the moment." and the like; the emails; a host's earnings and statement; the
+founder's pages. The phone apps show no tip, so nothing changes there.
+
+Not built: "thank-you" in the terms or in the records. `docs/for-the-lawyer.md`, section 117, asks whether two
+words for one payment are a problem.
+
+A change of words only, so no Astra read of the code and no CodeRabbit. Checked: the two tests of the words,
+the type check, and `scripts/tip-check.ts` on a private database against the real pages.

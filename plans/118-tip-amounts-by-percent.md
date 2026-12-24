@@ -99,7 +99,10 @@ gratitude of $150.00." Confirm sends the form; Cancel and the Escape key close t
 nothing is sent. The words are the founder's: the box was first built with "a tip of" and
 "OK" (the builder), and the founder then said: "change 'tip' to 'gratitude' in the box.
 instead of OK and Cancel how about Confirm and Cancel". Only this one sentence says
-"gratitude"; every other page says "tip". (Where this plan says "OK" further down, it tells of
+"gratitude"; every other page says "tip". (Changed by the founder on 23 December 2026: the
+screens that invite now say "thank-you", so this sentence reads "You are sending Hana Host a
+thank-you of $150.00.", the box is headed "Send Hana a thank-you" with the button "Continue",
+and a refused amount reads "The largest amount is $500."; see `docs/module-record.md`.) (Where this plan says "OK" further down, it tells of
 the checks as they were run, before the button was renamed.) The builder's choices: the box is the page's own (the browser's dialog element, as the calendar's box
 is), not the browser's "confirm" window, because some browsers inside other apps (Instagram,
 TikTok) do not show that window; when the box opens the keyboard is on its sentence, not on a

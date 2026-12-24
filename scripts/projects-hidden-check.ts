@@ -305,7 +305,7 @@ async function main() {
     check("a post cannot be reported: the report form's own lookup follows the switch, and the form for it is \"not found\"", (await publicPost(hana.postId)) === null && (await page(`/report?post=${hana.postId}`, cory)).status === 404);
     {
       const results = await page(`/calls/${call}/results`, cory);
-      // (Somebody who has not rated has the small link "Give a tip" in the box's place: plans/157.)
+      // (Somebody who has not rated has the small link "Send a thank-you" in the box's place: plans/157.)
       check("the tip offer after a call is still there, now that no project box stands before it", results.status === 200 && results.text.includes("data-tip-link") && !results.text.includes("data-project-ask"), String(results.status));
     }
 

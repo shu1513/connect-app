@@ -257,7 +257,7 @@ async function main() {
     }
     return call.id;
   }
-  // The call's page with the tip box opened, the way "Give a tip" opens it for someone who has not rated
+  // The call's page with the tip box opened, the way "Send a thank-you" opens it for someone who has not rated
   // (plans/157-next-call-first.md): whoever may tip has the box there, with stars or without.
   const results = (callId: string, who: Person) => page(`/calls/${callId}/results?tip=1`, who);
   /** The call's page as it opens by itself. */
@@ -429,14 +429,14 @@ async function main() {
     const goodCall = await hadCall(host, cara);
     const asked = await results(goodCall, cara);
     check(
-      "after a call that took place, the customer's results show the box: her name, the three plain amounts of a call the card did not pay for ($5, $10, $20; plans/118), and \"Give a tip\"",
-      boxShown(asked) && asked.words.includes(`Thank ${host.displayName} with a tip`) && ["$5.00", "$10.00", "$20.00"].every((amount) => asked.words.includes(amount)) && !asked.words.includes("$2.00") && !/you pay \$|receives \$|%/i.test(asked.words) && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Give a tip")),
+      "after a call that took place, the customer's results show the box: her name, the three plain amounts of a call the card did not pay for ($5, $10, $20; plans/118), and the button \"Continue\"",
+      boxShown(asked) && asked.words.includes(`Send ${host.displayName} a thank-you`) && ["$5.00", "$10.00", "$20.00"].every((amount) => asked.words.includes(amount)) && !asked.words.includes("$2.00") && !/you pay \$|receives \$|%/i.test(asked.words) && formsOf(asked.text).some((f) => f.buttons.some((b) => b.words === "Continue")),
       asked.words.slice(0, 300),
     );
     check("the box says that the customer pays exactly the amount picked, and that the next page shows the fee and what the host receives (plans/117; no amount for the host in the box: the founder)", asked.words.includes("You pay exactly the amount you pick.") && asked.words.includes(`The next page shows the payment fee and what ${host.displayName} receives, before anything is paid.`) && !asked.words.includes("whole tip"));
     // Plans/157: the amounts come under the stars once she has given 4 or 5; before that, a small link stands there.
     const unrated = await plain(goodCall, cara);
-    check("before she has rated, the page that opens by itself has no box, only the small link \"Give a tip\", which opens it", noBox(unrated) && hasMark(unrated, "data-tip-link") && unrated.text.includes(`/calls/${goodCall}/results?tip=1`) && !hasMark(asked, "data-tip-link"));
+    check("before she has rated, the page that opens by itself has no box, only the small link \"Send a thank-you\", which opens it", noBox(unrated) && hasMark(unrated, "data-tip-link") && unrated.words.includes("Send a thank-you") && unrated.text.includes(`/calls/${goodCall}/results?tip=1`) && !hasMark(asked, "data-tip-link"));
     check("the host, looking at the same call, sees no box, no link and no tip", noBox(await results(goodCall, host)) && !hasMark(await plain(goodCall, host), "data-tip-link") && tipLine(await results(goodCall, host)) === null);
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
@@ -513,9 +513,9 @@ async function main() {
       boxShown(heldAsked) && ["10% ($8.00)", "20% ($16.00)", "30% ($24.00)"].every((choice) => heldAsked.words.includes(choice)),
       heldAsked.words.match(/Thank .{0,260}/)?.[0],
     );
-    const dearTo = leadsTo(dearAsked.text, "Give a tip") ?? "";
+    const dearTo = leadsTo(dearAsked.text, "Continue") ?? "";
     const dearSummary = await page(dearTo, ned);
-    check("\"Give a tip\" with the amount that is chosen when the box opens, the middle one, leads to a summary of $24.00", dearTo.includes("amount=24.00") && dearSummary.status === 200 && dearSummary.words.includes("$24.00, once") && dearSummary.words.includes("You pay $24.00, once"), dearTo);
+    check("\"Continue\" with the amount that is chosen when the box opens, the middle one, leads to a summary of $24.00", dearTo.includes("amount=24.00") && dearSummary.status === 200 && dearSummary.words.includes("$24.00, once") && dearSummary.words.includes("You pay $24.00, once"), dearTo);
     check("and opening it started no tip", (await tipsOf(ned)).length === 0);
 
     // One box, not two: a host with a running project.
@@ -534,8 +534,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n2. The server refuses what the page would not offer");
-    const to = leadsTo(asked.text, "Give a tip", { amount: "5.00" }) ?? "";
-    check("\"Give a tip\" leads to the summary page, with the call and the amount in the address", to.startsWith(`/tips/new?call=${goodCall}`) && to.includes("amount=5.00"), to);
+    const to = leadsTo(asked.text, "Continue", { amount: "5.00" }) ?? "";
+    check("\"Continue\" leads to the summary page, with the call and the amount in the address", to.startsWith(`/tips/new?call=${goodCall}`) && to.includes("amount=5.00"), to);
     const summary = await page(to, cara);
     const sentences = tipSentences({ tipCents: 500, hostName: host.displayName, callOn: callDay({ timeZone: "America/New_York" }, (await db.select().from(schema.calls).where(eq(schema.calls.id, goodCall)))[0].startsAt) });
     check("the page before paying says the total, what the host receives of it, and every sentence the plan asks for", summary.words.includes("$5.00, once") && summary.words.includes(`A payment fee of 45 cents comes out of it, and ${host.displayName} receives $4.55.`) && sentences.every((sentence) => summary.words.includes(sentence)), sentences.find((sentence) => !summary.words.includes(sentence)));
@@ -559,13 +559,13 @@ async function main() {
     const stale = await press(cara, staleTo, "Continue to the card step", {}, { drawn: staleSummary.text });
     check("a summary that was open before she rated the call 2 stars is refused when it is sent", stale.found && noticeOf(stale) === NO_TIP && (await tipsOfCall(staleCall)).length === 0, noticeOf(stale));
     check("a summary whose wording has changed since it was drawn is refused", /wording of this page has changed/.test(await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "5", requestKey: randomUUID(), wordingVersion: "an older version", now: new Date() }))));
-    check("$1.99 is refused, and so is nonsense, and so is more than a card payment can be", (await page(`/tips/new?call=${goodCall}&amount=1.99`, cara)).words.includes("The smallest tip is $2.") && (await page(`/tips/new?call=${goodCall}&amount=lots`, cara)).words.includes("Please type an amount in dollars") && (await page(`/tips/new?call=${goodCall}&amount=100000.01`, cara)).words.includes("The largest tip is $500."));
+    check("$1.99 is refused, and so is nonsense, and so is more than a card payment can be", (await page(`/tips/new?call=${goodCall}&amount=1.99`, cara)).words.includes("The smallest amount is $2.") && (await page(`/tips/new?call=${goodCall}&amount=lots`, cara)).words.includes("Please type an amount in dollars") && (await page(`/tips/new?call=${goodCall}&amount=100000.01`, cara)).words.includes("The largest amount is $500."));
     // Plans/118, decision 7: the largest tip is $500.00, after any call.
     const most = await page(`/tips/new?call=${goodCall}&amount=500.00`, cara);
-    check("the largest tip is $500.00: $500.01 is refused, $500.00 is taken, and the box names the limit", (await page(`/tips/new?call=${goodCall}&amount=500.01`, cara)).words.includes("The largest tip is $500.") && most.words.includes("$500.00, once") && asked.words.includes("(from $2 to $500)"));
-    check("the start of a tip refuses more than the largest tip too, whatever the page said", /largest tip is \$500\./.test(await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "500.01", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) && (await tipsOf(cara)).length === 0);
+    check("the largest tip is $500.00: $500.01 is refused, $500.00 is taken, and the box names the limit", (await page(`/tips/new?call=${goodCall}&amount=500.01`, cara)).words.includes("The largest amount is $500.") && most.words.includes("$500.00, once") && asked.words.includes("(from $2 to $500)"));
+    check("the start of a tip refuses more than the largest tip too, whatever the page said", /largest amount is \$500\./.test(await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "500.01", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) && (await tipsOf(cara)).length === 0);
     // Plans/118, decision 8: a tip of $100.00 or more has a box that asks first; a smaller one has none.
-    check("a tip of $100.00 or more carries the box that asks first, and a smaller one does not", most.text.includes("data-tip-sure") && most.words.includes("You are sending") && most.words.includes("a gratitude of $500.00.") && most.words.includes("Confirm") && (await page(`/tips/new?call=${goodCall}&amount=100`, cara)).text.includes("data-tip-sure") && !(await page(`/tips/new?call=${goodCall}&amount=99.99`, cara)).text.includes("data-tip-sure"));
+    check("a tip of $100.00 or more carries the box that asks first, and a smaller one does not", most.text.includes("data-tip-sure") && most.words.includes("You are sending") && most.words.includes("a thank-you of $500.00.") && most.words.includes("Confirm") && (await page(`/tips/new?call=${goodCall}&amount=100`, cara)).text.includes("data-tip-sure") && !(await page(`/tips/new?call=${goodCall}&amount=99.99`, cara)).text.includes("data-tip-sure"));
     check("an amount typed into the box counts before one that was picked", (await page(`/tips/new?call=${goodCall}&amount=5.00&other=7`, cara)).words.includes("$7.00, once"));
 
     // ----------------------------------------------------------------------

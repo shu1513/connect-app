@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/session";
 import { startTipAction } from "../actions";
 import { ContinueToCard } from "./sure";
 
-export const metadata: Metadata = { title: "Give a tip" };
+export const metadata: Metadata = { title: "Send a thank-you" };
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +63,8 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
           ← Your call with {hostName}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">A tip for {hostName}</h1>
+      {/* The heading invites with "thank-you" (the founder, 23 December 2026); the sentences below, which the person agrees to, say "tip". */}
+      <h1 className="mt-2 text-2xl font-semibold">A thank-you for {hostName}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
