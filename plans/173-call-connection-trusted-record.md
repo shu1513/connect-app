@@ -33,7 +33,7 @@ The table shows the trusted record, one row per person:
 ```
 Call connection (i)
 
-About how long at each grade   Excellent  Good  Poor  Lost  Unknown
+Connection quality             Excellent  Good  Poor  Lost  Unknown
 Maya                           30:00      —     —     —     —
 Sam                            20:00      —     7:00  3:00  —
 

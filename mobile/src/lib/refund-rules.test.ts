@@ -9,7 +9,7 @@ const record = {
   about: { label: "About this record", lines: ["Approximate times."] },
   unknown: null,
   source: null,
-  gradesTitle: "About how long at each grade",
+  gradesTitle: "Connection quality",
   columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
   rows: [
     { label: "Maya", cells: ["29:00", "—", "1:00", "—", "—"] },

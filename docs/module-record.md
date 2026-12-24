@@ -24517,3 +24517,6 @@ The host's row is still the first. Two people with the same name can then only b
 Where: `askWords` and `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same words and
 need no new build for this. Checked with the unit tests, `scripts/app-refunds-check.ts` on a private database, and a
 picture.
+
+The same day the table's own heading became "Connection quality" in place of "About how long at each grade" (the
+founder: "not the greatest wording").

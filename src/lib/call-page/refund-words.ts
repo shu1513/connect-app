@@ -139,7 +139,7 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
     },
     unknown: grades ? null : "No connection reports; quality unknown.",
     source: grades?.from === "devices" ? "Reported by the two devices." : null,
-    gradesTitle: "About how long at each grade",
+    gradesTitle: "Connection quality",
     columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
     rows: grades
       ? [
