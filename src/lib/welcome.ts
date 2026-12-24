@@ -11,6 +11,7 @@
  * versions it showed. Nothing is written for a request that does not name them: a tick or a
  * `true` alone is not proof of what a person was shown.
  */
+import { SIGN_IN_WORDS } from "./home/sign-in-words";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { cache } from "react";
@@ -69,7 +70,10 @@ export function welcomeWords(owes: Owed, returning: boolean, name: string): { ti
  * never sees the welcome step; someone who comes in with Google or Facebook still does.
  */
 export function signUpStep(now: Date): { adult: string; sentence: string; button: string; agreements: AgreementToAccept[] } {
-  return { adult: "I am 18 or older.", sentence: 'By pressing "Create account" you agree to the', button: "Create account", agreements: agreementsToAccept("sign_up", now) };
+  // The tick's and the button's words are the sign-up page's own (src/lib/home/sign-in-words.ts). The website says its
+  // sentence from there too, whole and in the reader's language; `sentence` here is its English beginning, which the
+  // phone apps still put in front of the documents' names (plans/171, piece 1c moves them).
+  return { adult: SIGN_IN_WORDS.adult, sentence: `By pressing "${SIGN_IN_WORDS.createAccount}" you agree to the`, button: SIGN_IN_WORDS.createAccount, agreements: agreementsToAccept("sign_up", now) };
 }
 
 /**

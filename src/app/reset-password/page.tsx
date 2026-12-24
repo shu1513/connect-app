@@ -4,8 +4,12 @@ import { NewPasswordForm } from "@/components/auth-forms";
 import { SitePage } from "@/components/site-page";
 import { safeNext } from "@/lib/safe-next";
 import { warm } from "@/components/warm-ui";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: "Choose a new password" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "sign-in").resetTitle };
+}
 
 /** Where the emailed reset link lands. The link carries a one-time token. */
 export default async function ResetPasswordPage(props: PageProps<"/reset-password">) {
@@ -13,23 +17,24 @@ export default async function ResetPasswordPage(props: PageProps<"/reset-passwor
   // The page the person was on their way to before "Forgot password?" (plans/108): kept for the sign-in after the new password.
   const next = safeNext(nextParam);
   const usable = typeof token === "string" && token.length > 0 && typeof error !== "string";
+  const said = words(await viewerLanguage(), "sign-in");
 
   return (
     <SitePage bare className={warm.auth}>
-      <h1 className={warm.title}>Choose a new password</h1>
+      <h1 className={warm.title}>{said.resetTitle}</h1>
       {usable ? (
         <>
-          <p className="mt-2 text-sm opacity-70">Saving it logs you out on every device, so only you can get back in.</p>
-          <NewPasswordForm token={token} next={next} />
+          <p className="mt-2 text-sm opacity-70">{said.resetNote}</p>
+          <NewPasswordForm token={token} next={next} words={said} />
         </>
       ) : (
         <>
           <p role="alert" className="mt-4 text-sm">
-            This link has expired or was already used.
+            {said.linkGone}
           </p>
           <p className="mt-4 text-sm">
             <Link href={next === "/" ? "/forgot-password" : `/forgot-password?next=${encodeURIComponent(next)}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-              Ask for a new link
+              {said.askNewLink}
             </Link>
           </p>
         </>

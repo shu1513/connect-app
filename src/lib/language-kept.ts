@@ -16,10 +16,19 @@ import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { APP_HEADER, LANGUAGE_HEADER } from "./app-door/rules";
 import { errorSummary } from "./email";
-import { ENGLISH, isLanguage, languageInEffect, languageOf, tagsOf, type Language } from "./home/languages";
+import { ENGLISH, isLanguage, languageInEffect, languageOf, LANGUAGES, tagsOf, type Language } from "./home/languages";
+import { switches } from "./safety/switches";
 
 /** Where a browser keeps the language someone picked with the small link while signed out. */
 export const LANGUAGE_COOKIE = "connect-language";
+/**
+ * A founder's look at a language that is not open yet, signed out (the sign-up and sign-in pages send a
+ * signed-in person away, so they cannot be looked at any other way). A cookie of its own, so that a language
+ * the founder closes again is closed at once for everybody who had chosen it: their choice is in the cookie
+ * above, which counts only while its language is open. Only a founder's account gets this one written.
+ * (Someone who writes it by hand sees an unfinished translation in their own browser, and nothing else.)
+ */
+export const LANGUAGE_LOOK_COOKIE = "connect-language-look";
 
 /** The cookie's value out of a request's own "cookie" header, or null. */
 function cookieOf(requestHeaders: Headers): string | null {
@@ -44,11 +53,11 @@ const fromTheApp = (requestHeaders: Headers) => requestHeaders.has(APP_HEADER) |
  * such mark, and so says nothing at all, even where its phone adds an "Accept-Language" by itself.
  * It goes on in English and leaves the account's language as it is.
  */
-export function languageToldBy(requestHeaders: Headers): { picked: Language | null; detected: Language | null } {
+export function languageToldBy(requestHeaders: Headers): { picked: Language | null; detected: Language | null; /** Everything the phone or browser said, in its order: a page takes the first that is OPEN. */ tags: string[] } {
   const app = fromTheApp(requestHeaders);
   const cookie = app ? null : cookieOf(requestHeaders);
   const tags = tagsOf(requestHeaders.get(app ? LANGUAGE_HEADER : "accept-language"));
-  return { picked: isLanguage(cookie) ? cookie : null, detected: tags.map(languageOf).find((language) => language !== null) ?? null };
+  return { picked: isLanguage(cookie) ? cookie : null, detected: tags.map(languageOf).find((language) => language !== null) ?? null, tags };
 }
 
 /**
@@ -67,7 +76,9 @@ export function languageToldBy(requestHeaders: Headers): { picked: Language | nu
  */
 export type Moment = { at: "made" | "still here" } | { at: "signed in"; secondStepOpen: boolean };
 
-type Told = ReturnType<typeof languageToldBy>;
+type Told = Pick<ReturnType<typeof languageToldBy>, "picked" | "detected">;
+
+const EVERY: readonly string[] = LANGUAGES.map((language) => language.code);
 
 /**
  * Brings an account's language up to date from what a request said (`languageToldBy`). One small
@@ -123,6 +134,42 @@ export async function isFounderAccount(userId: string): Promise<boolean> {
  */
 export function languageToWriteIn(kept: { language: string | null } | null | undefined, open: readonly string[]): Language {
   return languageInEffect({ chosen: kept?.language ?? null, tags: [], open });
+}
+
+/**
+ * The language to write an email in that goes to an account's own address, whoever caused it (a stranger can
+ * ask for "reset your password" for any address): the account's language while it is open, English otherwise.
+ * An email is never kept from going out by this: when it cannot be worked out, English.
+ */
+export async function languageOfAccount(userId: string): Promise<Language> {
+  try {
+    const [kept] = await db.select({ language: schema.user.language }).from(schema.user).where(eq(schema.user.id, userId));
+    if (!isLanguage(kept?.language) || kept.language === ENGLISH) return ENGLISH;
+    return languageToWriteIn(kept, (await switches()).openLanguages);
+  } catch (error) {
+    console.error(`[language] an account's language could not be read; English (${errorSummary(error)})`);
+    return ENGLISH;
+  }
+}
+
+/**
+ * The language of "confirm your email address": that of the sign-up that caused it, which is the page the
+ * person was reading (their choice on this browser, else what the browser or the phone says). The account
+ * itself has no language yet at that moment. A request that says nothing gets the account's.
+ */
+export async function languageOfSignUp(requestHeaders: Headers | null | undefined, userId: string): Promise<Language> {
+  try {
+    const told = requestHeaders ? languageToldBy(requestHeaders) : null;
+    if (!told || (told.picked === null && told.detected === null)) return await languageOfAccount(userId);
+    // By the page's own rule: the choice on this browser, else the first language of the browser that is open.
+    // (Someone who would read English with every language open is the usual case: the founder's list is not read.)
+    const asked = { chosen: told.picked, tags: told.tags };
+    if (languageInEffect({ ...asked, open: EVERY }) === ENGLISH) return ENGLISH;
+    return languageInEffect({ ...asked, open: (await switches()).openLanguages });
+  } catch (error) {
+    console.error(`[language] a sign-up's language could not be worked out; English (${errorSummary(error)})`);
+    return ENGLISH;
+  }
 }
 
 /**

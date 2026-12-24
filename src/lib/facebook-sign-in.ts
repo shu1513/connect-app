@@ -16,6 +16,9 @@
 
 /** The login tool's name for Facebook. */
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { SIGN_IN_WORDS, type SignInWords } from "@/lib/home/sign-in-words";
+import { resetEmail, SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
 
 export const FACEBOOK = "facebook";
 
@@ -93,7 +96,8 @@ export function withoutFacebookKeys<Row extends Record<string, unknown>>(row: Ro
 }
 
 export const FACEBOOK_WORDS = {
-  button: "Continue with Facebook",
+  /** The button on the sign-in pages, said where an email names it. */
+  button: SIGN_IN_WORDS.facebook,
   // The Account page.
   title: "Signing in with Facebook",
   on: "You can sign in with Facebook.",
@@ -110,27 +114,19 @@ export const FACEBOOK_WORDS = {
   needsPassword: 'Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use "Forgot password" on the sign-in page.',
 } as const;
 
-/** What the sign-in page says after an outside sign-in that did not work. `via` is the button that was pressed. Fixed sentences only. */
-export function outsideSignInProblem(code: string, via: unknown): string {
-  const facebook = via === FACEBOOK;
-  if (code === FACEBOOK_NEEDS_SIGN_IN) {
-    return `This email address already has an account. Please sign in the way you did before. Once you are in, you can switch on "${FACEBOOK_WORDS.off}" on your Account page.`;
-  }
-  if (code === FACEBOOK_ONLY_ACCOUNT) {
-    return `This email address already has an account that signs in with Facebook. Press "${FACEBOOK_WORDS.button}", or use "Forgot password" to set a password for it.`;
-  }
-  if (code === "account_not_linked") {
-    return 'This email address already has an account that was never confirmed. Use "Forgot password" to make it yours, then sign in.';
-  }
-  if (code === "email_not_found" && facebook) {
-    return "Facebook gave us no email address for your account. Please sign up with your email address instead.";
-  }
-  if (code === "email_not_verified") {
-    return facebook
-      ? "Facebook says the email address of that account has not been confirmed. Confirm it with Facebook first, or sign up with a password."
-      : "Google says the email address of that account has not been confirmed. Confirm it with Google first, or sign up with a password.";
-  }
-  return `Signing in with ${facebook ? "Facebook" : "Google"} did not work. Please try again.`;
+/**
+ * What the sign-in page says after an outside sign-in that did not work, in the page's language. `via` is the
+ * button that was pressed. Fixed sentences only (src/lib/home/sign-in-words.ts).
+ */
+export function outsideSignInProblem(code: string, via: unknown, words: SignInWords = SIGN_IN_WORDS, language: string = "en"): string {
+  const service = via === FACEBOOK ? "Facebook" : "Google";
+  // (The switch's name is the Account page's, which is not in other languages yet.)
+  if (code === FACEBOOK_NEEDS_SIGN_IN) return say(words.outsideSignInFirst, { switch: FACEBOOK_WORDS.off }, language);
+  if (code === FACEBOOK_ONLY_ACCOUNT) return say(words.outsideFacebookOnly, { button: words.facebook }, language);
+  if (code === "account_not_linked") return words.outsideNeverConfirmed;
+  if (code === "email_not_found" && via === FACEBOOK) return words.outsideNoEmail;
+  if (code === "email_not_verified") return say(words.outsideNotConfirmed, { service }, language);
+  return say(words.outsideFailed, { service }, language);
 }
 
 /** What the Account page says after the switch was pressed and Facebook was not joined. */
@@ -143,16 +139,7 @@ export function facebookSwitchProblem(code: string): string {
   return "Connecting Facebook did not work. Please try again.";
 }
 
-/** The email after "Forgot password?". An account that signs in with Facebook is told it needs no password, and what setting one does. */
+/** The text of the email after "Forgot password?", in English: the sentences are in src/lib/sign-in-emails.ts, where another language's are read from. */
 export function resetEmailText(appName: string, url: string, facebook: boolean): string {
-  const lead = `Someone asked to reset the password for this ${appName} account.`;
-  const tail = "If this was not you, ignore this email.";
-  if (!facebook) return `${lead}\n\nTo choose a new password, open this link within one hour:\n${url}\n\n${tail} Your password stays the same.`;
-  return [
-    lead,
-    `This account signs in with Facebook, so you need no password: on the sign-in page, press "${FACEBOOK_WORDS.button}".`,
-    `If you want a password anyway, open this link within one hour:\n${url}`,
-    `Setting a password switches signing in with Facebook off for this account. You can switch it on again on your Account page: "${FACEBOOK_WORDS.off}".`,
-    `${tail} Nothing changes.`,
-  ].join("\n\n");
+  return resetEmail(SIGN_IN_EMAILS, { app: appName, url, facebook, button: FACEBOOK_WORDS.button, switchName: FACEBOOK_WORDS.off }, "en").text;
 }

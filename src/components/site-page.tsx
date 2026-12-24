@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { topBarCount } from "@/lib/conversations/read";
 import { isAdmin } from "@/lib/payments/access";
@@ -11,16 +12,22 @@ import { NowNobody, NowSlide } from "./now-slide";
 import { SignOutButton } from "./sign-out-button";
 import { warm } from "./warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
+import { FRAME_WORDS } from "@/lib/home/frame-words";
+import { ENGLISH } from "@/lib/home/languages";
+import { openLanguagesNow, viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { LanguageLink } from "./language-link";
 
 /** The legal documents, as both footers of the site link them (this one and the front page's own). The texts are in src/legal. */
+/** `key` is the short name's place among the frame's words (src/lib/home/frame-words.ts): this frame says it in the reader's language. */
 export const LEGAL_LINKS = [
-  { href: "/rules", words: "Rules" },
-  { href: "/terms", words: "Terms" },
-  { href: "/payment-terms", words: "Payment terms" },
-  { href: "/privacy", words: "Privacy" },
-  { href: "/host-agreement", words: "Host agreement" },
-  { href: "/copyright", words: "Copyright and complaints" },
-  { href: "/identity-notice", words: "Identity check" },
+  { href: "/rules", key: "rules", words: FRAME_WORDS.rules },
+  { href: "/terms", key: "terms", words: FRAME_WORDS.terms },
+  { href: "/payment-terms", key: "paymentTerms", words: FRAME_WORDS.paymentTerms },
+  { href: "/privacy", key: "privacy", words: FRAME_WORDS.privacy },
+  { href: "/host-agreement", key: "hostAgreement", words: FRAME_WORDS.hostAgreement },
+  { href: "/copyright", key: "copyright", words: FRAME_WORDS.copyright },
+  { href: "/identity-notice", key: "identityCheck", words: FRAME_WORDS.identityCheck },
 ] as const;
 
 /**
@@ -48,17 +55,46 @@ export async function SitePage({ bare = false, home = false, className, children
     <div className={`${warm.root} ${warm.page}`}>
       <SiteHeader bare={bare} home={home} />
       <main className={className}>{children}</main>
-      <footer className={warm.footer}>
-        <p className={warm.footerLinks}>
-          {LEGAL_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="underline-offset-2 hover:underline">
-              {link.words}
-            </Link>
-          ))}
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
+}
+
+/**
+ * The foot: the documents' short names in the reader's language, and the small link "Language"
+ * (plans/171-the-app-in-your-language/01-the-groundwork.md, piece 1b). The link is there only while there is
+ * something to choose: the founder has opened a language, or this page is itself in another one.
+ */
+async function SiteFooter() {
+  const language = await viewerLanguage();
+  const said = words(language, "frame");
+  const choice = language !== ENGLISH || (await anyLanguageOpen());
+  return (
+    <footer className={warm.footer}>
+      <p className={warm.footerLinks}>
+        {LEGAL_LINKS.map((link) => (
+          <Link key={link.href} href={link.href} className="underline-offset-2 hover:underline">
+            {said[link.key]}
+          </Link>
+        ))}
+        {/* (It reads the page's own address in the browser; a page that is made ahead of time draws it there.) */}
+        {choice && (
+          <Suspense fallback={null}>
+            <LanguageLink label={said.language} />
+          </Suspense>
+        )}
+      </p>
+    </footer>
+  );
+}
+
+/** Whether the founder has opened a language (his list is read once for a page, whoever asks). A foot is never kept from being drawn by it. */
+async function anyLanguageOpen(): Promise<boolean> {
+  try {
+    return (await openLanguagesNow()).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {

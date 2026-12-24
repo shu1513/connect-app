@@ -13,7 +13,7 @@ const COPIED_MS = 2000;
  * moment of the press. When the browser refuses to copy, the address is written out beside the button, to select
  * and copy by hand. It never opens a share menu (plans/74-share-your-link.md, choice G).
  */
-export function CopyLink({ address, label, notCopied }: { address?: string; label: string; notCopied: string }) {
+export function CopyLink({ address, label, notCopied, copied = "Copied" }: { address?: string; label: string; notCopied: string; /** What the button says for two seconds after it copied, in the page's language. */ copied?: string }) {
   // A new object with every press: a second press while "Copied" still shows starts the two seconds again.
   const [state, setState] = useState<{ said: "ready" | "copied" } | { said: "refused"; link: string }>({ said: "ready" });
 
@@ -37,11 +37,11 @@ export function CopyLink({ address, label, notCopied }: { address?: string; labe
   return (
     <>
       <button type="button" onClick={copy} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" data-copy-link>
-        {state.said === "copied" ? "Copied" : label}
+        {state.said === "copied" ? copied : label}
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
       <span role="status" data-copy-link-said>
-        {state.said === "copied" && <span className="sr-only">Copied</span>}
+        {state.said === "copied" && <span className="sr-only">{copied}</span>}
         {state.said === "refused" && (
           <>
             {notCopied} <span className="select-all break-all">{state.link}</span>

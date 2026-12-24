@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useSyncExternalStore } from "react";
+import { useDateLocale } from "@/components/page-language";
 import { ViewZone } from "@/components/view-zone";
 
 const subscribe = () => () => {};
@@ -24,24 +25,26 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
     () => false,
   );
   const timeZone = useContext(ViewZone) ?? undefined;
+  // The month's name is in the page's language (plans/171); on an English page, and where the browser speaks the page's language, the browser's own way as before.
+  const locale = useDateLocale();
 
   // Only the day, with its year: for a day in the past that needs no time beside it ("the last on Nov 12, 2026").
   if (dateOnly) {
-    return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone }) : iso.slice(0, 10)}</time>;
+    return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric", timeZone }) : iso.slice(0, 10)}</time>;
   }
 
   if (minutes && minutes > 0) {
     const start = new Date(iso);
     const end = new Date(start.getTime() + minutes * 60_000);
     // On the night the clocks change, the start and the end carry different zone names: then each has its own.
-    const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short", timeZone }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
-    const from = start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: zoneOf(start) === zoneOf(end) ? undefined : "short", timeZone });
-    const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone });
+    const zoneOf = (moment: Date) => new Intl.DateTimeFormat(locale, { timeZoneName: "short", timeZone }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+    const from = start.toLocaleString(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: zoneOf(start) === zoneOf(end) ? undefined : "short", timeZone });
+    const to = end.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone });
     return <time dateTime={iso}>{inBrowser ? `${from} – ${to}` : iso.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC")}</time>;
   }
 
   const text = inBrowser
-    ? new Date(iso).toLocaleString(undefined, {
+    ? new Date(iso).toLocaleString(locale, {
         // Only where dates from other years stand side by side (past calls).
         year: year ? "numeric" : undefined,
         month: "short",

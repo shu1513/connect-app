@@ -233,10 +233,65 @@ async function main() {
       check("and it is shown to a founder's account that chose it", (await languageOfAsker({ person: chosen(maria, "ar"), tags: ["ja"], open })) === "ar");
       await db.delete(schema.admins).where(eq(schema.admins.userId, maria));
     }
+
+    console.log("\n7. The three emails (piece 1b)");
+    {
+      /** The subject of the newest email of one kind to a person, written after `since`. An email is written a moment after the answer. */
+      const subjectOf = async (kind: string, what: string, since: Date) => {
+        for (let tries = 0; tries < 60; tries++) {
+          const [email] = await db.select({ subject: schema.emailOutbox.subject, at: schema.emailOutbox.createdAt }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, address(kind)), eq(schema.emailOutbox.kind, what))).orderBy(desc(schema.emailOutbox.createdAt)).limit(1);
+          if (email && email.at >= since) return email.subject;
+          await new Promise((done) => setTimeout(done, 50));
+        }
+        return "(no email)";
+      };
+      const forgot = (from: Device, kind: string) => ask(from, "POST", "/request-password-reset", { email: address(kind), redirectTo: "/reset-password" });
+      await setSwitches({ openLanguages: ["de"] });
+
+      let since = new Date();
+      await signUp(device({ "accept-language": "de-DE,de;q=0.9,en;q=0.5" }), "greta");
+      let subject = await subjectOf("greta", "confirm", since);
+      check("\"confirm your address\" is in the language of the sign-up: German from a German browser", subject.startsWith("Bestätige deine E-Mail-Adresse für "), subject);
+      since = new Date();
+      await signUp(device({ "accept-language": "ja,en;q=0.5" }), "hiro");
+      subject = await subjectOf("hiro", "confirm", since);
+      check("a language that is not open: English", subject.startsWith("Confirm your email address for "), subject);
+      since = new Date();
+      await signUp(device({ "accept-language": "en-US", cookie: `${LANGUAGE_COOKIE}=de` }), "kim");
+      subject = await subjectOf("kim", "confirm", since);
+      check("the language chosen on that browser comes before what the browser says", subject.startsWith("Bestätige deine E-Mail-Adresse für "), subject);
+
+      since = new Date();
+      await signUp(device({ "accept-language": "fr-CA,de;q=0.9,en;q=0.8" }), "lea");
+      subject = await subjectOf("lea", "confirm", since);
+      check("a browser whose first language is closed: the first that is open, as on the page", subject.startsWith("Bestätige deine E-Mail-Adresse für "), subject);
+
+      const ivan = await joined("ivan");
+      await db.update(schema.user).set({ language: "de" }).where(eq(schema.user.id, ivan));
+      since = new Date();
+      await forgot(device({ "accept-language": "fr-FR" }), "ivan");
+      subject = await subjectOf("ivan", "reset", since);
+      check("\"reset your password\" is in the language of the account, whoever asked", subject.startsWith("Setze dein Passwort für ") && subject.endsWith(" zurück"), subject);
+      await joined("jo");
+      since = new Date();
+      await forgot(device({ "accept-language": "de-DE" }), "jo");
+      subject = await subjectOf("jo", "reset", since);
+      check("a stranger with a German browser gets an account without a language no German email", subject.startsWith("Reset your "), subject);
+      since = new Date();
+      await signUp(device({ "accept-language": "fr-FR" }), "ivan");
+      subject = await subjectOf("ivan", "notice", since);
+      check("\"you already have an account\" too is in the account's language", subject.startsWith("Du hast schon ein "), subject);
+
+      await setSwitches({ openLanguages: [] });
+      since = new Date();
+      await forgot(device({ "accept-language": "de-DE" }), "ivan");
+      subject = await subjectOf("ivan", "reset", since);
+      check("with German closed again, the same account is written to in English", subject.startsWith("Reset your "), subject);
+    }
   } finally {
     if (before) await db.update(schema.siteSwitches).set({ openLanguages: before.open }).where(eq(schema.siteSwitches.id, 1));
     else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-    for (const kind of ["tom", "bob", "alice", "dana", "eve"]) await idOf(kind);
+    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo"]) await idOf(kind);
     if (ids.length > 0) {
       await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

@@ -11,12 +11,15 @@ import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { shownFrom } from "./app-door/shown";
 import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
-import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, resetEmailText, withoutFacebookKeys } from "./facebook-sign-in";
+import { FACEBOOK, FACEBOOK_WORDS, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, withoutFacebookKeys } from "./facebook-sign-in";
 import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 import { APP_NAME } from "./home/app-name";
-import { learnLanguageQuietly } from "./language-kept";
+import { say } from "./home/say";
+import { languageOfAccount, languageOfSignUp, learnLanguageQuietly } from "./language-kept";
+import { resetEmail } from "./sign-in-emails";
+import { words } from "@/words/areas";
 
 const ONE_HOUR = 3600;
 /**
@@ -103,14 +106,13 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: ONE_HOUR,
     // A reset logs out every device, so whoever knew the old password is out.
     revokeSessionsOnPasswordReset: true,
+    // In the language of the account it goes to, never of whoever asked: a stranger can ask for any address (plans/171).
     sendResetPassword: async ({ user, url }) => {
-      await sendEmailInBackground({
-        to: user.email,
-        kind: "reset",
-        subject: `Reset your ${APP_NAME} password`,
-        // An account that signs in with Facebook is told that it needs no password, and what setting one does.
-        text: resetEmailText(APP_NAME, url, await signsInWithFacebook(user.id)),
-      });
+      const language = await languageOfAccount(user.id);
+      // An account that signs in with Facebook is told that it needs no password, and what setting one does.
+      // (The switch's name is the Account page's, which is not in other languages yet.)
+      const email = resetEmail(words(language, "sign-in-emails"), { app: APP_NAME, url, facebook: await signsInWithFacebook(user.id), button: words(language, "sign-in").facebook, switchName: FACEBOOK_WORDS.off }, language);
+      await sendEmailInBackground({ to: user.email, kind: "reset", ...email });
     },
     // A password set by "Forgot password?" switches Facebook off for the account. Whoever joined a Facebook
     // account to it before the address's owner took it over is out, like every device (above). The owner can
@@ -125,11 +127,14 @@ export const auth = betterAuth({
     // Someone tried to sign up with an address that already has an account. The screen
     // says nothing; the owner of the address is told here.
     onExistingUserSignUp: async ({ user }) => {
+      // In the language of the account, as above: whoever tried may be a stranger.
+      const language = await languageOfAccount(user.id);
+      const said = words(language, "sign-in-emails");
       await sendEmailInBackground({
         to: user.email,
         kind: "notice",
-        subject: `You already have a ${APP_NAME} account`,
-        text: `Someone tried to create a ${APP_NAME} account with this email address, but it already has one.\n\nIf this was you, sign in instead. If you forgot your password, or never finished signing up, use "Forgot password" on the sign-in page.\n\nIf this was not you, you can ignore this email.`,
+        subject: say(said.existsSubject, { app: APP_NAME }, language),
+        text: say(said.existsText, { app: APP_NAME }, language),
       });
     },
   },
@@ -140,12 +145,15 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     expiresIn: ONE_HOUR,
-    sendVerificationEmail: async ({ user, url }) => {
+    // In the language of the sign-up that caused it: the page the person was reading (plans/171).
+    sendVerificationEmail: async ({ user, url }, request) => {
+      const language = await languageOfSignUp(request?.headers, user.id);
+      const said = words(language, "sign-in-emails");
       await sendEmailInBackground({
         to: user.email,
         kind: "confirm",
-        subject: `Confirm your email address for ${APP_NAME}`,
-        text: `Welcome to ${APP_NAME}.\n\nTo confirm this email address, open this link within one hour:\n${url}\n\nIf you did not sign up, ignore this email.`,
+        subject: say(said.confirmSubject, { app: APP_NAME }, language),
+        text: say(said.confirmText, { app: APP_NAME, url }, language),
       });
     },
   },

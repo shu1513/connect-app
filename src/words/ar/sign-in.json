@@ -1,0 +1,19 @@
+{
+  "signInTitle": ["Sign in", "تسجيل الدخول"],
+  "email": ["Email", "البريد الإلكتروني"],
+  "password": ["Password", "كلمة المرور"],
+  "show": ["Show", "إظهار"],
+  "hide": ["Hide", "إخفاء"],
+  "showPassword": ["Show password", "إظهار كلمة المرور"],
+  "hidePassword": ["Hide password", "إخفاء كلمة المرور"],
+  "signIn": ["Sign in", "تسجيل الدخول"],
+  "signingIn": ["Signing in…", "جارٍ تسجيل الدخول…"],
+  "google": ["Continue with Google", "المتابعة باستخدام Google"],
+  "facebook": ["Continue with Facebook", "المتابعة باستخدام Facebook"],
+  "or": ["or", "أو"],
+  "forgotLink": ["Forgot password?", "هل نسيت كلمة المرور؟"],
+  "newHere": ["New here? <create>Create an account</create>", "جديد هنا؟ <create>أنشئ حسابًا</create>"],
+  "tooMany": ["Too many attempts. Please wait a while and try again.", "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى."],
+  "wentWrong": ["Something went wrong. Please try again.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى."],
+  "noMatch": ["That email and password did not match.", "البريد الإلكتروني وكلمة المرور غير متطابقين."]
+}

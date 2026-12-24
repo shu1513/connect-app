@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chosenWhole, readBookingWay, WAY_WORDS } from "./on-the-way";
+import { say } from "./say";
 
 const NOW = new Date("2026-12-18T12:00:00Z");
 const LATER = "2026-12-24T23:00:00.000Z";
@@ -43,12 +44,12 @@ describe("a chosen time, as the phone apps hand it over", () => {
 
 describe("the words on the way", () => {
   it("name the host, in the founder's words", () => {
-    expect(WAY_WORDS.signUp("Maya Lopez")).toBe("Sign up to book a call with Maya Lopez");
-    expect(WAY_WORDS.signIn("Maya Lopez")).toBe("Sign in to book a call with Maya Lopez");
+    expect(say(WAY_WORDS.signUp, { host: "Maya Lopez" }, "en")).toBe("Sign up to book a call with Maya Lopez");
+    expect(say(WAY_WORDS.signIn, { host: "Maya Lopez" }, "en")).toBe("Sign in to book a call with Maya Lopez");
   });
 
   it("say where the email's link leads, and never to sign in afterwards", () => {
-    expect(WAY_WORDS.checkEmail("Maya Lopez")).toBe("We have sent you an email. Open the link in it within one hour to continue booking with Maya Lopez.");
-    expect(WAY_WORDS.checkEmail(null)).toBe("We have sent you an email. Open the link in it within one hour to confirm your address.");
+    expect(say(WAY_WORDS.checkEmailBooking, { host: "Maya Lopez" }, "en")).toBe("We have sent you an email. Open the link in it within one hour to continue booking with Maya Lopez.");
+    expect(WAY_WORDS.checkEmail).toBe("We have sent you an email. Open the link in it within one hour to confirm your address.");
   });
 });

@@ -14,10 +14,26 @@
  * For the server only (it reads the disk through src/lib/words.ts): never import it from a file
  * that runs in a browser or in the phone app.
  */
+import { FRAME_WORDS } from "@/lib/home/frame-words";
 import type { Language } from "@/lib/home/languages";
+import { LENGTH_WORDS } from "@/lib/home/length-words";
+import { WAY_WORDS } from "@/lib/home/on-the-way";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
 import { wordsIn } from "@/lib/words";
 
-export const AREAS = {} as const satisfies Record<string, unknown>;
+export const AREAS = {
+  /** The foot of every page. */
+  frame: FRAME_WORDS,
+  /** "45 minutes", "1 hour 30 minutes". */
+  lengths: LENGTH_WORDS,
+  /** Someone who chose a time on a host's page and is not signed in. */
+  "on-the-way": WAY_WORDS,
+  /** Sign up, sign in, forgot and new password, "check your email". */
+  "sign-in": SIGN_IN_WORDS,
+  /** The three emails of signing up and signing in. */
+  "sign-in-emails": SIGN_IN_EMAILS,
+} as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
 

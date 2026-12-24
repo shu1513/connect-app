@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GOOGLE_NOTE_WORDS, googleNote, inAppBrowser } from "./in-app-browser";
+import { googleNote, inAppBrowser } from "./in-app-browser";
 
 // plans/73-google-in-app-browsers.md: which browsers are built into another app, and what the note says.
 // The first two names are the real ones of src/lib/visits/rules.test.ts; the rest are written in the shape the apps send.
@@ -79,7 +79,9 @@ describe("the note in the Google button's place", () => {
   it("the forms take the note's words from here, and both pages read the browser's name", () => {
     const source = (path: string) => readFileSync(path, "utf8");
     const forms = source("src/components/auth-forms.tsx");
-    for (const key of Object.keys(GOOGLE_NOTE_WORDS)) expect(forms, key).toContain(`GOOGLE_NOTE_WORDS.${key}`);
+    // The note's sentences are with the sign-in pages' own (src/lib/home/sign-in-words.ts), so that they are said in the page's language.
+    expect(forms).toContain("googleNote(found, page, words, usePageLanguage())");
+    for (const key of ["copyLink", "notCopied", "copied", "googleAnyway"]) expect(forms, key).toContain(`words.${key}`);
     for (const page of ["src/app/login/page.tsx", "src/app/signup/page.tsx"]) expect(source(page), page).toContain('inAppBrowser((await headers()).get("user-agent"))');
   });
 });

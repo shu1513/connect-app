@@ -174,6 +174,108 @@ apps on both phones.
 - Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (it
   signs people up and in through the sign-in kit itself, with real requests), the unit tests, and a full build.
 
+## Piece 1b, first half, as built (24 December 2026)
+
+1b is built in two pull requests, because it is large. This first half is everything a person sees before
+they are in; the second half is the welcome step and the account page.
+
+- **Five areas of sentences**, 101 in all: `sign-in` (`src/lib/home/sign-in-words.ts`: sign up, sign in, forgot
+  and new password, "check your email", the note about Google inside another app, what a failed Google or
+  Facebook sign-in says), `on-the-way` (`WAY_WORDS`, now sentences with a blank where they were small
+  functions), `lengths` ("45 minutes", "1 hour 30 minutes", with plurals), `frame` (the foot of every page)
+  and `sign-in-emails` (the three emails, each one whole text). The pages `/signup`, `/login`,
+  `/forgot-password`, `/reset-password`, `/check-email` and the forms in `src/components/auth-forms.tsx` write
+  no sentence of their own any more; a test reads their files for one.
+- **A page's parts that run in the browser** get their sentences from the page, already in the reader's
+  language (`words` on each form). They learn the page's language from the frame around all pages
+  (`src/components/page-language.tsx`), for plurals and dates.
+- **Dates** (`dateLocaleOf`, `LocalTime`): an English page writes a date the device's own way, exactly as
+  before. So does a page in the device's own language (an Austrian phone writes the Austrian way). Only a
+  page in a language the device does not speak names that language, so that a month is not written in another
+  language than the sentence around it. All 222 places that show a time follow, because they use one part.
+- **A sentence with a link in it** is drawn by `src/components/marked.tsx`. The sentence above the sign-up
+  button is one sentence now, for one, two or three documents, and its English reads to the letter as before.
+  The button's name in it is filled from the button's own words in the same language. The documents' names
+  stay English, as the documents are.
+- **The login tool's own English sentences are never shown**: each of its codes has our sentence. (Before,
+  "this password was in a data leak" was the tool's text; ours says the same.)
+- **Choosing a language**: `/language`, each language by its own name, as a button; English and the open
+  languages (every language for a founder's account). The choice is written to the account when signed in,
+  and always to the browser (cookie `connect-language`, one year), so the sign-in page keeps it after signing
+  out. Nothing can be chosen, and nothing is written, while no language is open. The small link "Language" stands at the foot of every page with a frame, only while a language is open
+  or the page is itself in another language; it carries the page it stands on, with what follows the "?".
+- **The founder's ticks**: "Languages" on `/admin/reports`, one box for each of the 24, with a link to choose
+  his own. Saving is written to the list of admin actions.
+- **The three emails**: "confirm your address" in the language of the sign-up's page (the choice on that
+  browser, else what the browser or phone says; open languages only); "reset your password" and "you already
+  have an account" in the account's own language (`languageOfAccount`). An email is never held back by this:
+  if the language cannot be worked out, English.
+- **German** for all 101 sentences, **Arabic** for the sign-in page and the foot (25 sentences). The
+  password box's "Show" and its room follow the writing direction. `docs/translating/german.md` holds the
+  German wording rules: "du", "Anruf", "Host", the app's name never joined to another word.
+
+Not in this half, on purpose:
+
+- **The welcome step and the account page**, with the "Language" row and the notices that travel in a web
+  address: the second half. The password form on the account page says its shared sentences in English until
+  then. Two blanks are still filled with English words from the account page (the switch "Also sign in with
+  Facebook" named in one sentence and one email).
+- **The top bar** ("Home", "Find a host", "Sign in"): it moves with the pages it leads to (part 4). The pages
+  of this half show only the site's name on top.
+- **The visitor's front page has no "Language" link yet**: it draws its own foot, and is moved in part 4.
+- **The documents' names** in the sign-up sentence stay English: the documents are English (the lawyer file,
+  point 116).
+- **The phone apps** still say all of this in English: piece 1c. Their two screens that read `WAY_WORDS`
+  were adjusted to the new form and say the same English.
+- **A new line in the Privacy Policy about the cookie**: asked of the lawyer (point 116, question 10). The
+  cookie cannot be written before a language is open.
+
+Checked: 3,008 unit tests; `scripts/language-check.ts` on the private database (38 checks, eight new ones for
+the three emails); `scripts/facebook-sign-in-check.ts` and `scripts/google-in-app-check.ts` in English,
+unchanged; and by hand in a browser: the six pages in German, the sign-in page in Arabic (mirrored), a wrong
+password answered in German, a signed-in person's choice kept on the account.
+
+## Astra's read of piece 1b's first half (GPT-6.3 Astra, high, 24 December 2026)
+
+Its verdict: no way in for a stranger, English word for word as before, the 126 translated sentences sound;
+"not ready" for two points about opening and closing a language. Ten points, nine taken:
+
+1. **A language the founder closes again stayed open** for every browser that had chosen it, for up to a
+   year: a person's choice was kept in the same cookie as the founder's look at a closed language, which
+   counts whatever is open. Now two cookies. A person's choice (`connect-language`) counts only while its
+   language is open. A founder's look at a closed language is in `connect-language-look`, which only a
+   founder's account gets written.
+2. **The cookie could be written before any language was open** (by opening `/language` by hand and
+   pressing "English"), and a signed-in person was then marked as having chosen English, which would have
+   kept their phone's language from ever being taken up. While nothing is open, the page sends everyone but
+   a founder back, and the press writes nothing.
+3. **The "Language" link copied a one-time key** into another address on the new-password page (and on
+   "unsubscribe"). The link is not drawn on a page whose address carries such a key.
+4. Not taken: see below.
+5. **"Confirm your address" could be in English where the sign-up page was German** (a browser that says
+   French first and German second, with only German open). The email now follows the page's own rule.
+6. **The founder's list was read up to three times for one page.** Once now, whoever asks.
+7. **The "Language" link lost the "?…" of its page** when pressed before the page had finished starting
+   in the browser. It reads the address while it is drawn.
+8. **"Copied"** under the note about Google was English on a German page.
+9. A test of the English stand-in for plurals could not fail; it now tries 0, where French differs.
+10. The tests of the sign-up sentence did not draw it. The sentence is a part of its own now
+    (`src/components/agreement-sentence.tsx`), and a test draws it and reads each link's address and version,
+    also for a translation that names the documents in another order.
+
+Not taken: **a stranger can choose the language of a confirmation email that is sent again** (point 4). The
+email goes to an address that is not confirmed yet, the link in it is the same, and only the address's
+owner gets it. The fix would give a person who chose German on an English laptop their second email in
+English, which is the more likely annoyance.
+
+## The second read of pull request 625 (Claude's own, 24 December 2026)
+
+CodeRabbit had used up its reviews for the hour ("Review limit reached"), and the founder's rule for that
+case is that Claude reads the change itself, line by line, and does not wait. Read: every line written after
+Astra's read (which Astra has not seen), and the pages, forms, emails and the action once more. One fault
+found and mended: the "Language" link counted what follows the "?" of its page in a way an iPhone from
+before 2023 does not know, and would have left it out there; it reads it as text now.
+
 ## Astra's read of piece 1a's code (GPT-6.3 Astra, high, 24 December 2026)
 
 "Not ready": three ways an account's language could be written when it should not be, and translation

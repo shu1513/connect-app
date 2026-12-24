@@ -43,10 +43,12 @@ export function readBookingWay(next: string, now: Date): BookingWay | null {
 
 export const WAY_WORDS = {
   /** The founder, 18 December 2026: "sign up to book a call with {host name}". */
-  signUp: (hostName: string) => `Sign up to book a call with ${hostName}`,
-  signIn: (hostName: string) => `Sign in to book a call with ${hostName}`,
+  signUp: "Sign up to book a call with {host}",
+  signIn: "Sign in to book a call with {host}",
   /** "Check your email" on the website. The link signs the person in by itself, so nothing here says "then sign in". */
-  checkEmail: (hostName: string | null) => `We have sent you an email. Open the link in it within one hour to ${hostName ? `continue booking with ${hostName}` : "confirm your address"}.`,
+  checkEmail: "We have sent you an email. Open the link in it within one hour to confirm your address.",
+  /** The same for someone who chose a time on a host's page. */
+  checkEmailBooking: "We have sent you an email. Open the link in it within one hour to continue booking with {host}.",
   /**
    * Under a chosen time, for someone who is not signed in: straight to sign-up, with the way in for someone who has
    * an account under it. The founder's words of 19 December 2026: "book", and "Sign in" alone.

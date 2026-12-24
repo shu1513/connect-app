@@ -7040,6 +7040,32 @@ Questions:
 9. A person's language is a new piece of saved data. Is one line in the Privacy Policy
    enough? Can a language ever be sensitive data (it can hint at where someone comes from)?
 
+**Built since (24 December 2026, part 1, pieces 1a and 1b; every language is still closed, so
+nobody but the founder can see any of it):**
+
+- The sign-up, sign-in and password pages and their three emails exist in German. The
+  sentence above the sign-up button is German there ("Wenn du auf „Konto erstellen“ drückst,
+  stimmst du diesen Dokumenten zu: Terms of Service, Payment Terms und Community Rules.");
+  the documents' names in it stay English, as the documents are, and each still leads to the
+  exact version. The tick reads "Ich bin 18 Jahre oder älter." This is question 1 above,
+  now with the real sentence.
+- 10. A new cookie, `connect-language`. It is written only when a person presses the small
+  link "Language" at the foot of a page and chooses one; it holds the language's code
+  ("de") and nothing else, for one year, so that the sign-in page is in that language the
+  next time. The Privacy Policy's section 12 names the cookies we set ("one that keeps you
+  signed in, and short-lived ..."), and this one is not in it. Does it need a line there
+  before the first language is opened, and does a cookie a person asks for by choosing a
+  language need consent anywhere we work? (Fable's understanding, not checked: a cookie that
+  remembers a choice the person made themselves is exempt in the EU and the UK.) The link
+  is not shown while no language is open, and the page behind it writes nothing then, so the
+  cookie cannot be written before a language is opened. (A second cookie of the same kind,
+  `connect-language-look`, is written only for the founder's own account, to look at a
+  language before it is opened.)
+- 11. The emails "reset your password" and "you already have an account" go out in the
+  language saved on the account they are sent to, never in the language of whoever asked
+  for them. "Confirm your email address" is in the language of the page the person signed
+  up on.
+
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
 The founder: "people have a lot of negative feeling with tip", and he likes "Send {host name} a

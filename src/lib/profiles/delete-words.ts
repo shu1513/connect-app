@@ -9,6 +9,7 @@
  */
 import type { Part } from "@/lib/booking/book-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 
@@ -106,7 +107,7 @@ export const DELETE_WORDS = {
   failed: "Something went wrong. Nothing was deleted. Please try again.",
 
   // ---- Afterwards.
-  done: "Your account is deleted. We have sent you an email that says so.",
+  done: SIGN_IN_WORDS.accountDeleted,
   /** Said by the app when no answer to the press came back: it may have been done or not. */
   noAnswer: (supportEmail: string) => `We could not confirm that your account was deleted. Check your email, or write to ${supportEmail}.`,
 
