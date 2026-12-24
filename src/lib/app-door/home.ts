@@ -39,7 +39,8 @@ import { visitLinesFor } from "@/lib/visits/line";
 import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
-import { contactKey, named } from "./people";
+import { contactKey, inSentences, named } from "./people";
+import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
 import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
@@ -313,6 +314,12 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // mark. Only the bell's kind, one person and no words: that is what an app of before plan 159 knows a reminder as.
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
     reminders: home.checkIns.map(reminderFor(person.id)),
+    // "Sam asked for a refund" (the founder, 24 December 2026): the refund requests she can answer right now, as on
+    // the website's home page. A name that may not be shown is "This customer", as everywhere in the apps.
+    refundRequests: home.refundRows.map((row) => {
+      const who = named(row.name, "customer");
+      return { callId: row.callId, lead: inSentences(REFUND_ROW_WORDS.lead(who.inWords), who), callAt: row.startsAt, call: REFUND_ROW_WORDS.call, answerBy: row.answerBy ? { words: REFUND_ROW_WORDS.answerBy, at: row.answerBy } : null };
+    }),
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
     nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: WAIT_WORDS.availableNow(host.name), ...(host.canHide ? { hide: WAIT_WORDS.hideAvailableNow(host.name) } : {}) })) : [],
     checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),

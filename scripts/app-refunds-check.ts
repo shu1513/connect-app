@@ -32,7 +32,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppPart, AppRefund, AppRefundAsked, AppRefundLook, AppRefundStep, Refusal } from "../src/lib/app-door/types";
+import type { AppHome, AppPart, AppRefund, AppRefundAsked, AppRefundLook, AppRefundStep, Refusal } from "../src/lib/app-door/types";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -264,6 +264,26 @@ async function main() {
   const told = (reply: Reply) => (reply.status === 200 ? "an answer" : `${refusal(reply)}: ${sentence(reply)}`);
   /** The website's own page as a person reads it, with the same sign-in, handed over the way a browser does. */
   const page = async (id: string, jar: Jar, query = "") => words((await asBrowser(`/calls/${id}/results${query}`, { jar })).text);
+  /**
+   * The row "… asked for a refund" for this call on a person's home page (the founder, 24 December 2026): as the apps
+   * are sent it, and where it stands on the website's home page (-1: not there), with what stands around it.
+   */
+  const homeRow = async (c: Made, jar: Jar) => {
+    const reply = await asApp("/api/app/home", { jar });
+    const html = (await asBrowser("/", { jar })).text;
+    const at = html.indexOf(`data-refund-row="${c.call.id}"`);
+    const [requests, waiting, coming, calendar] = [html.indexOf("data-requests-to-answer"), html.indexOf("data-waiting-count="), html.indexOf("data-upcoming-calls"), html.indexOf("data-calendar")];
+    const top = html.indexOf("data-home-main");
+    return {
+      app: reply.status === 200 ? ((reply.json as AppHome).refundRequests?.find((row) => row.callId === c.call.id) ?? null) : undefined,
+      site: at >= 0,
+      link: html.includes(`href="/calls/${c.call.id}/results#refund"`),
+      // Her calendar and the page's main column are always there: the row stands in that column, above the calendar,
+      // and above or below the other rows where she has them.
+      inPlace: at >= 0 && top >= 0 && top < at && calendar >= 0 && at < calendar && (requests < 0 || requests < at) && (waiting < 0 || at < waiting) && (coming < 0 || at < coming),
+      by: at >= 0 && html.slice(at, html.indexOf("</a>", at)).includes("data-refund-row-by"),
+    };
+  };
   const ask = (c: Made, who: Person, reason = "other", note = `The picture kept freezing ${RUN}.`, seen: string | null = null) => to(c.call.id, "ask", who.jar, { reason, note, seen });
 
   const before = await switches();
@@ -382,6 +402,13 @@ async function main() {
       const paid = hers.body?.payments[0];
       const intro = said(hers.body?.request?.answer?.intro);
       check("the host is asked what to charge, never what to give back, and sees the record that came with the request", hers.body?.request?.decline === null && intro.startsWith(`${cust.name}'s card has not been charged yet. Answer by `) && intro.includes(` to choose what to charge. You can collect`) && !intro.includes("no answer") && intro.endsWith("You can collect this call's money once you have answered.") && paid?.moment === "before" && paid.charge?.legend === "The call itself: $13.33 by the call's record" && paid.charge.full === "Charge in full" && paid.charge.less === "Charge less: no more than" && paid.charge.nothing === "Charge nothing" && paid.giveBack === null && hers.body.request.record?.rows.length === 2 && said(hers.body.request.asked).startsWith(`${cust.name} asked for a refund on `), `${intro} / ${paid?.charge?.legend}`);
+      const [herRow, hisRow] = [await homeRow(a, host.jar), await homeRow(a, cust.jar)];
+      check(
+        'her home page has the row "… asked for a refund" for this call, with the time to answer by: in the apps and on the website, right under "Requests for you", the way to the request',
+        herRow.app?.lead === `${cust.name} asked for a refund` && herRow.app.callAt === a.call.startsAt.toISOString() && herRow.app.call === " call" && herRow.app.answerBy?.words === "Answer by " && new Date(herRow.app.answerBy.at).getTime() > Date.now() && herRow.site && herRow.link && herRow.inPlace && herRow.by,
+        JSON.stringify(herRow),
+      );
+      check("the customer who asked has no such row", hisRow.app === null && !hisRow.site, JSON.stringify(hisRow));
       const site = await page(a.call.id, host.jar);
       check("the website's page asks her the same, sentence for sentence", site.includes(paid?.charge?.legend ?? "no legend") && site.includes("Charge less: no more than") && site.includes(hers.body?.request?.answer?.small ?? "no small print") && site.includes("You can collect this call's money once you have answered.") && (await page(a.call.id, cust.jar)).includes(`Waiting for ${hostName}'s answer.`));
 
@@ -392,6 +419,8 @@ async function main() {
       const request = await requestOf(a.call.id);
       const taken = await reload(a.payment.id);
       check("said again with \"sure\", it is saved as the host's answer, and the money is taken as the record gives it", notice(done) === REFUND_WORDS.answerSaved && request.status === "answered" && request.decidedBy === host.id && request.decidedAs === "host" && request.message === message && (await answersOf(a.call.id)).map((one) => one.choice).join() === "full" && taken.status === "charged" && taken.chargedCents === 1333, `${told(done)} / ${taken.status} ${taken.chargedCents}`);
+      const rowAfter = await homeRow(a, host.jar);
+      check("once she has answered, the row is gone from her home page", rowAfter.app === null && !rowAfter.site, JSON.stringify(rowAfter));
       const twice = [await to(a.call.id, "answer", host.jar, { ...full, sure: true }), await to(a.call.id, "decline", host.jar, { message: "", sure: true })];
       check("the first answer stands: a second one, and a \"no\", are refused", twice.every((reply) => sentence(reply) === "This request has already been answered."), twice.map(sentence).join(" / "));
       const his = await box(a.call.id, cust.jar);
@@ -431,6 +460,8 @@ async function main() {
       const [taking] = await db.insert(schema.moneyOperations).values({ paymentId: d.payment.id, kind: "capture", label: `apprefunds-${RUN}-being-taken`, params: "{}", status: "started" }).returning();
       const hers = (await box(d.call.id, host.jar)).body;
       const his = (await box(d.call.id, cust.jar)).body;
+      const rowBeing = await homeRow(d, host.jar);
+      check("while the charge is being taken there is nothing for her to answer: no row on her home page", rowBeing.app === null && !rowBeing.site, JSON.stringify(rowBeing));
       const answer = { answers: [{ paymentId: d.payment.id, choice: "full", max: "" }], message: "" };
       const tries = [await to(d.call.id, "answer", host.jar, answer), await to(d.call.id, "answer", host.jar, { ...answer, sure: true }), await to(d.call.id, "decline", host.jar, { message: "" }), await to(d.call.id, "decline", host.jar, { message: "", sure: true })];
       check('a charge that is being taken is said as "being decided" to both, with nothing to answer', said(hers?.request?.standing).startsWith("The charge for this call is still being decided") && said(his?.request?.standing) === said(hers?.request?.standing) && hers?.request?.answer === null && hers.request.decline === null && hers.payments[0].moment === "before" && hers.payments[0].charge === null, said(hers?.request?.standing));
@@ -439,6 +470,8 @@ async function main() {
       // Nothing was charged in the end (the hold was let go after a review).
       await db.update(schema.payments).set({ status: "closed_uncharged", reviewReason: "Nothing was owed for this call." }).where(eq(schema.payments.id, d.payment.id));
       const none = (await box(d.call.id, host.jar)).body;
+      const rowNone = await homeRow(d, host.jar);
+      check("nothing charged in the end: no row either", rowNone.app === null && !rowNone.site, JSON.stringify(rowNone));
       check("nothing charged: both are told that there is nothing to refund, and the host is asked nothing", said(none?.request?.standing) === "Nothing was charged for this call, so there is nothing to refund. The payment below says why." && said((await box(d.call.id, cust.jar)).body?.request?.standing) === said(none?.request?.standing) && none?.request?.answer === null && none.request.decline === null && none.payments[0].moment === null, said(none?.request?.standing));
     }
 
@@ -449,6 +482,8 @@ async function main() {
       await pretendCharged(f);
       await ask(f, cust);
       const hers = (await box(f.call.id, host.jar)).body;
+      const rowTaken = await homeRow(f, host.jar);
+      check('after the money was taken the row stays, for she can still refund or say no: without "Answer by"', rowTaken.app?.lead === `${cust.name} asked for a refund` && rowTaken.app.answerBy === null && rowTaken.site && rowTaken.link && !rowTaken.by, JSON.stringify(rowTaken));
       check('the host can say no here, or give back with the form of the payment; she is not asked what to charge', hers?.request?.answer === null && hers.request.decline?.intro === "The money for this call has been taken. To answer, give a refund with the form below (all or part), or say no here. You can collect this call's money once you have answered." && hers.request.decline.button === "No refund" && hers.payments[0].moment === "after" && hers.payments[0].charge === null && hers.payments[0].giveBack?.label === "Refund to the customer (US dollars, up to $13.33)" && hers.payments[0].giveBack.button === "Refund", hers?.request?.decline?.intro ?? "no way to decline");
       check("the website's page says the same, with its own words for where the form is", (await page(f.call.id, host.jar)).includes("To answer, give a refund with the form in the payment below (all or part), or say no here.") && (await page(f.call.id, host.jar)).includes("Refund to the customer (US dollars, up to $13.33)") && said((await box(f.call.id, cust.jar)).body?.request?.standing) === `Waiting for ${hostName}'s answer. The money for this call has been taken; a refund is still possible.`);
       const lower = await to(f.call.id, "answer", host.jar, { answers: [{ paymentId: f.payment.id, choice: "nothing", max: "" }], message: "", sure: true });
@@ -458,6 +493,8 @@ async function main() {
       check('"no refund" is asked once more first, and nothing is changed by that', question(first)?.title === "No refund?" && question(first)?.words === `${cust.name} is told that there is no refund. An answer cannot be changed afterwards.` && question(first)?.yes === "No refund" && (await requestOf(f.call.id)).status === "asked", told(first));
       const done = await to(f.call.id, "decline", host.jar, { message, sure: true });
       const declined = await requestOf(f.call.id);
+      const rowDeclined = await homeRow(f, host.jar);
+      check('after her "no" the row is gone', rowDeclined.app === null && !rowDeclined.site, JSON.stringify(rowDeclined));
       const his = (await box(f.call.id, cust.jar)).body;
       check("said again with \"sure\", it is saved as the host's answer, and the customer reads it with her message", notice(done) === REFUND_WORDS.declineSaved && declined.status === "declined" && declined.decidedBy === host.id && declined.decidedAs === "host" && said(his?.request?.decided?.head).endsWith(": no refund.") && his?.request?.message === `Message from ${hostName}: "${message}"`, told(done));
 

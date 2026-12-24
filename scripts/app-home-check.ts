@@ -283,7 +283,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,reminders,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.

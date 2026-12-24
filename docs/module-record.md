@@ -24610,3 +24610,44 @@ waits. The notice on the document's page (30 days ahead) and the accept screen s
 the Host Agreement and the Privacy Policy no longer promise an email (corrected in place; none had been online).
 For the lawyer: `docs/for-the-lawyer.md`, section 119. No database change.
 
+
+## A host's home page: the row "Sam asked for a refund" (24 December 2026)
+
+The founder, after seeing the host's side in pictures: her home page and "Past calls" showed nothing about a waiting
+refund request; only one email and a notice on her phone told her. His idea: a row on her home page after "Requests
+for you" that she presses to see the request. The builder and Astra were asked for their view first and agreed; the
+founder: "Build it this way", and "The row stays after the deadline while she can still refund or say no".
+
+**What it is.** One white row for each refund request about her own calls that she can answer right now: a small
+orange "!" in a circle (the founder, on seeing the first picture, in place of a receipt), "**Sam asked for a refund** · Dec 24 call", under it in small grey "Answer by Dec 25, 1:07 PM PST", and the
+small arrow of a row that is pressed whole. It opens the call's page at the request (`/calls/{id}/results#refund`); in
+the phone apps, the call's results screen. It stands right under "Requests for you" and above "4 people are waiting for
+a time with you": it is about money and has a time to answer by. Not orange: that is booking requests.
+
+**Which requests.** The rule of the box on the call's page: a request that still needs an answer (`needsAnAnswer`) and
+is not "still being decided". So: none once she answered or said no, none the app answered by itself, none the founder
+closed, none after a refund went through, none while the charge is being taken or its record is under review, none
+when nothing was charged in the end. After the time to answer has passed and the money was taken, the row stays
+without "Answer by": she can still refund or say no, and the customer still waits. A member's call follows the same
+rule, and a member's month that the bank froze has no "Answer by" (the call's page and her emails say none either).
+The rows are asked by her id alone, whatever her page's state and wherever her calendar looks. Order: the ones
+with a time to answer by first, the soonest first; then the others, the longest waiting first.
+
+**What Astra's read changed.** A request keeps the status "asked" for ever when a refund answered it or nothing was
+charged in the end, so the one question now leaves those out by itself and looks at no more than the twenty oldest
+that really wait (her home page is read often). No time to answer by in a frozen month. The apps take a row only
+with a real call id. The check of the row's place now measures against the calendar, which is always there.
+
+**Where.** `requestsToAnswerOf` in `src/lib/refunds/requests.ts`; words and order in `src/lib/home/refund-row.ts`;
+gathered in `src/lib/home/gather.ts` (if reading fails, the page is drawn without the rows); drawn in
+`src/app/page.tsx` (`data-refund-row`); `LocalTime` has a day-only form (`dayOnly`). Phone apps: `refundRequests` in
+the home answer (`AppRefundRow`, optional: an older server sends none), guarded in `mobile/src/lib/home-rules.ts`,
+drawn by `mobile/src/home/refund-rows.tsx` on the home screen.
+
+**Checked.** Unit tests (`src/lib/home/refund-row.test.ts`, the guard in `mobile/src/lib/home-rules.test.ts`);
+`scripts/app-refunds-check.ts` on a private database: the row before her answer (apps and website, in its place, with
+its link, above her calendar), none for the customer, gone after her answer, none while a charge is being taken or nothing was charged,
+there without "Answer by" after the money was taken, gone after her "no". `scripts/refunds-check.ts`, `scripts/home-check.ts`, `scripts/app-home-check.ts` and `scripts/member-calls-check.ts`
+(run with `--conditions=react-server`: it loads the home page's own files) on the same database. A picture of the
+website. **Not built, not checked:** nothing on "Past calls"; the phone screen was not looked at on a phone; the apps' results screen does not
+scroll to the request by itself.

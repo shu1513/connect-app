@@ -18,7 +18,7 @@ const subscribe = () => () => {};
  * Under a host's calendar whose visitor picked another time zone (plans/148-time-zone-on-a-host-page.md), the
  * time is written in that zone, like the calendar's own times. Everywhere else `timeZone` is undefined: the browser's own.
  */
-export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, minutes }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; minutes?: number }) {
+export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, dayOnly = false, minutes }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; dayOnly?: boolean; minutes?: number }) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
@@ -31,6 +31,11 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
   // Only the day, with its year: for a day in the past that needs no time beside it ("the last on Nov 12, 2026").
   if (dateOnly) {
     return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric", timeZone }) : iso.slice(0, 10)}</time>;
+  }
+
+  // Only the day, without its year: beside a call of the last days ("Dec 24 call").
+  if (dayOnly) {
+    return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone }) : iso.slice(0, 10)}</time>;
   }
 
   if (minutes && minutes > 0) {
