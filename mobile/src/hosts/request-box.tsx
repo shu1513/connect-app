@@ -40,7 +40,7 @@ const NOT_APPROVED = "Your bank did not confirm this card. Try again, or choose 
  * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
  * host, the time and the price.
  */
-export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
+export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number; /** With the member's time left and the rest by card (plans/169): the server then says both parts, and the request is sent as such. */ part?: boolean } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -87,7 +87,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(now ? path : kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
+    const answer = await ask<AppBookSummary>(now ? path : kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}${time!.part ? "&part=1" : ""}`);
     if (mine !== newest.current || frozen.current) return;
     // (Each address answers with its own kinds: a call right now has no time that could be taken, and a time is never "now".)
     if (answer.ok && isBookSummary(answer.data) && (now ? answer.data.kind !== "ok" && answer.data.kind !== "taken" : answer.data.kind !== "now")) {
@@ -318,7 +318,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     const paid = ok.cardTerms !== null;
     // Pressing the button under the card's words is the yes, for exactly these words.
     const yes = paid ? { cardTerms: true, cardTermsVersion: ok.cardTermsVersion, ...(typed ? {} : { savedCardId: chosen }) } : {};
-    return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}), ...(typeof ok.proposal === "string" ? { proposal: ok.proposal } : {}) }, typed: paid && typed };
+    return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}), ...(typeof ok.proposal === "string" ? { proposal: ok.proposal } : {}), ...(ok.part ? { part: ok.part } : {}) }, typed: paid && typed };
   }
 
   const fixed = sending || unsure !== null;

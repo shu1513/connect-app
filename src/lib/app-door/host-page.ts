@@ -7,6 +7,7 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
+import { partOfferLine } from "@/lib/membership/part-words";
 import { mayMessageHost } from "@/lib/conversations/send";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { hasBlocked } from "@/lib/follows/follows";
@@ -262,6 +263,8 @@ export async function hostPageFor(
                         ? `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. It is taken when you make your first booking of the month.`
                         : `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. A call cannot be booked with it in the app yet.`,
                   tooLittle: memberCanBook && !page.memberChosen,
+                  // Then her shortest call with that time and the rest by card (plans/169), by the rule of the website's page.
+                  part: memberCanBook && !page.memberChosen && page.part ? { words: partOfferLine(page.part), minutes: page.part.lengthMinutes, starts: page.part.starts.map((start) => start.toISOString()) } : null,
                   canBook: memberCanBook,
                   lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthWords(minutes), length: lengthWords(minutes), price: null })) : [],
                   chosen: memberCanBook ? page.memberChosen : null,

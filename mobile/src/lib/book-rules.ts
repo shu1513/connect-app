@@ -161,6 +161,8 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   if (!isTextOrNull(data.cardTerms) || !isTextOrNull(data.cardTermsVersion) || !isTextOrNull(data.idLine) || !isText(data.button) || !isId(data.requestKey)) return false;
   // The words beside the box and the version of those words come together, or not at all.
   if ((data.cardTerms === null) !== (data.cardTermsVersion === null)) return false;
+  // A call with the member's time left and the rest by card (plans/169): both parts, which go back with the request.
+  if (data.part !== undefined && data.part !== null && !(!now && isThing(data.part) && isWhole(data.part.memberMinutes) && isWhole(data.part.cardCents))) return false;
   return isThing(data.seen) && isWhole(data.seen.price) && (now || isWhole(data.seen.freeCancel));
 }
 

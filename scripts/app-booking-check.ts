@@ -1398,6 +1398,44 @@ async function main() {
         await ravisPhone.remove();
       }
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. A call with member time and the rest by card (plans/169-member-time-and-card-for-one-call.md, piece 4)");
+    {
+      // Emma: $20.00 for 15 minutes, calls of 15 or 30 minutes. Sam is her member at $15.00 for 15 minutes, with 10 minutes left.
+      const emma = await asHost(await person("parthost"), "parthost", "Emma", { price: 2000 });
+      const sam = await newPerson("partsam");
+      await db.update(schema.siteSwitches).set({ memberships: "everyone", appMemberships: "on" }).where(eq(schema.siteSwitches.id, 1));
+      const DAY = 24 * 60 * MINUTE;
+      const startsAt = new Date(now.getTime() - 9 * DAY);
+      const [membership] = await db.insert(schema.memberships).values({ hostId: emma.id, customerId: sam.id, status: "active", period: 1, since: startsAt }).returning({ id: schema.memberships.id });
+      const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 1500, minutes: 120, firstMonthNumber: 1, at: startsAt }).returning({ id: schema.membershipAgreements.id });
+      const [month] = await db
+        .insert(schema.membershipMonths)
+        .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `appbook-${RUN}-part`, pricePer15Cents: 1500, includedMinutes: 120, totalCents: 12000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "running", freeCents: 1000, usedCents: 11000, startsAt, endsAt: new Date(startsAt.getTime() + 30 * DAY) } as typeof schema.membershipMonths.$inferInsert)
+        .returning({ id: schema.membershipMonths.id });
+      await db.update(schema.memberships).set({ currentMonthId: month.id, agreementId: agreement.id }).where(eq(schema.memberships.id, membership.id));
+
+      const LINE = "15 minutes: your 10 member minutes + $6.67";
+      const screen = ((await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage).membership?.member ?? null;
+      check("her screen offers her shortest call with his 10 minutes and the rest by card, with her open times", screen?.tooLittle === true && screen.part?.words === LINE && screen.part.minutes === 15 && screen.part.starts.length > 0, JSON.stringify(screen?.part ?? null).slice(0, 200));
+      const [first, second] = screen?.part?.starts ?? [];
+      const partSummary = async (start: string) => (await asApp(`/api/app/hosts/${emma.handle}/book?part=1&start=${encodeURIComponent(start)}`, { jar: sam.jar })).json as AppBookSummary;
+      const box = await partSummary(first);
+      check("the box under a chosen time says both parts and hands back the two numbers", box.kind === "ok" && box.minutes === 15 && box.price === LINE && box.part?.memberMinutes === 10 && box.part.cardCents === 667 && box.cardTerms !== null, box.kind === "ok" ? box.price : box.kind);
+      if (box.kind !== "ok") throw new Error("No box for a call with member time.");
+      const noNumbers = await send(emma.handle, box, sam.jar, { part: "yes" });
+      check("a sending whose two numbers are no numbers is refused, and nothing is made", refusal(noNumbers) === "not_valid" && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id))).length === 0, refusal(noNumbers));
+      const sent = await send(emma.handle, box, sam.jar, { part: box.part });
+      const made1 = (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id)))[0];
+      check(
+        "sent from the app it is the request the website makes: 15 minutes, the card's part as its total, his 10 minutes written on it",
+        sent.status === 200 && made1?.lengthMinutes === 15 && made1.totalCents === 667 && made1.partMonthId === month.id && made1.memberMinutes === 10 && made1.memberCents === 1000,
+        `${sent.status} ${sent.text.slice(0, 160)}`,
+      );
+      const other = await partSummary(second);
+      check("while that one waits for its card or its answer, no second one is offered: not on her screen, not in the box", other.kind === "gone" || ((await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage).membership?.member?.part === null, other.kind);
+    }
   } finally {
     await restoreSwitches();
     const ids = made.length ? made : ["-"];
@@ -1408,6 +1446,14 @@ async function main() {
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
     await db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
+    // The membership of journey 11, with its month and its agreement.
+    const memberships = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(inArray(schema.memberships.customerId, ids))).map((one) => one.id);
+    if (memberships.length) {
+      await db.update(schema.memberships).set({ currentMonthId: null, agreementId: null }).where(inArray(schema.memberships.id, memberships));
+      await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships));
+      await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
+      await db.delete(schema.memberships).where(inArray(schema.memberships.id, memberships));
+    }
     // A kept time that was booked became a call: the calls of this run go, with what hangs on them, and the kept times and messages.
     const calls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((call) => call.id);
     if (calls.length) {

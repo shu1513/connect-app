@@ -16,6 +16,9 @@ import { publicProfile } from "@/lib/profiles/profiles";
  *        { start, length, note?, requestKey, cardTerms?, cardTermsVersion?, savedCardId?, seen: { price, freeCancel } }
  *        With `savedCardId` (one of the person's saved cards, plans/121-saved-cards.md) a paid request is sent
  *        in this one step; without it, it stands at its card step until a card is typed.
+ *   GET  …/book?start=…&part=1 and POST with `part: { memberMinutes, cardCents }`: her shortest call with the
+ *        member's time left and the rest by card (plans/169). The two numbers are what the member was shown; the
+ *        request is refused when they no longer hold.
  *
  * For someone who may act (not a paused person). Who asks comes from the sign-in, never from what
  * is sent. Sending holds every rule again, whatever the summary said: the time, the limits, a
@@ -27,7 +30,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   if (asked instanceof Response) return asked;
   const { handle } = await ctx.params;
   const query = new URL(request.url).searchParams;
-  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal") }, new Date());
+  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date());
   return summary ? answer(summary) : refuse("not_found");
 }
 
@@ -46,7 +49,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const me = asked.person!;
   const { handle } = await ctx.params;
   const sent: unknown = await request.json().catch(() => null);
-  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; note?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown; kept?: unknown; proposal?: unknown; savedCardId?: unknown };
+  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; note?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown; kept?: unknown; proposal?: unknown; savedCardId?: unknown; part?: unknown };
   const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; freeCancel?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (typeof given.start !== "string" || !whole(given.length) || typeof given.requestKey !== "string" || !whole(seen.price) || !whole(seen.freeCancel)) return refuse("not_valid");
@@ -56,10 +59,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid");
   if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
   if (given.savedCardId !== undefined && given.savedCardId !== null && typeof given.savedCardId !== "string") return refuse("not_valid");
+  const part = (given.part !== null && typeof given.part === "object" ? given.part : null) as { memberMinutes?: unknown; cardCents?: unknown } | null;
+  if (given.part !== undefined && given.part !== null && !(part && whole(part.memberMinutes) && whole(part.cardCents))) return refuse("not_valid");
   // A tick always says which words it was given for: a tick without them is no tick.
   if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
 
-  return send(me, handle, { savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel } });
+  return send(me, handle, { savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel }, part: part && whole(part.memberMinutes) && whole(part.cardCents) ? { memberMinutes: part.memberMinutes, cardCents: part.cardCents } : null });
 }
 
 /**
@@ -75,7 +80,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 async function send(
   me: { id: string; name: string; email: string },
   handle: string,
-  given: { savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number } },
+  given: { savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number }; /** With member time and the rest by card (plans/169): what the member was shown. */ part?: { memberMinutes: number; cardCents: number } | null },
 ): Promise<Response> {
   // A request this person already made with this key is answered as it was made, before anything is looked at as it
   // stands now: the answer to the first sending may have been lost on the way, and since then the host may have
@@ -106,6 +111,8 @@ async function send(
       lengthMinutes: given.length,
       // A time the host keeps for this person: the kept time itself then says when it is and how long.
       ...(given.kept !== null ? { keptTimeId: given.kept } : {}),
+      // Her shortest call with the member's time left and the rest by card (plans/169), as the website's box sends it.
+      ...(given.kept === null && typeof given.proposal !== "string" && given.part ? { withMemberTime: given.part } : {}),
       // A start chosen out of a proposal: it is made a kept time inside the step, and the call is booked at once.
       ...(given.kept === null && typeof given.proposal === "string" ? { proposalId: given.proposal } : {}),
       note: given.note,
