@@ -24586,3 +24586,14 @@ have answered." The rule is unchanged (with no answer the card is charged in ful
 afterwards), and the customer is still told it on his side. Not changed: the sentences for a call paid from a
 membership. The lawyer file, section 42, asks whether the host must be told the rule at that moment. Where:
 `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`.
+
+## Agreements: no email about a coming version (24 December 2026)
+
+The founder: a changed agreement is accepted on one screen the next time the person opens the Service, "just like
+Uber. we do not bother them with an email"; "No email at all" (`plans/46-agreements-live.md`, "No email about a
+coming version"). Gone: `src/legal/notices.ts` with its test, the helper's round, the email in the sign-up and
+host steps, and the notices part of the founder's Emails page. The sender gives up an email of that kind that still
+waits. The notice on the document's page (30 days ahead) and the accept screen stay. The newest drafts of the Terms,
+the Host Agreement and the Privacy Policy no longer promise an email (corrected in place; none had been online).
+For the lawyer: `docs/for-the-lawyer.md`, section 119. No database change.
+

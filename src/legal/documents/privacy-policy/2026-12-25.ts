@@ -947,7 +947,7 @@ on your device for this. You can object to this counting at any time, free of ch
 ## 13. Changes to this policy
 
 When we change this policy we put the new version here with its date. If a change matters to
-you, we tell you before it takes effect, by email or by a notice on the Service.
+you, we tell you before it takes effect, by a notice on the Service.
 
 ## 14. How to reach us
 

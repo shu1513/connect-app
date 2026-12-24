@@ -23,7 +23,6 @@ import { membershipReminderProblem } from "./membership-reminders";
 import { reminderCutFromEmail } from "./reminder-rules";
 import { followEmailProblem } from "@/lib/follows/emails";
 import { readWaitKey } from "@/lib/waits/rules";
-import { noticeEmailProblem } from "@/legal/notices";
 import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -32,6 +31,12 @@ import { readQuietHostKey } from "@/lib/profiles/quiet-host-rules";
 
 /** How many emails one call of deliverEmails sends at most. */
 const BATCH = 20;
+/**
+ * How the key of an email about a coming version of a legal document began (plans/46, part 2): "agreement-notice:"
+ * to the people it concerned, "agreement-notice-problem:" to the founders about a late or failed one. None is
+ * written any more.
+ */
+const AGREEMENT_NOTICE_KEY = "agreement-notice";
 const LEASE_MS = 2 * 60_000;
 const MAX_ATTEMPTS = 6;
 /** Waits before the next try: a minute, five, thirty, two hours, eight hours. */
@@ -120,10 +125,11 @@ async function claimOne(now: Date, only?: Only): Promise<typeof schema.emailOutb
           only ? like(schema.emailOutbox.to, only.toLike) : undefined,
         ),
       )
-      // Bulk mail (emails to followers, notices of new legal terms, the email to a host who has gone quiet) goes
+      // Bulk mail (emails to followers, the email to a host who has gone quiet, and what is left of the emails
+      // about new legal terms, which are only given up now) goes
       // behind everything else, so a sign-in link or an email about a call never waits in its line. A sign-in email
       // has no key: it counts as ordinary mail.
-      .orderBy(sql`(${schema.emailOutbox.kind} = 'follow' or coalesce(${schema.emailOutbox.dedupeKey}, '') like 'agreement-notice:%' or coalesce(${schema.emailOutbox.dedupeKey}, '') like 'quiet-host:%')`, schema.emailOutbox.nextAttemptAt)
+      .orderBy(sql`(${schema.emailOutbox.kind} = 'follow' or coalesce(${schema.emailOutbox.dedupeKey}, '') like ${`${AGREEMENT_NOTICE_KEY}%`} or coalesce(${schema.emailOutbox.dedupeKey}, '') like 'quiet-host:%')`, schema.emailOutbox.nextAttemptAt)
       .limit(1)
       .for("update", { skipLocked: true });
     if (!due) return undefined;
@@ -166,6 +172,10 @@ export const CUT_FROM_EMAIL = "not sent by email (plans/140)";
  */
 async function cutFromEmail(key: string): Promise<string | null> {
   if (reminderCutFromEmail(key)) return CUT_FROM_EMAIL;
+  // The email about a coming version of a legal document is not sent any more (the founder, 24 December 2026: a
+  // new version is accepted on one screen when the person next opens the Service, and nobody is emailed). One
+  // written before that and still waiting is given up here, and so is a warning to the founders about one.
+  if (key.startsWith(AGREEMENT_NOTICE_KEY)) return CUT_FROM_EMAIL;
   const answered = key.match(/^(accepted|declined|ran_out|passed_over):([^:]+):customer$/);
   if (!answered) return null;
   if (answered[1] !== "accepted") {
@@ -194,9 +204,6 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   // "Your page is still here", to a host who has gone quiet (plans/170): asked in full as things stand now, and never
   // sent while there is no postal address. (Loaded only for such an email: that file reads her earnings.)
   if (readQuietHostKey(key)) return (await (await import("@/lib/profiles/quiet-host-email")).quietHostEmailProblem(email)) ?? null;
-  // The notice of a coming version of a legal document (plans/46, part 2): not to a closed account, and not once its day was moved.
-  const notice = await noticeEmailProblem(key, new Date());
-  if (notice !== undefined) return notice;
   // Without its key such an email cannot be judged, so it is not sent.
   if (email.kind === "follow") return "an email to a follower without its key";
   // The reminder of earnings that wait (plans/79): not once reminders were switched off or the account was closed,

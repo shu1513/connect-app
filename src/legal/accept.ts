@@ -10,7 +10,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
-import { queueNoticesFor } from "./notices";
 import { zoneAtSignUp } from "@/lib/time-zones";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -100,8 +99,7 @@ export function owesNewHostAgreement(now: Date) {
  *
  * `atSignUp` (plans/112-sign-up-on-one-page.md): the sign-up form itself carries the tick and names the documents
  * beside its button, so the acceptance is written the moment the account is made, before its email address is
- * confirmed. Only the step that makes the account says so. Nothing else changes: the same lines, the same stamp,
- * and the same email about a version that is coming, written in the same step.
+ * confirmed. Only the step that makes the account says so. Nothing else changes: the same lines and the same stamp.
  */
 export async function acceptGeneralAgreements(input: { userId: string; adult: boolean; shown: Shown; timeZone: string; now?: Date; atSignUp?: boolean }): Promise<"done" | "already" | "boxes" | "changed" | "gone"> {
   const { userId } = input;
@@ -128,8 +126,6 @@ export async function acceptGeneralAgreements(input: { userId: string; adult: bo
         // The day they first said "18 or older" stays; it is said again with every acceptance, and the first one is the proof.
         .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
         .where(eq(schema.user.id, userId));
-      // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
-      await queueNoticesFor(tx, userId, "everyone", now);
     }
     if (owesHost) await writeLines(tx, userId, agreementsToAccept("hosting", now), "host_new_version", now);
     return "done";
