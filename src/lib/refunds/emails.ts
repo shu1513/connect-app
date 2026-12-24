@@ -89,12 +89,12 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
           ? "This call was paid from the customer's membership, and its time has already been used. You can give time back, or say no."
           : money === "being_decided"
             ? `This call was paid from the customer's membership. What it uses is still being decided (its record is under review at ${APP_NAME}), so there is nothing for you to answer yet. The call's page shows when there is.`
-            : `This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by ${whenFor(host, money.answerBy)}, you can charge in full, charge less, or charge nothing; what you do not charge goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`
+            : `This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by ${whenFor(host, money.answerBy)}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`
         : money === "taken"
           ? "The money for this call has already been taken. You can give a refund, or say no."
           : money === "being_decided"
             ? `The charge for this call is still being decided (its record is under review at ${APP_NAME}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.`
-            : `${customer.name}'s card has not been charged yet. Answer by ${whenFor(host, money.answerBy)} to choose what to charge.`;
+            : `Answer by ${whenFor(host, money.answerBy)}.`;
   const told = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
@@ -114,8 +114,8 @@ export async function queueRequestReminder(tx: Writer, call: CallRef, request: {
   if (how === "frozen") return;
   const what =
     how === "membership"
-      ? `If you answer by ${whenFor(found.host, answerBy)}, you can still charge less or nothing, and what you do not charge goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.`
-      : `Answer by ${whenFor(found.host, answerBy)} to choose what to charge.`;
+      ? `If you answer by ${whenFor(found.host, answerBy)}, you can still give a full or partial refund, and what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.`
+      : `Answer by ${whenFor(found.host, answerBy)}.`;
   await queueEmail(tx, {
     to: found.host.email,
     key: `refund-request:${request.id}:reminder`,
@@ -133,7 +133,7 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
   if (!found) return;
   const who = input.by === "admin" ? APP_NAME : found.hostName;
   const said = (line: AnswerLine) =>
-    line.choice === "nothing" ? "nothing is charged" : line.choice === "less" ? `no more than ${money(line.maxCents ?? 0)} is charged` : "the charge stays as the call's record gives it";
+    line.choice === "nothing" ? "full refund" : line.choice === "less" ? `partial refund: no more than ${money(line.maxCents ?? 0)} is charged` : "no refund";
   const lines = input.lines.length === 1 ? `Answer: ${said(input.lines[0])}.` : input.lines.map((line) => `- ${line.label}: ${said(line)}.`).join("\n");
   // For a call paid from a membership: where what is not charged goes, said as it is.
   const how = await paidHow(tx, call.id);
@@ -141,7 +141,7 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
     how === "frozen"
       ? `\nThis call was paid from your membership, and that month's payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves. The answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.\n`
       : how === "membership"
-        ? "\nThis call was paid from your membership. What is not charged goes back to your membership as time, or to your card once that month can no longer be booked from.\n"
+        ? "\nThis call was paid from your membership. What is refunded goes back to your membership as time, or to your card once that month can no longer be booked from.\n"
         : "";
   const told = await queueEmail(tx, {
     to: found.customer.email,

@@ -2162,7 +2162,12 @@ export type AppRefundPayment = {
   /** Which payment it is, as its receipt is headed. */
   title: string;
   moment: "before" | "after" | null;
-  charge: { legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string } | null;
+  /**
+   * Shown in the order `nothing`, `less`, `full`: "Full refund", "Partial refund:", "No refund" (the founder, 24 December
+   * 2026). Beside `less` she types how much goes back. `lessMostCents`, `lessOver`: the most that can be, and the red
+   * line for more than that; left out by a server from before them.
+   */
+  charge: { legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; lessMostCents?: number; lessOver?: string } | null;
   /**
    * `label` says up to how much. `requestId` was made for this showing of the form and goes back with it: a
    * second try of the same press uses it again, so that it can only ever count once.

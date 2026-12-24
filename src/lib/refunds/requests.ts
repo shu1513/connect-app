@@ -19,6 +19,7 @@ import { partChargeLabel } from "@/lib/membership/part-words";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
+import { owedFor } from "@/lib/payments/owed";
 import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
 import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
@@ -31,6 +32,7 @@ import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail,
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { refundRowsInOrder, type RefundRow } from "@/lib/home/refund-row";
+import { refundStatusWord } from "./status-words";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year, or longer while a case about it is open.)";
 
@@ -148,6 +150,57 @@ async function openCharges(reader: Reader, callId: string): Promise<Payment[]> {
     .where(and(inArray(schema.moneyOperations.paymentId, held.map((p) => p.id)), eq(schema.moneyOperations.status, "started")));
   const taken = new Set(busy.map((row) => row.paymentId));
   return held.filter((payment) => !taken.has(payment.id));
+}
+
+/**
+ * The short status of the refund request of each of these calls, for "Past calls" (status-words.ts): only the calls
+ * that have a request are in the answer. The caller hands in calls of the person who is looking, and both people of
+ * a call read the same words. A page of calls at a time: one question when none of them has a request, four otherwise.
+ */
+export async function refundStatusOf(callIds: string[]): Promise<Map<string, string>> {
+  const words = new Map<string, string>();
+  if (callIds.length === 0) return words;
+  const requests = await db
+    .select({ id: schema.refundRequests.id, callId: schema.refundRequests.callId, status: schema.refundRequests.status, askedAt: schema.refundRequests.askedAt })
+    .from(schema.refundRequests)
+    .where(inArray(schema.refundRequests.callId, callIds));
+  if (requests.length === 0) return words;
+  const [answers, payments] = await Promise.all([
+    db.select({ requestId: schema.refundRequestAnswers.requestId, choice: schema.refundRequestAnswers.choice }).from(schema.refundRequestAnswers).where(inArray(schema.refundRequestAnswers.requestId, requests.map((r) => r.id))),
+    db
+      .select({ id: schema.payments.id, callId: schema.payments.callId, status: schema.payments.status, chargedCents: schema.payments.chargedCents, refundedCents: schema.payments.refundedCents })
+      .from(schema.payments)
+      .where(inArray(schema.payments.callId, requests.map((r) => r.callId))),
+  ]);
+  const given = payments.length > 0 ? await db.select({ paymentId: schema.refunds.paymentId, createdAt: schema.refunds.createdAt }).from(schema.refunds).where(and(inArray(schema.refunds.paymentId, payments.map((p) => p.id)), eq(schema.refunds.status, "done"))) : [];
+  for (const request of requests) {
+    const own = payments.filter((p) => p.callId === request.callId);
+    const ids = new Set(own.map((p) => p.id));
+    const word = refundStatusWord({
+      status: request.status,
+      answers: answers.filter((a) => a.requestId === request.id).map((a) => a.choice),
+      // The rule of `isAnswered`: a refund started after the request.
+      refundedSince: given.some((refund) => ids.has(refund.paymentId) && refund.createdAt.getTime() > request.askedAt.getTime()),
+      leftCents: own.filter((p) => p.status === "charged").reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0),
+      // The rule of `moneyAtStake`.
+      atStake: own.some((p) => p.status === "held" || p.status === "charged"),
+    });
+    if (word) words.set(request.callId, word);
+  }
+  return words;
+}
+
+/**
+ * What the call's record gives for one charge on hold right now; null while the record is not final. The one rule
+ * for the amount on the host's answer form (results.ts) and for the amount a partial refund is taken off.
+ */
+export async function recordCentsOf(call: Call, held: Payment, now: Date, reader: Reader = db): Promise<number | null> {
+  // The same rule the money step asks (owed.ts): also "the whole booking" after the customer ended the call himself.
+  const owed = await owedFor(call, held, now, reader);
+  const byRecord = owed.is === "amount" ? owed.cents : null;
+  // Never more than was set aside for a call paid from a membership.
+  // (Nor more than the bank agreed to for a stretch of a call that is paid for afterwards: plans/85.)
+  return byRecord !== null && (held.kind === "member_call" || held.payAfter) ? Math.min(byRecord, held.bookedCents) : byRecord;
 }
 
 export async function requestViewOf(call: Pick<Call, "id" | "startsAt">): Promise<RequestView | null> {
@@ -348,7 +401,8 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
     const lines: AnswerLine[] = [];
     const memberPartId = (await memberPartOf(tx, call.id))?.payment.id ?? null;
     for (const [index, payment] of open.entries()) {
-      const { choice, maxCents } = checkedAnswer(payment, input.answers);
+      // What the record gives for this charge right now, as her screen showed it: a partial refund is taken off that.
+      const { choice, maxCents } = checkedAnswer(payment, input.answers, await recordCentsOf(call, payment, input.now ?? new Date(), tx));
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
       lines.push({ label: partChargeLabel(payment, memberPartId) ?? (payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself"), choice, maxCents });
     }
@@ -362,7 +416,7 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
   await settleOrdinaryCharges(input.callId, input.now ?? new Date()).catch((error) => console.error(`[refunds] could not apply the answer on call ${input.callId} yet; the helper will`, error));
 }
 
-/** A "no" after the money was taken. (Before that, "no" is the answer "charge in full".) */
+/** A "no" after the money was taken. (Before that, "no" is the answer "No refund", saved as the choice "full".) */
 export async function declineRequest(input: { callId: string; by: string; as: "host" | "admin"; message: string | null; now?: Date }): Promise<void> {
   const message = clean(input.message, MESSAGE_MAX) || null;
   await db.transaction(async (tx) => {

@@ -1,4 +1,4 @@
-import { isRefund, isRefundAsked, isRefundLook, isRefundStep } from "./refund-rules";
+import { isRefund, isRefundAsked, isRefundLook, isRefundStep, partialOver } from "./refund-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const PAYMENT = "2c0b7a52-9a55-4c0e-8f1f-3a3d5f6b7c81";
@@ -17,7 +17,7 @@ const record = {
   ],
   connections: [["Maya: connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
 };
-const charge = { legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" };
+const charge = { legend: "The call itself: $20.00 by the call's record", full: "No refund", less: "Partial refund:", lessField: "Partial refund, in US dollars", lessHint: "US dollars", nothing: "Full refund", lessMostCents: 1950, lessOver: 'A partial refund can be $19.50 at most. For more, choose "Full refund".' };
 const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
 const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
 const request = {
@@ -130,5 +130,27 @@ describe("what became of a step", () => {
     expect(isRefundStep({ ask: null, notice: null })).toBe(false);
     expect(isRefundStep({ ask: { ...ask, words: "" }, notice: null })).toBe(false);
     expect(isRefundStep({})).toBe(false);
+  });
+});
+
+describe("the red line under a partial refund", () => {
+  it("is there only when she typed more than it can be", () => {
+    expect(partialOver("19.50", 1950)).toBe(false);
+    expect(partialOver("19.51", 1950)).toBe(true);
+    expect(partialOver("20", 1950)).toBe(true);
+    // A phone whose number pad has a comma: read as the decimal point, as the server reads it.
+    expect(partialOver("19,51", 1950)).toBe(true);
+    expect(partialOver("19,5", 1950)).toBe(false);
+  });
+
+  it("says nothing while nothing is typed, for something that is no amount, or to a server from before it", () => {
+    expect(partialOver("", 1950)).toBe(false);
+    expect(partialOver("  ", 1950)).toBe(false);
+    expect(partialOver("a lot", 1950)).toBe(false);
+    expect(partialOver("25", undefined)).toBe(false);
+  });
+
+  it("a charge too small for any partial refund: every amount is too much", () => {
+    expect(partialOver("0.10", -10)).toBe(true);
   });
 });

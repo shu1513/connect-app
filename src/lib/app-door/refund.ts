@@ -72,7 +72,7 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
               paymentId: payment.id,
               title: receipt.words.title,
               moment,
-              charge: moment === "before" && charge ? { legend: charge.legend, full: charge.full, less: charge.less, lessField: charge.lessField, lessHint: charge.lessHint, nothing: charge.nothing } : null,
+              charge: moment === "before" && charge ? { legend: charge.legend, full: charge.full, less: charge.less, lessField: charge.lessField, lessHint: charge.lessHint, nothing: charge.nothing, lessMostCents: charge.lessMostCents, lessOver: charge.lessOver } : null,
               // The form's own id is made here, as the website makes it when it draws the form.
               giveBack: moment === "after" && back?.form ? { label: back.form.label, messageLabel: back.form.messageLabel, messageMax: MESSAGE_MAX, button: back.form.button, hint: back.form.hint, requestId: randomUUID() } : null,
               collected: moment === "after" ? (back?.collected ?? null) : null,
@@ -117,7 +117,7 @@ export async function answerQuestion(person: { id: string }, callId: string, ans
   const open = found.results.request?.open ?? [];
   if (!form || open.length === 0) return "no_longer";
   const lines = open.map((payment) => {
-    const { choice, maxCents } = checkedAnswer(payment, answers);
+    const { choice, maxCents } = checkedAnswer(payment, answers, found.results.toBeCharged.get(payment.id) ?? null);
     return REFUND_WORDS.sureAnswerLine(form.charges.find((one) => one.paymentId === payment.id)?.label ?? "", choice, maxCents, found.results.toBeCharged.get(payment.id) ?? null);
   });
   return { title: REFUND_WORDS.sureAnswerTitle, words: `${lines.join("\n")}\n\n${form.small}`, yes: form.send, no: REFUND_WORDS.sureNo };

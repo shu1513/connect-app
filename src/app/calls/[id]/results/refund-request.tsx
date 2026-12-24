@@ -10,6 +10,7 @@ import type { Kept } from "@/lib/kept-for-case";
 import { MESSAGE_MAX, NOTE_MAX, type RequestView } from "@/lib/refunds/requests";
 import { answerRequestAction, askRefundAction, closeRequestAction, declineRequestAction } from "../actions";
 import { APP_NAME } from "@/lib/home/app-name";
+import { PartialRefund } from "./partial-refund";
 
 const field = "mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-1.5";
 const button = "rounded bg-blue-600 px-4 py-2 font-medium text-white";
@@ -214,16 +215,13 @@ export function RefundRequest(props: {
               {answer.charges.map((charge) => (
                 <fieldset key={charge.paymentId} className="mt-3">
                   <legend className="font-medium">{charge.legend}</legend>
+                  {/* "Full refund", "Partial refund", "No refund", in that order (the founder, 24 December 2026). */}
                   <label className="mt-1 flex items-center gap-2">
-                    <input type="radio" name={`choice:${charge.paymentId}`} value="full" required defaultChecked={view.answers.find((a) => a.paymentId === charge.paymentId)?.choice === "full"} /> {charge.full}
+                    <input type="radio" name={`choice:${charge.paymentId}`} value="nothing" required /> {charge.nothing}
                   </label>
-                  <label className="mt-1 flex flex-wrap items-center gap-2">
-                    <input type="radio" name={`choice:${charge.paymentId}`} value="less" /> {charge.less}
-                    <input name={`max:${charge.paymentId}`} type="number" min={0.5} max={((view.open.find((p) => p.id === charge.paymentId)?.bookedCents ?? 0) - 1) / 100} step="0.01" aria-label={charge.lessField} className="w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
-                    {charge.lessHint}
-                  </label>
+                  <PartialRefund paymentId={charge.paymentId} label={charge.less} fieldLabel={charge.lessField} unit={charge.lessHint} mostCents={charge.lessMostCents} over={charge.lessOver} />
                   <label className="mt-1 flex items-center gap-2">
-                    <input type="radio" name={`choice:${charge.paymentId}`} value="nothing" /> {charge.nothing}
+                    <input type="radio" name={`choice:${charge.paymentId}`} value="full" defaultChecked={view.answers.find((a) => a.paymentId === charge.paymentId)?.choice === "full"} /> {charge.full}
                   </label>
                 </fieldset>
               ))}

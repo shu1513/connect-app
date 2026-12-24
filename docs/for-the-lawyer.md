@@ -2538,6 +2538,22 @@ Seven things differ from, or add to, what is written above:
     call's money once you have answered" mislead, when she can also collect after the time has
     passed without an answer?
 
+24. **The host's answer is worded as a refund, also while the card has only a hold on it** (the
+    founder, 24 December 2026). Before the money is taken, her three choices used to read "Charge
+    in full", "Charge less: no more than [amount]", "Charge nothing". They now read "Full refund",
+    "Partial refund: [amount] US dollars" and "No refund", in that order, and she types how much
+    goes back, not how much may be charged. What happens is the same: nothing was charged yet, and
+    her answer decides what is charged (a full refund lets the hold go; a partial refund of $20.00
+    on a $50.00 call is saved as "charge no more than $30.00"). The customer reads the same words
+    on his page and in his email ("Answer: partial refund: no more than $30.00 is charged."), and
+    "Past calls" shows "Refund requested", then "Full refund", "Partial refund" or "No refund", to
+    both. The Host Agreement and the Payment Terms still describe the choices as "charge in full,
+    charge less, or charge nothing"; they were left as they are. Three questions. Is it acceptable
+    to call it a "refund" when the card was never charged, or must the screen say that nothing was
+    charged? Must the two agreements use the screen's words? And her box no longer says "Tom's card
+    has not been charged yet" (it says only "Answer by {time}. You can collect this call's money
+    once you have answered."): does she have to be told that at that moment?
+
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 
 From `docs/legal/lawyer-review-2026-12-03.md`. The documents' versions 2026-12-03 already carry

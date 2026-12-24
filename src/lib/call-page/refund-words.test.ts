@@ -14,6 +14,7 @@ const names = { host: "Maya", customer: "Dana" };
 const said = (parts: Part[] | undefined | null) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `<${part.time}>`)).join("");
 const ASKED = new Date("2026-11-20T18:00:00.000Z");
 const BY = new Date("2026-11-21T17:00:00.000Z");
+const CALL = new Date("2026-11-20T16:00:00.000Z");
 
 const input = (over: Partial<RequestInput> = {}, request: Partial<RequestInput["request"]> = {}): RequestInput => ({
   role: "host",
@@ -24,7 +25,8 @@ const input = (over: Partial<RequestInput> = {}, request: Partial<RequestInput["
   nothingAtStake: false,
   beingDecided: false,
   answerBy: BY,
-  charges: [{ paymentId: "p1", label: "The call itself", recordCents: 2000 }],
+  charges: [{ paymentId: "p1", label: "The call itself", recordCents: 2000, bookedCents: 2000 }],
+  callAt: CALL,
   fromMembership: false,
   monthFrozen: false,
   deciding: true,
@@ -45,23 +47,25 @@ describe("asking for a refund", () => {
 
 describe("a refund request", () => {
   it("says who asked and why, to each in their own words", () => {
-    expect(said(requestWords(input()).asked)).toBe(`Dana asked for a refund on <${ASKED.toISOString()}>. Reason: Connection issue.`);
-    expect(said(requestWords(input({ role: "customer", deciding: false })).asked)).toMatch(/^You asked for a refund on /);
+    expect(said(requestWords(input()).asked)).toBe(`Dana asked for a refund for the <${CALL.toISOString()}> call. Reason: Connection issue.`);
+    expect(said(requestWords(input({ role: "customer", deciding: false })).asked)).toMatch(/^You asked for a refund for the /);
     expect(requestWords(input()).note).toBe('"It froze."');
   });
 
   it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
     const words = requestWords(input());
-    expect(said(words.answer?.intro)).toBe(`Dana's card has not been charged yet. Answer by <${BY.toISOString()}> to choose what to charge. You can collect this call's money once you have answered.`);
-    expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
+    expect(said(words.answer?.intro)).toBe(`Answer by <${BY.toISOString()}>. You can collect this call's money once you have answered.`);
+    expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "No refund", less: "Partial refund:", lessField: "Partial refund, in US dollars", lessHint: "US dollars", nothing: "Full refund", lessMostCents: 1950, lessOver: 'A partial refund can be $19.50 at most. For more, choose "Full refund".' }]);
+    expect(words.answer?.messageLabel).toBe("Message to Dana (optional)");
+    expect(words.answer?.small).toBe("An answer cannot be changed afterwards.");
     expect(words.decline).toBeNull();
-    expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
+    expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null, bookedCents: 2000 }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
   });
 
   it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
     const words = requestWords(input({ charges: [], answerBy: null }));
     expect(words.answer).toBeNull();
-    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
+    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to Dana (optional)", button: "No refund" });
     // On the phone the form to give back is a box of its own, under this one.
     expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
   });
@@ -97,7 +101,7 @@ describe("a refund request", () => {
     const words = requestWords(input({ answered: true, charges: [], answers: [{ choice: "full", maxCents: null }, { choice: "less", maxCents: 700 }] }, { status: "answered", decidedAt: answeredAt, decidedAs: "host", message: "Sorry." }));
     // (Read by the host who answered: "You", not her own name.)
     expect(said(words.decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>:`);
-    expect(words.decided?.lines).toEqual(["Charge 1: the charge stays as the call's record gives it", "Charge 2: charge no more than $7.00"]);
+    expect(words.decided?.lines).toEqual(["Charge 1: no refund", "Charge 2: partial refund: no more than $7.00 is charged"]);
     expect(words.message).toBe('Your message: "Sorry."');
     expect(words.standing).toBeNull();
     expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>: no refund.`);
@@ -151,10 +155,11 @@ describe("giving money back", () => {
   it("the question asked once more names the amount, in each moment's own words", () => {
     expect(REFUND_WORDS.sureGiveBack(1250, false)).toBe("Refund $12.50 to the customer? A refund cannot be taken back afterwards.");
     expect(REFUND_WORDS.sureGiveBack(1250, true)).toBe("Give $12.50 back to the member? It cannot be taken back afterwards.");
-    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, 2000)).toBe("The call itself: charge in full ($20.00 by the call's record now).");
-    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, null)).toBe("The call itself: charge in full.");
-    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, 2000)).toBe("The call itself: charge no more than $7.00.");
-    expect(REFUND_WORDS.sureAnswerLine("The call itself", "nothing", null, 2000)).toBe("The call itself: charge nothing.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, 2000)).toBe("The call itself: no refund ($20.00 is charged).");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, null)).toBe("The call itself: no refund.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, 2000)).toBe("The call itself: partial refund of $13.00 ($7.00 is charged).");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, null)).toBe("The call itself: partial refund: no more than $7.00 is charged.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "nothing", null, 2000)).toBe("The call itself: full refund.");
   });
 });
 

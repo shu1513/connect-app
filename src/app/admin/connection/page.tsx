@@ -76,7 +76,7 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
       <p className="mt-1 text-sm opacity-70">
         Off: the hidden member joins no call, and the app is as it was without it. Record only: it joins calls and the grades are saved for 60 days; nothing is
         refunded by them, and hosts still decide every refund request. On: as &quot;Record only&quot;, and when a customer asks for a refund because of the
-        connection, the app answers &quot;charge nothing&quot; by itself if the record is clear: the host&apos;s connection was poor or lost, while the
+        connection, the app answers &quot;Full refund&quot; by itself if the record is clear: the host&apos;s connection was poor or lost, while the
         customer&apos;s own was fine, for at least a quarter of their time together and never less than {BAD_MIN_SECONDS / 60} minutes, with both grades known
         for nine tenths of that time. In every other case the host decides, as today. Both people are told at once, with the record. Nothing is said about it on the call&apos;s page (the founder took the line out on 16 December 2026); the Privacy Policy and the Terms of Service say it. The switch starts on &quot;On&quot; (the founder&apos;s decision of 3 December 2026). Before real
         calls: the new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in force and the lawyer must have answered (docs/for-the-lawyer.md,

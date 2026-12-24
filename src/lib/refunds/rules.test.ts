@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkedAnswer, commaAsPoint, recordVisibleTo, RequestError, typedCents } from "./rules";
+import { checkedAnswer, commaAsPoint, partialMostCents, recordVisibleTo, RequestError, typedCents } from "./rules";
 
 const nobody = { founder: false, requestReason: null, canStillAsk: false };
 
@@ -53,25 +53,37 @@ describe("an amount somebody typed, in dollars", () => {
 
 describe("the answer given for one charge", () => {
   const card = { id: "p1", kind: "card", bookedCents: 4000 };
-  const refusal = (answers: Parameters<typeof checkedAnswer>[1], payment = card) => {
+  // What the call's record gives for the charge right now: here the whole price, unless a test says otherwise.
+  const refusal = (answers: Parameters<typeof checkedAnswer>[1], payment = card, recordCents: number | null = 4000) => {
     try {
-      checkedAnswer(payment, answers);
+      checkedAnswer(payment, answers, recordCents);
       return null;
     } catch (error) {
       return error instanceof RequestError ? error.message : "another error";
     }
   };
-  it("in full and nothing carry no amount", () => {
-    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "full", maxCents: 0 }])).toEqual({ choice: "full", maxCents: null });
-    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "nothing", maxCents: 900 }])).toEqual({ choice: "nothing", maxCents: null });
+  it("no refund and a full refund carry no amount", () => {
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "full", refundCents: 0 }], 4000)).toEqual({ choice: "full", maxCents: null });
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "nothing", refundCents: 900 }], 4000)).toEqual({ choice: "nothing", maxCents: null });
   });
-  it("less: from 50 cents up to a cent under the price", () => {
-    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", maxCents: 50 }])).toEqual({ choice: "less", maxCents: 50 });
-    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", maxCents: 3999 }])).toEqual({ choice: "less", maxCents: 3999 });
-    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 49 }])).toMatch(/less than 50 cents/);
-    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: null }])).toMatch(/less than 50 cents/);
-    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 4000 }])).toMatch(/not less than the price/);
-    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 10 }], { ...card, kind: "member_call" })).toMatch(/from a membership/);
+  it("a partial refund: she says how much goes back, and what is saved is the most that may be charged", () => {
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1500 }], 4000)).toEqual({ choice: "less", maxCents: 2500 });
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1 }], 4000)).toEqual({ choice: "less", maxCents: 3999 });
+    // Off what the call's record gives now, not off the price: a call that comes to $30.00 with $10.00 back is $20.00.
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000 }], 3000)).toEqual({ choice: "less", maxCents: 2000 });
+    // While the record is not final, off the price.
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 1000 }], null)).toEqual({ choice: "less", maxCents: 3000 });
+  });
+  it("a partial refund leaves 50 cents or more to charge: the most is said, and only then", () => {
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", refundCents: 3950 }], 4000)).toEqual({ choice: "less", maxCents: 50 });
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 3951 }])).toBe('A partial refund can be $39.50 at most. For more, choose "Full refund".');
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 4000 }])).toBe('A partial refund can be $39.50 at most. For more, choose "Full refund".');
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 2951 }], card, 3000)).toBe('A partial refund can be $29.50 at most. For more, choose "Full refund".');
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 10 }], { ...card, kind: "member_call" }, 40)).toBe('This charge is too small for a partial refund. Choose "Full refund" or "No refund".');
+    expect(partialMostCents(4000)).toBe(3950);
+  });
+  it("a partial refund with no amount, none at all, or a part of a cent is refused", () => {
+    for (const refundCents of [null, undefined, 0, -5, 12.5, Number.NaN]) expect(refusal([{ paymentId: "p1", choice: "less", refundCents }])).toBe("Type how much to refund.");
   });
   it("a charge without an answer, or with one that is no choice, is refused", () => {
     expect(refusal([])).toBe("Choose an answer for each charge.");

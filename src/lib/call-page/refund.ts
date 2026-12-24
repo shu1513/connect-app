@@ -47,7 +47,7 @@ export type RefundReading = {
 export async function gatherRefund(results: CallResults, now: Date, options: { founder: boolean; asking: string | null; app?: boolean }): Promise<RefundReading> {
   const { call, role, payment, request: view } = results;
   const names = { host: results.nameOf.get(call.hostId) ?? "the host", customer: results.nameOf.get(call.customerId) ?? "the customer" };
-  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, monthFrozen: receipt.monthFrozen, monthCollected: receipt.monthCollected })]));
+  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, customer: names.customer, monthFrozen: receipt.monthFrozen, monthCollected: receipt.monthCollected })]));
   // A free call has no money to ask about.
   if (results.payments.length === 0) return { names, ask: null, request: null, giveBack };
 
@@ -83,7 +83,9 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
       paymentId: p.id,
       label: chargeLabel(p),
       recordCents: results.toBeCharged.get(p.id) ?? null,
+      bookedCents: p.bookedCents,
     })),
+    callAt: call.startsAt,
     fromMembership: payment?.kind === "member_call",
     // (The call's own payment's month. On a call with member time and the rest by card, plans/169, the card's part
     // is answered and settled whatever the month does, so the sentence about a frozen month is not said there.)

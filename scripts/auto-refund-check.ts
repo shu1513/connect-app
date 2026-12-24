@@ -183,7 +183,7 @@ async function main() {
       check("Tom's phone is handed that notice", sent.includes(`A refund request on one of your calls was decided by ${APP_NAME}'s app.`), sent.join(" | "));
 
       const words = (role: "host" | "customer" | "admin") =>
-        requestWords({ role, names: { host: "Tom Check", customer: "Maria Check" }, request, answers, answered: true, nothingAtStake: false, beingDecided: false, answerBy: null, charges: [], fromMembership: false, monthFrozen: false, deciding: role !== "customer", writeTo: "help@example.test" });
+        requestWords({ role, names: { host: "Tom Check", customer: "Maria Check" }, request, answers, answered: true, nothingAtStake: false, beingDecided: false, answerBy: null, charges: [], callAt: request.askedAt, fromMembership: false, monthFrozen: false, deciding: role !== "customer", writeTo: "help@example.test" });
       check("the call's page says the same to Maria", words("customer").decided?.lines[0].startsWith("You will not be charged for this call.") === true && words("customer").decided?.lines.some((one) => one.includes("write to help@example.test")) === true);
       check("and to Tom, and offers him no form to answer", words("host").decided?.lines[0].startsWith("Maria Check asked for a refund because of the connection") === true && words("host").answer === null && words("host").decline === null);
       check("the founder reads the facts with nobody addressed", words("admin").decided?.lines.length === 1 && words("admin").decided?.lines[0].startsWith("Together for 30 minutes") === true, words("admin").decided?.lines[0]);

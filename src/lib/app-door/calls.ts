@@ -18,6 +18,7 @@ import { END_WORDS } from "@/lib/call-page/end-words";
 import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
+import { refundStatusOf } from "@/lib/refunds/requests";
 import { payOpensAt } from "@/lib/payments/rules";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -189,6 +190,8 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
   const { calls, older } = await pastCallRows(person.id, page, now);
   const listed = await listCalls(person.id, calls, now);
   const cancelled = new Set(calls.filter((call) => call.cancelledAt).map((call) => call.id));
+  // A refund request's short status stands in the place of "Finished" (the founder, 24 December 2026), as on the website's list.
+  const refundOf = await refundStatusOf(calls.map((call) => call.id));
   // "Your rating" (plans/69-home-page-in-order.md, choice T), from the function the website's "Past calls" asks: the
   // stars this person gave, or "open" while they can still rate the call. Never what the other person gave.
   const ratingOf = await ownRatingsOf(person.id, calls, now);
@@ -201,7 +204,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
     serverNow: new Date().toISOString(),
     title: CALL_WORDS.pastTitle,
     // A past call is never open and is always over, also one that was cancelled before its time.
-    calls: listed.map((call) => ({ ...callFor(call, bothSides(listed)), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded, ownRating: ownRating(call.id) })),
+    calls: listed.map((call) => ({ ...callFor(call, bothSides(listed)), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : (refundOf.get(call.id) ?? CALL_WORDS.statusEnded), ownRating: ownRating(call.id) })),
     page,
     more: older,
     empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noPast : CALL_WORDS.noMore) : null,

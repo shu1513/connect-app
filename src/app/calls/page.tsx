@@ -5,6 +5,7 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { listCalls, pastCallRows } from "@/lib/home/list-calls";
+import { refundStatusOf } from "@/lib/refunds/requests";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { requireUser } from "@/lib/session";
 
@@ -44,7 +45,11 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
     const line = rowOf.get(call.id)?.payment ?? "";
     return !call.cancelledAt && /^Charged \$[\d,.]+$/.test(line) ? "" : line;
   };
-  const anyStatus = calls.some((call) => call.cancelledAt);
+  // A refund request's short status, for both people of the call (the founder, 24 December 2026): "Refund requested"
+  // while it waits, then "Full refund", "Partial refund" or "No refund". A cancelled call keeps "Cancelled".
+  const refundOf = await refundStatusOf(calls.map((call) => call.id));
+  const statusOf = (call: (typeof calls)[number]) => (call.cancelledAt ? CALL_WORDS.statusCancelled : (refundOf.get(call.id) ?? null));
+  const anyStatus = calls.some((call) => statusOf(call) !== null);
   const anyMoney = calls.some((call) => moneyOf(call) !== "");
 
   return (
@@ -83,7 +88,7 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                   </td>
                   <td className="py-2 pr-4" data-cell="with">{rowOf.get(call.id)?.name ?? "Unknown"}</td>
                   {bothSides ? <td className="py-2 pr-4" data-cell="role">{call.hostId === user.id ? "Host" : "Customer"}</td> : null}
-                  {anyStatus ? <td className="py-2 pr-4" data-cell="status">{call.cancelledAt ? CALL_WORDS.statusCancelled : null}</td> : null}
+                  {anyStatus ? <td className="py-2 pr-4" data-cell="status" data-refund-status={refundOf.has(call.id) && !call.cancelledAt ? "" : undefined}>{statusOf(call)}</td> : null}
                   {anyMoney ? <td className="py-2 pr-4" data-cell="payment">{moneyOf(call) || null}</td> : null}
                   <td className="pr-4 whitespace-nowrap" data-cell="rating" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
                     {rating === "open" ? (
