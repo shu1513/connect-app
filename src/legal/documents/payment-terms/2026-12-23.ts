@@ -862,7 +862,7 @@ call, and to every later month of a membership or a monthly contribution, which 
 cancel before that month begins (sections 10.4 and 11.4). A membership or a monthly
 contribution is not frozen at the version of the day you joined. Where the law of your place
 sets its own notice or asks for your yes before a change to a payment that renews, that law
-applies too (section 10.8 says how a higher monthly amount is agreed).
+applies too. A member's price is never raised while they stay a member (section 10.8).
 
 ---
 
