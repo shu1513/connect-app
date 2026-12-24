@@ -45,7 +45,25 @@ What went into the documents, clause by clause, what was joined, and what was he
 `applied-terms-of-service.md`, `applied-host-agreement.md`, `applied-payment-terms.md`,
 `applied-privacy-policy.md`, `applied-small-documents.md`.
 
-The checks: `check-consistency.md` and `check-opposing-counsel.md`.
+The checks: `check-consistency.md` (20 points) and `check-opposing-counsel.md` (16 that must be
+fixed, 27 improvements, 11 cuts for length).
+
+The hunt for edge cases, asked for by the founder on 23 December ("maximum protection for us that
+cover as much as possible including all edge cases"): `edge-money.md`, `edge-calls-people.md`,
+`edge-content-data.md` and `edge-contract-company.md`. Together they tested 285 situations; 143
+were covered already, and each of the other 142 has a clause ready to paste.
+
+## Where this stands (24 December 2026)
+
+**Not finished.** The new versions hold the answers to the lawyer points. They do **not** yet hold
+the checkers' fixes or the edge-case clauses: those wait in the six files above. What is left:
+
+1. Put the checkers' fixes and the edge-case clauses into the seven new versions. Several hunters
+   picked the same new clause numbers (Terms 2.5, 19.4, 1.7; Host Agreement 7.8) and several
+   rewrite the same clause (Terms 3.2, 8.2, 16.2, 24.3; Host Agreement 17.8): each is joined into
+   one clause, never two.
+2. Read the result once more as a whole, run every check, and look at the pages.
+3. Open the pull request.
 
 ## The new versions
 
