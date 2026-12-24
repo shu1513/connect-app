@@ -414,13 +414,25 @@ async function main() {
     check("in the row's order", same(await peopleShown(), [ben.id, ann.id, cal.id]), await peopleShown());
     const sideBySide = `(() => { const tops = [...document.querySelectorAll("[data-follow-up-person]")].map((li) => Math.round(li.getBoundingClientRect().top)); return tops.length === 3 && tops.every((top) => top === tops[0]); })()`;
     check('the three stand side by side; the one of "Haven\'t seen lately" stands under them in the same box, and there is no second box', (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`(() => { const box = document.querySelector("[data-follow-up]"); const late = box.querySelectorAll("[data-not-lately-person]"); const first = box.querySelector("[data-follow-up-person]"); return late.length === 1 && late[0].getBoundingClientRect().top > first.getBoundingClientRect().bottom - 1 && document.querySelectorAll("[data-not-lately-person]").length === 1 && document.querySelector("[data-not-lately]") === null; })()`)) === true);
-    // The "i" opens a box with the two lines that say who is here, and closes again.
-    await inPage(`document.querySelector("[data-follow-up] [data-insights-about]").click()`);
-    const aboutWords = await inPage<string>(`document.querySelector("[data-follow-up] dialog[open]")?.innerText ?? ""`);
-    check('the "i" says who is on the list, in two short lines', FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays).every((line) => aboutWords.includes(line)) && aboutWords.includes(FOLLOW_UP_WORDS.title), aboutWords);
+    // The "i" opens a LITTLE box right under it with the two lines that say who is here (the founder, 23 December
+    // 2026: no box in the middle of the screen, nothing greyed out), and it closes again.
+    const mark = `document.querySelector("[data-follow-up] [data-about-pop]")`;
+    const aboutBox = `document.querySelector("[data-follow-up] [data-about-box]")`;
+    await inPage(`${mark}.click()`);
+    const aboutWords = await inPage<string>(`${aboutBox}?.innerText ?? ""`);
+    check('the "i" says who is on the list, in two short lines', FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays).every((line) => aboutWords.includes(line)), aboutWords);
+    check("it is a little box right under the \"i\", inside the same box of the page: no dialog, nothing over the page, and the people can still be pressed", (await inPage<boolean>(`(() => { document.querySelector("[data-follow-up]").scrollIntoView({ block: "center" }); const box = ${aboutBox}.getBoundingClientRect(); const i = ${mark}.getBoundingClientRect(); const card = document.querySelector("[data-follow-up]").getBoundingClientRect(); const late = document.querySelector("[data-follow-up] [data-not-lately-person] button").getBoundingClientRect(); const under = document.elementFromPoint(late.left + late.width / 2, late.top + late.height / 2); return document.querySelector("dialog[open]") === null && document.querySelector(":modal") === null && box.top >= i.top && box.top - i.bottom < 24 && box.left >= card.left && box.right <= card.right && box.height < 200 && Boolean(under?.closest("[data-not-lately-person]")); })()`)) === true);
     // Closed by its own "✕", as she would.
-    await inPage(`document.querySelector('[data-follow-up] dialog[open] button[aria-label="Close"]').click()`);
-    check("and its own ✕ closes it again", await until(`document.querySelector("[data-follow-up] dialog[open]") === null && document.querySelector("[data-follow-up] dialog") !== null`));
+    await inPage(`${aboutBox}.querySelector('button[aria-label="Close"]').click()`);
+    check("its own ✕ closes it again", await until(`${aboutBox} === null`));
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    await inPage(`document.querySelector("[data-follow-up] ul").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))`);
+    check("a press anywhere else closes it too", await until(`${aboutBox} === null`));
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    await inPage(`${mark}.click()`);
+    check('and so does the "i" again', await until(`${aboutBox} === null`));
     await open(390, "/", "[data-follow-up]");
     check("phone-sized: still side by side, and nothing is wider than the screen", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
 

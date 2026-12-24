@@ -125,6 +125,12 @@ and in both apps:
   "Haven't seen lately" (up to three), in lines of three. Each keeps their own line ("First call Dec 22", "Last
   call Oct 22"), their own rule and their own "×" (a first-call person is gone for good, the other comes back
   after his next call). The title "Haven't seen lately" is on no screen any more. No box when nobody is on either.
+- **The box of the "i" is small** (the founder, 23 December 2026, on seeing the first build, which opened a box in
+  the middle of the screen and greyed out the rest: "This is extremely intrusive"; and: "we should have NO
+  intrusive pop up of this center then grey out the rest anywhere in the app"). It opens right under the "i", over
+  the people, with its own "×"; the rest of the screen stays as it is and can be used. Website:
+  `src/components/about-pop.tsx`; apps: inside the card in `mobile/src/home/not-lately.tsx`. The other centre pop-ups
+  of the app are changed in their own change, after this one.
 - **The small "i"** beside the title opens two short lines: "People who had their first call with you in the last week." and "People you have not talked with for more than 45 days, or for longer than is usual for them." The founder's own draft said
   "We found that following up ... could increase the chance of a reconnect call"; we have no numbers for that, so
   the lines say who is on the list and claim no result (mine; he said "you know a better way of saying it"). The

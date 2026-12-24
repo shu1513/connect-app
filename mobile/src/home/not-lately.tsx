@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversationOpened, AppFollowUp, AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -38,6 +38,9 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
   const [busy, setBusy] = useState(false);
   // What the server said about a touch, with the person it was about: it goes when that person leaves the row.
   const [said, setSaid] = useState<{ key: string; words: string } | null>(null);
+  // The little box of the "i": open or not, and where the title's row ends inside the card, so it hangs right under it.
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [under, setUnder] = useState<{ top: number; left: number; width: number } | null>(null);
   // The newest way to read the screen again: by the time an answer is in, the calendar may be on another day.
   const changed = useRef(onChanged);
   useEffect(() => {
@@ -97,9 +100,9 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
   return (
     <Card>
       {about ? (
-        <View style={styles.top}>
+        <View style={styles.top} onLayout={({ nativeEvent: { layout } }) => setUnder({ top: layout.y + layout.height + 6, left: layout.x, width: layout.width })}>
           <Heading>{title}</Heading>
-          <Pressable accessibilityRole="button" accessibilityLabel={about.label} onPress={() => Alert.alert(title, about.lines.join("\n\n"))} hitSlop={14} style={styles.about}>
+          <Pressable accessibilityRole="button" accessibilityLabel={about.label} accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(!aboutOpen)} hitSlop={14} style={styles.about}>
             <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
               <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
                 i
@@ -140,6 +143,21 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
           ))}
         </View>
       ))}
+      {/* The little box of the "i" (the founder, 23 December 2026): right under the title, over the people, with its own "×". Nothing is greyed out and the rest of the screen stays in use. It is the card's own last child, so it lies on top and its "×" can be pressed. */}
+      {about && aboutOpen && under ? (
+        <View style={[styles.aboutBox, under, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
+          <View style={styles.aboutLines}>
+            {about.lines.map((line) => (
+              <Text key={line} style={[styles.aboutLine, { color: colors.text }]}>
+                {line}
+              </Text>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
+            <Ionicons name="close" size={18} color={colors.soft} />
+          </Pressable>
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -149,6 +167,10 @@ const styles = StyleSheet.create({
   about: { height: 22, justifyContent: "center", marginLeft: 10 },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
+  aboutBox: { position: "absolute", zIndex: 2, flexDirection: "row", borderWidth: 1, borderRadius: shape.field, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
+  aboutLine: { fontSize: type.small, lineHeight: 20 },
+  aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   people: { flexDirection: "row", gap: 8 },
   person: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: shape.field },
   button: { marginTop: 4, maxWidth: "100%", borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },

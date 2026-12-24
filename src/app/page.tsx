@@ -52,7 +52,7 @@ import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
-import { InsightsAbout } from "@/components/insights-about";
+import { AboutPop } from "@/components/about-pop";
 import { ReminderBell } from "@/components/reminder-box";
 import { ReminderWords } from "@/components/reminder-words";
 import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
@@ -591,9 +591,10 @@ export default async function HomePage(props: PageProps<"/">) {
       */}
       {followRow.length > 0 && (
         <section className={`${warm.card} mt-6`} data-follow-up>
-          <div className="flex items-center gap-1">
+          {/* (Positioned: the little box of the "i" hangs under this row, over the people, and greys out nothing.) */}
+          <div className="relative flex items-center gap-1">
             <h2 className={sectionTitle}>{FOLLOW_UP_WORDS.title}</h2>
-            <InsightsAbout label={FOLLOW_UP_WORDS.aboutLabel} title={FOLLOW_UP_WORDS.title} lines={FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)} />
+            <AboutPop label={FOLLOW_UP_WORDS.aboutLabel} lines={FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)} />
           </div>
           <ul className="mt-3 grid grid-cols-3 gap-2">
             {followRow.map((one) => (
