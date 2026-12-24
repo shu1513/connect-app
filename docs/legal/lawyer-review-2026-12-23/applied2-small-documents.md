@@ -149,6 +149,10 @@ This is a consent text, so each change is as small as its fix needs.
 
 - consistency 19 -> section 1: "start a project" added. Checked: `src/lib/projects/projects.ts`
   refuses a host who has not passed ("Confirm who you are before you start a project.").
+  **Corrected on 24 December 2026, before this draft was ever online:** the phone apps show this
+  notice whole, and they may say nothing of a project. The founder chose a pointer in its place:
+  "... or do the other things section 2.1 of the Host Agreement names." (The lawyer file,
+  section 118, point 49.)
 - calls E34 -> section 1, end of the first paragraph: we may ask for the check again.
 - consistency 1 -> section 4, new last sentence: Stripe is also responsible in its own right
   and uses what it collects to run and improve its identity and fraud services. This matches
