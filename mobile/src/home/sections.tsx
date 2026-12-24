@@ -75,7 +75,8 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
 /**
  * "Your member time" (plans/69, choice X): one line for each host this person has a month with that
  * still has time in it. "Book a time" leads to her page, and is there only where the server says the
- * app may book from that month.
+ * app may book from that month. The time itself ("45 minutes") is green and bold, as on the website (the founder,
+ * 23 December 2026): the server sends it with its " left", which stays in the plain colour.
  */
 export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   const colors = useColors();
@@ -83,14 +84,18 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   return (
     <Card>
       <Heading>Your member time</Heading>
-      {lines.map((line) => (
-        <View key={line.handle}>
-          <Text style={[styles.small, { color: colors.text }]}>
-            <Text style={styles.bold}>{line.name}</Text>: {line.left} until {dateOnly(line.until)}
-          </Text>
-          {line.book ? <TextLink label="Book a time" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
-        </View>
-      ))}
+      {lines.map((line) => {
+        const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
+        return (
+          <View key={line.handle}>
+            <Text style={[styles.small, { color: colors.text }]}>
+              <Text style={styles.bold}>{line.name}</Text>: <Text style={[styles.time, { color: colors.goDeep }]}>{time}</Text>
+              {line.left.slice(time.length)} until {dateOnly(line.until)}
+            </Text>
+            {line.book ? <TextLink label="Book a time" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
+          </View>
+        );
+      })}
     </Card>
   );
 }
@@ -279,6 +284,7 @@ const styles = StyleSheet.create({
   line: { borderTopWidth: 1, paddingTop: 12 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  time: { fontWeight: "600" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   person: { flexDirection: "row", gap: 12, paddingTop: 12, borderTopWidth: 1, alignItems: "flex-start" },
   first: { borderTopWidth: 0, paddingTop: 0 },

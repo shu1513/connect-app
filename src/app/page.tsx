@@ -600,14 +600,14 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {/* A member's unused time, one line for each host (plans/69, choice X). */}
+      {/* A member's unused time, one line for each host (plans/69, choice X). The time itself is green and bold (the founder, 23 December 2026): it is there to be used. */}
       {memberTime.length > 0 && (
         <section className={`${warm.card} mt-6`} data-member-time>
           <h2 className={sectionTitle}>Your member time</h2>
           <ul className="mt-1 text-sm">
             {memberTime.map((line) => (
               <li key={line.handle} data-member-line={line.handle}>
-                <strong>{line.name}</strong>: {timeWords(line.minutesLeft)} left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly /> ·{" "}
+                <strong>{line.name}</strong>: <span className="font-semibold text-[#166534]" data-member-minutes>{timeWords(line.minutesLeft)}</span> left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly /> ·{" "}
                 <Link href={`/h/${line.handle}`} className={plainLink}>
                   Book a time
                 </Link>
