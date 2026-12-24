@@ -242,6 +242,8 @@ export const WAIT_WORDS = {
   saved: "You'll be notified when a time opens.",
   /** The row on top of his home page while a host he marked hours for is available now, inside them (plans/160). It leads to her page. */
   availableNow: (name: string) => `${name} is available now`,
+  /** What the row's "×" is called for a screen reader. The row comes back when she switches on again. */
+  hideAvailableNow: (name: string) => `Hide "${name} is available now"`,
   change: "Change",
   stop: "Stop",
   /** Closes the small week without saving. */

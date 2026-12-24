@@ -1,11 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readMarks, WAIT_WORDS } from "@/lib/home/wait-hours";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
 import { requireActiveUser, requireUser } from "@/lib/session";
-import { saveWait, stopWait, WaitError } from "@/lib/waits/waits";
+import { tidyHandle } from "@/lib/profiles/handles";
+import { hideAvailableNow, saveWait, stopWait, WaitError } from "@/lib/waits/waits";
 
 /** Back on a host's page, the page opens where the link stands. (The address carries the notice, so the place is added after it.) */
 const place = (back: string) => (back.startsWith("/h/") ? "#wait" : "");
@@ -46,4 +48,14 @@ export async function stopWaitAction(formData: FormData) {
     notice = WAIT_WORDS.wentWrong;
   }
   redirect(`${withNotice(back, notice)}${place(back)}`);
+}
+
+/**
+ * "×" on the row "Maya Chen is available now" on his home page (plans/160, rule 5; the founder, 24 December 2026): the
+ * row is put away until she switches on again. He stays on his home page. Whose row comes from the login.
+ */
+export async function hideAvailableNowAction(formData: FormData) {
+  const user = await requireUser();
+  await hideAvailableNow(user.id, tidyHandle(String(formData.get("handle") ?? "")));
+  revalidatePath("/");
 }

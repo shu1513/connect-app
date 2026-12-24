@@ -60,6 +60,7 @@ import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
 import { RHYTHM } from "@/lib/people/rhythm";
 import { doneCheckInAction, hideFollowUpAction, hideNotLatelyAction } from "./contacts/actions";
+import { hideAvailableNowAction } from "./h/[handle]/wait-actions";
 import { openConversationAction } from "./conversations/actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
@@ -347,16 +348,28 @@ export default async function HomePage(props: PageProps<"/">) {
       {/*
         "Maya Chen is available now" (plans/160-available-now-in-my-hours.md): a host this person marked hours for
         with "Notify me" is available now, inside those hours, and he could call her at this moment. The whole row
-        leads to her page, where "Call now" is. It comes and goes with her switch; nothing to press away.
+        leads to her page, where "Call now" is, and ends in the small arrow of such rows. It comes and goes with her
+        switch; its "×" puts it away until she switches on again (the founder, 24 December 2026).
       */}
       {nowForYou.length > 0 && (
         <ul className="mt-6 space-y-2" data-available-for-you>
           {nowForYou.map((host) => (
-            <li key={host.hostId}>
-              <Link href={`/h/${host.handle}`} className="flex min-h-11 items-center gap-3 rounded-2xl border border-[#86efac] bg-[#dcfce7] px-4 py-2 text-sm font-bold" data-available-for-you-host={host.handle}>
+            <li key={host.hostId} className="flex items-center rounded-2xl border border-[#86efac] bg-[#dcfce7] text-sm">
+              <Link href={`/h/${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pl-4 font-bold" data-available-for-you-host={host.handle}>
                 <HostPhoto photoId={photos.get(host.hostId) ?? null} name={host.name} small />
                 <span className="min-w-0 flex-1">{WAIT_WORDS.availableNow(host.name)}</span>
+                {/* The small arrow of every row that is pressed whole (the founder, 24 December 2026: "is this clickable?"). Decoration: the link is read by its words. */}
+                <span aria-hidden className="shrink-0 text-2xl leading-none font-normal text-[#57534e]" data-available-for-you-arrow>
+                  ›
+                </span>
               </Link>
+              {/* "×" puts the row away until she switches on again (rule 5). Beside the link, never inside it. */}
+              <form action={hideAvailableNowAction} className="shrink-0">
+                <input type="hidden" name="handle" value={host.handle} />
+                <button type="submit" aria-label={WAIT_WORDS.hideAvailableNow(host.name)} className="flex size-11 items-center justify-center text-lg leading-none text-[#57534e] hover:text-[#1c1917]" data-available-for-you-hide>
+                  ×
+                </button>
+              </form>
             </li>
           ))}
         </ul>

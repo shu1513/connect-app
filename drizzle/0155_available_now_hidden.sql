@@ -1,0 +1,1 @@
+ALTER TABLE "time_waits" ADD COLUMN "now_hidden_period" uuid;

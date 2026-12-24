@@ -1659,6 +1659,12 @@ export const timeWaits = pgTable(
     toldStarts: jsonb("told_starts").$type<number[]>().notNull().default([]),
     /** Whether the last message named a time only a member could book: such a message goes to a member only. */
     toldMembersOnly: boolean("told_members_only").notNull().default(false),
+    /**
+     * The stretch of her "Available now" (`host_calendars.available_period`) whose row on his home page he put away
+     * with its "×" (plans/160-available-now-in-my-hours.md, rule 5). When she switches on again that is another
+     * stretch, and the row is back. Null: he put none away.
+     */
+    nowHiddenPeriod: uuid("now_hidden_period"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
