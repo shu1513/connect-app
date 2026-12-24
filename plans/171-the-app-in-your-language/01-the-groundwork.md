@@ -386,6 +386,16 @@ points, five taken, one in part:
 Checked after these: all unit tests (3,037), lint, types, `scripts/language-check.ts --app` on the private
 database (91 checks, 36 of them the phone's), `app-account-check`, `calendar-connect-check`.
 
+## The second read of pull request 632 (Claude's own, 24 December 2026)
+
+CodeRabbit had used up its reviews again ("Review limit reached… next included review available in 47
+minutes"), so by the founder's rule Claude read the whole change itself, line by line, and did not wait: all
+31 files, the tests too. Nothing wrong in what the code does. Three small faults in how it reads, mended:
+the explanation above the function that records an acceptance (`finishSigningUp`) had been cut away by
+mistake and a comment for a list that no longer exists was left behind; the explanation of
+`languageOfAsker` stood above the wrong function; and one name was used for two things in the Account
+steps' address.
+
 ## Astra's read of piece 1b's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: English and the answers to the phone apps are word for word as before; no way for a visitor to

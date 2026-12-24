@@ -173,10 +173,6 @@ export async function languageOfSignUp(requestHeaders: Headers | null | undefine
 }
 
 /**
- * The language in effect for a signed-in person's own request, from what their account keeps and
- * what the request's phone or browser says. `open` is the founder's list as read for this request.
- */
-/**
  * The languages a person can choose from, each with its own name: English, and what the founder has opened.
  * A founder's own account is offered the closed ones too, to look at a language before opening it.
  */
@@ -184,6 +180,10 @@ export function languagesOffered(open: readonly string[], founder: boolean): Arr
   return LANGUAGES.filter((language) => language.code === ENGLISH || founder || open.includes(language.code)).map(({ code, name }) => ({ code, name }));
 }
 
+/**
+ * The language in effect for a signed-in person's own request, from what their account keeps and
+ * what the request's phone or browser says. `open` is the founder's list as read for this request.
+ */
 export async function languageOfAsker(asked: { person: { id: string; kept: { language: string | null; languageChosen: boolean } } | null; tags: readonly string[]; open: readonly string[] }): Promise<Language> {
   const own = asked.person?.kept.languageChosen ? asked.person.kept.language : null;
   // Only a choice that is closed needs the second look: whether the account is a founder's.
