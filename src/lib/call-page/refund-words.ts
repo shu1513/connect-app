@@ -33,7 +33,7 @@ const answerLine = (choice: string, maxCents: number | null) => (choice === "not
 
 export const REFUND_WORDS = {
   /** The two reasons a customer can give, as they are read back with a request. */
-  reasons: { connection: "The connection was bad.", other: "Something else." } as Record<string, string>,
+  reasons: { connection: "Connection issue.", other: "Something else." } as Record<string, string>,
 
   /** What the customer is told after sending a request. */
   sent: "Your request was sent. The host has been told and decides. You will get an email with the answer.",
@@ -92,8 +92,8 @@ export function refundLineWords(line: string, refund: { reason: string | null; d
 
 export type RecordWords = {
   title: string;
-  /** What the record is and is not: always shown with it. */
-  warning: string;
+  /** What the record is and is not, in short lines: behind the small "i" beside the title. */
+  about: { label: string; lines: string[] };
   /** Said when no browser sent any report. */
   unknown: string | null;
   people: Array<{
@@ -112,7 +112,7 @@ export type RecordWords = {
 
 const gradeCells = (times: GradeTimes) => [times.excellent, times.good, times.poor, times.lost, times.unknown].map((seconds) => (seconds > 0 ? formatDuration(seconds) : "—"));
 
-/** The short summary of a call's quality record, always with the plain warning about what it is and is not. */
+/** The short summary of a call's quality record. What it is and is not stands behind its "i" (the founder, 23 December 2026: "remove or tuck away"). */
 export function recordWords(summary: QualitySummary, names: Names): RecordWords {
   const person = (name: string, part: "host" | "customer", other: string, quality: PersonQuality): RecordWords["people"][number] => ({
     name: `${name} (${part})`,
@@ -131,9 +131,15 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
     ],
   });
   return {
-    title: "The call's connection record",
-    warning:
-      "These are approximate periods put together from what each browser reported, and from the video service's own messages. Missing reports do not show that a connection worked, and nothing here shows whose fault a problem was or what was said or seen on the call.",
+    title: "Call connection",
+    about: {
+      label: "About this record",
+      lines: [
+        "Approximate times, put together from what each browser reported and from the video service's own messages.",
+        "A missing report does not show that a connection worked.",
+        "Nothing here shows whose fault a problem was, or what was said or seen on the call.",
+      ],
+    },
     unknown: summary.anyNotes ? null : "No connection reports; quality unknown.",
     people: [person(names.host, "host", names.customer, summary.host), person(names.customer, "customer", names.host, summary.customer)],
   };
@@ -148,8 +154,6 @@ export type AskWords = {
   intro: Part[];
   /** The two reasons to choose from, each with the label of its box for a sentence or two. */
   reasons: Array<{ reason: "connection" | "other"; label: string; noteLabel: string }>;
-  /** Said above the connection record, which the customer is shown before a request about the connection is sent. */
-  recordIntro: string;
   send: string;
   no: string;
 };
@@ -159,15 +163,14 @@ export type AskWords = {
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
 export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  const byItself = appMayAnswer ? ` If you say the connection was bad and the video service's record clearly shows that it was ${names.host}'s connection, ${APP_NAME}'s app answers by itself.` : "";
+  const byItself = appMayAnswer ? ` For a connection issue, the app checks "Call connection": if it clearly shows that ${names.host}'s connection was bad, you can get a refund without ${names.host}'s approval.` : "";
   return {
     title: "Ask for a refund",
     intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
     reasons: [
-      { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional, one or two sentences)" },
+      { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
     ],
-    recordIntro: `This is the record of the connection on this call. ${names.host} will see the same record with your request. Look at it first; then send your request if you still want to.`,
     send: "Send request",
     no: "Do not ask",
   };

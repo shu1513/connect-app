@@ -172,7 +172,7 @@ async function main() {
     const saved = await requestOf(a);
     check("the record saved with the request is the one the customer confirmed", saved.reason === "connection" && saved.summary === second.json && saved.note === "It froze for minutes.");
     const toHost = await mail(`refund-request:${saved.id}:host`);
-    check("the host is told at once, with the reason and the time by which an answer costs nothing", toHost?.to === host.email && toHost.body.includes("The connection was bad.") && toHost.body.includes("It froze for minutes.") && toHost.body.includes("If you answer by"));
+    check("the host is told at once, with the reason and the time by which an answer costs nothing", toHost?.to === host.email && toHost.body.includes("Connection issue.") && toHost.body.includes("It froze for minutes.") && toHost.body.includes("If you answer by"));
 
     const b = await paid();
     await ask(b, 60, "other", "The host was rude.");

@@ -24306,3 +24306,61 @@ invitation after a call), and both phone apps. See the plan.
 
 Checked: `scripts/home-browser-check.ts` and `scripts/home-check.ts` ("Decline" and "Cancel request" still ask first
 and still do what they did), the website's unit tests, and real pictures of "Decline" and of the "i" beside "earned".
+
+## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
+
+The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
+
+- The first reason reads "Connection issue" in place of "The connection was bad": on the choice itself, where the
+  request is read back ("Reason: Connection issue."), in the host's email and on the founder's "Reports and safety"
+  page. The second reason, "Something else", is unchanged.
+- While the app may answer a clear case by itself (plan 77, the switch "On"), the sentence before the two reasons now
+  reads: "For a connection issue, the app checks "Call connection": if it clearly shows that Maya's connection was
+  bad, you can get a refund without Maya's approval." Before: "If you say the connection was bad and
+  the video service's record clearly shows that it was Maya's connection, Creator Blvd's app answers by itself."
+- The builder's choices: "the app checks" in place of the founder's "check" (it must still be said that a program
+  decides); "clearly shows" and "can" are kept, because the rule gives the refund only in a clear case; "One request
+  per call." stays.
+
+- The sentence above the call's connection record is gone (the founder: "we can remove this"): "This is the record
+  of the connection on this call. Maya will see the same record with your request. Look at it first; then send your
+  request if you still want to." The record itself is shown as before, and a request is still sent only if the record
+  is the one the customer saw.
+- The record is headed "Call connection" in place of "The call's connection record" (the founder).
+- The grey text under that heading is tucked away (the founder: "remove or tuck away"): a small "i" beside the heading
+  opens a little box with it, in three short lines, and its own "×" (`AboutPop`, the box of plan 168; in the phone
+  apps a little box of the record's own, under the heading). The builder's choice between the two: tucked away, not
+  removed, because the lines say what the record cannot show ("A missing report does not show that a connection
+  worked", "Nothing here shows whose fault a problem was"), and both people decide about money with it.
+- The page's one line about the money ("You earned $23.47", "Payment pending") stands under the refund box, right over
+  "Details", in place of over the refund box (the founder: "completely out of place"). "Details" is what the line is
+  worked out from, so the two now stand together. The same in the phone apps. Without a refund box nothing moves.
+
+Where: `src/lib/call-page/refund-words.ts` (the phone apps are sent the same words), `src/lib/refunds/emails.ts`,
+`src/app/admin/reports/page.tsx`, `src/app/calls/[id]/results/refund-request.tsx`, the pinned copies in the tests and
+in `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts`. The phone apps: the answer with the record
+(`AppRefundLook`) no longer carries `intro`, and the record in it (`AppRefundRecord`) carries `about` (a label and
+short lines) in place of `warning`; the apps' box (`mobile/src/results/refund-box.tsx`) draws accordingly. An app
+built before this change does not accept the new answer, so the apps need a new build. The phone screens were not
+looked at on a phone: the apps' own tests and type check run with the pull request.
+`docs/for-the-lawyer.md`, section 42: point 17 carries the new sentence and two questions about it, point 19 the
+removed sentence.
+
+Astra's check of the code (GPT-6.3 Astra, high), first round, on the words and the removed sentence: four points.
+Taken: the sentence had said the app checks "the call's connection record", which is the name of the browsers'
+reports shown under it, while the app decides by the video service's own record (the hidden member's grades), so it
+said "the video service's record of the call" for a while. The founder did not like those words: "just do "Call
+connection"". The sentence names "Call connection" again, and the difference between the two records is a question
+in the lawyer file (section 42, point 17) in place of words on the screen. Also taken: four comments and one test's name still spoke the old words. Not
+taken: showing the sentence only for calls where the app could really answer by itself (every charge still open, no
+frozen month, no block before the end). It was so before this change too, the sentence says "can", and it is a
+question in the lawyer file (section 42, point 17).
+
+Second round (the heading, the "i", the money line): one point, taken. In the phone apps the button around the small
+"i" was 22 points tall; it is now a finger tall and wide (44 points), in a row as tall. Astra found nothing wrong on
+the website (the "i" cannot send the form it stands near), in what the apps are sent, in the check scripts, or in the
+three short lines, which say what the one sentence said.
+
+Checked: the unit tests, lint and the type check; `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts` on a
+private database with Stripe's test mode; the box, the form, the "i" pressed and a host's page after her answer in a
+real browser (pictures for the founder). Not looked at on a phone.

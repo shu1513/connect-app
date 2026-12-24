@@ -2089,8 +2089,8 @@ export type AppInvitationPop = { inviteId: string; membershipId: string; title: 
  */
 export type AppRefundRecord = {
   title: string;
-  /** What the record is and is not: always shown with it. */
-  warning: string;
+  /** What the record is and is not, in short lines: behind the small "i" beside the title. */
+  about: { label: string; lines: string[] };
   /** Said when no device sent any report. */
   unknown: string | null;
   people: Array<{
@@ -2176,7 +2176,7 @@ export type AppRefund = {
 };
 
 /** The answer of GET /api/app/calls/[id]/refund/record: the connection record as it stands now, for a customer about to ask, and the mark of exactly this record. */
-export type AppRefundLook = { intro: string; record: AppRefundRecord; seen: string };
+export type AppRefundLook = { record: AppRefundRecord; seen: string };
 
 /** The answer of POST /api/app/calls/[id]/refund/ask. "changed": the record is no longer the one that was shown, and nothing was sent. */
 export type AppRefundAsked = { state: "sent" | "changed"; notice: string };

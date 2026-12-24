@@ -169,7 +169,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {nameOf.get(call.customerId)} asked {nameOf.get(call.hostId)} (host), <LocalTime iso={request.askedAt.toISOString()} />
               </p>
               <p className="mt-1">
-                Reason: {request.reason === "connection" ? "the connection was bad" : "something else"}
+                Reason: {request.reason === "connection" ? "connection issue" : "something else"}
                 {request.note ? `. "${request.note}"` : "."}
               </p>
               {serverRecords.get(request.id)?.any ? (

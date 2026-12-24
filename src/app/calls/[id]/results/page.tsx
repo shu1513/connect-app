@@ -342,14 +342,16 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
+      {/* Asking for a refund, or the request and its answer. The way to ask is behind the three dots, and the box is
+          drawn once it was pressed there (`?refund=1`); where the dots are not drawn, it is one closed line here. */}
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} />
+      {/* The one line about the money: under the refund box and right over "Details", which holds what it is worked out from
+          (the founder, 23 December 2026: over a refund request it was "completely out of place"). */}
       {money && !money.quiet && (
         <p className="mt-6 font-medium" data-money-line>
           {money.words}
         </p>
       )}
-      {/* Asking for a refund, or the request and its answer. The way to ask is behind the three dots, and the box is
-          drawn once it was pressed there (`?refund=1`); where the dots are not drawn, it is one closed line here. */}
-      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} />
       {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
       <details className="mt-2" open={detailsOpen} data-call-details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>
