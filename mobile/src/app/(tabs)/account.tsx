@@ -176,7 +176,7 @@ export default function AccountPlace() {
       setSaid(answer.ok ? (typeof answer.data?.said === "string" && answer.data.said !== "" ? answer.data.said : null) : unreachable ? app.notKnown : answer.message);
       return true;
     },
-    [myId, read],
+    [myId, read, app.notKnown],
   );
 
   useFocusEffect(

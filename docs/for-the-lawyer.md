@@ -7101,6 +7101,18 @@ nobody but the founder can see any of it):**
   taken on … You can cancel until then." "Held" is "vorgemerkt" in every German sentence,
   never "bezahlt" (`docs/translating/german.md`). This is question 5 above, with the first
   real sentences about money.
+- 14. The phone apps (piece 1c). The sentence beside the apps' sign-up button, and beside
+  the button of "We have updated our terms", is now the same ONE sentence as on the website,
+  with each document's name a link inside it to that document's exact version. Before, the
+  apps showed the sentence's beginning, a colon, and the documents as a list under it. In
+  German it reads as on the website (point 12 and the first point above). Is a document
+  named inside the sentence as good as the list was, for showing what was accepted?
+- 15. Two new things about a phone and a language. The app sends the server the list of
+  languages the phone is set to, with every request (as a browser does by itself), and the
+  server reads it only to choose the language of its answer; it is not saved. And the app
+  keeps the code of the language in effect ("de") on the phone itself, so that its first
+  screen is in that language the next time it is opened. Does either need a line in the
+  Privacy Policy? (Question 9, for the apps.)
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

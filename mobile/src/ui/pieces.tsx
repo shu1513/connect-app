@@ -369,7 +369,7 @@ export function BackLink({ onBack }: { onBack: () => void }) {
  * link, in the order they are read. A sentence is drawn this way where its links cannot be cut out and put
  * under it, because in another language they stand in another place.
  */
-export function LinkedWords({ parts, soft = false }: { parts: ReadonlyArray<string | { label: string; onPress: () => void }>; soft?: boolean }) {
+export function LinkedWords({ parts, soft = false }: { parts: readonly (string | { label: string; onPress: () => void })[]; soft?: boolean }) {
   const colors = useColors();
   if (parts.length === 0) return null;
   return (

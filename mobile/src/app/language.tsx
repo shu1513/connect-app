@@ -21,7 +21,6 @@ export default function LanguageScreen() {
   const [list, setList] = useState<AppLanguages | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const newest = useRef(0);
   const app = useWords("app");
@@ -47,7 +46,6 @@ export default function LanguageScreen() {
   async function choose(code: string) {
     if (sending.current) return;
     sending.current = true;
-    setBusy(true);
     setSaid(null);
     try {
       const answer = await ask<AppLanguageDone>("/api/app/account/language", { body: { language: code } });
@@ -59,7 +57,6 @@ export default function LanguageScreen() {
       await read();
     } finally {
       sending.current = false;
-      setBusy(false);
     }
   }
 
@@ -80,7 +77,7 @@ export default function LanguageScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {failed ? <Notice>{failed}</Notice> : null}
       {list.languages.map((one) => (
-        <Tick key={one.code} label={one.name} checked={one.chosen} disabled={busy} onChange={() => (one.chosen ? undefined : void choose(one.code))} />
+        <Tick key={one.code} radio label={one.name} checked={one.chosen} onChange={() => (one.chosen ? undefined : void choose(one.code))} />
       ))}
     </Page>
   );

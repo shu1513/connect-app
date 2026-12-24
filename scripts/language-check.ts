@@ -469,6 +469,7 @@ async function main() {
       const englishLeft = ["Your details", "Your name", "Save", "Your ratings", "Your ID", "Change password", "Notifications", "People you have blocked", "To close your account", "Not confirmed", "Email me"].filter((piece) => JSON.stringify(screen).includes(piece));
       check("none of those sentences is left in English", englishLeft.length === 0, englishLeft.join(" | "));
       check("the \"Language\" row: its name, \"Deutsch\", and \"Change\", all in German", same(screen.language, { title: "Sprache", name: "Deutsch", change: "Ändern" }), JSON.stringify(screen.language));
+      check("the photo card's name too, as the website's heading over the same part", screen.photo?.title === "Dein Foto", String(screen.photo?.title));
       app = await asApp(ritas, "account/reminders", { language: GERMAN_PHONE, body: { on: true } });
       check("a step answers in German", app.status === 200 && app.json?.said === "Deine Auswahl für Benachrichtigungen wurde gespeichert.", app.json?.said);
       app = await asApp(ritas, "account/details", { language: GERMAN_PHONE, body: { name: "R", timeZone: "Europe/Berlin" } });
@@ -476,7 +477,7 @@ async function main() {
       app = await asApp(ritas, "account/nothing-like-this", { language: GERMAN_PHONE, body: {} });
       check("a step that does not exist: \"Not found.\" in German", app.status === 404 && app.json?.error?.message === "Nicht gefunden.", app.json?.error?.message);
       app = await asApp(ritas, "account");
-      check("the same account, asked by a copy of the app that names no language: English, with the row", app.json?.details?.title === "Your details" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
+      check("the same account, asked by a copy of the app that names no language: English, with the row", app.json?.details?.title === "Your details" && app.json?.photo?.title === "Your photo" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
 
       // The "Language" screen.
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE });

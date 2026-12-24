@@ -17,6 +17,7 @@
 import { ACCOUNT_WEB_WORDS } from "@/lib/account/account-web-words";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { DOOR_WORDS } from "@/lib/app-door/door-words";
+import { APP_WORDS } from "@/lib/home/app-words";
 import { FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import type { Language } from "@/lib/home/languages";
@@ -32,6 +33,8 @@ export const AREAS = {
   account: ACCOUNT_WORDS,
   /** What only the website's account page says: memberships, projects, tips. */
   "account-web": ACCOUNT_WEB_WORDS,
+  /** What only the phone apps say, on their own screens (the website never reads this area; the apps carry its files with them). */
+  app: APP_WORDS,
   /** What the door for the phone apps says when it refuses a request. */
   door: DOOR_WORDS,
   /** "Also sign in with Facebook", on the account page. */

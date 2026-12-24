@@ -13,7 +13,7 @@ import { agreementPieces } from "../../../src/lib/home/welcome-words";
 import { openWebsite } from "@/lib/website";
 import { LinkedWords, TextLink, Words } from "./pieces";
 
-export function AgreementWords({ step }: { step: { sentence: string; whole?: string | null; agreements: ReadonlyArray<{ name: string; title: string; href: string }> } }) {
+export function AgreementWords({ step }: { step: { sentence: string; whole?: string | null; agreements: readonly { name: string; title: string; href: string }[] } }) {
   const pieces = typeof step.whole === "string" ? agreementPieces(step.whole, step.agreements.length) : null;
   if (pieces) {
     return <LinkedWords parts={pieces.map((piece) => (typeof piece === "string" ? piece : { label: step.agreements[piece.document].title, onPress: () => void openWebsite(step.agreements[piece.document].href) }))} />;

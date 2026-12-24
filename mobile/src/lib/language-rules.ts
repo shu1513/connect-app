@@ -20,7 +20,7 @@ const MOST = 8;
  * language, is said as English: the mark is still sent, because it is also how the server knows that this copy
  * of the app can speak other languages at all.
  */
-export function phoneTags(locales: ReadonlyArray<{ languageTag?: unknown }> | null | undefined): string {
+export function phoneTags(locales: readonly { languageTag?: unknown }[] | null | undefined): string {
   const tags: string[] = [];
   for (const locale of locales ?? []) {
     const tag = typeof locale?.languageTag === "string" ? locale.languageTag.trim() : "";
