@@ -1,10 +1,11 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { POP_LOOK_LARGE, pressedLast, showLargeAt, watchPresses } from "./pop-at";
 
 /**
- * The box a pressed block opens (plans/93-calendar-pop-up.md): in the middle of the screen, over the calendar, with
- * the page behind dimmed; at the lower edge of a narrow screen, as wide as the screen. It is the browser's own
+ * The box a pressed block opens (plans/93-calendar-pop-up.md): right at the pressed block, over the calendar, with
+ * nothing greyed out (plans/172); at the lower edge of a narrow screen, as wide as the screen. It is the browser's own
  * dialog, as the box for a call right now is: the Escape key closes it, and the keyboard goes back to the block
  * that opened it. The X and a press beside the box close it too. When it opens, its heading has the keyboard, not a
  * button: a key she was about to press on the page behind cannot answer a request.
@@ -15,11 +16,13 @@ export function CalendarBox({ chosen, title, onClose, children }: { chosen: stri
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const open = chosen !== "";
+  useEffect(() => watchPresses(), []);
   useEffect(() => {
     const dialog = box.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      dialog.showModal();
+      // At the block that was pressed (the founder, 23 December 2026: no box in the middle of the screen, nothing greyed out).
+      showLargeAt(dialog, pressedLast());
       heading.current?.focus();
     } else if (!open && dialog.open) dialog.close();
   }, [open]);
@@ -28,11 +31,11 @@ export function CalendarBox({ chosen, title, onClose, children }: { chosen: stri
       ref={box}
       aria-labelledby="calendar-box-heading"
       onClose={onClose}
-      // A press beside the box: on the dimmed page, which is the dialog's own backdrop. (The box's inside fills the dialog, so a press inside is never on the dialog itself.)
+      // A press beside the box: on the page around it, which is the dialog's own backdrop. (The box's inside fills the dialog, so a press inside is never on the dialog itself.)
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className={`${POP_LOOK_LARGE} max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none`}
       data-calendar-chosen={chosen}
     >
       {open && (

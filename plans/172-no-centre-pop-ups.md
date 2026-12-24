@@ -24,9 +24,16 @@ Nothing opens in the middle of the screen, and nothing greys out the page. A box
 1. **Website, the small ones (this part).** The "i" beside "earned" on Home and Insights; and the seven questions:
    "Cancel this call", "End call" (check screen of a call now), "End membership", a large tip, "Block", "Decline",
    "Cancel request". The old `src/components/insights-about.tsx` is gone.
-2. **Website, the large ones. Not built yet.** A pressed calendar block (`calendar-box.tsx`), "Propose another time"
-   and "Invite" (`propose-box.tsx`), "Invite Sam" with her hours (`invite-hours-box.tsx`). They hold a whole calendar,
-   so they cannot be "little"; they open at what was pressed, without grey.
+2. **Website, the large ones. Built (23 December 2026).** A pressed calendar block (`calendar-box.tsx`, on Home,
+   on her calendar and on her hours page), "Propose another time" and "Invite" (`propose-box.tsx`), "Invite Sam"
+   with her hours (`invite-hours-box.tsx`). They hold a whole calendar or a call's card, so they cannot be
+   "little". Nothing is greyed out. On a wide screen a block's box and "Propose another time" stand at what was
+   pressed (under it; over it where there is room only there; else as near as the screen allows) and stay on the
+   screen when the page moves, because she works in them while the page under them changes. "Invite Sam" opens
+   with a page, so nothing was pressed: it stands at the top of the screen. On a phone-width screen they keep their
+   places (a block's box at the lower edge, the two with a calendar fill the screen). Still the browser's own
+   dialog: the keyboard stays inside and Escape closes. `showLargeAt`, `watchPresses`, `pressedLast` in
+   `src/components/pop-at.ts`. It is placed again when its own size or the window's changes.
 3. **Website, the two that open by themselves. Not built yet; the place is the founder's choice.** The box when
    someone asks for a call right now (`now-requests-box.tsx`, it rings) and the invitation to a membership after a
    call (`invitation-pop.tsx`). Nothing was pressed, so there is no "where you clicked".
@@ -39,6 +46,10 @@ Nothing opens in the middle of the screen, and nothing greys out the page. A box
 `src/components/copy-link.tsx` already opens a short list right by its button with nothing greyed; it stays.
 
 ## Checks
+
+- Part 2: `scripts/home-browser-check.ts` (a block's box stands at the block, "Propose another time" at its
+  button, nothing grey), `scripts/invite-hours-browser-check.ts` (nothing grey, at the top),
+  `scripts/hosting-browser-check.ts` (her hours page still works with the box open).
 
 - `scripts/follow-up-check.ts`: the "i" is a little box, no dialog, the people stay pressable.
 - `scripts/home-browser-check.ts`, `scripts/home-check.ts`: "Decline" and "Cancel request" still ask first and still

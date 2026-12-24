@@ -237,6 +237,16 @@ async function main() {
     check('her own request is a dashed block that says "Request: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Request: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
     await tap(own(ownSoon.id));
     const chosen = await htmlOf("[data-calendar-chosen]");
+    // No box in the middle of the screen, nothing greyed out (the founder, 23 December 2026: plans/172-no-centre-pop-ups.md).
+    const atBlock = await inPage<string>(`JSON.stringify((() => {
+      const box = document.querySelector(${JSON.stringify(BOX)});
+      const [b, at] = [box.getBoundingClientRect(), document.querySelector(${JSON.stringify(own(ownSoon.id))}).getBoundingClientRect()];
+      const lowest = Math.max(12, innerHeight - 12 - b.height);
+      const top = at.bottom + 6 <= lowest ? at.bottom + 6 : at.top - 6 - b.height >= 12 ? at.top - 6 - b.height : lowest;
+      const left = Math.max(12, Math.min(at.left, document.documentElement.clientWidth - b.width - 12));
+      return { grey: getComputedStyle(box, "::backdrop").backgroundColor, top: Math.abs(b.top - top) < 2, left: Math.abs(b.left - left) < 2, middle: Math.abs(b.left + b.width / 2 - innerWidth / 2) < 2 && Math.abs(b.top + b.height / 2 - innerHeight / 2) < 2 };
+    })())`).then((text) => JSON.parse(text) as { grey: string; top: boolean; left: boolean; middle: boolean });
+    check("the box stands at the pressed block, not in the middle of the screen, and nothing behind it is greyed out", atBlock.grey === "rgba(0, 0, 0, 0)" && atBlock.top && atBlock.left && !atBlock.middle, JSON.stringify(atBlock));
     check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
     await closeBox();
     check("the X closes the box, and it then holds nothing", !(await boxPlace()).open && (await htmlOf(BOX)) === "" && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "");
@@ -424,11 +434,17 @@ async function main() {
       press.click();
       const after = form.getBoundingClientRect();
       // The box lies over the page (the browser's own dialog, with the page behind it out of reach), and the list behind it has not moved.
-      const open = { shown: after.height > 0, over: fold.open && fold.matches(":modal"), title: fold.querySelector("h2")?.textContent.trim() ?? "", stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1, tall: document.documentElement.scrollHeight };
+      const placed = (() => {
+        const f = fold.getBoundingClientRect();
+        const lowest = Math.max(12, innerHeight - 12 - f.height);
+        const top = mine.bottom + 6 <= lowest ? mine.bottom + 6 : mine.top - 6 - f.height >= 12 ? mine.top - 6 - f.height : lowest;
+        return Math.abs(f.top - top) < 2 && Math.abs(f.left - Math.max(12, Math.min(mine.left, document.documentElement.clientWidth - f.width - 12))) < 2;
+      })();
+      const open = { placed, clear: getComputedStyle(fold, "::backdrop").backgroundColor === "rgba(0, 0, 0, 0)", shown: after.height > 0, over: fold.open && fold.matches(":modal"), title: fold.querySelector("h2")?.textContent.trim() ?? "", stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1, tall: document.documentElement.scrollHeight };
       fold.querySelector("[data-propose-close]").click();
       return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, was: document.documentElement.scrollHeight, ...open, closed: form.getBoundingClientRect().height, shut: !fold.open };
-    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; was: number; shown: boolean; over: boolean; title: string; stayed: boolean; tall: number; closed: number; shut: boolean });
-    check('"Propose another time" is a button beside Decline that looks like it; a press opens its form in a box over the page, with the person\'s name as its title, and the list behind it does not move or grow; "Close" closes the box', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.over && answers.title === "Propose another time to Ann Person" && answers.stayed && answers.tall === answers.was && answers.closed === 0 && answers.shut, JSON.stringify(answers));
+    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; was: number; placed: boolean; clear: boolean; shown: boolean; over: boolean; title: string; stayed: boolean; tall: number; closed: number; shut: boolean });
+    check('"Propose another time" is a button beside Decline that looks like it; a press opens its form in a box at the button, nothing greyed out, with the person\'s name as its title, and the list behind it does not move or grow; "Close" closes the box', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.placed && answers.clear && answers.shown && answers.over && answers.title === "Propose another time to Ann Person" && answers.stayed && answers.tall === answers.was && answers.closed === 0 && answers.shut, JSON.stringify(answers));
     // The small week at the right of the box (plans/92-shorter-home-boxes.md): one for the time the three asked for.
     // A call of hers on the same day, well clear of that time, makes one grey bar certain: after the time, or before it late in the evening.
     const slotHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(slot));

@@ -24307,6 +24307,22 @@ invitation after a call), and both phone apps. See the plan.
 Checked: `scripts/home-browser-check.ts` and `scripts/home-check.ts` ("Decline" and "Cancel request" still ask first
 and still do what they did), the website's unit tests, and real pictures of "Decline" and of the "i" beside "earned".
 
+## Plan 172: no pop-up in the middle of the screen, part 2 (23 December 2026)
+
+The website's large boxes: the box of a pressed calendar block (Home, her calendar, her hours page), "Propose another
+time" / "Invite", and "Invite Sam" with her hours. Nothing behind them is greyed out any more. On a wide screen a
+block's box and "Propose another time" stand at what was pressed and stay on the screen when the page moves;
+"Invite Sam" opens with a page and stands at the top. On a phone-width screen they keep their places (lower edge,
+whole screen). What each of them does is unchanged. `showLargeAt` in `src/components/pop-at.ts`; a box that opens
+from a change of state learns the place from `watchPresses` (mouse, touch, keyboard, screen reader).
+
+Not built yet: the two that open by themselves, and both phone apps. See `plans/172-no-centre-pop-ups.md`.
+
+Checked: `scripts/home-browser-check.ts`, `scripts/hosting-browser-check.ts`, `scripts/invite-hours-browser-check.ts`,
+`scripts/home-check.ts`, `scripts/check-in-check.ts`, `scripts/app-proposals-check.ts`, the website's unit tests, and
+real pictures wide and at phone width. `scripts/dated-notes-check.ts`: all but one point, which needs a test admin
+with a second login step that the private test database does not have.
+
 ## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
 
 The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
