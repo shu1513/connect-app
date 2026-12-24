@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
 import { parse } from "./parse";
-import { agreementsToAccept, blanksIn, comingVersion, currentVersion, DOCUMENT_NAMES, DOCUMENTS, findVersion, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
+import { agreementsToAccept, blanksIn, comingVersion, comingVersions, currentVersion, DOCUMENT_NAMES, DOCUMENTS, findVersion, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
 
 const at = (iso: string) => new Date(iso);
 
@@ -245,6 +245,9 @@ describe("which version is in effect", () => {
     expect(currentVersion("terms-of-service", at("2026-11-20T00:00:00Z")).version).toBe("2026-11-20");
     // (On 3 December 2026 the draft of 4 December was still coming: plans/80-report-picture-six-months.md.)
     expect(comingVersion("terms-of-service", at("2026-12-03T00:00:00Z"))?.version).toBe("2026-12-04");
+    // Every version behind the next one is coming too, the nearest first: the page announces each (nobody is emailed).
+    expect(comingVersions("terms-of-service", at("2026-12-03T00:00:00Z")).slice(0, 3).map((v) => v.version)).toEqual(["2026-12-04", "2026-12-06", "2026-12-07"]);
+    expect(comingVersions("terms-of-service", at("2099-01-01T00:00:00Z"))).toEqual([]);
     // (On 4 and 5 December the draft of 6 December was coming: plans/81-do-not-delete-yet.md, part 4.)
     expect(comingVersion("terms-of-service", at("2026-12-04T00:00:00Z"))?.version).toBe("2026-12-06");
     expect(comingVersion("terms-of-service", at("2026-12-05T23:59:59Z"))?.version).toBe("2026-12-06");
@@ -397,6 +400,47 @@ describe("which version is in effect", () => {
     expect(privacy).toContain("It is off until you switch it on, and you can switch it off at any time.");
     expect(privacy).toContain("you can choose to show its newest public videos to the hosts you book (section 4.1); we keep that choice and when you made it.");
     expect(flat("2026-12-22")).not.toContain("Show my newest videos");
+  });
+
+  it("the newest agreements promise no email about a coming change: a notice on the document's page, and one screen on its day (the founder, 24 December 2026)", () => {
+    const newest = (name: "terms-of-service" | "host-agreement" | "privacy-policy") => DOCUMENTS[name].versions.at(-1)!;
+    const flat = (name: "terms-of-service" | "host-agreement" | "privacy-policy") => textOf(name, newest(name).version)!.replace(/\s+/g, " ");
+    const terms = flat("terms-of-service");
+    expect(terms).toContain("23.2 **We tell you first.** For a change that matters to your rights or duties, we show a notice on that document's page on the Service at least 30 days before it takes effect, unless the law or a security risk requires it sooner. We do not send an email about it.");
+    expect(terms).toContain("If for any reason you were not asked, then using the Service after the day the new version took effect counts as accepting it. The 30 days count from the day the notice is first shown on that page, not from the day it is read.");
+    // The 30 days to reject a changed arbitration section run from the day the person accepts the version that holds it: they cannot run out unseen.
+    expect(terms).toContain("you may reject the change by writing to [LEGAL EMAIL] within 30 days after the day you accept the version that contains it; this section as you had accepted it before then keeps applying to you.");
+    expect(terms).toContain("25.8 **Notices.** We send notices to the email address of your account, except the notice of a new version of these documents, which we show on the Service (section 23.2) and which counts as given when it is first shown there. A notice by email counts as given when we send it there,");
+    expect(terms).toContain("15.1 **You agree to hear from us electronically.** We give you agreements, receipts, notices and other information by email or on the Service, and you agree");
+    expect(terms).toContain("The notice says in a sentence or two what changes. That summary is a help: the new version itself, which the notice links, is what you accept.");
+    const host = flat("host-agreement");
+    expect(host).toContain("We show a notice on this agreement's page on the Service at least 30 days before a change takes effect (section 19.2).");
+    expect(host).toContain("19.2 **Changes to this agreement.** We may change this agreement. We show a notice on this agreement's page on the Service at least 30 days before a change takes effect, unless the law or an urgent risk requires a shorter time. We do not send an email about it.");
+    expect(host).toContain("hosting after the day the new version took effect counts as accepting it.");
+    expect(flat("privacy-policy")).toContain("If a change matters to you, we tell you before it takes effect, by a notice on the Service.");
+    for (const text of [terms, host, flat("privacy-policy")]) {
+      expect(text).not.toMatch(/told of it by email|we email you, and show a notice|tell you by email at least 30 days before a change|email you about the coming version|by email or by a notice on the Service/);
+    }
+    for (const name of ["terms-of-service", "host-agreement", "privacy-policy"] as const) expect(newest(name).summary).toMatch(/no longer (send an email|by email)/);
+    // Other emails stay promised: a closed account, a closed host page.
+    expect(terms).toContain("we tell you by email at least 30 days before.");
+  });
+
+  it("the newest Privacy Policy says a host's graph and totals cover the last 30 days, where the drafts before it said 28, and keeps nothing longer (the founder, 24 December 2026)", () => {
+    const newest = DOCUMENTS["privacy-policy"].versions.at(-1)!;
+    // Corrected in the newest draft itself, which had never been online: no new version, so no email about one.
+    expect(newest).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", draft: true });
+    expect(newest.summary).toContain("now covers the last 30 days; it was 28");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-25");
+    expect(privacy).toContain("**A host sees, for each of the last 30 days, how many of that day's requests came from a post,** as a number: never which post, and never who.");
+    expect(privacy).toContain("how many people followed them at the end of each of the last 30 days, and a list of the people they talked with in the last 30 days, each with what the host earned from that person");
+    expect(privacy).not.toContain("28 days");
+    // What is kept behind the graph is kept as long as before.
+    expect(privacy).toContain("is deleted after 35 days.");
+    expect(privacy).toContain("kept for their graph (section 2.2) | 35 days, and deleted when the host's account is closed |");
+    // The drafts before it, never online either, are left as they were written.
+    expect(flat("2026-12-24")).toContain("for each of the last 28 days");
   });
 
   it("the Privacy Policy of 22 December says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {

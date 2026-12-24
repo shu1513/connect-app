@@ -174,7 +174,7 @@ export async function deleteOldPresses(now: Date): Promise<void> {
 
 /**
  * Part 5 of the same plan: a day's number of requests that came from a post, once the day is more than 35 days
- * back by the calendar, and a change of a host's own price, once it is 35 days old. The graph reads 28 days.
+ * back by the calendar, and a change of a host's own price, once it is 35 days old. The graph reads 30 days.
  */
 export async function deleteOldRequestDays(now: Date): Promise<void> {
   await db.delete(schema.postRequestDays).where(lt(schema.postRequestDays.day, keptFromDay(now)));

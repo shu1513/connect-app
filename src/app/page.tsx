@@ -190,7 +190,7 @@ export default async function HomePage(props: PageProps<"/">) {
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
   // "Share your link" is for a host whose page is open to everyone. It has one place on this page, under her numbers
-  // (plans/161-post-results.md, part 5): the part "Last 28 days" below, which also holds the link "Insights".
+  // (plans/161-post-results.md, part 5): the part "Last 30 days" below, which also holds the link "Insights".
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
@@ -716,7 +716,7 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/*
-        Her numbers (plans/161-post-results.md, part 5, F18): "Last 28 days" with the graph, "Share your link", and the
+        Her numbers (plans/161-post-results.md, part 5, F18): "Last 30 days" with the graph, "Share your link", and the
         posts that brought requests. For everyone with a host profile. The page does not wait for it: the readings are
         started here and not awaited; until they are there, and if they fail, "Share your link" stands alone.
       */}

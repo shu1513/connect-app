@@ -11,8 +11,8 @@
  * versions it showed. Nothing is written for a request that does not name them: a tick or a
  * `true` alone is not proof of what a person was shown.
  */
-import { SIGN_IN_WORDS } from "./home/sign-in-words";
-import { WELCOME_WORDS, welcomeKind, welcomeSaid } from "./home/welcome-words";
+import { SIGN_IN_WORDS, type SignInWords } from "./home/sign-in-words";
+import { agreeingSentences, agreementSaid, WELCOME_WORDS, welcomeKind, welcomeSaid, type WelcomeWords } from "./home/welcome-words";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { cache } from "react";
@@ -32,9 +32,6 @@ export type WelcomeResult =
   /** Between being let in and the writing, the account was closed or its email address stopped being confirmed: nothing is written. */
   | "gone";
 
-/** The sentence for each thing that can be wrong, the same on the website and in the app (in English: the apps are moved in piece 1c of plan 171). */
-export const WELCOME_PROBLEMS = { boxes: WELCOME_WORDS.boxes, changed: WELCOME_WORDS.changed } as const;
-
 /** What the step asks one person to accept: the general documents, a new version of the Host Agreement (plans/91), or both. */
 export type Owed = { general: boolean; hostAgreement: boolean };
 
@@ -53,13 +50,23 @@ export function welcomeAgreements(owes: Owed, now: Date): AgreementToAccept[] {
  * what makes pressing it an acceptance. `adult`: whether the tick "I am 18 or older" is asked for. Not for a host
  * who is only asked for a new version of the Host Agreement: she ticked it when she signed up.
  */
-export function welcomeWords(owes: Owed, returning: boolean, name: string): { title: string; intro: string; adult: boolean; sentence: string; button: string } {
-  // In English, for the phone apps and for a tab's name before the reader is known. The website says the step from
-  // the same words in the reader's language (src/lib/home/welcome-words.ts), with the sentence beside the button whole;
-  // `sentence` is its English beginning, which the apps still put in front of the documents' names.
-  const { title, intro, button, adult, updated } = welcomeSaid(WELCOME_WORDS, welcomeKind(owes, returning), name, "en");
-  return { title, intro, adult, sentence: `By pressing "${button}" you agree to the${updated ? " updated" : ""}`, button };
+export function welcomeWords(
+  owes: Owed,
+  returning: boolean,
+  name: string,
+  /** The documents asked for, in their order (`welcomeAgreements`): their names go into the whole sentence. */
+  titles: readonly string[] = [],
+  /** The reader's language and the two areas' sentences in it (`words(language, "welcome")`, `words(language, "sign-in")`). English when left out. */
+  said: { language: string; welcome: WelcomeWords; signIn: Pick<SignInWords, "agreeOne" | "agreeTwo" | "agreeThree"> } = ENGLISH_STEP,
+): { title: string; intro: string; adult: boolean; sentence: string; whole: string | null; button: string } {
+  // `whole`: the sentence beside the button as the website says it, in the reader's language, with a mark around
+  // each document's name (src/lib/home/welcome-words.ts). `sentence` is its English beginning, which copies of the
+  // phone app from before plan 171 put in front of the documents' names; those copies are always answered in English.
+  const { title, intro, button, adult, updated } = welcomeSaid(said.welcome, welcomeKind(owes, returning), name, said.language);
+  return { title, intro, adult, sentence: `By pressing "${button}" you agree to the${updated ? " updated" : ""}`, whole: agreementSaid(agreeingSentences(said.welcome, said.signIn, updated), button, titles, said.language), button };
 }
+
+const ENGLISH_STEP = { language: "en", welcome: WELCOME_WORDS, signIn: SIGN_IN_WORDS } as const;
 
 /**
  * What the sign-up form shows above and on its button (plans/112-sign-up-on-one-page.md): the tick, the sentence
@@ -67,11 +74,18 @@ export function welcomeWords(owes: Owed, returning: boolean, name: string): { ti
  * The same for the website's form and the phone app's. Someone who signs up with the form accepts there, and
  * never sees the welcome step; someone who comes in with Google or Facebook still does.
  */
-export function signUpStep(now: Date): { adult: string; sentence: string; button: string; agreements: AgreementToAccept[] } {
-  // The tick's and the button's words are the sign-up page's own (src/lib/home/sign-in-words.ts). The website says its
-  // sentence from there too, whole and in the reader's language; `sentence` here is its English beginning, which the
-  // phone apps still put in front of the documents' names (plans/171, piece 1c moves them).
-  return { adult: SIGN_IN_WORDS.adult, sentence: `By pressing "${SIGN_IN_WORDS.createAccount}" you agree to the`, button: SIGN_IN_WORDS.createAccount, agreements: agreementsToAccept("sign_up", now) };
+export function signUpStep(
+  now: Date,
+  /** The reader's language and the sign-up page's sentences in it. English when left out. */
+  said: { language: string; signIn: Pick<SignInWords, "adult" | "createAccount" | "agreeOne" | "agreeTwo" | "agreeThree"> } = ENGLISH_STEP,
+): { adult: string; sentence: string; whole: string | null; button: string; agreements: AgreementToAccept[] } {
+  // The tick's and the button's words are the sign-up page's own (src/lib/home/sign-in-words.ts). `whole` is the
+  // sentence above the button as the website says it, with a mark around each document's name; `sentence` is its
+  // English beginning, for copies of the phone app from before plan 171 (see `welcomeWords`).
+  const agreements = agreementsToAccept("sign_up", now);
+  const button = said.signIn.createAccount;
+  const whole = agreementSaid([said.signIn.agreeOne, said.signIn.agreeTwo, said.signIn.agreeThree], button, agreements.map((one) => one.title), said.language);
+  return { adult: said.signIn.adult, sentence: `By pressing "${button}" you agree to the`, whole, button, agreements };
 }
 
 /**

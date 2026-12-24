@@ -23703,6 +23703,14 @@ The same light green row on top of the app's home screen, one touch to her page
 `app-home-check` against a running website, and a look on both phones. Phone notifications are still switched
 off in the apps, so no real one was sent.
 
+## Plan 161: the graph reads 30 days in place of 28 (24 December 2026)
+
+The founder: people think in months, and 28 days looked odd; "investigate and do what you think is the best"
+(`plans/161-post-results.md`, "30 days in place of 28"). One setting (`RESULTS.chartDays`), so her Home, "Insights"
+and the apps all say "Last 30 days". The daily numbers are still kept 35 days. The newest draft of the Privacy Policy
+(2026-12-25, never online) says 30 in place; no new version, so no email about one. No database change. An app from before the change shows the new 30 days too: the titles and the
+days come from the server.
+
 ## Plan 162: "4 people are waiting for a time with you" as a row of its own (24 December 2026)
 
 The founder found the plain line easy to miss and chose, from pictures, a slim white row with a small calendar,
@@ -24578,6 +24586,17 @@ have answered." The rule is unchanged (with no answer the card is charged in ful
 afterwards), and the customer is still told it on his side. Not changed: the sentences for a call paid from a
 membership. The lawyer file, section 42, asks whether the host must be told the rule at that moment. Where:
 `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`.
+
+## Agreements: no email about a coming version (24 December 2026)
+
+The founder: a changed agreement is accepted on one screen the next time the person opens the Service, "just like
+Uber. we do not bother them with an email"; "No email at all" (`plans/46-agreements-live.md`, "No email about a
+coming version"). Gone: `src/legal/notices.ts` with its test, the helper's round, the email in the sign-up and
+host steps, and the notices part of the founder's Emails page. The sender gives up an email of that kind that still
+waits. The notice on the document's page (30 days ahead) and the accept screen stay. The newest drafts of the Terms,
+the Host Agreement and the Privacy Policy no longer promise an email (corrected in place; none had been online).
+For the lawyer: `docs/for-the-lawyer.md`, section 119. No database change.
+
 
 ## A host's home page: the row "Sam asked for a refund" (24 December 2026)
 

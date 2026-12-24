@@ -12,25 +12,14 @@
 import "server-only";
 import { errorSummary } from "@/lib/email";
 import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
+import { words } from "@/words/areas";
 import { comesTheAppsWay, isTooOld, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
 import { APP_NAME } from "../home/app-name";
-
-/** The sentence that goes with each refusal of the gate, in the website's words. */
-const SENTENCES: Record<RefusalCode, string> = {
-  not_the_app: `This address is for the ${APP_NAME} app.`,
-  update_needed: `This version of the ${APP_NAME} app is too old. Please update the app to carry on.`,
-  not_signed_in: "Please sign in.",
-  confirm_email: "Please confirm your email address first. Open the link in the email we sent you.",
-  welcome_needed: "Please accept the current terms to carry on.",
-  paused: "Your account is paused.",
-  switched_off: "This is not available in the app right now.",
-  not_found: "Not found.",
-  not_valid: "That could not be used. Please try again.",
-};
 
 const STATUS: Record<RefusalCode, number> = {
   not_the_app: 403,
@@ -50,9 +39,14 @@ const STATUS: Record<RefusalCode, number> = {
  */
 const NOT_KEPT = { "cache-control": "private, no-store" };
 
-/** A refusal the app can read: a fixed code, and the sentence to show. `page`: a page of the website where the person can put it right (see `Refusal`). */
-export function refuse(code: RefusalCode, message?: string, page?: string): Response {
-  const body: Refusal = { error: { code, message: message ?? SENTENCES[code], ...(page ? { page } : {}) } };
+/**
+ * A refusal the app can read: a fixed code, and the sentence to show. `page`: a page of the website where the
+ * person can put it right (see `Refusal`). `language`: the asker's (`AppRequest.language`), for the code's own
+ * sentence (./door-words.ts); an address whose sentences have not been moved yet (plans/171) leaves it out
+ * and says English, as the rest of its answer does.
+ */
+export function refuse(code: RefusalCode, message?: string, page?: string, language: Language = ENGLISH): Response {
+  const body: Refusal = { error: { code, message: message ?? say(words(language, "door")[code] as string, { app: APP_NAME }, language), ...(page ? { page } : {}) } };
   return Response.json(body, { status: STATUS[code], headers: NOT_KEPT });
 }
 
@@ -102,8 +96,24 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   if (!client) return refuse("not_the_app");
 
   const all = await switches();
+  // The phone's languages are read from the request itself: the sign-in below is read from a copy that holds nothing else.
+  // A copy of the app from before plan 171 sends none, and is answered in English whatever its owner chose on the
+  // website: its own screens are English, and half a screen in another language helps nobody.
+  const said = request.headers.get(LANGUAGE_HEADER);
+  // The language never keeps a request out ("End call now", a report, a block come through here): when it cannot
+  // be worked out, the answer is in English.
+  const languageOf = async (asker: SignedIn | null): Promise<Language> => {
+    if (said === null) return ENGLISH;
+    try {
+      return await languageOfAsker({ person: asker, tags: tagsOf(said), open: all.openLanguages });
+    } catch (error) {
+      console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
+      return ENGLISH;
+    }
+  };
   const updateNeeded = isTooOld(client.version, all.appOldestVersion);
-  if (updateNeeded && !options.opening && !options.safety) return refuse("update_needed");
+  // (Said before anyone's sign-in is read: in the phone's own language, where that one is open.)
+  if (updateNeeded && !options.opening && !options.safety) return refuse("update_needed", undefined, undefined, await languageOf(null));
 
   // The sign-in the app handed over, and only that: whatever cookie came along is not read.
   const signIn = signInFrom(request.headers);
@@ -111,25 +121,14 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // A closed account has no login left; should one ever turn up it is nobody. So is a login whose
   // email address is not confirmed, at an address for anyone.
   const person = found && !found.closed && (who !== "anyone" || found.emailVerified) ? found : null;
+  // The language to answer in, a refusal too: the asker's own choice, else their phone's (plans/171).
+  const language = await languageOf(person);
   // A safety address is for someone who is in a call or was a moment ago: ending it, the screen after it, reporting
   // and blocking. A new version of the terms can take effect in the middle of a call, so none of these is refused
   // over terms still to accept: she ends the call, makes her choice, and is asked to accept at the next thing she
   // opens (plans/91). The sign-in, a confirmed email address and whose call it is are checked as always. The report
   // address narrows this itself to a report about a call (src/app/api/app/report/route.ts).
   const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
-  if (refusal) return refuse(refusal);
-  // The phone's languages are read from the request itself: the sign-in above is read from a copy that holds nothing else.
-  // A copy of the app from before this plan sends none, and is answered in English whatever its owner chose on the
-  // website: its own screens are English, and half a screen in another language helps nobody.
-  const said = request.headers.get(LANGUAGE_HEADER);
-  // The language never keeps a request out ("End call now", a report, a block come through here): when it cannot
-  // be worked out, the answer is in English.
-  const language =
-    said === null
-      ? ENGLISH
-      : await languageOfAsker({ person, tags: tagsOf(said), open: all.openLanguages }).catch((error) => {
-          console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
-          return ENGLISH;
-        });
+  if (refusal) return refuse(refusal, undefined, undefined, language);
   return { client, person, switches: all, updateNeeded, language };
 }

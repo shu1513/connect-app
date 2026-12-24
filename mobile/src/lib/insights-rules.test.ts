@@ -3,10 +3,10 @@ import { BAR, barHeight, barParts, endSide, GRAPH, graphBoxes, graphPoints, home
 const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `Dec ${at + 1}`, followers }));
 const insights = {
   title: "Insights",
-  followers: { title: "Followers · last 28 days", days: days([5, 5, 6]), line: "6 followers", said: "Followers, last 28 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
+  followers: { title: "Followers · last 30 days", days: days([5, 5, 6]), line: "6 followers", said: "Followers, last 30 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
   share: { label: "Share your link", url: "https://connect.example/h/ada" },
   visits: null,
-  requests: { title: "Requests · last 28 days", days: [{ label: "Dec 1", requests: 0, posts: 1 }, { label: "Dec 2", requests: 2, posts: 0 }], total: "2 requests", dot: "Post", said: "Last 28 days: 2 requests." },
+  requests: { title: "Requests · last 30 days", days: [{ label: "Dec 1", requests: 0, posts: 1 }, { label: "Dec 2", requests: 2, posts: 0 }], total: "2 requests", dot: "Post", said: "Last 30 days: 2 requests." },
   posts: [{ words: "My new video", day: "Dec 1", line: "320 views · 32 opened your page (10%) · 3 requests" }, { words: "Hello", day: "Dec 2", line: null }],
   noPosts: null,
 };
@@ -14,7 +14,7 @@ const insights = {
 describe("the answer \"Insights\"", () => {
   it("is taken as the server sends it: with a graph, and for a host nobody follows", () => {
     expect(isInsights(insights)).toBe(true);
-    expect(isInsights({ ...insights, followers: { title: "Followers · last 28 days", days: null, line: null, said: null, none: "Nobody follows you yet." }, share: null, visits: ["Last 7 days: 42 visits to your page"], posts: [], noPosts: "No posts yet." })).toBe(true);
+    expect(isInsights({ ...insights, followers: { title: "Followers · last 30 days", days: null, line: null, said: null, none: "Nobody follows you yet." }, share: null, visits: ["Last 7 days: 42 visits to your page"], posts: [], noPosts: "No posts yet." })).toBe(true);
   });
 
   it("is not taken half: a graph without its line, both a graph and \"nobody\", a list and \"no posts\" at once", () => {
@@ -89,14 +89,14 @@ describe("a day's bar of requests", () => {
 describe("part 5: the one graph, the two orders and her home screen's part", () => {
   const day = (label: string, followers: number | null, requests = 0, fromPosts = 0) => ({ label, followers, requests, fromPosts, crowded: false, prices: 0 });
   const graph = {
-    title: "Last 28 days",
+    title: "Last 30 days",
     days: [day("Dec 1", 5), day("Dec 2", 6, 3, 2), { ...day("Dec 3", 6, 1), prices: 1 }],
     prices: [{ line: "Dec 3 · $50.00 → $60.00 for 30 minutes", said: "Dec 3: your price changed from $50.00 to $60.00 for 30 minutes" }],
     followers: "6 followers",
     requests: "4 requests",
     fromPosts: "2 from posts",
     fromNow: null,
-    said: "Followers, last 28 days: from 5 on Dec 1 to 6 on Dec 3. Requests, last 28 days: 4, 2 from posts.",
+    said: "Followers, last 30 days: from 5 on Dec 1 to 6 on Dec 3. Requests, last 30 days: 4, 2 from posts.",
   };
   const post = { words: "My new video", day: "Dec 1", requests: "3 requests · 2 from new people", views: "320 views · 32 opened your page (10%)" };
   const orders = { most: { label: "Most requests", posts: [post] }, newest: { label: "Newest", posts: [post, { words: "Hello", day: "Dec 2", requests: null, views: null }] } };

@@ -10,7 +10,8 @@ vi.mock("@/lib/session", () => ({ signedInFrom: (headers: Headers) => signedInFr
 const founders = vi.fn();
 vi.mock("@/db", async () => ({ db: { select: () => ({ from: () => ({ where: () => founders() }) }) }, schema: await vi.importActual("@/db/schema") }));
 
-import { appRequest } from "./gate";
+import { APP_NAME } from "../home/app-name";
+import { appRequest, refuse } from "./gate";
 import { APP_HEADER, LANGUAGE_HEADER, SIGN_IN_HEADER } from "./rules";
 
 const person = { id: "u1", name: "Maria", email: "maria@example.test", kept: { language: null, languageChosen: false }, timeZone: null, paused: false, emailVerified: true, welcomed: true, closed: false, twoFactorEnabled: false, sessionCreatedAt: new Date() };
@@ -94,6 +95,47 @@ describe("the language the gate answers in (plans/171)", () => {
     expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" }, "member")).toBe("en");
     expect(said).toHaveBeenCalledTimes(1);
     said.mockRestore();
+  });
+});
+
+describe("a refusal is said in the asker's language (plans/171, piece 1c)", () => {
+  const said = async (result: unknown) => (result instanceof Response ? ((await result.json()) as { error: { message: string } }).error.message : "let in");
+  const german = { [LANGUAGE_HEADER]: "de-DE,en" };
+
+  it("in English while German is closed, and for a copy of the app that names no language", async () => {
+    expect(await said(await appRequest(app(german), "member"))).toBe("Please sign in.");
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    expect(await said(await appRequest(app(), "member"))).toBe("Please sign in.");
+  });
+
+  it("in German once it is open: each of the gate's own refusals", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    expect(await said(await appRequest(app(german), "member"))).toBe("Bitte melde dich an.");
+    const signed = () => app({ ...german, [SIGN_IN_HEADER]: "s=1" });
+    signedInFrom.mockResolvedValue({ ...person, emailVerified: false });
+    expect(await said(await appRequest(signed(), "member"))).toBe("Bitte bestätige zuerst deine E-Mail-Adresse. Öffne den Link in der E-Mail, die wir dir geschickt haben.");
+    signedInFrom.mockResolvedValue({ ...person, welcomed: false });
+    expect(await said(await appRequest(signed(), "member"))).toBe("Bitte stimme den aktuellen Bedingungen zu, um weiterzumachen.");
+    signedInFrom.mockResolvedValue({ ...person, paused: true });
+    expect(await said(await appRequest(signed(), "active"))).toBe("Dein Konto ist pausiert.");
+  });
+
+  it("\"please update\" in the phone's own language, with the app's name put in", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "1.0.1", openLanguages: ["de"] });
+    expect(await said(await appRequest(app(german), "anyone"))).toBe(`Diese Version der App von ${APP_NAME} ist zu alt. Bitte aktualisiere die App, um weiterzumachen.`);
+    expect(await said(await appRequest(app(), "anyone"))).toBe(`This version of the ${APP_NAME} app is too old. Please update the app to carry on.`);
+  });
+
+  it("the person's own choice decides, not the phone: someone who chose English reads English on a German phone", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    signedInFrom.mockResolvedValue({ ...person, paused: true, kept: { language: "en", languageChosen: true } });
+    expect(await said(await appRequest(app({ ...german, [SIGN_IN_HEADER]: "s=1" }), "active"))).toBe("Your account is paused.");
+  });
+
+  it("an address's own refusal is said in the language it hands over, and in English when it hands over none", async () => {
+    expect(((await refuse("not_found", undefined, undefined, "de").json()) as { error: { message: string } }).error.message).toBe("Nicht gefunden.");
+    expect(((await refuse("not_found").json()) as { error: { message: string } }).error.message).toBe("Not found.");
+    expect(((await refuse("not_valid", "Its own sentence.", undefined, "de").json()) as { error: { message: string } }).error.message).toBe("Its own sentence.");
   });
 });
 

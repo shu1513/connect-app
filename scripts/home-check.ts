@@ -1421,7 +1421,7 @@ async function main() {
         check(
           'a new host with no follower and no request has no graph, no heading and no "Insights": "Share your link" stands in that place, and the box for writing a post after it',
           // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone over the button.)
-          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share your link" : "Share your link") && !fresh.words.includes("Last 28 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
+          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share your link" : "Share your link") && !fresh.words.includes("Last 30 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
           words(numbersOf(fresh.html)),
         );
         check('the links at the top are her four ways and nothing else: no "Share your link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
@@ -1444,7 +1444,7 @@ async function main() {
         const full = await whole(nina.jar);
         const part = numbersOf(full.html);
         const said = words(part).trim();
-        check('her numbers: "Last 28 days" with the link "Insights" beside it, and nowhere else on the page', said.startsWith("Last 28 days Insights") && count(markup(full.html), 'data-insights="true"') === 1 && tagWith(part, ['href="/host/insights"', 'data-insights="true"'], "Insights"), said.slice(0, 60));
+        check('her numbers: "Last 30 days" with the link "Insights" beside it, and nowhere else on the page', said.startsWith("Last 30 days Insights") && count(markup(full.html), 'data-insights="true"') === 1 && tagWith(part, ['href="/host/insights"', 'data-insights="true"'], "Insights"), said.slice(0, 60));
         check("the graph is there, with a bar for the day of her requests and the part of it that came from a post", count(part, "data-insights-graph") === 1 && tagWith(part, ["data-graph-day=", 'data-from-posts="2"']), said.slice(0, 200));
         check('"6 followers" opens her list of followers', tagWith(part, ['href="/host/followers"', "data-followers-line"], "6 followers") && !full.html.includes("data-follower-count"), said);
         check('"3 requests" with "2 from posts", and no word about "Available now" when none came that way', said.includes("3 requests") && said.includes("2 from posts") && !said.includes("from Available now") && !/\b0 /.test(said), said);

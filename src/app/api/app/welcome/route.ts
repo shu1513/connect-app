@@ -2,7 +2,8 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { shownFrom } from "@/lib/app-door/shown";
 import type { AppWelcome, AppWelcomeDone } from "@/lib/app-door/types";
 import { timeZones } from "@/lib/time-zones";
-import { acceptedBefore, finishSigningUp, WELCOME_PROBLEMS, welcomeAgreements, welcomeWords } from "@/lib/welcome";
+import { acceptedBefore, finishSigningUp, welcomeAgreements, welcomeWords } from "@/lib/welcome";
+import { words } from "@/words/areas";
 
 /**
  * The welcome step, for the phone app (plans/45-phone-apps/03-signing-in.md): "18 or older" and
@@ -24,8 +25,10 @@ export async function GET(request: Request) {
   const now = new Date();
   const agreements = welcomeAgreements(person.owes, now).map(({ name, title, version, href }) => ({ name, title, version, href }));
   const returning = await acceptedBefore(person.id);
-  const { title, intro, adult, sentence, button } = welcomeWords(person.owes, returning, person.name);
-  const body: AppWelcome = { done: person.welcomed, returning, title, words: intro, adult, sentence, button, agreements, coming: [], timeZone: person.timeZone, timeZones: timeZones() };
+  // In the asker's language (plans/171): a copy of the app from before that plan sends none and reads English.
+  const said = { language: asked.language, welcome: words(asked.language, "welcome"), signIn: words(asked.language, "sign-in") };
+  const { title, intro, adult, sentence, whole, button } = welcomeWords(person.owes, returning, person.name, agreements.map((one) => one.title), said);
+  const body: AppWelcome = { done: person.welcomed, returning, title, words: intro, adult, sentence, whole, button, agreements, coming: [], timeZone: person.timeZone, timeZones: timeZones() };
   return answer(body);
 }
 
@@ -49,9 +52,9 @@ export async function POST(request: Request) {
     shown: shownFrom(given.agreements),
     timeZone: typeof given.timeZone === "string" ? given.timeZone : "",
   });
-  if (result === "boxes" || result === "changed") return refuse("not_valid", WELCOME_PROBLEMS[result]);
+  if (result === "boxes" || result === "changed") return refuse("not_valid", words(asked.language, "welcome")[result]);
   // Closed, or no longer confirmed, since the gate let her in: answered as nobody. The app asks the opening address again, which says where she stands.
-  if (result === "gone") return refuse("not_signed_in");
+  if (result === "gone") return refuse("not_signed_in", undefined, undefined, asked.language);
   const body: AppWelcomeDone = { done: true };
   return answer(body);
 }

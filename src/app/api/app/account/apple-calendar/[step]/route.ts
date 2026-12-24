@@ -19,13 +19,13 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
-  if ((await context.params).step !== "start") return refuse("not_found");
+  if ((await context.params).step !== "start") return refuse("not_found", undefined, undefined, asked.language);
   try {
     const open = !me.paused && appleCalendarOpenFor(me.email) && (await connectionStateOf(db, me.id)) !== "working";
     const url = open ? await startSubscription({ userId: me.id, now: new Date() }) : null;
-    return url ? answer({ url } satisfies AppSubscribeCalendarStart) : refuse("not_found");
+    return url ? answer({ url } satisfies AppSubscribeCalendarStart) : refuse("not_found", undefined, undefined, asked.language);
   } catch (error) {
     console.error("[app account] a subscription could not be started", error instanceof Error ? error.name : "error");
-    return refuse("not_valid");
+    return refuse("not_valid", undefined, undefined, asked.language);
   }
 }

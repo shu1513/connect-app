@@ -90,6 +90,13 @@ export type AppStart = {
   termsVersion: string;
   /** Where to write to Connect: shown to a paused person, and wherever the app says "write to us". */
   supportEmail: string;
+  /**
+   * The language this answer, and every other answer to this person on this phone, is said in
+   * (plans/171-the-app-in-your-language.md): their own choice, else the first language of their phone that is
+   * open, else English ("en", "de", "pt-BR"…). The app says its own screens in the same one, so a screen never
+   * mixes two. A server from before the plan sends none, and the app stays in English.
+   */
+  language?: string;
 };
 
 /** One legal document as the "18 or older and terms" step shows it. */
@@ -112,7 +119,20 @@ export type AppComingAgreement = { name: string; title: string; version: string;
  * documents' names and versions along with the sign-up, and the server writes the acceptance when it makes the
  * account. If they are no longer the ones in effect, the account is made all the same, and the welcome step asks.
  */
-export type AppSignUpStep = { adult: string; sentence: string; button: string; agreements: AppAgreement[] };
+export type AppSignUpStep = {
+  adult: string;
+  sentence: string;
+  /**
+   * The whole sentence above the button, in the reader's language, as the website says it: the button's words
+   * and each document's name in it, the place of each document marked ("…the <first>Terms of Service</first>
+   * and the <second>Payment Terms</second>."). The app draws each marked place as that document, a link to its
+   * exact version. Copies of the app from before plan 171 read `sentence` instead (the sentence's English
+   * beginning) and list the documents under it. Null when no sentence names that many documents.
+   */
+  whole?: string | null;
+  button: string;
+  agreements: AppAgreement[];
+};
 
 /** The answer of GET /api/app/welcome: what the "18 or older and terms" step shows. */
 export type AppWelcome = {
@@ -128,6 +148,8 @@ export type AppWelcome = {
   title: string;
   words: string;
   sentence: string;
+  /** The whole sentence beside the button, with each document's place marked: see `AppSignUpStep.whole`. */
+  whole?: string | null;
   button: string;
   /** Whether the tick "I am 18 or older" is asked for. Not for a host who is only asked for a new Host Agreement. */
   adult: boolean;
@@ -3034,12 +3056,12 @@ export type AppFollower = {
  * "Insights", for a host (plans/161-post-results.md, part 4): what the website's page /host/insights shows her,
  * every sentence and every number the server's.
  *
- * `followers.days`: how many people followed her at the end of each of the last 28 days, the oldest first, with
+ * `followers.days`: how many people followed her at the end of each of the last 30 days, the oldest first, with
  * the day as "Dec 12"; null when nobody followed her on any of them, and then `none` is said. `line`: "134
  * followers". `said`: the graph in words, for a screen reader. `share`: "Share your
  * link" right under it, with her page's full address; null while her page is not open to everyone. `visits`: the
  * lines about visits to her page (plans/72), null while their switch is off. `requests.days`: the requests sent to
- * her on the same 28 days, and how many posts she made that day; `total`: "12 requests", null while there is none;
+ * her on the same 30 days, and how many posts she made that day; `total`: "12 requests", null while there is none;
  * `dot`: "Post", the word beside the dot's key, null while no day has a post. `posts`: her newest posts, each with
  * its first words, its day and how it did (null while there is nothing to say). Nobody is named anywhere.
  */
@@ -3116,7 +3138,7 @@ export type AppInsightsGraph = {
   totals?: Array<{ amount: string; word: string }>;
   /**
    * The small "i" at the end of that line: `label` is what a screen reader calls it; a press shows `lines` in a
-   * box under the graph's title ("Earned: $897.75 received in these 28 days, tips included, after fees."). Null with nothing to explain; left out by a server from before it.
+   * box under the graph's title ("Earned: $897.75 received in these 30 days, tips included, after fees."). Null with nothing to explain; left out by a server from before it.
    */
   about?: { label: string; lines: string[] } | null;
   days: Array<{ label: string; followers: number | null; requests: number; fromPosts: number; crowded: boolean; prices: number }>;
@@ -3478,6 +3500,12 @@ export type AppAccount = {
      */
     apple?: { connect: string | null; notOpened: string };
   };
+  /**
+   * The "Language" row (plans/171-the-app-in-your-language.md): its name, the language in effect under its own
+   * name ("Deutsch"), and the words of the link to the screen where another is chosen. Only while there is a
+   * language to choose: one is open, or this answer is not in English.
+   */
+  language?: { title: string; name: string; change: string };
   close: string;
 };
 /**
@@ -3491,6 +3519,16 @@ export type AppSubscribeCalendarStart = { url: string };
 export type AppConnectCalendarDone = { said: string; again: boolean };
 /** A step of the Account screen that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppAccountDone = { said: string };
+
+/**
+ * The languages a person can choose from, the answer of GET /api/app/account/language
+ * (plans/171-the-app-in-your-language.md): English and every language the founder has opened, each under its
+ * own name ("Deutsch"), with the one in effect marked. `title`: the screen's name, in the language in effect.
+ */
+export type AppLanguages = { title: string; languages: Array<{ code: string; name: string; chosen: boolean }> };
+
+/** The answer of POST /api/app/account/language: the language now in effect for this person on this phone. */
+export type AppLanguageDone = { language: string };
 
 /**
  * The screen before a person deletes their own account (plans/45-phone-apps/19-deleting-your-account.md),

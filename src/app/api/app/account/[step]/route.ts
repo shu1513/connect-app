@@ -1,8 +1,8 @@
 import { saveCalendarEmails, saveDetails, saveReminders } from "@/lib/account/account-steps";
-import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppAccountDone } from "@/lib/app-door/types";
 import { unblock } from "@/lib/safety/blocks";
+import { words } from "@/words/areas";
 
 /**
  * The steps of the Account screen (plans/45-phone-apps/18-the-account-page.md), on the very
@@ -32,33 +32,36 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const { step } = await context.params;
-  if (step !== "details" && step !== "reminders" && step !== "calendar" && step !== "unblock") return refuse("not_found");
+  // Every sentence of these steps in the asker's language (plans/171, piece 1c).
+  const said = words(asked.language, "account");
+  const no = (code: "not_found" | "not_valid", message?: string) => refuse(code, message, undefined, asked.language);
+  if (step !== "details" && step !== "reminders" && step !== "calendar" && step !== "unblock") return no("not_found");
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  const done = (said: string) => answer({ said } satisfies AppAccountDone);
+  const done = (sentence: string) => answer({ said: sentence } satisfies AppAccountDone);
   try {
     if (step === "details") {
-      if (typeof sent.name !== "string") return refuse("not_valid", ACCOUNT_WORDS.nameWrong);
-      if (typeof sent.timeZone !== "string") return refuse("not_valid", ACCOUNT_WORDS.zoneWrong);
+      if (typeof sent.name !== "string") return no("not_valid", said.nameWrong);
+      if (typeof sent.timeZone !== "string") return no("not_valid", said.zoneWrong);
       const outcome = await saveDetails(me.id, { name: sent.name, timeZone: sent.timeZone });
-      if (outcome === "name") return refuse("not_valid", ACCOUNT_WORDS.nameWrong);
-      if (outcome === "zone") return refuse("not_valid", ACCOUNT_WORDS.zoneWrong);
-      return done(ACCOUNT_WORDS.saved);
+      if (outcome === "name") return no("not_valid", said.nameWrong);
+      if (outcome === "zone") return no("not_valid", said.zoneWrong);
+      return done(said.saved);
     }
     if (step === "reminders") {
-      if (typeof sent.on !== "boolean") return refuse("not_valid");
+      if (typeof sent.on !== "boolean") return no("not_valid");
       await saveReminders(me.id, sent.on);
-      return done(ACCOUNT_WORDS.remindersSaved);
+      return done(said.remindersSaved);
     }
     if (step === "calendar") {
-      if (typeof sent.on !== "boolean") return refuse("not_valid");
+      if (typeof sent.on !== "boolean") return no("not_valid");
       await saveCalendarEmails(me.id, sent.on);
-      return done(ACCOUNT_WORDS.remindersSaved);
+      return done(said.remindersSaved);
     }
-    if (typeof sent.id !== "string" || sent.id === "") return refuse("not_valid");
+    if (typeof sent.id !== "string" || sent.id === "") return no("not_valid");
     await unblock(me.id, sent.id);
-    return done(ACCOUNT_WORDS.unblocked);
+    return done(said.unblocked);
   } catch (error) {
     console.error("[app account] a step failed", error instanceof Error ? error.name : "error");
-    return refuse("not_valid");
+    return no("not_valid");
   }
 }
