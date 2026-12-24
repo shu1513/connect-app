@@ -221,8 +221,10 @@ export default function HomePlace() {
 
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
       {/* "Follow up" (plans/168-follow-up.md): up to three people after their first call with her, directly over "Haven't called lately". An older server sends none. */}
-      <NotLately row={home.followUp} hideStep="follow-up-hide" onChanged={reload} refused={refused} />
-      <NotLately row={home.lately} onChanged={reload} refused={refused} />
+      {/* One box for both since 23 December 2026 (the founder), when the server says so (`followUpRow`): the first-call people, then the others, under "Follow up" with its "i". */}
+      {/* The first stays in place whether or not the one box is sent, so a press that is still waiting for its answer is not lost when the last person leaves the box (CodeRabbit, 23 December 2026). */}
+      <NotLately row={home.followUp} hideStep="follow-up-hide" more={home.followUpRow ? home.lately : null} one={home.followUpRow} onChanged={reload} refused={refused} />
+      {home.followUpRow ? null : <NotLately row={home.lately} onChanged={reload} refused={refused} />}
       <MemberTime lines={home.memberTime} />
       {/* Her numbers (plans/161-post-results.md, part 5): for everyone with a host profile. The page does not wait for them. */}
       {me?.host ? <HomeNumbers hosting={home.hosting} answer={numbers.answer} failed={numbers.failed} stale={numbers.stale} paused={Boolean(me.paused)} /> : null}

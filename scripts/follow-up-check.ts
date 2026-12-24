@@ -35,6 +35,8 @@ import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { checkInToday } from "../src/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
+import { NOT_LATELY_WORDS } from "../src/lib/home/not-lately";
+import { RHYTHM } from "../src/lib/people/rhythm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -404,13 +406,40 @@ async function main() {
     const firstWords = (endedHoursAgo: number) => FOLLOW_UP_WORDS.first(checkInToday(ZONE, new Date(now.getTime() - endedHoursAgo * HOUR - 30 * MINUTE)), today);
     const boxWords = (await inPage<string>(`document.querySelector("[data-follow-up]").innerText`)).split("\n").map((line) => line.trim()).filter(Boolean);
     // (With no photo, a person's first letter stands in its place.)
-    const expected = [FOLLOW_UP_WORDS.title, "B", ben.name, firstWords(30), "Message", "×", "A", ann.name, firstWords(48), "Message", "×", "C", cal.name, firstWords(72), "Message", "×"];
-    check('the box says "Follow up" and, for each of the three, the name, "First call …", "Message" and a "×": nothing else', same(boxWords, expected), boxWords);
+    // One box since 23 December 2026 (the founder): after the title comes the small "i", and after the three the one of "Haven't seen lately" (Zed), with his own line.
+    const expected = [FOLLOW_UP_WORDS.title, "i", "B", ben.name, firstWords(30), "Message", "×", "A", ann.name, firstWords(48), "Message", "×", "C", cal.name, firstWords(72), "Message", "×"];
+    const [mine, rest] = [boxWords.slice(0, expected.length), boxWords.slice(expected.length)];
+    check('the box says "Follow up", the "i", and for each of the three the name, "First call …", "Message" and a "×"', same(mine, expected), boxWords);
+    check('after them, in the same box, the one of "Haven\'t seen lately" with "Last call …": and nothing else', same(rest, ["Z", zed.name, NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - 50 * 24 * HOUR - 30 * MINUTE)), today), "Message", "×"]), rest);
     check("in the row's order", same(await peopleShown(), [ben.id, ann.id, cal.id]), await peopleShown());
     const sideBySide = `(() => { const tops = [...document.querySelectorAll("[data-follow-up-person]")].map((li) => Math.round(li.getBoundingClientRect().top)); return tops.length === 3 && tops.every((top) => top === tops[0]); })()`;
-    check('the three stand side by side, directly over "Haven\'t seen lately"', (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`document.querySelector("[data-follow-up]").nextElementSibling === document.querySelector("[data-not-lately]") && document.querySelector("[data-not-lately]") !== null`)) === true);
+    check('the three stand side by side; the one of "Haven\'t seen lately" stands under them in the same box, and there is no second box', (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`(() => { const box = document.querySelector("[data-follow-up]"); const late = box.querySelectorAll("[data-not-lately-person]"); const first = box.querySelector("[data-follow-up-person]"); return late.length === 1 && late[0].getBoundingClientRect().top > first.getBoundingClientRect().bottom - 1 && document.querySelectorAll("[data-not-lately-person]").length === 1 && document.querySelector("[data-not-lately]") === null; })()`)) === true);
+    // The "i" opens a LITTLE box right under it with the two lines that say who is here (the founder, 23 December
+    // 2026: no box in the middle of the screen, nothing greyed out), and it closes again.
+    const mark = `document.querySelector("[data-follow-up] [data-about-pop]")`;
+    const aboutBox = `document.querySelector("[data-follow-up] [data-about-box]")`;
+    await inPage(`${mark}.click()`);
+    const aboutWords = await inPage<string>(`${aboutBox}?.innerText ?? ""`);
+    check('the "i" says who is on the list, in two short lines', FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays).every((line) => aboutWords.includes(line)), aboutWords);
+    check("it is a little box right under the \"i\", inside the same box of the page: no dialog, nothing over the page, and the people can still be pressed", (await inPage<boolean>(`(() => { document.querySelector("[data-follow-up]").scrollIntoView({ block: "center" }); const box = ${aboutBox}.getBoundingClientRect(); const i = ${mark}.getBoundingClientRect(); const card = document.querySelector("[data-follow-up]").getBoundingClientRect(); const late = document.querySelector("[data-follow-up] [data-not-lately-person] button").getBoundingClientRect(); const under = document.elementFromPoint(late.left + late.width / 2, late.top + late.height / 2); return document.querySelector("dialog[open]") === null && document.querySelector(":modal") === null && box.top >= i.top && box.top - i.bottom < 24 && box.left >= card.left && box.right <= card.right && box.height < 200 && Boolean(under?.closest("[data-not-lately-person]")); })()`)) === true);
+    // Closed by its own "✕", as she would.
+    await inPage(`${aboutBox}.querySelector('button[aria-label="Close"]').click()`);
+    check("its own ✕ closes it again", await until(`${aboutBox} === null`));
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    await inPage(`document.querySelector("[data-follow-up] ul").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))`);
+    check("a press anywhere else closes it too", await until(`${aboutBox} === null`));
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    await inPage(`${mark}.click()`);
+    check('and so does the "i" again', await until(`${aboutBox} === null`));
     await open(390, "/", "[data-follow-up]");
     check("phone-sized: still side by side, and nothing is wider than the screen", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
+    await inPage(`${mark}.click()`);
+    await until(`${aboutBox} !== null`);
+    check('phone-sized: the little box of the "i" stays inside the screen and inside its own box of the page', (await inPage<boolean>(`(() => { const box = ${aboutBox}.getBoundingClientRect(); const card = document.querySelector("[data-follow-up]").getBoundingClientRect(); return box.left >= card.left && box.right <= card.right && box.right <= window.innerWidth && box.bottom <= card.bottom && document.documentElement.scrollWidth <= window.innerWidth && document.querySelector(":modal") === null; })()`)) === true);
+    await inPage(`${aboutBox}.querySelector('button[aria-label="Close"]').click()`);
+    await until(`${aboutBox} === null`);
 
     check('each "×" is large enough for a finger', (await inPage<boolean>(`[...document.querySelectorAll("[data-follow-up-person] form:last-child button")].every((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44)`)) === true);
     await inPage(`document.querySelector('[data-follow-up-person="${cal.id}"] form:last-child button').click()`);

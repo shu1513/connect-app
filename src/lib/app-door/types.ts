@@ -616,6 +616,13 @@ export type AppHome = {
    * and while the apps' messages are switched off. Left out by a server from before it.
    */
   followUp?: { title: string; button: string; people: AppFollowUp[] } | null;
+  /**
+   * "Follow up" as ONE box (the founder, 23 December 2026): sent whenever `followUp` or `lately` holds someone. An
+   * app that knows it draws the people of `followUp`, then the ones of `lately`, in one box under this title, with
+   * a small "i" that says `about.lines`; each person keeps their own line and their own "×". An app from before it
+   * draws the two boxes as before. Null when nobody is on either; left out by a server from before it.
+   */
+  followUpRow?: { title: string; about: { label: string; lines: string[] } } | null;
   lately?: { title: string; /** "Message", drawn as a small button in each person's box; a server of before it sends none. */ button?: string; people: AppNotLately[] } | null;
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */

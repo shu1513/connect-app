@@ -24212,6 +24212,10 @@ after the call. Connect sends nothing to anyone.
 
 - The row under it, "Haven't called lately" (plan 158), is now called "Haven't seen lately" (the founder, the same
   day): one word in `src/lib/home/not-lately.ts`.
+- One box since the same day (the founder: "we can merge them into just Follow up right?"): the people after a
+  first call, then the ones of "Haven't seen lately", under the one title "Follow up" with a small "i" that says in
+  two lines who is on the list (`FOLLOW_UP_WORDS.about`). Each person keeps their own line, rule and "×". The apps
+  get `followUpRow` in the home answer and draw one card; an older app or server shows the two boxes as before.
 - `src/lib/home/follow-up.ts`: 24 hours, 7 days, three people, and the words.
 - `src/lib/people/suggest.ts` (new): whom a host's home page may suggest she write to. The rule was inside
   `src/lib/people/not-lately.ts`; both rows ask it now, so neither can suggest someone the other would not.

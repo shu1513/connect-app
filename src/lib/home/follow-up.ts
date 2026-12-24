@@ -1,6 +1,10 @@
 /**
  * The row "Follow up" on a host's home page (plans/168-follow-up.md): its numbers, its words and what one person on
  * it is made of. Plain, with no database, so the website and the phone apps say the same.
+ *
+ * Since 23 December 2026 (the founder) the row is one box for two kinds of people: the ones a day after their first
+ * call, then the ones of "Haven't seen lately" (not-lately.ts). Each keeps their own line ("First call …", "Last
+ * call …"), their own rule and their own "×"; only the box and its title are shared.
  */
 import { lastCallDayWords } from "./not-lately";
 
@@ -31,4 +35,14 @@ export const FOLLOW_UP_WORDS = {
   /** What a screen reader hears for a person's box, and for the "×" at its corner. */
   message: (name: string) => `Message ${name}`,
   hide: (name: string) => `Take ${name} off this list`,
+  /**
+   * The small "i" beside the title (the founder, 23 December 2026), since the row also holds the people of "Haven't
+   * seen lately": who is on it, in two short lines. `days`: the days after a last call (`RHYTHM.fallbackDays`); a
+   * regular has a rhythm of his own, so the line says so. It says who is here, and claims no result. Each line is
+   * true of everyone it is about (Astra's read, 23 December 2026): a first-call person is here from one day to seven
+   * days after that call; with few calls the limit is 45 days or more (two calls 60 days apart: 90), and he is here once more days than that have passed, with many it is
+   * his own rhythm.
+   */
+  aboutLabel: "About this list",
+  about: (days: number) => ["People who had their first call with you in the last week.", `People you have not talked with for more than ${days} days, or for longer than is usual for them.`],
 } as const;

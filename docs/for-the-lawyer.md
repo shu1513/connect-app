@@ -6331,6 +6331,12 @@ never told why someone is not there. A small "×" takes a person off the box; th
 thing stored (who took whom off, and when), seen in its effect only by her, and deleted with
 either account. Connect sends nothing to anyone: no email, no message, no phone alert. Connect suggests no words; she writes herself.
 
+**Added the same day (one box; asked for by the founder).** The two boxes are drawn as one, titled
+"Follow up": first the people after a first call, then the people of "Haven't seen lately",
+each with their own line ("First call Dec 22", "Last call Oct 22"). Who is on it, what is
+stored and what is sent are unchanged. A small "i" beside the title opens two lines for the
+host: "People who had their first call with you in the last week." and "People you have not talked with for more than 45 days, or for longer than is usual for them." It promises no result. Nothing new is stored.
+
 9. Question 5 again, sharper: this box suggests that a host write to a customer one day
    after his first call, when he has not booked again. Is her message then advertising that
    needs his consent, and does it matter that Connect suggested the moment?

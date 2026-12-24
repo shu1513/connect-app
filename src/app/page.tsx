@@ -53,10 +53,12 @@ import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
+import { AboutPop } from "@/components/about-pop";
 import { ReminderBell } from "@/components/reminder-box";
 import { ReminderWords } from "@/components/reminder-words";
 import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
+import { RHYTHM } from "@/lib/people/rhythm";
 import { doneCheckInAction, hideFollowUpAction, hideNotLatelyAction } from "./contacts/actions";
 import { openConversationAction } from "./conversations/actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
@@ -170,6 +172,12 @@ export default async function HomePage(props: PageProps<"/">) {
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
   const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
+  // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
+  // "Haven't seen lately", each with their own line. Nobody stands in it twice.
+  const followRow = [
+    ...followUps.map((one) => ({ first: true, customerId: one.customerId, name: one.name, photoId: one.photoId, line: FOLLOW_UP_WORDS.first(one.callDay, today) })),
+    ...lately.filter((one) => !followUps.some((up) => up.customerId === one.customerId)).map((one) => ({ first: false, customerId: one.customerId, name: one.name, photoId: one.photoId, line: NOT_LATELY_WORDS.last(one.lastDay, today) })),
+  ];
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -570,74 +578,41 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/*
-        "Follow up" (plans/168-follow-up.md): up to three people whose first call with her ended a day or more ago
-        (and less than a week), who have not booked her again and to whom she has not written since. A person's box
-        is one button that opens her conversation with him, and the small grey "×" takes him off the row, as in the
-        row under it.
-        Never a count and never a sentence; no box at all when nobody qualifies. Directly above "Haven't called
-        lately" (the founder, 23 December 2026).
+        "Follow up" (plans/168-follow-up.md), one box since 23 December 2026 (the founder): first up to three people a
+        day or more after their FIRST call with her who have not booked again, then up to three of "Haven't seen
+        lately" (plans/158-check-in.md, part B: past customers with no call coming who have not called for longer
+        than their own rhythm). Each keeps their own line, "First call …" or "Last call …". A person's box is one
+        button that opens her conversation with him; the small grey "×" takes him off (a first-call person for good,
+        the other until his next call). The "i" beside the title says in two lines who is here. Never a count, and no
+        box at all when nobody qualifies. It stands directly under the calendar: her calls come first, a hint after.
       */}
-      {followUps.length > 0 && (
+      {followRow.length > 0 && (
         <section className={`${warm.card} mt-6`} data-follow-up>
-          <h2 className={sectionTitle}>{FOLLOW_UP_WORDS.title}</h2>
+          {/* (Positioned: the little box of the "i" hangs under this row, over the people, and greys out nothing.) */}
+          <div className="relative flex items-center gap-1">
+            <h2 className={sectionTitle}>{FOLLOW_UP_WORDS.title}</h2>
+            <AboutPop label={FOLLOW_UP_WORDS.aboutLabel} lines={FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)} />
+          </div>
           <ul className="mt-3 grid grid-cols-3 gap-2">
-            {followUps.map((one) => (
-              <li key={one.customerId} className="relative min-w-0" data-follow-up-person={one.customerId}>
+            {followRow.map((one) => (
+              <li key={one.customerId} className="relative min-w-0" {...(one.first ? { "data-follow-up-person": one.customerId } : { "data-not-lately-person": one.customerId })}>
                 <form action={openConversationAction}>
                   <input type="hidden" name="customerId" value={one.customerId} />
                   <input type="hidden" name="back" value="/" />
-                  <button type="submit" aria-label={`${FOLLOW_UP_WORDS.message(one.name)}. ${FOLLOW_UP_WORDS.first(one.callDay, today)}`} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
+                  <button type="submit" aria-label={`${FOLLOW_UP_WORDS.message(one.name)}. ${one.line}`} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
                     <HostPhoto photoId={one.photoId} name={one.name} />
                     <span className="max-w-full font-bold break-words">{one.name}</span>
-                    <span className="text-[#57534e]">{FOLLOW_UP_WORDS.first(one.callDay, today)}</span>
-                    <span className="mt-1 w-full rounded border border-neutral-500 px-1 py-1.5 text-[13px] whitespace-nowrap sm:w-auto sm:px-3 sm:text-sm" data-follow-up-message>
+                    <span className="text-[#57534e]">{one.line}</span>
+                    {/* Looks like the "Message" button of the People list; the whole box is the button. In a narrow box it takes the box's width, and its word never breaks. */}
+                    <span className="mt-1 w-full rounded border border-neutral-500 px-1 py-1.5 text-[13px] whitespace-nowrap sm:w-auto sm:px-3 sm:text-sm" {...(one.first ? { "data-follow-up-message": true } : { "data-not-lately-message": true })}>
                       {FOLLOW_UP_WORDS.button}
                     </span>
                   </button>
                 </form>
                 {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
-                <form action={hideFollowUpAction} className="absolute top-0 right-0">
+                <form action={one.first ? hideFollowUpAction : hideNotLatelyAction} className="absolute top-0 right-0">
                   <input type="hidden" name="customerId" value={one.customerId} />
                   <button type="submit" aria-label={FOLLOW_UP_WORDS.hide(one.name)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
-                    ×
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/*
-        "Haven't called lately" (plans/158-check-in.md, part B): up to three of her past customers with no call coming who
-        have not called for longer than their own rhythm. A person's box is one button that opens her conversation
-        with him; the small grey "×" takes him off the row until his next call. Never a count, never a sentence
-        about why these three, and no box at all when nobody qualifies. It stands directly under the calendar (the
-        founder, 21 December 2026): her calls come first, a hint after.
-      */}
-      {lately.length > 0 && (
-        <section className={`${warm.card} mt-6`} data-not-lately>
-          <h2 className={sectionTitle}>{NOT_LATELY_WORDS.title}</h2>
-          <ul className="mt-3 grid grid-cols-3 gap-2">
-            {lately.map((one) => (
-              <li key={one.customerId} className="relative min-w-0" data-not-lately-person={one.customerId}>
-                <form action={openConversationAction}>
-                  <input type="hidden" name="customerId" value={one.customerId} />
-                  <input type="hidden" name="back" value="/" />
-                  <button type="submit" aria-label={`${NOT_LATELY_WORDS.message(one.name)}. ${NOT_LATELY_WORDS.last(one.lastDay, today)}`} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
-                    <HostPhoto photoId={one.photoId} name={one.name} />
-                    <span className="max-w-full font-bold break-words">{one.name}</span>
-                    <span className="text-[#57534e]">{NOT_LATELY_WORDS.last(one.lastDay, today)}</span>
-                    {/* Looks like the "Message" button of the People list; the whole box is the button. In a narrow box it takes the box's width, and its word never breaks. */}
-                    <span className="mt-1 w-full rounded border border-neutral-500 px-1 py-1.5 text-[13px] whitespace-nowrap sm:w-auto sm:px-3 sm:text-sm" data-not-lately-message>
-                      {NOT_LATELY_WORDS.button}
-                    </span>
-                  </button>
-                </form>
-                {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
-                <form action={hideNotLatelyAction} className="absolute top-0 right-0">
-                  <input type="hidden" name="customerId" value={one.customerId} />
-                  <button type="submit" aria-label={NOT_LATELY_WORDS.hide(one.name)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
                     ×
                   </button>
                 </form>

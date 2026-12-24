@@ -27,6 +27,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppContacts, AppConversationOpened, AppHome, AppNotLatelyHidden, Refusal } from "../src/lib/app-door/types";
 import { checkInToday } from "../src/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "../src/lib/home/follow-up";
+import { RHYTHM } from "../src/lib/people/rhythm";
 import { NOT_LATELY_WORDS } from "../src/lib/home/not-lately";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -206,6 +207,7 @@ async function main() {
     const keyOf = (name: string) => people.find((one) => one.name === name)?.key ?? "";
     const first = await home(maria);
     check("a host's home answer has the row: its title, the word \"Message\" for the small button, and three people in the row's order", first.lately?.title === NOT_LATELY_WORDS.title && first.lately?.button === "Message" && JSON.stringify(names(first)) === JSON.stringify([cal.name, eve.name, ann.name]), first.lately);
+    check('and for an app that knows it, the two rows as ONE box (the founder, 23 December 2026): the title "Follow up" and what its "i" says, also when only people of "Haven\'t seen lately" are on it', first.followUpRow?.title === FOLLOW_UP_WORDS.title && first.followUpRow?.about.label === FOLLOW_UP_WORDS.aboutLabel && JSON.stringify(first.followUpRow?.about.lines) === JSON.stringify(FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)), first.followUpRow);
     const calRow = first.lately?.people[0];
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
     check(
@@ -214,11 +216,11 @@ async function main() {
       calRow,
     );
     const calHome = await home(cal);
-    check("a customer's home answer has no row", calHome.lately === null, calHome.lately);
+    check("a customer's home answer has no row, and no box for the two", calHome.lately === null && calHome.followUpRow === null, calHome.lately);
     await setSwitches({ appConversations: false });
     const off = await home(maria);
     await setSwitches({ appConversations: true });
-    check("while the apps' messages are switched off, nobody's has (a touch would open a conversation)", off.lately === null && (await home(maria)).lately !== null, off.lately);
+    check("while the apps' messages are switched off, nobody's has (a touch would open a conversation)", off.lately === null && off.followUpRow === null && (await home(maria)).lately !== null && (await home(maria)).followUpRow !== null, off);
 
     // ----------------------------------------------------------------------
     console.log("\n2. A touch on a person, and the cross");
@@ -259,11 +261,13 @@ async function main() {
       gilRow,
     );
     check('"Haven\'t called lately" is as it was', JSON.stringify(names(withFollowUp)) === JSON.stringify(names(afterHide)), names(withFollowUp));
+    const oneBox = JSON.stringify({ title: FOLLOW_UP_WORDS.title, about: { label: FOLLOW_UP_WORDS.aboutLabel, lines: FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays) } });
+    check("with people on both rows the one box is sent too, the same title and \"i\"; the two lists come as before, for an app from before it", JSON.stringify(withFollowUp.followUpRow) === oneBox && withFollowUp.followUp !== null && withFollowUp.lately !== null, withFollowUp.followUpRow);
     check("a customer's home answer has no such row", (await home(cal)).followUp === null);
     await setSwitches({ appConversations: false });
     const followUpOff = await home(maria);
     await setSwitches({ appConversations: true });
-    check("while the apps' messages are switched off, nobody's has", followUpOff.followUp === null);
+    check("while the apps' messages are switched off, nobody's has, and the one box is not sent either", followUpOff.followUp === null && followUpOff.lately === null && followUpOff.followUpRow === null, followUpOff.followUpRow);
     const gilOpened = await asApp("/api/app/conversations", { who: maria, body: { contact: gilKey } });
     const [gilTalk] = await db.select().from(schema.conversations).where(and(eq(schema.conversations.hostId, maria.id), eq(schema.conversations.customerId, gil.id)));
     check("a person's mark opens her conversation with him; he stays on the row until she writes", gilOpened.status === 200 && Boolean(gilTalk) && (await home(maria)).followUp?.people.length === 2, gilOpened.text);
