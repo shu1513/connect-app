@@ -21,6 +21,7 @@ import { splitCharge } from "@/lib/payments/pricing";
 import { readyToCollectAt, REVIEW_WINDOW_MS } from "@/lib/payments/rules";
 import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { lockMonthsOfCall, type LockedMonth } from "./locks";
+import { memberPartOf } from "./part-call";
 import { canBookFrom, comeBack, finishIfSettled, spendSetAside } from "./months";
 import { afterTheWait, feeTermsFor, isFrozen, minutesCovered } from "./rules";
 import { moneyText } from "@/lib/format";
@@ -194,6 +195,18 @@ export async function settleMemberOne(found: Payment, call: Call, now: Date): Pr
     });
   const allBack = (tx: Tx, locked: Call, payment: Payment, what: string, note: string, hostCaused: "all" | "as_booked" = "all") => closeMemberPayment(tx, locked, payment, { usedCents: 0, note, what, hostCaused }, now).then(() => undefined);
 
+  // The member's part of a call paid partly with member time (plans/169, rule 9): it waits until the call's own
+  // card payment is decided. If that was closed without ever being held, the call was never paid for: nobody could
+  // enter it, it costs nothing, and the time comes back as it was booked (it was the member's card).
+  if (found.extensionId && (await memberPartOf(db, call.id))?.payment.id === found.id) {
+    const own = await ownPaymentOf(call.id);
+    if (!own || own.status === "awaiting_payment") return;
+    if (own.status === "closed_uncharged" && !own.heldAt) {
+      await inStep(found.needsReview, (tx, locked, payment) => allBack(tx, locked, payment, "never_paid", "The call's card payment was never held, so the time set aside came back.", "as_booked"));
+      return;
+    }
+  }
+
   const deadline = memberDecisionDeadline(call);
   if (found.needsReview) {
     if (now >= deadline) await inStep(true, (tx, locked, payment) => allBack(tx, locked, payment, "undecided", "No decision was made in time, so the time set aside came back."));
@@ -232,10 +245,23 @@ export async function settleMemberOne(found: Payment, call: Call, now: Date): Pr
  * cancellation gives it back. Returns where the money went, for the email, or null when there was
  * nothing to settle.
  */
-export async function settleCancelledMemberIn(tx: Tx, call: Pick<Call, "id" | "endsAt" | "cancelledBy" | "cancelledLate">, now: Date): Promise<MemberMoney | null> {
+export async function settleCancelledMemberIn(
+  tx: Tx,
+  call: Pick<Call, "id" | "endsAt" | "cancelledBy" | "cancelledLate">,
+  now: Date,
+  /** Why the call was cancelled, when the cancelling step itself asks. Left out by the helper: it is then read from the booking, where that step wrote it. */
+  reason?: string,
+): Promise<MemberMoney | null> {
   const own = await ownPaymentOf(call.id, tx);
-  if (!own || own.kind !== "member_call") return null;
-  const payment = await lockPayment(tx, own.id);
+  // The call's own payment, or the member's part of a call paid partly with member time (plans/169), whose own payment is a card's.
+  const found = own?.kind === "member_call" ? own : ((await memberPartOf(tx, call.id))?.payment ?? null);
+  if (!found) return null;
+  const payment = await lockPayment(tx, found.id);
+  // A call that was cancelled because its card could not be held in time (plans/169, rule 9): Connect cancelled it,
+  // but it was the member's card. The time comes back as it was booked, not "because of the host". Read from the
+  // booking when the helper settles it later (a month that was frozen then), so both moments give one answer.
+  const [booking] = reason === undefined ? await tx.select({ endedReason: schema.bookings.endedReason }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  const unpaid = (reason ?? booking?.endedReason) === "unpaid";
   // Money that waits for the founder's review is only ever decided by the founder (or by the review's time limit).
   // One exception: time that waits because the member reported that someone else took the call (plans/62-stand-in-hosts.md,
   // part 1), on a call that is then cancelled at no charge. He can report from the room in the minutes before the
@@ -244,7 +270,7 @@ export async function settleCancelledMemberIn(tx: Tx, call: Pick<Call, "id" | "e
   if (payment.needsReview && (call.cancelledLate || standInReferenceOf(payment.reviewReason) === null)) return null;
   const closed = call.cancelledLate
     ? await closeMemberPayment(tx, call, payment, { usedCents: payment.bookedCents, reason: "late_cancel", frozen: null, what: "late_cancel", hostCaused: "all" }, now)
-    : await closeMemberPayment(tx, call, payment, { usedCents: 0, note: "The call was cancelled.", what: "cancelled", hostCaused: call.cancelledBy === "customer" ? "as_booked" : "all" }, now);
+    : await closeMemberPayment(tx, call, payment, { usedCents: 0, note: "The call was cancelled.", what: "cancelled", hostCaused: call.cancelledBy === "customer" || unpaid ? "as_booked" : "all" }, now);
   if (closed === "frozen") return "kept";
   if (closed === "not_held") return null;
   return closed.usedCents > 0 ? "used" : closed.backTo;

@@ -61,7 +61,7 @@ async function main() {
   const { endCallNow } = await import("../src/lib/safety/calls");
   const { askForRefund, answerRequest, askBy, requestViewOf, RequestError } = await import("../src/lib/refunds/requests");
   const { rateCall } = await import("../src/lib/ratings/ratings");
-  const { addTimeChoices, askForMoreTime, answerExtension, closeFinishedExtensions, WayChanged, ExtendError } = await import("../src/lib/extend/extend");
+  const { addTimeChoices, askForMoreTime, answerExtension, closeFinishedExtensions, extensionView: extensionViewOf, WayChanged, ExtendError } = await import("../src/lib/extend/extend");
   const { refundPayment } = await import("../src/lib/payments/actions");
   type Booking = import("../src/db/schema").Booking;
   type Call = import("../src/db/schema").Call;
@@ -1776,6 +1776,235 @@ async function main() {
   const nearEnd = (call: Call) => new Date(call.endsAt.getTime() - MIN);
   const callNow = async (call: Call) => (await db.select().from(schema.calls).where(eq(schema.calls.id, call.id)))[0];
   const askMore = (m: Made, call: Call, minutes: number, shown: { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number } | undefined, now = nearEnd(call)) => askForMoreTime({ callId: call.id, customerId: m.member.id, minutes, shown, now });
+  // ========================================================================
+  // A call paid partly with member time (plans/169-member-time-and-card-for-one-call.md)
+  // ========================================================================
+  /** Everything the journeys below share: a member with 10 minutes left, and the request as his page would send it. */
+  async function partTools() {
+    const P = await import("../src/lib/membership/part-call");
+    const BK = await import("../src/lib/booking/bookings");
+    const { tryHoldOnce, cancelUnpaidAtCutoff } = await import("../src/lib/booking/jobs");
+    /** A member whose month has 10 minutes left: $5.00 at the member price of $7.50 for 15 minutes. */
+    const tenLeft = async (host: Person): Promise<Made> => {
+      const m = await member(host);
+      await db.update(months).set({ freeCents: 500, expiredCents: 5500 }).where(eq(months.id, m.monthId));
+      return m;
+    };
+    const ask = async (m: Made, startsAt: Date, over: { shown?: { memberMinutes: number; cardCents: number }; length?: number } = {}) => {
+      const offer = (await offerOf(m.host.id))!;
+      return askForCall({ customer: m.member, hostId: m.host.id, startsAt, lengthMinutes: over.length ?? 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: offer.pricePer15Cents, freeCancelMinutes: offer.freeCancelMinutes, cardTermsVersion: CARD_CONSENT_VERSION }, withMemberTime: over.shown ?? { memberMinutes: 10, cardCents: 333 }, now: new Date() });
+    };
+    /** The request, with its card saved, waiting for her answer. */
+    const send = async (m: Made, startsAt: Date): Promise<Booking> => {
+      const asked = await ask(m, startsAt);
+      if (asked.booking.stage !== "card") return asked.booking;
+      await stripe().setupIntents.confirm(asked.booking.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      return BK.finishCardStep({ bookingId: asked.booking.id, customerId: m.member.id, now: new Date() });
+    };
+    /** Her yes. Gives the call and its two payments. */
+    const yes = async (m: Made, booking: Booking) => {
+      const { callId } = await BK.accept({ bookingId: booking.id, hostId: m.host.id, now: new Date() });
+      return parts(callId);
+    };
+    const parts = async (callId: string) => {
+      const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+      const own = (await ownPaymentOf(callId))!;
+      const part = (await P.memberPartOf(db, callId))!;
+      return { call, own, member: part.payment, part, booking: (await db.select().from(schema.bookings).where(eq(schema.bookings.callId, callId)))[0] };
+    };
+    const hold = async (callId: string) => {
+      const now = await parts(callId);
+      return tryHoldOnce({ booking: now.booking, call: now.call, payment: now.own }, new Date());
+    };
+    /** Moves such a call to another time (into the past, to play it), each payment with its own minutes. */
+    const movePart = async (callId: string, startsAt: Date) => {
+      const now = await parts(callId);
+      const endsAt = new Date(startsAt.getTime() + (now.call.endsAt.getTime() - now.call.startsAt.getTime()));
+      const cardUntil = new Date(startsAt.getTime() + (now.part.from.getTime() - now.call.startsAt.getTime()));
+      await db.update(schema.calls).set({ startsAt, endsAt }).where(eq(schema.calls.id, callId));
+      await db.update(schema.payments).set({ coversFrom: startsAt, coversUntil: cardUntil }).where(eq(schema.payments.id, now.own.id));
+      await db.update(schema.payments).set({ coversFrom: cardUntil, coversUntil: endsAt }).where(eq(schema.payments.id, now.member.id));
+      await db.update(schema.callExtensions).set({ oldEndsAt: cardUntil, newEndsAt: endsAt }).where(eq(schema.callExtensions.id, now.member.extensionId!));
+      return (await parts(callId)).call;
+    };
+    const anHourAgo = () => new Date(Math.floor((Date.now() - 2 * HOUR) / 1000) * 1000);
+    const starts = async (m: Made) => openTimes((await offerOf(m.host.id))!, 15, new Date());
+    const hostCaused = async (monthId: string) => (await M(monthId)).hostCausedCents;
+    const said = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => (error instanceof Error ? error.message : String(error)));
+    return { P, BK, cancelUnpaidAtCutoff, tenLeft, ask, send, yes, parts, hold, movePart, anHourAgo, starts, hostCaused, said };
+  }
+
+  journey("Plan 169, the request: the two parts, what refuses it, her no, her yes, and the call she is there for", async () => {
+    const T = await partTools();
+    const host = await newHost({ lengths: "15,30" });
+    const whole = await member(host);
+    const offer = (await offerOf(host.id))!;
+    check("a member whose time covers a call is offered no call in two parts", (await T.P.partOfferFor(db, { customerId: whole.member.id, hostId: host.id, offer, now: new Date() })) === null);
+    const stranger = await person("stranger");
+    check("someone who is not a member is offered none", (await T.P.partOfferFor(db, { customerId: stranger.id, hostId: host.id, offer, now: new Date() })) === null);
+    const heldOnly = await member(host, { take: false });
+    check("a month whose money is still only held gives none (rule 14)", (await T.P.partOfferFor(db, { customerId: heldOnly.member.id, hostId: host.id, offer, now: new Date() })) === null);
+
+    const m = await T.tenLeft(host);
+    const shown = await T.P.partOfferFor(db, { customerId: m.member.id, hostId: host.id, offer, now: new Date() });
+    check("10 minutes left and a shortest call of 15: his 10 minutes ($5.00) and 5 minutes by card at the regular price ($3.33)", JSON.stringify(shown?.parts) === JSON.stringify({ lengthMinutes: 15, memberMinutes: 10, memberCents: 500, cardMinutes: 5, cardCents: 333 }) && shown?.monthId === m.monthId, shown?.parts);
+    const open = await T.starts(m);
+    const wrongCents = await refused(T.ask(m, open[0], { shown: { memberMinutes: 10, cardCents: 300 } }));
+    const wrongMinutes = await refused(T.ask(m, open[0], { shown: { memberMinutes: 9, cardCents: 333 } }));
+    const longer = await refused(T.ask(m, open[0], { length: 30 }));
+    check("parts other than the ones that stand now make nothing: another amount, other minutes, a longer call", [wrongCents, wrongMinutes, longer].every((why) => /changed while you were looking/.test(why ?? "")), [wrongCents, wrongMinutes, longer]);
+    const pastMonth = await refused(T.ask(m, new Date((await M(m.monthId)).endsAt!.getTime() - 5 * MIN)));
+    check("a time that ends after the paid month is refused", pastMonth !== null, pastMonth);
+    const notMember = await refused(askForCall({ customer: stranger, hostId: host.id, startsAt: open[0], lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1000, freeCancelMinutes: 0, cardTermsVersion: CARD_CONSENT_VERSION }, withMemberTime: { memberMinutes: 10, cardCents: 333 }, now: new Date() }));
+    check("someone who is not a member cannot send such a request", /changed while you were looking/.test(notMember ?? ""), notMember);
+
+    const first = await T.send(m, open[0]);
+    check("the request is an ordinary one for the card's part, with the member's part written on it", first.stage === "waiting" && first.source === "customer" && first.lengthMinutes === 15 && first.totalCents === 333 && first.partMonthId === m.monthId && first.memberMinutes === 10 && first.memberCents === 500, first);
+    check("nothing is set aside while it waits", (await places(m.monthId)) === "500/0/0/5500/0/0", await places(m.monthId));
+    const second = await refused(T.ask(m, open[1]));
+    check("one such request at a time", /already have a request that uses your member time/.test(second ?? ""), second);
+    await T.BK.decline({ bookingId: first.id, hostId: host.id, now: new Date() });
+    check("her no leaves the month as it was", (await places(m.monthId)) === "500/0/0/5500/0/0", await places(m.monthId));
+
+    // The minutes are gone at her yes: the request ends, and she reads only that it can no longer be accepted.
+    const gone = await T.send(m, open[1]);
+    await db.update(months).set({ freeCents: 0, expiredCents: 6000 }).where(eq(months.id, m.monthId));
+    const noMore = await refused(T.BK.accept({ bookingId: gone.id, hostId: host.id, now: new Date() }));
+    const ended = await bookingById(gone.id);
+    check("with his minutes gone at her yes, the request ends and nothing is made", noMore === T.P.PART_NO_LONGER && ended.stage === "passed_over" && ended.endedReason === T.P.MEMBER_TIME_GONE && ended.callId === null, `${noMore} ${ended.stage} ${ended.endedReason}`);
+    check("his time is free again", (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, gone.id))).length === 0);
+    await db.update(months).set({ freeCents: 500, expiredCents: 5500 }).where(eq(months.id, m.monthId));
+
+    // Her yes.
+    const made = await T.yes(m, await T.send(m, open[2]));
+    const fiveIn = made.call.startsAt.getTime() + 5 * MIN;
+    check("her yes makes one call of 15 minutes", made.call.endsAt.getTime() - made.call.startsAt.getTime() === 15 * MIN && made.call.pricePer15Cents === 1000 && made.booking.stage === "accepted" && made.booking.payBy !== null);
+    check("the call's own payment is the card's: the first 5 minutes, $3.33, waiting for its hold", made.own.kind === "card" && made.own.extensionId === null && made.own.bookedCents === 333 && made.own.coversFrom.getTime() === made.call.startsAt.getTime() && made.own.coversUntil.getTime() === fiveIn && made.own.status === "awaiting_payment", made.own);
+    check("the member's part: the last 10 minutes, $5.00, set aside", made.member.kind === "member_call" && made.member.monthId === m.monthId && made.member.bookedCents === 500 && made.member.status === "held" && made.member.coversFrom.getTime() === fiveIn && made.member.coversUntil.getTime() === made.call.endsAt.getTime() && made.member.stripePaymentIntentId === null, made.member);
+    const [row] = await db.select().from(schema.callExtensions).where(eq(schema.callExtensions.id, made.member.extensionId!));
+    check("it hangs on a row of added time of its own kind, written as accepted", row.kind === "member_part" && row.status === "accepted" && row.paidFrom === "membership" && row.minutes === 10 && row.priceCents === 500);
+    check("the month: nothing free, $5.00 set aside", (await places(m.monthId)) === "0/500/0/5500/0/0", await places(m.monthId));
+    check("the hold must outlast the whole call, not only the card's minutes", (await T.P.ownHoldMustReach(db, made.call, made.own)).getTime() === made.call.endsAt.getTime());
+    const MV = await import("../src/lib/booking/move-call");
+    const noMove = await T.said(MV.proposeForCall({ personId: m.member.id, callId: made.call.id, stretches: [{ start: "2030-01-01T10:00", end: "2030-01-01T12:00" }], zone: "America/New_York", now: new Date() }));
+    check("such a call cannot be moved (rule 12)", noMove !== null, noMove);
+    check("more time during it is an ordinary card's: nothing is offered from the membership", (await addTimeChoices(made.call, new Date())).membershipCovers === undefined);
+    check("no request for more time is on record for it", (await extensionViewOf(made.call.id)).open === null && (await extensionViewOf(made.call.id)).last === null);
+
+    check("the card is held with the saved card", (await T.hold(made.call.id)) === "held");
+    const call = await T.movePart(made.call.id, T.anHourAgo());
+    await attend(call, [[host.id, 0, 900], [m.member.id, 0, 900]]);
+    await settleFinishedCalls(new Date(call.startsAt.getTime() + 3 * HOUR));
+    const early = await T.parts(call.id);
+    check("before the call's moment neither part is taken", early.own.status === "held" && early.member.status === "held", `${early.own.status} ${early.member.status}`);
+    await settle(call);
+    await reconcileOperations(callsMoment(call));
+    const done = await T.parts(call.id);
+    const intent = await stripe().paymentIntents.retrieve(done.own.stripePaymentIntentId!);
+    check("at the call's moment both parts are decided together: $3.33 charged to the card", done.own.status === "charged" && done.own.chargedCents === 333 && intent.status === "succeeded" && intent.amount_received === 333, `${done.own.status} ${done.own.chargedCents} ${intent.status}`);
+    check("and his 10 minutes are used", done.member.status === "charged" && done.member.chargedCents === 500 && (await places(m.monthId)) === "0/0/500/5500/0/0", `${done.member.status} ${await places(m.monthId)}`);
+    await audit("after a call in two parts", m);
+  });
+
+  journey("Plan 169, cancelling: in time, unpaid, by the host, late; a late host, an absent host, a call never paid for, the membership ending", async () => {
+    const T = await partTools();
+    const host = await newHost({ lengths: "15,30" });
+    const m = await T.tenLeft(host);
+    const open = await T.starts(m);
+
+    // He cancels in time.
+    const a = await T.yes(m, await T.send(m, open[0]));
+    await cancelCall({ call: a.call, payment: a.own, by: "customer", now: new Date() });
+    const afterA = await T.parts(a.call.id);
+    check("he cancels in time: his minutes come back as his own, and nothing is charged", (await places(m.monthId)) === "500/0/0/5500/0/0" && (await T.hostCaused(m.monthId)) === 0 && afterA.member.status === "closed_uncharged" && afterA.booking.stage === "cancelled", `${await places(m.monthId)} ${await T.hostCaused(m.monthId)} ${afterA.member.status}`);
+    await settleCancelledCalls(new Date());
+    check("its card payment is closed without a charge", (await T.parts(a.call.id)).own.status === "closed_uncharged", (await T.parts(a.call.id)).own.status);
+
+    // The card is never held: cancelled at the time to pay by, and the minutes come back as his own (rule 9).
+    const b = await T.yes(m, await T.send(m, open[1]));
+    await T.cancelUnpaidAtCutoff(new Date(b.booking.payBy!.getTime() + MIN));
+    const afterB = await T.parts(b.call.id);
+    check("a call whose card was not held in time is cancelled as unpaid", afterB.call.cancelledAt !== null && afterB.call.cancelledBy === "admin" && afterB.booking.endedReason === "unpaid", `${afterB.call.cancelledBy} ${afterB.booking.endedReason}`);
+    check("his minutes come back as his own, not \"because of the host\"", (await places(m.monthId)) === "500/0/0/5500/0/0" && (await T.hostCaused(m.monthId)) === 0, `${await places(m.monthId)} ${await T.hostCaused(m.monthId)}`);
+
+    // The host cancels, with the card held.
+    const c = await T.yes(m, await T.send(m, open[2]));
+    check("(held)", (await T.hold(c.call.id)) === "held");
+    await cancelCall({ call: c.call, payment: (await T.parts(c.call.id)).own, by: "host", now: new Date() });
+    await settleCancelledCalls(new Date());
+    await reconcileOperations(new Date());
+    const afterC = await T.parts(c.call.id);
+    const letGo = await stripe().paymentIntents.retrieve(afterC.own.stripePaymentIntentId!);
+    check("she cancels: the hold is let go", afterC.own.status === "closed_uncharged" && letGo.status === "canceled", `${afterC.own.status} ${letGo.status}`);
+    check("and his minutes come back \"because of the host\"", (await places(m.monthId)) === "500/0/0/5500/0/0" && (await T.hostCaused(m.monthId)) === 500, `${await places(m.monthId)} ${await T.hostCaused(m.monthId)}`);
+    await audit("after three cancellations", m);
+
+    // Late, by him: free while his card is not held, the booked price of both parts once it is.
+    const strict = await newHost({ lengths: "15,30", freeCancelMinutes: 1440 });
+    const n = await T.tenLeft(strict);
+    const later = await T.starts(n);
+    const d = await T.yes(n, await T.send(n, later[0]));
+    const lateAt = (call: Call) => new Date(call.startsAt.getTime() - HOUR);
+    const notHeld = await cancelCall({ call: d.call, payment: d.own, by: "customer", now: lateAt(d.call) });
+    check("late, with his card not held yet: free, as for every card booking, and his minutes come back", notHeld === "free" && (await places(n.monthId)) === "500/0/0/5500/0/0", `${notHeld} ${await places(n.monthId)}`);
+    const e = await T.yes(n, await T.send(n, later[1]));
+    check("(held)", (await T.hold(e.call.id)) === "held");
+    const late = await cancelCall({ call: e.call, payment: (await T.parts(e.call.id)).own, by: "customer", now: lateAt(e.call) });
+    await settleCancelledCalls(new Date());
+    await reconcileOperations(new Date());
+    const afterE = await T.parts(e.call.id);
+    check("late, with his card held: the card's part is charged and his minutes are used", late === "late_charge" && afterE.own.status === "charged" && afterE.own.chargedCents === 333 && afterE.member.status === "charged" && afterE.member.chargedCents === 500 && (await places(n.monthId)) === "0/0/500/5500/0/0", `${late} ${afterE.own.status} ${afterE.member.status} ${await places(n.monthId)}`);
+    await audit("after a late cancellation", n);
+
+    // She comes 5 minutes late: the card's minutes are the first five.
+    const q = await T.tenLeft(host);
+    const f = await T.yes(q, await T.send(q, (await T.starts(q))[0]));
+    check("(held)", (await T.hold(f.call.id)) === "held");
+    const lateCall = await T.movePart(f.call.id, T.anHourAgo());
+    await attend(lateCall, [[host.id, 300, 900], [q.member.id, 0, 900]]);
+    await settle(lateCall);
+    await reconcileOperations(callsMoment(lateCall));
+    await settle(lateCall);
+    const afterF = await T.parts(lateCall.id);
+    check("she is 5 minutes late: his card is charged nothing, and his 10 minutes are used", afterF.own.status === "closed_uncharged" && afterF.member.status === "charged" && afterF.member.chargedCents === 500 && (await places(q.monthId)) === "0/0/500/5500/0/0", `${afterF.own.status} ${afterF.member.status} ${afterF.member.chargedCents} ${await places(q.monthId)}`);
+    await audit("after a late host", q);
+
+    // A call that was never paid for and ended all the same: it costs nothing, and the minutes are his own again.
+    const r = await T.tenLeft(host);
+    const g = await T.yes(r, await T.send(r, (await T.starts(r))[0]));
+    const unpaidCall = await T.movePart(g.call.id, T.anHourAgo());
+    // (He pressed "End call now" before its start: such a call is not cancelled as unpaid, and its payments are closed when it is over.)
+    await db.update(schema.calls).set({ safetyEndedAt: new Date(unpaidCall.startsAt.getTime() - MIN), safetyEndedBy: r.member.id, endedNowBy: "customer", closedAt: new Date(unpaidCall.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, unpaidCall.id));
+    await settle(unpaidCall);
+    const between = await T.parts(unpaidCall.id);
+    await settle(unpaidCall);
+    const afterG = await T.parts(unpaidCall.id);
+    check("a call that was never paid for by card: the card payment is closed, and the minutes come back as his own", afterG.own.status === "closed_uncharged" && afterG.own.heldAt === null && afterG.member.status === "closed_uncharged" && (await places(r.monthId)) === "500/0/0/5500/0/0" && (await T.hostCaused(r.monthId)) === 0, `${between.own.status}/${between.member.status} then ${afterG.own.status}/${afterG.member.status} ${await places(r.monthId)} ${await T.hostCaused(r.monthId)}`);
+
+    // She does not come at all.
+    const h = await T.yes(r, await T.send(r, (await T.starts(r))[0]));
+    check("(held)", (await T.hold(h.call.id)) === "held");
+    const missed = await T.movePart(h.call.id, T.anHourAgo());
+    await attend(missed, [[r.member.id, 0, 900]]);
+    await settle(missed);
+    await reconcileOperations(callsMoment(missed));
+    await settle(missed);
+    const afterH = await T.parts(missed.id);
+    check("she does not come: nothing is charged, and his minutes come back \"because of the host\"", afterH.own.status === "closed_uncharged" && afterH.member.status === "closed_uncharged" && (await places(r.monthId)) === "500/0/0/5500/0/0" && (await T.hostCaused(r.monthId)) === 500, `${afterH.own.status} ${afterH.member.status} ${await places(r.monthId)} ${await T.hostCaused(r.monthId)}`);
+    await audit("after an unpaid call and a missed one", r);
+
+    // The membership ends before such a call (rule 18).
+    const i = await T.yes(r, await T.send(r, (await T.starts(r))[0]));
+    check("(held)", (await T.hold(i.call.id)) === "held");
+    await E.endByHost({ membershipId: r.membershipId, hostId: host.id, now: new Date() });
+    await helper(new Date());
+    await settleCancelledCalls(new Date());
+    await reconcileOperations(new Date());
+    const afterI = await T.parts(i.call.id);
+    check("the membership ends: the call is cancelled with his other member calls, and the hold is let go", afterI.call.cancelledAt !== null && afterI.own.status === "closed_uncharged" && afterI.member.status === "closed_uncharged" && afterI.booking.stage === "cancelled", `${afterI.call.cancelledAt} ${afterI.own.status} ${afterI.member.status}`);
+    check("nothing of the month stays set aside", (await M(r.monthId)).setAsideCents === 0, await places(r.monthId));
+  });
+
   const requestsOf = (call: Call) => db.select().from(schema.callExtensions).where(eq(schema.callExtensions.callId, call.id)).orderBy(schema.callExtensions.createdAt);
   const requestById = async (id: string) => (await db.select().from(schema.callExtensions).where(eq(schema.callExtensions.id, id)))[0];
   const paymentOfRequest = async (extensionId: string) => (await db.select().from(schema.payments).where(eq(schema.payments.extensionId, extensionId)))[0];

@@ -63,6 +63,9 @@ async function whyNotMovable(reader: Reader, input: { call: Call; booking: Booki
   if (call.payAfter || (booking.source !== "customer" && booking.source !== "member")) return MOVE_WORDS.notMovable;
   if (input.sending ? !mayProposeForCall({ now, callStartsAt: call.startsAt }) : now >= call.startsAt) return MOVE_WORDS.tooLate;
   if (!(await mayStillAct(call.hostId, call.customerId, reader))) return MOVE_WORDS.notMovable;
+  // A call paid partly with member time is not moved (plans/169, rule 12): its two payments and its month's end
+  // would have to move together. It is cancelled and asked for again.
+  if (booking.partMonthId) return MOVE_WORDS.notMovable;
   // A member's call whose month is frozen by a bank dispute stays where it is.
   if (payment?.kind === "member_call" && (payment.monthId === null || (await monthIsFrozen(payment.monthId, reader)))) return MOVE_WORDS.notMovable;
   if (payment && payment.status !== "awaiting_payment" && payment.status !== "held") return MOVE_WORDS.notMovable;

@@ -18,6 +18,7 @@ import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
 import { blocksMoney } from "@/lib/disputes/status";
 import { cancelCall } from "@/lib/payments/cancel";
+import { ownPaymentOf } from "@/lib/payments/own";
 import { MoneyError, type Tx } from "@/lib/payments/operations";
 import { stripe } from "@/lib/payments/stripe";
 import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
@@ -69,7 +70,7 @@ export async function cancelUpcomingMemberCalls(membershipId: string, now: Date,
     .from(schema.payments)
     .innerJoin(months, eq(months.id, schema.payments.monthId))
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
-    .where(and(eq(months.membershipId, membershipId), onlyMonthId ? eq(months.id, onlyMonthId) : undefined, upToPeriod === undefined ? undefined : lte(months.period, upToPeriod), eq(schema.payments.kind, "member_call"), isNull(schema.payments.extensionId), isNull(schema.calls.cancelledAt), gt(schema.calls.startsAt, now)));
+    .where(and(eq(months.membershipId, membershipId), onlyMonthId ? eq(months.id, onlyMonthId) : undefined, upToPeriod === undefined ? undefined : lte(months.period, upToPeriod), eq(schema.payments.kind, "member_call"), isNull(schema.calls.cancelledAt), gt(schema.calls.startsAt, now)));
   let noneLeft = true;
   for (const { call, payment } of upcoming) {
     try {
@@ -77,7 +78,11 @@ export async function cancelUpcomingMemberCalls(membershipId: string, now: Date,
       // (Money of a month that is disputed stays set aside until the dispute is won.)
       // One exception (plans/143): the membership ended because the member blocked the host himself. His calls are
       // then his own cancellations, whichever gets to them first, the block's own step or this clean-up.
-      await cancelCall({ call, payment, by: (await cancelsAsOwn(call)) ? "customer" : "admin", now, reason });
+      // (Every member payment of a coming call is the call's own, or the member's part of a call paid partly with
+      // member time, plans/169, rule 18: time added during a call exists only once the call is under way. Such a
+      // call is cancelled through its own payment, the card's.)
+      const own = payment.extensionId === null ? payment : await ownPaymentOf(call.id);
+      await cancelCall({ call, payment: own, by: (await cancelsAsOwn(call)) ? "customer" : "admin", now, reason });
     } catch (error) {
       // A call that started meanwhile is under way: it is left alone and settles in the usual way.
       if (error instanceof MoneyError) continue;

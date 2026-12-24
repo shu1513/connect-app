@@ -92,10 +92,12 @@ export async function timingOfCall(reader: Reader, call: { id: string; startsAt:
 /**
  * The hold's end that the taking of ONE payment is measured against. Money set aside in a
  * membership has none. A card payment on a member's call (time added and paid by card) keeps the
- * safety limit of its own hold. On a call paid by card, every charge shares the earliest hold.
+ * safety limit of its own hold. On a call paid by card, every charge shares the earliest hold:
+ * also the member's part of a call paid partly with member time (plans/169, rule 19), so that both
+ * parts of such a call are decided at one moment, the one its page shows.
  */
 export function holdEndFor(payment: Payment, memberCall: boolean, common: Date | null): Date | null {
-  if (payment.kind === "member_call") return null;
+  if (payment.kind === "member_call") return memberCall ? null : common;
   return memberCall ? payment.holdExpiresAt : common;
 }
 

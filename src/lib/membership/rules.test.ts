@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, partCallOf, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -139,6 +139,50 @@ describe("an offer of less time", () => {
     expect(lessTimeProblem({ offeredMinutes: 120, minutesNow: 240, lowestMinutes: 120 })).toBeNull();
     expect(lessTimeProblem({ offeredMinutes: 90, minutesNow: 240, lowestMinutes: 120 })).toBe("Offer at least 2 hours: that is your membership's time.");
     expect(lessTimeProblem({ offeredMinutes: 240, minutesNow: 240, lowestMinutes: 120 })).toMatch(/less than the member has now/);
+  });
+});
+
+describe("a call paid partly with member time (plans/169)", () => {
+  const emma = { memberPricePer15Cents: 1500, regularPricePer15Cents: 2000, shortestMinutes: 15 };
+  it("uses the time left and puts the missing minutes on the card at the regular price", () => {
+    // Sam has 10 minutes ($10.00) left; Emma's shortest call is 15 minutes at $20.00.
+    expect(partCallOf({ ...emma, freeCents: 1000 })).toEqual({ lengthMinutes: 15, memberMinutes: 10, memberCents: 1000, cardMinutes: 5, cardCents: 667 });
+  });
+  it("takes whole minutes only: spare cents stay in the month and no minute is paid twice", () => {
+    const parts = partCallOf({ ...emma, freeCents: 1099 });
+    expect(parts).toEqual({ lengthMinutes: 15, memberMinutes: 10, memberCents: 1000, cardMinutes: 5, cardCents: 667 });
+    expect(parts!.memberMinutes + parts!.cardMinutes).toBe(15);
+  });
+  it("is not offered when the time left covers her shortest call", () => {
+    expect(partCallOf({ ...emma, freeCents: 1500 })).toBeNull();
+    expect(partCallOf({ ...emma, freeCents: 4500 })).toBeNull();
+  });
+  it("is not offered for less than one whole minute, or with nothing left", () => {
+    expect(partCallOf({ ...emma, freeCents: 99 })).toBeNull();
+    expect(partCallOf({ ...emma, freeCents: 0 })).toBeNull();
+  });
+  it("is not offered when a part is under 50 cents", () => {
+    // $1.50 per 15 minutes for members: 4 minutes are 40 cents.
+    expect(partCallOf({ memberPricePer15Cents: 150, regularPricePer15Cents: 2000, shortestMinutes: 15, freeCents: 40 })).toBeNull();
+    // 14 of 15 minutes from the month: the card's one minute at $5.00 per 15 minutes is 33 cents.
+    expect(partCallOf({ memberPricePer15Cents: 500, regularPricePer15Cents: 500, shortestMinutes: 15, freeCents: 466 })).toBeNull();
+  });
+  it("works the same when the member price is the regular price", () => {
+    expect(partCallOf({ memberPricePer15Cents: 2000, regularPricePer15Cents: 2000, shortestMinutes: 15, freeCents: 1334 })).toEqual({ lengthMinutes: 15, memberMinutes: 10, memberCents: 1333, cardMinutes: 5, cardCents: 667 });
+  });
+  it("is not offered by a host with no length", () => {
+    expect(partCallOf({ ...emma, shortestMinutes: null, freeCents: 1000 })).toBeNull();
+  });
+  it("never sets aside more than the month has, for any rest and price", () => {
+    for (const memberPrice of [500, 733, 1500, 2000]) {
+      for (let free = 0; free <= 2100; free += 7) {
+        const parts = partCallOf({ memberPricePer15Cents: memberPrice, regularPricePer15Cents: 2000, shortestMinutes: 15, freeCents: free });
+        if (!parts) continue;
+        expect(parts.memberCents).toBeLessThanOrEqual(free);
+        expect(parts.memberMinutes + parts.cardMinutes).toBe(15);
+        expect(parts.memberMinutes).toBeLessThan(15);
+      }
+    }
   });
 });
 

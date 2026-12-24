@@ -23,6 +23,7 @@ import { cancelOutcomeFor } from "@/lib/payments/cancel";
 import { mayActWith } from "@/lib/safety/may-act";
 import { syncHold } from "@/lib/payments/hold";
 import { owedPaymentOf } from "@/lib/payments/owing";
+import { ownHoldMustReach } from "@/lib/membership/part-call";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
 import { otherNameOf } from "./other-name";
 import { CALL_WORDS, dayWords } from "./words";
@@ -191,7 +192,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   // free also past the free period when the call's two people may no longer act.
   const cancel = await cancelOutcomeFor(db, { call, by: role, now, held: payment?.status === "held" });
   // The call's own hold against its own stretch (see the join check): the call's end moves when time is added.
-  const blocked = paymentBlocksJoin({ payment, callEndsAt: payment?.coversUntil ?? call.endsAt, now });
+  const blocked = paymentBlocksJoin({ payment, callEndsAt: await ownHoldMustReach(db, call, payment), now });
   // A call that is paid for afterwards: the part of it whose card payment did not go through, if there is one.
   const owedPayment = call.payAfter ? await owedPaymentOf(call.id) : null;
   const owed = !owedPayment

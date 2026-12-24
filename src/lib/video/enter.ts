@@ -8,6 +8,7 @@ import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canJoin, roomState } from "@/lib/calls";
 import { callForParticipant } from "@/lib/payments/access";
+import { ownHoldMustReach } from "@/lib/membership/part-call";
 import { paymentBlocksJoin } from "@/lib/payments/rules";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -124,7 +125,9 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
 
   // The call's own hold is compared with the stretch it pays for, not with the call's end: the end
   // moves when time is added, and that extra time has a hold of its own (checked when the host accepted).
-  const blocked = paymentBlocksJoin({ payment, callEndsAt: payment?.coversUntil ?? call.endsAt, now });
+  // (For a call paid partly with member time the card pays for the first minutes only, and its hold is compared with
+  // the whole booked call: plans/169.)
+  const blocked = paymentBlocksJoin({ payment, callEndsAt: await ownHoldMustReach(db, call, payment), now });
   if (blocked) return no(409, "not_now", MESSAGES[blocked]);
 
   // A host about whom a report "Someone else took my call" is open: no entry pass without a face check for this

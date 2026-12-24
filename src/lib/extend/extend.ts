@@ -30,6 +30,7 @@ import { releasePayment } from "@/lib/payments/actions";
 import { paymentTermsOfCall, placeHoldWithSavedCard } from "@/lib/payments/hold";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { MEMBER_PART } from "@/lib/membership/part-call";
 import { madeForHerPlaceNow } from "@/lib/payments/pay-way";
 import { placeOf, type HostPlace } from "@/lib/payments/place";
 import { holdCoversCall } from "@/lib/payments/rules";
@@ -340,7 +341,8 @@ export async function askForMoreTime(
       const problem = (await whyNot(tx, call, now)) ?? windowProblem(call, now);
       if (problem) throw new ExtendError(problem);
 
-      const earlier = await tx.select({ status: schema.callExtensions.status }).from(schema.callExtensions).where(eq(schema.callExtensions.callId, call.id));
+      // (Not the member's part of a call paid partly with member time, plans/169: that is the call as it was booked, not a request.)
+      const earlier = await tx.select({ status: schema.callExtensions.status }).from(schema.callExtensions).where(and(eq(schema.callExtensions.callId, call.id), ne(schema.callExtensions.kind, MEMBER_PART)));
       if (earlier.some((e) => e.status === "open")) throw new ExtendError("You have already asked. Wait for the host's answer.");
       if (earlier.length >= MAX_REQUESTS_PER_CALL) throw new ExtendError("You have asked for more time as often as one call allows.");
 

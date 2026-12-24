@@ -1010,6 +1010,15 @@ export const bookings = pgTable(
     /** For a booking made as a member (source "member"): the membership month its time comes from. */
     monthId: uuid("month_id").references((): AnyPgColumn => membershipMonths.id),
     /**
+     * A request for a call paid partly with member time (plans/169-member-time-and-card-for-one-call.md): the month
+     * whose time goes into it, and the member's part as the customer's page showed it. The request is an ordinary
+     * one in every other way: `totalCents` is the card's part, for the minutes the member's part does not cover.
+     * Nothing is set aside in the month before the host's yes. All three null for every other booking.
+     */
+    partMonthId: uuid("part_month_id").references((): AnyPgColumn => membershipMonths.id),
+    memberMinutes: integer("member_minutes"),
+    memberCents: integer("member_cents"),
+    /**
      * For a request for a time the host kept for this customer (plans/56): that kept time. Such a
      * request becomes a call in the step that sends it, so it never waits for an answer.
      */
@@ -1347,6 +1356,8 @@ export const callExtensions = pgTable(
      * "asked": more time the customer asked for and the host answered. "stretch": the next stretch of a call that is
      * paid for afterwards (plans/85-call-now-pay-after.md), which the app gives by itself when the bank has said yes
      * to the stretch before it. A stretch is written down as accepted, and is never shown as a request.
+     * "member_part": the member's minutes of a call paid partly with member time (plans/169), the last minutes of
+     * the booked call. Written down as accepted in the step of the host's yes, and never shown as a request either.
      */
     kind: text("kind").notNull().default("asked"),
     /** The call's end when the request was made. Accepting needs it to be unchanged. */
