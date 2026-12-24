@@ -251,6 +251,26 @@ export function alwaysMarked(sentence: string): string[] {
   return always(piecesOf(sentence), true);
 }
 
+/**
+ * How often each mark can stand in a sentence as one reader meets it: counted along the sentence,
+ * and for a plural the most that any ONE of its forms holds, since a reader meets one form only.
+ */
+export function mostMarked(sentence: string): Record<string, number> {
+  const most = (pieces: Piece[]): Map<string, number> => {
+    const counted = new Map<string, number>();
+    const add = (mark: string, times: number) => counted.set(mark, (counted.get(mark) ?? 0) + times);
+    for (const piece of pieces) {
+      if (typeof piece === "string") for (const found of piece.matchAll(/<([a-z][A-Za-z0-9]*)>/g)) add(found[1], 1);
+      else if ("count" in piece) {
+        const inForms = Object.values(piece.forms).map(most);
+        for (const mark of new Set(inForms.flatMap((form) => [...form.keys()]))) add(mark, Math.max(...inForms.map((form) => form.get(mark) ?? 0)));
+      }
+    }
+    return counted;
+  };
+  return Object.fromEntries(most(piecesOf(sentence)));
+}
+
 /** One stretch of a sentence: plain words, or words that stand inside a mark such as `<terms>…</terms>`. */
 export type Part = string | { mark: string; text: string };
 

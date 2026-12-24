@@ -10,7 +10,7 @@
  * In this folder and importing only its neighbours, because the phone app's own check reads it too.
  */
 import type { Language } from "./languages";
-import { alwaysMarked, alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf } from "./say";
+import { alwaysMarked, alwaysShown, blanksOf, brokenIn, mostMarked, partsOf, pluralsOf } from "./say";
 import { sentencesOf, type Translations } from "./translated";
 
 /**
@@ -48,6 +48,8 @@ export function faultsOf(language: Language, english: string, translation: strin
   if (!same(marksOf(english), marksOf(translation))) faults.push(`the marks differ: English has <${sorted(marksOf(english)).join(">, <")}>, the translation has <${sorted(marksOf(translation)).join(">, <")}>`);
   const marked = alwaysMarked(translation);
   for (const mark of alwaysMarked(english)) if (marksOf(translation).includes(mark) && !marked.includes(mark)) faults.push(`<${mark}> is always shown in English, and in the translation only for some numbers`);
+  const [most, theirMost] = [mostMarked(english), mostMarked(translation)];
+  for (const mark of Object.keys(theirMost)) if (Object.hasOwn(most, mark) && theirMost[mark] > most[mark]) faults.push(`<${mark}> stands more often in the translation than in English`);
   if (translation.includes("plural:")) faults.push('"plural:" with a language is never written by hand');
   const theirs = pluralsOf(translation);
   if (!same(countedIn(english), countedIn(translation))) faults.push("a number that chooses a form in English must choose one in the translation too, and no other");

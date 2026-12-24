@@ -219,7 +219,8 @@ Seven points, all small. Six taken:
 - A link that English always shows must not be there for some numbers only in a translation, the same rule
   as for a blank; and it may stand in every form.
 - A sentence may be named anything, also like something every object has ("__proto__").
-- The check script removes the sign-in kit's own notes for an open second step too.
+- The check script removes the sign-in kit's own notes for an open second step too, and only its own.
+- (Second look.) A link does not stand twice in a translation where a reader of English meets it once.
 
 Not taken: a way to repair accounts that an OLDER copy of the always-on helper finished wiping while the
 newer website had already written a language to them. The website and the helper are put online together

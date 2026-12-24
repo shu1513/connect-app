@@ -93,6 +93,14 @@ describe("languages with fewer or more plural forms than English (CodeRabbit, 24
     expect(faultsOf("de", english, "{n, plural, one {<terms>Bedingungen</terms>: # Anruf} other {<terms>Bedingungen</terms>: # Anrufe}}")).toEqual([]);
     expect(faultsOf("de", english, "<terms>Bedingungen</terms>: {n, plural, one {# Anruf} other {# Anrufe}}")).toEqual([]);
   });
+
+  it("but a link does not stand twice where a reader of English meets it once", () => {
+    const english = "<terms>terms</terms>: {n, plural, one {# call} other {# calls}}";
+    expect(faultsOf("de", english, "{n, plural, one {<terms>A</terms> <terms>B</terms>: # Anruf} other {<terms>A</terms>: # Anrufe}}")).toEqual(["<terms> stands more often in the translation than in English"]);
+    expect(faultsOf("de", english, "<terms>A</terms> <terms>B</terms>: {n, plural, one {# Anruf} other {# Anrufe}}")).toEqual(["<terms> stands more often in the translation than in English"]);
+    // Two links in English, two in the translation.
+    expect(faultsOf("de", "<a>one</a> and <a>two</a>", "<a>eins</a> und <a>zwei</a>")).toEqual([]);
+  });
 });
 
 describe("an English sentence in the code", () => {
