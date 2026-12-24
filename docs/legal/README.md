@@ -289,6 +289,11 @@ again at the source, sections 44 to 116 for the first time, and the documents we
   built), the wording that waits for a switch, and what a licensed lawyer still has to settle.
   The research files beside it hold the law, the links and the exact wording; the `applied-`
   files say what went into each document, clause by clause.
+- **A second round for edge cases.** After the first versions were written the founder asked for
+  "maximum protection for us that cover as much as possible including all edge cases". Four
+  hunters tested 285 situations and wrote a clause for each of the 142 that were not covered;
+  two checkers, two final checkers and then Astra read the result. All of it is in the same
+  versions. The review's README says what each round did; `astra-check.md` is Astra's answer.
 - **Two new blanks** (section 5 above): [TRADE NAME], the name the app is shown under (Terms
   1.1 and 25.15), and [SUPPORT PHONE], a telephone number Apple requires in an app's terms
   (Terms 13a.3).

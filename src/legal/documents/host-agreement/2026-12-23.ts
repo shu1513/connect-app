@@ -229,7 +229,7 @@ law of your place gives you and that cannot be given up by agreement.
 3.2 **Your choices are yours.** You alone decide:
 
 - whether to host at all, and when to stop;
-- your price, within the lowest price the Service allows;
+- your price, within the lowest and the highest price the Service allows;
 - which hours you offer, how long your calls are, how much notice you need, and how long a
   break you keep between calls;
 - which requests you accept and which you decline, and for the same time, whom you choose;
@@ -249,7 +249,8 @@ compete with Connect, and under any other arrangement, at any time. The only lim
 14 (a Connect call is paid for on Connect).
 
 3.4 **No instructions from us.** We do not tell you how to do your calls, we do not train you,
-and we do not judge your work. The Community Rules are safety rules for everyone on the
+and we give you no script. The Community Rules, and the rules of this agreement on safety,
+on coming to booked calls, on ratings, payment and access, are rules of the marketplace for everyone on the
 Service; they are not directions about how to do your work.
 
 3.5 **You cannot bind us, and how you may name us.** You may not make any promise or statement
@@ -271,7 +272,8 @@ agreement stops you giving your honest opinion of Connect.
 3.7 **A business of your own.** You host on your own account. The name, the audience and the
 reputation that bring customers to you are yours; you built them outside Connect and you keep
 them. Whether hosting earns you much, little or nothing depends on your own choices. We set no
-least number of hours or calls, and declining a request has no consequence for you.
+least number of hours, calls or accepted requests, and you may decline any request. Section
+17.2b says what happens to a page that is left open while its requests go unanswered.
 
 3.8 **Your price is not a wage.** Your customers pay for your calls. Sections 5 to 9 say what
 you are paid from each payment and when, and section 21 says so for hosts in the six countries
@@ -312,7 +314,8 @@ call at the agreed time, for the agreed length (or, for a call now with no fixed
 
 4.2 **Be there.** Join on time and stay for the booked time. A customer is charged only for the
 time you were connected during the booked time (for a call now, the time you were both
-connected), so time you miss is time you are not paid for.
+connected), so time you miss is time you are not paid for. Section 8.6 says what holds when
+one of you ends a booked call early.
 
 4.3 **Cancel early if you must.** If you cancel a call the customer pays nothing. Cancel as
 early as you can. Repeated late cancellations or missed calls are a reason to pause a host
@@ -414,7 +417,9 @@ out unanswered while you are away.
 purpose: to accept, hold and pass on the money customers pay for your calls, memberships,
 contributions and tips, to ask a customer for money still owed for them (also through a
 collection agency or a lawyer), and to give refunds of it as this agreement and the Payment
-Terms allow. By having a page on the Service you tell customers that Connect accepts payment for
+Terms allow. We offer a way to contribute to a project only where a way to pay for such a
+contribution is available and allowed; we may limit where contributions are offered, or stop
+offering them. By having a page on the Service you tell customers that Connect accepts payment for
 you.
 
 5.2 **Payment to us is payment to you.** You agree that when a customer pays Connect for your
@@ -649,8 +654,10 @@ earnings sooner where the law, Stripe or a bank requires it.
 If your account is closed, by you or by us, we send what is due to your payout account as it becomes ready,
 less the collection charge of 25 cents for each send (section 6.4). 25 cents or less is sent
 whole. If money cannot be sent to you (no working payout account), or stays uncollected for a
-long time, it stays owed to you, and we will deal with it as the law on unclaimed property in
-[STATE] requires, which can mean paying it to the state after the period that law sets.
+long time, it stays owed to you, and we deal with it as the law on unclaimed property that applies to it
+requires (that can be the law of the place of your last known address). That can mean paying
+it to a public authority after the period that law sets, and such a payment ends what we owe
+you for it as far as that law says.
 Keep your payout account and your email address working. Each time you sign in, use Connect
 while signed in, join a call or press "Collect", you show that you know of the money that
 waits for you.
@@ -850,7 +857,7 @@ told and how you can object.
 owe money as a customer (for example for a call now your bank refused: Payment Terms, section
 4a.6; or money paid to you that was not owed: Payment Terms, section 9.6a), we may take it
 from your earnings as a host before you collect them, after telling you as section 9.4 says,
-and pass on to the other host what is theirs. While you owe us money as a host, we may keep
+and pass on to the other host what is theirs, as far as the law allows. While you owe us money as a host, we may keep
 back a refund that is due to you as a customer, up to what you owe. Section 17.7 of the Terms
 of Service applies to both roles.
 
@@ -1355,7 +1362,7 @@ effect.
 
 17.6 **Complaints.** If you think a decision about your page, your ranking or your money is
 wrong, write to [HOST COMPLAINTS EMAIL] and say what you want looked at again. A person reads
-it, and we answer in writing within 14 days. This costs you nothing. A stop or a pause by the
+it, and we aim to answer in writing within 14 days. This costs you nothing. A stop or a pause by the
 Service itself is not a finding that you broke this agreement. If the decision was
 wrong, we put it right without delay: we lift the pause or pay what was due to you. **That is
 all we owe you for a wrong decision.** We do not pay for calls, customers, members or income

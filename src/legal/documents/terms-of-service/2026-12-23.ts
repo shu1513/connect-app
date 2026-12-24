@@ -84,7 +84,8 @@ it and these Terms as their own.
 1.4a **If you use the Service without an account.** Parts of the Service can be seen without
 an account or while signed out (for example the front page, a host's page and these
 documents). These Terms apply to that use as far as they can. By opening or using any page of
-the Service you agree to them, whether or not you ever create an account or sign in: in
+the Service you agree to them, as far as the law treats such use as agreement, whether or not
+you ever create an account or sign in: in
 particular to sections 4, 8.2, 8.3, 9.6, 10.6, 11, 13, 16 to 22 and 25. You are also told of
 the Privacy Policy, whose section 4.5 says what a host's page loads from another company.
 Section 8.2 applies to everything on the Service, whether it can be seen with or without
@@ -438,7 +439,8 @@ people who pay through it.
 
 6.3 **You promise** that you are allowed to use the card you give, and that you will not ask
 your bank to reverse a charge that these Terms allowed (section 9 of the Payment Terms says what
-to do first if you think a charge is wrong).
+to do first if you think a charge is wrong). Nothing here takes away a right the law gives you
+against your bank or your card company.
 
 6.4 **Pay for Connect calls on Connect.** You may not pay a host, and a host may not ask you to
 pay, for a Connect call in any other way. Paying on Connect is what puts these Terms, the
@@ -543,7 +545,8 @@ for both, and nobody can rejoin it. In a call now the button reads "End call", a
 call ends it too (Payment Terms, section 4a.1). You can then report the other person, block
 them, or do neither. What is charged for a call ended this way is set out in the Payment Terms,
 section 8. **If you are the customer and you end a booked call yourself, the price does not go
-down: you pay for your whole booked time.** "End call now"
+down: you pay for your whole booked time.** Section 8.3 of the Payment Terms has the exact
+rule and its exceptions. "End call now"
 ends the call at once: the Service does not ask you again at the moment you end the call. A
 report does not change what a call is charged.
 
@@ -813,7 +816,9 @@ is not a breach of these Terms if it turns out to be wrong.**
 and hand over information about you, your account, your calls, your payments and your
 messages where we believe in good faith that the law requires or allows it:** to answer a
 subpoena, a court order, a warrant or a request from an authority; to protect a person from
-harm; to report what we believe to be a crime; or to bring or defend a legal claim. We may
+harm; to report what we believe to be a crime; or to bring or defend a legal claim. For what your
+messages say, this is your consent where the law asks for one, and we hand them over only
+where the law allows. We may
 tell the person concerned about a request, and we may choose not to; sometimes the law
 forbids it. We are not obliged to fight a request for you. **We are not liable to you for
 what we handed over in good faith in answer to a request that appeared valid, or for not
@@ -1170,7 +1175,9 @@ deliberate wrongdoing, for death or personal injury caused by our own negligence
 of the place where you live does not allow that liability to be limited, or for anything
 else that the law does not allow us to limit. They also do not reduce our duty to pass on to a
 host money that we have taken for that host and that is due to them under the Host Agreement,
-or to give back to a customer a charge that these Terms did not allow.
+or to give back to a customer a charge that these Terms did not allow. This section 17.3
+applies to every exclusion, release and limit in these documents, also to sections 17.5, 17.8
+and 19, and to each of the protected people for that person's own conduct.
 
 17.4 These limits are part of the bargain between you and us. The Service is offered for a
 small fee, or for none, on the understanding that they apply. They apply even if a remedy fails
@@ -1184,8 +1191,7 @@ WITH THE SERVICE AGAINST ANY OWNER, FOUNDER, SHAREHOLDER, DIRECTOR, OFFICER, EMP
 CONTRACTOR, AGENT OR ADVISER OF CONNECT, OR OF A COMPANY THAT OWNS CONNECT OR TAKES IT OVER,
 PERSONALLY. EACH OF THEM IS ONE OF THE PROTECTED PEOPLE OF SECTION 17.8 AND MAY RELY ON THIS
 SECTION TOO. NOBODY WHO ACTS FOR CONNECT GIVES A PERSONAL PROMISE OR GUARANTEE BY DOING SO.**
-This does not protect a person from liability that the law places on them personally for
-their own fraud or deliberate wrongdoing.
+Section 17.3 applies to each of them for their own conduct.
 
 17.6 **Our records.** The Service's own records are the evidence of what they record between
 you and us, unless you show that they are wrong: what you were shown and agreed to, in which
@@ -1194,7 +1200,8 @@ Service's clock; when each person was connected to a call; the notices and email
 when; and payments. Records that a company keeps for us as part of the Service (for example
 Stripe and the video service) count as ours. A copy or a printout of a record is as good as
 the record. The Service keeps every version of these documents as it stood, and the version
-our record names for you is the one you accepted. A record that is no longer there is not a
+our record names for you is the one you accepted. Nothing in this section changes what the
+law says about who must show that an agreement was made. A record that is no longer there is not a
 sign that something did not happen (section 17.6a).
 
 17.6a **What we keep, and what we do not have.** The Privacy Policy says how long we keep
@@ -1205,7 +1212,7 @@ have no recording of what was said or shown on a call, and nobody can ask us for
 may need something for a dispute, save your own copy in time (section 15.2). A request to us
 to keep a record must be in writing to [LEGAL EMAIL], must name the record, and binds us only
 if we confirm it. That a record was deleted in the ordinary way, or never existed, is not
-something you may hold against us.
+something you may hold against us, as far as the law allows.
 
 17.7 **Our remedies.** Some breaches can cause harm that money cannot repair. Examples are:
 recording a call or passing on anything from one (section 7.2); breaking section 8 (for
@@ -1231,7 +1238,8 @@ protected people". Each of them may rely on those sections and enforce them as i
 them. **The limit in section 17.2 is one limit for all claims and for all of the protected
 people together.** It is not a limit for each claim, each event or each of them; a claim
 against one of them counts toward it; and it is one limit for you, whether you use the
-Service as a customer, as a host or as both. This section gives the companies of section 13.1
+Service as a customer, as a host or as both. Where a claim comes from more than one event, the
+12 months of section 17.2 are those before the first of them. This section gives the companies of section 13.1
 no rights against us, and it does not change your own agreement with any of them (for example
 with Stripe or with your bank).
 
@@ -1281,12 +1289,15 @@ or her favor at the time of executing the release and that, if known by him or h
 materially affected his or her settlement with the debtor or released party." You also give up
 the protection of any law of another place that says the same.
 
-19.3 This release does not cover a claim that we ourselves broke these Terms or the law.
+19.3 **What the release covers.** It covers claims that rest on what another user did or
+failed to do. It does not release a claim as far as our own breach of a duty that we
+ourselves owe you, under these Terms or the law, caused the harm; sections 16 and 17 apply to
+such a claim. This release creates no duty.
 
 19.4 **Keep us out of your dispute.** If you have a dispute with another user, you agree not
 to make Connect or any of the protected people (section 17.8) a party to it, unless your
-claim is that we ourselves broke these Terms or the law (section 19.3). If you, someone
-acting for you, or someone you are in a dispute with asks us for records or evidence, or asks
+claim is that we ourselves broke these Terms or the law (section 19.3). If you, or someone
+acting for you, asks us for records or evidence, or asks
 a court or an authority to make us give them, in a matter we are not a party to, by a
 subpoena or in any other way, we answer as section 9.7 says, and **you
 agree to pay what answering reasonably costs us: the time of our staff, copies and reasonable
@@ -1324,8 +1335,8 @@ is about the Service, and each of them may ask for it to be arbitrated. The arbi
 not a court, decides whether a dispute must be arbitrated, including whether this section 20
 is valid, can be enforced and covers the dispute. There are three exceptions, which a court
 decides: whether the class-action waiver in 20.6 or the rules for many claims in 20.8 are
-valid; whether the step in 20.2 was taken; and whether a claim is a claim of sexual assault
-or sexual harassment that federal law lets you bring in court (20.4).
+valid; whether the step in 20.2 was taken; and whether, and how far, the
+federal law named in 20.4 applies to a case.
 
 20.4 **What is not arbitrated.**
 
@@ -1338,9 +1349,11 @@ or sexual harassment that federal law lets you bring in court (20.4).
   anything from one, or another breach that section 17.7 names. Asking a court for this does
   not give up the arbitration of anything else.
 - You may report a problem to a government agency, which can act for you if the law allows.
-- A claim of sexual assault or sexual harassment may be brought in court if you choose, as
-  federal law provides, and so may any other claim that the law does not allow to be sent to
-  arbitration.
+- A case that the federal law on disputes about sexual assault and sexual harassment covers
+  (9 U.S.C. sections 401 and 402) may be brought in court if the person who says they were
+  harmed chooses, and for such a case that person is not bound by section 20.6 either. Any
+  other claim that the law does not allow to be sent to arbitration may also be brought in
+  court.
 
 20.5 **How it works.** The arbitration is run by [ARBITRATION PROVIDER] under its consumer
 arbitration rules in force when the arbitration starts, as changed by this section. The Federal
@@ -1369,16 +1382,11 @@ provider's invoice to pay a fee or a cost that is ours to pay, or longer if you 
 agree in writing. Each side pays its own lawyers, unless the law or the
 arbitrator's decision says otherwise. As a court could, the arbitrator may order a side that
 brought a claim or a defence that was frivolous, or brought to harass, to pay the other side's
-reasonable costs and fees. **An offer to settle.** At least 10 days before the hearing, either
-of us may make the other a written offer to settle on stated terms. The arbitrator is not told
-of the offer until after deciding. If the offer is not accepted within 30 days, or before the
-hearing if that is sooner, and the side that did not accept it then gets a decision that is no
-better for it than the offer, that side does not recover its own costs from after the offer
-and pays the costs the other side had from then on. This is the one case in which you can pay
-more than the first sentences of this section 20.7 say. It applies only where the law of the
-place where you live allows it; where that law does not, the offer only stops that side
-recovering its own costs from after the offer. "Costs" here means the provider's and the
-arbitrator's fees, not lawyers' fees.
+reasonable costs and fees. **An offer to settle.** Either of us may make the
+other a written offer to settle on stated terms. The arbitrator is not told of the offer until
+after deciding, and may then give it the effect that the law and the provider's rules allow.
+These Terms themselves do not make you pay any part of the provider's or the arbitrator's fees
+because you turned an offer down.
 
 20.8 **Many similar claims at once.** If 25 or more claims that are alike are raised against
 us by the same or coordinated lawyers, by a notice under 20.2 or by a filing with the
@@ -1430,7 +1438,9 @@ Federal Arbitration Act where section 20 applies.
 [COUNTY], [STATE], and you and we accept the authority of those courts. **TO THE FULLEST EXTENT
 THE LAW ALLOWS, YOU AND WE EACH GIVE UP THE RIGHT TO A TRIAL BY JURY, AND THE RIGHT TO BRING OR
 JOIN A CLASS OR REPRESENTATIVE ACTION, IN ANY COURT CASE CONNECTED WITH THESE TERMS OR THE
-SERVICE.**
+SERVICE.** The choice of court, the giving up of a jury and the giving up of class and
+representative actions are three separate agreements. If a court cannot enforce one of them,
+the others stay, and so does section 20.
 
 21.3 **Time limit.** To the extent the law allows, a claim connected with these Terms or the
 Service must be started within one year after the person bringing it knew, or should have
@@ -1461,11 +1471,11 @@ English. **Where you live.** Where these documents turn on where you live, that 
 where you ordinarily lived when the facts behind the matter happened; a country you gave us,
 your card's country and where you used the Service from are evidence of it. If section 20
 comes to apply to you because you moved to the United States, the 30 days of section 20.9
-count from the first day you use the Service while living there. **Where we may also go.**
-Whatever section 21.2 says, we may ask a court in the place where you live, or where the harm
-is happening, for an order under section 17.7; where a dispute is not arbitrated, we may
-bring a claim for money you owe us in the place where you live; and we may have a decision
-enforced wherever you or your property are. Section 22.4 stays as it is for the people it
+count from the first day you use the Service while living there. **Where either of us may also
+go.** Whatever section 21.2 says, either of us may ask a court in the place where the other
+lives, or where the harm is happening, for an order of the kind section 20.4 names; where a
+dispute is not arbitrated, a claim for money may also be brought in the place where the person
+who owes it lives; and a decision may be enforced wherever a person or their property is. Section 22.4 stays as it is for the people it
 covers.
 
 21.6 **Claims brought by others.** As far as the law allows: a person or company that brings
@@ -1474,7 +1484,8 @@ as you are; and if an association, a claims company or anyone else brings a grou
 representative case that covers you although these Terms do not let you join one, you will
 take no money from it, and you will leave it where you are given the choice. Nothing here
 stops an authority from acting on its own, or you from talking to one or from taking what an
-authority's own case gives you (section 20.4).
+authority's own case gives you (section 20.4), and nothing here takes away relief that the law
+does not let you give up.
 
 ## 22. If you live in the United Kingdom, the European Economic Area or Switzerland
 
@@ -1505,7 +1516,8 @@ Section 19.4 applies to you only as far as your law allows.
 
 22.4 **No arbitration, no class waiver.** Section 20 does not apply to you. You may bring a
 claim in the courts of the country where you live, and we may bring a claim against you only
-there.
+there. The choice of court and the two waivers of section 21.2, and section 21.6, do not apply
+to you either.
 
 22.5 **Which law.** These Terms are governed by the law in section 21.1, but you also keep the
 protection of the mandatory rules of the country where you live.
@@ -1576,7 +1588,9 @@ start of its day in universal time (UTC), which can be the evening before where 
 coming version when you join; it applies to you from its day all the same, and pressing the
 button then is also your agreement to the shorter notice. **Accept before a booked call.**
 Until you have accepted you cannot enter a call. A booked call you do not enter for that
-reason is treated as a call you did not come to (Payment Terms, section 7). **The summary is
+reason is treated as a call you did not come to (Payment Terms, section 7). If you do not
+want to accept the new version, cancel the call in time (Payment Terms, section 6), or write
+to [SUPPORT EMAIL] before it: we may then cancel it without a charge. **The summary is
 not the change.** Our email and the notice say in a sentence or two what changes. That
 summary is a help: the new version itself, which the email links, is what you accept.
 

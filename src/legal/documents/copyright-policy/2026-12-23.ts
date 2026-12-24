@@ -29,7 +29,8 @@ contain all of these:
 6. a statement that the information in your notice is accurate, and, under penalty of perjury,
    that you are the owner or are allowed to act for the owner.
 
-A notice that leaves out one of these may not be acted on. Please note that a person who
+A notice that leaves out one of these may not be acted on; where that Act asks us to, we
+write to the sender so that the notice can be completed. Please note that a person who
 knowingly makes a false claim in a notice can be made to pay the damages and costs it causes.
 
 **Only a notice sent to the agent above counts as a notice under that Act.** A report link, a
@@ -61,11 +62,11 @@ our copyright agent a counter-notice containing:
 4. your name, postal address and phone number; and
 5. a statement that you accept the authority of the federal court for the district of your
    address (or, if you live outside the United States, of [DISTRICT]), and that you will accept
-   legal papers from the person who sent the notice.
+   legal papers from the person who sent the notice, or from that person's agent.
 
-We send your counter-notice to that person. Unless they tell us within 10 business days that
-they have gone to court, we may put the material back between 10 and 14 business days after we
-received your counter-notice.
+We send your counter-notice to that person. Unless our agent first receives notice
+from them that they have filed an action in court to stop the copying, we may put the material
+back between 10 and 14 business days after we received your counter-notice, as that Act says.
 
 ## 4. People who do it again
 

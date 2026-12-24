@@ -106,13 +106,13 @@ section 4.3).
 - **By AWS, for the face check of section 3a:** we ask AWS to store no pictures for us, and
   we have told AWS not to use them to improve its own services. AWS deletes what it needed
   for the check within [VERIFIED PERIOD FROM AWS].
-- **By Connect:** we hold no pictures and no measurements, from the identity check or from a
-  face check. **Our rule for destroying face data:** if any such data ever came into our
-  hands, we would destroy it as soon as the check it was for was done; a picture from a face
-  check that did not pass, if one ever exists, is destroyed when the report is closed; and in
-  every case all of it is destroyed within three years of your last use of Connect, or sooner
-  where the law of your place sets a shorter time (in Texas, within one year after the reason
-  for collecting it has ended).
+- **By Connect:** the pictures that section 3a describes pass through the memory of our
+  server only for the comparison. We do not save them, whether the check is passed or not, and
+  we keep no measurements of a face, from the identity check or from a face check. **Our rule
+  for destroying face data:** if a picture or a measurement were ever kept by us all the same,
+  we destroy it as soon as the check it was for is done, and in every case within three years
+  of your last use of Connect, or sooner where the law of your place sets a shorter time (in
+  Texas, within one year after the reason for collecting it has ended).
 - The result of the identity check, and the line for each face check (who, which call,
   whether it passed, when), are kept as the Privacy Policy says.
 - **The mark of your ID** (section 3) is kept while you have an account. When you delete your
@@ -154,7 +154,9 @@ face among such data. For people in those states this section is our consumer he
 privacy policy.
 
 - **What is collected:** the measurements of your face that are made in the identity check and,
-  for a host, in the face check of section 3a. Nothing else that these laws call health data.
+  for a host, in the face check of section 3a. What a person chooses to write about their own
+  health is not part of these checks; the Privacy Policy (sections 2.4 and 10) says how such
+  words are handled.
 - **Where it comes from:** from you, through the pictures you take.
 - **Why:** only for the two checks, as sections 2 and 3a say. It is collected only with the
   consent section 6 describes, and not used for anything else without a new consent.

@@ -548,7 +548,7 @@ which call, whether it passed, and when.
 
 ### 4.3 Companies that work for us
 
-They may use your information only to do their work for us.
+Where they work on our instructions, they may use your information only to do that work. Some also act in their own right, as the list says.
 
 | Company | What it does | What it receives |
 |---|---|---|
@@ -753,7 +753,8 @@ something, save your own copy in time (the Terms of Service, section 17.6a).
 
 We protect your information with measures suited to the risk: connections to Connect are
 encrypted; passwords are stored only in scrambled form; staff accounts need a second sign-in
-step; card details and identity documents never reach our systems; and access is limited to
+step; full card numbers and pictures of identity documents never reach our systems (section 2.3
+says what does); and access is limited to
 those who need it. No system is perfectly secure, and we do not promise that ours is. If a
 breach is likely to put you at risk, we will tell you and the authorities as the law requires.
 You have a part in this too: a password you use nowhere else, a locked phone and a safe email

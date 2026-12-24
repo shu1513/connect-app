@@ -291,8 +291,9 @@ nothing in these terms gives you a right to the longer first part.
 not arrive in time, the call gets no further part: it ends when the part it is in is over,
 about 2 minutes later, and both of you are shown why. If your bank refuses a payment for the
 call, during the call or after it, **you owe the price of the time you were both connected in
-the part that has not been paid** (the price of that whole part where the record of who was
-connected is incomplete). We email you the amount, and the call's page shows it. You can pay it
+the part that has not been paid** (where the record of who was
+connected is incomplete, section 4a.5 says how the amount is decided, and it is never more
+than that whole part). We email you the amount, and the call's page shows it. You can pay it
 there, with the same card or with another one. You pay it on Connect only, like any other
 payment for a call: Connect takes it for the host (section 1.1). Section 4.4a says what holds
 for an amount that stays unpaid.
@@ -401,8 +402,8 @@ nothing if you were never both connected.
 
 ## 8. A call that one of you ends
 
-8.1 Either person can end a call at once with "End call now" (in a call now: "End call"). Time
-after that moment does not count.
+8.1 Either person can end a call at once with "End call now" (in a call now: "End call"). The
+connection ends at that moment; this section 8 says what is charged.
 
 8.2 **A call now** is charged as always: for the time you and the host were both connected.
 
@@ -520,7 +521,7 @@ decides for you although these terms allowed the charge, you still owe the amoun
 as the law allows, the fee the bank charged us for the dispute, and you cannot make new
 bookings or payments until it is paid and we allow it again. You pay it on Connect only
 (Connect takes it for the host: section 1.1), we may take it out of anything we owe you, and
-section 4.4a applies to it. If the bank decides against you, you still owe the charge.
+section 4.4a applies to it. If the bank decides against you, the charge stands. You never pay the same amount twice.
 
 ## 10. Memberships
 
@@ -552,7 +553,7 @@ that month, or after 72 hours, whichever comes first (sooner if your bank's hold
 "Your account" shows the exact time).
 
 10.4 **How to cancel, and when it takes effect.** You can cancel at any time on "Your
-account", under your memberships. It takes as few steps as joining did.
+account", under your memberships.
 
 - **"Cancel"** stops the membership at the end of the month you have paid for. You keep your
   time until then, and you are not charged again.
@@ -655,7 +656,8 @@ the website only, and not in the Connect apps for phones.
 reward, a share in anything or a right to any result. It is not a donation to a charity and
 gives you no tax deduction. It is not an investment and will not be paid back.** The host
 decides how the project is run. We do not check a host's project, what a host writes about it,
-or how the money is used.
+or how the money is used. Contributions are offered only where the Service offers a way to
+pay for them; we may refuse a contribution, or give it back.
 
 **BY CONTRIBUTING YOU CONFIRM THAT THE DECISION IS YOURS ALONE: YOU HAVE READ WHAT THE HOST
 WROTE AND JUDGED IT FOR YOURSELF, YOU ARE NOT RELYING ON ANYTHING CONNECT SAID OR DID NOT SAY
@@ -730,7 +732,7 @@ business. Where a host is a private person and not a business (the page where yo
 before you ask), it does not apply to your contract with that host; the cancelling rules
 of these terms still do.
 
-12.2 **Calls.** A call is a service booked for a specific date and time for your own leisure.
+12.2 **Calls.** A call is normally a service booked for a specific date and time for your own leisure.
 The law makes an exception for such services, so the 14-day right does not apply to a call, and
 the cancelling rule shown when you booked applies instead (section 6). **If that exception does
 not apply to your call under the law of your country, then:**
@@ -751,7 +753,8 @@ pay for the time you and the host were both in it up to then.
 12.3 **Memberships.** You can cancel a new membership within 14 days of joining, as section
 10.2 says for every member. If you have booked or used time in those 14 days, you asked for the
 service to begin, and you pay for the time you used at the member price (a call you cancelled
-late or did not come to counts as used); the rest of what you paid is given back. Each later
+late or did not come to counts as used, unless the law of your country says otherwise); the
+rest of what you paid is given back. Each later
 month is not a new contract and has no new 14-day period; you can stop renewal at any time
 (section 10.4). The membership's page shows the last day for cancelling within the 14 days,
 counted in universal time (UTC). If that moment comes earlier where you live than the end of
@@ -857,7 +860,9 @@ to, or a month of a monthly contribution that was already held on your card. It 
 everything else from its day, as section 23.3 of the Terms of Service says: to every later
 call, and to every later month of a membership or a monthly contribution, which you can
 cancel before that month begins (sections 10.4 and 11.4). A membership or a monthly
-contribution is not frozen at the version of the day you joined.
+contribution is not frozen at the version of the day you joined. Where the law of your place
+sets its own notice or asks for your yes before a change to a payment that renews, that law
+applies too (section 10.8 says how a higher monthly amount is agreed).
 
 ---
 

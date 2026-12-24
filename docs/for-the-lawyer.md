@@ -7134,3 +7134,30 @@ the same folder):
     call a host could not enter because of the face check can count as a missed call (Host
     Agreement 17.2a), and two in a row stop her hosting. The notice is in use and was not
     changed.
+
+**Raised by Astra's own check of the finished versions** (24 December 2026;
+`docs/legal/lawyer-review-2026-12-23/astra-check.md` holds its answer whole and what was done
+with each point). These are the points that were not taken, or taken only in part, and that a
+licensed lawyer should weigh:
+
+42. **Many claims at once** (Terms 20.8, 20.11). If the arbitration provider will not run the
+    staged process, the claims go to court. Astra would keep them in single arbitrations
+    instead; the builder kept the way out to court, because a fee for each of thousands of
+    arbitrations is the larger danger. Which is right for Connect?
+43. **Public injunctions** (Terms 20.6): that one remedy goes to court after the arbitration of
+    everything else. Is the wait a risk under California's McGill decision?
+44. **"WE MAY KNOW THINGS ABOUT ANOTHER USER THAT YOU DO NOT ... WE HAVE NO DUTY TO TELL YOU"**
+    (Terms 16.4; Host Agreement 18.5), the founder's own clause. Astra warns that a claimant
+    would quote it in a case about an injury, and that the protection for what users post does
+    not cover a failure to warn (Doe v. Internet Brands). Keep it, or reword it?
+45. **The whole of the loss from an interruption or a fault is excluded** (Terms 17.1), beside
+    the limit of US $100. Too wide to stand together?
+46. **A person who does not accept new terms cannot enter a call booked before** (Terms 23.2).
+    The text now says he can cancel in time or write to us. Is that enough against the charge
+    that the acceptance was forced?
+47. **A separate page on consumer health data for Washington.** The founder decided on
+    4 December 2026 that there is none. Astra would reopen that: the Privacy Policy itself says
+    that what people write about their health may count.
+48. **The offer to settle in an arbitration** (Terms 20.7) no longer moves any fee onto a
+    customer (California Code of Civil Procedure 1284.3). Could a narrower rule that still
+    deters be kept?

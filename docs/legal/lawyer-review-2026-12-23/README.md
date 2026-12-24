@@ -72,6 +72,8 @@ possible including all edge cases if necessary." So, after the first versions we
 - **Two final checkers** read the finished documents once more as a whole
   (`final-check-consistency.md`, `final-check-opposing-counsel.md`), and the builder applied
   what they found.
+- **Astra** (GPT-6.3 Astra), at the founder's request, then read the finished versions on its
+  own. Its answer, whole, and what was done with each of its 30 points: `astra-check.md`.
 
 What the second round added, in short:
 
