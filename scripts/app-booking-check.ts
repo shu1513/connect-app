@@ -1426,6 +1426,17 @@ async function main() {
       if (box.kind !== "ok") throw new Error("No box for a call with member time.");
       const noNumbers = await send(emma.handle, box, sam.jar, { part: "yes" });
       check("a sending whose two numbers are no numbers is refused, and nothing is made", refusal(noNumbers) === "not_valid" && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id))).length === 0, refusal(noNumbers));
+      // Memberships switched off for the apps: nothing of it is offered, and neither address takes it.
+      await db.update(schema.siteSwitches).set({ appMemberships: "off" }).where(eq(schema.siteSwitches.id, 1));
+      const offScreen = (await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage;
+      const offBox = await asApp(`/api/app/hosts/${emma.handle}/book?part=1&start=${encodeURIComponent(first)}`, { jar: sam.jar });
+      const offSent = await send(emma.handle, box, sam.jar, { part: box.part });
+      check(
+        "with memberships off for the apps: no offer on her screen, the box is refused, a sending is refused, and nothing is made",
+        (offScreen.membership?.member ?? null) === null && refusal(offBox) === "switched_off" && refusal(offSent) === "switched_off" && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id))).length === 0,
+        `${refusal(offBox)} ${refusal(offSent)}`,
+      );
+      await db.update(schema.siteSwitches).set({ appMemberships: "on" }).where(eq(schema.siteSwitches.id, 1));
       const sent = await send(emma.handle, box, sam.jar, { part: box.part });
       const made1 = (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id)))[0];
       check(
@@ -1433,8 +1444,12 @@ async function main() {
         sent.status === 200 && made1?.lengthMinutes === 15 && made1.totalCents === 667 && made1.partMonthId === month.id && made1.memberMinutes === 10 && made1.memberCents === 1000,
         `${sent.status} ${sent.text.slice(0, 160)}`,
       );
+      // At its card step the request does not count yet (the rule is held when the card step ends, plans/169, rule 6).
+      // Once it waits for her answer, no second one is offered: not on her screen, not in the box.
+      await db.update(schema.bookings).set({ stage: "waiting", requestedAt: new Date() }).where(eq(schema.bookings.id, made1.id));
       const other = await partSummary(second);
-      check("while that one waits for its card or its answer, no second one is offered: not on her screen, not in the box", other.kind === "gone" || ((await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage).membership?.member?.part === null, other.kind);
+      const screenThen = ((await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage).membership?.member ?? null;
+      check("while that one waits for her answer, no second one is offered: not on her screen, not in the box", other.kind === "gone" && screenThen?.tooLittle === true && screenThen.part === null, `${other.kind} ${JSON.stringify(screenThen?.part ?? null).slice(0, 80)}`);
     }
   } finally {
     await restoreSwitches();

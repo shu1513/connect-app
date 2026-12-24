@@ -295,3 +295,20 @@ Ten findings. Seven were taken, three were left.
 9. Left: the refund form's label for a later part of a call that is paid for afterwards. Not part of this plan.
 10. Left: `src/lib/home/gather.ts` reads the offer from `src/lib/membership/`. That file is the server's, and the
     phone apps do not read it.
+
+## Astra's check of the code of piece 4, the phone apps (23 December 2026): "ready after these fixes"
+
+Five findings. Four were taken, one was left.
+
+1. The app's address for a request did not ask whether memberships are switched on for the apps. It asks now, by
+   the one rule the address for a member's own booking asks (`mayInApp`, "book_paid"), when the box is read and
+   when the request is sent. (The automatic security check of the commit found the same.)
+2. The box under her calendar did not say the two parts itself, so it could send other numbers than the line
+   above the calendar showed. The box says them now, as they stand when it opens. And an answer without the two
+   parts, for a time asked for with member time, is shown as a time that is gone.
+3. A time pressed in the member's box and then one on her ordinary calendar left two request boxes open. Only the
+   box of the time pressed last is shown.
+4. Left: the way to the older screen for a server that sends no card part. A server that knows this kind of call
+   always sends the card part.
+5. The test of "one at a time" looked while the request stood at its card step, where it does not count yet. It
+   looks once the request waits for her answer.

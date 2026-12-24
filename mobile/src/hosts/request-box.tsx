@@ -89,6 +89,13 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     }
     const answer = await ask<AppBookSummary>(now ? path : kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}${time!.part ? "&part=1" : ""}`);
     if (mine !== newest.current || frozen.current) return;
+    // Asked for with member time (plans/169), answered without the two parts (the time left changed, or a server
+    // from before): nothing to send here, as for a time that is gone.
+    if (time?.part && answer.ok && isBookSummary(answer.data) && answer.data.kind === "ok" && !answer.data.part) {
+      setSummary(null);
+      setGone(true);
+      return;
+    }
     // (Each address answers with its own kinds: a call right now has no time that could be taken, and a time is never "now".)
     if (answer.ok && isBookSummary(answer.data) && (now ? answer.data.kind !== "ok" && answer.data.kind !== "taken" : answer.data.kind !== "now")) {
       if (answer.data.kind === "ok" || answer.data.kind === "now") {
@@ -502,6 +509,11 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             <Text style={styles.bold}>{summary.price}</Text>
           </Words>
         </>
+      ) : summary.kind === "ok" && summary.part ? (
+        // Under her calendar too: the two parts this very box sends, as they stand now (plans/169).
+        <Words>
+          <Text style={styles.bold}>{summary.price}</Text>
+        </Words>
       ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
       <Heading>{summary.pointsTitle}</Heading>
