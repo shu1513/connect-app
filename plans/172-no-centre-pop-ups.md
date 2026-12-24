@@ -49,7 +49,8 @@ Nothing opens in the middle of the screen, and nothing greys out the page. A box
      `mobile/src/lib/ask-box-rules.ts`). Under the finger; over it where there is room only there. With nothing
      pressed lately (a notice that comes by itself) it stands at the top. The X, a press beside the box and
      Android's back button do what the "no" button does; for a notice with one button, what that button does.
-     For 0.4 seconds after it opens it takes no press, so a double press answers nothing. A screen reader is put on
+     For 0.4 seconds after it opens it takes no touch, so a double press answers nothing (Android's back button
+     and a screen reader's "go back" always count at once: no finger made them). A screen reader is put on
      the box and finds only the box while it is up.
    - **The calendar's box and "Decline"** (it has a field for a note): at the lower edge of the screen, over the
      keyboard, nothing greyed out, as on a narrow web page.

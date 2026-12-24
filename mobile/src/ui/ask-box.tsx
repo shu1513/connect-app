@@ -110,19 +110,25 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
     if (done()) button?.onPress?.();
   };
   const aside = () => answer(asideOf(asked.buttons));
-  const asideNow = useRef(aside);
+  // Android's back button and a screen reader's "go back" sign: no finger made them, so they are no second press
+  // of a double press, and they always count at once (as the back button does inside a box of the phone's own,
+  // `askAside`). What they do is what the X does, which never takes anything away.
+  const back = () => {
+    if (done()) asideOf(asked.buttons)?.onPress?.();
+  };
+  const backNow = useRef(back);
   useEffect(() => {
-    asideNow.current = aside;
+    backNow.current = back;
   });
   useEffect(() => {
     // (Where the area itself lies on the screen: the point pressed is counted from the screen's corner.)
     area.current?.measureInWindow((x, y, width, height) => setFrame({ x, y, width, height }));
     // (Outside a box of the phone's own, Android's back button comes here; inside one it goes to that box, which asks `askAside`.)
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      asideNow.current();
+    const heard = BackHandler.addEventListener("hardwareBackPress", () => {
+      backNow.current();
       return true;
     });
-    return () => back.remove();
+    return () => heard.remove();
   }, [area]);
   const placed = frame !== null && high !== null;
   useEffect(() => {
@@ -141,7 +147,7 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
       {room ? (
         <View
           accessibilityViewIsModal
-          onAccessibilityEscape={aside}
+          onAccessibilityEscape={back}
           onLayout={(event) => setHigh(event.nativeEvent.layout.height)}
           // (Until it is measured it is not in view, and takes no touch.)
           pointerEvents={placed ? "auto" : "none"}
