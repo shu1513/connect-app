@@ -6754,6 +6754,15 @@ it was changed in place and keeps its date.
     Does it need a sentence that she also sees these added up and ranked beside her other
     customers, or is that covered?
 
+**Changed on 24 December 2026 (the founder's decision): 30 days in place of 28.** Everything a
+host sees here for "the last 28 days" (requests day by day, followers day by day, what she
+talked and earned, the people she talked with) now covers the last 30 days. Nothing new is
+stored and nothing is kept longer: the daily numbers behind the graph are still deleted
+after 35 days. The newest draft of the Privacy Policy (2026-12-25) says 30 days in the three
+places of section 4.1 that said 28. It was corrected in place: that draft had never been
+online, so nobody had been shown it. Its summary says so too. **Question:** none new; the questions above
+are the same for 30 days.
+
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; built on the website and in the phone apps, for the host and for the customer)
 
 The founder wants a host to know the customer before a call: that the two have a relationship,

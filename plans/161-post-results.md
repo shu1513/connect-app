@@ -1192,6 +1192,29 @@ links", then "one button with two words with a divider | and each time you selec
 - Not changed: "Show all 8" stays a plain underlined word, and "Calendar | List" on her Home page keeps its two
   separate buttons. No Astra and no CodeRabbit: a change of looks only.
 
+## 30 days in place of 28 (24 December 2026)
+
+The founder: "for the graph, instead of last 28 days, how about last 30 days? reason being usually people think of
+things in 30 days/ a month time frame and 28 days seem odd", then "investigate and do what you think is the best".
+
+- **Everywhere this plan says "28 days", it is 30 days since this change**: the graph on her Home and on
+  "Insights" ("Last 30 days"), the followers line, the requests, "talked" and "earned" over the graph, "People
+  you talked with", "Most requests", and the price marks. It is one setting, `RESULTS.chartDays`; website and
+  apps read their titles and days from it.
+- **What 28 had for it:** exactly four weeks, so two periods side by side hold the same weekdays. Nothing
+  compares two periods any more ("10 more than 28 days ago" was dropped on 23 December), so nothing is lost.
+- **How long the daily numbers are kept stays 35 days** (my choice). That covers the 30 days with five days to
+  spare, where it was a week. So nothing is kept longer than before, and the Privacy Policy's "deleted after 35
+  days" stays true.
+- **The Privacy Policy** named the 28 days in three places of section 4.1. The newest draft (2026-12-25) now says
+  30, corrected in place (my choice, after Astra's read of the code). That draft had never been online (the live
+  site ends at the draft of 21 December), so nobody had been shown it, and the rule "a version that has been shown
+  to people is never edited" holds. **Not done, and why:** a new version dated 26 December. A version whose day
+  has not come is announced by email to every account ("Our Privacy Policy will change"), and nobody asked for
+  that email. The drafts of 22 to 24 December, never online either, still say 28, as they were written.
+- **Not changed:** 7 days of counting per post (R10), the 30 minutes of a press note, the lines about visits
+  ("Last 7 days").
+
 ## What is not built, and why (kept up to date)
 
 - **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no

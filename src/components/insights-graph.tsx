@@ -13,7 +13,7 @@ const diamond = "inline-block h-[7px] w-[7px] shrink-0 rotate-45 bg-[#44403c]";
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
 
 /**
- * The line right under the heading "Last 28 days", over the graph (part 6): "9 hours 30 minutes talked · $412.50
+ * The line right under the heading "Last 30 days", over the graph (part 6): "9 hours 30 minutes talked · $412.50
  * earned · 12 members · $300.00 a month". Each amount stands out; in a narrow column the line breaks between its parts, and no line
  * starts with a dot (as in the line of requests below). At its end a small "i": a press says what the numbers
  * count. Nothing without a part to say.
@@ -39,9 +39,9 @@ export function InsightsTotals({ totals: counted, members, tips }: { totals: Rea
 
 /**
  * The one graph of a host's numbers (plans/161-post-results.md, part 5): in its upper part the line of how many
- * people followed her at the end of each of the last 28 days, with the first and the last number at its ends; in
+ * people followed her at the end of each of the last 30 days, with the first and the last number at its ends; in
  * its lower part one bar a day for the requests she got, with the number over it. Both stand in one frame over the
- * same 28 days, a day's point exactly over the middle of that day's bar, and each has its own room, so the line
+ * same 30 days, a day's point exactly over the middle of that day's bar, and each has its own room, so the line
  * and the bars never touch. The lower part of a bar, in the warm colour, is the requests of that day that came from
  * a post. A plain drawing: no chart library.
  *

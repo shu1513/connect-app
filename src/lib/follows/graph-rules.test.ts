@@ -3,7 +3,7 @@ import { dayOf } from "@/lib/home/rules";
 import { endSide, followerGraph, followerLine, graphPoints, graphSaid, GRAPH, hasFollowerGraph, type FollowSpan } from "./graph-rules";
 
 const LA = "America/Los_Angeles";
-// Tuesday 22 December 2026, 1 PM in Los Angeles: the graph runs from 25 November to 22 December.
+// Tuesday 22 December 2026, 1 PM in Los Angeles: the graph runs from 23 November to 22 December.
 const now = new Date("2026-12-22T21:00:00.000Z");
 // An hour of a December day in Los Angeles (8 hours behind UTC).
 const la = (day: string, hour = 12) => new Date(new Date(`${day}T00:00:00.000Z`).getTime() + (hour + 8) * 3_600_000);
@@ -12,10 +12,10 @@ const numbers = (steady: number, moving: FollowSpan[]) => followerGraph(now, LA,
 const on = (graph: ReturnType<typeof followerGraph>, day: string) => graph.days.find((one) => one.day === day)?.followers;
 
 describe("the followers graph, day by day", () => {
-  it("holds the 28 days of the requests chart, the oldest first", () => {
+  it("holds the 30 days of the requests chart, the oldest first", () => {
     const graph = numbers(0, []);
-    expect(graph.days).toHaveLength(28);
-    expect(graph.days[0]).toEqual({ day: "2026-11-25", label: "Nov 25", followers: 0 });
+    expect(graph.days).toHaveLength(30);
+    expect(graph.days[0]).toEqual({ day: "2026-11-23", label: "Nov 23", followers: 0 });
     expect(graph.days.at(-1)?.day).toBe("2026-12-22");
   });
 
@@ -62,13 +62,13 @@ describe("the followers graph, day by day", () => {
   it("counts for the day before the first day whoever followed by then and had not left (F5)", () => {
     const graph = numbers(100, [
       span("2026-11-20"), // followed before the graph: counts before and on every day
-      span("2026-11-24", "2026-12-01"), // there before, left inside
-      span("2026-11-25"), // followed on the first day: gained
-      span("2026-11-10", "2026-11-24"), // left the day before the first day: neither
-      span("2026-11-10", "2026-11-25"), // left on the first day: there before, not on the first day
+      span("2026-11-22", "2026-12-01"), // there before, left inside
+      span("2026-11-23"), // followed on the first day: gained
+      span("2026-11-10", "2026-11-22"), // left the day before the first day: neither
+      span("2026-11-10", "2026-11-23"), // left on the first day: there before, not on the first day
     ]);
     expect(graph.before).toBe(103);
-    expect(on(graph, "2026-11-25")).toBe(103);
+    expect(on(graph, "2026-11-23")).toBe(103);
     expect(on(graph, "2026-12-01")).toBe(102);
   });
 });
@@ -104,16 +104,18 @@ describe("the drawing", () => {
   it("runs from left to right between her lowest and her highest number", () => {
     const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-22"))]);
     const points = graphPoints(graph.days);
-    expect(points).toHaveLength(28);
-    // Each day in the middle of its 28th of the width, as the bars of the requests chart are.
-    expect(points[0]).toEqual({ x: GRAPH.width / 56, y: GRAPH.height - GRAPH.pad });
-    expect(points.at(-1)).toEqual({ x: GRAPH.width - GRAPH.width / 56, y: GRAPH.pad });
+    expect(points).toHaveLength(30);
+    // Each day in the middle of its 30th of the width, as the bars of the requests chart are.
+    // (To the hundredth, as the drawing writes it.)
+    const hundredth = (x: number) => Math.round(x * 100) / 100;
+    expect(points[0]).toEqual({ x: hundredth(GRAPH.width / 60), y: GRAPH.height - GRAPH.pad });
+    expect(points.at(-1)).toEqual({ x: hundredth(GRAPH.width - GRAPH.width / 60), y: GRAPH.pad });
   });
   it("writes the number at an end over the line, or under it where the line beside it is higher", () => {
-    const rising = graphPoints(numbers(118, [span("2026-11-26"), span("2026-12-21")]).days);
+    const rising = graphPoints(numbers(118, [span("2026-11-24"), span("2026-12-21")]).days);
     expect(endSide(rising, "first")).toBe("under");
     expect(endSide(rising, "last")).toBe("over");
-    const falling = graphPoints(numbers(118, [span("2026-11-01", "2026-11-26"), span("2026-11-01", "2026-12-21")]).days);
+    const falling = graphPoints(numbers(118, [span("2026-11-01", "2026-11-24"), span("2026-11-01", "2026-12-21")]).days);
     expect(endSide(falling, "first")).toBe("over");
     expect(endSide(falling, "last")).toBe("under");
     expect(endSide(graphPoints(numbers(50, []).days), "first")).toBe("over");
@@ -123,7 +125,7 @@ describe("the drawing", () => {
   });
   it("is said in words for someone who cannot see it", () => {
     const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05")), span("2026-11-01", "2026-11-27")]);
-    expect(graphSaid(graph.days)).toBe("Followers, last 28 days: from 119 on Nov 25 to 128 on Dec 22. Lowest 118, highest 128. Nov 27: 118. Dec 5: 128.");
-    expect(graphSaid(numbers(50, []).days)).toBe("Followers, last 28 days: from 50 on Nov 25 to 50 on Dec 22. Lowest 50, highest 50.");
+    expect(graphSaid(graph.days)).toBe("Followers, last 30 days: from 119 on Nov 23 to 128 on Dec 22. Lowest 118, highest 128. Nov 27: 118. Dec 5: 128.");
+    expect(graphSaid(numbers(50, []).days)).toBe("Followers, last 30 days: from 50 on Nov 23 to 50 on Dec 22. Lowest 50, highest 50.");
   });
 });

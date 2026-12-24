@@ -32,7 +32,7 @@ is on her Home page, so the list is one press from Home. Then:
 Maya is a host. Sam is one of her members.
 
 - **The line looks exactly as it does today.** No underline, no new word, no new button (the founder).
-- **Maya presses "$897.75 earned".** A small box opens, headed **"Earned · last 28 days"**, with one short line
+- **Maya presses "$897.75 earned".** A small box opens, headed **"Earned · last 28 days"** (30 days since 24 December 2026, with the graph: plans/161, "30 days in place of 28"), with one short line
   for each kind of money she received in those days:
 
   > Calls **$520.00**

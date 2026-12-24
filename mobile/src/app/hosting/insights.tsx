@@ -17,7 +17,7 @@ import { type, useColors } from "@/ui/theme";
 
 /**
  * "Insights" (plans/161-post-results.md, parts 4 and 5): the website's page /host/insights on a phone. From the
- * top: the one graph of the last 28 days (her followers as a line, the requests of the same days as bars, a change
+ * top: the one graph of the last 30 days (her followers as a line, the requests of the same days as bars, a change
  * of her price), with "Share your link" right under it (the founder, 22 December 2026); the lines about visits to
  * her page, while their switch is on; and her posts with how each did, in two orders: "Most requests" first, the
  * one she sees when she opens the screen, and "Newest". The order row is not there while no post has a request.
