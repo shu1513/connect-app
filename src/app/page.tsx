@@ -591,7 +591,7 @@ export default async function HomePage(props: PageProps<"/">) {
           {/* (Positioned: the little box of the "i" hangs under this row, over the people, and greys out nothing.) */}
           <div className="relative flex items-center gap-1">
             <h2 className={sectionTitle}>{FOLLOW_UP_WORDS.title}</h2>
-            <AboutPop label={FOLLOW_UP_WORDS.aboutLabel} lines={FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)} />
+            <AboutPop label={FOLLOW_UP_WORDS.aboutLabel} lead={FOLLOW_UP_WORDS.aboutLead} lines={FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays)} />
           </div>
           <ul className="mt-3 grid grid-cols-3 gap-2">
             {followRow.map((one) => (

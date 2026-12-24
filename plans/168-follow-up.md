@@ -131,12 +131,16 @@ and in both apps:
   the people, with its own "×"; the rest of the screen stays as it is and can be used. Website:
   `src/components/about-pop.tsx`; apps: inside the card in `mobile/src/home/not-lately.tsx`. The other centre pop-ups
   of the app are changed in their own change, after this one.
-- **The small "i"** beside the title opens two short lines: "People who had their first call with you in the last week." and "People you have not talked with for more than 45 days, or for longer than is usual for them." The founder's own draft said
+- **The small "i"** beside the title opens two short lines: "Suggested people to follow up with:", then two short points, "First call with you in the last week" and "No call for more than 45 days, or for longer than is usual for them". The founder's own draft said
   "We found that following up ... could increase the chance of a reconnect call"; we have no numbers for that, so
   the lines say who is on the list and claim no result (mine; he said "you know a better way of saying it"). The
   second line names the regulars because their limit is their own rhythm, not 45 days (`RHYTHM`, plan 158).
   Astra's read (23 December 2026) found the first wording too simple ("a day after" is one to seven days; "in 45
   days" is 45 days or more with few calls), so each line was made true of everyone it is about.
+  The line that leads in is the founder's (23 December 2026: "how about 'Suggested people to follow up:' then that
+  description"); he asked whether the first point should say "yesterday", and kept "in the last week" on hearing
+  that a person stays for up to seven days after the call ("is fine then"). "with" at its end and the short form
+  of the two points are mine, shown to him in a picture. The apps get the line as `followUpRow.about.lead`.
 - **Where:** `FOLLOW_UP_WORDS.about` and `aboutLabel` (`src/lib/home/follow-up.ts`); `src/app/page.tsx` draws the
   one box with the "i" of "Insights" (`InsightsAbout`); the apps' home answer has a new `followUpRow` (title and
   what the "i" says), and `mobile/src/home/not-lately.tsx` draws both lists in one card when it is sent. An app

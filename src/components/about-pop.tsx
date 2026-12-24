@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState } from "react";
  *
  * The box hangs from the nearest positioned parent: put `relative` on the row the title and the "i" stand in.
  */
-export function AboutPop({ label, lines }: { label: string; lines: ReadonlyArray<string> }) {
+export function AboutPop({ label, lead, lines }: { label: string; /** A line that leads in; the lines under it are then drawn as short points. */ lead?: string; lines: ReadonlyArray<string> }) {
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -70,11 +70,24 @@ export function AboutPop({ label, lines }: { label: string; lines: ReadonlyArray
           >
             ✕
           </button>
-          {lines.map((line, at) => (
-            <p key={line} className={at > 0 ? "mt-2" : undefined}>
-              {line}
-            </p>
-          ))}
+          {lead ? (
+            <>
+              <p className="font-semibold" data-about-lead>
+                {lead}
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                {lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            lines.map((line, at) => (
+              <p key={line} className={at > 0 ? "mt-2" : undefined}>
+                {line}
+              </p>
+            ))
+          )}
         </div>
       )}
     </>

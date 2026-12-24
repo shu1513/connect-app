@@ -107,7 +107,13 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
           <Pressable accessibilityRole="button" accessibilityLabel={about.label} accessibilityState={{ expanded: aboutOpen }}
             onPress={() => {
               // Read out at once: on the screen the little box comes after the people in a screen reader's order.
-              if (!aboutOpen) AccessibilityInfo.announceForAccessibility(about.lines.join(" "));
+              if (!aboutOpen) AccessibilityInfo.announceForAccessibility(
+                  [about.lead, ...about.lines]
+                    .filter((line): line is string => Boolean(line))
+                    // (A line that ends in no mark of its own gets a full stop, so the lines are not read as one.)
+                    .map((line) => (/[.:!?]$/.test(line) ? line : `${line}.`))
+                    .join(" "),
+                );
               setAboutOpen(!aboutOpen);
             }}
             hitSlop={14}
@@ -157,10 +163,23 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
       {about && aboutOpen && under ? (
         <View style={[styles.aboutBox, under, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
           <View style={styles.aboutLines}>
-            {about.lines.map((line) => (
-              <Text key={line} maxFontSizeMultiplier={1.4} style={[styles.aboutLine, { color: colors.text }]}>
-                {line}
+            {/* A line that leads in, then the lines as short points; a server from before it sends plain lines. */}
+            {about.lead ? (
+              <Text maxFontSizeMultiplier={1.4} style={[styles.aboutLine, styles.aboutLead, { color: colors.text }]}>
+                {about.lead}
               </Text>
+            ) : null}
+            {about.lines.map((line) => (
+              <View key={line} style={styles.aboutPoint}>
+                {about.lead ? (
+                  <Text accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1.4} style={[styles.aboutLine, { color: colors.text }]}>
+                    {"\u2022"}
+                  </Text>
+                ) : null}
+                <Text maxFontSizeMultiplier={1.4} style={[styles.aboutLine, styles.aboutWords, { color: colors.text }]}>
+                  {line}
+                </Text>
+              </View>
             ))}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
@@ -180,6 +199,9 @@ const styles = StyleSheet.create({
   aboutBox: { position: "absolute", zIndex: 2, flexDirection: "row", borderWidth: 1, borderRadius: shape.field, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
   aboutLine: { fontSize: type.small, lineHeight: 20 },
+  aboutLead: { fontWeight: "600" },
+  aboutPoint: { flexDirection: "row", gap: 8 },
+  aboutWords: { flex: 1, minWidth: 0 },
   aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   people: { flexDirection: "row", gap: 8 },
   person: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: shape.field },

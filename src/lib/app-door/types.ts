@@ -621,8 +621,9 @@ export type AppHome = {
    * app that knows it draws the people of `followUp`, then the ones of `lately`, in one box under this title, with
    * a small "i" that says `about.lines`; each person keeps their own line and their own "×". An app from before it
    * draws the two boxes as before. Null when nobody is on either; left out by a server from before it.
+   * `about.lead`: a line that leads in ("Suggested people to follow up with:"); with it the lines are short points.
    */
-  followUpRow?: { title: string; about: { label: string; lines: string[] } } | null;
+  followUpRow?: { title: string; about: { label: string; lead?: string; lines: string[] } } | null;
   lately?: { title: string; /** "Message", drawn as a small button in each person's box; a server of before it sends none. */ button?: string; people: AppNotLately[] } | null;
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
