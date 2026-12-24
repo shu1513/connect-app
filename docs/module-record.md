@@ -24707,3 +24707,44 @@ any more, a saved "no more than" above what the record comes to, is written as t
 `app-results-check`, `app-calls-check`, `member-calls-check`. Pictures of the box and of "Past calls". **Not built, not
 checked:** the status on "Past calls" has no check script of its own beyond its unit tests and a picture; the phone
 screens were not looked at on a phone; the screen after the money was taken still has its two places to answer (next).
+
+## Refund request after the card was charged: one answer box, and a payment table read top to bottom (24 December 2026)
+
+The founder was shown the host's page for a request she had not answered in her 24 hours (the card is then charged
+in full by itself, and the request still waits) and wrote: "I do not understand these." There were two places to
+answer in: a box with only a "No refund" button, and, further down, the refund form inside the "Payment" box, whose
+table stood in two columns that read zig-zag. Then: "can you make everything less confusing?" and "also ask astra".
+Astra and the builder agreed on the points below.
+
+**One box.** After the money was taken the host answers where she answers before it, with the same three choices for
+each payment she can still give back of: "Full refund", "Partial refund: [amount] US dollars", "No refund"; "Message
+to Sam (optional)"; "Send answer". Above them: "You can collect this call's money once you have answered." and, for
+each payment, "The call itself: $50.00 charged" (a member's time: "$15.00 of membership time used"). Under the
+button: "A refund cannot be taken back afterwards." A partial refund can be anything under the whole amount; the
+red line appears only for more.
+
+**Nothing new happens to money.** `answerAfterCharge` (`src/lib/call-page/answer-after.ts`) checks the answer against
+what her page shows at that moment, then: all "No refund" is `declineRequest`, as the button was; a refund of a
+payment is `giveMoneyBack`, the step behind the payment's own form, with the form's own number (sent twice, it gives
+back once). The first refund that goes through is the answer to the request, as before. Only the call's host gets
+the box: the founder in her place keeps the "No refund" button and her own refund page.
+
+**The "Payment" box.** Its table is one column. While a request waits for her answer, "Payout" says "Not collected
+yet. You can collect once you have answered the refund request." (it named a date on which she could not have
+collected: Astra). While the answer box is shown, the payment has no refund form of its own; otherwise the form is
+folded to one line, "Refund" or "Refund more" ("Give back" for a member's time), so that it no longer reads like
+something still to do. After an answer by a refund the request says "Answered: partial refund." or "Answered: full
+refund." (before: "Answered with a refund. It is listed in the payment below.").
+
+**The phone apps.** The same box (`request.after`, POST `…/refund/answer-after`, asked once more with what goes back:
+"The call itself: partial refund of $20.00"), the folded form (`giveBack.open`). An app built before reads what it
+read: the "No refund" button and each payment's form, which the server still sends beside the box.
+
+**Checked.** Unit tests (the words, the payout line, the apps' guard). On a private database, `app-refunds-check`
+section 5b with a real test charge: the box as sent, the refusals, the question, $4.00 really refunded under the
+form's number, the request then answered for both, "Past calls" saying "Partial refund", "No refund" saved as her
+"no"; and `refunds-check`, `auto-refund-check`, `app-results-check`, `app-calls-check`, `home-check`,
+`app-home-check`, `member-calls-check`. Pictures of the page before and after her answer. **Not built, not
+checked:** the rows of the table are the ones it had (Astra would drop "The fee in total" and "Total": the
+founder's to say); the phone screens were not looked at on a phone; a call with several payments, one refund going
+through and the next refused, is covered by the step's own sentences but by no check.

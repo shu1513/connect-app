@@ -7,9 +7,9 @@
  * A sentence that names an exact moment is given in parts: the website writes a moment in the
  * browser's time zone, the phone in its own.
  *
- * The two moments keep their own words. Before the money is taken the host chooses what to
- * CHARGE (in full, less, nothing); after, what to GIVE BACK. Nothing here says one in the
- * other's wording.
+ * The host answers a request with the same three choices before and after the money is taken
+ * ("Full refund", "Partial refund", "No refund": the founder, 24 December 2026), in one box. What
+ * they do differs: before, they decide what is charged; after, what is given back of a payment.
  *
  * Not here: the founder's own lines (answering in a host's place, closing a request). Those are
  * on the website only.
@@ -73,6 +73,8 @@ export const REFUND_WORDS = {
   /** One charge of the answer about to be sent: which charge, and what was chosen for it (for "in full", what the record gives now). */
   sureAnswerLine: (label: string, choice: AnswerChoice, maxCents: number | null, recordCents: number | null) =>
     `${label}: ${choice === "full" ? `no refund${recordCents !== null ? ` (${formatMoney(recordCents)} is charged)` : ""}` : choice === "less" && recordCents !== null && maxCents !== null && recordCents > maxCents ? `partial refund of ${formatMoney(recordCents - maxCents)} (${formatMoney(maxCents)} is charged)` : answerLine(choice, maxCents)}.`,
+  /** One payment of the answer about to be sent AFTER the money was taken: what is given back of it. */
+  sureAfterLine: (label: string, choice: AnswerChoice, cents: number) => `${label}: ${choice === "full" ? "no refund" : `${choice === "less" ? "partial" : "full"} refund of ${formatMoney(cents)}`}`,
   sureDeclineTitle: "No refund?",
   sureDecline: (customer: string) => `${customer} is told that there is no refund. An answer cannot be changed afterwards.`,
   /** The button that gives back: time to a member, money to a customer who paid by card. */
@@ -202,6 +204,13 @@ export type RequestInput = {
   beingDecided: boolean;
   /** With charges an answer can still change: until when an answer costs nothing. */
   answerBy: Date | null;
+  /**
+   * AFTER the money was taken, for the call's host: each payment she can still give back of, with what is paid of it.
+   * `member`: paid from a membership, so what goes back is the member's time.
+   */
+  afterCharges?: Array<{ paymentId: string; label: string; paidCents: number; member: boolean }>;
+  /** Answered by a refund: nothing of the call stays paid, and nothing can still be taken. */
+  givenBackAll?: boolean;
   /** For each charge an answer can still change: its label and what the record gives now. */
   charges: Array<{ paymentId: string; label: string; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number }>;
   /** When the call began: the request is named by its call ("for the Dec 24, 10:45 AM call"). */
@@ -246,7 +255,22 @@ export type RequestWords = {
     send: string;
     small: string;
   } | null;
-  /** AFTER the money was taken, for whoever decides: "no refund" here, or a refund with the form of the payment. */
+  /**
+   * AFTER the money was taken, for the call's host: the same three choices for each payment she can still give back
+   * of, one message and one button (the founder, 24 December 2026: two boxes to answer in were not understood).
+   * `fullCents` is what a full refund gives back. While this is shown, no payment has a form of its own.
+   */
+  after: {
+    intro: string;
+    charges: Array<{ paymentId: string; label: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; fullCents: number; lessMostCents: number; lessOver: string }>;
+    messageLabel: string;
+    send: string;
+    small: string;
+  } | null;
+  /**
+   * AFTER the money was taken, where there is no such box: the founder in the host's place, a host who can give
+   * nothing back herself any more, and an app built before the box (which gives back with a payment's own form).
+   */
   decline: { intro: string; messageLabel: string; button: string } | null;
 };
 
@@ -268,7 +292,8 @@ export function requestWords(input: RequestInput): RequestWords {
 
   const standing = (): RequestWords["standing"] => {
     if (request.status !== "asked") return null;
-    if (input.answered) return { strong: true, words: ["Answered with a refund. It is listed in the payment below."] };
+    // In the words of the answer itself, as "Past calls" says it (Astra, 24 December 2026: "It is listed in the payment below" told nobody what was answered).
+    if (input.answered) return { strong: true, words: [input.givenBackAll ? "Answered: full refund." : "Answered: partial refund."] };
     if (input.nothingAtStake) return { strong: true, words: ["Nothing was charged for this call, so there is nothing to refund. The payment below says why."] };
     if (input.beingDecided) {
       return {
@@ -354,6 +379,29 @@ export function requestWords(input: RequestInput): RequestWords {
             small: "An answer cannot be changed afterwards.",
           }
         : null,
+    after:
+      open && role === "host" && input.charges.length === 0 && (input.afterCharges ?? []).length > 0
+        ? {
+            intro: collectAfter,
+            charges: (input.afterCharges ?? []).map((charge) => ({
+              paymentId: charge.paymentId,
+              label: charge.label,
+              legend: `${charge.label}: ${formatMoney(charge.paidCents)} ${charge.member ? "of membership time used" : "charged"}`,
+              full: "No refund",
+              less: "Partial refund:",
+              lessField: "Partial refund, in US dollars",
+              lessHint: "US dollars",
+              nothing: "Full refund",
+              fullCents: charge.paidCents,
+              // (All of it is "Full refund". Nothing has to be left over here: the money was taken already.)
+              lessMostCents: charge.paidCents - 1,
+              lessOver: partialTooMuch(charge.paidCents - 1),
+            })),
+            messageLabel: `Message to ${names.customer} (optional)`,
+            send: "Send answer",
+            small: "A refund cannot be taken back afterwards.",
+          }
+        : null,
     decline:
       open && input.deciding && input.charges.length === 0
         ? {
@@ -374,7 +422,7 @@ export type GiveBackWords = {
    * The form with which the call's host gives back all or part of what was paid: only while her share has not
    * been sent to her, something is left of the payment, and no bank dispute stands in the way.
    */
-  form: { label: string; messageLabel: string; button: string; hint: string; maxCents: number; fromMembership: boolean } | null;
+  form: { /** The one line the form is folded behind until it is pressed: "Refund", or "Refund more" after one. */ open: string; label: string; messageLabel: string; button: string; hint: string; maxCents: number; fromMembership: boolean } | null;
   /**
    * After the host has collected her share she cannot give it back herself: the sentence the step itself refuses
    * with. The phone app shows it where the form would be; the website's page shows no form and no line.
@@ -394,6 +442,8 @@ export function giveBackWords(input: { payment: Payment; role: Role; /** The cus
     form:
       hers && !collected && !payment.disputeOpen && !input.monthFrozen
         ? {
+            // Folded to one line: open, the form read like something she still had to do (the founder, 24 December 2026: "I do not understand these").
+            open: `${REFUND_WORDS.giveBackButton(fromMembership)}${payment.refundedCents > 0 ? " more" : ""}`,
             label: `${fromMembership ? "Give back to the member" : "Refund to the customer"} (US dollars, up to ${formatMoney(paid)})`,
             messageLabel: `Message to ${input.customer ?? "the customer"} (optional)`,
             button: REFUND_WORDS.giveBackButton(fromMembership),

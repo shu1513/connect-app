@@ -22,9 +22,12 @@ type Said = { about: string; words: string; again: boolean };
  * back on her own. Which of these a person is shown, every sentence, every amount and every limit
  * is the server's: the app holds no rule about money or time, and builds no sentence about them.
  *
- * The two moments are never mixed. Before the money is taken the host chooses what to CHARGE for
- * each payment that has a `charge`; after, what to GIVE BACK of each payment that has a
- * `giveBack`. A payment has one or the other, as the server sent it.
+ * The host answers a request in one box, with the same three choices before and after the money
+ * is taken (the founder, 24 December 2026): before, for each payment that has a `charge`; after,
+ * for each payment in the request's `after`. Without a request, or after her answer, she gives
+ * back with a payment's own `giveBack`, folded to one line until it is pressed. With a server from
+ * before the one box, the answer after the money was taken is "no refund" (`decline`) or a
+ * payment's `giveBack`, as it was.
  *
  * Every answer about money is asked once more: the step is first sent without "sure", which
  * changes nothing and brings back the server's question with the amounts as the server read them;
@@ -64,12 +67,19 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
    * the question names the amount that is really at stake, whatever was typed into the field meanwhile.
    */
   const kept = useRef(new Map<string, { paymentId: string; amount: string; message: string; requestId: string }>());
+  /** The same for the answer from the one box after the money was taken: what was sent and has no clear answer yet. */
+  const keptAfter = useRef<Record<string, unknown> | null>(null);
+  /** The payments whose folded form to give back was opened. */
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   /** The numbers of forms that got a clear answer: such a form is used up, and the next press needs the form of a fresh reading. */
   const spent = useRef(new Set<string>());
 
   const { request } = refund;
   const toCharge = refund.payments.filter((payment) => payment.charge !== null);
-  const toGiveBack = refund.payments.filter((payment) => payment.giveBack !== null || payment.collected !== null);
+  // After the money was taken she answers in the one box: the payments it asks about have no form of their own meanwhile.
+  const after = request?.after ?? null;
+  const inBox = new Set((after?.charges ?? []).map((charge) => charge.paymentId));
+  const toGiveBack = refund.payments.filter((payment) => (payment.giveBack !== null || payment.collected !== null) && !inBox.has(payment.paymentId));
 
   /** One thing at a time: a second press while something is on its way does nothing. */
   async function alone(about: string, work: () => Promise<void>) {
@@ -139,7 +149,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
    * the step to be carried out. `notKnown` is the server's sentence for "it cannot be told what became of it";
    * `settled` is told whether the server gave a clear answer (carried out, or refused).
    */
-  async function money(about: string, step: "answer" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void, sending?: () => void) {
+  async function money(about: string, step: "answer" | "answer-after" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void, sending?: () => void) {
     // (What was said about a give-back that still has no clear answer stays while it is tried again: also if the question is then answered with "no".)
     if (!(step === "give-back" && kept.current.has(about))) setSaid(null);
     const still = watch();
@@ -185,6 +195,25 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         if (done) setMessage("");
       }),
     );
+
+  /** The answer from the one box after the money was taken. One that was sent and not clearly answered goes again as it was, so that a refund can only count once. */
+  const sendAfter = () =>
+    alone("answer", () => {
+      const body = keptAfter.current ?? { answers: (after?.charges ?? []).map((charge) => ({ paymentId: charge.paymentId, choice: choices[charge.paymentId] ?? "", max: most[charge.paymentId] ?? "", requestId: charge.requestId })), message };
+      return money(
+        "request",
+        "answer-after",
+        body,
+        refund.notConfirmed,
+        (done) => {
+          keptAfter.current = null;
+          if (done) setMessage("");
+        },
+        () => {
+          keptAfter.current = body;
+        },
+      );
+    });
 
   const sendDecline = () =>
     alone("decline", () =>
@@ -237,6 +266,40 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
   /** The payment the last notice is about, when it has no card below any more. */
   const orphan = said && said.about !== "request" && !toGiveBack.some((payment) => payment.paymentId === said.about) ? said.about : null;
   const allChosen = toCharge.every((payment) => choices[payment.paymentId] !== undefined);
+  const allChosenAfter = (after?.charges ?? []).every((charge) => choices[charge.paymentId] !== undefined);
+  /**
+   * The three choices for one payment, the same before and after the money is taken: "Full refund", "Partial refund",
+   * "No refund", in that order. Beside the middle one she types how much goes back, and a red line says the most it
+   * can be only when she typed more (the founder, 24 December 2026).
+   */
+  const group = (paymentId: string, charge: { legend: string; full: string; less: string; lessField: string; nothing: string; lessMostCents?: number; lessOver?: string }) => {
+    const chosen = choices[paymentId];
+    const row = (choice: Choice, label: string) => (
+      <Pressable accessibilityRole="radio" accessibilityState={{ selected: chosen === choice, checked: chosen === choice, disabled: off }} accessibilityLabel={label} disabled={off} onPress={() => setChoices((all) => ({ ...all, [paymentId]: choice }))} style={styles.row}>
+        <View style={[styles.dot, { borderColor: chosen === choice ? colors.accent : colors.edge }]}>{chosen === choice ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
+        <Text style={[styles.words, { color: colors.text }]}>{label}</Text>
+      </Pressable>
+    );
+    return (
+      <View key={paymentId} accessibilityRole="radiogroup" accessibilityLabel={charge.legend}>
+        <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
+        {row("nothing", charge.nothing)}
+        {/* (The server's label ends in a colon for the website, where the field stands beside it.) */}
+        {row("less", charge.less.replace(/:\s*$/, ""))}
+        {chosen === "less" ? (
+          <>
+            <Field label={charge.lessField} value={most[paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
+            {charge.lessOver && partialOver(most[paymentId] ?? "", charge.lessMostCents) ? (
+              <Text accessibilityRole="alert" style={[styles.words, { color: colors.danger }]}>
+                {charge.lessOver}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+        {row("full", charge.full)}
+      </View>
+    );
+  };
 
   return (
     <>
@@ -286,44 +349,25 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
           {request.answer ? (
             <>
               <Sentence parts={request.answer.intro} />
-              {toCharge.map((payment) => {
-                const charge = payment.charge!;
-                const chosen = choices[payment.paymentId];
-                const row = (choice: Choice, label: string) => (
-                  <Pressable accessibilityRole="radio" accessibilityState={{ selected: chosen === choice, checked: chosen === choice, disabled: off }} accessibilityLabel={label} disabled={off} onPress={() => setChoices((all) => ({ ...all, [payment.paymentId]: choice }))} style={styles.row}>
-                    <View style={[styles.dot, { borderColor: chosen === choice ? colors.accent : colors.edge }]}>{chosen === choice ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
-                    <Text style={[styles.words, { color: colors.text }]}>{label}</Text>
-                  </Pressable>
-                );
-                return (
-                  <View key={payment.paymentId} accessibilityRole="radiogroup" accessibilityLabel={charge.legend}>
-                    <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
-                    {/* "Full refund", "Partial refund", "No refund", in that order; beside the middle one she types how much goes
-                        back, and a red line says the most it can be only when she typed more (the founder, 24 December 2026). */}
-                    {row("nothing", charge.nothing)}
-                    {/* (The server's label ends in a colon for the website, where the field stands beside it.) */}
-                    {row("less", charge.less.replace(/:\s*$/, ""))}
-                    {chosen === "less" ? (
-                      <>
-                        <Field label={charge.lessField} value={most[payment.paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
-                        {charge.lessOver && partialOver(most[payment.paymentId] ?? "", charge.lessMostCents) ? (
-                          <Text accessibilityRole="alert" style={[styles.words, { color: colors.danger }]}>
-                            {charge.lessOver}
-                          </Text>
-                        ) : null}
-                      </>
-                    ) : null}
-                    {row("full", charge.full)}
-                  </View>
-                );
-              })}
+              {toCharge.map((payment) => group(payment.paymentId, payment.charge!))}
               <Field label={request.answer.messageLabel} value={message} onChangeText={setMessage} editable={!off} maxLength={request.answer.messageMax} multiline numberOfLines={3} textAlignVertical="top" />
               <Button label={request.answer.send} busy={busy === "answer" || busy === "request"} disabled={off || !allChosen} onPress={() => void sendAnswer()} />
               <Words soft>{request.answer.small}</Words>
             </>
           ) : null}
 
-          {request.decline ? (
+          {after ? (
+            <>
+              <Words>{after.intro}</Words>
+              {after.charges.map((charge) => group(charge.paymentId, charge))}
+              <Field label={after.messageLabel} value={message} onChangeText={setMessage} editable={!off} maxLength={after.messageMax} multiline numberOfLines={3} textAlignVertical="top" />
+              <Button label={after.send} busy={busy === "answer" || busy === "request"} disabled={off || !allChosenAfter} onPress={() => void sendAfter()} />
+              <Words soft>{after.small}</Words>
+            </>
+          ) : null}
+
+          {/* (Only with a server from before the one box, or where she can give nothing back herself any more.) */}
+          {!after && request.decline ? (
             <>
               <Words>{request.decline.intro}</Words>
               <Field label={request.decline.messageLabel} value={message} onChangeText={setMessage} editable={!off} maxLength={request.decline.messageMax} multiline numberOfLines={3} textAlignVertical="top" />
@@ -346,7 +390,10 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         <Card key={payment.paymentId}>
           <Heading>{payment.title}</Heading>
           {saying(payment.paymentId)}
-          {payment.giveBack ? (
+          {payment.giveBack && payment.giveBack.open && !opened[payment.paymentId] ? (
+            // Folded to one line until it is pressed: open, it read like something she still had to do.
+            <TextLink label={payment.giveBack.open} onPress={() => setOpened((all) => ({ ...all, [payment.paymentId]: true }))} />
+          ) : payment.giveBack ? (
             <>
               <Field label={payment.giveBack.label} value={amounts[payment.paymentId] ?? ""} onChangeText={(text) => setAmounts((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
               <Field label={payment.giveBack.messageLabel} value={messages[payment.paymentId] ?? ""} onChangeText={(text) => setMessages((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} maxLength={payment.giveBack.messageMax} />

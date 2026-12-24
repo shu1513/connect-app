@@ -37,6 +37,7 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
   const { ask, request } = refund;
   const answer = request?.words.answer ?? null;
   const decline = request?.words.decline ?? null;
+  const after = request?.words.after ?? null;
   // Each payment as its receipt is headed, with the lines of what was given back. (The fee and the host's share are not asked for here.)
   const receipts = results.receipts.map((receipt) => ({ ...receipt, words: receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: results.call.billing, split: { feeCents: 0, hostShareCents: 0 } }) }));
 
@@ -55,6 +56,17 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
           record: request.record ? recordFor(request.record) : null,
           recordGone: request.recordGone,
           answer: answer ? { intro: answer.intro, messageLabel: answer.messageLabel, messageMax: MESSAGE_MAX, send: answer.send, small: answer.small } : null,
+          // The one box after the money was taken. Each refund's own number is made here, as the website makes it when it draws the form.
+          after: after
+            ? {
+                intro: after.intro,
+                charges: after.charges.map((charge) => ({ paymentId: charge.paymentId, legend: charge.legend, full: charge.full, less: charge.less, lessField: charge.lessField, nothing: charge.nothing, lessMostCents: charge.lessMostCents, lessOver: charge.lessOver, requestId: randomUUID() })),
+                messageLabel: after.messageLabel,
+                messageMax: MESSAGE_MAX,
+                send: after.send,
+                small: after.small,
+              }
+            : null,
           decline: decline ? { ...decline, messageMax: MESSAGE_MAX } : null,
         }
       : null,
@@ -74,7 +86,7 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
               moment,
               charge: moment === "before" && charge ? { legend: charge.legend, full: charge.full, less: charge.less, lessField: charge.lessField, lessHint: charge.lessHint, nothing: charge.nothing, lessMostCents: charge.lessMostCents, lessOver: charge.lessOver } : null,
               // The form's own id is made here, as the website makes it when it draws the form.
-              giveBack: moment === "after" && back?.form ? { label: back.form.label, messageLabel: back.form.messageLabel, messageMax: MESSAGE_MAX, button: back.form.button, hint: back.form.hint, requestId: randomUUID() } : null,
+              giveBack: moment === "after" && back?.form ? { open: back.form.open, label: back.form.label, messageLabel: back.form.messageLabel, messageMax: MESSAGE_MAX, button: back.form.button, hint: back.form.hint, requestId: randomUUID() } : null,
               collected: moment === "after" ? (back?.collected ?? null) : null,
             };
           }),

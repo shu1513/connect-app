@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { AboutPop } from "@/components/about-pop";
 import { LocalTime } from "@/components/local-time";
@@ -8,7 +9,7 @@ import type { RecordWords } from "@/lib/call-page/refund-words";
 import { KeptForCase } from "@/components/kept-for-case";
 import type { Kept } from "@/lib/kept-for-case";
 import { MESSAGE_MAX, NOTE_MAX, type RequestView } from "@/lib/refunds/requests";
-import { answerRequestAction, askRefundAction, closeRequestAction, declineRequestAction } from "../actions";
+import { answerAfterAction, answerRequestAction, askRefundAction, closeRequestAction, declineRequestAction } from "../actions";
 import { APP_NAME } from "@/lib/home/app-name";
 import { PartialRefund } from "./partial-refund";
 
@@ -78,6 +79,26 @@ function QualityRecord({ record, back }: { record: RecordWords; /** While the cu
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The three choices for each charge, the same before and after the money is taken: "Full refund", "Partial refund", "No refund", in that order (the founder, 24 December 2026). */
+function Choices({ charges, chosen }: { charges: Array<{ paymentId: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; lessMostCents: number; lessOver: string }>; /** The choice already saved for a charge, if any. */ chosen?: (paymentId: string) => string | undefined }) {
+  return (
+    <>
+      {charges.map((charge) => (
+        <fieldset key={charge.paymentId} className="mt-3">
+          <legend className="font-medium">{charge.legend}</legend>
+          <label className="mt-1 flex items-center gap-2">
+            <input type="radio" name={`choice:${charge.paymentId}`} value="nothing" required /> {charge.nothing}
+          </label>
+          <PartialRefund paymentId={charge.paymentId} label={charge.less} fieldLabel={charge.lessField} unit={charge.lessHint} mostCents={charge.lessMostCents} over={charge.lessOver} />
+          <label className="mt-1 flex items-center gap-2">
+            <input type="radio" name={`choice:${charge.paymentId}`} value="full" defaultChecked={chosen?.(charge.paymentId) === "full"} /> {charge.full}
+          </label>
+        </fieldset>
+      ))}
+    </>
   );
 }
 
@@ -165,7 +186,7 @@ export function RefundRequest(props: {
 
   // ---- A request exists.
   const { status, words, record, recordGone } = refund.request;
-  const { answer, decline } = words;
+  const { answer, after, decline } = words;
 
   return (
     <section id="refund" className="mt-6 scroll-mt-4 rounded border border-neutral-400 p-4 text-sm" data-refund-request={status}>
@@ -203,7 +224,7 @@ export function RefundRequest(props: {
       {record && <QualityRecord record={record} />}
       {recordGone && <p className="mt-3 opacity-70">{recordGone}</p>}
 
-      {(answer || decline) && (
+      {(answer || after || decline) && (
         <div className="mt-4 border-t border-neutral-400/40 pt-4">
           {role !== "host" && <p className="mb-2 font-medium">{`You are answering as ${APP_NAME}, in the host's place.`}</p>}
           {answer ? (
@@ -212,19 +233,7 @@ export function RefundRequest(props: {
               <p>
                 <Parts parts={answer.intro} />
               </p>
-              {answer.charges.map((charge) => (
-                <fieldset key={charge.paymentId} className="mt-3">
-                  <legend className="font-medium">{charge.legend}</legend>
-                  {/* "Full refund", "Partial refund", "No refund", in that order (the founder, 24 December 2026). */}
-                  <label className="mt-1 flex items-center gap-2">
-                    <input type="radio" name={`choice:${charge.paymentId}`} value="nothing" required /> {charge.nothing}
-                  </label>
-                  <PartialRefund paymentId={charge.paymentId} label={charge.less} fieldLabel={charge.lessField} unit={charge.lessHint} mostCents={charge.lessMostCents} over={charge.lessOver} />
-                  <label className="mt-1 flex items-center gap-2">
-                    <input type="radio" name={`choice:${charge.paymentId}`} value="full" defaultChecked={view.answers.find((a) => a.paymentId === charge.paymentId)?.choice === "full"} /> {charge.full}
-                  </label>
-                </fieldset>
-              ))}
+              <Choices charges={answer.charges} chosen={(paymentId) => view.answers.find((a) => a.paymentId === paymentId)?.choice} />
               <label className="mt-3 block">
                 {answer.messageLabel}
                 <textarea name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
@@ -233,6 +242,25 @@ export function RefundRequest(props: {
                 {answer.send}
               </button>
               <p className="mt-2 opacity-70">{answer.small}</p>
+            </form>
+          ) : after ? (
+            // After the money was taken: the same choices, in this one box. No payment below has a form of its own meanwhile.
+            <form action={answerAfterAction} className="max-w-xl" data-refund-after>
+              <input type="hidden" name="callId" value={call.id} />
+              <p>{after.intro}</p>
+              <Choices charges={after.charges} />
+              {/* Each refund's own number, made when the form is shown: the same form sent twice gives back once. */}
+              {after.charges.map((charge) => (
+                <input key={charge.paymentId} type="hidden" name={`request:${charge.paymentId}`} value={randomUUID()} />
+              ))}
+              <label className="mt-3 block">
+                {after.messageLabel}
+                <textarea name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
+              </label>
+              <button type="submit" className={`mt-3 ${button}`}>
+                {after.send}
+              </button>
+              <p className="mt-2 opacity-70">{after.small}</p>
             </form>
           ) : decline ? (
             <form action={declineRequestAction} className="max-w-xl">

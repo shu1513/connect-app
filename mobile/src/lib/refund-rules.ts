@@ -52,7 +52,7 @@ function isPayment(value: unknown): value is AppRefundPayment {
   if (!isThing(value) || !isId(value.paymentId) || !said(value.title) || !(value.moment === null || value.moment === "before" || value.moment === "after")) return false;
   const { charge, giveBack } = value;
   if (charge !== null && !(isThing(charge) && said(charge.legend) && said(charge.full) && said(charge.less) && said(charge.lessField) && said(charge.lessHint) && said(charge.nothing) && isMost(charge.lessMostCents) && (charge.lessOver === undefined || said(charge.lessOver)))) return false;
-  if (giveBack !== null && !(isThing(giveBack) && said(giveBack.label) && said(giveBack.messageLabel) && isLimit(giveBack.messageMax) && said(giveBack.button) && said(giveBack.hint) && isId(giveBack.requestId))) return false;
+  if (giveBack !== null && !(isThing(giveBack) && (giveBack.open === undefined || said(giveBack.open)) && said(giveBack.label) && said(giveBack.messageLabel) && isLimit(giveBack.messageMax) && said(giveBack.button) && said(giveBack.hint) && isId(giveBack.requestId))) return false;
   if (!saidOrNull(value.collected)) return false;
   if (charge !== null && value.moment !== "before") return false;
   if ((giveBack !== null || value.collected !== null) && value.moment !== "after") return false;
@@ -69,7 +69,15 @@ function isAsk(value: unknown): boolean {
 function isRequest(value: unknown): boolean {
   if (value === null) return true;
   if (!isThing(value) || !said(value.title) || !isSentence(value.asked) || !saidOrNull(value.note) || !saidOrNull(value.message) || !saidOrNull(value.recordGone)) return false;
-  const { decided, answer, decline } = value;
+  const { decided, answer, decline, after } = value;
+  // The one box after the money was taken: none from a server before it. With it, every part the screen reads.
+  if (after !== undefined && after !== null) {
+    if (!isThing(after) || !said(after.intro) || !said(after.messageLabel) || !isLimit(after.messageMax) || !said(after.send) || !said(after.small) || !Array.isArray(after.charges) || after.charges.length === 0) return false;
+    const whole = (one: unknown) => isThing(one) && isId(one.paymentId) && isId(one.requestId) && said(one.legend) && said(one.full) && said(one.less) && said(one.lessField) && said(one.nothing) && typeof one.lessMostCents === "number" && Number.isInteger(one.lessMostCents) && said(one.lessOver);
+    if (!after.charges.every(whole)) return false;
+    // Only ever after the money was taken: never beside the answer of before.
+    if (answer !== null) return false;
+  }
   if (decided !== null && !(isThing(decided) && isSentence(decided.head) && allSaid(decided.lines) && saidOrNull(decided.small))) return false;
   if (!(value.standing === null || isSentence(value.standing)) || !(value.record === null || isRecord(value.record))) return false;
   if (answer !== null && !(isThing(answer) && isSentence(answer.intro) && said(answer.messageLabel) && isLimit(answer.messageMax) && said(answer.send) && said(answer.small))) return false;
@@ -87,7 +95,7 @@ export function isRefund(data: unknown): data is AppRefund {
   const charges = data.payments.filter((payment) => payment.charge !== null).length;
   // Asking is the customer's, and only while there is no request; deciding and every payment are the host's.
   if (data.ask !== null && (data.role !== "customer" || request !== null)) return false;
-  if (data.role !== "host" && (data.payments.length > 0 || (request !== null && (request.answer !== null || request.decline !== null)))) return false;
+  if (data.role !== "host" && (data.payments.length > 0 || (request !== null && (request.answer !== null || request.decline !== null || (request.after !== undefined && request.after !== null))))) return false;
   // What to charge is asked exactly when there is an answer to send it with.
   return charges > 0 === (request !== null && request.answer !== null);
 }

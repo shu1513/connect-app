@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
+import { answerAfterCharge } from "@/lib/call-page/answer-after";
 import { REFUND_WORDS } from "@/lib/call-page/refund-words";
 import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS, cancelledWords } from "@/lib/call-page/words";
@@ -188,6 +189,28 @@ export async function answerRequestAction(formData: FormData) {
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetId: callId });
     await answerRequest({ callId, by: who.userId, as: who.as, answers, message: String(formData.get("message") ?? "") });
     notice = REFUND_WORDS.answerSaved;
+  } catch (error) {
+    notice = requestProblem(error);
+  }
+  redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
+}
+
+/**
+ * The host's answer after the money was taken, from the one box: for each payment a full refund, a partial one (with
+ * how much goes back), or none. Only ever as the host of this very call: the founder has her own refund page.
+ */
+export async function answerAfterAction(formData: FormData) {
+  const user = await requireUser();
+  const callId = String(formData.get("callId") ?? "");
+  let notice: string;
+  try {
+    const answers = [...formData.keys()]
+      .filter((key) => key.startsWith("choice:"))
+      .map((key) => {
+        const paymentId = key.slice("choice:".length);
+        return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), requestId: String(formData.get(`request:${paymentId}`) ?? "") };
+      });
+    notice = (await answerAfterCharge({ callId, userId: user.id, answers, message: String(formData.get("message") ?? "") })).words;
   } catch (error) {
     notice = requestProblem(error);
   }

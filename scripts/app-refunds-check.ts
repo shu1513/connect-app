@@ -485,7 +485,7 @@ async function main() {
       const rowTaken = await homeRow(f, host.jar);
       check('after the money was taken the row stays, for she can still refund or say no: without "Answer by"', rowTaken.app?.lead === `${cust.name} asked for a refund` && rowTaken.app.answerBy === null && rowTaken.site && rowTaken.link && !rowTaken.by, JSON.stringify(rowTaken));
       check('the host can say no here, or give back with the form of the payment; she is not asked what to charge', hers?.request?.answer === null && hers.request.decline?.intro === "The money for this call has been taken. To answer, give a refund with the form below (all or part), or say no here. You can collect this call's money once you have answered." && hers.request.decline.button === "No refund" && hers.payments[0].moment === "after" && hers.payments[0].charge === null && hers.payments[0].giveBack?.label === "Refund to the customer (US dollars, up to $13.33)" && hers.payments[0].giveBack.button === "Refund", hers?.request?.decline?.intro ?? "no way to decline");
-      check("the website's page says the same, with its own words for where the form is", (await page(f.call.id, host.jar)).includes("To answer, give a refund with the form in the payment below (all or part), or say no here.") && (await page(f.call.id, host.jar)).includes("Refund to the customer (US dollars, up to $13.33)") && said((await box(f.call.id, cust.jar)).body?.request?.standing) === `Waiting for ${hostName}'s answer. The money for this call has been taken; a refund is still possible.`);
+      check("the website's page has the one box with the three choices, and no form of the payment's own beside it", (await page(f.call.id, host.jar)).includes("The call itself: $13.33 charged") && (await page(f.call.id, host.jar)).includes("Send answer") && !(await page(f.call.id, host.jar)).includes("say no here") && !(await page(f.call.id, host.jar)).includes("Refund to the customer (US dollars") && said((await box(f.call.id, cust.jar)).body?.request?.standing) === `Waiting for ${hostName}'s answer. The money for this call has been taken; a refund is still possible.`);
       const lower = await to(f.call.id, "answer", host.jar, { answers: [{ paymentId: f.payment.id, choice: "nothing", max: "" }], message: "", sure: true });
       check("an answer about what to charge is refused once the money was taken", sentence(lower) === "The money for this call has already been taken, so it can no longer be lowered. You can still give a refund, or say no.", told(lower));
       const message = `The call went fine on my side ${RUN}.`;
@@ -509,6 +509,57 @@ async function main() {
       const site = await page(f.call.id, cust.jar);
       check("what a person at Connect typed is on the website's page and in neither answer: a sentence says where to read it", site.includes(`${typed}, about the request.`) && site.includes(`${typed}, about the refund.`) && !toHim.reply.text.includes(typed) && !toHer.reply.text.includes(typed) && toHim.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHer.body?.request?.message === REFUND_WORDS.reasonElsewhere && toHim.body.givenBack.includes(`Refund of $1.00 by ${APP_NAME}: sent. ${REFUND_WORDS.reasonElsewhere}`), JSON.stringify(toHim.body?.givenBack));
       check("what the host wrote to the customer with a refund is read by both, as on the website", toHim.body?.givenBack.includes(`Refund of $2.00 by the host: sent. Message: "Sorry about the noise ${RUN}."`) === true && toHer.body?.givenBack.join() === toHim.body?.givenBack.join() && site.includes(`Sorry about the noise ${RUN}.`), JSON.stringify(toHer.body?.givenBack));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n5b. After the money was taken: the one answer box (really refunded, in test money)");
+    {
+      const k = await pastCall(host, cust, { real: true, endedMinutesAgo: 120 });
+      await ask(k, cust);
+      // She let her day pass: the money is taken as the helper would take it then, and the request still waits.
+      await settleOrdinaryCharges(k.call.id, new Date(Date.now() + 25 * 60 * 60_000));
+      if ((await reload(k.payment.id)).status !== "charged") throw new Error(`The test charge was not taken at Stripe: the payment is "${(await reload(k.payment.id)).status}".`);
+      const hers = (await box(k.call.id, host.jar)).body;
+      const after = hers?.request?.after;
+      const one = after?.charges[0];
+      check(
+        'the host is sent the one box: the same three choices for the payment, one message, one button; and what an app from before it reads stays beside it',
+        hers?.request?.answer === null && after?.intro === "You can collect this call's money once you have answered." && after.charges.length === 1 && one?.paymentId === k.payment.id && one.legend === "The call itself: $13.33 charged" && one.nothing === "Full refund" && one.less === "Partial refund:" && one.full === "No refund" && one.lessMostCents === 1332 && /^[0-9a-f-]{36}$/.test(one.requestId) && after.messageLabel === `Message to ${cust.name} (optional)` && after.send === "Send answer" && hers.request.decline?.button === "No refund" && hers.payments[0].giveBack !== null,
+        JSON.stringify(after),
+      );
+      check("the customer is sent no such box", (await box(k.call.id, cust.jar)).body?.request?.after == null);
+      const requestId = one?.requestId ?? randomUUID();
+      const send = (choice: string, max: string, sure = false, jar = host.jar, id = requestId) => to(k.call.id, "answer-after", jar, { answers: [{ paymentId: k.payment.id, choice, max, requestId: id }], message: `Sorry about the picture ${RUN}.`, ...(sure ? { sure: true } : {}) });
+      const refused = [await send("less", "", true), await send("less", "13.33", true), await send("", "", true), await to(k.call.id, "answer-after", host.jar, { answers: [], message: "", sure: true }), await send("less", "4", true, host.jar, "not-a-number")];
+      check("no amount, the whole amount as a partial refund, no choice, and a number that is not the form's own are refused in the server's sentence", sentence(refused[0]) === "Type how much to refund." && sentence(refused[1]) === 'A partial refund can be $13.32 at most. For more, choose "Full refund".' && sentence(refused[2]) === "Choose an answer for each charge." && sentence(refused[3]) === "Choose an answer for each charge." && sentence(refused[4]) === REFUND_WORDS.noLongerSo, refused.map(told).join(" | "));
+      check("the customer cannot answer: for him there is no such step", refusal(await send("nothing", "", true, cust.jar)) === "not_found" && refusal(await send("nothing", "", false, cust.jar)) === "not_found");
+      check("none of that wrote anything down", (await refundsOf(k.payment.id)).length === 0 && (await requestOf(k.call.id)).status === "asked");
+      const first = await send("less", "4");
+      check("the answer is asked once more first, with what goes back, and nothing is changed by that", question(first)?.title === "Send this answer?" && question(first)?.words === "The call itself: partial refund of $4.00\n\nA refund cannot be taken back afterwards." && question(first)?.yes === "Send answer" && (await refundsOf(k.payment.id)).length === 0, told(first));
+      const done = await send("less", "4", true);
+      const lines = await refundsOf(k.payment.id);
+      check("said again with \"sure\", $4.00 is refunded under the form's own number, with her message", /^The refund of \$4\.00 (was sent to the customer\.|is on its way)/.test(notice(done) ?? "") && lines.length === 1 && lines[0].id === requestId && lines[0].amountCents === 400 && lines[0].decidedAs === "host" && lines[0].reason === `Sorry about the picture ${RUN}.`, told(done));
+      const again = await send("less", "4", true);
+      const then = (await box(k.call.id, host.jar)).body;
+      if (lines[0]?.status === "done") {
+        check("that refund is her answer: the box is gone, both read \"Answered: partial refund.\", and the same answer sent again gives nothing back", then?.request?.after == null && then?.request?.decline === null && said(then?.request?.standing) === "Answered: partial refund." && said((await box(k.call.id, cust.jar)).body?.request?.standing) === "Answered: partial refund." && sentence(again) === REFUND_WORDS.noLongerSo && (await refundsOf(k.payment.id)).length === 1, told(again));
+        check("the payment's own form is back, folded to the one line \"Refund more\"", then?.payments[0].giveBack?.open === "Refund more" && then.payments[0].giveBack.label === "Refund to the customer (US dollars, up to $9.33)");
+        const pastCalls = [words((await asBrowser("/calls", { jar: host.jar })).text), words((await asBrowser("/calls", { jar: cust.jar })).text)];
+        check('"Past calls" says "Partial refund" on that call\'s line, to both', pastCalls.every((text) => text.includes("Partial refund")));
+        check("her payment says when she can collect again, now that she has answered", (await page(k.call.id, host.jar)).includes("Ready to collect from") && !(await page(k.call.id, host.jar)).includes("once you have answered the refund request"));
+      } else console.log(`       (Stripe has the refund "${lines[0]?.status}": what follows an answer is not checked in this run.)`);
+
+      // "No refund" for the payment is the request's "no", as the button of before said it.
+      const n = await pastCall(host, cust);
+      await pretendCharged(n);
+      await ask(n, cust);
+      check("while the request waits, her payment promises no date to collect", (await page(n.call.id, host.jar)).includes("You can collect once you have answered the refund request.") && !(await page(n.call.id, host.jar)).includes("Ready to collect from"));
+      const box2 = (await box(n.call.id, host.jar)).body?.request?.after?.charges[0];
+      const no = (sure: boolean) => to(n.call.id, "answer-after", host.jar, { answers: [{ paymentId: n.payment.id, choice: "full", max: "", requestId: box2?.requestId ?? "" }], message: `It went fine on my side ${RUN}.`, ...(sure ? { sure: true } : {}) });
+      const asked = await no(false);
+      const said2 = await no(true);
+      const declined = await requestOf(n.call.id);
+      check('"No refund" in the one box is asked once more, then saved as her "no", with her message; nothing is given back', question(asked)?.words === "The call itself: no refund\n\nA refund cannot be taken back afterwards." && notice(said2) === REFUND_WORDS.declineSaved && declined.status === "declined" && declined.decidedBy === host.id && declined.message === `It went fine on my side ${RUN}.` && (await refundsOf(n.payment.id)).length === 0, told(said2));
     }
 
     // ----------------------------------------------------------------------
