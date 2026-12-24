@@ -2,10 +2,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppAccount } from "../../../src/lib/app-door/types";
 import { isAccount } from "@/lib/account-rules";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { changePassword } from "@/lib/auth";
 import { newPasswordProblem } from "@/lib/auth-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening, useStart } from "@/lib/opening";
 import { registerPhoneAfresh } from "@/lib/phone-notices";
 import { BackLink, Button, Field, Loading, Notice, Page, Problem, Title } from "@/ui/pieces";
@@ -45,6 +45,9 @@ export default function PasswordScreen() {
   const [busy, setBusy] = useState(false);
   /** One sending at a time, whether it was the button or the keyboard's own "done" that asked. */
   const sending = useRef(false);
+  const language = useLanguage();
+  const signIn = useWords("sign-in");
+  const app = useWords("app");
 
   /** Reads the account as whoever is signed in now. Gives back whether Connect says nobody is (or that this person does not belong here). */
   const read = useCallback(async (): Promise<"read" | "refused" | "not_reached"> => {
@@ -66,7 +69,7 @@ export default function PasswordScreen() {
       void askOpening();
       return "refused";
     }
-    setFailed(answer.ok ? UNREACHABLE : answer.message);
+    setFailed(answer.ok ? unreachable() : answer.message);
     return "not_reached";
   }, [askOpening]);
 
@@ -79,7 +82,7 @@ export default function PasswordScreen() {
   async function submit() {
     if (sending.current || !words || !me || !current || !next) return;
     // What the website's field checks before it sends: the two limits of a new password.
-    const short = newPasswordProblem(next, words);
+    const short = newPasswordProblem(next, words, { signIn, app, language });
     if (short) {
       setProblem(short);
       return;
@@ -125,7 +128,7 @@ export default function PasswordScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Password</Title>
+        <Title>{signIn.password}</Title>
         {failed ? <Problem words={failed} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );

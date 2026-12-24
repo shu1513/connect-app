@@ -8,13 +8,19 @@
  */
 // Expo's own fetch, named outright: it is the one that can be told not to follow a redirect, on both kinds of phone.
 import { fetch } from "expo/fetch";
-import { addressFor, APP_HEADER, appHeader, KEEP_HEADER, readAnswer, SIGN_IN_HEADER, UNREACHABLE, type Answer } from "./api-rules";
+import { addressFor, APP_HEADER, appHeader, KEEP_HEADER, readAnswer, SIGN_IN_HEADER, type Answer } from "./api-rules";
+import { languageNow, phoneLanguages, wordsNow } from "./language";
+import { LANGUAGE_HEADER } from "../../../src/lib/app-door/rules";
+import { APP_NAME } from "../../../src/lib/home/app-name";
+import { say } from "../../../src/lib/home/say";
 import { APP_VERSION, PLAIN_HTTP_ALLOWED, PLATFORM, SERVER } from "./config";
 
 /** Said when a file was to be sent and nobody is signed in any more. Nothing was sent. */
-const SIGNED_OUT = "You are no longer signed in on this phone. Nothing was sent. Please sign in again.";
+const signedOut = (): string => wordsNow("app").nothingSent;
 /** Said when the phone could not read its own kept sign-in. Nothing was sent. */
-const NOT_READ = "Something went wrong on this phone. Please try again.";
+const notRead = (): string => wordsNow("app").phoneWrong;
+/** Said when nothing came back, in the language in effect at that moment (plans/171). */
+export const unreachable = (): string => say(wordsNow("app").unreachable, { app: APP_NAME }, languageNow());
 
 /** How long the app waits for the server before saying it cannot be reached. */
 const WAIT_MS = 15_000;
@@ -39,9 +45,11 @@ type Sent = { response: Awaited<ReturnType<typeof fetch>>; done: () => void } | 
  */
 async function send(path: string, options: { method?: "GET" | "POST"; body?: unknown; /** A body sent exactly as it is (a file form), with its own kind. */ raw?: { bytes: Uint8Array; kind: string }; /** The server may take long over this one (it fetches or checks a picture before it answers). */ slow?: boolean; accept: string }): Promise<Sent> {
   const address = addressFor(SERVER, path, { plain: PLAIN_HTTP_ALLOWED });
-  if (!address) return { failed: UNREACHABLE };
+  if (!address) return { failed: unreachable() };
 
-  const headers: Record<string, string> = { [APP_HEADER]: appHeader(PLATFORM, APP_VERSION), accept: options.accept };
+  // With every request: what the app is, and the languages its phone is set to (plans/171). The server answers in
+  // the person's own choice, else the first of those that is open, else English.
+  const headers: Record<string, string> = { [APP_HEADER]: appHeader(PLATFORM, APP_VERSION), [LANGUAGE_HEADER]: phoneLanguages(), accept: options.accept };
   // The sign-in goes in the app's own header. The server never reads a cookie at these addresses.
   // If the phone cannot read what it keeps, nothing is sent: asking as nobody would be answered as
   // nobody, and the app would take a signed-in person for signed out.
@@ -49,12 +57,12 @@ async function send(path: string, options: { method?: "GET" | "POST"; body?: unk
   try {
     kept = await signIn();
   } catch {
-    return { failed: NOT_READ };
+    return { failed: notRead() };
   }
   if (kept) headers[SIGN_IN_HEADER] = kept;
   // A person's file never leaves the phone as nobody's: with no sign-in to send along (it went away while the
   // picture was being chosen), nothing is sent at all.
-  if (options.raw && !kept) return { failed: SIGNED_OUT, signedOut: true };
+  if (options.raw && !kept) return { failed: signedOut(), signedOut: true };
   if (options.raw) headers["content-type"] = options.raw.kind;
   else if (options.body !== undefined) headers["content-type"] = "application/json";
 
@@ -77,7 +85,7 @@ async function send(path: string, options: { method?: "GET" | "POST"; body?: unk
     return { response, done: () => clearTimeout(timer) };
   } catch {
     clearTimeout(timer);
-    return { failed: UNREACHABLE };
+    return { failed: unreachable() };
   }
 }
 
@@ -86,9 +94,9 @@ export async function ask<T>(path: string, options: { method?: "GET" | "POST"; b
   if ("failed" in sent) return { ok: false, code: "unreachable", message: sent.failed };
   try {
     const body: unknown = await sent.response.json().catch(() => null);
-    return readAnswer<T>(sent.response.status, body);
+    return readAnswer<T>(sent.response.status, body, unreachable());
   } catch {
-    return { ok: false, code: "unreachable", message: UNREACHABLE };
+    return { ok: false, code: "unreachable", message: unreachable() };
   } finally {
     sent.done();
   }
@@ -104,9 +112,9 @@ export async function askWithFile<T>(path: string, form: { bytes: Uint8Array; ki
   if ("failed" in sent) return { ok: false, code: sent.signedOut ? "not_signed_in" : "unreachable", message: sent.failed };
   try {
     const body: unknown = await sent.response.json().catch(() => null);
-    return readAnswer<T>(sent.response.status, body);
+    return readAnswer<T>(sent.response.status, body, unreachable());
   } catch {
-    return { ok: false, code: "unreachable", message: UNREACHABLE };
+    return { ok: false, code: "unreachable", message: unreachable() };
   } finally {
     sent.done();
   }

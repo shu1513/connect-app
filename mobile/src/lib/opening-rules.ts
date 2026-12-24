@@ -4,7 +4,10 @@
  */
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE, type Answer } from "./api-rules";
+import { DOOR_WORDS } from "../../../src/lib/app-door/door-words";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { APP_WORDS, type AppWords } from "../../../src/lib/home/app-words";
+import { say } from "../../../src/lib/home/say";
 
 export type Opening =
   /** Still asking. */
@@ -17,18 +20,20 @@ export type Opening =
   | { kind: "unreachable"; message: string };
 
 /** Said on the first screen when this phone was signed out without the person pressing "Sign out" here (a new password set elsewhere, say). */
-export const SIGNED_OUT_HERE = "You were signed out on this phone. Please sign in again.";
+/** The server's own sentence for a copy that is too old (src/lib/app-door/door-words.ts), in English. */
+export const PLEASE_UPDATE = say(DOOR_WORDS.update_needed, { app: APP_NAME }, "en");
 
-export const PLEASE_UPDATE = `This version of the ${APP_NAME} app is too old. Please update the app to carry on.`;
+/** The two sentences the app itself puts on the opening screen, in the language in effect (plans/171). With none handed over: English. */
+export type OpeningWords = { pleaseUpdate: string; unreachable: string };
+const ENGLISH_OPENING: OpeningWords = { pleaseUpdate: PLEASE_UPDATE, unreachable: UNREACHABLE };
 
-/** The store of this kind of phone, by its name. */
-export function storeName(platform: "android" | "ios"): string {
-  return platform === "ios" ? "the App Store" : "Google Play";
-}
-
-/** Under "please update", while the app is in no store: one sentence that names the store and says the update is not there yet. */
-export function notInStoreYet(platform: "android" | "ios"): string {
-  return `The new version is not in ${storeName(platform)} yet.`;
+/**
+ * Under "please update", for this kind of phone: the button that opens its store, and, while the app is in no
+ * store, one sentence that names the store and says the update is not there yet. Whole sentences for each
+ * store, because a store's name cannot be put into a sentence the same way in every language.
+ */
+export function storeWords(platform: "android" | "ios", words: AppWords = APP_WORDS): { open: string; notYet: string } {
+  return platform === "ios" ? { open: words.openAppStore, notYet: words.notInAppStore } : { open: words.openGooglePlay, notYet: words.notInGooglePlay };
 }
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -57,12 +62,8 @@ export function isStart(data: unknown): data is AppStart {
  * reason is, and where to write. Never the reason itself: the server does not send it. It is typed
  * by a person at Connect, and is in the email sent at the pause and on the website.
  */
-export function pausedWords(supportEmail: string): string[] {
-  return [
-    "Your account is paused. You can still look at your calls, cancel a request or a call, and report or block someone. You cannot book, host or join calls.",
-    `The reason is in the email we sent you when your account was paused, and on the ${APP_NAME} website.`,
-    `If you think this is a mistake, write to ${supportEmail}.`,
-  ];
+export function pausedWords(supportEmail: string, words: AppWords = APP_WORDS, language = "en"): string[] {
+  return words.paused.map((sentence) => say(sentence, { app: APP_NAME, supportEmail }, language));
 }
 
 /**
@@ -99,10 +100,10 @@ export function nobodySignedIn(answer: Answer<AppStart>): boolean {
  * having reached Connect, since the opening address refuses nobody who comes the app's way; and
  * so is an answer without the parts it must have.
  */
-export function openingFrom(answer: Answer<AppStart>): Opening {
+export function openingFrom(answer: Answer<AppStart>, said: OpeningWords = ENGLISH_OPENING): Opening {
   if (answer.ok) {
-    if (saysUpdate(answer.data)) return { kind: "update", message: PLEASE_UPDATE };
-    return isStart(answer.data) ? { kind: "ready", start: answer.data } : { kind: "unreachable", message: UNREACHABLE };
+    if (saysUpdate(answer.data)) return { kind: "update", message: said.pleaseUpdate };
+    return isStart(answer.data) ? { kind: "ready", start: answer.data } : { kind: "unreachable", message: said.unreachable };
   }
   if (answer.code === "update_needed") return { kind: "update", message: answer.message };
   return { kind: "unreachable", message: answer.message };
@@ -139,9 +140,9 @@ export function withDetails(now: Opening, id: string, details: { name: string; t
   return { kind: "ready", start: { ...now.start, me: { ...me, name: details.name, timeZone: details.timeZone } } };
 }
 
-export function openingAfter(now: Opening, answer: Answer<AppStart>): Opening {
+export function openingAfter(now: Opening, answer: Answer<AppStart>, said?: OpeningWords): Opening {
   if (now.kind === "ready" && !gotThrough(answer)) return now;
-  const next = openingFrom(answer);
+  const next = openingFrom(answer, said);
   // The same answer as before is the same thing: the question is asked whenever a place comes in front
   // (plans/61-walk-findings.md), and an answer that changes nothing redraws nothing.
   return now.kind === "ready" && next.kind === "ready" && JSON.stringify(now.start) === JSON.stringify(next.start) ? now : next;

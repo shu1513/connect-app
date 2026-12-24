@@ -118,10 +118,10 @@ function isRefusal(body: unknown): body is Refusal {
  * This only tells an answer from a refusal. Whether an answer has the parts a screen needs is
  * for the one who asked to check (see `isStart` in opening-rules.ts).
  */
-export function readAnswer<T>(status: number, body: unknown): Answer<T> {
+export function readAnswer<T>(status: number, body: unknown, unreachable: string = UNREACHABLE): Answer<T> {
   if (isRefusal(body)) return { ok: false, code: body.error.code, message: body.error.message, ...(typeof body.error.page === "string" ? { page: body.error.page } : {}) };
   if (status >= 200 && status < 300 && body !== null && typeof body === "object" && !Array.isArray(body) && !("error" in body)) return { ok: true, data: body as T };
-  return { ok: false, code: "unreachable", message: UNREACHABLE };
+  return { ok: false, code: "unreachable", message: unreachable };
 }
 
 /** Where a refusal of the door sends the person, whatever screen they were on. "stay" means the screen shows the sentence itself. */

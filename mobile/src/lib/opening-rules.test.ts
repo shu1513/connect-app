@@ -1,6 +1,6 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
-import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, notInStoreYet, storeName, withDetails, type Opening } from "./opening-rules";
+import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, storeWords, withDetails, type Opening } from "./opening-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
@@ -127,9 +127,8 @@ describe("what the app shows when it opens", () => {
   });
 
   it("under \"please update\", while the app is in no store: one sentence that names the store and says the update is not there yet (plans/61)", () => {
-    expect(notInStoreYet("android")).toBe("The new version is not in Google Play yet.");
-    expect(notInStoreYet("ios")).toBe("The new version is not in the App Store yet.");
-    expect(storeName("ios")).toBe("the App Store");
+    expect(storeWords("android")).toEqual({ open: "Open Google Play", notYet: "The new version is not in Google Play yet." });
+    expect(storeWords("ios")).toEqual({ open: "Open the App Store", notYet: "The new version is not in the App Store yet." });
   });
 });
 

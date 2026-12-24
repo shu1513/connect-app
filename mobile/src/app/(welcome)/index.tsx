@@ -1,18 +1,17 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppWelcome, AppWelcomeDone } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { deleteLink } from "@/lib/delete-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
 import { openWebsite } from "@/lib/website";
 import { isWelcome } from "@/lib/where-rules";
-import { Button, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
-
-/** Said only if the step is done and the app, for once, did not move on by itself. */
-const STILL_HERE = "That is done. Press \"Try again\" to carry on.";
+import { AgreementWords } from "@/ui/agreement-words";
+import { Button, Loading, MarkedWords, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
+import { say } from "../../../../src/lib/home/say";
 
 /** The phone's own time zone, as the phone names it; null if it will not say. */
 function phoneTimeZone(): string | null {
@@ -55,6 +54,13 @@ export default function Welcome() {
   const sending = useRef(false);
   // A sentence kept for the screen a person is sent back to (lib/home-word.ts): said here once, gone when this screen is left.
   const sentHere = useHomeWord();
+  const language = useLanguage();
+  const app = useWords("app");
+  const signIn = useWords("sign-in");
+  const welcome = useWords("welcome");
+  const frame = useWords("frame");
+  // Said only if the step is done and the app, for once, did not move on by itself: the screen that says it has that button.
+  const stillHere = say(app.stillHere, { button: app.tryAgain }, language);
   useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
 
   /** The server decides where this person belongs. True when it was asked; false (and said on the screen) when it could not be. */
@@ -62,7 +68,7 @@ export default function Welcome() {
     const now = await refresh();
     // A whole answer, or a refusal of Connect's own, moves her on. Half an answer, or none, does not: say so.
     if (gotThrough(now)) return true;
-    setFailed(now.ok ? UNREACHABLE : now.message || UNREACHABLE);
+    setFailed(now.ok ? unreachable() : now.message || unreachable());
     return false;
   }, [refresh]);
 
@@ -76,18 +82,18 @@ export default function Welcome() {
     }
     // Half an answer is treated as not reaching Connect: say so, and offer to try again.
     if (!isWelcome(answer.data)) {
-      setFailed(UNREACHABLE);
+      setFailed(unreachable());
       return;
     }
     if (answer.data.done) {
       // The step is done, so this screen is about to go. Should it still be here (a newer question got in between
       // and did not get through), it says so and offers to try again, rather than wait for ever.
-      if (await sortOut()) setFailed(STILL_HERE);
+      if (await sortOut()) setFailed(stillHere);
       return;
     }
     setFailed(null);
     setStep(answer.data);
-  }, [sortOut]);
+  }, [sortOut, stillHere]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the screen's own first question to the server
@@ -103,7 +109,7 @@ export default function Welcome() {
       const agreements = step.agreements.map(({ name, version }) => ({ name, version }));
       const answer = await ask<AppWelcomeDone>("/api/app/welcome", { body: { adult, agreements, timeZone: phoneTimeZone() } });
       if (answer.ok) {
-        if (await sortOut()) setFailed(STILL_HERE);
+        if (await sortOut()) setFailed(stillHere);
       } else if (answer.code === "not_valid") {
         setProblem(answer.message);
         // The documents may have a new version since this screen was opened: ask for the step again, so the ones
@@ -135,20 +141,16 @@ export default function Welcome() {
       {/* Why the person is back here, when "Delete my account" was switched off under their finger. Said once. */}
       {sentHere ? <Notice>{sentHere}</Notice> : null}
       <Words soft>{step.words}</Words>
-      {step.adult ? <Tick label="I am 18 or older." checked={adult} onChange={setAdult} /> : null}
+      {step.adult ? <Tick label={signIn.adult} checked={adult} onChange={setAdult} /> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      <Words>{step.sentence}:</Words>
-      {step.agreements.map((agreement) => (
-        <TextLink key={agreement.name} label={agreement.title} onPress={() => void openWebsite(agreement.href)} />
-      ))}
+      <AgreementWords step={step} />
       <Button label={step.button} busy={busy} disabled={step.adult && !adult} onPress={() => void submit()} />
-      <Words soft>Our Privacy Policy explains what we do with your information.</Words>
-      <TextLink label="Read the Privacy Policy" onPress={() => void openWebsite("/privacy")} />
+      <MarkedWords soft sentence={signIn.privacy} links={{ privacy: () => void openWebsite("/privacy") }} />
       <TextLink
-        label="Not you? Sign out"
+        label={`${welcome.notYou} ${frame.signOut}`}
         onPress={() =>
           void leave().then((out) => {
-            if (!out) setProblem("Signing out did not work on this phone. Please try again.");
+            if (!out) setProblem(app.signOutFailed);
           })
         }
       />

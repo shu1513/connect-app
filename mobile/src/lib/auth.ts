@@ -20,7 +20,9 @@ import { fetch as expoFetch } from "expo/fetch";
 import * as SecureStore from "expo-secure-store";
 import { signInComesFrom } from "./api";
 import { isLoginToolAddress, isServer } from "./api-rules";
-import { changeOutcome, codeProblem, emailLinks, NOT_REACHED, passwordProblem, signInOutcome, TOO_MANY, typedCode, type AuthError, type ChangeOutcome, type CodeProblem, type SignInOutcome } from "./auth-rules";
+import { changeOutcome, codeProblem, emailLinks, notReachedIn, passwordProblem, signInOutcome, typedCode, type AuthError, type AuthWords, type ChangeOutcome, type CodeProblem, type SignInOutcome } from "./auth-rules";
+import { languageNow, phoneLanguages, wordsNow } from "./language";
+import { LANGUAGE_HEADER } from "../../../src/lib/app-door/rules";
 import { PLAIN_HTTP_ALLOWED, SERVER } from "./config";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
@@ -55,7 +57,11 @@ const sender = (async (input: RequestInfo | URL, init?: RequestInit) => {
   else asked?.addEventListener("abort", pass);
   const timer = setTimeout(pass, WAIT_MS);
   try {
-    const answer = await expoFetch(address, { ...(init as object), redirect: "error", credentials: "omit", signal: stop.signal } as Parameters<typeof expoFetch>[1]);
+    // The phone's languages go along, as with every request of the app (plans/171): an account made or signed in to
+    // here learns its language from them, and the emails of signing up are written in it.
+    const headers = new Headers(init?.headers);
+    headers.set(LANGUAGE_HEADER, phoneLanguages());
+    const answer = await expoFetch(address, { ...(init as object), headers, redirect: "error", credentials: "omit", signal: stop.signal } as Parameters<typeof expoFetch>[1]);
     const words = await answer.text();
     // Given up on while it was being read: on some phones the reading then ends quietly with what had arrived.
     // Half an answer is no answer.
@@ -217,8 +223,10 @@ async function cleanFirst(): Promise<boolean> {
 // When the app opens: an unfinished sign-out takes the first turn, before any renewal.
 void inTurn(cleanFirst);
 
+/** The sentences of signing in, in the language in effect at the moment something is answered (plans/171). */
+const said = (): AuthWords => ({ signIn: wordsNow("sign-in"), app: wordsNow("app"), language: languageNow() });
 /** Said when the phone could not finish wiping an earlier sign-in. */
-const PHONE_PROBLEM = "Something went wrong on this phone. Please close the app, open it again, and try once more.";
+const phoneProblem = (): string => wordsNow("app").phoneRestart;
 
 const failed = (error: AuthError): boolean => Boolean(error);
 const notReachedError: AuthError = {};
@@ -226,11 +234,11 @@ const notReachedError: AuthError = {};
 /** Sign in with email and password. Hands over no "where to go afterwards": the app decides that itself. */
 export function signIn(email: string, password: string): Promise<SignInOutcome> {
   return inTurn(async () => {
-    if (!(await cleanFirst())) return { kind: "problem", words: PHONE_PROBLEM };
+    if (!(await cleanFirst())) return { kind: "problem", words: phoneProblem() };
     try {
-      return signInOutcome(await authClient.signIn.email({ email, password }));
+      return signInOutcome(await authClient.signIn.email({ email, password }), said());
     } catch {
-      return { kind: "problem", words: NOT_REACHED };
+      return { kind: "problem", words: notReachedIn(said()) };
     }
   });
 }
@@ -252,13 +260,13 @@ export async function codeIsPending(): Promise<boolean> {
  */
 export function verifyCode(typed: string): Promise<CodeProblem | null> {
   return inTurn(async () => {
-    if (!(await cleanFirst())) return { words: PHONE_PROBLEM, startOver: false };
+    if (!(await cleanFirst())) return { words: phoneProblem(), startOver: false };
     const { kind, code } = typedCode(typed);
     try {
       const result = kind === "app" ? await authClient.twoFactor.verifyTotp({ code, trustDevice: false }) : await authClient.twoFactor.verifyBackupCode({ code, trustDevice: false });
-      return failed(result.error) ? codeProblem(result.error) : null;
+      return failed(result.error) ? codeProblem(result.error, said()) : null;
     } catch {
-      return codeProblem(notReachedError);
+      return codeProblem(notReachedError, said());
     }
   });
 }
@@ -271,13 +279,13 @@ export function verifyCode(typed: string): Promise<CodeProblem | null> {
  */
 export function signUp(name: string, email: string, password: string, accepted?: { agreements: { name: string; version: string }[]; timeZone: string | null }): Promise<string | null> {
   return inTurn(async () => {
-    if (!(await cleanFirst())) return PHONE_PROBLEM;
+    if (!(await cleanFirst())) return phoneProblem();
     try {
       const account = { name, email, password, callbackURL: emailLinks(SERVER).afterConfirming, ...(accepted ? { adult: true, agreements: accepted.agreements, timeZone: accepted.timeZone ?? "" } : {}) };
       const result = await authClient.signUp.email(account);
-      return failed(result.error) ? passwordProblem(result.error) : null;
+      return failed(result.error) ? passwordProblem(result.error, said()) : null;
     } catch {
-      return NOT_REACHED;
+      return notReachedIn(said());
     }
   });
 }
@@ -285,13 +293,13 @@ export function signUp(name: string, email: string, password: string, accepted?:
 /** For the two requests that always answer the same, whether or not the address has an account: null, or why it could not be asked. */
 function sameAnswer(ask: () => Promise<{ error?: AuthError }>): Promise<string | null> {
   return inTurn(async () => {
-    if (!(await cleanFirst())) return PHONE_PROBLEM;
+    if (!(await cleanFirst())) return phoneProblem();
     try {
       const { error } = await ask();
-      if (error?.status === 429) return TOO_MANY;
-      return error && (error.status === undefined || error.status === 0) ? NOT_REACHED : null;
+      if (error?.status === 429) return said().signIn.tooMany;
+      return error && (error.status === undefined || error.status === 0) ? notReachedIn(said()) : null;
     } catch {
-      return NOT_REACHED;
+      return notReachedIn(said());
     }
   });
 }
@@ -315,9 +323,9 @@ export function askForNewPassword(email: string): Promise<string | null> {
  */
 export function changePassword(current: string, next: string): Promise<ChangeOutcome> {
   return inTurn(async () => {
-    if (!(await cleanFirst())) return { kind: "problem", words: PHONE_PROBLEM };
+    if (!(await cleanFirst())) return { kind: "problem", words: phoneProblem() };
     try {
-      return changeOutcome(await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true }));
+      return changeOutcome(await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true }), said());
     } catch {
       // Sent, and no answer: the change may have been made.
       return { kind: "unknown" };

@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { checkEmailStep, forgetStep, sendConfirmationAgain } from "@/lib/auth";
+import { useLanguage, useWords } from "@/lib/language";
+import { say } from "../../../../src/lib/home/say";
 import { Button, Loading, Notice, Page, TextLink, Words } from "@/ui/pieces";
 
 /**
@@ -15,6 +17,9 @@ export default function CheckEmail() {
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const language = useLanguage();
+  const words = useWords("sign-in");
+  const app = useWords("app");
   useEffect(() => {
     void checkEmailStep().then(setEmail);
   }, []);
@@ -25,7 +30,7 @@ export default function CheckEmail() {
     setBusy(true);
     setSent(null);
     // The same words whether or not that address has an account waiting.
-    setSent((await sendConfirmationAgain(email)) ?? "If that address has an account waiting to be confirmed, we have sent a new link.");
+    setSent((await sendConfirmationAgain(email)) ?? words.sentAgain);
     sending.current = false;
     setBusy(false);
   }
@@ -37,15 +42,15 @@ export default function CheckEmail() {
 
   if (email === undefined) return <Loading />;
   return (
-    <Page title="Check your email">
-      {unconfirmed ? <Notice>Your password was right, but this address is not confirmed yet. We have sent you a new link.</Notice> : null}
-      <Words>{email ? `We sent a link to ${email}. Open it on this phone to confirm your address.` : "We sent you a link. Open it on this phone to confirm your address."}</Words>
-      <Words>Then come back here and sign in with your password.</Words>
-      <Words soft>It can take a minute to arrive. Look in your spam or junk folder too.</Words>
-      <Button label="I have confirmed it: sign in" onPress={() => router.push(email ? { pathname: "/sign-in", params: { email } } : "/sign-in")} />
+    <Page title={words.checkTitle}>
+      {unconfirmed ? <Notice>{app.unconfirmed}</Notice> : null}
+      <Words>{email ? say(app.sentTo, { email }, language) : app.sentLink}</Words>
+      <Words>{app.thenSignIn}</Words>
+      <Words soft>{words.slowEmail}</Words>
+      <Button label={app.confirmedSignIn} onPress={() => router.push(email ? { pathname: "/sign-in", params: { email } } : "/sign-in")} />
       {sent ? <Notice>{sent}</Notice> : null}
-      {email ? <Button label="Send the link again" kind="plain" busy={busy} onPress={() => void sendAgain()} /> : null}
-      <TextLink label="Use a different address" onPress={() => void startOver()} />
+      {email ? <Button label={words.sendAgain} kind="plain" busy={busy} onPress={() => void sendAgain()} /> : null}
+      <TextLink label={app.otherAddress} onPress={() => void startOver()} />
     </Page>
   );
 }
