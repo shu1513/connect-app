@@ -16,7 +16,9 @@ export function LanguageLink({ label }: { label: string }) {
   const asked = useSearchParams();
   // (And nobody is sent back to the page "Language" from itself.)
   if (path === "/language" || asked.has("token")) return null;
-  const here = asked.size > 0 ? `${path}?${asked.toString()}` : path;
+  // (Read as text, not counted: an iPhone from before 2023 cannot count what follows the "?".)
+  const after = asked.toString();
+  const here = after ? `${path}?${after}` : path;
   return (
     <Link href={`/language?next=${encodeURIComponent(here)}`} className="underline-offset-2 hover:underline" data-language-link>
       {label}

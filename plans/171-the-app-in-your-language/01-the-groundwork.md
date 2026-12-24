@@ -268,6 +268,14 @@ email goes to an address that is not confirmed yet, the link in it is the same, 
 owner gets it. The fix would give a person who chose German on an English laptop their second email in
 English, which is the more likely annoyance.
 
+## The second read of pull request 625 (Claude's own, 24 December 2026)
+
+CodeRabbit had used up its reviews for the hour ("Review limit reached"), and the founder's rule for that
+case is that Claude reads the change itself, line by line, and does not wait. Read: every line written after
+Astra's read (which Astra has not seen), and the pages, forms, emails and the action once more. One fault
+found and mended: the "Language" link counted what follows the "?" of its page in a way an iPhone from
+before 2023 does not know, and would have left it out there; it reads it as text now.
+
 ## Astra's read of piece 1a's code (GPT-6.3 Astra, high, 24 December 2026)
 
 "Not ready": three ways an account's language could be written when it should not be, and translation
