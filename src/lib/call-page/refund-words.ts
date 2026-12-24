@@ -100,7 +100,7 @@ export type RecordWords = {
   source: string | null;
   gradesTitle: string;
   columns: string[];
-  /** One row for each person, the host first ("Maya (host)"): about how long at each grade, one cell for each column. Empty when there is no report. */
+  /** One row for each person, the host first, by name ("Maya"): about how long at each grade, one cell for each column. Empty when there is no report. */
   rows: Array<{ label: string; cells: string[] }>;
   /** When each person was connected and why each connection ended, the person's name first; one line for a person with no connection. */
   connections: Part[][];
@@ -139,12 +139,13 @@ export function recordWords(summary: QualitySummary, names: Names): RecordWords 
     },
     unknown: grades ? null : "No connection reports; quality unknown.",
     source: grades?.from === "devices" ? "Reported by the two devices." : null,
-    gradesTitle: "About how long at each grade",
+    gradesTitle: "Connection quality",
     columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
     rows: grades
       ? [
-          { label: `${names.host} (host)`, cells: gradeCells(grades.host) },
-          { label: `${names.customer} (customer)`, cells: gradeCells(grades.customer) },
+          // (The names alone, the founder, 24 December 2026: no "(host)" and "(customer)" beside them. The host's row is the first.)
+          { label: names.host, cells: gradeCells(grades.host) },
+          { label: names.customer, cells: gradeCells(grades.customer) },
         ]
       : [],
     connections: [...connected(names.host, summary.host), ...connected(names.customer, summary.customer)],
@@ -177,7 +178,7 @@ export function askWords(names: Names, until: Date, appMayAnswer = false): AskWo
       { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
     ],
-    send: "Send request",
+    send: "Ask for a refund",
     no: "Do not ask",
   };
 }

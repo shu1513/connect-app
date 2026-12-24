@@ -2100,7 +2100,7 @@ export type AppRefundRecord = {
   source: string | null;
   gradesTitle: string;
   columns: string[];
-  /** One row for each person ("Maya (host)"), one cell for each column. Empty when there is no report. */
+  /** One row for each person, by name ("Maya"), the host first; one cell for each column. Empty when there is no report. */
   rows: Array<{ label: string; cells: string[] }>;
   /** When each person was connected, the person's name first. */
   connections: AppPart[][];

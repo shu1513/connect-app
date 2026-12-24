@@ -175,8 +175,8 @@ describe("the call's connection record", () => {
     expect(words.source).toBeNull();
     expect(words.columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
     expect(words.rows).toEqual([
-      { label: "Maya (host)", cells: ["1:20", "—", "0:15", "—", "28:25"] },
-      { label: "Dana (customer)", cells: ["—", "—", "0:15", "—", "28:25"] },
+      { label: "Maya", cells: ["1:20", "—", "0:15", "—", "28:25"] },
+      { label: "Dana", cells: ["—", "—", "0:15", "—", "28:25"] },
     ]);
     expect(words.connections.map(said)).toEqual([
       "Maya: connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
@@ -200,8 +200,8 @@ describe("the call's connection record", () => {
       expect(words.unknown).toBeNull();
       // Each person's OWN device: never what the other person's device said about them.
       expect(words.rows).toEqual([
-        { label: "Maya (host)", cells: ["1:20", "1:00", "0:15", "—", "28:25"] },
-        { label: "Dana (customer)", cells: ["1:20", "—", "0:15", "0:30", "28:25"] },
+        { label: "Maya", cells: ["1:20", "1:00", "0:15", "—", "28:25"] },
+        { label: "Dana", cells: ["1:20", "—", "0:15", "0:30", "28:25"] },
       ]);
       expect(words.about.lines[0]).toBe("Approximate times, as each person's own device reported them.");
     }

@@ -325,7 +325,7 @@ async function main() {
       const stale = await ask(a, cust, "connection", "", first.body?.seen ?? "");
       const second = await record(a.call.id, cust.jar);
       check("the record changed between showing and sending: nothing is sent, and it is shown again as it now stands", asked(stale)?.state === "changed" && !(await requestOf(a.call.id)) && Boolean(second.body) && second.body?.seen !== first.body?.seen, told(stale));
-      const people = `${hostName} (host),${cust.name} (customer)`;
+      const people = `${hostName},${cust.name}`;
       const rowsOf = (look: Awaited<ReturnType<typeof record>>) => JSON.stringify(look.body?.record.rows);
       check("with no trusted record the table is what each person's own device reported, and says so (plans/173)", second.body?.record.source === "Reported by the two devices." && second.body.record.unknown === null && second.body.record.rows.map((row) => row.label).join() === people && second.body.record.rows[1].cells[2] !== "—", rowsOf(second));
       // The trusted record arrives: what the video service told the hidden member. From then on the table is that record and nothing else.
@@ -337,7 +337,7 @@ async function main() {
       // A browser that was tampered with: the customer's own device says the host's connection was poor, and his own too.
       await db.insert(schema.qualityNotes).values([cust.id, host.id].map((aboutId, at) => ({ callId: a.call.id, reporterId: cust.id, aboutId, grade: "poor", connectionId: `apprefunds-fake-${RUN}`, seq: 10 + at, seenAt: new Date(a.call.startsAt.getTime() + 2 * MINUTE) })));
       const fourth = await record(a.call.id, cust.jar);
-      check("what a browser reports changes nothing in that table, and does not make the record \"changed\"", rowsOf(fourth) === rowsOf(third) && fourth.body?.seen === third.body?.seen && (await page(a.call.id, cust.jar, "?ask=connection")).includes(`${hostName} (host)`) && !(await page(a.call.id, cust.jar, "?ask=connection")).includes("browser reported it"), rowsOf(fourth));
+      check("what a browser reports changes nothing in that table, and does not make the record \"changed\"", rowsOf(fourth) === rowsOf(third) && fourth.body?.seen === third.body?.seen && (await page(a.call.id, cust.jar, "?ask=connection")).includes("Connection quality") && !(await page(a.call.id, cust.jar, "?ask=connection")).includes("(host)") && !(await page(a.call.id, cust.jar, "?ask=connection")).includes("browser reported it"), rowsOf(fourth));
       const sent = await ask(a, cust, "connection", `It froze for minutes ${RUN}.`, fourth.body?.seen ?? "");
       const saved = await requestOf(a.call.id);
       check("with the record as it now stands, the request is sent", asked(sent)?.state === "sent" && asked(sent)?.notice === REFUND_WORDS.sent && saved?.status === "asked" && saved.reason === "connection" && saved.customerId === cust.id && saved.summary !== null, told(sent));

@@ -24506,3 +24506,17 @@ carries that fee, not the host.
 
 Where: `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`. The phone apps are sent the
 same words and need no new build for this. Checked with the unit test, the three check scripts and a picture.
+
+### The refund box: "Ask for a refund" on the button, and the names alone (24 December 2026)
+
+The founder, on the picture of the box where a customer asks: the button reads "Ask for a refund" in place of "Send
+request" (the founder: "Ask refund" or something like that; the words of the box's own heading are the builder's
+choice), and the two rows of the table under "Call connection" say "Maya" and "Sam", without "(host)" and "(customer)".
+The host's row is still the first. Two people with the same name can then only be told apart by that order.
+
+Where: `askWords` and `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same words and
+need no new build for this. Checked with the unit tests, `scripts/app-refunds-check.ts` on a private database, and a
+picture.
+
+The same day the table's own heading became "Connection quality" in place of "About how long at each grade" (the
+founder: "not the greatest wording").
