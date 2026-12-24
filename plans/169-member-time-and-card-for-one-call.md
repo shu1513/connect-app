@@ -28,7 +28,7 @@ Emma's regular price is $20.00 for 15 minutes. Sam's member price is $15.00 for 
 $10.00 of his month.
 
 1. **The offer.** While Sam's time covers none of Emma's lengths, his box on her page offers her shortest call:
-   "15 minutes: your 10 minutes + $6.67". The missing 5 minutes cost her regular price: 5 minutes of $20.00 for
+   "15 minutes: your 10 member minutes + $6.67". The missing 5 minutes cost her regular price: 5 minutes of $20.00 for
    15 minutes is $6.67.
 2. **It is a request.** Sam picks a time, confirms a card for the $6.67 as for any request (a card he keeps in
    his account needs no form), and it goes to Emma. She accepts, declines or proposes other times, as always.

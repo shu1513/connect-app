@@ -12,7 +12,7 @@ describe("the words of a call paid partly with member time (plans/169)", () => {
   const request = { stage: "waiting", source: "customer", endedReason: null, totalCents: 667, lengthMinutes: 15, partMonthId: "a-month", memberMinutes: 10 };
 
   it("the offer and the price say both parts", () => {
-    expect(partOfferLine({ lengthMinutes: 15, memberMinutes: 10, cardCents: 667 })).toBe("15 minutes: your 10 minutes + $6.67");
+    expect(partOfferLine({ lengthMinutes: 15, memberMinutes: 10, cardCents: 667 })).toBe("15 minutes: your 10 member minutes + $6.67");
     expect(partPrice({ memberMinutes: 10, cardCents: 667 })).toBe("10 min member time + $6.67");
   });
 

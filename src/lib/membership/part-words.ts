@@ -5,8 +5,8 @@
  */
 import { moneyText } from "@/lib/format";
 
-/** The offer, in the member's own box: "15 minutes: your 10 minutes + $6.67". */
-export const partOfferLine = (parts: { lengthMinutes: number; memberMinutes: number; cardCents: number }): string => `${parts.lengthMinutes} minutes: your ${parts.memberMinutes} minutes + ${moneyText(parts.cardCents)}`;
+/** The offer, in the member's own box: "15 minutes: your 10 member minutes + $6.67". */
+export const partOfferLine = (parts: { lengthMinutes: number; memberMinutes: number; cardCents: number }): string => `${parts.lengthMinutes} minutes: your ${parts.memberMinutes} member minutes + ${moneyText(parts.cardCents)}`;
 
 /** The price of such a request or call: "10 min member time + $6.67". */
 export const partPrice = (parts: { memberMinutes: number; cardCents: number }): string => `${parts.memberMinutes} min member time + ${moneyText(parts.cardCents)}`;

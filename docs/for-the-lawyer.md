@@ -6828,7 +6828,7 @@ The founder wants a member to be able to use the last minutes of his month when 
 than his host's shortest call. The plan (`plans/169-member-time-and-card-for-one-call.md`):
 
 - Sam is a member of Emma. He has 10 minutes left this month; her shortest call is 15 minutes.
-  His box on her page offers "15 minutes: your 10 minutes + $6.67". The missing 5 minutes cost
+  His box on her page offers "15 minutes: your 10 member minutes + $6.67". The missing 5 minutes cost
   her regular price, not his member price.
 - It is a request, like every request by card: Emma accepts or not. At her yes his 10 minutes
   are set aside in his month, and the $6.67 is held on his card before the call and taken after
@@ -6853,7 +6853,7 @@ Questions:
    payment for the rest, as a request the host answers)?
 2. The words beside the card box name $6.67 as the amount held and the most that is charged.
    They do not say that member time is used for the same call; the line above them does
-   ("15 minutes: your 10 minutes + $6.67"). Is that enough, or must the card terms themselves
+   ("15 minutes: your 10 member minutes + $6.67"). Is that enough, or must the card terms themselves
    name the member's part?
 3. A late cancellation costs Sam both parts: the card charge and his member minutes. Her
    cancelling rule says "the full booked price". Is "the booked price" clearly both parts here,
