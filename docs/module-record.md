@@ -24567,3 +24567,14 @@ website it is a link to `?refund=1#refund` (and the box with the two reasons now
 behind the three dots); in the phone apps it does what "Do not ask" does. "Do not ask" stays. Where:
 `src/app/calls/[id]/results/refund-request.tsx`, `mobile/src/results/refund-box.tsx`. The phone screen was not looked
 at on a phone.
+
+### The host's box and emails: no line about what happens without an answer (24 December 2026)
+
+The founder: "With no answer by then, the card is charged in full, and you can still refund Sam afterwards." "sort of
+encourage the host to not do anything or procrastinate". The sentence is gone from the host's box (website and phone
+apps), from her email "Sam asked for a refund" and, its first half, from her reminder email. She now reads: "Sam's
+card has not been charged yet. Answer by {time} to choose what to charge. You can collect this call's money once you
+have answered." The rule is unchanged (with no answer the card is charged in full at that time, and she can refund
+afterwards), and the customer is still told it on his side. Not changed: the sentences for a call paid from a
+membership. The lawyer file, section 42, asks whether the host must be told the rule at that moment. Where:
+`requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`.

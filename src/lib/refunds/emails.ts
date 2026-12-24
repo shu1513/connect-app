@@ -94,7 +94,7 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
           ? "The money for this call has already been taken. You can give a refund, or say no."
           : money === "being_decided"
             ? `The charge for this call is still being decided (its record is under review at ${APP_NAME}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.`
-            : `${customer.name}'s card has not been charged yet. Answer by ${whenFor(host, money.answerBy)} to choose what to charge. With no answer by then, the card is charged in full, and you can still refund ${customer.name} afterwards.`;
+            : `${customer.name}'s card has not been charged yet. Answer by ${whenFor(host, money.answerBy)} to choose what to charge.`;
   const told = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
@@ -115,7 +115,7 @@ export async function queueRequestReminder(tx: Writer, call: CallRef, request: {
   const what =
     how === "membership"
       ? `If you answer by ${whenFor(found.host, answerBy)}, you can still charge less or nothing, and what you do not charge goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.`
-      : `Answer by ${whenFor(found.host, answerBy)} to choose what to charge. With no answer by then, the card is charged in full.`;
+      : `Answer by ${whenFor(found.host, answerBy)} to choose what to charge.`;
   await queueEmail(tx, {
     to: found.host.email,
     key: `refund-request:${request.id}:reminder`,
