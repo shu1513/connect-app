@@ -1454,20 +1454,36 @@ async function main() {
         check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
         check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
 
-        // "2 people are waiting for an opening": out of the top, right above her calendar.
+        // "2 people are waiting for an opening": out of the top, right under "Requests for you".
         // (Not looked at while "tell me when a time opens" is switched off: the line is then not there at all.)
         if (!switchBefore.timeWaitsOff) {
           const clean = markup(full.html);
           check('"2 people are waiting for an opening" left the top: it stands below it, also while she has no calendar yet, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"'], "2 people are waiting for an opening") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
           const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
           const withCalendar = markup((await whole(nina.jar)).html);
-          check("with a call on her calendar, the line stands right above the calendar", withCalendar.includes('data-calendar="true"') && withCalendar.indexOf("data-waiting-count=") > withCalendar.indexOf("</nav>", withCalendar.indexOf("data-host-shortcuts")) && withCalendar.indexOf("data-waiting-count=") < withCalendar.indexOf('data-calendar="true"') && count(withCalendar.slice(withCalendar.indexOf("data-waiting-count="), withCalendar.indexOf('data-calendar="true"')), "<section") === 1, `${withCalendar.indexOf("data-waiting-count=")} / ${withCalendar.indexOf('data-calendar="true"')}`);
-          // With a request she sent herself, the line stands above "Your requests" (the founder, 23 December 2026): it is part of her hosting.
+          const at = (html: string, mark: string) => html.indexOf(mark);
+          check('with a call on her calendar, the line stands above "Upcoming calls", and those above the calendar', at(withCalendar, "data-waiting-count=") > withCalendar.indexOf("</nav>", at(withCalendar, "data-host-shortcuts")) && at(withCalendar, "data-waiting-count=") < at(withCalendar, "data-upcoming-calls") && at(withCalendar, "data-upcoming-calls") < at(withCalendar, 'data-calendar="true"'), `${at(withCalendar, "data-waiting-count=")} / ${at(withCalendar, "data-upcoming-calls")} / ${at(withCalendar, 'data-calendar="true"')}`);
+          // With a request for her and one she sent herself, the line stands right under "Requests for you" (the founder,
+          // 24 December 2026: both are people who want a time with her), above "Upcoming calls" and "Your requests".
           const dana = await asHost(await signUp("numbers2"), "numbers2", `Dana Display ${RUN}`);
           const own = await waitingRequest(dana.id, nina.id, 6 * 24 * 60, "");
+          const forHer = await waitingRequest(nina.id, dana.id, 7 * 24 * 60, "");
           const withOwn = markup((await whole(nina.jar)).html);
-          const [line, ownList, calendarAt] = [withOwn.indexOf("data-waiting-count="), withOwn.indexOf("data-own-requests"), withOwn.indexOf('data-calendar="true"')];
-          check('with a request she sent herself, the line stands above "Your requests", and those above her calendar', line > 0 && line < ownList && ownList < calendarAt, `${line} / ${ownList} / ${calendarAt}`);
+          const [asked, line, coming, ownList, calendarAt] = [at(withOwn, "data-requests-to-answer"), at(withOwn, "data-waiting-count="), at(withOwn, "data-upcoming-calls"), at(withOwn, "data-own-requests"), at(withOwn, 'data-calendar="true"')];
+          // Where the part "Requests for you" really ends: its own closing tag, whatever parts are inside it (Astra, 24 December 2026).
+          const partEnd = (html: string, from: number) => {
+            let depth = 0;
+            for (const tag of html.slice(html.lastIndexOf("<section", from)).matchAll(/<section\b|<\/section>/g)) {
+              depth += tag[0] === "</section>" ? -1 : 1;
+              if (depth === 0) return html.lastIndexOf("<section", from) + tag.index + "</section>".length;
+            }
+            return -1;
+          };
+          const askedEnd = partEnd(withOwn, asked);
+          // Between that end and the line's own link there is only the line's paragraph: no other part, no other element.
+          const between = withOwn.slice(askedEnd, line).replace(/<!--[\s\S]*?-->/g, "").trim();
+          check('the line stands right under "Requests for you": above "Upcoming calls", "Your requests" and her calendar, with nothing between the requests and the line', asked > 0 && askedEnd > asked && askedEnd < line && line < coming && coming < ownList && ownList < calendarAt && /^<p\b[^<>]*><a\b[^<>]*$/.test(between), `${asked} / ${askedEnd} / ${line} / ${coming} / ${ownList} / ${calendarAt} / ${between.slice(0, 160)}`);
+          await db.delete(schema.bookings).where(eq(schema.bookings.id, forHer.id));
           await db.delete(schema.bookings).where(eq(schema.bookings.id, own.id));
           await remove(hers.id);
         }
