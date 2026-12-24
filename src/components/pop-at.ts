@@ -28,6 +28,12 @@ export const POP_LOOK_LARGE = "sm:m-0 max-sm:m-auto backdrop:bg-transparent";
 // (The same width as the classes' "sm:", which counts in the text's own size, not in fixed dots.)
 const ROOMY = "(min-width: 40rem)";
 
+/**
+ * For a box that opens by itself (a call request that rings, an invitation after a call): nothing was pressed, so
+ * there is no "where she pressed". It stands at the top of the screen, and nothing is greyed out.
+ */
+export const POP_LOOK_TOP = "mx-auto mt-4 mb-auto backdrop:bg-transparent";
+
 const openedAt = new WeakMap<HTMLDialogElement, number>();
 const beganBeside = new WeakMap<HTMLDialogElement, boolean>();
 const placing = new WeakMap<HTMLDialogElement, () => void>();

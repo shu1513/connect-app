@@ -24323,6 +24323,18 @@ Checked: `scripts/home-browser-check.ts`, `scripts/hosting-browser-check.ts`, `s
 real pictures wide and at phone width. `scripts/dated-notes-check.ts`: all but one point, which needs a test admin
 with a second login step that the private test database does not have.
 
+## Plan 172: no pop-up in the middle of the screen, part 3 (23 December 2026)
+
+The two boxes that open by themselves, the call request that rings and the invitation to a membership after a call,
+stand at the top of the screen now, on a phone too, and nothing behind them is greyed out. A press on the page beside
+the invitation closes it, as "Not now" does. Nothing else about them changes. `POP_LOOK_TOP` in
+`src/components/pop-at.ts`.
+
+Not built yet: both phone apps (part 4 of `plans/172-no-centre-pop-ups.md`).
+
+Checked: no check script opens these two boxes in a browser. Looked at in a real browser, wide and at phone width,
+with a made-up request and a made-up invitation fed to the real page: both 16 dots from the top, nothing grey.
+
 ## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
 
 The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
