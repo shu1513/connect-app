@@ -14,6 +14,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { memberPartOf } from "@/lib/membership/part-call";
+import { partChargeLabel } from "@/lib/membership/part-words";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
@@ -333,10 +334,11 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
     }
 
     const lines: AnswerLine[] = [];
+    const memberPartId = (await memberPartOf(tx, call.id))?.payment.id ?? null;
     for (const [index, payment] of open.entries()) {
       const { choice, maxCents } = checkedAnswer(payment, input.answers);
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
-      lines.push({ label: payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself", choice, maxCents });
+      lines.push({ label: partChargeLabel(payment, memberPartId) ?? (payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself"), choice, maxCents });
     }
     await tx
       .update(schema.refundRequests)

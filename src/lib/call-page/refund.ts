@@ -13,6 +13,7 @@
 import "server-only";
 import type { QualitySummary } from "@/lib/quality/summary";
 import { MEMBER_PART } from "@/lib/membership/part-call";
+import { partChargeLabel } from "@/lib/membership/part-words";
 import { qualityMemberSwitch } from "@/lib/quality-member/switch";
 import { askBy, loadSummary } from "@/lib/refunds/requests";
 import { recordVisibleTo } from "@/lib/refunds/rules";
@@ -64,16 +65,9 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
   const { request } = view;
   // What each charge is for. On a call with member time and the rest by card (plans/169) neither is "the call
   // itself" and none was added during it: each is named by its minutes.
-  const minutesOf = (p: (typeof results.payments)[number]) => Math.round((p.coversUntil.getTime() - p.coversFrom.getTime()) / 60_000);
   const memberPart = results.payments.find((p) => p.kind === "member_call" && p.extensionId !== null && results.extensionOf.get(p.extensionId)?.kind === MEMBER_PART);
   const chargeLabel = (p: (typeof results.payments)[number]) =>
-    memberPart && p.id === memberPart.id
-      ? `The ${minutesOf(p)} minutes of member time`
-      : memberPart && p.extensionId === null
-        ? `The ${minutesOf(p)} minutes paid by card`
-        : p.extensionId
-          ? `The ${results.extensionOf.get(p.extensionId)?.minutes ?? ""} minutes added during the call`
-          : "The call itself";
+    partChargeLabel(p, memberPart?.id ?? null) ?? (p.extensionId ? `The ${results.extensionOf.get(p.extensionId)?.minutes ?? ""} minutes added during the call` : "The call itself");
   const mayOpenRecord = recordVisibleTo({ role, founder: options.founder, requestReason: request.reason, canStillAsk: false });
   const saved = mayOpenRecord ? parseSummary(request.summary) : null;
   const words = requestWords({
@@ -91,8 +85,9 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
       recordCents: results.toBeCharged.get(p.id) ?? null,
     })),
     fromMembership: payment?.kind === "member_call",
-    // (Also the month of a member's part beside a card payment, plans/169.)
-    monthFrozen: results.payments.some((p) => p.kind === "member_call" && p.monthId !== null && results.frozenMonths.has(p.monthId)),
+    // (The call's own payment's month. On a call with member time and the rest by card, plans/169, the card's part
+    // is answered and settled whatever the month does, so the sentence about a frozen month is not said there.)
+    monthFrozen: Boolean(payment?.monthId && results.frozenMonths.has(payment.monthId)),
     deciding: role === "host" || options.founder,
     app: options.app,
     writeTo: SUPPORT_EMAIL,

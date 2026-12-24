@@ -206,7 +206,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <PayPanel
               callId={call.id}
               title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy })}
+              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
               button={CALL_WORDS.payButton(bookedPrice!)}
               busyWords={CALL_WORDS.payBusy}
               notHeld={CALL_WORDS.payNotHeld}
@@ -276,7 +276,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
           ) : (
             <>
-              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen })}</p>
+              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes })}</p>
               <CancelCallButton label={CALL_WORDS.cancelButton} sure={null} />
             </>
           )}

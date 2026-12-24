@@ -1853,16 +1853,6 @@ async function main() {
     const wrongMinutes = await refused(T.ask(m, open[0], { shown: { memberMinutes: 9, cardCents: 333 } }));
     const longer = await refused(T.ask(m, open[0], { length: 30 }));
     check("parts other than the ones that stand now make nothing: another amount, other minutes, a longer call", [wrongCents, wrongMinutes, longer].every((why) => /changed while you were looking/.test(why ?? "")), [wrongCents, wrongMinutes, longer]);
-    // (The paid month is made to end in the middle of an open time's call, for this look only.)
-    const monthEnds = (await M(m.monthId)).endsAt!;
-    await db.update(months).set({ endsAt: new Date(open[3].getTime() + 10 * MIN) }).where(eq(months.id, m.monthId));
-    const pastMonth = await refused(T.ask(m, open[3]));
-    const inMonth = await T.P.partOfferFor(db, { customerId: m.member.id, hostId: host.id, offer, now: new Date() });
-    await db.update(months).set({ endsAt: monthEnds }).where(eq(months.id, m.monthId));
-    check("a time that ends after the paid month is refused, with its own sentence", pastMonth === T.P.PART_WORDS.pastMonth && inMonth !== null, pastMonth);
-    const notMember = await refused(askForCall({ customer: stranger, hostId: host.id, startsAt: open[0], lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1000, freeCancelMinutes: 0, cardTermsVersion: CARD_CONSENT_VERSION }, withMemberTime: { memberMinutes: 10, cardCents: 333 }, now: new Date() }));
-    check("someone who is not a member cannot send such a request", /changed while you were looking/.test(notMember ?? ""), notMember);
-
     // The pages (piece 3): her page offers it, the box under a chosen time shows both parts, his home page has the line.
     const HP = await import("../src/lib/profiles/host-page");
     const BP = await import("../src/lib/booking/book-page");
@@ -1872,6 +1862,18 @@ async function main() {
       const profile = await HP.hostProfileFor(viewer, handle);
       return profile ? HP.gatherHostPage(viewer, profile, {}, { project: false }) : null;
     };
+    // (The paid month is made to end in the middle of an open time's call, for this look only.)
+    const monthEnds = (await M(m.monthId)).endsAt!;
+    await db.update(months).set({ endsAt: new Date(open[3].getTime() + 10 * MIN) }).where(eq(months.id, m.monthId));
+    const pastMonth = await refused(T.ask(m, open[3]));
+    const inMonth = await T.P.partOfferFor(db, { customerId: m.member.id, hostId: host.id, offer, now: new Date() });
+    const shortMonth = (await pageOf(m.member))?.part?.starts.map((start) => start.getTime()) ?? [];
+    await db.update(months).set({ endsAt: monthEnds }).where(eq(months.id, m.monthId));
+    check("her page leaves out the times that would end after his paid month", shortMonth.length > 0 && shortMonth.includes(open[2].getTime()) && !shortMonth.includes(open[3].getTime()) && shortMonth.every((start) => start < open[3].getTime()), `${shortMonth.length} times`);
+    check("a time that ends after the paid month is refused, with its own sentence", pastMonth === T.P.PART_WORDS.pastMonth && inMonth !== null, pastMonth);
+    const notMember = await refused(askForCall({ customer: stranger, hostId: host.id, startsAt: open[0], lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1000, freeCancelMinutes: 0, cardTermsVersion: CARD_CONSENT_VERSION }, withMemberTime: { memberMinutes: 10, cardCents: 333 }, now: new Date() }));
+    check("someone who is not a member cannot send such a request", /changed while you were looking/.test(notMember ?? ""), notMember);
+
     const boxFor = (start: Date) => BP.gatherBookPage(m.member, { userId: host.id }, { start: start.toISOString(), length: undefined, part: "1" }, new Date());
     const homeLine = async () => (await HG.gatherHome({ id: m.member.id, name: "Member", paused: false }, undefined, { diary: false })).memberTime.find((line) => line.handle === handle);
     const onPage = await pageOf(m.member);

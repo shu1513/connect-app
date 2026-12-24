@@ -94,7 +94,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       .where(or(eq(schema.payments.flaggedAfterCharge, true), eq(schema.payments.disputeOpen, true)))
       .orderBy(desc(schema.calls.startsAt)),
   ]);
-  const memberParts = await memberPartPaymentIds(db, waiting.map((row) => row.payment));
+  const memberParts = await memberPartPaymentIds(db, [...waiting, ...rows].map((row) => row.payment));
   const field = "mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-2 py-1";
   // Memberships: only what went wrong and a person has to look at. (The full pages come with the membership pages.)
   const members = await membershipsToLookAt(new Date());
@@ -439,7 +439,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   <td className="py-1.5 pr-3">
                     {STATUS_LABEL[payment.status] ?? payment.status}
                     {payment.needsReview ? " (needs review)" : ""}
-                    {payment.extensionId ? " · more time" : ""}
+                    {memberParts.has(payment.id) ? " · member time of a call partly by card" : payment.extensionId ? " · more time" : ""}
                   </td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(payment.bookedCents)}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">

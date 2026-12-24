@@ -14,3 +14,15 @@ export const partPrice = (parts: { memberMinutes: number; cardCents: number }): 
 /** The two parts of a request that has them, or null: read from what is written on it. */
 export const partsOfBooking = (booking: { partMonthId?: string | null; memberMinutes?: number | null; totalCents: number }): { memberMinutes: number; cardCents: number } | null =>
   booking.partMonthId && booking.memberMinutes ? { memberMinutes: booking.memberMinutes, cardCents: booking.totalCents } : null;
+
+/**
+ * What a charge of such a call is called where each charge is answered on its own (the refund form, the email about
+ * its answer): neither is "the call itself" and none was added during it, so each is named by its minutes. Null for
+ * every other charge. `memberPartPaymentId`: the payment of the call's member part, or null when the call has none.
+ */
+export function partChargeLabel(payment: { id: string; extensionId: string | null; coversFrom: Date; coversUntil: Date }, memberPartPaymentId: string | null): string | null {
+  if (!memberPartPaymentId) return null;
+  const minutes = Math.round((payment.coversUntil.getTime() - payment.coversFrom.getTime()) / 60_000);
+  if (payment.id === memberPartPaymentId) return `The ${minutes} minutes of member time`;
+  return payment.extensionId === null ? `The ${minutes} minutes paid by card` : null;
+}

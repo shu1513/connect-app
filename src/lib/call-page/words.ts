@@ -38,16 +38,19 @@ export function payPoints(input: {
   cardKept?: boolean;
   /** Until when the card can be confirmed, for a booked call (plans/101-booking-on-short-notice.md, rule 3): said first. */
   payBy?: Date | null;
+  /** A call with member time and the rest by card (plans/169): the member's minutes. */
+  memberMinutes?: number | null;
 }): Part[][] {
   const { bookedPrice } = input;
   return [
     ...(input.payBy ? [["Confirm your card by ", { time: input.payBy.toISOString() }, ". After that this call is cancelled at no cost to you."] as Part[]] : []),
-    [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, " in total."],
+    [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, input.memberMinutes ? ` by card. ${input.memberMinutes} minutes of it are from your member time.` : " in total."],
     [`${bookedPrice} is held on your card now. Nothing is charged until after the call, and you are never charged more than that.`],
     ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
     ["If the host is late, leaves early or does not show up, you do not pay for that time."],
     ...(input.wholeBookingSaid ? [[END_NOW_RULE] as Part[]] : []),
     [input.cancelRule],
+    ...(input.memberMinutes ? [[`A late cancellation also uses your ${input.memberMinutes} minutes of member time.`] as Part[]] : []),
     ...(input.cardKept ? [[CARD_KEPT_RULE] as Part[]] : []),
   ];
 }
@@ -94,7 +97,13 @@ export function approveWords(card: { brand: string; last4: string }): { words: s
 }
 
 /** What cancelling right now would mean, said above the button. */
-export function cancelWords(input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean }): string {
+export function cancelWords(input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean; /** A call with member time and the rest by card (plans/169, rule 8): the member's minutes. */ memberMinutes?: number | null }): string {
+  // Both parts follow the one rule: in time both come back, late both are used.
+  if (!input.member && input.memberMinutes) {
+    return input.outcome === "free"
+      ? "Cancelling now is free. Nothing is charged, and the member time booked for this call is given back."
+      : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged, and the ${input.memberMinutes} minutes of member time booked for this call are used. The host may choose to refund you.`;
+  }
   if (input.member) {
     // A month whose payment is disputed at the bank is frozen: nothing of it moves, whoever cancels and whenever.
     // What becomes of the time once the month is no longer frozen is said too, with the amount: that is what is agreed to.
