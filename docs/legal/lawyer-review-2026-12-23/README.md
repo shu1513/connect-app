@@ -45,6 +45,10 @@ What went into the documents, clause by clause, what was joined, and what was he
 `applied-terms-of-service.md`, `applied-host-agreement.md`, `applied-payment-terms.md`,
 `applied-privacy-policy.md`, `applied-small-documents.md`.
 
+The same for the second round: `applied2-terms-1-to-15.md`, `applied2-terms-16-to-26.md`,
+`applied2-host-agreement.md`, `applied2-payment-terms.md`, `applied2-privacy-policy.md`,
+`applied2-small-documents.md`.
+
 The checks: `check-consistency.md` (20 points) and `check-opposing-counsel.md` (16 that must be
 fixed, 27 improvements, 11 cuts for length).
 
@@ -53,17 +57,44 @@ cover as much as possible including all edge cases"): `edge-money.md`, `edge-cal
 `edge-content-data.md` and `edge-contract-company.md`. Together they tested 285 situations; 143
 were covered already, and each of the other 142 has a clause ready to paste.
 
-## Where this stands (24 December 2026)
+## The second round: edge cases
 
-**Not finished.** The new versions hold the answers to the lawyer points. They do **not** yet hold
-the checkers' fixes or the edge-case clauses: those wait in the six files above. What is left:
+On 23 December the founder added: "I want maximum protection for us that cover as much as
+possible including all edge cases if necessary." So, after the first versions were written:
 
-1. Put the checkers' fixes and the edge-case clauses into the seven new versions. Several hunters
-   picked the same new clause numbers (Terms 2.5, 19.4, 1.7; Host Agreement 7.8) and several
-   rewrite the same clause (Terms 3.2, 8.2, 16.2, 24.3; Host Agreement 17.8): each is joined into
-   one clause, never two.
-2. Read the result once more as a whole, run every check, and look at the pages.
-3. Open the pull request.
+- **Two checkers** read them (`check-consistency.md`, `check-opposing-counsel.md`).
+- **Four hunters** went through every person, every stage and every way things go wrong, and
+  tested 285 situations against the versions (the `edge-` files). 143 were covered. Each of
+  the other 142 got a clause.
+- **Six writers** put the checkers' fixes and those clauses into the documents, one joined
+  clause where several readers had written for the same thing. What each took, joined and left
+  out is in the `applied2-` files.
+- **Two final checkers** read the finished documents once more as a whole
+  (`final-check-consistency.md`, `final-check-opposing-counsel.md`), and the builder applied
+  what they found.
+
+What the second round added, in short:
+
+- **Money.** Money that waits for a host is not held in trust and is paid when Stripe or a bank
+  releases it; a call whose money is never taken is not paid out; payments that are not real;
+  one running account between a host and Connect, with interest and collection costs; a
+  customer still owes after his bank wrongly decided a dispute for him; a charge that went
+  wrong may be corrected; a tax or a court order that reaches a host's earnings; payment taken
+  outside Connect.
+- **People and calls.** Connect is not an emergency service and watches no call; a person under
+  18 who lied, and a parent who writes; an account that is stolen, lent or sold; a user who
+  dies; a manager who runs a host's page; what happens outside Connect; our freedom to look
+  into an account, to ask for the identity check again and to answer the police and courts;
+  recording stays banned also when both agree.
+- **Content and data.** A visitor with no account; a break-in or a leak; private things a
+  customer chooses to write; advertising with a host's name and face; handles; requests about
+  an account from someone who is not its owner; a network that cuts a host off; a security
+  flaw someone finds.
+- **The contract and the company.** One limit of liability for everyone together, which also
+  protects the founder, investors and a later owner; the day a company takes over, and a sale;
+  the people who used the trial; a plain mistake on a screen; what a change of the terms does
+  to a booked call and a running membership; our own loss from scraping, attacks and false
+  bank disputes; and a tighter arbitration section.
 
 ## The new versions
 
@@ -73,8 +104,9 @@ Copyright Policy and Identity Check Notice: version 2026-12-23. Privacy Policy: 
 of each is in `src/legal/versions.ts` (`SECOND_REVIEW`), and the site shows it on the
 document's page.
 
-The documents grew: the Host Agreement by about half, the others by about a third. None of it
-adds a word to any screen.
+The documents grew a great deal over the two rounds: the Terms of Service and the Host
+Agreement to about twice their length, the Payment Terms by about 60 percent, the Privacy
+Policy by about 75 percent. None of it adds a word to any screen.
 
 ## The findings that matter most
 
@@ -203,6 +235,23 @@ adds a word to any screen.
 - Whether the tip box opens with nothing chosen; whether a typed time comes back as a second
   way beside the calendar; whether the measuring member shows as a small dot in a call.
 
+**Added by the second round**
+
+- Ask Stripe one more thing: at which exchange rate a converted charge is refunded (Host
+  Agreement 21.8a says the difference is ours).
+- Have someone watch the support mailbox for the word "SECURITY" in a subject line (Terms 8.3).
+- Keep the trial to test payments and invited people: until a first version is in force,
+  nothing protects the founder (Terms 1.7 works only from that day).
+- Keep in practice the three times the Privacy Policy sets: one month for a request, 30 days to
+  confirm a complaint, 30 days for a refund decided by the grades.
+- Choices the builder made for the most protection, each one line to reverse: a host's fresh 30
+  days to opt out of arbitration (Host Agreement 19.1); money owed is outside the one-year time
+  limit, both ways (Terms 21.3); recording stays banned also when both agree (Terms 7.2); no
+  clause that makes the loser pay the lawyers; a customer's account in the United States can be
+  closed at once, with 30 days only where the law asks (Terms 24.2, 22.13); a person who does
+  not accept new terms cannot enter a call booked before (Terms 23.2); "at once" softened for
+  two steps in the Copyright Policy.
+
 ## What the app would need
 
 Each of these is asked by a law or by a rule of Google, Apple or YouTube. **None is built, and
@@ -260,6 +309,26 @@ none was asked for.** They are listed so nothing is lost.
 
 **For hosts in Japan**: a way to show the seller notice, or the sentence that her details are
 given on request.
+
+**Found by the second round** (rights that stand on paper until the app can carry them out,
+and places where the app could protect more than words do)
+
+- One line in view on a host's page for a person who is not signed in, that the Terms apply
+  (Terms 1.4a); and the introduction video loading nothing from YouTube before a press, for
+  everyone.
+- A handle of a deleted host becomes free at once, so a stranger can take it and inherit her
+  old links: hold it back for a time (Host Agreement 2.4b).
+- A way for staff to set a passed identity check aside so that the check can be asked again
+  (Identity Check Notice 1).
+- A reserve on a host's earnings (Host Agreement 7.4), a limit on what one customer can spend
+  (Payment Terms 1.7), and a check of where a person is or of a sanctions list (Terms 2.3):
+  none is built.
+- An email, 30 days before a host page unused for 12 months is closed (Host Agreement 17.2):
+  sent by hand today.
+- Letting a person into a call booked before new terms, without accepting them first.
+- A host with an open report must pass a face check before a call now, and a call now ends
+  after a minute if one person is not in it: she may lose the call.
+- An end date for the mark of an ID of an account Connect closed.
 
 ## Wording that waits for a switch
 

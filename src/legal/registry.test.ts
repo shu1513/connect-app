@@ -559,3 +559,59 @@ describe("what the list refuses", () => {
     expect(check({ ...next, draft: true }, PLAIN, true).join(" ")).toMatch(/draft after a published version/);
   });
 });
+
+// The review of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): seven documents got a new version in two rounds,
+// first the answers to the lawyer points, then the clauses for the edge cases.
+describe("the versions of the review of 23 December 2026", () => {
+  const REVIEWED = [
+    ["terms-of-service", "2026-12-23"],
+    ["payment-terms", "2026-12-23"],
+    ["community-rules", "2026-12-23"],
+    ["host-agreement", "2026-12-23"],
+    ["privacy-policy", "2026-12-25"],
+    ["copyright-policy", "2026-12-23"],
+    ["identity-check-notice", "2026-12-23"],
+  ] as const;
+  const read = (name: (typeof REVIEWED)[number][0], version: string) => textOf(name, version)!;
+
+  it("seven documents have one, all drafts added that day; the Face Check Notice has none", () => {
+    for (const [name, version] of REVIEWED) {
+      expect(versionsOf(name).find((one) => one.version === version), name).toMatchObject({ addedOn: "2026-12-23", draft: true });
+    }
+    expect(versionsOf("face-check-notice").some((one) => one.addedOn === "2026-12-23")).toBe(false);
+  });
+
+  it("no clause number stands twice in any of them", () => {
+    for (const [name, version] of REVIEWED) {
+      const numbers = [...read(name, version).matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
+      expect(numbers.filter((one, i) => numbers.indexOf(one) !== i), name).toEqual([]);
+    }
+  });
+
+  it("the clauses the documents lean on across each other are there under their numbers", () => {
+    const terms = read("terms-of-service", "2026-12-23");
+    for (const heading of [
+      "1.4a **If you use the Service without an account.**",
+      "17.8 **Who else is protected, and one limit for all.**",
+      "18.4 **Loss you cause us yourself.**",
+      "24.4 **If a user dies, or can no longer act for themselves.**",
+      "25.16 **Mistakes, and which words count.**",
+    ]) {
+      expect(terms).toContain(heading);
+    }
+    // The name of the app is in 1.1 since the second round; 25.15 went with it.
+    expect(terms).not.toMatch(/^25\.15 /m);
+    const payments = read("payment-terms", "2026-12-23");
+    expect(payments).toContain("4.4a **If money you owe cannot be taken.**");
+    expect(payments).toContain("14.4 **Clocks, time zones and deadlines.**");
+    const hosts = read("host-agreement", "2026-12-23");
+    expect(hosts).toContain("5.4a **Where the money waits, and what a freeze does.**");
+    expect(hosts).toContain("9.4a **One account between you and us.**");
+  });
+
+  it('none of them says "instant call": the name is "call now"', () => {
+    for (const [name, version] of REVIEWED) {
+      expect(read(name, version), name).not.toMatch(/instant call/i);
+    }
+  });
+});

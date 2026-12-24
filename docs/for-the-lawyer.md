@@ -7070,3 +7070,67 @@ and could not settle:
     (g7a, section 1; g3, section 46.)
 20. **A request with words that cannot be reported in the app,** against Apple's guideline 1.2
     and Google Play's rules. (g3, section 86.)
+
+**Raised by the second round of the same review** (the hunt for edge cases, 24 December 2026;
+the cases are in the `edge-` files and what went into each document in the `applied2-` files of
+the same folder):
+
+21. **A visitor with no account** (Terms 1.4a). The Terms now say they bind a person who only
+    looks at the website, and a company that copies it while signed out. United States courts
+    hold a visitor to terms only when the notice was in plain view; the link stands at the foot
+    of the page. How far does the clause reach?
+22. **Money that waits for hosts** (Host Agreement 5.4a): not held in trust, not kept apart,
+    any interest is ours, and paid only when and as far as Stripe or a bank releases it. Does
+    that fit "agent of the payee" and the money-transmitter laws?
+23. **One running account between a host and Connect** (Host Agreement 9.4a, 9.4b), written so
+    that what she owes is taken off what she earns also in her bankruptcy (recoupment); interest
+    of 1% a month on a debt, and a collection agency's charge (9.4). Which of these holds in
+    each host country, and under the consumer law of a host who is a private person?
+24. **A fee on payment taken outside Connect** (Host Agreement 14.4). A fee, or a penalty a
+    court will not enforce?
+25. **A customer still owes after his bank decided a dispute for him,** with the bank's dispute
+    fee on top (Payment Terms 9.7, 4.4a). The card companies' rules, the state debt-collection
+    laws (Connect "takes it for the host"), and consumers in the United Kingdom and Europe.
+26. **A card charged later without a new yes,** within 3 days for a charge that went wrong and
+    within 120 days for money paid by mistake (Payment Terms 14.1, 9.6a), against the card
+    companies' rules.
+27. **The ban on threatening a bank dispute to get a refund** (Terms 8.2). A customer with a
+    real complaint may say so honestly; does the ban reach too far?
+28. **A user dies or loses capacity** (Terms 24.4; Host Agreement 17.3a; Payment Terms 14.5).
+    Nobody inherits an account or its messages. The states' laws on a dead person's online
+    accounts were read only in part.
+29. **A person under 18 who lied** (Terms 9.5, 18.1). The adult whose card or device was used
+    answers for it; the child is still not bound.
+30. **One limit of liability for everyone together,** which also covers the founder, investors,
+    staff, the companies Connect uses and the next owner (Terms 17.8, with 19.2, 20.3, 25.6).
+31. **The day a company takes over, and a sale** (Terms 25.4; Host Agreement 19.3): every
+    agreement, acceptance, debt and consent passes without asking again, and the founder drops
+    out. And the people who used the trial (Terms 1.7; Host Agreement 1.4).
+32. **The arbitration section after the second round:** what a court decides (20.3), the fees
+    and the offer to settle (20.7), many claims at once and what happens when a part fails
+    (20.8, 20.11), court orders (17.7, 20.4), and a host's fresh 30 days to opt out when she
+    first accepts the Host Agreement (19.1).
+33. **Money that is owed is outside the one-year time limit, both ways** (Terms 21.3).
+34. **Advertising with a host's name and picture,** now her written consent, with her right to
+    opt out of new advertising (Host Agreement 13.2), against New York's and California's laws
+    on the use of a person's name and likeness.
+35. **Private things a customer chooses to write** in a request or a message, for example about
+    his health (Terms 10.4a; Privacy Policy 2.4 and 10). Is wording inside the Privacy Policy
+    enough?
+36. **The mark of an ID of an account Connect closed** is kept with no end date (Identity Check
+    Notice 5; Privacy Policy 7). Which period is lawful?
+37. **A user pays what it costs Connect to answer a subpoena in his own dispute** (Terms 19.4),
+    against the states' rules on what a witness may charge.
+38. **A plain mistake on a screen** (Terms 25.16; Host Agreement 6.1a, 18.8): the customer pays
+    the true price only if he knew or must have seen the mistake; otherwise the host bears the
+    difference.
+39. **New terms and a call already booked** (Terms 23.2, 23.3; Payment Terms 15): the call keeps
+    its price, cancelling rule and refund rules only, and a person who does not accept the new
+    version cannot enter it.
+40. **The Copyright Policy now promises nothing** to a person without an account beyond what a
+    law sets (sections 5, 6, 8), and a person who finds a security flaw is told "we do not
+    intend to take legal action" (Terms 8.3).
+41. **The Face Check Notice says "Your account is not paused because of it"**, while a booked
+    call a host could not enter because of the face check can count as a missed call (Host
+    Agreement 17.2a), and two in a row stop her hosting. The notice is in use and was not
+    changed.
