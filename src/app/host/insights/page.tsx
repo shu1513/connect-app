@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * A host's page "Insights" (plans/161-post-results.md; "I want all analytics in one place", the founder): one graph
- * of the last 28 days, over it how long she talked and what she earned in those days (part 6), her followers as a line and under it the requests sent to her as bars, the part of a bar
+ * of the last 30 days, over it how long she talked and what she earned in those days (part 6), her followers as a line and under it the requests sent to her as bars, the part of a bar
  * that came from a post in a second colour (part 5); "Share your link" right under it; the visits to her page
  * (plans/72-page-visits.md, while the founder's switch for them is on); and her posts with how each did, the one
  * with the most requests first, or the newest first (`?order=newest`).
@@ -107,7 +107,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         </div>
       )}
 
-      {/* Her customers of these 28 days (part 7), the one she earned the most from first. Not there with none. */}
+      {/* Her customers of these 30 days (part 7), the one she earned the most from first. Not there with none. */}
       <InsightsCustomers
         rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, photoId: one.photoId, member: one.member, earned: one.earned, talked: one.talked, calls: one.calls }))}
         byTime={customerOrder(customers, "time").map((one) => customers.indexOf(one))}
@@ -115,7 +115,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         words={{ title: RESULT_WORDS.customers.title, byEarned: RESULT_WORDS.customers.byEarned, byTime: RESULT_WORDS.customers.byTime, member: RESULT_WORDS.customers.member, earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked, showAll: RESULT_WORDS.customers.showAll(customers.length) }}
       />
 
-      {/* The two orders, only while a post of these 28 days has a request: otherwise there is nothing to choose. */}
+      {/* The two orders, only while a post of these 30 days has a request: otherwise there is nothing to choose. */}
       {most && (
         <p className="mt-10 mb-2" data-result-orders>
           <span className={TWO_WORD_BAR.bar}>

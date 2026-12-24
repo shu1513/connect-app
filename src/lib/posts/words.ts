@@ -174,7 +174,7 @@ export const RESULT_WORDS = {
     return parts.length > 0 ? `${day}: ${parts.join(", ")}` : null;
   },
   /**
-   * The requests of the one graph in words, for someone who cannot see it: "Requests, last 28 days: 25, 14 from
+   * The requests of the one graph in words, for someone who cannot see it: "Requests, last 30 days: 25, 14 from
    * posts, 6 from Available now.", then each day that has one: " Dec 12: 3 requests, 2 from posts."
    */
   requestsSaid: (total: number, fromPosts: number, fromNow: number, days: ReadonlyArray<{ label: string; requests: number; fromPosts: number }>) =>

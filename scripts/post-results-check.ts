@@ -344,7 +344,7 @@ async function main() {
     const graph = followerGraph(new Date(), LA, spans.steady, spans.moving);
     const byDaysAgo = (days: number) => graph.days[graph.days.length - 1 - days]?.followers;
     check("one follow is steady, and only the ones that began or ended near these days are read one by one", spans.steady === 1 && spans.moving.length === 7, `${spans.steady} steady, ${spans.moving.length} moving`);
-    check("28 days ago she had the six who followed her then", graph.before === 6 && byDaysAgo(27) === 6 && byDaysAgo(11) === 6, `${graph.before} / ${byDaysAgo(27)} / ${byDaysAgo(11)}`);
+    check("the graph has 30 days, and 30 days ago she had the six who followed her then", graph.days.length === 30 && graph.before === 6 && byDaysAgo(29) === 6 && byDaysAgo(11) === 6, `${graph.days.length} / ${graph.before} / ${byDaysAgo(29)} / ${byDaysAgo(11)}`);
     check("a new follower counts from his day on", byDaysAgo(10) === 7 && byDaysAgo(9) === 7, `${byDaysAgo(10)} / ${byDaysAgo(9)}`);
     check("a block ends a follow on the day of the block, whoever blocked", byDaysAgo(8) === 6 && byDaysAgo(4) === 4 && byDaysAgo(3) === 3, `${byDaysAgo(8)} / ${byDaysAgo(4)} / ${byDaysAgo(3)}`);
     check("a closed account, an unfollow and a paused account each end it on their own day", byDaysAgo(7) === 6 && byDaysAgo(6) === 5 && byDaysAgo(5) === 4 && byDaysAgo(2) === 2, `${byDaysAgo(7)} / ${byDaysAgo(6)} / ${byDaysAgo(5)} / ${byDaysAgo(2)}`);

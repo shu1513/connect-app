@@ -4,7 +4,7 @@ import { endSide, GRAPH, graphBoxes, graphPoints } from "@/lib/insights-rules";
 import { type, useColors } from "@/ui/theme";
 
 /**
- * How many people followed a host on each of the last 28 days, as a line (plans/161-post-results.md, part 4), as
+ * How many people followed a host on each of the last 30 days, as a line (plans/161-post-results.md, part 4), as
  * on the website: the lowest number of those days at the bottom, the highest at the top, the first and the last
  * number written at the line's ends, the first and the last day under it, and the server's own line under that
  * ("134 followers").

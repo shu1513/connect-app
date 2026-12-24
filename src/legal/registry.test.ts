@@ -399,6 +399,23 @@ describe("which version is in effect", () => {
     expect(flat("2026-12-22")).not.toContain("Show my newest videos");
   });
 
+  it("the newest Privacy Policy says a host's graph and totals cover the last 30 days, where the drafts before it said 28, and keeps nothing longer (the founder, 24 December 2026)", () => {
+    const newest = DOCUMENTS["privacy-policy"].versions.at(-1)!;
+    // Corrected in the newest draft itself, which had never been online: no new version, so no email about one.
+    expect(newest).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", draft: true });
+    expect(newest.summary).toContain("now covers the last 30 days; it was 28");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-25");
+    expect(privacy).toContain("**A host sees, for each of the last 30 days, how many of that day's requests came from a post,** as a number: never which post, and never who.");
+    expect(privacy).toContain("how many people followed them at the end of each of the last 30 days, and a list of the people they talked with in the last 30 days, each with what the host earned from that person");
+    expect(privacy).not.toContain("28 days");
+    // What is kept behind the graph is kept as long as before.
+    expect(privacy).toContain("is deleted after 35 days.");
+    expect(privacy).toContain("kept for their graph (section 2.2) | 35 days, and deleted when the host's account is closed |");
+    // The drafts before it, never online either, are left as they were written.
+    expect(flat("2026-12-24")).toContain("for each of the last 28 days");
+  });
+
   it("the Privacy Policy of 22 December says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {
     expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-22");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
