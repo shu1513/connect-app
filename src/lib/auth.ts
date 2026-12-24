@@ -16,6 +16,7 @@ import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from ".
 import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 import { APP_NAME } from "./home/app-name";
+import { learnLanguageQuietly } from "./language-kept";
 
 const ONE_HOUR = 3600;
 /**
@@ -240,6 +241,10 @@ export const auth = betterAuth({
         // The writing is started here and not waited for: the answer to a sign-up says nothing about whether the
         // address is new, and it must not take longer for a new one because of this either.
         after: async (made, ctx) => {
+          // The account learns its language from the request that made it, whichever way it was made: the form,
+          // Google or Facebook (plans/171-the-app-in-your-language.md). Started and not waited for, like the
+          // acceptance below and for the same reason.
+          void learnLanguageQuietly(made.id, ctx?.headers ?? ctx?.request?.headers);
           if (ctx?.path !== "/sign-up/email") return;
           const sent = (ctx.body ?? {}) as { adult?: unknown; agreements?: unknown; timeZone?: unknown };
           if (sent.adult !== true) return;
@@ -290,13 +295,17 @@ export const auth = betterAuth({
             return;
           }
           await noteHostActiveQuietly(session.userId);
+          // The account's language follows the phone or browser that signs in, unless its owner chose one (plans/171).
+          await learnLanguageQuietly(session.userId, ctx?.headers ?? ctx?.request?.headers);
         },
       },
       update: {
         // So is a sign-in that is used again: the login tool moves its end forward at most once a day, and
         // tells us here. On a phone that happens when the app is opened.
-        after: async (session) => {
+        after: async (session, ctx) => {
           if (session?.userId) await noteHostActiveQuietly(session.userId);
+          // And the account's language follows the phone or browser once more, at this write the login tool makes anyway.
+          if (session?.userId) await learnLanguageQuietly(session.userId, ctx?.headers ?? ctx?.request?.headers);
         },
       },
     },

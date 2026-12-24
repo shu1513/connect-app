@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { directionOf, isLanguage, languageFor, languageInEffect, languageOf, LANGUAGES, openLanguagesFrom, ownNameOf, tagsOf } from "./languages";
+
+const ALL = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
+
+describe("the languages Connect speaks", () => {
+  it("English and the founder's 24, each once", () => {
+    expect(LANGUAGES).toHaveLength(25);
+    expect(new Set(LANGUAGES.map((language) => language.code)).size).toBe(25);
+    expect(LANGUAGES[0].code).toBe("en");
+    expect(ALL).toEqual(["de", "fr", "es", "it", "pt-BR", "pt-PT", "zh-Hans", "zh-Hant", "ja", "ko", "nl", "pl", "tr", "id", "ar", "hi", "sv", "da", "nb", "fi", "el", "cs", "hu", "ro"]);
+  });
+
+  it("only Arabic is written from right to left", () => {
+    expect(LANGUAGES.filter((language) => directionOf(language.code) === "rtl").map((language) => language.code)).toEqual(["ar"]);
+  });
+
+  it("a language's own name", () => {
+    expect([ownNameOf("de"), ownNameOf("ja"), ownNameOf("en")]).toEqual(["Deutsch", "日本語", "English"]);
+  });
+
+  it("knows its own codes and nothing else", () => {
+    expect(isLanguage("pt-BR")).toBe(true);
+    expect([isLanguage("pt"), isLanguage("DE"), isLanguage(""), isLanguage(null), isLanguage(7)]).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe("what a phone or a browser says, turned into one of them", () => {
+  it("a plain language, with or without a place", () => {
+    expect([languageOf("de"), languageOf("de-AT"), languageOf("DE_ch"), languageOf("fr-CA"), languageOf("en-GB"), languageOf("ja-JP")]).toEqual(["de", "de", "de", "fr", "en", "ja"]);
+  });
+
+  it("every Spanish is Spanish", () => {
+    expect([languageOf("es"), languageOf("es-MX"), languageOf("es-419"), languageOf("es-AR")]).toEqual(["es", "es", "es", "es"]);
+  });
+
+  it("Portuguese: Portugal's for Portugal and the countries that write as it does, Brazil's for the rest", () => {
+    expect([languageOf("pt"), languageOf("pt-BR")]).toEqual(["pt-BR", "pt-BR"]);
+    expect([languageOf("pt-PT"), languageOf("pt-AO"), languageOf("pt-MZ"), languageOf("pt_pt")]).toEqual(["pt-PT", "pt-PT", "pt-PT", "pt-PT"]);
+  });
+
+  it("Chinese: the way of writing first, then the place", () => {
+    expect([languageOf("zh"), languageOf("zh-CN"), languageOf("zh-SG"), languageOf("zh-Hans"), languageOf("zh-Hans-HK")]).toEqual(["zh-Hans", "zh-Hans", "zh-Hans", "zh-Hans", "zh-Hans"]);
+    expect([languageOf("zh-TW"), languageOf("zh-HK"), languageOf("zh-MO"), languageOf("zh-Hant"), languageOf("zh-Hant-CN")]).toEqual(["zh-Hant", "zh-Hant", "zh-Hant", "zh-Hant", "zh-Hant"]);
+  });
+
+  it("both Norwegians, and the old codes", () => {
+    expect([languageOf("nb-NO"), languageOf("nn"), languageOf("no"), languageOf("in-ID"), languageOf("id")]).toEqual(["nb", "nb", "nb", "id", "id"]);
+  });
+
+  it("a language that is not ours is none", () => {
+    expect([languageOf("bg"), languageOf("ru-RU"), languageOf("he"), languageOf(""), languageOf("x"), languageOf("english")]).toEqual([null, null, null, null, null, null]);
+  });
+});
+
+describe("the tags a browser sends", () => {
+  it("in the person's order", () => {
+    expect(tagsOf("de-CH,de;q=0.9,en;q=0.8")).toEqual(["de-CH", "de", "en"]);
+    expect(tagsOf("en;q=0.5, ja;q=0.9, fr")).toEqual(["fr", "ja", "en"]);
+  });
+
+  it("leaves out what was ruled out, 'any', and what is no tag", () => {
+    expect(tagsOf("de;q=0, *, en-US;q=0.3, <script>, ,")).toEqual(["en-US"]);
+    expect(tagsOf(null)).toEqual([]);
+    expect(tagsOf("")).toEqual([]);
+  });
+
+  it("the same weight keeps the order written", () => {
+    expect(tagsOf("pl,cs,hu")).toEqual(["pl", "cs", "hu"]);
+  });
+
+  it("a very long header is cut", () => {
+    expect(tagsOf(Array.from({ length: 60 }, () => "de").join(","))).toHaveLength(20);
+  });
+});
+
+describe("the founder's list of open languages", () => {
+  it("as kept: codes with commas, in the list's own order, never English, never a stranger", () => {
+    expect(openLanguagesFrom("ja, de,xx,en,de")).toEqual(["de", "ja"]);
+    expect(openLanguagesFrom("")).toEqual([]);
+    expect(openLanguagesFrom(null)).toEqual([]);
+  });
+});
+
+describe("the language for someone", () => {
+  it("the first of their languages that is ours and open", () => {
+    expect(languageFor(["de-DE", "en"], ["de"])).toBe("de");
+    expect(languageFor(["bg", "de", "en"], ["de"])).toBe("de");
+    expect(languageFor(["ar", "fr"], ["fr"])).toBe("fr");
+  });
+
+  it("English while their language is closed, when it is not ours, and when nothing is known", () => {
+    expect(languageFor(["de-DE"], [])).toBe("en");
+    expect(languageFor(["bg-BG"], ALL)).toBe("en");
+    expect(languageFor([], ALL)).toBe("en");
+  });
+
+  it("English comes first when they put it first", () => {
+    expect(languageFor(["en-US", "de"], ["de"])).toBe("en");
+  });
+
+  it("their own choice wins over the phone or browser", () => {
+    expect(languageInEffect({ chosen: "en", tags: ["de"], open: ["de"] })).toBe("en");
+    expect(languageInEffect({ chosen: "ja", tags: ["de"], open: ["de", "ja"] })).toBe("ja");
+  });
+
+  it("a choice that is closed counts as no choice", () => {
+    expect(languageInEffect({ chosen: "ja", tags: ["de"], open: ["de"] })).toBe("de");
+    expect(languageInEffect({ chosen: "ja", tags: ["de"], open: [] })).toBe("en");
+  });
+
+  it("a founder's account may look at a closed language by choosing it, and only by choosing it", () => {
+    expect(languageInEffect({ chosen: "ja", tags: ["de"], open: [], founder: true })).toBe("ja");
+    expect(languageInEffect({ chosen: null, tags: ["de"], open: [], founder: true })).toBe("en");
+  });
+
+  it("a choice that is no language of ours is no choice", () => {
+    expect(languageInEffect({ chosen: "xx", tags: ["fr"], open: ["fr"], founder: true })).toBe("fr");
+    expect(languageInEffect({ chosen: undefined, tags: [], open: ALL })).toBe("en");
+  });
+});

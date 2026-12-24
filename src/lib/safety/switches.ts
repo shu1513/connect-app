@@ -11,6 +11,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { openLanguagesFrom, type Language } from "@/lib/home/languages";
 import { payWayOf } from "@/lib/payments/pay-way";
 import { type PostNetwork, readNetworks } from "@/lib/posts/rules";
 
@@ -28,6 +29,11 @@ export type Switches = {
   tipsOff: boolean;
   /** "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): on unless the founder switched it off. Off hides the link and stops the round; nobody's hours are deleted. */
   timeWaitsOff: boolean;
+  /**
+   * The languages the founder has opened (plans/171-the-app-in-your-language.md). None until the founder ticks one,
+   * also where no switch has been saved yet: everybody sees English. English itself is never in the list.
+   */
+  openLanguages: Language[];
   /** The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The website does not read them. */
   appMemberships: AppMembershipsSwitch;
   appTips: boolean;
@@ -109,6 +115,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     tipsOff: row?.tipsOff ?? false,
     // "Tell me when a time opens" is on unless the founder switched it off: no row yet means on.
     timeWaitsOff: row?.timeWaitsOff ?? false,
+    // No language is open until the founder ticks one: no row yet means none, like the column's own default.
+    openLanguages: openLanguagesFrom(row?.openLanguages),
     // The apps: before the founder has saved any switch, each is where its column starts. Memberships in the apps
     // start "off" (plans/45-phone-apps/13-memberships.md, decision 7).
     appMemberships: row ? asAppPosition(row.appMemberships) : "off",
@@ -147,6 +155,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.projectsHosts !== undefined ? { projectsHosts: [...new Set(values.projectsHosts)].join(",") } : {}),
     ...(values.tipsOff !== undefined ? { tipsOff: values.tipsOff } : {}),
     ...(values.timeWaitsOff !== undefined ? { timeWaitsOff: values.timeWaitsOff } : {}),
+    ...(values.openLanguages !== undefined ? { openLanguages: openLanguagesFrom(values.openLanguages.join(",")).join(",") } : {}),
     ...(values.appMemberships !== undefined ? { appMemberships: asAppPosition(values.appMemberships) } : {}),
     ...(values.appTips !== undefined ? { appTips: values.appTips } : {}),
     ...(values.appAvailableNow !== undefined ? { appAvailableNow: values.appAvailableNow } : {}),

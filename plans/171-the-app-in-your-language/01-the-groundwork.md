@@ -145,6 +145,34 @@ app (no mark) gets English and changes nothing; a new app with a German phone ge
 door; the three emails; a changed English sentence shows English. A look at the pages in a browser, and the
 apps on both phones.
 
+## Piece 1a as built (24 December 2026)
+
+- `src/lib/home/languages.ts`, `say.ts`, `translated.ts`, `translation-rules.ts`: the list and the rule of
+  languages, the filling of blanks and plurals, an English object in another language, and what makes a
+  translation sound. All four in the folder the phone apps read too.
+- `src/lib/words.ts` reads `src/words/<language>/<area>.json`; `src/words/areas.ts` is the list of areas (empty
+  until 1b moves the first sentences); `src/words/files.test.ts` checks every translation file.
+- Two commands for a round: `npm run words:waiting` (what waits, by language and area; with a language and
+  `--json`, the sentences themselves) and `npm run words:put -- <language> <file>` (writes a round's
+  translations; it puts today's English beside each one itself, refuses one that is not sound, and takes out
+  what is no longer in the code).
+- The account: `language`, `language_chosen`; the founder's list: `site_switches.open_languages` (migration
+  0154). `src/lib/language-kept.ts` learns the language in the sign-in kit's own writes, quietly: it gives up
+  after two seconds when the row is held, like the "last active" date beside it. `src/lib/language.ts` is the
+  language of the page being made.
+- The apps' gate hands every address `language`, from the mark `x-connect-language`.
+- `<html lang dir>`: the page frame now asks for the language of each request. Five small pages that were
+  built once and served as they were (`/calendar/done`, `/host/now`, `/host/payouts-done`, `/identity/done`,
+  `/photo/done`) are made per request from now on, like the other 145; they would have to be anyway, once
+  their sentences are translated.
+- **Known and left:** an account keeps the FIRST language of the phone or browser that is one of ours, open
+  or not. Maria's browser says "French, then German"; only German is open. She sees the website in German,
+  and her emails come in English until French opens. Keeping the first open one instead would make every
+  account lag by up to a day whenever the founder opens a language, and people who do not come back would
+  never be written to in it.
+- Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (16 checks), the
+  unit tests, and a full build.
+
 ## Astra's read of this plan (GPT-6.3 Astra, high, 24 December 2026)
 
 "Ready with changes": the piece of our own fits this code; four things had to be settled before 1a.
