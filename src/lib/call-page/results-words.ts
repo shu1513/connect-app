@@ -75,8 +75,11 @@ export const RESULTS_WORDS = {
   rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. You have ${RATING.windowDays} days from the call.`,
   stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
   rateSend: "Send rating",
-  /** In the tip box's place, for a customer who has not rated (plans/157-next-call-first.md): it opens the box. */
-  tipLink: "Give a tip",
+  /**
+   * In the tip box's place, for a customer who has not rated (plans/157-next-call-first.md): it opens the box.
+   * "Thank-you", not "tip", as the box itself says (the founder, 23 December 2026).
+   */
+  tipLink: "Send a thank-you",
   /** `inApp`: the phone app has no refresh button, so it names what its screens have: pulling the page down (plans/61-walk-findings.md). */
   /**
    * Why the stars are not there (plans/125-stars-at-once.md). "running": the call is not over. "record": over, and

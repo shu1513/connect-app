@@ -30,7 +30,7 @@ export const TIP = {
    * and Lyft have one. Far under the ceiling of every card payment on Connect ($100,000).
    */
   maxCents: 50_000,
-  /** From this, $100.00, a box asks "You are sending Hana a gratitude of $150.00." before the card step (the founder). */
+  /** From this, $100.00, a box asks "You are sending Hana a thank-you of $150.00." before the card step (the founder). */
   sureFromCents: 10_000,
   /** After a rating of this many stars or fewer the customer is no longer asked (decision 2). */
   lowStars: 3,
@@ -104,21 +104,21 @@ export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("e
 
 /**
  * What the box says before the card step of a tip of $100.00 or more (plans/118, decision 8), or null for a smaller
- * tip, which gets no box: "You are sending Hana a gratitude of $150.00." ("gratitude" is the founder's word for
- * this one sentence; every other page says "tip".)
+ * tip, which gets no box: "You are sending Hana a thank-you of $150.00." (The founder's words: "a gratitude of"
+ * from 11 December 2026, "a thank-you of" since 23 December 2026, with the box that invites.)
  */
-export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a gratitude of ${withCommas(tipCents)}.` : null);
+export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a thank-you of ${withCommas(tipCents)}.` : null);
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
  * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2, and the
- * largest tip is $500.
+ * largest tip is $500. The refusals say "amount", not "tip", as the box that invites does (23 December 2026).
  */
 export function readTip(typed: string): number {
   const largest = MAX_TIP_CENTS;
-  const tooLarge = `The largest tip is $${largest / 100}.`;
+  const tooLarge = `The largest amount is $${largest / 100}.`;
   const tip = readSum(typed, tooLarge);
-  if (tip < TIP.minCents) throw new ContributionError("The smallest tip is $2.");
+  if (tip < TIP.minCents) throw new ContributionError("The smallest amount is $2.");
   if (tip > largest) throw new ContributionError(tooLarge);
   return tip;
 }

@@ -4,7 +4,8 @@ import { useRef } from "react";
 
 /**
  * The button that leads to the card step, and, for a large tip, the box that asks first (plans/118, decision 8; the
- * founder, 11 December 2026: "sending {host name} a gratitude of $500", "Confirm" and "Cancel"). `sure` is the box's sentence,
+ * founder, 11 December 2026: "sending {host name} a gratitude of $500", "Confirm" and "Cancel"; "a thank-you of" since
+ * 23 December 2026). `sure` is the box's sentence,
  * or null for a tip that needs no box: then this is the plain button.
  *
  * The box is the browser's own dialog, as the calendar's box is: the page behind is dimmed, and the Escape key is

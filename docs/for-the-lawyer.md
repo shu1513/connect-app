@@ -4218,7 +4218,9 @@ next page shows the amount, the fee and what the host receives, and asks again.
 **Added the same day, by the founder, against a mistyped amount.** The largest tip is $500
 after any call (before: $100,000, the ceiling of every card payment); more is refused with
 "The largest tip is $500." A tip of $100 or more opens a box before the card step, "You are
-sending Hana Host a gratitude of $150.00.", with Confirm and Cancel; only Confirm goes on. The Payment Terms
+sending Hana Host a gratitude of $150.00.", with Confirm and Cancel; only Confirm goes on.
+(Since 23 December 2026 these two read "The largest amount is $500." and "a thank-you of
+$150.00.": section 117.) The Payment Terms
 (section 11.5) name the smallest tip, US $2, and no largest one.
 
 **To decide:** whether the Payment Terms should name the largest tip; and whether suggesting
@@ -6076,7 +6078,8 @@ wording as on her page. Whether he asks or presses "Skip", the stars come next. 
 five star shapes; a press on a star saves the rating at that press, with no "Send" button. For
 five minutes after his first press he can press another star; after that the rating stands.
 The tip amounts stand under the stars only once he has given 4 or 5 stars; before he has
-rated, a small link "Give a tip" stands there. Plan: `plans/157-next-call-first.md`.
+rated, a small link "Give a tip" stands there ("Send a thank-you" since 23 December 2026:
+section 117). Plan: `plans/157-next-call-first.md`.
 
 The screen is not shown after a call that was cancelled or that nobody came to, after a booked
 call ended with the safety button, when either has blocked the other, when she is paused or
@@ -6963,3 +6966,43 @@ Questions:
 8. Help is given in English only. Must that be said before a person signs up?
 9. A person's language is a new piece of saved data. Is one line in the Privacy Policy
    enough? Can a language ever be sensitive data (it can hint at where someone comes from)?
+
+## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
+
+The founder: "people have a lot of negative feeling with tip", and he likes "Send {host name} a
+thank-you" more. So the screens that invite a customer after a call no longer say "tip":
+
+- The box under the stars is headed "Send Hana a thank-you" (before: "Thank Hana with a tip"),
+  and its button reads "Continue" (before: "Give a tip").
+- The small link for somebody who has not rated reads "Send a thank-you" (before: "Give a tip").
+- The next page is headed "A thank-you for Hana" (before: "A tip for Hana").
+- The box before $100 or more reads "You are sending Hana Host a thank-you of $150.00."
+  (before: "a gratitude of").
+- A refused amount reads "The largest amount is $500." or "The smallest amount is $2."
+  (before: "The largest tip", "The smallest tip").
+
+Everything else still says "tip": the Payment Terms (section 11.5) and the Host Agreement
+(section 6.3); the sentences on the next page, which the customer reads before the card step
+and whose version is saved with the payment ("You pay $5.00, once: a tip for your call with
+Hana on December 20." and "A tip is a thank-you for a call that has taken place. It does not buy
+another call or any promised reward, and it is not a donation to a charity."); the line on the
+call's page afterwards ("Your tip for Hana: $5.00"); the list on the customer's account page
+("Tips you gave"); the emails; and a host's earnings and statement. Nothing about the money
+has changed: the amounts, the fee that comes out of it (section 70), the three days it is only
+held, and who may give it back.
+
+Questions:
+
+1. The invitation says "thank-you"; the sentences he reads before paying, and the terms, say
+   "tip", and one of those sentences joins the two words ("A tip is a thank-you for a call that
+   has taken place"). Is that enough for the terms' rules about a tip to bind a customer who
+   pressed "Send a thank-you"? Or should the Payment Terms name the word the screens use?
+2. Does calling it a "thank-you" change what the payment is in law? It is still more money
+   for a call that took place, and the host's income. Could the word make it look like a gift
+   (for tax, for consumer law, or for the app stores' rules: Apple's guideline 3.2.1(vii)
+   says a gift connected to a service must be paid through the store; tips are not in the
+   phone apps today)?
+3. With the amounts in sight nobody can take the box for a message. The small link "Send a
+   thank-you" has no amount beside it; pressing it only opens the box with the amounts, and
+   nothing is paid before the next page and the card step. Is that clear enough under the
+   rules against misleading a customer?
