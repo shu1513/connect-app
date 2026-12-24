@@ -8,11 +8,12 @@ import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { blockAction } from "@/app/report/actions";
 import { BlockSure } from "@/components/block-sure";
-import { CallNotes, NotePage } from "@/components/note-page";
+import { CallNotes, LastingNote, NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
 import { NOTE_MAX } from "@/lib/people/contacts";
+import { NOTE_PAGE_WORDS } from "@/lib/home/note-page";
 import { getSignedIn, isAdminSession } from "@/lib/session";
 import { keptFor } from "@/lib/kept-for-case";
 import { requireUser } from "@/lib/session";
@@ -245,11 +246,13 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 
       {notes && (
-        // Her notes about this customer, open: this call's own note first (plans/164, rule 12), then her lasting note
-        // about them, and the calls before this one folded shut. A missed or cancelled call has no note: the lasting note alone.
+        // Her notes about this customer, open: this call's own note first (plans/164, rule 12), under "My note on this
+        // call"; then her lasting note about them, only where she has written one (two empty boxes, one under a date
+        // and one under "Notes", were "confusing": the founder, 24 December 2026; an empty one is on the page about
+        // the person); and the calls before this one folded shut. A missed or cancelled call has no note: the lasting note alone.
         <section className="mt-4" data-host-note>
-          {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} />}
-          <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} />
+          {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} heading={NOTE_PAGE_WORDS.thisCall} />}
+          <LastingNote key={user.id} always={!ownNote} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} heading={NOTE_PAGE_WORDS.about(otherName)} />
           {ownNote && <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.startsAt < ownNote.startsAt)} open={0} />}
         </section>
       )}

@@ -55,7 +55,8 @@ export const CONVERSATION_WORDS = {
   notAllowed: `Your message was not sent. It has words that ${APP_NAME} does not allow. Please take them out and send it again.`,
   notFound: "This conversation is not there.",
   wrong: "Something went wrong. Your message was not sent. Please try again.",
-  write: (name: string) => `Write to ${name}`,
+  /** The way into the conversation of a pair, and the label over its box. ("Write to Sam" until 24 December 2026: under her private notes it did not say that this is the one thing Sam receives.) */
+  write: (name: string) => `Message ${name}`,
   /** The same button where the person's name stands right above it ("People you have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
   message: "Message",
   messageTo: (name: string) => `Message ${name}`,

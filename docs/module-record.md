@@ -24759,3 +24759,32 @@ form's number, the request then answered for both, "Past calls" saying "Partial 
 checked:** the rows of the table are the ones it had (Astra would drop "The fee in total" and "Total": the
 founder's to say); the phone screens were not looked at on a phone; a call with several payments, one refund going
 through and the next refused, is covered by the step's own sentences but by no check.
+
+## The page after a call: one clear note box, and "Message Sam" (24 December 2026)
+
+**Why.** The founder, looking at the host's page after a call: under each other stood a box headed with a bare date
+("Dec 24", "Add a note…"), a box headed "Notes" ("Write a note…"), and a button "Write to Sam". "This part is
+confusing": the two boxes looked the same, neither said what it is about, and above "Write to Sam" they could read as
+something Sam receives. Asked what to do: "do what you think is the best".
+
+**What.** On the page after a call, website and phone apps:
+
+- The call's own note is headed "My note on this call" in place of its day (`NOTE_PAGE_WORDS.thisCall`; on the page
+  about the person each call's note keeps its day, which is what tells them apart there).
+- Her lasting note about the person is shown there only where she has written one, headed "My notes with Sam". An
+  empty one is not drawn; it is on the page about the person. (After a missed or cancelled call, which has no note of
+  its own, the lasting note is shown as before, empty or not.)
+- "Write to Sam" reads "Message Sam", everywhere the button stands (a request, the page after a call, Contacts) and
+  over the box of a conversation: `CONVERSATION_WORDS.write`. "Write to" stays where an email address follows.
+
+**Not built.** The lasting note is not taken off the page for good, as first proposed: a host who has written "Likes
+sourdough" about Sam should read it where she writes about the call.
+
+**Astra's read, and what was done.** Once her lasting note is drawn on that page it stays for as long as the page is
+open (`LastingNote`): a fresh reading that found it emptied on another device would have taken away what she was
+typing. A screen reader hears each box by its own heading. A long name in the heading wraps.
+
+**Checked.** Unit tests. On a private database: `call-notes-check`, `app-conversations-check` (two of its field lists
+had fallen behind other work, the opening answer's "language" and four fields of a person on Contacts: brought up to
+date), `app-results-check`, `app-people-check`, `check-in-check`. Pictures of the page with and without a lasting
+note. Not checked: the screen on a phone (the app's lint, types and tests run on the pull request).

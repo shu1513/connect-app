@@ -494,7 +494,7 @@ async function main() {
     await raw(cStopped, stop.id, 1, 11 * DAY);
     {
       const a = await asOnTheWebsite(cory, cAround);
-      check("around a call: the box is open, with its label and the longest length, and nothing written under it", a.same && a.page.box?.label === `Write to ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === "" && a.page.closed === null, a.detail);
+      check("around a call: the box is open, with its label and the longest length, and nothing written under it", a.same && a.page.box?.label === `Message ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === "" && a.page.closed === null, a.detail);
       check("...with the ordinary way to book her: the button, and her page in the app", a.page.book?.label === `Book a time with ${ava.displayName}` && a.page.book.handle === ava.handle);
       check("...and no switch yet: the two have not talked", a.page.mute === null);
       const b = await asOnTheWebsite(cory, cInside);
@@ -534,7 +534,7 @@ async function main() {
     const hNever = await conversation(hana.id, none.id);
     {
       const a = await asOnTheWebsite(hana, hQuiet);
-      check("a host may wake a quiet conversation with someone she talked with: the box is open, under his own name", a.same && a.page.box?.label === `Write to ${carl.name}` && a.page.mute === null && a.page.book === null, a.detail);
+      check("a host may wake a quiet conversation with someone she talked with: the box is open, under his own name", a.same && a.page.box?.label === `Message ${carl.name}` && a.page.mute === null && a.page.book === null, a.detail);
       const b = await asOnTheWebsite(hana, hMuted);
       const c = await asOnTheWebsite(hana, hBlocked);
       check("a customer who switched her off, and one who blocked her: each \"is not taking messages right now\"", b.same && c.same && b.page.closed === `${mute.name} is not taking messages right now.` && c.page.closed === `${bloc.name} is not taking messages right now.`, `${b.detail} / ${c.detail}`);
@@ -747,7 +747,7 @@ async function main() {
     {
       const request = (await asApp(`/api/app/bookings/${first.bookingId}`, { jar: cory.jar })).json as AppBooking;
       const hers = (await asApp(`/api/app/bookings/${first.bookingId}`, { jar: hana.jar })).json as AppBooking;
-      check("an accepted request that became a call: \"Write to\" for each of the two, under the name each knows the other by", request.write === `Write to ${hana.displayName}` && hers.write === `Write to ${cory.name}` && request.call?.id === first.callId);
+      check("an accepted request that became a call: \"Write to\" for each of the two, under the name each knows the other by", request.write === `Message ${hana.displayName}` && hers.write === `Message ${cory.name}` && request.call?.id === first.callId);
       const startsAt = new Date(Date.now() + 3 * DAY);
       const [waiting] = await db.insert(schema.bookings).values({ hostId: hana.id, customerId: cory.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning({ id: schema.bookings.id });
       check("a request that still waits for its answer has none", ((await asApp(`/api/app/bookings/${waiting.id}`, { jar: cory.jar })).json as AppBooking).write === null);
@@ -756,7 +756,7 @@ async function main() {
       const cancelledResults = (await asApp(`/api/app/calls/${cancelled.callId}/results`, { jar: ben.jar })).json as AppResults;
       const hersResults = (await asApp(`/api/app/calls/${past.callId}/results`, { jar: hana.jar })).json as AppResults;
       // (A customer has "Message" on her page instead: plans/157, part 3.)
-      check("the page after a call has it for the host, and not for the customer; a cancelled call has none", hersResults.write === `Write to ${ben.name}` && results.write === null && cancelledResults.write === null);
+      check("the page after a call has it for the host, and not for the customer; a cancelled call has none", hersResults.write === `Message ${ben.name}` && results.write === null && cancelledResults.write === null);
       // "Message" on her page (plans/157, part 3): the app names the host by her handle, and the asker is her customer.
       const fromPage = await post(ben, "", { host: hana.handle });
       check('"Message" on her page opens the conversation of a customer who has talked with her; someone who has not, and a host who names herself, are refused in the same sentence', fromPage.status === 200 && isConversationOpened(fromPage.json) && sentence(await post(olga, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(ben, "", { host: "nobody-of-that-name" })) === CONVERSATION_WORDS.cannotWrite, `${fromPage.status}`);
@@ -771,10 +771,11 @@ async function main() {
       // What copies of the app already read: the app's own readers must still take the grown answers.
       const start = (await asApp("/api/app/start", { jar: cory.jar })).json;
       check("the app's readers of today still take the grown answers: on opening, a request, the page after a call", isStart(start) && isBooking(request) && isBooking(hers) && isResults(results) && isResults(cancelledResults));
-      // (Part 19, deleting your own account, added two fields to the opening answer since: its switch, and the name of its button.)
+      // (Part 19, deleting your own account, added two fields to the opening answer since: its switch, and the name of its button.
+      // Plan 171, the app's languages, added "language".)
       check(
         "the new fields are only these: the switch on opening, and \"Write to\" on a request and after a call (and part 19's two on opening: its switch and its button's name)",
-        typeof (start as AppStart).switches.messages === "boolean" && keysOf((start as AppStart).switches) === "accountDeletion,availableNow,memberships,messages,tips" && keysOf(start) === "deleteAccountLabel,me,supportEmail,switches,termsVersion,updateNeeded" && "write" in request && "write" in results,
+        typeof (start as AppStart).switches.messages === "boolean" && keysOf((start as AppStart).switches) === "accountDeletion,availableNow,memberships,messages,tips" && keysOf(start) === "deleteAccountLabel,language,me,supportEmail,switches,termsVersion,updateNeeded" && "write" in request && "write" in results,
         `${keysOf((start as AppStart).switches)} / ${keysOf(start)}`,
       );
     }
@@ -873,7 +874,7 @@ async function main() {
       const withEve = await conversation(hana.id, eve.id);
       await raw(withEve, eve.id, 1);
       const page = await pageOf(hana, withEve);
-      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Write to this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer ask you for calls or write to you.") && (page.block?.sure ?? "").includes(". This customer is told"));
+      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Message this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer ask you for calls or write to you.") && (page.block?.sure ?? "").includes(". This customer is told"));
       check("...and in her list", (await listOf(hana)).list.find((one) => one.id === withEve)?.name === "A customer");
       await raw(withEve, hana.id, 5);
       const limit = await send(hana, withEve, "One more");
@@ -884,7 +885,7 @@ async function main() {
       check("...and in the sentence why she cannot write, on the screen and for a message sent too late", closedPage.closed === "This customer is not taking messages right now." && late.status === 400 && sentence(late) === closedPage.closed);
       await db.update(conversations).set({ customerMutedAt: null }).where(eq(conversations.id, withEve));
       const evesResults = (await asApp(`/api/app/calls/${evesCall.callId}/results`, { jar: hana.jar })).json as AppResults;
-      check("...and in \"Write to\" on the page after a call", evesResults.write === "Write to this customer");
+      check("...and in \"Write to\" on the page after a call", evesResults.write === "Message this customer");
 
       // Contacts: "Write to" beside someone who was her customer, named by the mark her own list sent.
       const kit = await known("kit"); // a past customer she has no conversation with yet
@@ -893,7 +894,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"));
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Message ${kit.name}` && entry(carl.name)?.write === `Message ${carl.name}` && entry("A customer")?.write === "Message this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), isContacts(contacts) ? [...new Set(contacts.people.map((one) => `${keysOf(one)} ${one.write}`))].join(" | ") : "not a list");
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });
