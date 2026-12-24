@@ -101,3 +101,17 @@ the three points above were found right. One point, taken: reading only the row'
 forty on all calls of those days, so a busy week of calls with regulars could crowd out a first call. The cut now
 comes after the first calls are picked.
 
+## CodeRabbit's review (pull request 597)
+
+Three points.
+
+Taken: a second booked call that he then missed was not counted as "booked again" (only calls both came to were
+counted), so he came back onto the row once it was over. Now any later booked call that was not cancelled keeps
+him off.
+
+Not taken, and why:
+- "An old helper could wipe an account without deleting the new table's rows, if the website is updated first."
+  A "×" is only stored while both accounts are open, and an account is wiped 30 days after it is closed; the
+  helper is updated minutes after the website.
+- The cut of forty again (point 5 above).
+

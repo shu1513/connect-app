@@ -11,7 +11,7 @@
  * What is read: the calls she hosted that ended in these days, how many calls each of those people has had with
  * her, then a fixed number of questions about the few people left. One short question for someone who is not a host.
  */
-import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { checkInToday } from "@/lib/home/check-in";
 import { FOLLOW_UP, followUpDue, type FollowUp } from "@/lib/home/follow-up";
@@ -58,7 +58,7 @@ export async function followUp(hostId: string, timeZone: string | null | undefin
   // (The cut comes after this, never before: a week of calls with regulars must not crowd a first call out.)
   const due = lately.filter((call) => callsOf.get(call.customerId) === 1 && followUpDue(call.endsAt, now)).slice(0, LOOKED_AT);
 
-  const [ok, hidden] = await Promise.all([
+  const [ok, hidden, booked] = await Promise.all([
     suggestable(
       hostId,
       due.map((call) => ({ customerId: call.customerId, callId: call.id })),
@@ -79,11 +79,33 @@ export async function followUp(hostId: string, timeZone: string | null | undefin
               ),
             ),
           ),
+    // The newest booked call of each that was not cancelled, whether or not both came to it: a later one than his
+    // first call means he has booked her again, also when he then missed it.
+    due.length === 0
+      ? []
+      : db
+          .select({ customerId: calls.customerId, latest: sql<Date>`max(${calls.startsAt})`.mapWith(calls.startsAt) })
+          .from(calls)
+          .innerJoin(bookings, eq(bookings.callId, calls.id))
+          .where(
+            and(
+              eq(calls.hostId, hostId),
+              inArray(
+                calls.customerId,
+                due.map((call) => call.customerId),
+              ),
+              isNull(calls.cancelledAt),
+            ),
+          )
+          .groupBy(calls.customerId),
   ]);
   const off = new Set(hidden.map((row) => row.id));
+  const latestOf = new Map(booked.map((one) => [one.customerId, one.latest]));
   const shown = due
     .filter((call) => {
       if (off.has(call.customerId)) return false;
+      const latest = latestOf.get(call.customerId);
+      if (latest && latest > call.startsAt) return false;
       const talk = ok.get(call.customerId);
       // She has written to him since the call: that was the follow-up.
       return talk !== undefined && !(talk.hostLastWroteAt && talk.hostLastWroteAt > call.endsAt);

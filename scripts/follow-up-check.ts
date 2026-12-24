@@ -257,6 +257,22 @@ async function main() {
       },
     );
     await leavesOut(
+      "a second booked call that he missed: he booked her again",
+      async () => {
+        const startsAt = new Date(now.getTime() - 20 * HOUR);
+        const [row] = await db.insert(schema.calls).values({ hostId: hope.id, customerId: gus.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `followup-${randomUUID()}` }).returning();
+        callIds.push(row.id);
+        madeId = row.id;
+        await db.insert(schema.bookings).values({ ...bookingOf(hope.id, gus.id, startsAt), stage: "accepted", requestedAt: startsAt, decidedAt: startsAt, callId: row.id });
+        await db.insert(schema.attendanceEvents).values({ provider: "followup", providerEventId: randomUUID(), callId: row.id, type: "participant_joined", participantIdentity: hope.id, providerTime: startsAt, payload: "{}" });
+      },
+      async () => {
+        await db.delete(schema.bookings).where(eq(schema.bookings.callId, madeId));
+        await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, madeId));
+        await db.delete(schema.calls).where(eq(schema.calls.id, madeId));
+      },
+    );
+    await leavesOut(
       'a second call going on now that was finished early with "End call now": not on the row for the rest of its booked time',
       async () => {
         const startsAt = new Date(now.getTime() - 10 * MINUTE);
