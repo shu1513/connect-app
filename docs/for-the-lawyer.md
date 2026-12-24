@@ -6597,6 +6597,11 @@ There is no email and no message in his inbox. He is told only while he could re
 her (no block, no pause, nothing owed, she did not just say no to him). It stops the way
 section 93 stops: when he books a call with her, or presses "Stop".
 
+**Changed on 24 December 2026 (plan 160, asked for by the founder).** The row has a small
+"×". He presses it and the row is put away until that host next switches "Available now"
+on. We store which switched-on stretch of hers he put away, on the record of his marked
+hours. The host is not told. His hours and his phone notifications stay as they are.
+
 **Questions:**
 
 1. He asked for it himself, for that host and those hours. Is a phone notification "she is

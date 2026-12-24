@@ -50,8 +50,9 @@ begin, he is told then.
 4. **How often.** At most one phone notification about one host in 24 hours. A host who switches on and off all
    evening does not pester him. This count is apart from the one message a day about bookable times.
 5. **The row is not counted.** It stands whenever rule 1 and rule 2 hold, also on the second evening running, and
-   goes by itself when she switches off, is taken by a call, or his hour ends. It has no "Done" and no "×":
-   nothing waits for him.
+   goes by itself when she switches off, is taken by a call, or his hour ends. It has no "Done": nothing waits
+   for him. **It has an "×" since 24 December 2026** (see "The row's arrow and its "×"" below): he puts the row
+   away, and it is back when she switches on again.
 6. **A notification that is no longer true is not sent**: it is looked at again before it goes (she is still
    available for him, now is still inside one of his hours), and it runs out at the end of his marked hours. One
    that was delivered and is touched late still opens her page as it is then, the way a touched "new message"
@@ -146,6 +147,24 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
 - Read by Astra (two points, both taken): the app takes a row only with a handle its host screen can open, and
   the check removes its test ID check even when a step before it fails.
 
+## The row's arrow and its "×" (24 December 2026)
+
+The founder, looking at the row: "is this clickable that takes to the booking page of Zoe? also no way to close
+it. should we have a "x"? you decide". My decision: yes to both.
+
+- **A small arrow "›"** at the end of the row, as on every row that is pressed whole. The row already led to her
+  page; nothing said so.
+- **An "×"** beside it. Sam presses it and the row "Zoe Hart is available now" is gone. It stays away for as long
+  as Zoe stays switched on. When she switches off and on again, the row is back. Only the row is put away: his
+  marked hours stay, and so do his phone notifications. Zoe is told nothing.
+- **How it is kept.** One new field on his marked hours for that host (`time_waits.now_hidden_period`): the
+  stretch of her "Available now" (`host_calendars.available_period`) he put away. The row is left out only while
+  that is the stretch she is in (`availableNowFor`). Nothing to clean up: a new stretch has a new mark.
+- **Website:** a small form beside the link (`hideAvailableNowAction`), never inside it. **Apps:**
+  `POST /api/app/hosts/[handle]/wait/hide-now`, the same answer whatever there was to put away; the app is sent the
+  button's name (`nowForYou[].hide`) and draws no "×" for a server from before it.
+- **Checked** by `available-now-in-hours-check` (the rule) and section 13 of `app-home-check` (website and app).
+
 ## Astra's read of part 1 (GPT-6.3 Astra, 21 December 2026; eight points)
 
 Taken:
@@ -212,3 +231,5 @@ Known and left as it is:
 - **Telling Maya how many people will be told when she switches on.** It could nudge her to switch on in those
   hours. Left out of a first version; say if it is wanted.
 - **A pop-up over every screen.** Choice E.
+- **An "×" that also stops the phone notification, or that lasts longer than her stretch.** The "×" clears the
+  row he is looking at; "Stop" on her page is the way to end all of it (my choice, 24 December 2026).
