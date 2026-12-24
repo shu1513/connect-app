@@ -56,6 +56,28 @@ export function readTranslations(language: Language, area: string, folder: strin
   }
 }
 
+/**
+ * The same file for the tool that writes a round (scripts/words.ts): only a file that is not there
+ * counts as empty. One that is there and cannot be read stops the round: read as empty, it would be
+ * written over, and every translation in it lost.
+ */
+export function readTranslationsStrictly(language: Language, area: string, folder: string = WORDS_FOLDER): Translations {
+  if (language === ENGLISH || !isLanguage(language) || !AREA_NAME.test(area)) throw new Error(`"${language}/${area}" is not a translation file`);
+  let text: string;
+  try {
+    text = readFileSync(path.join(folder, language, `${area}.json`), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+  const read: unknown = JSON.parse(text);
+  if (read === null || typeof read !== "object" || Array.isArray(read)) throw new Error("a translation file must hold one object");
+  for (const [name, pair] of Object.entries(read)) {
+    if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || typeof pair[1] !== "string") throw new Error(`"${name}" is not [the English sentence, the translation]`);
+  }
+  return read as Translations;
+}
+
 const kept = new Map<string, { english: unknown; words: unknown }>();
 
 /**

@@ -5,6 +5,7 @@
  * The account learns its language at the moments the sign-in kit writes anyway: when the account
  * is made, at each sign-in, and each time a sign-in is extended (src/lib/auth.ts). Never while a
  * page is drawn: the reading of who is signed in writes nothing, on purpose (src/lib/session.ts).
+ * And never from a sign-in that is not finished: see `Moment`.
  *
  * A language the person chose themselves is never written over by what a phone or browser says.
  *
@@ -13,7 +14,8 @@
  */
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { LANGUAGE_HEADER } from "./app-door/rules";
+import { APP_HEADER, LANGUAGE_HEADER } from "./app-door/rules";
+import { errorSummary } from "./email";
 import { ENGLISH, isLanguage, languageInEffect, languageOf, tagsOf, type Language } from "./home/languages";
 
 /** Where a browser keeps the language someone picked with the small link while signed out. */
@@ -28,38 +30,59 @@ function cookieOf(requestHeaders: Headers): string | null {
   return null;
 }
 
+/** A request of the phone app's: to one of its own addresses, or to the sign-in kit (which the app marks "expo-origin"). */
+const fromTheApp = (requestHeaders: Headers) => requestHeaders.has(APP_HEADER) || requestHeaders.has("expo-origin");
+
 /**
  * What a request says about its sender's language.
  *
  *   - `picked`: the language in the browser's cookie, which only the small link writes: their own choice.
- *   - `detected`: the first language of their phone or browser that is one of ours, open or not. The
- *     phone app says it in its own mark; a browser in "Accept-Language". Null when the request says
- *     nothing we know, as a copy of the app from before this plan does on Android.
+ *   - `detected`: the first language of their phone or browser that is one of ours, open or not.
+ *
+ * A browser says its languages in "Accept-Language". The phone app says them in a mark of its own,
+ * and nothing else of an app's request is read: a copy of the app from before this plan sends no
+ * such mark, and so says nothing at all, even where its phone adds an "Accept-Language" by itself.
+ * It goes on in English and leaves the account's language as it is.
  */
 export function languageToldBy(requestHeaders: Headers): { picked: Language | null; detected: Language | null } {
-  const cookie = cookieOf(requestHeaders);
-  const tags = tagsOf(requestHeaders.get(LANGUAGE_HEADER) ?? requestHeaders.get("accept-language"));
+  const app = fromTheApp(requestHeaders);
+  const cookie = app ? null : cookieOf(requestHeaders);
+  const tags = tagsOf(requestHeaders.get(app ? LANGUAGE_HEADER : "accept-language"));
   return { picked: isLanguage(cookie) ? cookie : null, detected: tags.map(languageOf).find((language) => language !== null) ?? null };
 }
+
+/**
+ * When the account is learning:
+ *
+ *   - "made": the account was just made. Only what the phone or browser says is kept. The cookie's
+ *     choice is not taken yet: whoever filled in the form has not shown that the address is theirs.
+ *   - "signed in": a sign-in was just made. A choice made while signed out becomes the account's own.
+ *     `secondStepOpen`: the sign-in was made by a password alone, and an account with a second
+ *     step has not been signed in to yet (the sign-in kit makes the sign-in, then takes it away
+ *     again and asks for the code). Such an account learns nothing here; it learns from the
+ *     sign-in that the code makes.
+ *   - "still here": a sign-in was extended. Only what the phone or browser says is kept: this
+ *     can happen on the way to another account's sign-in, in the same browser.
+ */
+export type Moment = { at: "made" | "still here" } | { at: "signed in"; secondStepOpen: boolean };
 
 type Told = ReturnType<typeof languageToldBy>;
 
 /**
  * Brings an account's language up to date from what a request said (`languageToldBy`). One small
  * write, and only when something differs; an account whose owner chose a language is left alone.
- * A choice made while signed out (the cookie) becomes the account's own choice.
  */
-export async function learnLanguage(userId: string, told: Told, writer: Pick<typeof db, "update"> = db): Promise<void> {
-  const notChosen = and(eq(schema.user.id, userId), eq(schema.user.languageChosen, false));
-  if (told.picked) {
-    await writer.update(schema.user).set({ language: told.picked, languageChosen: true }).where(notChosen);
+export async function learnLanguage(userId: string, told: Told, moment: Moment, writer: Pick<typeof db, "update"> = db): Promise<void> {
+  const mine = and(eq(schema.user.id, userId), eq(schema.user.languageChosen, false), moment.at === "signed in" && moment.secondStepOpen ? eq(schema.user.twoFactorEnabled, false) : undefined);
+  if (told.picked && moment.at === "signed in") {
+    await writer.update(schema.user).set({ language: told.picked, languageChosen: true }).where(mine);
     return;
   }
   if (!told.detected) return;
   await writer
     .update(schema.user)
     .set({ language: told.detected })
-    .where(and(notChosen, or(isNull(schema.user.language), ne(schema.user.language, told.detected))));
+    .where(and(mine, or(isNull(schema.user.language), ne(schema.user.language, told.detected))));
 }
 
 /** The quiet write gives up after this long when another step holds the person's row, as the "last active" date beside it does. */
@@ -67,20 +90,22 @@ const QUIET_WAITS_MS = 2_000;
 
 /**
  * The same, for the sign-in kit's own steps, from the request that made the account, signed in to
- * it, or extended its sign-in. A side note to what the person came to do: it never fails a sign-up
- * or a sign-in, never keeps one waiting for long, and says in the log when it could not write.
+ * it, or extended its sign-in. A side note to what the person came to do: the sign-in kit starts it
+ * and does not wait for it, so it never fails a sign-up or a sign-in and never makes one slower. It
+ * says in the log when it could not write.
  */
-export async function learnLanguageQuietly(userId: string, requestHeaders: Headers | null | undefined): Promise<void> {
+export async function learnLanguageQuietly(userId: string, requestHeaders: Headers | null | undefined, moment: Moment): Promise<void> {
   if (!requestHeaders) return;
   const told = languageToldBy(requestHeaders);
-  if (!told.picked && !told.detected) return;
+  if (!told.detected && !(told.picked && moment.at === "signed in")) return;
   try {
     await db.transaction(async (tx) => {
       await tx.execute(sql.raw(`set local lock_timeout = ${QUIET_WAITS_MS}`));
-      await learnLanguage(userId, told, tx);
+      await learnLanguage(userId, told, moment, tx);
     });
   } catch (error) {
-    console.error(`[language] could not write the language for ${userId}`, error instanceof Error ? error.message.slice(0, 200) : "unknown error");
+    // The error itself is not written out: a database error quotes the query and its values.
+    console.error(`[language] could not write the language for ${userId} (${errorSummary(error)})`);
   }
 }
 

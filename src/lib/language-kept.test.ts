@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const founders = vi.fn();
 vi.mock("@/db", async () => ({ db: { select: () => ({ from: () => ({ where: () => founders() }) }) }, schema: await vi.importActual("@/db/schema") }));
 
-import { LANGUAGE_HEADER } from "./app-door/rules";
+import { APP_HEADER, LANGUAGE_HEADER } from "./app-door/rules";
 import { LANGUAGE_COOKIE, languageOfAsker, languageToldBy, languageToWriteIn, learnLanguageQuietly } from "./language-kept";
 
 beforeEach(() => {
@@ -20,8 +20,19 @@ describe("what a request says about its sender's language", () => {
     expect(told({ "accept-language": "en-GB,de;q=0.5" })).toEqual({ picked: null, detected: "en" });
   });
 
-  it("the app says it in its own mark, which comes before anything else", () => {
-    expect(told({ [LANGUAGE_HEADER]: "ja-JP,en-US", "accept-language": "de" })).toEqual({ picked: null, detected: "ja" });
+  it("the phone app says it in its own mark, and nothing else of its request is read", () => {
+    expect(told({ [APP_HEADER]: "ios 1.2.0", [LANGUAGE_HEADER]: "ja-JP,en-US", "accept-language": "de" })).toEqual({ picked: null, detected: "ja" });
+    expect(told({ "expo-origin": "connect://", [LANGUAGE_HEADER]: "ja-JP", "accept-language": "de" })).toEqual({ picked: null, detected: "ja" });
+    expect(told({ [APP_HEADER]: "ios 1.2.0", [LANGUAGE_HEADER]: "de", cookie: `${LANGUAGE_COOKIE}=fr` })).toEqual({ picked: null, detected: "de" });
+  });
+
+  it("a copy of the app from before this plan says nothing, even where its phone adds a browser's header", () => {
+    expect(told({ "expo-origin": "connect://", "accept-language": "ja" })).toEqual({ picked: null, detected: null });
+    expect(told({ [APP_HEADER]: "android 1.0.0", "accept-language": "ja", cookie: `${LANGUAGE_COOKIE}=fr` })).toEqual({ picked: null, detected: null });
+  });
+
+  it("a browser cannot speak through the app's mark", () => {
+    expect(told({ [LANGUAGE_HEADER]: "ja", "accept-language": "de" })).toEqual({ picked: null, detected: "de" });
   });
 
   it("a request that says nothing we know says nothing", () => {
@@ -70,15 +81,18 @@ describe("learning an account's language", () => {
   it("never fails the sign-in it rides on", async () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     // The stand-in database above cannot write: the attempt fails, and that is swallowed and said in the log.
-    await expect(learnLanguageQuietly("u1", new Headers({ "accept-language": "de" }))).resolves.toBeUndefined();
+    await expect(learnLanguageQuietly("u1", new Headers({ "accept-language": "de" }), { at: "signed in", secondStepOpen: true })).resolves.toBeUndefined();
     expect(said).toHaveBeenCalledTimes(1);
     said.mockRestore();
   });
 
   it("does nothing where there is no request to learn from, or the request says nothing", async () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
-    await learnLanguageQuietly("u1", null);
-    await learnLanguageQuietly("u1", new Headers({ "accept-language": "tlh" }));
+    await learnLanguageQuietly("u1", null, { at: "still here" });
+    await learnLanguageQuietly("u1", new Headers({ "accept-language": "tlh" }), { at: "still here" });
+    // A choice made while signed out is taken at a sign-in only: here there is nothing to write, so nothing is tried.
+    await learnLanguageQuietly("u1", new Headers({ cookie: `${LANGUAGE_COOKIE}=fr` }), { at: "made" });
+    await learnLanguageQuietly("u1", new Headers({ cookie: `${LANGUAGE_COOKIE}=fr` }), { at: "still here" });
     expect(said).not.toHaveBeenCalled();
     said.mockRestore();
   });

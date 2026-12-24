@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { say } from "./home/say";
-import { readTranslations, translationsFrom, wordsIn } from "./words";
+import { readTranslations, readTranslationsStrictly, translationsFrom, wordsIn } from "./words";
 
 const folder = mkdtempSync(path.join(tmpdir(), "connect-words-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -48,6 +48,21 @@ describe("a translation file, read from the disk", () => {
   it("is read strictly", () => {
     expect(() => translationsFrom("null")).toThrow();
     expect(translationsFrom('{"a":["x","y"],"b":["x",1],"c":["x","y","z"]}')).toEqual({ a: ["x", "y"] });
+  });
+});
+
+describe("the same file, for the tool that writes a round", () => {
+  it("only a file that is not there counts as empty", () => {
+    expect(readTranslationsStrictly("de", "nothing-here", folder)).toEqual({});
+    expect(readTranslationsStrictly("ja", "account", folder)).toEqual({});
+  });
+
+  it("a file that is there and cannot be read stops the round, so it is never written over", () => {
+    expect(() => readTranslationsStrictly("de", "broken", folder)).toThrow();
+    expect(() => readTranslationsStrictly("de", "list", folder)).toThrow("must hold one object");
+    // The file the reader for pages takes two good pairs from holds two entries that are no pairs.
+    expect(() => readTranslationsStrictly("de", "account", folder)).toThrow('"odd" is not');
+    expect(() => readTranslationsStrictly("de", "../de/account", folder)).toThrow();
   });
 });
 

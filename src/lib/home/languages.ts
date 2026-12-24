@@ -74,7 +74,9 @@ const PLAIN = ["en", "de", "fr", "es", "it", "ja", "ko", "nl", "pl", "tr", "id",
 export function languageOf(tag: string): Language | null {
   const parts = tag.trim().toLowerCase().split(/[-_]/);
   const first = parts[0];
-  const rest = parts.slice(1);
+  // What follows a single letter ("-x-", "-u-") is a private note or a setting, not a way of writing or a place.
+  const note = parts.findIndex((part, place) => place > 0 && part.length === 1);
+  const rest = parts.slice(1, note === -1 ? undefined : note);
   if (first === "zh") {
     // The way of writing, when the tag names it, says more than the place: "zh-Hans-HK" is simplified.
     if (rest.includes("hant")) return "zh-Hant";
@@ -115,11 +117,13 @@ export function tagsOf(header: string | null | undefined): string[] {
   if (!header) return [];
   const found: Array<{ tag: string; weight: number; place: number }> = [];
   for (const [place, piece] of header.slice(0, 1000).split(",").entries()) {
-    const [tag, ...settings] = piece.trim().split(";");
+    const [first, ...settings] = piece.split(";");
+    const tag = first.trim();
     if (!/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{1,8})*$/.test(tag)) continue;
-    const q = settings.map((setting) => /^\s*q=([0-9.]+)\s*$/.exec(setting)?.[1]).find((value) => value !== undefined);
-    const weight = q === undefined ? 1 : Number(q);
-    if (!Number.isFinite(weight) || weight <= 0) continue;
+    // The weight a browser gives a language: "q=0.8". A weight that is no number from 0 to 1 is no weight: the tag is skipped.
+    const q = settings.map((setting) => /^\s*q\s*=(.*)$/i.exec(setting)?.[1].trim()).find((value) => value !== undefined);
+    const weight = q === undefined ? 1 : /^(0(\.\d{0,3})?|1(\.0{0,3})?)$/.test(q) ? Number(q) : 0;
+    if (weight <= 0) continue;
     found.push({ tag, weight, place });
   }
   return found

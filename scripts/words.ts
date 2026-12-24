@@ -9,19 +9,22 @@
  * A sentence waits when it has no translation, or when its English was changed in the code since
  * the translation was made. Until the round, people who read that language see it in English.
  *
- * `round.json` holds only translations: { "<area>": { "<sentence's name>": "<translation>" } }.
- * The tool itself puts today's English sentence beside each one, so the pair can never be made by
- * hand wrongly; it refuses a translation that is not sound (other blanks, a missing plural form),
- * and it takes out of a file whatever sentence is no longer in the code.
+ * `round.json` holds, for each area, each sentence's name with the pair the files keep too:
+ * { "<area>": { "<sentence's name>": ["<the English sentence it was translated from>", "<the translation>"] } }.
+ * The English sentence is part of it on purpose: if it was changed in the code between handing out
+ * and handing in, the translation is of the old sentence and is refused, never filed under the new
+ * one. The tool also refuses a translation that is not sound (other blanks, a missing plural form),
+ * stops when a file it would write over cannot be read, and takes out of a file whatever sentence is
+ * no longer in the code.
  *
  * Needs no database and no running website.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ENGLISH, isLanguage, LANGUAGES, type Language } from "../src/lib/home/languages";
-import { faultsOf, faultsOfEnglish } from "../src/lib/home/translation-rules";
-import { sentencesOf, waitingIn } from "../src/lib/home/translated";
-import { AREA_NAME, readTranslations, WORDS_FOLDER } from "../src/lib/words";
+import { faultsOfEnglish, roundInto } from "../src/lib/home/translation-rules";
+import { sentencesOf, waitingIn, type Translations } from "../src/lib/home/translated";
+import { AREA_NAME, readTranslations, readTranslationsStrictly, WORDS_FOLDER } from "../src/lib/words";
 import { AREAS } from "../src/words/areas";
 
 const others = LANGUAGES.map((language) => language.code).filter((code) => code !== ENGLISH);
@@ -78,29 +81,26 @@ function put(args: string[]): number {
     console.error("npm run words:put -- <language> <round.json>");
     return 1;
   }
-  const round = JSON.parse(readFileSync(file, "utf8")) as Record<string, Record<string, string>>;
+  const round = JSON.parse(readFileSync(file, "utf8")) as unknown;
+  if (round === null || typeof round !== "object" || Array.isArray(round)) {
+    console.error('The round\'s file must hold one object: { "<area>": { "<sentence\'s name>": ["<the English sentence>", "<the translation>"] } }');
+    return 1;
+  }
   const wrong: string[] = [];
   const toWrite: Array<{ area: string; text: string; written: number; kept: number }> = [];
-  for (const area of Object.keys(round)) if (!(area in AREAS)) wrong.push(`"${area}" is not an area`);
+  for (const area of Object.keys(round)) if (!Object.hasOwn(AREAS, area)) wrong.push(`"${area}" is not an area`);
   for (const [area, english] of areas) {
-    const given = round[area] ?? {};
-    const before = readTranslations(language, area);
-    const names = new Set(sentencesOf(english).map((sentence) => sentence.name));
-    for (const name of Object.keys(given)) if (!names.has(name)) wrong.push(`${area}, "${name}": no such sentence in the code`);
-    const pairs: Array<[string, string, string]> = [];
-    let written = 0;
-    for (const sentence of sentencesOf(english)) {
-      const translation = given[sentence.name];
-      if (typeof translation === "string") {
-        for (const fault of faultsOf(language, sentence.english, translation)) wrong.push(`${area}, "${sentence.name}": ${fault}`);
-        pairs.push([sentence.name, sentence.english, translation]);
-        written++;
-      } else if (before[sentence.name]) {
-        // Kept as it was, also when its English has changed since: it goes on waiting, with what it was made from.
-        pairs.push([sentence.name, before[sentence.name][0], before[sentence.name][1]]);
-      }
+    let before: Translations;
+    try {
+      before = readTranslationsStrictly(language, area);
+    } catch (error) {
+      // Never read as empty: the file would be written over, and every translation in it lost.
+      wrong.push(`src/words/${language}/${area}.json cannot be read (${error instanceof Error ? error.message.slice(0, 120) : "unknown error"}); put it right first`);
+      continue;
     }
-    if (written > 0 || Object.keys(before).length !== pairs.length) toWrite.push({ area, text: fileText(pairs), written, kept: pairs.length - written });
+    const worked = roundInto(language, english, before, (round as Record<string, unknown>)[area]);
+    wrong.push(...worked.wrong.map((line) => `${area}, ${line}`));
+    if (worked.written > 0 || Object.keys(before).length !== worked.pairs.length) toWrite.push({ area, text: fileText(worked.pairs), written: worked.written, kept: worked.pairs.length - worked.written });
   }
   if (wrong.length > 0) {
     console.error(`Nothing was written. ${wrong.length} to put right:\n${wrong.map((line) => `  ${line}`).join("\n")}`);

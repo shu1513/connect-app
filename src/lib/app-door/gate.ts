@@ -10,7 +10,7 @@
  * never looked at here (see SIGN_IN_HEADER).
  */
 import "server-only";
-import { tagsOf, type Language } from "@/lib/home/languages";
+import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
 import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
@@ -118,6 +118,9 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
   if (refusal) return refuse(refusal);
   // The phone's languages are read from the request itself: the sign-in above is read from a copy that holds nothing else.
-  const language = await languageOfAsker({ person, tags: tagsOf(request.headers.get(LANGUAGE_HEADER)), open: all.openLanguages });
+  // A copy of the app from before this plan sends none, and is answered in English whatever its owner chose on the
+  // website: its own screens are English, and half a screen in another language helps nobody.
+  const said = request.headers.get(LANGUAGE_HEADER);
+  const language = said === null ? ENGLISH : await languageOfAsker({ person, tags: tagsOf(said), open: all.openLanguages });
   return { client, person, switches: all, updateNeeded, language };
 }

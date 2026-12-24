@@ -12,7 +12,8 @@
  * English has two such forms ("one", "other"); Polish and Czech have four, Arabic six, Japanese
  * one. Which form a number takes in a language is the phone's or browser's own knowledge
  * (`Intl.PluralRules`); "=0" and the like name one exact number. Inside a form, "#" is the number
- * as that language writes it, and a form may hold blanks of its own.
+ * as that language writes it, and a form may hold blanks of its own. Every plural has the form
+ * "other".
  *
  * A sentence can say which language its forms are written in: "{count, plural:en, one {...} ...}".
  * Nobody writes that by hand. An English sentence that stands in for a translation that is not
@@ -31,27 +32,63 @@
 export type Values = Record<string, string | number>;
 
 type Trim<S extends string> = S extends ` ${infer R}` ? Trim<R> : S extends `${infer R} ` ? Trim<R> : S;
-/** What stands after the plural that `S` begins inside of: a plural ends with two closing braces. */
-type AfterPlural<S extends string> = S extends `${string}}}${infer After}` ? After : "";
+/** A name is one word. Braces with anything else between them ("{ not a blank }") name nothing. */
+type Real<Name extends string> = Name extends "" | `#${string}` | `${string} ${string}` | `${string}{${string}` | `${string}}${string}` ? never : Name;
 /**
- * The names of a sentence's blanks, read from its text: "{name}" and the "count" of
- * "{count, plural, ...}". Blanks inside a plural's forms are not read (they are almost always the
- * number itself, or a blank that also stands outside).
+ * One form of a plural, read letter by letter from just after the brace that opens it: its own
+ * text, and what follows the brace that closes it. Braces opened inside the form are counted, so
+ * "{host}" inside a form does not end it.
  */
-type Names<T extends string> = T extends `${string}{${infer Inner}}${infer Rest}`
-  ? Inner extends `${infer Name},${string}`
-    ? Real<Trim<Name>> | Names<AfterPlural<`${Inner}}${Rest}`>>
-    : Real<Trim<Inner>> | Names<Rest>
+type Form<S extends string, Depth extends 0[] = [], Text extends string = ""> = S extends `${infer Letter}${infer Rest}`
+  ? Letter extends "{"
+    ? Form<Rest, [0, ...Depth], `${Text}{`>
+    : Letter extends "}"
+      ? Depth extends [0, ...infer Less extends 0[]]
+        ? Form<Rest, Less, `${Text}}`>
+        : [Text, Rest]
+      : Form<Rest, Depth, `${Text}${Letter}`>
+  : [Text, ""];
+/** The blanks inside a plural's forms, and after the plural. `S` begins after "plural,". */
+type InForms<S extends string> = S extends `${infer Before}{${infer After}`
+  ? Before extends `${string}}${infer Rest}`
+    ? // The plural closed before this brace: what follows is the sentence again.
+      Found<`${Rest}{${After}`>
+    : Form<After> extends [infer Text extends string, infer Rest extends string]
+      ? Found<Text> | InForms<Rest>
+      : never
   : never;
-/** A name is one word. What was read out of the middle of a plural's form ("# calls with {host") is no name. */
-type Real<Name extends string> = Name extends "" | `#${string}` | `${string} ${string}` | `${string}{${string}` ? never : Name;
+/**
+ * What a sentence asks for, read from its text: ["blank", name] for "{name}", ["count", name] for
+ * the number of "{name, plural, ...}", and the same for everything inside a plural's forms.
+ */
+type Found<S extends string> = S extends `${string}{${infer After}`
+  ? After extends `${infer Head}}${infer Rest}`
+    ? Head extends `${infer Name},${string}`
+      ? ["count", Trim<Name>] | (After extends `${string},${string},${infer Forms}` ? InForms<Forms> : never)
+      : ["blank", Trim<Head>] | Found<Rest>
+    : never
+  : never;
 /**
  * What `say` must be handed for a sentence. For an English sentence written in the code this is
- * known exactly, so a forgotten or misspelt blank does not compile. A translation has the same
- * blanks as its English sentence (the check of the translation files sees to that), and is handed
- * around under the English sentence's type for exactly this reason (`wordsIn`).
+ * known exactly, so a forgotten or misspelt blank does not compile, and neither does a word where
+ * a plural needs a number. A translation has the same blanks as its English sentence (the check
+ * of the translation files sees to that), and is handed around under the English sentence's type
+ * for exactly this reason (`wordsIn`).
  */
-export type BlanksOf<T extends string> = string extends T ? Values : { [Name in Names<T>]: string | number } & Values;
+export type BlanksOf<T extends string> = string extends T
+  ? Values
+  : { [Name in Extract<Found<T>, ["count", string]>[1] as Real<Name>]: number } & { [Name in Extract<Found<T>, ["blank", string]>[1] as Real<Name>]: string | number } & Values;
+
+/**
+ * A sentence read into its pieces: plain words, a blank, a plural with its forms (each read the
+ * same way), or something in braces that is neither. `raw` is the piece as it was written. The
+ * one reading for filling a sentence and for checking a translation, so the two cannot disagree
+ * about what a sentence means.
+ */
+export type Piece = string | { blank: string; raw: string } | { count: string; written: string | null; forms: Record<string, Piece[]>; raw: string } | { broken: string; raw: string };
+
+const NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+const FORM = /^(=\d+|zero|one|two|few|many|other)$/;
 
 /** Where the brace that opens at `from` closes, counting the braces opened inside it. -1 when it never does. */
 function closingOf(text: string, from: number): number {
@@ -63,23 +100,61 @@ function closingOf(text: string, from: number): number {
   return -1;
 }
 
-/** The forms of a plural, as written: `one {# minute} other {# minutes}` gives { one: "# minute", other: "# minutes" }. */
-export function formsOf(written: string): Record<string, string> | null {
-  const forms: Record<string, string> = {};
+/** The forms of a plural, as written after "plural,": `one {# minute} other {# minutes}`. A sentence saying what is wrong when they cannot be read. */
+function formsOf(written: string): Record<string, Piece[]> | string {
+  const forms: Record<string, Piece[]> = {};
   let at = 0;
   while (at < written.length) {
     const open = written.indexOf("{", at);
     if (open === -1) {
-      if (written.slice(at).trim() !== "") return null;
+      if (written.slice(at).trim() !== "") return "words stand between a plural's forms";
       break;
     }
-    const name = written.slice(at, open).trim();
+    const form = written.slice(at, open).trim();
     const close = closingOf(written, open);
-    if (name === "" || close === -1) return null;
-    forms[name] = written.slice(open + 1, close);
+    if (close === -1) return "a brace does not close";
+    if (!FORM.test(form)) return `"${form.slice(0, 30)}" is not a plural form`;
+    if (Object.hasOwn(forms, form)) return `the form "${form}" is written twice`;
+    forms[form] = piecesOf(written.slice(open + 1, close));
     at = close + 1;
   }
-  return Object.keys(forms).length > 0 ? forms : null;
+  return Object.hasOwn(forms, "other") ? forms : 'a plural needs the form "other"';
+}
+
+/** What stands between one pair of braces. */
+function expressionOf(raw: string): Piece {
+  const inside = raw.slice(1, -1);
+  const comma = inside.indexOf(",");
+  if (comma === -1) return NAME.test(inside.trim()) ? { blank: inside.trim(), raw } : { broken: `"${raw.slice(0, 40)}" is not a blank`, raw };
+  const name = inside.slice(0, comma).trim();
+  const second = inside.indexOf(",", comma + 1);
+  const kind = inside.slice(comma + 1, second === -1 ? undefined : second).trim();
+  // "plural:en": an English sentence standing in for a missing translation says so itself (see ./translated.ts).
+  const written = kind === "plural" ? null : /^plural:[A-Za-z-]+$/.test(kind) ? kind.slice("plural:".length) : undefined;
+  if (!NAME.test(name) || written === undefined || second === -1) return { broken: `"${raw.slice(0, 40)}" is neither a blank nor a plural`, raw };
+  const forms = formsOf(inside.slice(second + 1));
+  return typeof forms === "string" ? { broken: forms, raw } : { count: name, written, forms, raw };
+}
+
+export function piecesOf(text: string): Piece[] {
+  const pieces: Piece[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf("{", at);
+    const plain = open === -1 ? text.slice(at) : text.slice(at, open);
+    if (plain !== "") pieces.push(plain);
+    // Shown as it is; the check of the translation files finds it.
+    if (plain.includes("}")) pieces.push({ broken: "a closing brace has no opening one", raw: "" });
+    if (open === -1) break;
+    const close = closingOf(text, open);
+    if (close === -1) {
+      pieces.push({ broken: "a brace does not close", raw: text.slice(open) });
+      break;
+    }
+    pieces.push(expressionOf(text.slice(open, close + 1)));
+    at = close + 1;
+  }
+  return pieces;
 }
 
 function numberIn(language: string, value: number): string {
@@ -90,47 +165,30 @@ function numberIn(language: string, value: number): string {
   }
 }
 
-function formFor(language: string, value: number, forms: Record<string, string>): string | undefined {
-  const exact = forms[`=${value}`];
-  if (exact !== undefined) return exact;
+function formFor(language: string, value: number, forms: Record<string, Piece[]>): Piece[] {
+  if (Object.hasOwn(forms, `=${value}`)) return forms[`=${value}`];
   let kind = "other";
   try {
     kind = new Intl.PluralRules(language).select(value);
   } catch {
     // A phone without this knowledge, or a language it does not know: the form every language has.
   }
-  return forms[kind] ?? forms.other;
+  return Object.hasOwn(forms, kind) ? forms[kind] : forms.other;
 }
 
-function filled(text: string, values: Values, language: string, number: string | null): string {
+function shown(pieces: Piece[], values: Values, language: string, number: string | null): string {
   let out = "";
-  let at = 0;
-  while (at < text.length) {
-    const open = text.indexOf("{", at);
-    const piece = open === -1 ? text.slice(at) : text.slice(at, open);
-    out += number === null ? piece : piece.replaceAll("#", number);
-    if (open === -1) break;
-    const close = closingOf(text, open);
-    // A brace that never closes is shown as it is: nothing is lost, and the check of the translation files finds it.
-    if (close === -1) return out + text.slice(open);
-    const inside = text.slice(open + 1, close);
-    const comma = inside.indexOf(",");
-    if (comma === -1) {
-      const value = values[inside.trim()];
-      out += value === undefined ? text.slice(open, close + 1) : String(value);
-    } else {
-      const name = inside.slice(0, comma).trim();
-      const after = inside.slice(comma + 1);
-      const second = after.indexOf(",");
-      const kind = second === -1 ? "" : after.slice(0, second).trim();
-      // "plural:en": an English sentence standing in for a missing translation says so itself (see ./translated.ts).
-      const written = kind === "plural" ? language : kind.startsWith("plural:") ? kind.slice("plural:".length) : null;
-      const forms = written === null ? null : formsOf(after.slice(second + 1));
-      const value = Number(values[name]);
-      const form = forms && written !== null && Number.isFinite(value) ? formFor(written, value, forms) : undefined;
-      out += form === undefined || written === null ? text.slice(open, close + 1) : filled(form, values, language, numberIn(written, value));
+  for (const piece of pieces) {
+    if (typeof piece === "string") out += number === null ? piece : piece.replaceAll("#", number);
+    else if ("blank" in piece) out += values[piece.blank] === undefined ? piece.raw : String(values[piece.blank]);
+    else if ("count" in piece) {
+      const given = values[piece.count];
+      const value = given === undefined || given === "" ? NaN : Number(given);
+      const written = piece.written ?? language;
+      out += Number.isFinite(value) ? shown(formFor(written, value, piece.forms), values, language, numberIn(written, value)) : piece.raw;
     }
-    at = close + 1;
+    // Braces that are neither a blank nor a plural are shown as they were written: nothing is lost.
+    else out += piece.raw;
   }
   return out;
 }
@@ -140,36 +198,47 @@ function filled(text: string, values: Values, language: string, number: string |
  * stays as written ("{name}"): a page with one odd word is better than no page.
  */
 export function say<T extends string>(sentence: T, values: BlanksOf<T>, language: string): string {
-  return filled(sentence, values as Values, language, null);
+  return shown(piecesOf(sentence), values as Values, language, null);
+}
+
+/** Every piece of a sentence that is not plain words, those inside a plural's forms too, in the order written. */
+function eachOf(pieces: Piece[]): Array<Exclude<Piece, string>> {
+  return pieces.flatMap((piece) => (typeof piece === "string" ? [] : "count" in piece ? [piece, ...Object.values(piece.forms).flatMap(eachOf)] : [piece]));
 }
 
 /** The names of a sentence's blanks, the plural ones too, in the order they first appear. For the check of the translation files. */
 export function blanksOf(sentence: string): string[] {
-  const names: string[] = [];
-  const add = (name: string) => {
-    if (!names.includes(name)) names.push(name);
-  };
-  const read = (text: string) => {
-    let at = 0;
-    for (;;) {
-      const open = text.indexOf("{", at);
-      if (open === -1) return;
-      const close = closingOf(text, open);
-      if (close === -1) return;
-      const inside = text.slice(open + 1, close);
-      const comma = inside.indexOf(",");
-      if (comma === -1) add(inside.trim());
-      else {
-        add(inside.slice(0, comma).trim());
-        const second = inside.indexOf(",", comma + 1);
-        const forms = second === -1 ? null : formsOf(inside.slice(second + 1));
-        for (const form of Object.values(forms ?? {})) read(form);
-      }
-      at = close + 1;
-    }
-  };
-  read(sentence);
-  return names;
+  return [...new Set(eachOf(piecesOf(sentence)).flatMap((piece) => ("blank" in piece ? [piece.blank] : "count" in piece ? [piece.count] : [])))];
+}
+
+/** What is wrong with a sentence's braces, in plain words; nothing when every pair is a blank or a well-made plural. */
+export function brokenIn(sentence: string): string[] {
+  return [...new Set(eachOf(piecesOf(sentence)).flatMap((piece) => ("broken" in piece ? [piece.broken] : [])))];
+}
+
+/** Every plural of a sentence, those inside another's forms too: the blank it counts, and the forms written for it. */
+export function pluralsOf(sentence: string): Array<{ name: string; forms: string[] }> {
+  return eachOf(piecesOf(sentence)).flatMap((piece) => ("count" in piece ? [{ name: piece.count, forms: Object.keys(piece.forms) }] : []));
+}
+
+/**
+ * The blanks a sentence shows whatever the numbers are: those that stand outside every plural, a
+ * plural's own number, and those that stand in ALL of a plural's forms. "Pay {price} for
+ * {n, plural, ...}" always shows the price; a translation that names the price in one form only
+ * would lose it for every other number.
+ */
+export function alwaysShown(sentence: string): string[] {
+  const always = (pieces: Piece[]): string[] => [
+    ...new Set(
+      pieces.flatMap((piece) => {
+        if (typeof piece === "string" || "broken" in piece) return [];
+        if ("blank" in piece) return [piece.blank];
+        const inForms = Object.values(piece.forms).map(always);
+        return [piece.count, ...inForms[0].filter((name) => inForms.every((names) => names.includes(name)))];
+      }),
+    ),
+  ];
+  return always(piecesOf(sentence));
 }
 
 /** One stretch of a sentence: plain words, or words that stand inside a mark such as `<terms>…</terms>`. */

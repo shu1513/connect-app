@@ -51,6 +51,10 @@ describe("the language the gate answers in (plans/171)", () => {
     expect(await languageOf({})).toBe("en");
     // What a browser would say is not the app's mark, and is not read.
     expect(await languageOf({ "accept-language": "de" })).toBe("en");
+    // Also for someone signed in who chose German on the website: the old copy's own screens are English.
+    signedInFrom.mockResolvedValue(kept("de", true));
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", "accept-language": "de" }, "member")).toBe("en");
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "ja" }, "member")).toBe("de");
   });
 
   it("nothing is open until the founder ticks a language", async () => {
@@ -71,7 +75,7 @@ describe("the language the gate answers in (plans/171)", () => {
     expect(founders).not.toHaveBeenCalled();
   });
 
-  it("a chosen language that is closed is English, except for a founder's account", async () => {
+  it("a chosen language that is closed does not count, except for a founder's account", async () => {
     switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
     const signedIn = { [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" };
     signedInFrom.mockResolvedValue(kept("ja", true));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blanksOf, formsOf, partsOf, say } from "./say";
+import { alwaysShown, blanksOf, brokenIn, partsOf, pluralsOf, say } from "./say";
 
 const MINUTES = "{count, plural, one {# minute} other {# minutes}}" as const;
 
@@ -116,6 +116,28 @@ describe("what the code is made to hand over", () => {
     expect(say("Save", {}, "en")).toBe("Save");
     expect(say("{count, plural, one {minute} other {minutes}}" as const, { count: 2 }, "en")).toBe("minutes");
   });
+
+  it("reads the blanks inside a plural's forms, and nothing else there", () => {
+    // @ts-expect-error the blank "host" stands inside both forms and is not handed over
+    say("{n, plural, one {# call with {host}} other {# calls with {host}}}", { n: 1 }, "en");
+    expect(say("{n, plural, one {# call with {host}} other {# calls with {host}}}", { n: 2, host: "Sam" }, "en")).toBe("2 calls with Sam");
+    // "many" is a form's own word here, not a blank: this must compile as it stands.
+    expect(say("{n, plural, one {with {host}} other {many}}", { n: 1, host: "Sam" }, "en")).toBe("with Sam");
+    // @ts-expect-error a blank after a plural is read, also with a space between the plural's last two braces
+    say("{n, plural, one {# call} other {# calls} } for {price}", { n: 1 }, "en");
+    // @ts-expect-error a blank after a plural with blanks in its forms is read too
+    say("{n, plural, one {# call with {host}} other {# calls with {host}}} for {price}", { n: 1, host: "Sam" }, "en");
+    // A plural inside a plural.
+    // @ts-expect-error the inner plural's number is not handed over
+    say("{a, plural, one {one} other {# and {b, plural, one {one more} other {# more}}}}", { a: 2 }, "en");
+    expect(say("{a, plural, one {one} other {# and {b, plural, one {one more} other {# more}}}}", { a: 2, b: 3 }, "en")).toBe("2 and 3 more");
+  });
+
+  it("a plural's number is a number", () => {
+    // @ts-expect-error a word cannot choose a plural's form
+    say(MINUTES, { count: "three" }, "en");
+    expect(say("{price} for {count, plural, one {# minute} other {# minutes}}", { price: "$50.00", count: 30 }, "en")).toBe("$50.00 for 30 minutes");
+  });
 });
 
 describe("reading a sentence for the check of the translation files", () => {
@@ -124,11 +146,42 @@ describe("reading a sentence for the check of the translation files", () => {
     expect(blanksOf("Your account")).toEqual([]);
   });
 
-  it("the forms of a plural", () => {
-    expect(formsOf(" one {# minute} other {# minutes} ")).toEqual({ one: "# minute", other: "# minutes" });
-    expect(formsOf("=0 {none} other {{name}}")).toEqual({ "=0": "none", other: "{name}" });
-    expect(formsOf("one {# minute} other")).toBeNull();
-    expect(formsOf("")).toBeNull();
+  it("the plurals, with the forms written for each", () => {
+    expect(pluralsOf(" {count, plural, =0 {none} one {# minute} other {# minutes with {name}}} ")).toEqual([{ name: "count", forms: ["=0", "one", "other"] }]);
+    expect(pluralsOf("{a, plural, one {# x} other {# x and {b, plural, one {y} other {ys}}}} {name}").map((one) => one.name)).toEqual(["a", "b"]);
+    expect(pluralsOf("Hello {name}.")).toEqual([]);
+  });
+
+  it("what is wrong with its braces: only blanks and well-made plurals are sound", () => {
+    expect(brokenIn("Hello {name}, {count, plural, one {# call} other {# calls}}.")).toEqual([]);
+    expect(brokenIn("Hello {name.")).toEqual(["a brace does not close"]);
+    expect(brokenIn("Hello name}.")).toEqual(["a closing brace has no opening one"]);
+    expect(brokenIn("{n, plural, one {# call} other {# calls}}}{")).toEqual(["a closing brace has no opening one", "a brace does not close"]);
+    // (A long one is named by its first 40 letters.)
+    expect(brokenIn("{n, plurals, one {# call} other {# calls}}")).toEqual(['"{n, plurals, one {# call} other {# calls" is neither a blank nor a plural']);
+    expect(brokenIn("Hello {name, date, short}")).toEqual(['"{name, date, short}" is neither a blank nor a plural']);
+    expect(brokenIn("{n, plural, one {# call} other {# calls} other {}}")).toEqual(['the form "other" is written twice']);
+    expect(brokenIn("{n, plural, one {# call}}")).toEqual(['a plural needs the form "other"']);
+    expect(brokenIn("{n, plural, one {# call} lots {# calls} other {x}}")).toEqual(['"lots" is not a plural form']);
+    expect(brokenIn("{n, plural, one {# call} and other {# calls}}")).toEqual(['"and other" is not a plural form']);
+    expect(brokenIn("{n, plural, one {# call} other {# calls} and more}")).toEqual(["words stand between a plural's forms"]);
+    expect(brokenIn("{first name}")).toEqual(['"{first name}" is not a blank']);
+    expect(brokenIn("{n, plural, one {a} other {b {x, date}}}")).toEqual(['"{x, date}" is neither a blank nor a plural']);
+  });
+
+  it("what is broken is shown as it was written, and never lost", () => {
+    const shown = (sentence: string) => say(sentence, { n: 4, name: "Sam" }, "de");
+    expect(shown("{n, plurals, one {# Anruf} other {# Anrufe}}")).toBe("{n, plurals, one {# Anruf} other {# Anrufe}}");
+    expect(shown("{n, plural, one {# Anruf} other {# Anrufe} other {}}")).toBe("{n, plural, one {# Anruf} other {# Anrufe} other {}}");
+    expect(shown("Hallo {name, date, short}")).toBe("Hallo {name, date, short}");
+    expect(shown("{n, plural, one {# Anruf} other {# Anrufe}}}{")).toBe("4 Anrufe}{");
+  });
+
+  it("the blanks a sentence shows whatever the numbers are", () => {
+    expect(alwaysShown("Pay {price} for {n, plural, one {# minute} other {# minutes}}")).toEqual(["price", "n"]);
+    expect(alwaysShown("{n, plural, one {# Minute für {price}} other {# Minuten}}")).toEqual(["n"]);
+    expect(alwaysShown("{n, plural, one {# Minute für {price}} other {# Minuten für {price}}}")).toEqual(["n", "price"]);
+    expect(alwaysShown("{n, plural, =0 {nobody} other {{name} and # more}}")).toEqual(["n"]);
   });
 });
 

@@ -79,7 +79,8 @@ themselves). In `site_switches`: `open_languages`, the codes the founder ticked.
   `src/lib/session.ts`; and a browser fetches pages ahead of a click). The account learns its language at the
   moments the sign-in kit writes anyway: when the account is made (by the form, by Google or by Facebook),
   at each sign-in, and each time a sign-in is extended (about once a day; on a phone when the app opens). A
-  language the person chose themselves is never written over this way.
+  language the person chose themselves is never written over this way. A sign-in that is not finished (a
+  password, with the code of the second step still to come) teaches the account nothing.
 - Apps: every request carries the phone's languages in a mark of its own, `x-connect-language`; the mark the
   apps send today (`x-connect-app`) keeps its form. The gate (`appRequest`) works the language out once, by
   the same rule, and hands it to the address. A copy of the app from before this part sends no mark: English,
@@ -163,15 +164,47 @@ apps on both phones.
 - The apps' gate hands every address `language`, from the mark `x-connect-language`.
 - `<html lang dir>`: the page frame now asks for the language of each request. Five small pages that were
   built once and served as they were (`/calendar/done`, `/host/now`, `/host/payouts-done`, `/identity/done`,
-  `/photo/done`) are made per request from now on, like the other 145; they would have to be anyway, once
+  `/photo/done`) are made per request from now on, like nearly every other page; they would have to be anyway, once
   their sentences are translated.
 - **Known and left:** an account keeps the FIRST language of the phone or browser that is one of ours, open
   or not. Maria's browser says "French, then German"; only German is open. She sees the website in German,
   and her emails come in English until French opens. Keeping the first open one instead would make every
   account lag by up to a day whenever the founder opens a language, and people who do not come back would
   never be written to in it.
-- Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (16 checks), the
-  unit tests, and a full build.
+- Checked: `scripts/language-check.ts` on the private database `influencer_app_lang_check` (30 checks; it
+  signs people up and in through the sign-in kit itself, with real requests), the unit tests, and a full build.
+
+## Astra's read of piece 1a's code (GPT-6.3 Astra, high, 24 December 2026)
+
+"Not ready": three ways an account's language could be written when it should not be, and translation
+checks that let broken translations through. All worked in before the pull request.
+
+- **A password alone could set the language of an account with a second step.** The sign-in kit makes a
+  sign-in after the password and takes it away again when it asks for the code; the language was written in
+  between. Now such an account learns nothing from that half sign-in (the writing itself looks at the
+  account), and learns from the sign-in the code makes.
+- **Opening one person's emailed link could set another person's chosen language.** Alice is signed in on a
+  shared browser; Bob opens his confirmation link there; the browser carries a language picked with the
+  small link. Both accounts took it. Now a choice made while signed out is taken over only by the account
+  that is being signed in to, never when an account is made or a sign-in is only extended.
+- **A copy of the app from before this plan could change the account's language** (its phone adds a
+  browser's header by itself), and got a chosen language back from the gate. Now a request of the app's that
+  carries no language mark says nothing, and the gate answers it in English.
+- The writing no longer makes a sign-in slower: the sign-in kit starts it and does not wait for it.
+- `npm run words:put` takes each translation together with the English sentence it was translated from, and
+  refuses one whose sentence has changed since; before, it would have filed "24 Stunden" under "48 hours".
+  It also stops when a file it would write over cannot be read.
+- One strict reading of a sentence (`piecesOf` in `say.ts`) for filling it and for checking a translation.
+  A misspelt "plural", a form written twice, an unknown kind of blank, stray braces, and a blank that is
+  shown in English for every number but in the translation only for some are all refused now.
+- The check in the code editor reads the blanks inside a plural's forms, no longer takes a form's own word
+  ("many") for a blank, and asks for a number where a plural needs one.
+- When the page's language cannot be worked out (the database does not answer), the page is in English.
+- A browser's language header is read strictly (weights from 0 to 1 only; a private note at the end of a tag
+  is not a place).
+
+Not taken: a way to mark single texts inside a words object as "not to be translated". Instead, the rule is
+written where areas are listed (`src/words/areas.ts`): an object listed there holds sentences only.
 
 ## Astra's read of this plan (GPT-6.3 Astra, high, 24 December 2026)
 

@@ -119,3 +119,19 @@ describe("the language for someone", () => {
     expect(languageInEffect({ chosen: undefined, tags: [], open: ALL })).toBe("en");
   });
 });
+
+describe("what a browser says, read strictly (Astra, 24 December 2026)", () => {
+  it("a weight in capitals, a weight of nothing, and a weight that is none", () => {
+    expect(tagsOf("de;Q=0,fr")).toEqual(["fr"]);
+    expect(tagsOf("de;q=-1,fr")).toEqual(["fr"]);
+    expect(tagsOf("en,fr;q=2")).toEqual(["en"]);
+    expect(tagsOf("fr ;q=1,de;q=0.2")).toEqual(["fr", "de"]);
+    expect(tagsOf("de;q=0.5,fr;q=0.8")).toEqual(["fr", "de"]);
+  });
+
+  it("a private note at the end of a tag is not a place or a way of writing", () => {
+    expect(languageOf("zh-CN-x-hant")).toBe("zh-Hans");
+    expect(languageOf("pt-BR-x-pt")).toBe("pt-BR");
+    expect(languageOf("zh-Hant-HK-u-nu-latn")).toBe("zh-Hant");
+  });
+});
