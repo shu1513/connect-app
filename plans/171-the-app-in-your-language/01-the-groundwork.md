@@ -262,6 +262,7 @@ still closed, so everyone reads English, word for word as before.
 - **The "Language" row** on the account page, under "Your details": the language's own name and "Change",
   which leads to the page "Language" and back to the row. Shown only while there is a language to choose
   (one is open, or the page is not in English).
+  The three Facebook notices that travel as a short name are shown only while they are true of the account.
 - **Sentences that reach the page as finished English** (`src/lib/home/said-again.ts`): a notice that
   travelled in the web address ("Unblocked. You can have calls with each other again."), and the calendar
   buttons' names, which one rule hands to the website and the phone apps alike. Where such a text is, to
@@ -295,6 +296,35 @@ read these pages (`app-account-check`, `app-delete-check`, `facebook-sign-in-che
 `calendar-connect-check`); and by hand in a browser: "We have updated our terms" in German and its button
 pressed, the account page in German, a wrong password answered in German, the language changed from the
 row and back on the row in English.
+
+## Astra's read of piece 1b's second half (GPT-6.3 Astra, high, 24 December 2026)
+
+Its verdict: English and the answers to the phone apps are word for word as before; no way for a visitor to
+put words of their own on a page; "not ready" for one point about the sentence that accepts documents.
+Seven points, five taken, two in part:
+
+1. **A faulty translation could have made a document's name lead to another document** (a translation that
+   wrote the second document's name inside the first one's mark passed every check). A marked place is now
+   drawn as that place's own document, name and link together, whatever stands inside the mark; with no
+   sentence for the number of documents the page fails and draws nothing; and a test reads every
+   translation file and holds each of these sentences to one mark for each place, with its own name in it.
+2. Taken in part. **An address could make the account page say "You can now sign in with Facebook"** to
+   someone whose account has no Facebook (so on `main` already). The three Facebook notices are shown only
+   while they are true of the account. "Your details were saved." can still be shown by an address: it
+   says nothing about the account that could mislead, and it was so before.
+3. **The "Language" row read the founder's list a second way**, which could fail the page where the page's
+   language had already fallen back to English. It uses the one reading the page makes anyway.
+4. **The real check did not look at the versions.** It now compares each link's document, version and
+   address with the ones due today, in German and in English, reads the form's hidden "shown" field, and
+   finishes the step with what the page carried.
+5. **German: "Kontonummer"** reads as a bank account's number. Now "die ID deines Facebook-Kontos".
+6. Not taken. A German sentence names the link „Passwort vergessen“ without the question mark the link
+   has. English does the same ("Forgot password" for the link "Forgot password?"), and the sentence fills
+   the same blank in every language.
+7. A test of a counted sentence could not fail. It has a translation and a count now.
+
+Checked after these: all unit tests (3,023), lint, types, a build, `scripts/language-check.ts --app` on the
+private database (55 checks), `facebook-sign-in-check`, `app-account-check`, `app-delete-check`.
 
 ## Astra's read of piece 1b's first half (GPT-6.3 Astra, high, 24 December 2026)
 

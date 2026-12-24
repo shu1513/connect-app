@@ -15,22 +15,30 @@ const PLACES = ["first", "second", "third", "fourth"] as const;
  * (docs/legal/lawyer-review-2026-12-03.md, point 1).
  *
  * `sentences`: the sentence for one document, for two, and so on (src/lib/home/sign-in-words.ts,
- * src/lib/home/welcome-words.ts). There is one for every number of documents a page can show; a number past
- * the last is said with the last.
+ * src/lib/home/welcome-words.ts).
+ *
+ * Two things a translation cannot get wrong here. A marked place is drawn as that place's own document, its
+ * name and its link together, whatever stands inside the mark: no name can lead to another document's
+ * version. And with no sentence for the number of documents there are, nothing is drawn and the page fails:
+ * never a sentence that leaves a document out. (That every translation marks each place once, with its own
+ * blank in it, is tried over the translation files: agreement-sentence.test.ts.)
  */
 export function AgreementSentence({ sentences, button, agreements, language }: { sentences: readonly string[]; button: string; agreements: AgreementShown[]; language: string }) {
-  const sentence = sentences[Math.min(agreements.length, sentences.length) - 1] ?? "";
-  const titles = Object.fromEntries(PLACES.map((place, at) => [place, agreements[at]?.title ?? ""]));
-  function linked(place: number, said: string) {
-    const agreement = agreements[place];
-    if (!agreement) return said;
-    return (
-      <Link href={agreement.href} target="_blank" className="font-medium text-blue-700 underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-        {said}
-      </Link>
-    );
-  }
+  if (agreements.length === 0) return null;
+  const sentence = sentences[agreements.length - 1];
+  if (!sentence || agreements.length > PLACES.length) throw new Error(`No sentence names ${agreements.length} documents.`);
+  const titles: Record<string, string> = Object.fromEntries(agreements.map((agreement, at) => [PLACES[at], agreement.title]));
+  const marks = Object.fromEntries(
+    agreements.map((agreement, at) => [
+      PLACES[at],
+      () => (
+        <Link href={agreement.href} target="_blank" className="font-medium text-blue-700 underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+          {agreement.title}
+        </Link>
+      ),
+    ]),
+  );
   // (A sentence for fewer documents has fewer blanks; the values it does not name are not handed to it.)
-  const values = { button, ...Object.fromEntries(blanksOf(sentence).filter((blank) => blank in titles).map((blank) => [blank, titles[blank]])) };
-  return <Marked sentence={say(sentence as string, values, language)} marks={Object.fromEntries(PLACES.map((place, at) => [place, (said: string) => linked(at, said)]))} />;
+  const values = { button, ...Object.fromEntries(blanksOf(sentence).filter((blank) => Object.hasOwn(titles, blank)).map((blank) => [blank, titles[blank]])) };
+  return <Marked sentence={say(sentence as string, values, language)} marks={marks} />;
 }

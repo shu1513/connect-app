@@ -15,10 +15,12 @@ const GERMAN = translated(ENGLISH, {
   connect: [ENGLISH.connect, "Google Kalender verbinden"],
   remove: [ENGLISH.remove, "Entferne „{app}“ jetzt auch in Apples Kalender."],
   hello: [ENGLISH.hello, "Willkommen, {name}."],
+  calls: [ENGLISH.calls, "{n, plural, one {# Anruf} other {# Anrufe}}"],
 });
 
 describe("a sentence that arrives as finished English, said again in the reader's language", () => {
-  const again = saidAgain([[ENGLISH, GERMAN]], { app: "Creator Blvd" }, "de");
+  // (A count among the values a page always fills in must not make a counted sentence one of the fixed texts.)
+  const again = saidAgain([[ENGLISH, GERMAN]], { app: "Creator Blvd", n: 1 }, "de");
 
   it("one of the page's own sentences, to the letter, is said in the language", () => {
     expect(again("Unblocked. You can have calls with each other again.")).toBe("Entsperrt. Ihr könnt wieder miteinander telefonieren.");

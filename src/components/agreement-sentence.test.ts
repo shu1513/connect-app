@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -53,6 +54,45 @@ describe("the sentence above the sign-up button, as drawn", () => {
     for (const updated of [false, true]) for (let count = 1; count <= 4; count++) expect(links(step(updated, "Go", [...three, host].slice(0, count))).length, `${updated} ${count}`).toBe(count);
     expect(text(step(false, "Go", [...three, host]))).toBe('By pressing "Go" you agree to the Terms of Service, the Payment Terms, the Community Rules and the Host Agreement.');
     expect(text(step(true, "Go", three.slice(0, 2)))).toBe('By pressing "Go" you agree to the updated Terms of Service and the Payment Terms.');
+  });
+
+  it("a translation that puts another document's name inside a mark cannot make a name lead to the wrong version", () => {
+    const swapped = translated(SIGN_IN_WORDS, { agreeThree: [SIGN_IN_WORDS.agreeThree, "<first>{second}</first>, <second>{first}</second>, <third>{third}</third>"] });
+    expect(links(drawn(swapped, three, "de")).map((link) => `${link.said} ${link.href}`)).toEqual(["Terms of Service /terms/2026-12-01", "Payment Terms /payment-terms/2026-12-02", "Community Rules /rules/2026-12-03"]);
+  });
+
+  it("with no sentence for the number of documents, nothing is drawn: never a sentence that leaves one out", () => {
+    const host = { name: "host-agreement", title: "Host Agreement", version: "2026-12-04", href: "/host-agreement/2026-12-04" };
+    expect(() => drawn(SIGN_IN_WORDS, [...three, host], "en")).toThrow("No sentence names 4 documents.");
+    expect(drawn(SIGN_IN_WORDS, [], "en")).toBe("");
+  });
+
+  it("every translation of these sentences marks each document's place once, with that place's own name in it and nowhere else", () => {
+    const places = ["first", "second", "third", "fourth"];
+    const counts: Record<string, number> = { One: 1, Two: 2, Three: 3, Four: 4 };
+    const english: Record<string, Record<string, string>> = { "sign-in.json": SIGN_IN_WORDS, "welcome.json": WELCOME_WORDS };
+    let tried = 0;
+    const sound = (sentence: string, count: number, where: string) => {
+      tried++;
+      expect(sentence.split("{button}").length - 1, where).toBe(1);
+      places.forEach((place, at) => {
+        const whole = sentence.split(`<${place}>{${place}}</${place}>`).length - 1;
+        expect(whole, `${where} ${place}`).toBe(at < count ? 1 : 0);
+        expect(sentence.split(`{${place}}`).length - 1, `${where} {${place}}`).toBe(at < count ? 1 : 0);
+        expect(sentence.split(`<${place}>`).length - 1, `${where} <${place}>`).toBe(at < count ? 1 : 0);
+      });
+    };
+    for (const [file, words] of Object.entries(english)) {
+      const names = Object.keys(words).filter((name) => /^(agree|updated)(One|Two|Three|Four)$/.test(name));
+      for (const name of names) sound(words[name], counts[name.replace(/^(agree|updated)/, "")], `English ${name}`);
+      for (const language of readdirSync("src/words", { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+        if (!existsSync(`src/words/${language}/${file}`)) continue;
+        const kept = JSON.parse(readFileSync(`src/words/${language}/${file}`, "utf8")) as Record<string, [string, string]>;
+        for (const name of names) if (kept[name]) sound(kept[name][1], counts[name.replace(/^(agree|updated)/, "")], `${language} ${name}`);
+      }
+    }
+    // English has eight such sentences, and German all eight.
+    expect(tried).toBeGreaterThanOrEqual(16);
   });
 
   it("one document, and two", () => {

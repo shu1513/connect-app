@@ -5,7 +5,7 @@
   "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Dein Facebook-Konto ist mit diesem Konto verbunden, aber die Anmeldung mit Facebook ist bei {app} im Moment ausgeschaltet."],
   "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Wenn du ein Passwort festlegst, wird Facebook für dieses Konto ausgeschaltet; du kannst es unten wieder einschalten."],
   "off": ["Also sign in with Facebook", "Auch mit Facebook anmelden"],
-  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Nutze bei Facebook dieselbe E-Mail-Adresse. Wir erhalten von Facebook deinen Namen, deine E-Mail-Adresse und deine Kontonummer."],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Nutze bei Facebook dieselbe E-Mail-Adresse. Wir erhalten von Facebook deinen Namen, deine E-Mail-Adresse und die ID deines Facebook-Kontos."],
   "switchOff": ["Stop signing in with Facebook", "Anmeldung mit Facebook beenden"],
   "switchedOn": ["You can now sign in with Facebook.", "Du kannst dich jetzt mit Facebook anmelden."],
   "switchedOff": ["Signing in with Facebook is switched off for this account.", "Die Anmeldung mit Facebook ist für dieses Konto ausgeschaltet."],

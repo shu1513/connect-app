@@ -24,7 +24,7 @@ export function saidAgain(areas: ReadonlyArray<readonly [english: unknown, said:
       const theirs = new Map(sentencesOf(said).map((one) => [one.name, one.english]));
       for (const one of sentencesOf(english)) {
         const blanks = blanksOf(one.english);
-        if (pluralsOf(one.english).length > 0 || blanks.some((blank) => !(blank in fills))) continue;
+        if (pluralsOf(one.english).length > 0 || blanks.some((blank) => !Object.hasOwn(fills, blank))) continue;
         const values = Object.fromEntries(blanks.map((blank) => [blank, fills[blank]]));
         const key = say(one.english as string, values, "en");
         // The first area that has a sentence says it: two areas with the same English mean the same thing.

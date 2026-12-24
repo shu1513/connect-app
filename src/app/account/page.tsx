@@ -39,7 +39,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH, LANGUAGES } from "@/lib/home/languages";
 import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
-import { openLanguagesNow, viewerLanguage } from "@/lib/language";
+import { viewerLanguage } from "@/lib/language";
 import { Marked } from "@/components/marked";
 import { words } from "@/words/areas";
 
@@ -99,7 +99,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // (The photo part's own sentences are moved with the Hosting page, which shows the same part.)
   const photoSaid = saidAtPhoto(query) ? sentence : null;
   const signed = photoSaid || sentence === null ? null : again(sentence);
-  const named = typeof notice !== "string" ? null : Object.hasOwn(NOTICES, notice) ? said[NOTICES[notice as keyof typeof NOTICES]] : Object.hasOwn(FACEBOOK_NOTICES, notice) ? facebookSaid[FACEBOOK_NOTICES[notice as keyof typeof FACEBOOK_NOTICES]] : null;
+  const namedBy = typeof notice === "string" ? notice : "";
   // How this account signs in: with a password, with Google, with Facebook (plans/107-continue-with-facebook.md).
   const ways = await signInWaysOf(user.id);
   const password = ways.includes("credential");
@@ -131,9 +131,13 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // when is `yourCalendarOf`'s to say.
   // "Subscribe in Apple Calendar" (part 5) shows only to a browser on an iPhone, an iPad or a Mac.
   const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused, appleDevice: onAppleDevice((await headers()).get("user-agent")) });
-  const deletion = (await switches()).accountDeletion;
+  const site = await switches();
+  const deletion = site.accountDeletion;
   // The "Language" row (plans/171-the-app-in-your-language): only while there is a language to choose.
-  const languageRow = language !== ENGLISH || (await openLanguagesNow()).length > 0;
+  const languageRow = language !== ENGLISH || site.openLanguages.length > 0;
+  // A Facebook notice only while it is true of this account: the address alone cannot make the page say that Facebook is on, or off.
+  const facebookNamed = Object.hasOwn(FACEBOOK_NOTICES, namedBy) && (namedBy === "facebook-off") !== facebook ? facebookSaid[FACEBOOK_NOTICES[namedBy as keyof typeof FACEBOOK_NOTICES]] : null;
+  const named = Object.hasOwn(NOTICES, namedBy) ? said[NOTICES[namedBy as keyof typeof NOTICES]] : facebookNamed;
   const top = facebookProblem ?? signed ?? named;
   const when = (at: Date) => ({ when: () => <LocalTime iso={at.toISOString()} /> });
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";

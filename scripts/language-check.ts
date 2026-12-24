@@ -302,7 +302,7 @@ async function main() {
 
     if (APP) {
       console.log("\n8. The welcome step and the account page, as a browser gets them (piece 1b, second half)");
-      const { acceptGeneralAgreements } = await import("../src/legal/accept");
+      const { acceptGeneralAgreements, readShown, shownValue } = await import("../src/legal/accept");
       const { agreementsToAccept } = await import("../src/legal/versions");
       const { withNotice } = await import("../src/lib/notice");
       const { ACCOUNT_WORDS } = await import("../src/lib/account/account-words");
@@ -323,7 +323,13 @@ async function main() {
         }
         return "";
       };
-      const welcome = async (id: string) => acceptGeneralAgreements({ userId: id, adult: true, shown: Object.fromEntries(agreementsToAccept("sign_up", new Date()).map((one) => [one.name, one.version])), timeZone: "Europe/Berlin" });
+      /** The step is finished with what the page itself carried as "shown", as its form would send it. */
+      const shownBy = (html: string) => (/name="shown" value="([^"]*)"/.exec(html)?.[1] ?? "").replace(/&amp;/g, "&");
+      const welcome = async (id: string, html: string) => acceptGeneralAgreements({ userId: id, adult: true, shown: readShown(shownBy(html)), timeZone: "Europe/Berlin" });
+      /** Each link of the sentence as drawn: the document and version it stands for, and where it leads. */
+      const linksOf = (sentence: string) => [...sentence.matchAll(/<a\b([^>]*)>/g)].map((found) => `${/data-agreement="([^"]*)"/.exec(found[1])?.[1]} ${(/href="([^"]*)"/.exec(found[1])?.[1] ?? "").replace(/&amp;/g, "&")}`);
+      const due = agreementsToAccept("sign_up", new Date());
+      const dueLinks = due.map((one) => `${one.name}@${one.version} ${one.href}`);
       await setSwitches({ openLanguages: ["de"] });
 
       // Petra signs up in a German browser and opens the emailed link there: signed in, with the last step still to do.
@@ -336,11 +342,12 @@ async function main() {
       const sentence = /<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "";
       const sentenceSaid = sentence.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
       check("the sentence beside the button names the button's own German words and the three documents", sentenceSaid === "Wenn du auf „Registrierung abschließen“ drückst, stimmst du diesen Dokumenten zu: Terms of Service, Payment Terms und Community Rules.", sentenceSaid);
-      const linked = [...sentence.matchAll(/data-agreement="([^"@]+)@[^"]+"/g)].map((found) => found[1]);
-      check("each document's name is a link to its exact version, and the button says those words", linked.join() === "terms-of-service,payment-terms,community-rules" && />Registrierung abschließen<\/button>/.test(got.html), linked.join());
+      const linked = linksOf(sentence);
+      check("each document's name is a link to the exact version due today, and the button says those words", due.length === 3 && linked.join(" | ") === dueLinks.join(" | ") && />Registrierung abschließen<\/button>/.test(got.html), linked.join(" | "));
+      check("the form carries exactly those versions as what it showed", shownBy(got.html) === shownValue(due), shownBy(got.html));
       check("\"Not you?\" and \"Sign out\" in German; nothing of the step is left in English", got.said.includes("Nicht du?") && got.said.includes("Abmelden") && !got.said.includes("One last step") && !got.said.includes("By pressing"), "");
 
-      check("she finishes the step", (await welcome(petra)) === "done");
+      check("she finishes the step, with what the page carried", (await welcome(petra, got.html)) === "done");
       got = await page(petras, "/account");
       check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Dein Konto", "Deine Angaben", "Dein Name", "Zeitzone", "Speichern", "Deine Bewertungen", "Dein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
       // (From the page's own title on: the bar on top moves in part 4 of the plan. The photo part and the names of the time zones move with the pages that share them.)
@@ -363,9 +370,10 @@ async function main() {
       await ask(olafs, "GET", await linkFor("olaf"));
       const olaf = await idOf("olaf");
       got = await page(olafs, "/welcome");
-      const english = (/<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
-      check("an English browser: the welcome step word for word as before", got.said.includes("One last step") && got.said.includes("Welcome, Language olaf. Your email address is confirmed.") && english === 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.', english);
-      await welcome(olaf);
+      const englishDrawn = /<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "";
+      const english = englishDrawn.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
+      check("an English browser: the welcome step word for word as before, with the same three links", got.said.includes("One last step") && got.said.includes("Welcome, Language olaf. Your email address is confirmed.") && english === 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.' && linksOf(englishDrawn).join(" | ") === dueLinks.join(" | "), english);
+      check("he finishes the step, with what the page carried", (await welcome(olaf, got.html)) === "done");
       got = await page(olafs, "/account");
       check("his account page is in English, and has the \"Language\" row while a language is open", got.said.includes("Your account") && got.said.includes("Change password") && /data-account-language="en"/.test(got.html) && /<span lang="en">English<\/span>/.test(got.html), `${got.status} ${got.to}`);
 

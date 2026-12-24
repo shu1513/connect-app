@@ -167,7 +167,7 @@ describe("the account page, as the website and the app both say it", () => {
   it("the \"Language\" row: the language's own name and the way to the page \"Language\", only while there is one to choose", () => {
     const page = source("src/app/account/page.tsx");
     expect([ACCOUNT_WORDS.languageTitle, ACCOUNT_WORDS.languageChange]).toEqual(["Language", "Change"]);
-    expect(page).toContain("const languageRow = language !== ENGLISH || (await openLanguagesNow()).length > 0;");
+    expect(page).toContain("const languageRow = language !== ENGLISH || site.openLanguages.length > 0;");
     expect(page).toContain("{languageRow && (");
     expect(page).toContain('`/language?next=${encodeURIComponent("/account#language")}`');
   });
