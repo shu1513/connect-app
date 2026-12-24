@@ -1405,7 +1405,8 @@ async function main() {
       // Emma: $20.00 for 15 minutes, calls of 15 or 30 minutes. Sam is her member at $15.00 for 15 minutes, with 10 minutes left.
       const emma = await asHost(await person("parthost"), "parthost", "Emma", { price: 2000 });
       const sam = await newPerson("partsam");
-      await db.update(schema.siteSwitches).set({ memberships: "everyone", appMemberships: "on" }).where(eq(schema.siteSwitches.id, 1));
+      // (`setSwitches`, not a plain update: a database where no switch was ever saved has no row to update.)
+      await setSwitches({ memberships: "everyone", appMemberships: "on" });
       const DAY = 24 * 60 * MINUTE;
       const startsAt = new Date(now.getTime() - 9 * DAY);
       const [membership] = await db.insert(schema.memberships).values({ hostId: emma.id, customerId: sam.id, status: "active", period: 1, since: startsAt }).returning({ id: schema.memberships.id });
@@ -1427,7 +1428,7 @@ async function main() {
       const noNumbers = await send(emma.handle, box, sam.jar, { part: "yes" });
       check("a sending whose two numbers are no numbers is refused, and nothing is made", refusal(noNumbers) === "not_valid" && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id))).length === 0, refusal(noNumbers));
       // Memberships switched off for the apps: nothing of it is offered, and neither address takes it.
-      await db.update(schema.siteSwitches).set({ appMemberships: "off" }).where(eq(schema.siteSwitches.id, 1));
+      await setSwitches({ appMemberships: "off" });
       const offScreen = (await asApp(`/api/app/hosts/${emma.handle}`, { jar: sam.jar })).json as AppHostPage;
       const offBox = await asApp(`/api/app/hosts/${emma.handle}/book?part=1&start=${encodeURIComponent(first)}`, { jar: sam.jar });
       const offSent = await send(emma.handle, box, sam.jar, { part: box.part });
@@ -1436,7 +1437,7 @@ async function main() {
         (offScreen.membership?.member ?? null) === null && refusal(offBox) === "switched_off" && refusal(offSent) === "switched_off" && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id))).length === 0,
         `${refusal(offBox)} ${refusal(offSent)}`,
       );
-      await db.update(schema.siteSwitches).set({ appMemberships: "on" }).where(eq(schema.siteSwitches.id, 1));
+      await setSwitches({ appMemberships: "on" });
       const sent = await send(emma.handle, box, sam.jar, { part: box.part });
       const made1 = (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, sam.id)))[0];
       check(
