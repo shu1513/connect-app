@@ -603,8 +603,8 @@ export type AppHome = {
    * "Maya Chen is available now" (plans/160-available-now-in-my-hours.md, part 2): the hosts he pressed "Notify me"
    * for who are available now inside the hours he marked, and whom he could call. Green rows on top; a touch opens
    * her page. Empty while "available now" is off for the apps. Left out by a server from before it.
-   * `hide`: what the row's "×" is called (the founder, 24 December 2026); a server from before the "×" sends none,
-   * and the app then draws none.
+   * `hide`: what the row's "×" is called (the founder, 24 December 2026). Left out when there is nothing to put
+   * away, and by a server from before the "×": the app then draws none.
    */
   nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string; hide?: string }>;
   /**

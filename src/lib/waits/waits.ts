@@ -430,7 +430,7 @@ async function mayCallNow(wait: Pick<TimeWait, "customerId" | "hostId" | "hours"
  * marked, and whom he could call at this moment. By name. Drawn from what is true now and never counted: it comes
  * and goes with her switch (rule 5). Only hosts whose calendar says "available" are asked the whole question.
  */
-export async function availableNowFor(customerId: string, now: Date): Promise<Array<{ hostId: string; name: string; handle: string }>> {
+export async function availableNowFor(customerId: string, now: Date): Promise<Array<{ hostId: string; name: string; handle: string; /** Whether the row gets its "×": there is a stretch of hers to remember. */ canHide: boolean }>> {
   const all = await switches();
   if (all.timeWaitsOff || all.requestsOff) return [];
   const mine = await db
@@ -439,14 +439,14 @@ export async function availableNowFor(customerId: string, now: Date): Promise<Ar
     .innerJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, waits.hostId))
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, waits.hostId))
     .where(and(eq(waits.customerId, customerId), gt(schema.hostCalendars.availableUntil, now)));
-  const found: Array<{ hostId: string; name: string; handle: string }> = [];
+  const found: Array<{ hostId: string; name: string; handle: string; canHide: boolean }> = [];
   for (const row of mine) {
     // Only for a host whose page said "still here" a moment ago is the whole question asked: a home page is read every minute.
     if (!markedNow(row.wait.hours, row.wait.timeZone, now) || !isAvailableNow(row, now)) continue;
     // He put this stretch's row away with its "×" (rule 5). When she switches on again it is another stretch.
     if (row.wait.nowHiddenPeriod !== null && row.wait.nowHiddenPeriod === row.availablePeriod) continue;
     const open = await instantOffer(row.wait.hostId, now);
-    if (open && (await mayCallNow(row.wait, open, now))) found.push({ hostId: row.wait.hostId, name: row.name, handle: row.handle });
+    if (open && (await mayCallNow(row.wait, open, now))) found.push({ hostId: row.wait.hostId, name: row.name, handle: row.handle, canHide: row.availablePeriod !== null });
   }
   return found.sort((a, b) => a.name.localeCompare(b.name));
 }

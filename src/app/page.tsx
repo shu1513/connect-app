@@ -357,19 +357,23 @@ export default async function HomePage(props: PageProps<"/">) {
             <li key={host.hostId} className="flex items-center rounded-2xl border border-[#86efac] bg-[#dcfce7] text-sm">
               <Link href={`/h/${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pl-4 font-bold" data-available-for-you-host={host.handle}>
                 <HostPhoto photoId={photos.get(host.hostId) ?? null} name={host.name} small />
-                <span className="min-w-0 flex-1">{WAIT_WORDS.availableNow(host.name)}</span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{WAIT_WORDS.availableNow(host.name)}</span>
                 {/* The small arrow of every row that is pressed whole (the founder, 24 December 2026: "is this clickable?"). Decoration: the link is read by its words. */}
                 <span aria-hidden className="shrink-0 text-2xl leading-none font-normal text-[#57534e]" data-available-for-you-arrow>
                   ›
                 </span>
               </Link>
-              {/* "×" puts the row away until she switches on again (rule 5). Beside the link, never inside it. */}
-              <form action={hideAvailableNowAction} className="shrink-0">
-                <input type="hidden" name="handle" value={host.handle} />
-                <button type="submit" aria-label={WAIT_WORDS.hideAvailableNow(host.name)} className="flex size-11 items-center justify-center text-lg leading-none text-[#57534e] hover:text-[#1c1917]" data-available-for-you-hide>
-                  ×
-                </button>
-              </form>
+              {/* "×" puts the row away until she switches on again (rule 5). Beside the link, never inside it. None when there is no stretch of hers to remember: it would do nothing. */}
+              {host.canHide ? (
+                <form action={hideAvailableNowAction} className="shrink-0">
+                  <input type="hidden" name="handle" value={host.handle} />
+                  <button type="submit" aria-label={WAIT_WORDS.hideAvailableNow(host.name)} className="flex size-11 items-center justify-center text-lg leading-none text-[#57534e] hover:text-[#1c1917]" data-available-for-you-hide>
+                    ×
+                  </button>
+                </form>
+              ) : (
+                <span className="w-3 shrink-0" />
+              )}
             </li>
           ))}
         </ul>

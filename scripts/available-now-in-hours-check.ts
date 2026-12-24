@@ -126,7 +126,7 @@ async function main() {
     // The row's "×" (rule 5; the founder, 24 December 2026): put away for this stretch of hers, and only for the one who pressed.
     check('Priya presses "×": a row is put away, hers is gone, and Sam keeps his', (await W.hideAvailableNow(priya.id, maya.handle)) === true && (await rowFor(priya.id, at(t))) === "" && (await rowFor(sam.id, at(t))) === maya.handle);
     check('pressed twice, it is still away', (await W.hideAvailableNow(priya.id, maya.handle)) === true && (await rowFor(priya.id, at(t))) === "");
-    check('a "×" for a handle nobody has, or from someone who marked no hours for her, puts nothing away', !(await W.hideAvailableNow(sam.id, `nobody-${RUN}`)) && !(await W.hideAvailableNow(maya.id, maya.handle)) && (await rowFor(sam.id, at(t))) === maya.handle);
+    check('a "×" for a handle nobody has, or from someone who marked no hours for her, puts nothing away', !(await W.hideAvailableNow(sam.id, `nobody${RUN}`)) && !(await W.hideAvailableNow(maya.id, maya.handle)) && (await rowFor(sam.id, at(t))) === maya.handle);
     check("her hours are as she marked them: only the row was put away", JSON.stringify((await db.select({ hours: schema.timeWaits.hours }).from(schema.timeWaits).where(eq(schema.timeWaits.customerId, priya.id)))[0]?.hours) === JSON.stringify([MON_9]));
     check("the round writes one notification, for Sam alone", (await round(at(t))) === 1 && (await noticesTo(leo.id)).length === 0 && (await noticesTo(priya.id)).length === 0);
     let sams = await noticesTo(sam.id);

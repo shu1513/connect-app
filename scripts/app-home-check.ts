@@ -1318,23 +1318,29 @@ async function main() {
         const sent = await rows();
         check(
           "she is available now: one row, with her name, her page and the website's words, and nothing else",
-          sent?.length === 1 && sent[0].handle === maya.handle && sent[0].name === maya.displayName && sent[0].photoId === null && sent[0].words === `${maya.displayName} is available now` && sent[0].hide === `Hide "${maya.displayName} is available now"` && Object.keys(sent[0]).sort().join(",") === "handle,hide,name,photoId,words",
+          sent?.length === 1 && sent[0].handle === maya.handle && sent[0].name === maya.displayName && sent[0].photoId === null && sent[0].words === `${maya.displayName} is available now` && Object.keys(sent[0]).sort().join(",") === "handle,name,photoId,words",
           JSON.stringify(sent),
         );
         await here();
+        // (This run's hand-made "on" has no stretch to remember, so there is nothing an "×" could put away.)
+        check('with no stretch of hers to remember, the row has no "×": not in the app, not on the website', sent?.[0]?.hide === undefined && !(await (await inBrowser(vic))("/")).html.includes("data-available-for-you-hide"));
+        // A stretch, as her switch makes one: from here on the row can be put away.
+        await db.update(schema.hostCalendars).set({ availablePeriod: randomUUID() }).where(eq(schema.hostCalendars.userId, maya.id));
+        const named = (await rows())?.[0]?.hide;
+        check('with a stretch, the app is sent the name of the "×"', named === `Hide "${maya.displayName} is available now"`, String(named));
         // The website's row, whole: the link with her mark, to her page, and the very words the app was sent.
         const onSite = (await (await inBrowser(vic))("/")).html.match(new RegExp(`<a[^>]*data-available-for-you-host="${maya.handle}"[^>]*>[\\s\\S]*?</a>`))?.[0] ?? "";
         check("the website's home page has the same row: to her page, in the same words", onSite.includes(`href="/h/${maya.handle}"`) && onSite.includes(sent?.[0]?.words ?? "no words"), onSite.slice(0, 300));
         // The small arrow of a row that is pressed whole is inside the link; the "×" is a button of its own beside it, called by the words the app was sent.
         const siteRows = (await (await inBrowser(vic))("/")).html.match(/<ul[^>]*data-available-for-you[\s\S]*?<\/ul>/)?.[0] ?? "";
         const afterLink = siteRows.slice(siteRows.indexOf("</a>"));
-        check('the row ends in the small arrow, and has a "×" beside the link, named as in the app', onSite.includes("data-available-for-you-arrow") && !onSite.includes("data-available-for-you-hide") && /<button[^>]*data-available-for-you-hide/.test(afterLink) && afterLink.includes(`aria-label="${(sent?.[0]?.hide ?? "no words").replace(/"/g, "&quot;")}"`), afterLink.slice(0, 400));
+        check('the row ends in the small arrow, and has a "×" beside the link, named as in the app', onSite.includes("data-available-for-you-arrow") && !onSite.includes("data-available-for-you-hide") && /<button[^>]*data-available-for-you-hide/.test(afterLink) && afterLink.includes(`aria-label="${(named ?? "no words").replace(/"/g, "&quot;")}"`), afterLink.slice(0, 400));
         // "×" from the app (POST /api/app/hosts/[handle]/wait/hide-now): the row is put away for this stretch of hers, on the website too.
-        await db.update(schema.hostCalendars).set({ availablePeriod: randomUUID() }).where(eq(schema.hostCalendars.userId, maya.id));
         const hideNow = (handle: string, jar?: Jar) => asApp(`/api/app/hosts/${handle}/wait/hide-now`, { jar, body: {} });
         const signedOut = await hideNow(maya.handle);
         check('"×" without a sign-in is refused, and puts nothing away', signedOut.status === 401 && (await rows())?.length === 1, String(signedOut.status));
-        const nobody = await hideNow(`nobody-${RUN}`, vic.jar);
+        // (A handle that could be someone's, so the look for her is really made.)
+        const nobody = await hideNow(`nobody${RUN}`, vic.jar);
         const pressed = await hideNow(maya.handle, vic.jar);
         check('"×": the same answer for her handle and for one nobody has', pressed.status === 200 && JSON.stringify(pressed.json) === '{"done":true}' && nobody.status === 200 && JSON.stringify(nobody.json) === JSON.stringify(pressed.json), `${pressed.status} / ${nobody.status} / ${JSON.stringify(pressed.json)}`);
         await here();
