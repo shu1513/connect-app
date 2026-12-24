@@ -28,7 +28,7 @@ Emma's regular price is $20.00 for 15 minutes. Sam's member price is $15.00 for 
 $10.00 of his month.
 
 1. **The offer.** While Sam's time covers none of Emma's lengths, his box on her page offers her shortest call:
-   "15 minutes: your 10 minutes + $6.67". The missing 5 minutes cost her regular price: 5 minutes of $20.00 for
+   "15 minutes: your 10 member minutes + $6.67". The missing 5 minutes cost her regular price: 5 minutes of $20.00 for
    15 minutes is $6.67.
 2. **It is a request.** Sam picks a time, confirms a card for the $6.67 as for any request (a card he keeps in
    his account needs no form), and it goes to Emma. She accepts, declines or proposes other times, as always.
@@ -256,3 +256,24 @@ test.
    The clean-up runs right after the ending, and every member call has the same moment today.
 7. to 9. The tests for the call that was never paid for, the month's end, moving, and the shared moment were made
    strict: each fails now when its rule is taken out.
+
+## Astra's check of the code of piece 3, the website's pages (23 December 2026): "ready after these fixes"
+
+Ten findings. Seven were taken, three were left.
+
+1. The sentence above "Cancel" named the card amount alone for a late cancellation. It says both parts now.
+2. The step "confirm your card" said "up to $6.67 in total". It says "by card", and names the member's minutes
+   and what a late cancellation does with them.
+3. With the month frozen by a bank dispute, the refund form said nothing moves until the dispute is won. The
+   card's part does move. The sentence about a frozen month is said only for a call that is a member's own, as
+   before. Not built: a sentence of its own for the member's part of such a call while its month is frozen.
+4. The email about the host's answer to a refund request named the two parts "the call itself" and "time added
+   during the call". It names each by its minutes, with the words of the refund form.
+5. and 6. The founder's refund search and the list of the last payments called the member's part "more time".
+   They name it.
+7. The test of the month's end on her page ran after the month was put back. It runs while the month is short.
+8. Left: a box under a chosen time is drawn although the member is taken at that time himself; the request is
+   then refused with its sentence. Every ordinary request does the same today.
+9. Left: the refund form's label for a later part of a call that is paid for afterwards. Not part of this plan.
+10. Left: `src/lib/home/gather.ts` reads the offer from `src/lib/membership/`. That file is the server's, and the
+    phone apps do not read it.

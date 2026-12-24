@@ -13,7 +13,7 @@ import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { NOW } from "./now-rules";
 import { HOLD_NOT_CHARGE } from "./request-words";
-import { cardStaysInAccount, movedKeyPart, TIME_TAKEN } from "./rules";
+import { cardStaysInAccount, movedKeyPart, PASSED_OVER, TIME_TAKEN } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -142,6 +142,17 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   // person's account (plans/121-saved-cards.md, decision 12) is not removed, so nothing is said of it.
   // (A free request never asked for a card, so there is none to speak of.)
   const nothingKept = booking.totalCents === 0 || cardStaysInAccount(booking.cardConsentVersion) ? "Nothing was held or charged." : "Nothing was held or charged, and your card details have been removed.";
+  // A call with member time and the rest by card (plans/169, rule 17): where the member's part went when the call
+  // was cancelled, said after the sentence about the card.
+  const timeBack = !booking.partMonthId
+    ? ""
+    : memberMoney === "free"
+      ? " The member time for it is back in your membership."
+      : memberMoney === "card"
+        ? ` The ${moneyText(booking.memberCents ?? 0)} of your membership that was set aside for it will be paid back to your card.`
+        : memberMoney === "kept"
+          ? " This month's membership payment is frozen because of a dispute at your bank, so the time set aside for this call stays where it is while that lasts."
+          : "";
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
   const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
@@ -335,6 +346,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       const kept = booking.keptTimeId !== null;
       await toCustomer(kept ? `Your call with ${hostShown} is booked` : `${hostShown} accepted your request`, [
         `Your ${length} call with ${hostShown} is booked for ${whenC}.`,
+        // With member time and the rest by card (plans/169, rule 17): both parts, where the price is said.
+        ...(booking.partMonthId && booking.memberMinutes ? [`${booking.memberMinutes} minutes of it are from your member time, set aside now.`] : []),
         booking.totalCents > 0
           ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or immediately if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call, for the time that counted.`
           : "This call is free.",
@@ -373,6 +386,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await noInMessages(`${hostShown} could not take your request`, `${hostShown} could not make ${whenC}. You are welcome to ask for another time. ${nothingKept}`);
       break;
     case "passed_over":
+      // His member time was gone at her yes (plans/169, rule 7): it was not her time that went.
+      if (booking.endedReason === PASSED_OVER.memberTime) {
+        await noInMessages(`Your request to ${hostShown} has ended`, `Your request for ${whenC} has ended, because the member time for it was no longer there. You are welcome to ask again. ${nothingKept}`);
+        break;
+      }
       // Whatever took her time, the customer is told only that she is no longer available. Never that another
       // request was accepted (the founder, 15 December 2026; plans/135-a-clashing-request-stays.md).
       await noLongerAvailable();
@@ -411,14 +429,14 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       break;
     case "cancelled_unpaid":
       await toCustomer(`Your call with ${hostShown} was cancelled`, [
-        `The hold for your call on ${whenC} could not be placed in time, so the call was cancelled. Nothing was charged.`,
+        `The hold for your call on ${whenC} could not be placed in time, so the call was cancelled. Nothing was charged.${timeBack}`,
       ]);
       await toHost(`Your call with ${customer.name} was cancelled`, [
         `The price of the call on ${whenH} could not be held on the customer's card in time, so the call was cancelled. That time is open again.`,
       ]);
       break;
     case "cancelled_by_host":
-      await toCustomer(`${hostShown} cancelled your call`, [`Your call on ${whenC} was cancelled by ${hostShown}. You pay nothing.`]);
+      await toCustomer(`${hostShown} cancelled your call`, [`Your call on ${whenC} was cancelled by ${hostShown}. You pay nothing.${timeBack}`]);
       await outOfOwnCalendar("host");
       break;
     case "cancelled_by_customer":
@@ -426,7 +444,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await outOfOwnCalendar("customer");
       break;
     case "cancelled_by_connect":
-      await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by ${APP_NAME}. You pay nothing.`]);
+      await toCustomer("Your call was cancelled", [`Your call with ${hostShown} on ${whenC} was cancelled by ${APP_NAME}. You pay nothing.${timeBack}`]);
       await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by ${APP_NAME}.`]);
       break;
   }

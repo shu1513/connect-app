@@ -99,7 +99,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <LocalTime iso={call.startsAt.toISOString()} minutes={Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)} />
           </>
         )}
-        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute })}`}
+        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes })}`}
       </p>
       {/* The fallback for a person whose calendar the emails did not reach (plans/145, part 2a): on a booked call that has not started. */}
       {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} />}
@@ -206,7 +206,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <PayPanel
               callId={call.id}
               title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy })}
+              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
               button={CALL_WORDS.payButton(bookedPrice!)}
               busyWords={CALL_WORDS.payBusy}
               notHeld={CALL_WORDS.payNotHeld}
@@ -276,7 +276,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
           ) : (
             <>
-              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen })}</p>
+              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes })}</p>
               <CancelCallButton label={CALL_WORDS.cancelButton} sure={null} />
             </>
           )}

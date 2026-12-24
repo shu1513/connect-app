@@ -1853,21 +1853,48 @@ async function main() {
     const wrongMinutes = await refused(T.ask(m, open[0], { shown: { memberMinutes: 9, cardCents: 333 } }));
     const longer = await refused(T.ask(m, open[0], { length: 30 }));
     check("parts other than the ones that stand now make nothing: another amount, other minutes, a longer call", [wrongCents, wrongMinutes, longer].every((why) => /changed while you were looking/.test(why ?? "")), [wrongCents, wrongMinutes, longer]);
+    // The pages (piece 3): her page offers it, the box under a chosen time shows both parts, his home page has the line.
+    const HP = await import("../src/lib/profiles/host-page");
+    const BP = await import("../src/lib/booking/book-page");
+    const HG = await import("../src/lib/home/gather");
+    const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+    const pageOf = async (viewer: Person) => {
+      const profile = await HP.hostProfileFor(viewer, handle);
+      return profile ? HP.gatherHostPage(viewer, profile, {}, { project: false }) : null;
+    };
     // (The paid month is made to end in the middle of an open time's call, for this look only.)
     const monthEnds = (await M(m.monthId)).endsAt!;
     await db.update(months).set({ endsAt: new Date(open[3].getTime() + 10 * MIN) }).where(eq(months.id, m.monthId));
     const pastMonth = await refused(T.ask(m, open[3]));
     const inMonth = await T.P.partOfferFor(db, { customerId: m.member.id, hostId: host.id, offer, now: new Date() });
+    const shortMonth = (await pageOf(m.member))?.part?.starts.map((start) => start.getTime()) ?? [];
     await db.update(months).set({ endsAt: monthEnds }).where(eq(months.id, m.monthId));
+    check("her page leaves out the times that would end after his paid month", shortMonth.length > 0 && shortMonth.includes(open[2].getTime()) && !shortMonth.includes(open[3].getTime()) && shortMonth.every((start) => start < open[3].getTime()), `${shortMonth.length} times`);
     check("a time that ends after the paid month is refused, with its own sentence", pastMonth === T.P.PART_WORDS.pastMonth && inMonth !== null, pastMonth);
     const notMember = await refused(askForCall({ customer: stranger, hostId: host.id, startsAt: open[0], lengthMinutes: 15, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1000, freeCancelMinutes: 0, cardTermsVersion: CARD_CONSENT_VERSION }, withMemberTime: { memberMinutes: 10, cardCents: 333 }, now: new Date() }));
     check("someone who is not a member cannot send such a request", /changed while you were looking/.test(notMember ?? ""), notMember);
+
+    const boxFor = (start: Date) => BP.gatherBookPage(m.member, { userId: host.id }, { start: start.toISOString(), length: undefined, part: "1" }, new Date());
+    const homeLine = async () => (await HG.gatherHome({ id: m.member.id, name: "Member", paused: false }, undefined, { diary: false })).memberTime.find((line) => line.handle === handle);
+    const onPage = await pageOf(m.member);
+    check(
+      "her page offers him the call in two parts, at her general times that end inside his month",
+      onPage?.memberChosen === null && onPage.part?.memberMinutes === 10 && onPage.part.cardCents === 333 && onPage.part.starts.length > 0 && onPage.part.starts.every((start) => hourInNewYork(start) < 13 && start.getTime() + 15 * MIN <= monthEnds.getTime()),
+      onPage?.part ? `${onPage.part.memberMinutes} ${onPage.part.cardCents} ${onPage.part.starts.length}` : "no offer",
+    );
+    check("a member whose time covers a call gets no such offer on her page", (await pageOf(whole.member))?.part === null);
+    const box = await boxFor(open[0]);
+    check("the box under the chosen time: 15 minutes, $3.33 for the card, his 10 minutes", box.kind === "ok" && box.minutes === 15 && box.totalCents === 333 && box.paid && box.part?.memberMinutes === 10, box.kind);
+    check("his home page has his line, with 10 minutes left", (await homeLine())?.minutesLeft === 10);
 
     const first = await T.send(m, open[0]);
     check("the request is an ordinary one for the card's part, with the member's part written on it", first.stage === "waiting" && first.source === "customer" && first.lengthMinutes === 15 && first.totalCents === 333 && first.partMonthId === m.monthId && first.memberMinutes === 10 && first.memberCents === 500, first);
     check("nothing is set aside while it waits", (await places(m.monthId)) === "500/0/0/5500/0/0", await places(m.monthId));
     const second = await refused(T.ask(m, open[1]));
     check("one such request at a time", /already have a request that uses your member time/.test(second ?? ""), second);
+    check("while it waits, the offer is gone from her page, from the box and from his home page", (await pageOf(m.member))?.part === null && (await boxFor(open[1])).kind === "gone" && (await homeLine()) === undefined);
+    const { requestPrice } = await import("../src/lib/booking/request-words");
+    check("the request's price says both parts", requestPrice(first, "host").words === "10 min member time + $3.33", requestPrice(first, "host").words);
     await T.BK.decline({ bookingId: first.id, hostId: host.id, now: new Date() });
     check("her no leaves the month as it was", (await places(m.monthId)) === "500/0/0/5500/0/0", await places(m.monthId));
 

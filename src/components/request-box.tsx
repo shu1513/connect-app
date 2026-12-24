@@ -3,6 +3,7 @@ import { RequestForm } from "@/components/request-form";
 import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
 import { gatherBookPage } from "@/lib/booking/book-page";
+import { partOfferLine } from "@/lib/membership/part-words";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, CONFIRM_ID_FIRST, pointsInView } from "@/lib/booking/book-words";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
@@ -21,7 +22,7 @@ import { getSignedIn } from "@/lib/session";
  * `asked`: the time, as the address names it (a start and a length, or the id of a kept time). `here`: this page's
  * address with that time, to come back to after logging in or the identity check.
  */
-export async function RequestBox({ profile, asked, here, now, sentTo }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
+export async function RequestBox({ profile, asked, here, now, sentTo }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** With the person's member time and the rest by card (plans/169). */ part?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified || !person.welcomed) {
@@ -47,7 +48,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
   }
 
   // What the box shows is gathered in one place, for the website and for the phone app (book-page.ts).
-  const page = await gatherBookPage(person, profile, asked.kept !== undefined ? { start: undefined, length: undefined, kept: asked.kept } : asked.proposal !== undefined ? { start: asked.start, length: undefined, proposal: asked.proposal } : { start: asked.start, length: asked.length }, now);
+  const page = await gatherBookPage(person, profile, asked.kept !== undefined ? { start: undefined, length: undefined, kept: asked.kept } : asked.proposal !== undefined ? { start: asked.start, length: undefined, proposal: asked.proposal } : asked.part !== undefined ? { start: asked.start, length: undefined, part: asked.part } : { start: asked.start, length: asked.length }, now);
   if (page.kind !== "ok") {
     return (
       <div className={box} data-request-box={page.kind} role="status">
@@ -111,6 +112,12 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
     <section className={box} data-request-box="ok">
       {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
       {!proposed && <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>}
+      {/* A call with member time (plans/169, rule 1): the two parts, always in view. */}
+      {page.part && (
+        <p className="mt-2" data-part-offer>
+          {partOfferLine(page.part)}
+        </p>
+      )}
       {/* (Nothing is in view for someone who has asked before, where the host has no cancelling rule to show: every point is under "Full details".) */}
       {inView.length > 0 && (
         <div className={proposed ? "space-y-1" : "mt-2 space-y-1"} data-points="view">
@@ -152,8 +159,8 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
         // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
         // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
         // and whose card the bank refused, is not gone on with under words that now say something else.
-        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${page.proposalId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}`}
-        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, proposal: page.proposalId, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
+        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${page.proposalId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}:${page.part?.memberMinutes ?? ""}`}
+        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, proposal: page.proposalId, part: page.part ? { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } : null, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
         paid={paid}
         cards={cards}
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}

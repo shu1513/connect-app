@@ -21,7 +21,7 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
 
 /** How one of a person's own requests stands, in words. */
 export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
-  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
+  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed || booking.endedReason === PASSED_OVER.memberTime ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
 /** The words of the home page's boxes "Upcoming calls" and "Your requests" (plans/141-requests-on-the-home-page.md), for the website and the phone apps. */

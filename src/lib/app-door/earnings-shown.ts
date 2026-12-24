@@ -116,7 +116,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
     }
     if (kind === "call" && one.call) {
       shown.lines.push({
-        words: [`${W.callOn} `, when(one.call.startsAt), `${one.payment.extensionId ? W.addedTime : ""}, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
+        words: [`${W.callOn} `, when(one.call.startsAt), `${one.addedTime ? W.addedTime : ""}, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
         callId: one.call.id,
         dispute,
       });

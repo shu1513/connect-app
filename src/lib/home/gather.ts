@@ -19,7 +19,8 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
-import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { offerOf, requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
 import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
@@ -75,7 +76,7 @@ export async function requestStanding(booking: { source: string; stage: string; 
  * "Your member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
  * with that they can book from, with minutes left. "Can book from" is `memberBookingView`, with the two things the
  * host's page adds to it: no block either way between the two, and at least one of her lengths still fits in what
- * is left. Without both, no line. By the host's name. `held`: the month's money is only held so far, which the phone
+ * is left, or her shortest call can be asked for with it and the rest by card (plans/169). Without both, no line. By the host's name. `held`: the month's money is only held so far, which the phone
  * apps ask about before they offer a booking (src/lib/app-door/home.ts).
  */
 async function memberTimeOf(userId: string, now: Date) {
@@ -83,7 +84,14 @@ async function memberTimeOf(userId: string, now: Date) {
   for (const membership of await membershipsOf(userId)) {
     if (membership.status !== "active" || (await isBlockedEitherWay(userId, membership.hostId))) continue;
     const view = await memberBookingView(userId, membership.hostId, now);
-    if (!view || view.lengths.length === 0) continue;
+    if (!view) continue;
+    // Time that covers none of her lengths still gives a line when her shortest call can be asked for with it and
+    // the rest by card (plans/169, rule 15), and no such request of his is waiting.
+    if (view.lengths.length === 0) {
+      const offer = await offerOf(membership.hostId);
+      const part = offer?.canTakePaid ? await partOfferFor(db, { customerId: userId, hostId: membership.hostId, offer, now }) : null;
+      if (!part || (await otherPartWaiting(db, part.monthId))) continue;
+    }
     const [host] = await db.select({ name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
     if (host) lines.push({ hostId: membership.hostId, ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt, held: view.month.status === "held" });
   }

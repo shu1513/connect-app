@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
+import { db } from "@/db";
+import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { paymentsForRefund, REFUND_GROUNDS, REFUND_SEARCH_PAGE, refundEstimate } from "@/lib/payments/founder-refund";
@@ -31,6 +33,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
   const [beforeTime, beforeId] = typeof query.before === "string" ? query.before.split("~") : [];
   const cursor = beforeTime && beforeId && !Number.isNaN(Date.parse(beforeTime)) && /^[0-9a-f-]{36}$/i.test(beforeId) ? { startsAt: new Date(beforeTime), paymentId: beforeId } : undefined;
   const found = call ? await paymentsForRefund({ callId: call }, cursor) : customer ? await paymentsForRefund({ customerId: customer }, cursor) : [];
+  const memberParts = await memberPartPaymentIds(db, found.map((one) => one.payment));
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
 
   return (
@@ -72,7 +75,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
             <li key={one.payment.id} className="rounded border border-neutral-400 p-4 text-sm" data-refund-payment={one.payment.id} data-collected={one.collected ? "yes" : "no"}>
               <p className="font-medium">
                 {one.customerName} with {one.hostName}, <LocalTime iso={one.startsAt.toISOString()} />
-                {one.payment.extensionId ? " (time added during the call)" : ""}
+                {memberParts.has(one.payment.id) ? " (the member time of a call partly paid by card)" : one.payment.extensionId ? " (time added during the call)" : ""}
               </p>
               <p className="mt-1">
                 Charged {formatMoney(one.payment.chargedCents ?? 0)}, refunded so far {formatMoney(one.payment.refundedCents)}, left to refund {formatMoney(estimate.leftCents)}.{" "}

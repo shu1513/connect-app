@@ -90,7 +90,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
             {waiting.length === 1 ? "payment" : "payments"}; the reason is beside each)
           </summary>
           <ul className="mt-1 space-y-1">
-            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own }) => (
+            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own, addedTime }) => (
               <li key={payment.id}>
                 {call ? (
                   <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
@@ -118,7 +118,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
                     ) : null}
                   </span>
                 )}
-                {payment.extensionId ? EARNINGS_WORDS.addedTime : ""}, {withOwnMoney(formatMoney(shareCents), own)}:{" "}
+                {addedTime ? EARNINGS_WORDS.addedTime : ""}, {withOwnMoney(formatMoney(shareCents), own)}:{" "}
                 {heldBack === "dispute" ? (
                   disputePage.has(payment.id) ? (
                     <Link href={disputePage.get(payment.id)!.path} className="underline underline-offset-2" data-dispute-link>

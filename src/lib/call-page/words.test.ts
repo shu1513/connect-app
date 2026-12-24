@@ -121,6 +121,12 @@ describe("a call now that is paid for afterwards (plans/85-call-now-pay-after.md
   it("the line under the title names the price by the minute, and no \"up to\"", () => {
     expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$20.00", perMinute: "$1.33" })).toBe("$20.00 per 15 minutes ($1.33 a minute), for the time you are both in the call");
     expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("up to $40.00");
+    // With member time and the rest by card (plans/169): cancelling says both parts, in time and late.
+    expect(cancelWords({ member: false, outcome: "free", bookedPrice: "$6.67", memberMinutes: 10 })).toBe("Cancelling now is free. Nothing is charged, and the member time booked for this call is given back.");
+    expect(cancelWords({ member: false, outcome: "late_charge", bookedPrice: "$6.67", memberMinutes: 10 })).toBe("Cancelling now is past the free period: the full $6.67 is charged, and the 10 minutes of member time booked for this call are used. The host may choose to refund you.");
+    expect(cancelWords({ member: false, outcome: "late_charge", bookedPrice: "$40.00" })).toBe("Cancelling now is past the free period: the full $40.00 is charged. The host may choose to refund you.");
+    // With member time and the rest by card (plans/169): both parts.
+    expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$6.67", memberMinutes: 10 })).toBe("10 min member time + up to $6.67");
   });
 
   it("what is owed: the customer reads the amount, what stops until it is paid and that it lifts by itself; the host that Connect does not pay it", () => {

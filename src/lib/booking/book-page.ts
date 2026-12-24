@@ -9,6 +9,8 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
+import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
+import type { PartCall } from "@/lib/membership/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerOf, openTimes, tooSoonToAsk, type Offer } from "./bookings";
 import { proposalToChoose, proposedStartOffered } from "./proposals";
@@ -32,6 +34,7 @@ export type BookPage =
       offer: Offer;
       startsAt: Date;
       minutes: number;
+      /** For a call with member time (`part`): the card's part alone. */
       totalCents: number;
       paid: boolean;
       idConfirmed: boolean;
@@ -67,6 +70,8 @@ export type BookPage =
        * soon as the request is sent, as a kept time is, and the box says what it says for a kept time.
        */
       proposalId: string | null;
+      /** A call with the person's member time and the rest by card (plans/169): the two parts, else null. */
+      part: PartCall | null;
     };
 
 /**
@@ -84,7 +89,7 @@ async function hasAskedBefore(customerId: string): Promise<boolean> {
   return Boolean(one);
 }
 
-export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown; proposal?: unknown }, now: Date): Promise<BookPage> {
+export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown; proposal?: unknown; /** With the person's member time and the rest by card (plans/169): anything but undefined. */ part?: unknown }, now: Date): Promise<BookPage> {
   const offer = await offerOf(host.userId);
   const forKept = asked.kept !== undefined;
   const kept = forKept && offer ? await keptTimeToBook(db, { keptTimeId: String(asked.kept), customerId: person.id, offer, now }) : null;
@@ -92,7 +97,10 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
   // whether the start is still offered is asked of the proposal, not of her open times alone.
   const proposal = !forKept && asked.proposal !== undefined && offer ? await proposalToChoose(db, { proposalId: String(asked.proposal), customerId: person.id, offer, now }) : null;
   const forProposal = !forKept && asked.proposal !== undefined;
-  const minutes = forKept ? (kept?.lengthMinutes ?? 0) : forProposal ? (proposal?.lengthMinutes ?? 0) : Number(asked.length);
+  // With member time and the rest by card (plans/169): her shortest call, as the person's month stands now.
+  const forPart = !forKept && !forProposal && asked.part !== undefined;
+  const part = forPart && offer ? await partOfferFor(db, { customerId: person.id, hostId: host.userId, offer, now }) : null;
+  const minutes = forKept ? (kept?.lengthMinutes ?? 0) : forProposal ? (proposal?.lengthMinutes ?? 0) : forPart ? (part?.parts.lengthMinutes ?? 0) : Number(asked.length);
   const startsAt = kept ? kept.startsAt : new Date(String(asked.start));
   const open = !forKept && !forProposal && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
   const stillOpen = forKept ? kept !== null : forProposal ? proposal !== null && offer !== null && (await proposedStartOffered(db, proposal, offer, startsAt, now)) : open.some((o) => o.getTime() === startsAt.getTime());
@@ -107,8 +115,10 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
   }
   if (!stillOpen) return { kind: "gone", minutes };
   if (person.id === host.userId) return { kind: "own" };
+  // The member time is no longer there, the call would end after the paid month, or another such request waits: gone, like any time that cannot be asked for.
+  if (forPart && (!part || startsAt.getTime() + minutes * 60_000 > part.monthEndsAt.getTime() || (await otherPartWaiting(db, part.monthId)))) return { kind: "gone", minutes };
 
-  const totalCents = bookedTotalCents(offer.pricePer15Cents, minutes * 60);
+  const totalCents = part ? part.parts.cardCents : bookedTotalCents(offer.pricePer15Cents, minutes * 60);
   const paid = totalCents > 0;
   const idConfirmed = (await identityState(person.id)).passed;
   if ((!paid || offer.verifiedOnly) && !idConfirmed) return { kind: "confirm_id", reason: paid ? "host" : "free" };
@@ -129,5 +139,6 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     keptTimeId: kept?.id ?? null,
     ownTaken: kept || proposal ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
     proposalId: proposal?.id ?? null,
+    part: part?.parts ?? null,
   };
 }

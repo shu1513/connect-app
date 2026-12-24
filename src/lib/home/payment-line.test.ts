@@ -22,6 +22,13 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine([payment({ status: "awaiting_payment" })])).toBe("$40.00, not held yet");
   });
 
+  it("a call with member time and the rest by card (plans/169) says both parts, before and after the hold and after the call", () => {
+    const aside = payment({ kind: "member_call", status: "held", added: true, booked: 1000 });
+    expect(paymentLine([payment({ status: "awaiting_payment", booked: 667 }), aside])).toBe("$10.00 of membership time set aside, $6.67 not held yet");
+    expect(paymentLine([payment({ status: "held", booked: 667 }), aside])).toBe("$10.00 of membership time set aside, $6.67 held");
+    expect(paymentLine([payment({ status: "charged", booked: 667, charged: 667 }), payment({ kind: "member_call", status: "charged", added: true, booked: 1000, charged: 1000 })])).toBe("Paid from the membership: $10.00, Charged $6.67");
+  });
+
   it("nothing charged: the card was never charged anything", () => {
     expect(paymentLine([payment({ status: "closed_uncharged" })])).toBe("Not charged");
     // Marked as charged with nothing taken: not "Charged $0.00", and never "Refunded".

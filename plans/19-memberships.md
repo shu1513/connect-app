@@ -240,7 +240,7 @@ ends**. (The extra hours a card booking needs, so that its money can be held in 
 apply.) The host's cancelling rule applies as it does to everyone.
 
 **When the time left covers none of her lengths** (plans/169, the founder, 23 December 2026), the
-box offers her shortest call with it: "15 minutes: your 10 minutes + $6.67". The missing minutes
+box offers her shortest call with it: "15 minutes: your 10 member minutes + $6.67". The missing minutes
 cost her regular price and are paid by card. This is a request like any customer's: her general
 times only, a card confirmed for the card's part, and her answer. The time left is set aside at
 her yes, not before, and the call must end before the paid month ends.

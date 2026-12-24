@@ -2,6 +2,7 @@
  * The sentences of the page of one request for a call, kept in one place so that the website's
  * page and the phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
  */
+import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import { formatMoney } from "@/lib/payments/access";
 import { perMinuteCents } from "./now-rules";
 import { payAfterPrice } from "./now-words";
@@ -69,6 +70,8 @@ type Told = {
   endedReason: string | null;
   totalCents: number;
   lengthMinutes: number;
+  partMonthId?: string | null;
+  memberMinutes?: number | null;
   keptTimeId?: string | null;
   keptOver?: boolean;
   /** The kept time is one of the times she proposed, set aside when he chose it (request-page.ts). */
@@ -99,6 +102,8 @@ export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (role === "customer" && booking.endedReason === TIME_TAKEN) return STAGE_FOR_CUSTOMER.passed_over;
   if (role === "customer" && booking.stage === "passed_over" && booking.source === "now") return NOW_PASSED_FOR_CUSTOMER;
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
+  // The member time of a request with member time and the rest by card was gone at her yes (plans/169, rule 7).
+  if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.memberTime) return role === "host" ? "This request could no longer be accepted." : "Your member time for this request was no longer there.";
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? PROPOSED_FOR_HOST : PROPOSED_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
   // It was waiting when she was paused for being away (plans/155): she did not decline it.
@@ -120,6 +125,9 @@ export function requestPrice(booking: Told, role: "host" | "customer"): { label:
   const byMember = booking.source === "member";
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
   if (booking.payAfter && booking.pricePer15Cents) return { label: "Price", words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role) };
+  // With member time and the rest by card (plans/169, rule 15): both parts.
+  const parts = partsOfBooking(booking);
+  if (parts) return { label: "Price", words: partPrice(parts) };
   return {
     label: byMember ? "Paid from the membership" : "Price",
     words: byMember ? `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)})` : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "Free",

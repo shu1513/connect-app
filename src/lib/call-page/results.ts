@@ -19,6 +19,7 @@ import { followEmailsOf } from "@/lib/follows/emails";
 import { asksForOnline, followingOf, followStillToCome, hasBlocked } from "@/lib/follows/follows";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { inviteAfterCall } from "@/lib/membership/after-call";
+import { MEMBER_PART } from "@/lib/membership/part-call";
 import { isFrozen } from "@/lib/membership/rules";
 import { callForViewer } from "@/lib/payments/access";
 import { owedFor } from "@/lib/payments/owed";
@@ -128,14 +129,16 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
       ? moneyTiming({ callStartsAt: call.startsAt, requestedAt: plan?.request?.askedAt ?? null, holdExpiresAt: p.holdExpiresAt }).takeAt
       : (plan?.timing?.takeAt ?? null);
   const extensionOf = new Map(extensions.map((e) => [e.id, e]));
-  const addedMinutes = extensions.filter((e) => e.status === "accepted").reduce((sum, e) => sum + e.minutes, 0);
+  // (Not the member's part of a call with member time and the rest by card, plans/169: those minutes were booked, not added.)
+  const memberPartIds = new Set(extensions.filter((e) => e.kind === MEMBER_PART).map((e) => e.id));
+  const addedMinutes = extensions.filter((e) => e.status === "accepted" && e.kind !== MEMBER_PART).reduce((sum, e) => sum + e.minutes, 0);
   const receipts: ResultsReceipt[] = payments.map((p) => ({
     payment: p,
     refunds: refunds.filter((r) => r.paymentId === p.id),
     toCard: toCard.filter((line) => line.paymentId === p.id),
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
     monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
-    addedMinutes: p.extensionId ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
+    addedMinutes: p.extensionId && !memberPartIds.has(p.extensionId) ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
     ordinary: !p.extensionId || extensionOf.get(p.extensionId)?.status === "accepted",
     waiting: toBeCharged.has(p.id) ? { cents: toBeCharged.get(p.id) ?? null, takeAt: takeAtOf(p), decided: isDecided(plan?.request), askedFor: Boolean(plan?.request) } : null,
     likelyCents: likely.get(p.id) ?? null,
