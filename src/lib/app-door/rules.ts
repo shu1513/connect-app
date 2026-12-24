@@ -51,6 +51,14 @@ export function comesTheAppsWay(headers: HeaderReader): AppClient | null {
  * app address in a logged-in person's name. A page cannot read the login cookie (it is hidden from
  * scripts), so it has nothing to put in this header.
  */
+/**
+ * The mark in which the app says the languages of its phone, in the owner's order of preference, written as a
+ * browser writes "Accept-Language": "de-CH,de,en" (plans/171-the-app-in-your-language.md). A mark of its own: the
+ * app's first mark, APP_HEADER, keeps its form, so a copy of the app from before this plan is read as before. Such
+ * a copy sends no language, gets English, and changes nothing about the language its owner's account keeps.
+ */
+export const LANGUAGE_HEADER = "x-connect-language";
+
 export const SIGN_IN_HEADER = "x-connect-signin";
 
 /**

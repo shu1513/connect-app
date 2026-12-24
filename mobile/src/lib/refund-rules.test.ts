@@ -8,16 +8,14 @@ const record = {
   title: "Call connection",
   about: { label: "About this record", lines: ["Approximate times."] },
   unknown: null,
-  people: [
-    {
-      name: "Maya (host)",
-      none: null,
-      connections: [["Connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
-      gradesTitle: "About how long at each grade",
-      columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
-      rows: [{ label: "As Maya's own browser reported it", cells: ["29:00", "—", "1:00", "—", "—"] }],
-    },
+  source: null,
+  gradesTitle: "Connection quality",
+  columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
+  rows: [
+    { label: "Maya", cells: ["29:00", "—", "1:00", "—", "—"] },
+    { label: "Sam", cells: ["30:00", "—", "—", "—", "—"] },
   ],
+  connections: [["Maya: connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
 };
 const charge = { legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" };
 const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
@@ -48,7 +46,7 @@ const customer = {
       { reason: "other", label: "Something else", noteLabel: "What went wrong?", record: false },
     ],
     noteMax: 300,
-    send: "Send request",
+    send: "Ask for a refund",
     no: "Do not ask",
   },
 };
@@ -96,7 +94,13 @@ describe("what a call's results say about a refund", () => {
     expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, requestId: "one" } }] })).toBe(false);
     expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, label: "" } }] })).toBe(false);
     expect(isRefund({ ...host, request: { ...request, asked: [] } })).toBe(false);
-    expect(isRefund({ ...host, request: { ...request, record: { ...record, people: [{ ...record.people[0], rows: [{ label: "As Maya's own browser reported it", cells: ["29:00"] }] }] } } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, rows: [{ label: "Maya", cells: ["29:00"] }] } } })).toBe(false);
+    // Rows, or the sentence that there are none: never both, never neither. The rows may be the devices' own, and then it is said.
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, rows: [] } } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, unknown: "No connection reports; quality unknown." } } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, unknown: "No connection reports; quality unknown.", rows: [] } } })).toBe(true);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, source: "Reported by the two devices." } } })).toBe(true);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, connections: [[]] } } })).toBe(false);
     expect(isRefund({ ...customer, ask: { ...customer.ask, reasons: [{ reason: "price", label: "Too dear", noteLabel: "Why?", record: false }] } })).toBe(false);
     expect(isRefund({ ...host, givenBack: [""] })).toBe(false);
   });
@@ -106,7 +110,7 @@ describe("the connection record before asking", () => {
   it("needs the record and the mark of what was seen", () => {
     expect(isRefundLook({ record, seen: "0123456789abcdef01234567" })).toBe(true);
     expect(isRefundLook({ record, seen: "" })).toBe(false);
-    expect(isRefundLook({ record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
+    expect(isRefundLook({ record: { ...record, rows: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
   });
 });
 

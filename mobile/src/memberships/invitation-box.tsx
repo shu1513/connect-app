@@ -1,10 +1,12 @@
 import { router, usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Modal, StyleSheet, View } from "react-native";
+import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import type { AppInvitationPop as Invitation, AppMembershipList } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { invitationIn, mayShowOn, shownFrom, withShown } from "@/lib/invitation-pop-rules";
+import { askAside, AskArea } from "@/ui/ask-box";
 import { Button, Heading } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
@@ -23,7 +25,8 @@ async function shownOnThisPhone(): Promise<string[]> {
 }
 
 /**
- * An invitation to a host's membership, shown once in a box in the middle of the screen, over
+ * An invitation to a host's membership, shown once in a box at the top of the screen (not in the middle, and with
+ * nothing greyed out: plans/172-no-centre-pop-ups.md), over
  * whatever screen is in front (plans/124-invite-after-a-call.md; the founder, 14 December 2026:
  * "The goal is for the customer to see right away the invite while it is still fresh just from the
  * call."). The app asks when it opens, when it comes back to the front, and every few seconds
@@ -94,24 +97,35 @@ export function InvitationBox() {
   };
 
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
-      <View style={styles.dim}>
-        <View style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
+    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => (askAside() ? undefined : close())}>
+      <SafeAreaProvider>
+      {/* (A notice that comes while this box is up is drawn inside it: the phone lays this box over everything else.) */}
+      <AskArea>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.around}>
+        {/* Nothing is greyed out, so the screen looks as it is: a touch on it closes the box, as "Not now" does. (Not read out: "Not now" is.) */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} importantForAccessibility="no" />
+        <View accessibilityViewIsModal style={[styles.box, styles.lift, { backgroundColor: colors.page, borderColor: colors.line }]}>
+          {/* (With very large text on a small phone the box is taller than the screen: what is in it then scrolls.) */}
           {found ? (
-            <>
+            <ScrollView contentContainerStyle={styles.inside}>
               <Heading>{found.title}</Heading>
               <Sentence parts={found.words} />
               <Button label={found.see} onPress={see} />
               <Button label={found.notNow} kind="plain" onPress={close} />
-            </>
+            </ScrollView>
           ) : null}
         </View>
-      </View>
+      </SafeAreaView>
+      </AskArea>
+      </SafeAreaProvider>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  dim: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.5)" },
-  box: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 12 },
+  // It opens by itself, so nothing was pressed: at the top of the screen, with nothing greyed out (plans/172-no-centre-pop-ups.md).
+  around: { flex: 1, justifyContent: "flex-start", padding: 12 },
+  lift: { shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
+  box: { flexShrink: 1, borderWidth: 1, borderRadius: 24 },
+  inside: { padding: 20, gap: 12 },
 });

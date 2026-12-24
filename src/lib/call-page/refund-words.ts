@@ -20,7 +20,7 @@ import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { AUTO_WORDS, autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
-import { ENDED_WORDS, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
+import { ENDED_WORDS, shownGrades, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import { paidCents } from "./results-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -94,54 +94,62 @@ export type RecordWords = {
   title: string;
   /** What the record is and is not, in short lines: behind the small "i" beside the title. */
   about: { label: string; lines: string[] };
-  /** Said when no browser sent any report. */
+  /** Said when there is no report of the call at all: then there are no rows. */
   unknown: string | null;
-  people: Array<{
-    /** "Maya (host)" */
-    name: string;
-    /** Said when the video service recorded no connection for this person. */
-    none: string | null;
-    /** Each connection: from when to when, and why it ended. */
-    connections: Part[][];
-    gradesTitle: string;
-    columns: string[];
-    /** About how long at each grade, as each of the two browsers reported it: one cell for each column. */
-    rows: Array<{ label: string; cells: string[] }>;
-  }>;
+  /** Said over the table when it is not the trusted record: the rows are what each person's own device reported. */
+  source: string | null;
+  gradesTitle: string;
+  columns: string[];
+  /** One row for each person, the host first, by name ("Maya"): about how long at each grade, one cell for each column. Empty when there is no report. */
+  rows: Array<{ label: string; cells: string[] }>;
+  /** When each person was connected and why each connection ended, the person's name first; one line for a person with no connection. */
+  connections: Part[][];
 };
 
 const gradeCells = (times: GradeTimes) => [times.excellent, times.good, times.poor, times.lost, times.unknown].map((seconds) => (seconds > 0 ? formatDuration(seconds) : "—"));
 
-/** The short summary of a call's quality record. What it is and is not stands behind its "i" (the founder, 23 December 2026: "remove or tuck away"). */
+/**
+ * A call's connection record (plans/173-call-connection-trusted-record.md): one row for each person, and when
+ * each was connected. The rows are the trusted record: what the video service told the hidden member
+ * (plans/77), the one the app itself decides by. Only where the hidden member saved nothing for the call are
+ * they what each person's own device reported, and then the box says so: a person can make their own device
+ * report anything. What the record is and is not stands behind its "i" (the founder, 23 December 2026:
+ * "remove or tuck away").
+ */
 export function recordWords(summary: QualitySummary, names: Names): RecordWords {
-  const person = (name: string, part: "host" | "customer", other: string, quality: PersonQuality): RecordWords["people"][number] => ({
-    name: `${name} (${part})`,
-    none: quality.connections.length === 0 ? "The video service recorded no connection inside the call's time." : null,
-    connections: quality.connections.map((c) => [
-      "Connected from ",
-      { time: c.from },
-      ...(c.until ? [" until ", { time: c.until }, "."] : [". The video service sent no message that this connection ended."]),
-      ...(c.ended ? [` ${ENDED_WORDS[c.ended]}`] : []),
-    ]),
-    gradesTitle: "About how long at each grade",
-    columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
-    rows: [
-      { label: `As ${name}'s own browser reported it`, cells: gradeCells(quality.ownBrowser) },
-      { label: `As ${other}'s browser reported it`, cells: gradeCells(quality.otherBrowser) },
-    ],
-  });
+  const grades = shownGrades(summary);
+  const connected = (name: string, quality: PersonQuality): Part[][] =>
+    quality.connections.length === 0
+      ? [[`${name}: the video service recorded no connection inside the call's time.`]]
+      : quality.connections.map((c) => [
+          `${name}: connected from `,
+          { time: c.from },
+          ...(c.until ? [" until ", { time: c.until }, "."] : [". The video service sent no message that this connection ended."]),
+          ...(c.ended ? [` ${ENDED_WORDS[c.ended]}`] : []),
+        ]);
   return {
     title: "Call connection",
     about: {
       label: "About this record",
       lines: [
-        "Approximate times, put together from what each browser reported and from the video service's own messages.",
+        grades?.from === "devices" ? "Approximate times, as each person's own device reported them." : "Approximate times, as the video service reported them.",
         "A missing report does not show that a connection worked.",
-        "Nothing here shows whose fault a problem was, or what was said or seen on the call.",
+        // (The founder, 24 December 2026, in place of "Nothing here shows whose fault a problem was, or what was said or seen on the call." The words are the Privacy Policy's own: "cannot see or hear calls".)
+        "This is only a connection check. We cannot see or hear your call.",
       ],
     },
-    unknown: summary.anyNotes ? null : "No connection reports; quality unknown.",
-    people: [person(names.host, "host", names.customer, summary.host), person(names.customer, "customer", names.host, summary.customer)],
+    unknown: grades ? null : "No connection reports; quality unknown.",
+    source: grades?.from === "devices" ? "Reported by the two devices." : null,
+    gradesTitle: "Connection quality",
+    columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
+    rows: grades
+      ? [
+          // (The names alone, the founder, 24 December 2026: no "(host)" and "(customer)" beside them. The host's row is the first.)
+          { label: names.host, cells: gradeCells(grades.host) },
+          { label: names.customer, cells: gradeCells(grades.customer) },
+        ]
+      : [],
+    connections: [...connected(names.host, summary.host), ...connected(names.customer, summary.customer)],
   };
 }
 
@@ -163,15 +171,16 @@ export type AskWords = {
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
 export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  const byItself = appMayAnswer ? ` For a connection issue, the app checks "Call connection": if it clearly shows that ${names.host}'s connection was bad, you can get a refund without ${names.host}'s approval.` : "";
+  // (The founder's sentence, 24 December 2026. Before: "the app checks "Call connection": if it clearly shows ... you can get a refund without Maya's approval.")
+  const byItself = appMayAnswer ? ` For a connection issue, if "Call connection" clearly shows that ${names.host}'s connection was bad, you get an automatic refund.` : "";
   return {
     title: "Ask for a refund",
-    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
+    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself}`],
     reasons: [
       { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
     ],
-    send: "Send request",
+    send: "Ask for a refund",
     no: "Do not ask",
   };
 }
@@ -247,7 +256,7 @@ export function requestWords(input: RequestInput): RequestWords {
   const byItself = request.status === "answered" ? readAutoAnswer(request.autoRecord) : null;
   const open = waiting && !input.nothingAtStake && !input.beingDecided;
   // Said to the host only: the founder, answering in her place, collects nothing.
-  const collectAfter = role === "host" ? "You cannot collect the money for this call until you have answered." : "";
+  const collectAfter = role === "host" ? "You can collect this call's money once you have answered." : "";
 
   const standing = (): RequestWords["standing"] => {
     if (request.status !== "asked") return null;
@@ -283,8 +292,9 @@ export function requestWords(input: RequestInput): RequestWords {
             ...(input.answerBy ? [" If you answer before ", { time: input.answerBy.toISOString() }, ", what you do not charge goes back to the member. After that the full amount is used, and you can still give time back."] : []),
           ]
         : [
-            "The money has not been taken yet.",
-            ...(input.answerBy ? [" An answer before ", { time: input.answerBy.toISOString() }, " costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible."] : []),
+            // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
+            `${names.customer}'s card has not been charged yet.`,
+            ...(input.answerBy ? [" Answer by ", { time: input.answerBy.toISOString() }, ` to choose what to charge. With no answer by then, the card is charged in full, and you can still refund ${names.customer} afterwards.`] : []),
           ]),
     ` ${collectAfter}`,
   ];

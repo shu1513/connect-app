@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -260,7 +261,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   /** Blocking is asked once more, in the server's words. */
   function askBlock(block: NonNullable<AppResults["block"]>) {
     const still = watch();
-    Alert.alert(block.label, block.sure, [
+    askAt(block.label, block.sure, [
       { text: block.no, style: "cancel" },
       {
         text: block.yes,

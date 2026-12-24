@@ -34,10 +34,10 @@ const input = (over: Partial<RequestInput> = {}, request: Partial<RequestInput["
 describe("asking for a refund", () => {
   it("says until when, who decides, and offers the two reasons", () => {
     const words = askWords(names, BY);
-    expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
+    expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides.`);
     // While the app may answer a clear case by itself (plans/77), "Maya decides" alone would not be true.
     expect(said(askWords(names, BY, true).intro)).toBe(
-      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. For a connection issue, the app checks "Call connection": if it clearly shows that Maya's connection was bad, you can get a refund without Maya's approval. One request per call.`,
+      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. For a connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an automatic refund.`,
     );
     expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: Connection issue / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
   });
@@ -52,7 +52,7 @@ describe("a refund request", () => {
 
   it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
     const words = requestWords(input());
-    expect(said(words.answer?.intro)).toBe(`The money has not been taken yet. An answer before <${BY.toISOString()}> costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the money for this call until you have answered.`);
+    expect(said(words.answer?.intro)).toBe(`Dana's card has not been charged yet. Answer by <${BY.toISOString()}> to choose what to charge. With no answer by then, the card is charged in full, and you can still refund Dana afterwards. You can collect this call's money once you have answered.`);
     expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: no more than", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
     expect(words.decline).toBeNull();
     expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
@@ -61,7 +61,7 @@ describe("a refund request", () => {
   it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
     const words = requestWords(input({ charges: [], answerBy: null }));
     expect(words.answer).toBeNull();
-    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You cannot collect the money for this call until you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
+    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You can collect this call's money once you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
     // On the phone the form to give back is a box of its own, under this one.
     expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
   });
@@ -160,28 +160,60 @@ describe("giving money back", () => {
 
 describe("the call's connection record", () => {
   const times = { excellent: 80, good: 0, poor: 15, lost: 0, reported: 95, unknown: 1705 };
+  const faked = { excellent: 0, good: 0, poor: 1800, lost: 0, reported: 1800, unknown: 0 };
   const summary: QualitySummary = {
     callSeconds: 1800,
-    anyNotes: false,
-    host: { connections: [{ from: "2026-11-20T17:00:00.000Z", until: "2026-11-20T17:10:00.000Z", ended: "timed_out" }, { from: "2026-11-20T17:11:00.000Z", until: null, ended: null }], ownBrowser: times, otherBrowser: { ...times, excellent: 0 } },
-    customer: { connections: [], ownBrowser: times, otherBrowser: times },
+    anyNotes: true,
+    host: { connections: [{ from: "2026-11-20T17:00:00.000Z", until: "2026-11-20T17:10:00.000Z", ended: "timed_out" }, { from: "2026-11-20T17:11:00.000Z", until: null, ended: null }], ownBrowser: { ...times, good: 60 }, otherBrowser: faked },
+    customer: { connections: [], ownBrowser: { ...times, lost: 30 }, otherBrowser: times },
+    server: { any: true, host: times, customer: { ...times, excellent: 0 } },
   };
 
-  it("is worded for both people, with the warning, and no figure but the lengths at each grade", () => {
+  it("is the trusted record, one row for each person, and when each was connected; no figure but the lengths at each grade", () => {
     const words = recordWords(summary, names);
-    expect(words.unknown).toBe("No connection reports; quality unknown.");
-    expect(words.people.map((person) => person.name)).toEqual(["Maya (host)", "Dana (customer)"]);
-    expect(words.people[0].connections.map(said)).toEqual([
-      "Connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
-      "Connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
+    expect(words.unknown).toBeNull();
+    expect(words.source).toBeNull();
+    expect(words.columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
+    expect(words.rows).toEqual([
+      { label: "Maya", cells: ["1:20", "—", "0:15", "—", "28:25"] },
+      { label: "Dana", cells: ["—", "—", "0:15", "—", "28:25"] },
     ]);
-    expect(words.people[0].columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
-    expect(words.people[0].rows).toEqual([
-      { label: "As Maya's own browser reported it", cells: ["1:20", "—", "0:15", "—", "28:25"] },
-      { label: "As Dana's browser reported it", cells: ["—", "—", "0:15", "—", "28:25"] },
+    expect(words.connections.map(said)).toEqual([
+      "Maya: connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
+      "Maya: connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
+      "Dana: the video service recorded no connection inside the call's time.",
     ]);
-    expect(words.people[1].none).toBe("The video service recorded no connection inside the call's time.");
+    expect(words.about.lines).toEqual(["Approximate times, as the video service reported them.", "A missing report does not show that a connection worked.", "This is only a connection check. We cannot see or hear your call."]);
     expect(JSON.stringify(words)).not.toContain("1800");
-    expect(recordWords({ ...summary, anyNotes: true }, names).unknown).toBeNull();
+    expect(JSON.stringify(words)).not.toMatch(/browser|device/);
+  });
+
+  it("is not moved by anything a browser reported while there is a trusted record", () => {
+    const honest = { ...summary, host: { ...summary.host, otherBrowser: times }, anyNotes: false };
+    expect(recordWords(summary, names)).toEqual(recordWords(honest, names));
+  });
+
+  it("without a trusted record shows what each person's own device reported, and says so", () => {
+    for (const without of [{ ...summary, server: { ...summary.server!, any: false } }, { ...summary, server: undefined }]) {
+      const words = recordWords(without, names);
+      expect(words.source).toBe("Reported by the two devices.");
+      expect(words.unknown).toBeNull();
+      // Each person's OWN device: never what the other person's device said about them.
+      expect(words.rows).toEqual([
+        { label: "Maya", cells: ["1:20", "1:00", "0:15", "—", "28:25"] },
+        { label: "Dana", cells: ["1:20", "—", "0:15", "0:30", "28:25"] },
+      ]);
+      expect(words.about.lines[0]).toBe("Approximate times, as each person's own device reported them.");
+    }
+  });
+
+  it("says that quality is unknown when there is neither, and still shows the connections", () => {
+    const silent = { ...times, excellent: 0, poor: 0, reported: 0, unknown: 1800 };
+    // (A device that only reported about the OTHER person has said nothing that is shown.)
+    const words = recordWords({ ...summary, server: undefined, host: { ...summary.host, ownBrowser: silent }, customer: { ...summary.customer, ownBrowser: silent } }, names);
+    expect(words.unknown).toBe("No connection reports; quality unknown.");
+    expect(words.source).toBeNull();
+    expect(words.rows).toEqual([]);
+    expect(words.connections).toHaveLength(3);
   });
 });

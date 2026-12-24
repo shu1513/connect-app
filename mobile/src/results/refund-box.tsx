@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -167,7 +168,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         }
         await onSettled();
       });
-    Alert.alert(question.title, question.words, [
+    askAt(question.title, question.words, [
       { text: question.no, style: "cancel" },
       {
         text: question.yes,
@@ -227,6 +228,12 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
       </>
     ) : null;
   const off = busy !== null;
+  /** Back from the form to the two reasons: nothing was sent. */
+  const backToReasons = () => {
+    setReason(null);
+    setLook(null);
+    setSaid(null);
+  };
   /** The payment the last notice is about, when it has no card below any more. */
   const orphan = said && said.about !== "request" && !toGiveBack.some((payment) => payment.paymentId === said.about) ? said.about : null;
   const allChosen = toCharge.every((payment) => choices[payment.paymentId] !== undefined);
@@ -246,16 +253,12 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
             refund.ask.reasons.map((one) => <Button key={one.reason} label={one.label} kind="plain" busy={busy === "look" && one.record} disabled={off} onPress={() => choose(one)} />)
           ) : (
             <>
-              {reason.record && look ? <Record record={look.record} /> : null}
+              {reason.record && look ? <Record record={look.record} onBack={off ? undefined : backToReasons} /> : null}
               <Field label={reason.noteLabel} value={note} onChangeText={setNote} editable={!off} maxLength={refund.ask.noteMax} multiline numberOfLines={3} textAlignVertical="top" />
               <Button label={refund.ask.send} busy={busy === "ask"} disabled={off} onPress={() => void alone("ask", () => sendRequest(reason))} />
               <TextLink
                 label={refund.ask.no}
-                onPress={() => {
-                  setReason(null);
-                  setLook(null);
-                  setSaid(null);
-                }}
+                onPress={backToReasons}
               />
             </>
           )}
@@ -360,8 +363,8 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
   );
 }
 
-/** The call's connection record: for each of the two people, when they were connected, and about how long at each grade as each device reported it. */
-function Record({ record }: { record: AppRefundRecord }) {
+/** The call's connection record (plans/173): a row for each of the two people with about how long at each grade, and when each was connected. The server says where the rows come from. */
+function Record({ record, onBack }: { record: AppRefundRecord; /** While the customer is still asking: the box's "×" at the right leads back to the two reasons (the founder, 24 December 2026), as "Do not ask" does. */ onBack?: () => void }) {
   const colors = useColors();
   const [aboutOpen, setAboutOpen] = useState(false);
   return (
@@ -376,6 +379,11 @@ function Record({ record }: { record: AppRefundRecord }) {
             </Text>
           </View>
         </Pressable>
+        {onBack ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.aboutClose, styles.atRight]}>
+            <Ionicons name="close" size={18} color={colors.soft} />
+          </Pressable>
+        ) : null}
       </View>
       {aboutOpen ? (
         <View style={[styles.aboutBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
@@ -392,27 +400,22 @@ function Record({ record }: { record: AppRefundRecord }) {
         </View>
       ) : null}
       {record.unknown ? <Text style={[styles.strong, { color: colors.text }]}>{record.unknown}</Text> : null}
-      {record.people.map((person) => (
-        <View key={person.name} style={styles.person}>
-          <Text style={[styles.strong, { color: colors.text }]}>{person.name}</Text>
-          {person.none ? <Words soft>{person.none}</Words> : null}
-          {person.connections.map((connection, index) => (
-            <Sentence key={index} parts={connection} seconds />
-          ))}
-          <Text style={[styles.small, styles.bold, { color: colors.text }]}>{person.gradesTitle}</Text>
-          {person.rows.map((row) => (
-            <View key={row.label}>
-              <Text style={[styles.small, { color: colors.soft }]}>{row.label}</Text>
-              <View style={styles.cells}>
-                {row.cells.map((cell, index) => (
-                  <Text key={index} style={[styles.small, { color: colors.text }]}>
-                    {person.columns[index]}: {cell}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          ))}
+      {record.source ? <Words soft>{record.source}</Words> : null}
+      {record.rows.length > 0 ? <Text style={[styles.small, styles.bold, { color: colors.text }]}>{record.gradesTitle}</Text> : null}
+      {record.rows.map((row) => (
+        <View key={row.label}>
+          <Text style={[styles.small, { color: colors.soft }]}>{row.label}</Text>
+          <View style={styles.cells}>
+            {row.cells.map((cell, index) => (
+              <Text key={index} style={[styles.small, { color: colors.text }]}>
+                {record.columns[index]}: {cell}
+              </Text>
+            ))}
+          </View>
         </View>
+      ))}
+      {record.connections.map((connection, index) => (
+        <Sentence key={index} parts={connection} seconds />
       ))}
     </View>
   );
@@ -429,12 +432,12 @@ const styles = StyleSheet.create({
   record: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
   // (The row is a finger tall, so the whole button around the small mark can be pressed: a press outside a row's own bounds is not felt.)
   top: { flexDirection: "row", alignItems: "center", minHeight: shape.touch },
+  atRight: { marginLeft: "auto" },
   about: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
   aboutBox: { flexDirection: "row", borderWidth: 1, borderRadius: shape.field },
   aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
   aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
-  person: { gap: 4 },
   cells: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
 });

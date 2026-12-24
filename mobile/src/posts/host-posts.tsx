@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppHostingDone, AppPostDone, AppPosts } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { firstWords } from "@/lib/post-rules";
@@ -65,7 +66,7 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
             label: sure.label,
             danger: true,
             onPress: () =>
-              Alert.alert(sure.title, which, [
+              askAt(sure.title, which, [
                 { text: sure.no, style: "cancel" },
                 { text: sure.yes, style: "destructive", onPress: () => void change(id, `/api/app/posts/text/${id}/delete`, {}, true) },
               ]),

@@ -661,7 +661,7 @@ or contradicted another, the clause was changed.
 
 - 1 (many claims at once): if the provider will not run the staged process, the claims go to
   court. That way out is deliberate. Without it, thousands of single arbitrations with a fee
-  each are the larger danger. A licensed lawyer should weigh it (lawyer file, section 117).
+  each are the larger danger. A licensed lawyer should weigh it (lawyer file, section 118).
 - 3 (Terms 21.6): kept, since it stands under "as far as the law allows"; one sentence added
   that relief the law does not let a person give up stays.
 - 7 (public injunctions): the clause that sends only that remedy to court after the

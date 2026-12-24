@@ -318,6 +318,10 @@ async function main() {
     column = await boxOf(`[data-hours-column="${inAWeek}"]`);
     await dragMouse(column.left + column.width / 2, column.top + 14 * HOUR + 2, column.top + (16 + 10 / 60) * HOUR);
     await there('[data-hours-box="new"]');
+    // A real press of the mouse, so the box learns its place from the press itself: at where she let go, all of it on the screen, nothing greyed out, and not in the middle (the founder, 23 December 2026: plans/172-no-centre-pop-ups.md).
+    const letGo = { x: column.left + column.width / 2, y: column.top + (16 + 10 / 60) * HOUR };
+    const paintedBox = await inPage<string>(`JSON.stringify((() => { const box = document.querySelector('[data-hours-box="new"]').closest("dialog"); const b = box.getBoundingClientRect(); return { grey: getComputedStyle(box, "::backdrop").backgroundColor, left: b.left, right: b.right, top: b.top, bottom: b.bottom, wide: document.documentElement.clientWidth, tall: innerHeight }; })())`).then((text) => JSON.parse(text) as { grey: string; left: number; right: number; top: number; bottom: number; wide: number; tall: number });
+    check("the box of what she painted stands where she let go of the mouse, all of it on the screen, with nothing greyed out", paintedBox.grey === "rgba(0, 0, 0, 0)" && paintedBox.top >= 0 && paintedBox.bottom <= paintedBox.tall && paintedBox.left >= 0 && paintedBox.right <= paintedBox.wide && (Math.abs(paintedBox.left - letGo.x) < 3 || Math.abs(paintedBox.right - (paintedBox.wide - 12)) < 3) && Math.abs((paintedBox.left + paintedBox.right) / 2 - paintedBox.wide / 2) > 3, `${JSON.stringify(paintedBox)} / ${JSON.stringify(letGo)}`);
     check("pressing on empty time and dragging paints a block, to the quarter of an hour: 2:00 to 4:15 PM", (await valueOf('[data-hours-box] input[name="from"]')) === "14:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "16:15", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
     await press('[data-hours-box] input[name="scope"][value="date"]');
     await press("[data-hours-done]");

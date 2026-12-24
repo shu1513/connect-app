@@ -154,7 +154,7 @@ async function main() {
   async function leftToTheHost(label: string, c: Played) {
     const { request, answers, saved } = await outcome(c);
     const invitation = request ? await mail(`refund-request:${request.id}:host`) : null;
-    check(label, request?.status === "asked" && request.decidedAs === null && saved === null && answers.length === 0 && Boolean(invitation?.body.includes("You cannot collect the money for this call until you have answered.")) && !(await mail(`refund-request:${request.id}:answer`)), `status ${request?.status}`);
+    check(label, request?.status === "asked" && request.decidedAs === null && saved === null && answers.length === 0 && Boolean(invitation?.body.includes("You can collect this call's money once you have answered.")) && !(await mail(`refund-request:${request.id}:answer`)), `status ${request?.status}`);
     check("  and the hold is still in place", (await reload(c.payment.id)).status === "held");
   }
 
@@ -177,7 +177,7 @@ async function main() {
       const toTom = await mail(`refund-request:${request.id}:host`);
       check("Maria is told at once: not charged, decided by the app itself, the reason, the record, where it comes from, how to have a person look", Boolean(toMaria) && toMaria.to === customer.email && ["You will not be charged for this call.", `${APP_NAME}'s app decided this by itself`, "Reason: Tom Check's connection was bad", "together for 30 minutes", "For 8 minutes of that, from minute 10 to minute 18, Tom Check's connection was poor while yours was excellent", "given by the video service itself", `A person at ${APP_NAME} will look at it.`].every((words) => toMaria.body.includes(words)), toMaria?.body.slice(0, 200));
       check("Tom is told at once, in his own words, with 14 days to write to Connect and the way to the connection test", Boolean(toTom) && toTom.to === host.email && [`${APP_NAME}'s app has decided by itself`, "Reason: your connection was bad", "your connection was poor while Maria Check's was excellent", "within 14 days", `A person at ${APP_NAME} will look at the record and answer you.`, "/connection-test"].every((words) => toTom.body.includes(words)), toTom?.body.slice(0, 200));
-      check("Tom is not asked to answer: no invitation and no reminder was written", !toTom.body.includes("until you have answered") && !toTom.body.includes("Answer here"));
+      check("Tom is not asked to answer: no invitation and no reminder was written", !toTom.body.includes("once you have answered") && !toTom.body.includes("Answer here"));
       check("on their phones: Maria's \"your request has an answer\", and for Tom the notice that the app decided, not \"a refund was asked for\"", (await mariasPhone.rows("refund_answered")).length === 1 && (await tomsPhone.rows("refund_decided")).length === 1 && (await tomsPhone.rows("refund_asked")).length === 0);
       const sent = await tomsPhone.sent();
       check("Tom's phone is handed that notice", sent.includes(`A refund request on one of your calls was decided by ${APP_NAME}'s app.`), sent.join(" | "));

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppProposeWeek } from "../../../../src/lib/app-door/types";
 import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
 import { KeepWeek } from "@/hosting/keep-week";
@@ -94,7 +94,7 @@ export default function ProposeScreen() {
   const unsent = !sent && (marked || start !== "");
   usePreventRemove(unsent || busy, ({ repeat }) => {
     if (busy) return;
-    Alert.alert(UNSENT_WORDS.title, UNSENT_WORDS.words, [
+    askAt(UNSENT_WORDS.title, UNSENT_WORDS.words, [
       { text: UNSENT_WORDS.stay, style: "cancel" },
       {
         text: UNSENT_WORDS.leave,

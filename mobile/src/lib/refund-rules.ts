@@ -18,15 +18,15 @@ const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) 
 const allSaid = (value: unknown): value is string[] => Array.isArray(value) && value.every(said);
 const isLimit = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
 
-/** The record of a call's connection: both people, each with as many cells in a row as there are columns. */
+/** The record of a call's connection: a row for each person with as many cells as there are columns, or the sentence that there is no report; and when each was connected. */
 function isRecord(value: unknown): value is AppRefundRecord {
-  if (!isThing(value) || !said(value.title) || !isThing(value.about) || !said(value.about.label) || !allSaid(value.about.lines) || value.about.lines.length === 0 || !saidOrNull(value.unknown) || !Array.isArray(value.people) || value.people.length === 0) return false;
-  return value.people.every((person) => {
-    if (!isThing(person) || !said(person.name) || !saidOrNull(person.none) || !Array.isArray(person.connections) || !person.connections.every(isSentence)) return false;
-    if (!said(person.gradesTitle) || !allSaid(person.columns) || !Array.isArray(person.rows)) return false;
-    const columns = person.columns.length;
-    return person.rows.every((row) => isThing(row) && said(row.label) && allSaid(row.cells) && row.cells.length === columns);
-  });
+  if (!isThing(value) || !said(value.title) || !isThing(value.about) || !said(value.about.label) || !allSaid(value.about.lines) || value.about.lines.length === 0) return false;
+  if (!saidOrNull(value.unknown) || !saidOrNull(value.source) || !said(value.gradesTitle) || !allSaid(value.columns) || value.columns.length === 0 || !Array.isArray(value.rows)) return false;
+  if (!Array.isArray(value.connections) || !value.connections.every(isSentence)) return false;
+  // Rows, or the sentence that there are none: never both, and never neither.
+  if ((value.unknown === null) !== (value.rows.length > 0)) return false;
+  const columns = value.columns.length;
+  return value.rows.every((row) => isThing(row) && said(row.label) && allSaid(row.cells) && row.cells.length === columns);
 }
 
 /**

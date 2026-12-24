@@ -601,7 +601,7 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   // stay. The name and the email address stay too, until nothing is open: every case needs a way to reach the person.
   await tx
     .update(s.user)
-    .set({ image: null, timeZone: null, pausedReason: null, unsubscribeToken: null, twoFactorEnabled: false, wipedAt: person.wipedAt ?? now, updatedAt: now })
+    .set({ image: null, timeZone: null, language: null, languageChosen: false, pausedReason: null, unsubscribeToken: null, twoFactorEnabled: false, wipedAt: person.wipedAt ?? now, updatedAt: now })
     .where(eq(s.user.id, me));
   return { done: true, waitingEmails };
 }

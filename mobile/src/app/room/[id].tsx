@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -715,7 +716,7 @@ function OneRoom({ id }: { id: string }) {
           disabled={joining}
           onPress={() =>
             // Beside "Join call", a slip of the finger would end the call for both: the phone asks first.
-            Alert.alert(LEAVE_WORDS.endSure.title, undefined, [
+            askAt(LEAVE_WORDS.endSure.title, undefined, [
               { text: LEAVE_WORDS.endSure.no, style: "cancel" },
               { text: LEAVE_WORDS.endSure.yes, style: "destructive", onPress: () => void endNow() },
             ])

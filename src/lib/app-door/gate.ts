@@ -10,9 +10,12 @@
  * never looked at here (see SIGN_IN_HEADER).
  */
 import "server-only";
+import { errorSummary } from "@/lib/email";
+import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
+import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
-import { comesTheAppsWay, isTooOld, signInFrom, whyNot, type AppClient, type Who } from "./rules";
+import { comesTheAppsWay, isTooOld, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
 import { APP_NAME } from "../home/app-name";
 
@@ -67,6 +70,11 @@ export type AppRequest = {
   switches: Switches;
   /** Whether this copy is older than the oldest allowed. Only ever true at the opening address, which says so instead of refusing. */
   updateNeeded: boolean;
+  /**
+   * The language to answer in (plans/171-the-app-in-your-language.md): the one the person chose on their account,
+   * else the first language of their phone that the founder has opened, else English. Worked out once, here.
+   */
+  language: Language;
 };
 
 /**
@@ -110,5 +118,18 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // address narrows this itself to a report about a call (src/app/api/app/report/route.ts).
   const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
   if (refusal) return refuse(refusal);
-  return { client, person, switches: all, updateNeeded };
+  // The phone's languages are read from the request itself: the sign-in above is read from a copy that holds nothing else.
+  // A copy of the app from before this plan sends none, and is answered in English whatever its owner chose on the
+  // website: its own screens are English, and half a screen in another language helps nobody.
+  const said = request.headers.get(LANGUAGE_HEADER);
+  // The language never keeps a request out ("End call now", a report, a block come through here): when it cannot
+  // be worked out, the answer is in English.
+  const language =
+    said === null
+      ? ENGLISH
+      : await languageOfAsker({ person, tags: tagsOf(said), open: all.openLanguages }).catch((error) => {
+          console.error(`[language] the app's language could not be worked out; English (${errorSummary(error)})`);
+          return ENGLISH;
+        });
+  return { client, person, switches: all, updateNeeded, language };
 }

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppMoveForm, AppMoveSent } from "../../../../src/lib/app-door/types";
 import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
@@ -89,7 +89,7 @@ export default function MoveCallScreen() {
 
   // Leaving with marked times that were not sent asks first (plans/156): the link back, the phone's own way back, and a swipe.
   usePreventRemove(marked && sentTo === null, ({ repeat }) =>
-    Alert.alert(UNSENT_WORDS.title, UNSENT_WORDS.words, [
+    askAt(UNSENT_WORDS.title, UNSENT_WORDS.words, [
       { text: UNSENT_WORDS.stay, style: "cancel" },
       {
         text: UNSENT_WORDS.leave,

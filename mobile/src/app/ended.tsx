@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppEndedScreen, AppRated } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -116,7 +116,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
     if (!screen) return;
     // Asked once. A "yes" only counts while this screen is still the one in front.
     const still = watch();
-    Alert.alert(screen.block.label, screen.block.sure, [
+    askAt(screen.block.label, screen.block.sure, [
       { text: screen.block.no, style: "cancel" },
       {
         text: screen.block.yes,

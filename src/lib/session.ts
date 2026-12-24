@@ -19,6 +19,12 @@ export type CurrentUser = {
   paused: boolean;
 };
 
+/**
+ * What a person's account says about their language (plans/171-the-app-in-your-language.md): the code kept there, and
+ * whether they picked it themselves. Which language they are shown is worked out from it in src/lib/language.ts.
+ */
+export type KeptLanguage = { language: string | null; languageChosen: boolean };
+
 /** Anyone with a valid login, including people who have not finished signing up. */
 export type SignedIn = CurrentUser & {
   emailVerified: boolean;
@@ -34,6 +40,8 @@ export type SignedIn = CurrentUser & {
   sessionCreatedAt: Date;
   /** The login tool's own id of this sign-in. Never sent to a browser or a phone: a phone's notifications are tied to it (plans/45-phone-apps/12-notifications.md). */
   sessionId: string;
+  /** Their language as the account keeps it. Read here and never written here: this reading writes nothing, ever. */
+  kept: KeptLanguage;
 };
 
 /**
@@ -75,6 +83,7 @@ export async function signedInFrom(requestHeaders: Headers): Promise<SignedIn | 
     twoFactorEnabled: row.twoFactorEnabled,
     sessionCreatedAt: session.session.createdAt,
     sessionId: session.session.id,
+    kept: { language: row.language, languageChosen: row.languageChosen },
   };
 }
 

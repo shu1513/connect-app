@@ -20,7 +20,7 @@ that lawyer can start from. The points the review itself raised are in section 4
 researched again at the source, sections 44 to 116 for the first time, and seven documents got a
 new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the wording and the links are in
 `docs/legal/lawyer-review-2026-12-23/` (start with its `README.md`). **These answers do not come from a
-licensed lawyer either.** The points that review raised are in section 117.
+licensed lawyer either.** The points that review raised are in section 118.
 
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
@@ -2464,7 +2464,17 @@ Seven things differ from, or add to, what is written above:
     more: "Call connection" is the heading of the table the customer is shown, which is put
     together from what the two browsers reported. The app's own decision goes by a different
     record of the same call, kept by the video service's own member in the room, which the
-    customer is not shown. The founder chose the short name; is it accurate enough?)
+    customer is not shown. The founder chose the short name; is it accurate enough? Settled the
+    same day by plan 173, point 21 below: the table now shows that very record.)
+    **Changed again on 24 December 2026, at the founder's wish.** The sentence now reads: "For a
+    connection issue, if "Call connection" clearly shows that Tom's connection was bad, you get
+    an automatic refund." Three questions. "You get" is firmer than "you can get": the rule
+    also asks that no charge of the call was taken yet and that neither person had blocked the
+    other, and "clearly" stands for three numbers the customer is not shown. Is the firmer
+    promise safe? "Automatic" now carries alone the notice that a program decides, and the
+    words "without Tom's approval" are gone; is that enough? And "One request per call." is no
+    longer on the screen (the rule itself has not changed: the box to ask is not offered a
+    second time). Must a customer be told so before sending the one request?
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that
@@ -2489,6 +2499,34 @@ Seven things differ from, or add to, what is written above:
     not show that a connection worked." "Nothing here shows whose fault a problem was, or what
     was said or seen on the call." Both people decide about money with this record. Is a
     caution that must be pressed for enough, or should one of the lines stay in plain sight?
+    (Since plan 173, point 21, the first line reads "Approximate times, as the video service
+    reported them.")
+    **Changed on 24 December 2026, at the founder's wish:** the third line is gone. In its
+    place: "This is only a connection check. We cannot see or hear your call." Two questions.
+    First, the box no longer says that the record does not show whose fault a problem was; is
+    that needed, now that the table is the record the app itself decides by? Second, the new
+    line is a promise about privacy on a screen. It uses the Privacy Policy's own words ("Staff
+    cannot see or hear calls"; "We do not record calls"). The Policy names one exception, the
+    still picture a person on the call sends with a report. Is the short line true enough beside
+    that exception, or should it be narrower ("This record holds no sound and no picture")?
+21. **The customer and the host are now shown the record of the silent program** (plan 173,
+    23 December 2026, at the founder's wish). Until now the table under "Call connection" was
+    put together from what the two people's own browsers or phones reported, two rows for each
+    person; the record of Connect's own program in the call (what the video service tells it
+    about each person's connection, point 1 of this section) was used only for the app's own
+    answer and shown only to the founder. A person can make their own browser report anything,
+    so the table now shows the program's record, one row for each person: about how long each
+    connection was "Excellent", "Good", "Poor", "Lost", and for how long nothing is known. It is
+    the record the app itself decides by. It is saved with a refund request, as the old table
+    was, and kept as long. Does the Privacy Policy say plainly enough that each of the two
+    people is shown these grades about the other person's connection?
+22. **A call without that record falls back to the devices' reports** (plan 173, the founder:
+    rather this than nothing). When the program saved nothing for a call, the table shows what
+    each person's own device reported about its own connection, one row for each person, under
+    the line "Reported by the two devices." The sentence over the box still says "the app
+    checks "Call connection""; for such a call the app never answers by itself, and the host
+    decides. Is the one line enough to keep a reader from taking a device's report for the
+    trusted record? And should the sentence be left out for such a call?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 
@@ -4252,7 +4290,9 @@ next page shows the amount, the fee and what the host receives, and asks again.
 **Added the same day, by the founder, against a mistyped amount.** The largest tip is $500
 after any call (before: $100,000, the ceiling of every card payment); more is refused with
 "The largest tip is $500." A tip of $100 or more opens a box before the card step, "You are
-sending Hana Host a gratitude of $150.00.", with Confirm and Cancel; only Confirm goes on. The Payment Terms
+sending Hana Host a gratitude of $150.00.", with Confirm and Cancel; only Confirm goes on.
+(Since 23 December 2026 these two read "The largest amount is $500." and "a thank-you of
+$150.00.": section 117.) The Payment Terms
 (section 11.5) name the smallest tip, US $2, and no largest one.
 
 **To decide:** whether the Payment Terms should name the largest tip; and whether suggesting
@@ -6110,7 +6150,8 @@ wording as on her page. Whether he asks or presses "Skip", the stars come next. 
 five star shapes; a press on a star saves the rating at that press, with no "Send" button. For
 five minutes after his first press he can press another star; after that the rating stands.
 The tip amounts stand under the stars only once he has given 4 or 5 stars; before he has
-rated, a small link "Give a tip" stands there. Plan: `plans/157-next-call-first.md`.
+rated, a small link "Give a tip" stands there ("Send a thank-you" since 23 December 2026:
+section 117). Plan: `plans/157-next-call-first.md`.
 
 The screen is not shown after a call that was cancelled or that nobody came to, after a booked
 call ended with the safety button, when either has blocked the other, when she is paused or
@@ -6999,7 +7040,47 @@ Questions:
 9. A person's language is a new piece of saved data. Is one line in the Privacy Policy
    enough? Can a language ever be sensitive data (it can hint at where someone comes from)?
 
-## 117. Points raised by the review of 23 December 2026 (new, 23 December 2026)
+## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
+
+The founder: "people have a lot of negative feeling with tip", and he likes "Send {host name} a
+thank-you" more. So the screens that invite a customer after a call no longer say "tip":
+
+- The box under the stars is headed "Send Hana a thank-you" (before: "Thank Hana with a tip"),
+  and its button reads "Continue" (before: "Give a tip").
+- The small link for somebody who has not rated reads "Send a thank-you" (before: "Give a tip").
+- The next page is headed "A thank-you for Hana" (before: "A tip for Hana").
+- The box before $100 or more reads "You are sending Hana Host a thank-you of $150.00."
+  (before: "a gratitude of").
+- A refused amount reads "The largest amount is $500." or "The smallest amount is $2."
+  (before: "The largest tip", "The smallest tip").
+
+Everything else still says "tip": the Payment Terms (section 11.5) and the Host Agreement
+(section 6.3); the sentences on the next page, which the customer reads before the card step
+and whose version is saved with the payment ("You pay $5.00, once: a tip for your call with
+Hana on December 20." and "A tip is a thank-you for a call that has taken place. It does not buy
+another call or any promised reward, and it is not a donation to a charity."); the line on the
+call's page afterwards ("Your tip for Hana: $5.00"); the list on the customer's account page
+("Tips you gave"); the emails; and a host's earnings and statement. Nothing about the money
+has changed: the amounts, the fee that comes out of it (section 70), the three days it is only
+held, and who may give it back.
+
+Questions:
+
+1. The invitation says "thank-you"; the sentences he reads before paying, and the terms, say
+   "tip", and one of those sentences joins the two words ("A tip is a thank-you for a call that
+   has taken place"). Is that enough for the terms' rules about a tip to bind a customer who
+   pressed "Send a thank-you"? Or should the Payment Terms name the word the screens use?
+2. Does calling it a "thank-you" change what the payment is in law? It is still more money
+   for a call that took place, and the host's income. Could the word make it look like a gift
+   (for tax, for consumer law, or for the app stores' rules: Apple's guideline 3.2.1(vii)
+   says a gift connected to a service must be paid through the store; tips are not in the
+   phone apps today)?
+3. With the amounts in sight nobody can take the box for a message. The small link "Send a
+   thank-you" has no amount beside it; pressing it only opens the box with the amounts, and
+   nothing is paid before the next page and the card step. Is that clear enough under the
+   rules against misleading a customer?
+
+## 118. Points raised by the review of 23 December 2026 (new, 23 December 2026)
 
 At the founder's request every section of this file was researched a second time, at the source
 (the laws, the regulators, the courts, and how comparable companies word the same things), and

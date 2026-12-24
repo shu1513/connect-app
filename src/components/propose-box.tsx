@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { POP_LOOK_LARGE, showLargeAt } from "./pop-at";
 
 /**
  * "Propose another time" on a waiting request, and "Invite" on an earlier one: the button, and the box its form
@@ -8,7 +9,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
  * sort of don't expect the main screen to change"). Until then the form unfolded under the request and pushed the
  * rest of the list down.
  *
- * The box is the browser's own dialog, as the one before a "no" is (`DeclineSure`): the page behind is dimmed and
+ * The box is the browser's own dialog, as the one before a "no" is (`DeclineSure`): the page behind is not greyed out (plans/172) and
  * stays as it was. On a computer it is a wide box; on a phone it fills the screen. "Close", the Escape key and a
  * press beside the box close it, and nothing is sent: only the form's own "Send to …" sends. What she marked or
  * typed stays in the form, and is there when she opens the box again.
@@ -20,12 +21,14 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 export function ProposeBox({ id, invite = false, label, className, title, detail, close, openAtStart = false, children }: { id: string; invite?: boolean; label: string; className: string; title: string; detail?: ReactNode; close: string; openAtStart?: boolean; children: ReactNode }) {
   const name = useId();
   const box = useRef<HTMLDialogElement>(null);
-  /** The press now under way began on the dimmed page beside the box. */
+  /** The press now under way began on the page beside the box. */
   const pressedBeside = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const open = () => {
     if (!box.current) return;
-    if (!box.current.open) box.current.showModal();
+    // Under its own button (the founder, 23 December 2026: no box in the middle of the screen, nothing greyed out).
+    if (!box.current.open) showLargeAt(box.current, opener.current);
     // The title has the keyboard, not a button: a key that was on its way to the page sends nothing.
     heading.current?.focus();
   };
@@ -34,7 +37,7 @@ export function ProposeBox({ id, invite = false, label, className, title, detail
   }, [openAtStart]);
   return (
     <>
-      <button type="button" className={className} onClick={open} data-propose-open={id}>
+      <button ref={opener} type="button" className={className} onClick={open} data-propose-open={id}>
         {label}
       </button>
       {/* A row can stand in the box over the home page's calendar, which is a dialog too. This box closing is not that
@@ -44,7 +47,7 @@ export function ProposeBox({ id, invite = false, label, className, title, detail
         aria-labelledby={`${name}-title`}
         onClose={(event) => event.stopPropagation()}
         onCancel={(event) => event.stopPropagation()}
-        // A press beside the box: on the dimmed page, which is the dialog's own backdrop. (The box's inside fills the dialog.)
+        // A press beside the box: on the page around it, which is the dialog's own backdrop. (The box's inside fills the dialog.)
         // Only a press that began there: a time is marked by dragging, and a drag that ends beside the box is not a "close".
         onPointerDown={(event) => {
           pressedBeside.current = event.target === event.currentTarget;
@@ -52,7 +55,7 @@ export function ProposeBox({ id, invite = false, label, className, title, detail
         onClick={(event) => {
           if (event.target === event.currentTarget && pressedBeside.current) event.currentTarget.close();
         }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
+        className={`${POP_LOOK_LARGE} max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0`}
         data-propose-fold={id}
       >
         <div className="p-5" {...(invite ? { "data-invite-form": id } : { "data-propose": id })}>

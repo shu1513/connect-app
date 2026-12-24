@@ -24307,6 +24307,48 @@ invitation after a call), and both phone apps. See the plan.
 Checked: `scripts/home-browser-check.ts` and `scripts/home-check.ts` ("Decline" and "Cancel request" still ask first
 and still do what they did), the website's unit tests, and real pictures of "Decline" and of the "i" beside "earned".
 
+## Plan 172: no pop-up in the middle of the screen, part 2 (23 December 2026)
+
+The website's large boxes: the box of a pressed calendar block (Home, her calendar, her hours page), "Propose another
+time" / "Invite", and "Invite Sam" with her hours. Nothing behind them is greyed out any more. On a wide screen a
+block's box and "Propose another time" stand at what was pressed and stay on the screen when the page moves;
+"Invite Sam" opens with a page and stands at the top. On a phone-width screen they keep their places (lower edge,
+whole screen). What each of them does is unchanged. `showLargeAt` in `src/components/pop-at.ts`; a box that opens
+from a change of state learns the place from `watchPresses` (mouse, touch, keyboard, screen reader).
+
+Not built yet: the two that open by themselves, and both phone apps. See `plans/172-no-centre-pop-ups.md`.
+
+Checked: `scripts/home-browser-check.ts`, `scripts/hosting-browser-check.ts`, `scripts/invite-hours-browser-check.ts`,
+`scripts/home-check.ts`, `scripts/check-in-check.ts`, `scripts/app-proposals-check.ts`, the website's unit tests, and
+real pictures wide and at phone width. `scripts/dated-notes-check.ts`: all but one point, which needs a test admin
+with a second login step that the private test database does not have.
+
+## Plan 172: no pop-up in the middle of the screen, part 3 (23 December 2026)
+
+The two boxes that open by themselves, the call request that rings and the invitation to a membership after a call,
+stand at the top of the screen now, on a phone too, and nothing behind them is greyed out. A press on the page beside
+the invitation closes it, as "Not now" does. Nothing else about them changes. `POP_LOOK_TOP` in
+`src/components/pop-at.ts`.
+
+Not built yet: both phone apps (part 4 of `plans/172-no-centre-pop-ups.md`).
+
+Checked: no check script opens these two boxes in a browser. Looked at in a real browser, wide and at phone width,
+with a made-up request and a made-up invitation fed to the real page: both 16 dots from the top, nothing grey.
+
+## Plan 172: no pop-up in the middle of the screen, part 4, both phone apps (23 December 2026)
+
+The apps asked 31 questions and gave notices with the phone's own alert, which is always in the middle of a dimmed
+screen. Each is now a little box where she pressed, with an X and nothing greyed out: `askAt` takes what the
+phone's alert took, `AskArea` draws the box (once around the whole app, and once inside each box that lies over the
+screen), `mobile/src/ui/ask-box.tsx`; the placing rule and its tests are in `mobile/src/lib/ask-box-rules.ts`. What
+each question does is unchanged. The calendar's box and "Decline" open at the lower edge, the call request that
+rings and the invitation at the top; none greys the screen. The "⋯" menu and the phone's own permission questions
+are as they were.
+
+Checked: the apps' type check, lint and tests (591); looked at on the iPhone simulator and the Android test phone:
+"Accept", "Decline", a calendar block's box, and "Accept" pressed inside that box. Not looked at on a phone: each of
+the other questions one by one (they go through the same code), the ringing box and the invitation.
+
 ## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
 
 The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.
@@ -24364,3 +24406,148 @@ three short lines, which say what the one sentence said.
 Checked: the unit tests, lint and the type check; `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts` on a
 private database with Stripe's test mode; the box, the form, the "i" pressed and a host's page after her answer in a
 real browser (pictures for the founder). Not looked at on a phone.
+
+## "Send Hana a thank-you": the screens that invite no longer say "tip" (23 December 2026)
+
+The founder asked whether "tip" should become a nicer word, "maybe gratitude". The builder and Astra (GPT-6.3
+Astra, asked without the builder's answer) both said: keep "tip", "a gratitude" is not something one gives. The
+founder: "I like 'Send {host name} a thank-you' more than 'Thank Hana with a tip', people have a lot of negative
+feeling with tip", and to the builder's list of words: "Yes, change them. Customer screens say 'thank-you'; terms,
+emails and earnings keep 'tip'".
+
+What changed, words only:
+
+- The box under the stars (`src/app/calls/[id]/results/tip.tsx`): "Send Hana a thank-you" (was "Thank Hana with a
+  tip"), button "Continue" (was "Give a tip").
+- The small link before he has rated (`RESULTS_WORDS.tipLink`): "Send a thank-you" (was "Give a tip").
+- The page before the card step (`src/app/tips/new/page.tsx`): headed "A thank-you for Hana" (was "A tip for
+  Hana"); the browser tab reads "Send a thank-you".
+- The box before $100 or more (`sureWords`): "You are sending Hana Host a thank-you of $150.00." (was "a gratitude
+  of", the founder's words of 11 December).
+- A refused amount (`readTip`): "The largest amount is $500." and "The smallest amount is $2." (were "tip"; the
+  second is the builder's, to match the first).
+
+What still says "tip", on purpose: the Payment Terms and the Host Agreement (a new draft would send everyone
+through "We have updated our terms"); the sentences before the card step, whose version is saved with the payment
+(`tipSentences`; one of them reads "A tip is a thank-you for a call that has taken place", which joins the two
+words); "Your tip for Hana: $5.00" on the call's page and "Tips you gave" on the account page; the refusals "A tip
+cannot be given for this call at the moment." and the like; the emails; a host's earnings and statement; the
+founder's pages. The phone apps show no tip, so nothing changes there.
+
+Not built: "thank-you" in the terms or in the records. `docs/for-the-lawyer.md`, section 117, asks whether two
+words for one payment are a problem.
+
+A change of words only, so no Astra read of the code and no CodeRabbit. Checked: the two tests of the words,
+the type check, and `scripts/tip-check.ts` on a private database against the real pages.
+
+## Plan 173: "Call connection" shows the trusted record (23 December 2026)
+
+The founder could not read the table under "Call connection": each person had two rows, "As Maya's own browser
+reported it" and "As Sam's browser reported it". And a browser can be made to report anything. The plan:
+`plans/173-call-connection-trusted-record.md`.
+
+- The table is now the trusted record: what the video service tells Connect's own program in the call (the hidden
+  member of plan 77), the record the app itself decides by. One table, one row for each person ("Maya (host)", "Sam
+  (customer)"), the same five columns.
+- Under it, when each person was connected, the name first ("Maya: connected from … until …"). These come from the
+  video service's messages, as before.
+- A call the program saved nothing for shows what each person's own device reported about its own connection, one row
+  each, under the line "Reported by the two devices." (the founder: "I rather show the browsers' reports in that case
+  than having nothing"). The builder's choices there: each person's OWN device only, and the line. With neither, "No
+  connection reports; quality unknown." and no table.
+- The first line behind the "i" says where the times come from: "as the video service reported them", or "as each
+  person's own device reported them".
+- The mark of "what the customer was shown" (it must come back with a request about the connection) is now of exactly
+  what is shown: the connections and the table's grades. While a call has a trusted record, a late or faked report
+  from a browser changes neither the table nor the mark.
+- A request saved before this change has no trusted record in it and shows the devices' reports.
+
+Where: `shownGrades` in `src/lib/quality/summary.ts` (which grades are shown), `loadSummary` in
+`src/lib/refunds/requests.ts` (reads the trusted record with the summary; `loadServerRecord` was there),
+`recordWords` in `src/lib/call-page/refund-words.ts`, `QualityRecord` in
+`src/app/calls/[id]/results/refund-request.tsx`. For the apps: `AppRefundRecord` (`src/lib/app-door/types.ts`) has
+`rows`, `connections` and `source` in place of `people`; the guard `mobile/src/lib/refund-rules.ts` and the box
+`mobile/src/results/refund-box.tsx` follow. An app built before this change does not accept the new record, so the
+apps need a new build. No change to the database. The lawyer file: section 42, points 17, 20, 21, 22.
+
+Checked: the unit tests (the words: the trusted record, a browser's report changing nothing, the fall-back, neither),
+lint and the type check; `scripts/app-refunds-check.ts` (new: the fall-back says where it is from; the trusted record
+takes its place; a tampered browser changes neither table nor mark), `scripts/refunds-check.ts` and
+`scripts/auto-refund-check.ts`, all on a private database with Stripe's test mode; the box in a real browser with a
+trusted record and without one (pictures for the founder). The phone screens were not looked at on a phone.
+
+Astra's check of the code (GPT-6.3 Astra, high): four points, no finding about the mark of "what was seen", the
+locked step, or who is sent the record. Taken: a test of the apps' guard still spoke the old shape and would have
+failed; the fall-back now needs a report of a person's OWN device (a device that only reported about the other
+person has said nothing that is shown, so "No connection reports; quality unknown." stays); and a grade in the table
+now ends when the person leaves the call, as the app's own answer has always counted: before, the last "poor" before a
+drop was carried for 45 seconds more, and the table could show 2:45 "Poor" for a host who was connected for 2:10
+(`whileThere` in `src/lib/quality-member/record.ts`; the founder's page of reports counts as before). Not taken: role
+labels on the lines "Maya: connected from …" for two people with the same name. The rows above them say "(host)" and
+"(customer)", and the lines stand in the same order.
+
+### The host's box: a plainer sentence about answering (23 December 2026)
+
+The founder, on the sentence over the three choices "Charge in full / Charge less / Charge nothing": "this is
+confusing verbiage". Before: "The money has not been taken yet. An answer before {time} costs nothing: charging less or
+nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the
+money for this call until you have answered." Now: "Sam's card has not been charged yet. Answer by {time} to choose
+what to charge. With no answer by then, the card is charged in full, and you can still refund Sam afterwards. You can
+collect this call's money once you have answered." The part about the card fee is gone, as the founder said: Connect
+carries that fee, not the host.
+
+- The last sentence ("You can collect this call's money once you have answered.") is one for every case, so it also
+  closes the box after the money was taken and the box of a call paid from a membership.
+- The email to the host says the same two sentences, and the reminder halfway reads "Answer by {time} to choose what to
+  charge. With no answer by then, the card is charged in full." The emails about a call paid from a membership keep
+  their words.
+- The builder's choice: "to choose what to charge" and "the card is charged in full" in place of "what he is charged"
+  and "he is charged in full" as first shown to the founder: the app does not know whether a customer is "he".
+
+Where: `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`. The phone apps are sent the
+same words and need no new build for this. Checked with the unit test, the three check scripts and a picture.
+
+### The refund box: "Ask for a refund" on the button, and the names alone (24 December 2026)
+
+The founder, on the picture of the box where a customer asks: the button reads "Ask for a refund" in place of "Send
+request" (the founder: "Ask refund" or something like that; the words of the box's own heading are the builder's
+choice), and the two rows of the table under "Call connection" say "Maya" and "Sam", without "(host)" and "(customer)".
+The host's row is still the first. Two people with the same name can then only be told apart by that order.
+
+Where: `askWords` and `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same words and
+need no new build for this. Checked with the unit tests, `scripts/app-refunds-check.ts` on a private database, and a
+picture.
+
+The same day the table's own heading became "Connection quality" in place of "About how long at each grade" (the
+founder: "not the greatest wording").
+
+### The "i" beside "Call connection": its third line (24 December 2026)
+
+The founder: "I don't think we need to include "Nothing here shows whose fault a problem was or what was said or seen
+on the call"", and "maybe we can say something like "This is only a connection check. We cannot see your video or
+audio during the call"". The third line now reads "This is only a connection check. We cannot see or hear your call."
+The builder's choice: "see or hear your call", the Privacy Policy's own words ("Staff cannot see or hear calls"), in
+place of "see your video or audio". The lawyer file, section 42, point 20, asks about both the line that went and
+the one that came. Where: `recordWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent the same line.
+
+### The box to ask for a refund: a shorter sentence, and no "One request per call." (24 December 2026)
+
+The founder: "One request per call." is unnecessary, and the sentence about the connection reads, in his words, "For a
+connection issue, if the call connection clearly shows that Maya's connection was bad, you get an automatic refund."
+Built as: "For a connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an
+automatic refund." (the builder's choice: "Call connection" stays in quotation marks, as the heading of the box under
+it). The rule of one request per call is unchanged; only the words are gone. The lawyer file, section 42, point 17,
+asks about the firmer "you get". Where: `askWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent
+the same words.
+
+### The refund form: an "×" back to the two reasons (24 December 2026)
+
+The founder: after pressing "Connection issue" "you can't go back", and asked for an "×". After "Connection issue" the
+"Call connection" box now has an "×" at its right that leads back to the two reasons, "Connection issue" and
+"Something else"; nothing is sent. (The builder also showed an "×" at the top of the whole form and advised that one;
+the founder saw both pictures: "I like second version better", the one in the "Call connection" box.) The form after
+"Something else" has no such box and keeps only "Do not ask". On the
+website it is a link to `?refund=1#refund` (and the box with the two reasons now stands open there also when it is not
+behind the three dots); in the phone apps it does what "Do not ask" does. "Do not ask" stays. Where:
+`src/app/calls/[id]/results/refund-request.tsx`, `mobile/src/results/refund-box.tsx`. The phone screen was not looked
+at on a phone.

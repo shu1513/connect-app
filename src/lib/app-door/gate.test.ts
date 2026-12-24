@@ -6,11 +6,14 @@ const switches = vi.fn();
 const signedInFrom = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ switches: () => switches() }));
 vi.mock("@/lib/session", () => ({ signedInFrom: (headers: Headers) => signedInFrom(headers) }));
+// The one thing the gate may read from the database itself: whether an account is a founder's (for a language still closed).
+const founders = vi.fn();
+vi.mock("@/db", async () => ({ db: { select: () => ({ from: () => ({ where: () => founders() }) }) }, schema: await vi.importActual("@/db/schema") }));
 
 import { appRequest } from "./gate";
-import { APP_HEADER, SIGN_IN_HEADER } from "./rules";
+import { APP_HEADER, LANGUAGE_HEADER, SIGN_IN_HEADER } from "./rules";
 
-const person = { id: "u1", name: "Maria", email: "maria@example.test", timeZone: null, paused: false, emailVerified: true, welcomed: true, closed: false, twoFactorEnabled: false, sessionCreatedAt: new Date() };
+const person = { id: "u1", name: "Maria", email: "maria@example.test", kept: { language: null, languageChosen: false }, timeZone: null, paused: false, emailVerified: true, welcomed: true, closed: false, twoFactorEnabled: false, sessionCreatedAt: new Date() };
 const ask = (headers: Record<string, string>) => new Request("https://connect.example/api/app/anything", { headers });
 const app = (more: Record<string, string> = {}) => ask({ [APP_HEADER]: "android 1.0.0", ...more });
 /** The refusal's code; or "let in" for a real answer of the gate (one that names the app that asked), and never for anything else. */
@@ -23,8 +26,75 @@ const code = async (result: unknown) => {
 };
 
 beforeEach(() => {
-  switches.mockReset().mockResolvedValue({ appOldestVersion: "" });
+  switches.mockReset().mockResolvedValue({ appOldestVersion: "", openLanguages: [] });
   signedInFrom.mockReset().mockResolvedValue(null);
+  founders.mockReset().mockResolvedValue([]);
+});
+
+describe("the language the gate answers in (plans/171)", () => {
+  const languageOf = async (headers: Record<string, string>, who: "anyone" | "member" = "anyone") => {
+    const result = await appRequest(app(headers), who);
+    return result instanceof Response ? "refused" : result.language;
+  };
+  const kept = (language: string | null, languageChosen: boolean) => ({ ...person, kept: { language, languageChosen } });
+
+  it("is the phone's first language that the founder has opened, and English otherwise", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de", "ja"] });
+    expect(await languageOf({ [LANGUAGE_HEADER]: "de-CH,de,en" })).toBe("de");
+    expect(await languageOf({ [LANGUAGE_HEADER]: "fr-FR,ja-JP" })).toBe("ja");
+    expect(await languageOf({ [LANGUAGE_HEADER]: "fr-FR" })).toBe("en");
+    expect(await languageOf({ [LANGUAGE_HEADER]: "not a language at all {}" })).toBe("en");
+  });
+
+  it("a copy of the app from before this plan says nothing, and gets English", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    expect(await languageOf({})).toBe("en");
+    // What a browser would say is not the app's mark, and is not read.
+    expect(await languageOf({ "accept-language": "de" })).toBe("en");
+    // Also for someone signed in who chose German on the website: the old copy's own screens are English.
+    signedInFrom.mockResolvedValue(kept("de", true));
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", "accept-language": "de" }, "member")).toBe("en");
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "ja" }, "member")).toBe("de");
+  });
+
+  it("nothing is open until the founder ticks a language", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: [] });
+    expect(await languageOf({ [LANGUAGE_HEADER]: "de" })).toBe("en");
+    expect(founders).not.toHaveBeenCalled();
+  });
+
+  it("the person's own choice comes before the phone's language; a language the account only learned does not", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de", "ja"] });
+    const signedIn = { [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" };
+    signedInFrom.mockResolvedValue(kept("ja", true));
+    expect(await languageOf(signedIn, "member")).toBe("ja");
+    signedInFrom.mockResolvedValue(kept("en", true));
+    expect(await languageOf(signedIn, "member")).toBe("en");
+    signedInFrom.mockResolvedValue(kept("ja", false));
+    expect(await languageOf(signedIn, "member")).toBe("de");
+    expect(founders).not.toHaveBeenCalled();
+  });
+
+  it("a chosen language that is closed does not count, except for a founder's account", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    const signedIn = { [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" };
+    signedInFrom.mockResolvedValue(kept("ja", true));
+    // Not a founder: the closed choice does not count, and the phone's open language does.
+    expect(await languageOf(signedIn, "member")).toBe("de");
+    founders.mockResolvedValue([{ userId: "u1" }]);
+    expect(await languageOf(signedIn, "member")).toBe("ja");
+  });
+
+  it("never keeps a request out: when the language cannot be worked out, the answer is in English", async () => {
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"] });
+    signedInFrom.mockResolvedValue(kept("ja", true));
+    founders.mockRejectedValue(new Error("the database did not answer"));
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    // "End call now", a report and a block come through this gate.
+    expect(await languageOf({ [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "de" }, "member")).toBe("en");
+    expect(said).toHaveBeenCalledTimes(1);
+    said.mockRestore();
+  });
 });
 
 describe("the gate for the app's addresses", () => {
@@ -36,7 +106,7 @@ describe("the gate for the app's addresses", () => {
   });
 
   it("refuses a copy that is too old, at every address but the opening one", async () => {
-    switches.mockResolvedValue({ appOldestVersion: "1.0.1" });
+    switches.mockResolvedValue({ appOldestVersion: "1.0.1", openLanguages: [] });
     signedInFrom.mockResolvedValue(person);
     const refused = await appRequest(app({ [SIGN_IN_HEADER]: "s=1" }), "member");
     expect(refused instanceof Response && refused.status).toBe(426);

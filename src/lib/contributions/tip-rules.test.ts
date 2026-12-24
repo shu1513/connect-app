@@ -93,8 +93,8 @@ describe("what the card paid for a call, for the tip box (plans/118, decision 3)
 
 describe("the box before the card step of a large tip (plans/118, decision 8: from $100.00)", () => {
   it("asks from $100.00, in one sentence with the host's name and the amount", () => {
-    expect(sureWords(10_000, "Hana Host")).toBe("You are sending Hana Host a gratitude of $100.00.");
-    expect(sureWords(50_000, "Hana Host")).toBe("You are sending Hana Host a gratitude of $500.00.");
+    expect(sureWords(10_000, "Hana Host")).toBe("You are sending Hana Host a thank-you of $100.00.");
+    expect(sureWords(50_000, "Hana Host")).toBe("You are sending Hana Host a thank-you of $500.00.");
   });
   it("does not ask for a smaller tip", () => {
     for (const tip of [200, 2400, 9999]) expect(sureWords(tip, "Hana Host"), String(tip)).toBeNull();
@@ -110,12 +110,12 @@ describe("reading a typed tip", () => {
     expect(readTip("500.00")).toBe(MAX_TIP_CENTS);
   });
   it("refuses less than $2 and more than the largest, in words for the person", () => {
-    expect(() => readTip("1.99")).toThrow(/smallest tip is \$2/);
+    expect(() => readTip("1.99")).toThrow(/smallest amount is \$2/);
     expect(() => readTip("0")).toThrow(ContributionError);
-    expect(() => readTip("500.01")).toThrow(/^The largest tip is \$500\.$/);
-    expect(() => readTip("5000")).toThrow(/largest tip is \$500\./);
-    expect(() => readTip("1,000.00")).toThrow(/largest tip is \$500\./);
-    expect(() => readTip("99999999999")).toThrow(/largest tip/);
+    expect(() => readTip("500.01")).toThrow(/^The largest amount is \$500\.$/);
+    expect(() => readTip("5000")).toThrow(/largest amount is \$500\./);
+    expect(() => readTip("1,000.00")).toThrow(/largest amount is \$500\./);
+    expect(() => readTip("99999999999")).toThrow(/largest amount/);
   });
   it("refuses what is not an amount", () => {
     for (const typed of ["", "ten", "5.555", "-5", "5,00", "5 dollars", "1e3", "5.", ".50", "$"]) expect(() => readTip(typed), typed).toThrow(ContributionError);

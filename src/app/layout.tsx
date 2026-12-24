@@ -3,6 +3,8 @@ import { KeepSignedIn } from "@/components/keep-signed-in";
 import { NowKeeper } from "@/components/now-keeper";
 import "./globals.css";
 import { APP_NAME } from "@/lib/home/app-name";
+import { directionOf } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 
 export const metadata: Metadata = {
   // Each page gives its own name; the site name is added after it.
@@ -10,9 +12,11 @@ export const metadata: Metadata = {
   description: "Private one-on-one video calls.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The page says which language it is in, and Arabic is laid out from right to left (plans/171-the-app-in-your-language.md).
+  const language = await viewerLanguage();
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang={language} dir={directionOf(language)} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {/* A host's "Available now" lives here, around all pages: it goes on while she moves between them (plans/89-available-now-everywhere.md). */}
         <NowKeeper>{children}</NowKeeper>

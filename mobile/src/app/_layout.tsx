@@ -16,6 +16,7 @@ import { OpeningProvider, useOpening } from "@/lib/opening";
 import { notInStoreYet, storeName } from "@/lib/opening-rules";
 import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
+import { AskArea } from "@/ui/ask-box";
 import { Loading, Page, Problem, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
@@ -39,9 +40,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
         <StatusBar style={dark ? "light" : "dark"} />
-        <OpeningProvider>
-          <Opened />
-        </OpeningProvider>
+        {/* The little box that asks or tells something is drawn over whatever screen is in front (plans/172). */}
+        <AskArea>
+          <OpeningProvider>
+            <Opened />
+          </OpeningProvider>
+        </AskArea>
       </ThemeProvider>
     </SafeAreaProvider>
   );

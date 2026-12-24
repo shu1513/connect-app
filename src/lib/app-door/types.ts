@@ -2084,27 +2084,26 @@ export type AppInvitationPop = { inviteId: string; membershipId: string; title: 
 
 /**
  * The record of a call's connection, as the website's results page shows it with a refund request
- * (plans/45-phone-apps/10b-refunds.md, decision 5): for each of the two people, when they were
- * connected and why each connection ended, and about how long at each grade, as each of the two
- * devices reported it. Every sentence and every length is the server's.
+ * (plans/45-phone-apps/10b-refunds.md, decision 5; plans/173-call-connection-trusted-record.md):
+ * one row for each person with about how long at each grade, as the video service told Connect's
+ * own program in the call, and when each person was connected and why each connection ended.
+ * Only where that program saved nothing are the rows what each person's own device reported, and
+ * `source` says so. Every sentence and every length is the server's.
  */
 export type AppRefundRecord = {
   title: string;
   /** What the record is and is not, in short lines: behind the small "i" beside the title. */
   about: { label: string; lines: string[] };
-  /** Said when no device sent any report. */
+  /** Said when there is no report of the call at all: then there are no rows. */
   unknown: string | null;
-  people: Array<{
-    /** "Maya (host)" */
-    name: string;
-    /** Said when the video service recorded no connection for this person. */
-    none: string | null;
-    connections: AppPart[][];
-    gradesTitle: string;
-    columns: string[];
-    /** One cell for each column. */
-    rows: Array<{ label: string; cells: string[] }>;
-  }>;
+  /** Said over the rows when they are what the two devices reported. */
+  source: string | null;
+  gradesTitle: string;
+  columns: string[];
+  /** One row for each person, by name ("Maya"), the host first; one cell for each column. Empty when there is no report. */
+  rows: Array<{ label: string; cells: string[] }>;
+  /** When each person was connected, the person's name first. */
+  connections: AppPart[][];
 };
 
 /**
