@@ -24335,6 +24335,20 @@ Not built yet: both phone apps (part 4 of `plans/172-no-centre-pop-ups.md`).
 Checked: no check script opens these two boxes in a browser. Looked at in a real browser, wide and at phone width,
 with a made-up request and a made-up invitation fed to the real page: both 16 dots from the top, nothing grey.
 
+## Plan 172: no pop-up in the middle of the screen, part 4, both phone apps (23 December 2026)
+
+The apps asked 31 questions and gave notices with the phone's own alert, which is always in the middle of a dimmed
+screen. Each is now a little box where she pressed, with an X and nothing greyed out: `askAt` takes what the
+phone's alert took, `AskArea` draws the box (once around the whole app, and once inside each box that lies over the
+screen), `mobile/src/ui/ask-box.tsx`; the placing rule and its tests are in `mobile/src/lib/ask-box-rules.ts`. What
+each question does is unchanged. The calendar's box and "Decline" open at the lower edge, the call request that
+rings and the invitation at the top; none greys the screen. The "⋯" menu and the phone's own permission questions
+are as they were.
+
+Checked: the apps' type check, lint and tests (591); looked at on the iPhone simulator and the Android test phone:
+"Accept", "Decline", a calendar block's box, and "Accept" pressed inside that box. Not looked at on a phone: each of
+the other questions one by one (they go through the same code), the ringing box and the invitation.
+
 ## The refund box: "Connection issue" and a plainer sentence (23 December 2026)
 
 The founder looked at the pictures of a refund request and asked for plainer words in the box where a customer asks.

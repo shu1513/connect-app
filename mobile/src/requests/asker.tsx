@@ -1,4 +1,5 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppAnswer } from "../../../src/lib/app-door/types";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, ratingWords } from "@/lib/home-rules";
@@ -71,7 +72,7 @@ export function Accounts({ accounts }: { accounts: unknown }) {
 export function askBeforeAccepting(answer: AppAnswer, still: () => boolean, onYes: () => void): void {
   // Accepting is not offered (the server sent no "Accept"): there is nothing to ask about.
   if (answer.accept === null) return;
-  Alert.alert(answer.accept, plainWords(answer.sure, localTime), [
+  askAt(answer.accept, plainWords(answer.sure, localTime), [
     { text: answer.no, style: "cancel" },
     {
       text: answer.yes,

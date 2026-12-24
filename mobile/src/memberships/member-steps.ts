@@ -1,5 +1,5 @@
 import { useState, type RefObject } from "react";
-import { Alert } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppHostMember, AppHostMembership, AppSure } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
@@ -55,7 +55,7 @@ export function useMemberSteps(on: {
   /** Asks once more, in the server's words. A "yes" only counts while this screen is still the one in front. */
   function confirm(sure: AppSure, yes: () => void) {
     const still = watch();
-    Alert.alert(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
+    askAt(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
       { text: sure.no, style: "cancel" },
       { text: sure.yes, style: "destructive", onPress: () => (still() ? yes() : undefined) },
     ]);

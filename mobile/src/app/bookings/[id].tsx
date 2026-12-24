@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CardField } from "@stripe/stripe-react-native";
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppCardStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -320,7 +321,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
     if (acting.current) return;
     // Sent only while this screen is still the one the question was asked on.
     const still = watch();
-    Alert.alert(words.title, words.words, [
+    askAt(words.title, words.words, [
       { text: words.no, style: "cancel" },
       { text: words.yes, style: "destructive", onPress: () => (still() ? void takeBack() : undefined) },
     ]);

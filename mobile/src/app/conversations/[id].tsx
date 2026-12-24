@@ -1,7 +1,8 @@
 import * as Crypto from "expo-crypto";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, AppState, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { AppConversation, AppConversationCount, AppMessageSent } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -320,7 +321,7 @@ function Conversation({ id }: { id: string }) {
                             // Blocking ends what is between the two: it is asked once more, in the server's words. A "yes" only
                             // counts while this conversation is still the screen in front.
                             const still = watch();
-                            Alert.alert(block.label, block.sure, [
+                            askAt(block.label, block.sure, [
                               { text: block.no, style: "cancel" },
                               {
                                 text: block.yes,

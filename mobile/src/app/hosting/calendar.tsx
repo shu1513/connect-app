@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -297,7 +298,7 @@ export default function HostCalendarScreen() {
   // Leaving with hours that are not saved asks first: the link back, the phone's own way back, and a swipe.
   // ("Leave" drops what she painted and then goes where she was going: this router only lets a screen go once nothing is held back.)
   usePreventRemove(painted, ({ repeat }) =>
-    Alert.alert(GRID_WORDS.unsaved, GRID_WORDS.leaveAsk, [
+    askAt(GRID_WORDS.unsaved, GRID_WORDS.leaveAsk, [
       { text: "Stay", style: "cancel" },
       {
         text: "Leave",
@@ -522,7 +523,7 @@ export default function HostCalendarScreen() {
                 label={`${page.kept.labels.remove} (${one.words})`}
                 onPress={() =>
                   // Asked first: removing cannot be taken back, and the person is told.
-                  Alert.alert(page.kept.labels.remove, `${one.words}\n\nThis time will no longer be kept, and the person is told.`, [
+                  askAt(page.kept.labels.remove, `${one.words}\n\nThis time will no longer be kept, and the person is told.`, [
                     { text: "Not now", style: "cancel" },
                     { text: page.kept.labels.remove, style: "destructive", onPress: () => void step(`kept:${one.id}`, "kept-remove", { id: one.id }) },
                   ])
