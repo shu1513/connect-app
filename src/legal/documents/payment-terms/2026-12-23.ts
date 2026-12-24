@@ -6,9 +6,10 @@ const text = `# Connect Payment Terms
 
 These Payment Terms are part of the [Terms of Service](terms-of-service.md). Words used there
 mean the same here. The numbers and times in this document are the ones in force on the
-effective date. **The page where you pay always shows the exact amount, time and rule for your
-own payment, in view or under "Full details" on that page, and what that page shows you is
-what applies to that payment.** (For a call now
+effective date. **The page where you pay shows the amount, the time and the main rules for
+your own payment. Where that page and this document give a different amount or time, the page
+decides for that payment, a plain mistake aside (Terms of Service, section 25.16); every other
+rule of this document applies as well.** (For a call now
 with no fixed length the page shows the price for each 15 minutes and by the minute, because
 the amount depends on how long you talk: section 4a.)
 
@@ -33,8 +34,13 @@ a membership or a contribution, or on top of a tip.** Our fee for a call, a memb
 contribution is taken from the host's share. The payment fee of a tip comes out of the tip, and
 the page shows what the host receives before you pay (section 11).
 
-1.3 Prices are in US dollars. If your card is in another currency, your bank converts the
-amount and may charge you for that. We do not control it and do not receive it.
+1.3 Prices are in US dollars, and so is every hold, charge and refund. If your card is in
+another currency, your bank converts each of them at its own rate of that day and may charge
+you for it. We do not control that and do not receive it. The same can happen where the
+payment is made in the name of a host in another country (section 1.1a). A hold can therefore
+show as a slightly different amount from the charge that follows. **A refund gives back the US
+dollar amount: if the exchange rate has moved, or your bank keeps its charge, you may get back
+less of your own money than left your account. That difference is not ours to make up.**
 
 1.4 The price of a call is the host's price for each 15 minutes, in proportion to the length
 you book, rounded to the nearest cent. A host offers up to three lengths, and the page shows
@@ -53,6 +59,14 @@ made by the Service itself, at the time these terms give, to the card you saved 
 agree to each of them when you book, join or give, and no further approval is asked from you
 when the time comes, except where your bank asks for one (section 2.3).
 
+1.7 **Limits, and no duty to watch your spending.** We may limit how much, or how often, you
+can pay on Connect in a day or a month, refuse a card, a payment or a booking, or ask you to
+confirm a card or your identity first, where we think it right, for example for safety or
+against fraud. We are not obliged to do any of this. **We have no duty to watch how much you
+spend, with one host or in all, or to judge whether you can afford it: that is yours to
+decide** (Terms of Service, section 16.4). You can remove a saved card (section 2.2a), and
+cancel a membership or a monthly contribution (sections 10.4 and 11.4), at any time.
+
 ## 2. Your card
 
 2.1 **Stripe.** You type your card details into a form run by Stripe, our payment company. We
@@ -60,15 +74,16 @@ never see or keep your full card number.
 
 2.2 **What you allow when you use a card for a call.** A card you type with a request for a
 paid call is saved in your account for your later calls. The page says so before you send the
-request, and pressing the button that sends it is your agreement. We keep a record of the
-words you were shown, of the moment you pressed the button, and of the card. When you ask for
+request, and pressing the button that sends it is your agreement. We may keep a record of the
+words you were shown, of the moment you pressed the button, and of the card; such a record is
+evidence of what you agreed to (Terms of Service, section 17.6). When you ask for
 a paid call
 with a card, typed then or saved before, you agree that Connect may:
 
 - keep that card in your account until you remove it, it expires or your account is closed
   (section 2.2a);
 - place a hold on it for up to the price of the call when the time comes (section 3);
-- charge it after the call for what you owe (section 4);
+- charge it after the call for what you owe (sections 4 and 8);
 - hold and charge it in the same way for extra time you ask for during that call (section 5);
   and
 - charge it the full booked price if you cancel late (section 6).
@@ -77,13 +92,6 @@ A saved card is used only for calls you ask for yourself, and the page shows you
 before you send the request. It is not used for a membership, a contribution or a tip. If a
 card fails and you put in another on the call's page, that card is kept for that call only, is
 used in the same way, and is removed from Stripe once the call is over and settled.
-
-2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there: the
-brand, the last four digits and the month each expires. You can remove a card at any time, and
-choose which one is used first. A card you remove is used for nothing new. A request or a
-booked call you made with it is still held and charged on it as these terms say, and the card
-is removed from Stripe after that. Otherwise it is removed from Stripe shortly after you
-remove it. An account keeps up to 5 cards. A card that has expired is removed by itself.
 
 **A call now with no fixed length (section 4a) is different.** Nothing is held on your card
 before such a call. A card you type with a request for one is saved in your account like any
@@ -98,13 +106,20 @@ that Connect may:
 - charge it after the call for the time you and the host were both connected, including a part
   of the call your bank was not asked about while the call ran.
 
-The words under "Card terms" say this for your own call, with the host's price. On the
-website they are on the page where you ask, inside "Full details" above the button (for a call
-now, in a fold of their own). A phone app may show them in a fold of their own, or beside a
-box you tick. **You agreed to this section 2.2 when you accepted these terms. Pressing the
-button applies it to that call, whether or not you opened the fold.**
+The words under "Card terms" say this for your own call, with the host's price. **You agreed
+to this section 2.2 when you accepted these terms, and pressing the button that sends your
+request applies it to that call.**
 
-**You confirm that the card is yours, or that its owner allows you to use it for this.**
+**You confirm that the card is yours, or that its owner allows you to use it for this.** If
+that is not so, you owe what it costs the host and us: the amount a bank takes back, and the
+bank's fee for the dispute (Terms of Service, section 18.4).
+
+2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there: the
+brand, the last four digits and the month each expires. You can remove a card at any time, and
+choose which one is used first. A card you remove is used for nothing new. A request or a
+booked call you made with it is still held and charged on it as these terms say, and the card
+is removed from Stripe after that. Otherwise it is removed from Stripe shortly after you
+remove it. An account keeps up to 5 cards. A card that has expired is removed by itself.
 
 2.3 **If your bank asks you to approve a payment,** you do that on the call's page. Until you
 have, the money is not held.
@@ -128,7 +143,13 @@ including the hold (3.2) and the cancelling rule (section 6).
 
 3.3 **A hold is not a charge.** A hold sets money aside on your card so that it can be charged
 later. Your bank may show it as "pending". How long a bank takes to show a released hold as
-gone is up to the bank.
+gone is up to the bank. While a hold stands you cannot spend that money, and on a debit card
+it is taken out of what you can use. When a hold is placed anew (you fix a payment with
+another card, a call is moved, a call now runs into a new part), your bank may show more than
+one pending amount for a few days; only what these terms say is taken. **We are not
+responsible for what a hold costs you at your bank:** a fee, interest, an overdrawn account,
+or another payment of yours that your bank refuses meanwhile. Use a card that has room for
+it.
 
 3.4 **If the hold cannot be placed.** We email you, and you can fix it with another card until
 the time shown on the call's page. If the money is not held by then, the call is cancelled and
@@ -142,8 +163,9 @@ does not apply to a call now with no fixed length, for which nothing is held bef
 the call during the time you booked, at the call's price, and never more than the price of the
 time you booked. **This includes time the host spent waiting for you if you were late or did
 not join.** Time the host was not there, because they were late, left early or did not come,
-is not charged. Time before the booked start does not count, even if both of you were already
-in the room.
+is not charged. There is one case in which you pay for booked time although the host was no
+longer connected: when you end the call yourself (section 8.3). Time before the booked start
+does not count, even if both of you were already in the room.
 
 An example, at US $15 for each 15 minutes: the host is there for ten of the booked minutes and
 you join for the last six. For a call booked for a later time you pay US $10. In a call now
@@ -154,11 +176,17 @@ the time you and the host were both connected. Time when only one of you was the
 charged.
 
 4.3 **How time is counted.** The Service records when each person was connected. That record
-decides the charge, unless you show that it is clearly wrong. After a call your page shows
+decides the charge, unless you show that it is clearly wrong. **Where the record is incomplete
+or contradicts itself** (for example after a fault of the video service or of ours), a person
+at Connect decides what is charged from what the record does show: anything from nothing to
+the price of the time you booked, never more. If no decision is made before your bank's hold
+would run out, the hold is let go and nothing is charged. Section 4a.5 says what applies to a
+call now. After a call your page shows
 what was charged and the time the charge rests on. It does not show every moment each of you
-was connected. If you want the record behind a charge, ask [SUPPORT EMAIL] and we send it to
-you. Very small amounts that are below the smallest charge a card payment allows
-(US $0.50) are not charged. During a call with a booked length the time left is shown when you
+was connected. If you think a charge is wrong, write to [SUPPORT EMAIL] (section 9.7); we may
+send you the part of the record that the charge rests on. Very small amounts that are below
+the smallest charge a card payment allows (US $0.50) are not charged. During a call with a
+booked length the time left is shown when you
 press the clock button, and by itself in the last 2 minutes; section 4a.4 says what the screen
 of a call now shows.
 
@@ -166,6 +194,20 @@ of a call now shows.
 call's start, once your time to ask for a refund has passed (section 9), or earlier if your
 bank's hold would otherwise run out. If a refund request is open, it is taken after the host's
 answer or their time to answer. Whatever is held and not charged is let go.
+
+4.4a **If money you owe cannot be taken.** A hold is a bank's promise, and a bank can go back
+on it: a hold can run out early, a card can be closed, a bank can refuse at the moment the
+money is taken. If money these terms say you owe (for a call, for time you added, for a late
+cancellation, or for a membership month in which you used time) cannot be taken from your
+card, you still owe it. We may ask you for it by email, and section 14.1 applies to charging
+it. Until it is paid we may stop you from asking for or booking new calls. You pay it on
+Connect only, like any other payment for a call: Connect takes it for the host (section 1.1).
+**An amount you owe under these terms, whichever section says so, stays owed after your
+account is closed.** If it stays unpaid, we may pass it to a collection agency or a lawyer, as
+the law allows, and section 18.4 of the Terms of Service says what else it can cost you.
+Nothing is owed where these terms say that nothing is charged (for example sections 3.4,
+4.3, 6.1 and 8.6), or for a tip or a contribution, which you can cancel until its money is
+taken (section 11.3). Sections 4a.6 and 4a.7 say more for a call now.
 
 4.5 **Receipt.** We email you when a hold is placed, when money is taken and when money is
 given back. Your account shows every payment.
@@ -180,7 +222,8 @@ for both of you. A call that one of you has not come into a minute after it star
 too, and nothing is charged for it. It ends by itself,
 earlier, 2 minutes before the next booked call of the host or of you. A call that ends in one
 of these ways is nobody's fault under these terms, and nothing is owed for it beyond the time
-you were both in it. You can ask for a new call at once, unless section 4a.7 stops you. The
+you were both in it. Nothing in these terms stops you asking for a new call, unless
+section 4a.7 does. The
 Service sets these times and may change them.
 The call screen shows when the call will end and why. A countdown runs for the last 2 minutes,
 and its reason stands beside it. The page where you ask shows you that the call has no fixed
@@ -212,7 +255,7 @@ and by the minute before you ask.
 **The call screen does not show a running clock or a running price.** A press on the clock
 button shows how long the call has run, and the last 2 minutes before an end are shown by
 themselves. Keeping track of the time is your part: what you owe follows the Service's record
-of the call (section 4.3), whatever the call screen showed or did not show.
+of the call (section 4.3), also where the call screen did not show the time.
 
 4a.5 **When your bank is asked.** The call is paid for in parts: the first 15 minutes, then
 each further hour. Shortly before a part is over, while you are both in the call, the Service
@@ -249,8 +292,9 @@ about 2 minutes later, and both of you are shown why. If your bank refuses a pay
 call, during the call or after it, **you owe the price of the time you were both connected in
 the part that has not been paid** (the price of that whole part where the record of who was
 connected is incomplete). We email you the amount, and the call's page shows it. You can pay it
-there, with the same card or with another one. The amount is owed to the host, and Connect
-collects it for the host. You pay it on Connect only.
+there, with the same card or with another one. You pay it on Connect only, like any other
+payment for a call: Connect takes it for the host (section 1.1). Section 4.4a says what holds
+for an amount that stays unpaid.
 
 4a.7 **From the moment your bank refuses, and until you have paid, you cannot ask for or book
 a new call** with any host, including a free call and a call from a membership. The Service
@@ -286,6 +330,13 @@ which, and it is fixed for that call from then on.
   but does not have to. (If the price had not yet been held on your card, nothing is charged.)
 
 You are shown this rule, with the exact time, before you ask for the call.
+
+**How you cancel.** You cancel a call on the Service itself, with its cancel button. A message
+to the host, or an email to us, is not a cancellation (section 12.5 says how a person with a
+right under section 12 can also cancel). A cancellation counts at the moment the Service
+receives it (section 14.4). If a fault of the Service itself kept you from cancelling in time,
+section 4.10 of the Terms of Service says what you can do: we may treat your cancellation as
+in time, and whether we do is our decision.
 
 **A call asked for on short notice.** You can ask for a time that starts sooner than the
 host's time for free cancelling. The page tells you so before you ask. For such a call,
@@ -332,8 +383,9 @@ you booked (section 2.2) holds for the call at its new time. The price is held b
 of section 3.2, counted from the new start. If it was already held and that hold cannot last
 until the new time, it is let go and the price is held again on the same card 2 days before
 the new start, without asking you again. Your bank may show the earlier amount as pending for
-a few days; only one amount is ever taken. If the new hold cannot be placed, section 3.4
-applies. A call booked with membership time can move only within the same membership month. A
+a few days (section 3.3); only one amount is taken. If the new hold cannot be placed,
+section 3.4 applies. A call booked with membership time can move only within the same
+membership month. A
 call now, and a call paid partly with member time and partly by card (section 10.7), cannot be
 moved.
 
@@ -356,8 +408,8 @@ after that moment does not count.
 
 - **If the host ends it,** you pay for the time the host was in the call up to that moment.
 - **If you end it, you pay for your whole booked time:** the time the host was in the call
-  before that moment, and the rest of the time you booked. The booking page says this before
-  you book. The Service does not ask you again at the moment you end the call: "End call now"
+  before that moment, and the rest of the time you booked. The Service does not ask you again
+  at the moment you end the call: "End call now"
   ends the call at once. You booked the whole time and the host kept it for you (section 1.5),
   so leaving early does not lower the price. You do not pay
   for time you waited for the host, and if the host was not in the call when you ended it you
@@ -381,8 +433,7 @@ the host choose to give, or a right the law gives you.
 ## 9. Refunds, and what to do about a charge you think is wrong
 
 9.1 **Ask through Connect first.** After a call has ended (also one that was ended with "End
-call now") you can ask for a refund on the call's page (on the website, behind the "⋯" button
-there), once for each call, **within 24 hours
+call now") you can ask for a refund on the call's page, once for each call, **within 24 hours
 of the time the call started**, or sooner where your bank's hold would otherwise run out; the
 call's page shows the time. You say
 whether the reason is the connection or something else, and you can add a sentence or two.
@@ -416,7 +467,8 @@ we do not promise that it is right.
 back until they have collected it. After that, only Connect can give it back (9.5).
 
 9.5 **When Connect steps in.** We may give a refund ourselves, whatever the host decided, where
-the host did not join; the charge was a mistake or a fraud; the call broke the Community Rules,
+the host did not join; the charge was a mistake or a fraud; a fault of the Service or of the
+video service kept you out of the call or cut it short; the call broke the Community Rules,
 or the host broke them towards you before a call that you then cancelled or that your block
 cancelled; someone else took the host's call; the host's account is paused or closed or the host cannot be
 reached; or the law requires it. Whether we do is our decision; outside what the law requires,
@@ -430,7 +482,7 @@ these terms say is paid back to you, including a tip, a contribution and unused 
 time.
 
 **If the money cannot reach your card.** If your bank sends a refund back to us (for example
-because the card was closed), we stop trying that card, and a person at Connect writes to the
+because the card was closed), we stop trying that card, and we write to the
 email address of your account to ask how you want to be paid. Keep that address working. You
 agree that we then pay you in another way that you choose from those we offer, at no cost to
 you, and that we may first ask you to show that you are the person who paid. Until you answer,
@@ -443,20 +495,30 @@ We close such an amount without paying it only where you have told us in writing
 received it or do not want it, or where it turns out that it was not owed. Your account then
 says so, and you can write to [SUPPORT EMAIL] if that is wrong.
 
-9.6a **If you are paid twice.** If you receive the same money twice (for example from us in
-another way, and again from your bank after a dispute), you owe the second amount back and
-agree to return it within 14 days of our asking. We may tell your bank, with proof, of a
-payment we made to you in another way, and we may take what you owe out of any later amount we
-owe you.
+9.6a **If you are paid money that is not owed to you.** If you receive money from us or
+through us that these terms do not give you (the same money twice, for example from us in
+another way and again from your bank after a dispute; a refund that was not owed or was more
+than you paid; a refund meant for someone else; or a refund and, for the same payment, a
+reversal by your bank), you owe that amount back and agree to return it within 14 days of our
+asking. We may tell your bank, with proof, of a payment we made to you, and we may take what
+you owe out of any later amount we owe you. After telling you by email at least 3 days
+before, and within 120 days of the day the money reached you, we may also charge it to the
+card the money went to, up to the amount you received in error, without asking you again: you
+agree to this now. Until it is returned we may stop you from making new bookings and payments,
+and section 4.4a applies to an amount that stays unpaid.
 
 9.7 **Before you go to your bank.** If you think a charge is wrong, tell us first at [SUPPORT
 EMAIL]; most problems are settled faster that way. You keep every right your bank and the law
 give you. If you ask your bank to reverse a charge, we or the host may answer the bank, and we
 may give the bank our records: what you were shown and agreed to, the booking, when each person
 was in the call, the connection grades, and your messages to us about it. While the dispute is
-open you cannot make new bookings or payments on Connect. If the bank decides for you although
-our records showed that these terms allowed the charge, you cannot make new bookings or
-payments until we allow it again. If the bank decides against you, you still owe the charge.
+open you cannot make new bookings or payments on Connect. A bank's decision settles what
+happens to the card payment. It does not decide what you owe under these terms. If the bank
+decides for you although these terms allowed the charge, you still owe the amount and, as far
+as the law allows, the fee the bank charged us for the dispute, and you cannot make new
+bookings or payments until it is paid and we allow it again. You pay it on Connect only
+(Connect takes it for the host: section 1.1), we may take it out of anything we owe you, and
+section 4.4a applies to it. If the bank decides against you, you still owe the charge.
 
 ## 10. Memberships
 
@@ -571,9 +633,7 @@ ends, the price of the time you have not used is paid back to your card, also if
 started taking calls again in the meantime. A month whose amount was only held on your card is
 not charged. No new month begins: your membership is paused, not ended, and once the host
 takes calls again you can resume it yourself, with the time you had, at the price you had or
-the host's member price of that day if that is lower. We do not email you about the stop itself: the host's page and
-your membership's page say that the host is not taking calls. We do email you when a call of
-yours is cancelled, when money goes back to your card and when your membership is paused.
+the host's member price of that day if that is lower.
 
 10.12 **Pausing and resuming.** A membership you cancelled, or that was paused for a failed
 payment, can be resumed by you under the host's offer at that time, the host's price included.
@@ -586,8 +646,8 @@ sections 10.11 and 10.11a say. One that the host ended needs a new invitation.
 
 ## 11. Contributions to a host's project, and tips
 
-Contributions and tips are offered only where we have switched them on. They are not offered in
-the Connect apps for phones.
+Contributions and tips are offered only where we have switched them on. They may be offered on
+the website only, and not in the Connect apps for phones.
 
 11.1 **A contribution supports a host's project.** **It does not buy a call, a product, a
 reward, a share in anything or a right to any result. It is not a donation to a charity and
@@ -631,13 +691,12 @@ is Connect's. Apart from the fee, Connect keeps nothing of the tip. For a host w
 are made in the host's
 own name, the fee is Stripe's price in the host's country for a card from another country,
 whatever card you use. Where your card costs less than that, Connect keeps the difference;
-where a card payment costs more than the fee, Connect bears the difference. For one host the
-fee is worked out the same way for everyone, whatever
-card or way of paying is used. The page shows the fee and what the host receives before you
+where a card payment costs more than the fee, Connect bears the difference. The page shows the
+fee and what the host receives before you
 pay (for example, at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip). A tip
 is always your own choice: no call, booking or rating depends on it. The Service decides when
-it offers a tip, and does not offer one in every case: today it offers none once you have
-rated the call 3 stars or fewer. A tip is held and taken like a contribution made once
+it offers a tip, and does not offer one in every case. A tip is held and taken like a
+contribution made once
 (11.3). A tip is an extra amount you choose to pay the host for a call that has taken place.
 It buys nothing further (no other call, product or right), and it is not a donation to a
 charity.
@@ -666,7 +725,7 @@ This section applies to you if you live in one of those places and buy as a cons
 12.1 **The general rule.** When you buy a service online you normally have 14 days from the
 day you agreed to it to cancel without giving a reason. That right is a right against a
 business. Where a host is a private person and not a business (the page where you ask shows it
-under "Full details"), it does not apply to your contract with that host; the cancelling rules
+before you ask), it does not apply to your contract with that host; the cancelling rules
 of these terms still do.
 
 12.2 **Calls.** A call is a service booked for a specific date and time for your own leisure.
@@ -722,17 +781,39 @@ to the refund rules in section 9.
 
 13.1 The price you see is what you pay. If a tax applies to a host's service, it is included in
 the host's price and is the host's to account for. That stays so where a law makes Connect,
-and not the host, collect such a tax: it comes out of the price you were shown.
+and not the host, collect such a tax: it comes out of the price you were shown. The one
+exception: where a law requires such a tax to be added to the price, or shown apart, we may
+add it or show it apart, for payments you agree to after the page where you pay has started to
+show it. Where you give us a country or an address, you state that it is true; if a tax
+becomes due because it was not, you owe that tax.
 
 13.2 Your emails and your account are your receipts. We do not issue tax invoices for a host's
 service; if you need one, ask the host.
 
 ## 14. Our mistakes
 
-14.1 If we charge you more than these terms allow because of an error of ours, we give the
-difference back as soon as we know. That is all we owe you for the error, as far as the law
-allows. If we charge you less, we may charge the difference within 30 days of the call, and we
-tell you first.
+14.1 **A charge that went wrong.** A charge can go wrong through an error of ours, of Stripe
+or of a bank: too much, too little, twice, to another card of yours than the one that was to
+be charged, or not at all (for example a hold that was let go although the amount was owed).
+
+- **Too much, twice, or not owed:** we give the difference back once we know. That is all we
+  owe you for the error, as far as the law allows; we do not pay bank charges, interest or
+  other loss that followed from it.
+- **Too little, or not at all:** you still owe what these terms say. An error does not change
+  the price you were shown and agreed to. Before we charge the difference we tell you by email
+  what was charged, what should have been, and why. No sooner than 3 days after that email,
+  and within 120 days of the day the amount should have been charged, we may charge the
+  difference to the card you used, or to another card saved in your account, without asking
+  you again: you agree to this now. After those 120 days, or if no card can be charged, the
+  amount stays owed and you can pay it (section 4.4a); we then charge no card for it without
+  your new approval.
+- **The wrong card of yours:** we may give the amount back to that card and charge it to the
+  card that was to be charged.
+
+A correction never makes you pay more than these terms say you owe. Section 9.6a says what
+holds for money that reached you by an error, and section 25.16 of the Terms of Service for a
+plainly wrong price, time or amount on a page. If you think a correction is wrong, write to
+[SUPPORT EMAIL] (section 14.2).
 
 14.2 **Tell us soon.** If you think a charge is wrong, tell us within 60 days of the day it
 was made. After that we may treat the charge as accepted, unless the law gives you longer.
@@ -741,11 +822,38 @@ was made. After that we may treat the charge as accepted, unless the law gives y
 the host's from the moment we receive it for the host (section 1.1); a hold on your card is
 kept by your bank, not by us.
 
+14.4 **Clocks, time zones and deadlines.** A call is fixed for one moment in time. The moment
+its page on the Service gives, in the time zone named there, is the one that counts. If your
+device, your own calendar or a reminder shows another hour (because you travelled, your device
+is set to another zone, or the clocks changed for summer or winter time where you or the host
+live), the moment itself has not moved. Every time limit in these terms (for example the time
+for free cancelling, the 24 hours for a refund request, the days of a hold, the end of a
+membership month, and the 14 days of section 10.2, for which section 12.3 adds a rule) is
+counted by the Service's own clock, to the second, and an action counts at the moment the
+Service receives it, not when you pressed or sent it. Where the Service allows a little more
+time, that is not a right. Being there at the right moment, and acting before a time limit, is
+your part. Section 4.10 of the Terms of Service says what holds when the Service was
+interrupted.
+
+14.5 **If a customer dies or can no longer manage their affairs.** Section 24.4 of the Terms
+of Service says what then happens to the account, to calls that have not started, and to
+memberships and monthly contributions. Until we are told, the Service goes on as these terms
+say, and charges made before we were told stand. Giving one back is the host's decision, or
+ours under section 9.5, and nothing in these terms obliges us to. Money owed back goes to the
+card that paid (section 9.6). Where it cannot reach that card, we may pay it to the person who
+shows us, with the papers that section of the Terms of Service names, that they may receive
+it, and paying that person frees us.
+
 ## 15. Changes
 
-We may change these Payment Terms as section 23 of the Terms of Service says. A change never
-applies to a call you had already asked for, a membership month that had begun, or a
-contribution or tip you had already agreed to.
+We may change these Payment Terms as section 23 of the Terms of Service says. A change does
+not touch the price, the cancelling rule or the refund rules of a call you had already asked
+for, a membership month that had begun, a single contribution or a tip you had already agreed
+to, or a month of a monthly contribution that was already held on your card. It applies to
+everything else from its day, as section 23.3 of the Terms of Service says: to every later
+call, and to every later month of a membership or a monthly contribution, which you can
+cancel before that month begins (sections 10.4 and 11.4). A membership or a monthly
+contribution is not frozen at the version of the day you joined.
 
 ---
 

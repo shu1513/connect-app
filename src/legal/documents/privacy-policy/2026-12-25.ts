@@ -3,8 +3,9 @@
 const text = `# Connect Privacy Policy
 
 This policy tells you what information Connect has about you, where it comes from, what we do
-with it, who else sees it, how long we keep it, and what you can ask of us. It is a notice. You
-are not asked to agree to it.
+with it, who else sees it, how long we keep it, and what you can ask of us. It is a notice, not
+a contract: it describes what we do on the date of this version, and you are not asked to agree
+to it.
 
 ## The short version
 
@@ -25,10 +26,12 @@ are not asked to agree to it.
   one ID is linked to one account (section 2.3). Our staff may look at a host's ID picture at Stripe in one case only: when a
   customer reports that someone else took that host's call.
 - **Messages between a host and a customer are stored by us for 12 months** and are not
-  end-to-end encrypted. Our staff read a part of a conversation only when one of the two
-  reports it.
+  end-to-end encrypted. Our staff read a part of a conversation when one of the two reports
+  it. We may read one without a report where a court order or a warrant requires it, or to
+  protect a person from serious harm (section 4.2).
 - **Some steps are taken by the Service itself, without a person,** such as pausing an account
-  after several reports. Section 3 lists them, and you can always ask a person to look.
+  after several reports. Section 3 lists the main ones, and you can always ask a person to
+  look.
 - **A host you ask for a call sees** your name, your photo if you have one, the social
   accounts you connected, what you wrote about the call, and whether your ID is confirmed.
 - **A host you follow sees** that you follow them, your name, your photo if you have one, the
@@ -245,8 +248,11 @@ call and in their own notes and reminders (section 6).
   profile picture as your photo, we fetch that public picture. We keep no key to any social
   account. A few accounts were confirmed before 9 December 2026 by a code placed in the
   account's profile; we no longer read anyone's profile text.
-- **YouTube in particular.** Connect uses YouTube API Services. When you press "Connect your
-  YouTube", Google's own screen asks you to let Connect "view your YouTube account". Google
+- **YouTube in particular.** Connecting a YouTube channel, and what rests on it (a host's
+  videos as posts, an introduction video, your own newest videos for the hosts you book), is
+  there only where we have switched it on. Connect uses YouTube API Services. When you press
+  "Connect your YouTube", Google's own screen asks you to let Connect "view your YouTube
+  account". Google
   offers no narrower permission for the one thing we need. **We ask Google one question with
   it: which channel you signed in as. We read and keep that channel's number and its @name,
   both of which anyone can see on YouTube, and nothing else.** We use them to show the channel
@@ -282,11 +288,22 @@ call and in their own notes and reminders (section 6).
 ### 2.4 What we do not collect
 
 We do not record or listen to calls. We do not ask for your date of birth, your address, your
-phone number or your precise location. We do not use advertising trackers, and we use no other
-company's analytics tool. We count how a host's posts do and, where we have switched this on,
-visits to host pages, ourselves (section 2.2). YouTube's player, where a page shows one, is
-YouTube's own, and what it collects goes to Google, not to us (section 4.5). We do not buy
-information about you.
+phone number or your precise location. There are two exceptions, for hosts only: we may ask a
+host for the details a tax law requires us to hold or report, and we may ask a host in Japan
+for the name, address and phone number that Japan's law lets a customer ask for, to pass them
+on to that customer (the Host Agreement, sections 16.2 and 21.10). We do not use advertising
+trackers, and we use no other company's analytics tool. We count how a host's posts do and,
+where we have switched this on, visits to host pages, ourselves (section 2.2). YouTube's
+player, where a page shows one, is YouTube's own, and what it collects goes to Google, not to
+us (section 4.5). We do not buy information about you.
+
+**Private things you choose to write.** We do not ask for information about your health, your
+beliefs, your sex life or the like, and you never have to give any. If you write such a thing
+yourself, in a note with a request, in a message or on your page, we store it and show it
+where that kind of text is shown (section 4), like your other words, because you put it
+there. We handle it as sections 3, 4 and 7 say for that kind of text. We do not look through
+such words to learn about your health, and we do not use them for advertising. You can ask us
+to delete them (section 9).
 
 ## 3. What we use it for, and on what legal ground
 
@@ -309,10 +326,11 @@ brackets.
 | Check pictures by machine before they are shown; act on reports; warn, pause and close accounts; keep a record of what staff did | Our legitimate interest in keeping people safe; to meet the law on illegal content |
 | Report apparent child sexual abuse material, and the apparent enticement or sex trafficking of a child, to the authorities and keep the evidence | Legal obligation |
 | Receive connection grades and attendance, keep them for refund requests and disputes, and decide a refund request by them (see "Steps taken without a person" below) | To perform our contract with you (working out what a call costs); our legitimate interest in settling disputes fairly |
-| Carry messages between a host and a customer; check each message by software, before it is sent, for words we do not allow; read a part of a conversation that one of the two reported | To perform our contract with you; our legitimate interest in keeping people safe; to meet the law on illegal content |
+| Carry messages between a host and a customer; check each message by software, before it is sent, for words we do not allow; read a part of a conversation that one of the two reported, or that a court order or a warrant requires us to read, or that we believe we must read to protect a person from serious harm (section 4.2) | To perform our contract with you; our legitimate interest in keeping people safe; to meet the law on illegal content and an order of a court |
 | Show a host's posts to people who are signed in: the host's new videos from a connected channel and, where we have switched them on, text posts; check a video's title and each text post by software, before it is shown or saved, for words we do not allow, and a text post also for web addresses; hide a text post after several reports; take posts down and stop a host from posting; keep a post we took down | To perform our contract with the host; our legitimate interest in keeping people safe and in applying our rules; to meet the law on illegal content |
 | Show a host's videos in YouTube's player (section 4.5) | For a video in a post: you ask for it by pressing play. For a host's introduction video: our legitimate interest, and the host's, in showing the host's own video on the host's page |
 | Hand the public part of a host's page to search engines and AI services (section 4.4) | To perform our contract with the host (the Host Agreement, section 13.8). A host can stop it by hiding the page, and can object (section 9) |
+| Make a host's page and Connect known with what the host's page shows to everyone, also in our own advertisements outside the Service (section 4.4) | To perform our contract with the host (the Host Agreement, section 13.2); our legitimate interest, and the host's, in the host being found. A host can tell us to stop, and can object (section 9) |
 | Pause an account by itself after several reports, a very low star average or an identity check that gives an age under 18 (see below) | Our legitimate interest in keeping people safe without delay; for the age check, to meet the law |
 | Send notifications to your phone, if you use a Connect app | Your consent, given in your phone's own settings; you can withdraw it there |
 | Answer a bank that disputes a payment, with the records of the booking and the call | Our legitimate interest, and the host's, in keeping a payment that was owed |
@@ -323,19 +341,23 @@ brackets.
 | Show a host the people who follow them: the name, the photo if there is one, the social accounts the follower connected, the day the follow began, and the follower's own host page while it is open to everyone | Our legitimate interest, and the host's, in a host knowing their audience. You can unfollow at any time, and you can object (section 9) |
 | Store a host's private notes and reminders about their customers (section 6) | Our legitimate interest, and the host's, in a host remembering their customers and preparing for calls. You can object (section 9) |
 | Show a host a few past customers to follow up with, worked out from the dates of their calls with that host (section 6) | Our legitimate interest, and the host's, in a host staying in touch with their customers. You can stop that host from writing to you, and you can object (section 9) |
-| Email you about hosts you follow | Your consent, given for each host; you can withdraw it at any time |
-| Tell you when a host has a time open in the hours you marked (a message in your account, a notification on your phone, and an email), and when that host is available for a call right away in those hours (a line on your home page and a notification on your phone; no email) | Your consent, given for each host by marking the hours; you can withdraw it at any time by stopping it on the host's page or on "Hosts you follow", and from the link in each such email |
+| Email you about hosts you follow, where we send such emails | Your consent, given for each host; you can withdraw it at any time |
+| Tell you when a host has a time open in the hours you marked (a message in your account, a notification on your phone and, where we send one, an email), and when that host is available for a call right away in those hours (a line on your home page and a notification on your phone; no email) | Your consent, given for each host by marking the hours; you can withdraw it at any time by stopping it on the host's page or on "Hosts you follow", and from the link in each such email |
 | Show a host how many people wait for a time, for each hour of the week, as numbers only | Our legitimate interest, and the host's, in a host knowing when people want to talk. You can stop waiting at any time, and you can object (section 9) |
 | Send reminders before calls | Our legitimate interest; you can switch them off |
 | Put your booked calls into your own calendar: the calendar file in our emails, and the "Add to calendar" button | To perform our contract with you; our legitimate interest, and yours and the other person's, in a call not being missed. You can switch the files off on your account page |
-| Email a host in the United States who has not used their account for 45 days, once, about taking calls again (an advertising email) | Our legitimate interest in hosts using the Service. Each such email says that it is an advertisement, gives our postal address, and has a link that stops such emails for good. You can also object at any time (section 9) |
+| Where we send it: email a host in the United States who has not used their account for 45 days, once, about taking calls again (an advertising email) | Our legitimate interest in hosts using the Service. Each such email says that it is an advertisement, gives our postal address, and has a link that stops such emails. You can also object at any time (section 9) |
 | Keep the service secure: login records, limits on repeated attempts, fraud checks | Our legitimate interest in security; legal obligation |
-| Answer you, the police, courts and regulators; defend and bring legal claims | Legal obligation; our legitimate interest |
+| Find and fix faults, see from our own records how the Service is used, and plan and test changes to it. We use no other company's analytics tool for this (section 2.4) | Our legitimate interest in a service that works and gets better. You can object (section 9) |
+| Count things in a way that names nobody (for example how many calls took place in a month), and use and publish such numbers | Our legitimate interest in knowing and showing how the Service does. Such a number is not information about you |
+| Apply and enforce our agreements, and collect money that is owed, also through a lawyer or a collection agency (section 4.4) | To perform our contract with you; our legitimate interest, and the hosts', in what is owed being paid |
+| Answer you, the police, courts and regulators; defend and bring legal claims; look into and stop fraud or a break-in; protect a person's life or safety, our own rights or another user's (section 4.4) | Legal obligation; our legitimate interest; to protect a person's life |
 
 ### Steps taken without a person
 
 The Service takes these steps by itself. No person at Connect takes part before the step is
-taken:
+taken. These are the main ones today. The Service does other things by itself as well, and the
+steps can change:
 
 - **A picture** that a checking service flags is refused. The services look for nudity,
   violence and self-harm, which the Community Rules do not allow. You can upload another, and
@@ -345,8 +367,8 @@ taken:
 - **A host's post:** a host's video is not shown as a post while its title holds a word we do
   not allow. Where we have switched text posts on: a text post with a web address or a word we
   do not allow is not saved; a text post is hidden when several different people report it
-  within a set time, until a person at Connect has looked at it; and a host two of whose posts
-  were taken down cannot post until we allow it again.
+  within a set time, and stays hidden unless a person at Connect restores it; and a host two
+  of whose posts were taken down cannot post until we allow it again.
 - **Suggestions,** where the Service shows them, are put in order.
 - **Under 18:** an account is paused when an identity check gives an age under 18.
 - **One ID, one account:** an identity check is refused when the ID is already linked to
@@ -374,8 +396,9 @@ taken:
   as the reason, the Service looks at the video service's grades of that call. If they show
   that the host's connection was "poor" or "lost" for at least a quarter of the time the two
   were in the call together, and for at least 2 minutes, while the customer's own connection
-  was "good" or "excellent", the Service decides at once that the call is not charged. It never
-  refuses a refund by itself: every other request is answered by the host.
+  was "good" or "excellent", and the record holds both grades for at least nine tenths of that
+  time, the Service decides at once that the call is not charged. It never refuses a refund by
+  itself: every other request is answered by the host.
 - **A bank dispute:** the Service answers the bank with the records of the booking and the
   call, and stops new bookings and payments by the customer while the dispute is open.
 - **Earnings a host has not collected:** when a host has given no sign of life for 30 days,
@@ -384,8 +407,9 @@ taken:
   account.
 
 We take these steps because they are needed to run the calls and payments you asked for and to
-keep people safe without delay. You are told by email or on the Service when one of them is
-taken about you, with the rule it rests on. **You can always ask for a person at Connect to
+keep people safe without delay. Where one of them pauses, stops or refuses something of yours,
+you are told by email or on the Service, in most cases with the rule it rests on. **You can
+always ask for a person at Connect to
 look at it, tell us why you think it is wrong, and get that person's answer:** write to
 [SUPPORT EMAIL]. For a refund decided by the connection grades, write within 14 days of the
 notice; we answer within 30 days.
@@ -441,7 +465,8 @@ notice; we answer within 30 days.
   about money, or the note you wrote. That calendar is theirs: anyone they share it with, such
   as an employer or a family, can see the entry, and what the calendar company does with it is
   set by that company's own privacy policy.
-- **Your messages** are seen by you and the one person you wrote to.
+- **Your messages** are seen by you and the one person you wrote to. Section 4.2 says when our
+  staff read one, and section 4.4 when one may be handed on.
 - **When a link to a host's page is shared,** the app it is shared in fetches the public
   details of the host's page (name, photo, confirmed account, price) from us to show a small
   card, and may keep its own copy. We cannot take back a copy another service has kept.
@@ -459,7 +484,7 @@ notice; we answer within 30 days.
   photo if there is one, the social accounts the follower connected, and the day the follow
   began. If you are a host yourself and your host
   page is open to everyone, the host you follow also sees that you are a host, with a link to
-  your page. A host page that is hidden, or not approved, is not shown to them. Where your
+  your page. A host page that is not open to everyone is not shown to them. Where your
   page is shown, that host can see that your account's name and your host page belong to one
   person. If you have also
   asked that host for a call, they see beside it what they see about you as their customer. A
@@ -499,9 +524,13 @@ the request as they were at that moment, including the booking note, and the pic
 reporter added, if any. Only staff see that picture, except where section 4.4 applies; the
 person it shows is not shown it, and no machine compares it with a face. When staff decide
 about a report, they also see earlier reports made by or about the same two people. Staff see
-a part of a conversation only when one of the two people has reported a message in it; each
-look is recorded with who looked and when. Staff cannot see or hear calls, and do not read a
-host's private notes and reminders in the ordinary course (section 6).
+a part of a conversation when one of the two people has reported a message in it; each such
+look is recorded with who looked and when. We may also read a conversation without a report
+where a court order or a warrant requires it, or where we believe in good faith that it is
+needed to protect a person from serious harm, and messages may be handed to the authorities, a
+court or the other side in a claim as section 4.4 says. Staff cannot see or hear calls, and do
+not read a host's private notes and reminders in the ordinary course (section 6). By "staff"
+this policy means the people who run Connect or work for it.
 
 **A host's ID picture.** When a customer reports that someone else took a host's call, a member
 of staff may look at the pictures of that host's identity check in Stripe's own dashboard, and
@@ -537,15 +566,23 @@ They may use your information only to do their work for us.
 
 ### 4.4 Others
 
-- **The authorities,** when the law requires it, and when we believe in good faith that it is
-  needed to protect someone's life or safety. We must report apparent child sexual abuse
-  material, and the apparent enticement or sex trafficking of a child, to the National Center
-  for Missing & Exploited Children in the United States. A report holds what we know about the
-  account and the content concerned, and we keep what we reported for at least one year, as
-  the law requires.
+- **The authorities,** when the law requires it; when a court or an authority of the United
+  States or of the country you live in asks in a way the law allows us to answer; and when we
+  believe in good faith that it is needed to protect someone's life or safety (then also an
+  emergency service), to look into or stop fraud or a break-in, to report what we believe to
+  be a crime, or to protect our own rights or another user's. The
+  [Copyright and Content Complaints Policy](copyright-policy.md), section 7, says what paper
+  we ask for. We may tell the person concerned about a request, and we may choose not to. We
+  are not obliged to fight a request for you (the Terms of Service, section 9.7). We must
+  report apparent child sexual abuse material, and the apparent enticement or sex trafficking
+  of a child, to the National Center for Missing & Exploited Children in the United States. A
+  report holds what we know about the account and the content concerned, and we keep what we
+  reported for at least one year, as the law requires.
 - **A bank or card company,** when a payment is disputed: what you were shown and agreed to,
   the booking, when each person was in the call, the connection grades, and what you wrote to
-  us about it.
+  us about it. Where we believe in good faith that a card or an account was used without its
+  owner's permission, also what the bank, the card company or Stripe needs to look into it or
+  stop it.
 - **The host or the customer of a call,** where a refund request or a decision about it has to
   be explained: the record the decision rests on.
 - **A mail or calendar service that you, or the other person of a call, use** (for example
@@ -554,21 +591,33 @@ They may use your information only to do their work for us.
   4.1). Such a company serves the person whose calendar it is, not us, under its own terms and
   privacy policy.
 - **Advisers** (lawyers, accountants, insurers), under a duty of confidence.
+- **A lawyer or a collection agency,** where money stays owed and we pass the claim on as our
+  agreements allow: what is needed to collect it.
 - **A court, an arbitrator, and the other side in a legal claim or a complaint,** where a
   record is needed to bring or to defend it: the records of the booking, the call and the
   payment, a report with its picture and its copy of messages, and what was written to us
   about it. We give no more than the matter needs.
-- **A buyer of our business,** if Connect is sold or merged; we will tell you before your
-  information is used under a different policy.
+- **A buyer, an investor or a successor.** If Connect, or the part of it that runs the
+  Service, is sold, merged, financed, reorganised, moved into another company or wound up,
+  also in an insolvency, the information we hold goes to the company that takes the Service
+  over (the Terms of Service, section 25.4). People who look at such a deal, and their
+  advisers, may see what they need under a duty of confidence. A company in the same group as
+  ours may receive information to help run the Service. Whoever takes the Service over
+  receives your information under this policy as it stands that day; we will tell you before
+  your information is used under a different policy.
 - **Search engines, AI services and other websites,** for the public part of a host's page
   (name, handle, photo, description, connected accounts, call lengths and prices). We list
   these pages for them and give the same facts in a form made for machines, so that a host can
   be found. Some of these services use what they read to train AI models. Each is responsible
   in its own right for what it does with it. When a host hides the page or closes the account
-  we stop at once and the page answers "not found"; copies those services already hold stay
-  for a time, and when a host asks us we ask the large search engines to remove them.
+  we stop listing it and the page answers "not found"; copies those services already hold can
+  stay for a time, and when a host asks us we may ask the large search engines to remove them.
+- **People who see our own advertising for Connect,** on the Service and outside it: what a
+  host's page shows to everyone, where we use it to make that host and Connect known (the Host
+  Agreement, section 13.2). A host can tell us to stop. Nothing about a customer is used this
+  way.
 
-We do not sell your information, and we do not share it with anyone for advertising.
+We do not sell your information, and we do not give it to anyone for their advertising.
 
 ### 4.5 YouTube's player, and what Google learns
 
@@ -670,7 +719,7 @@ them; you can do any of these at any time, and you can object (section 9).
 | What you agreed to (terms, memberships, contributions) | For as long as a claim could be brought about it: [PERIOD: we propose 7 years] |
 | Reports, warnings, pauses and blocks | [PERIOD: we propose 3 years after the account is closed], so that a person removed for breaking the rules cannot simply return |
 | The result of an identity check | While you have an account, and [PERIOD] after |
-| The scrambled mark of your ID (section 2.3). Never the number itself | While you have an account. Let go at once when you delete your account yourself. Kept longer in three cases only: 5 years if the account was paused when you deleted it; while money for a call is still owed; while a report about the account, from a person who had a paid call with it, is open. We keep it in these cases so that a person who was paused, owes money or has an open report cannot start again with a new account |
+| The scrambled mark of your ID (section 2.3). Never the number itself | While you have an account. Let go at once when you delete your account yourself. After a deletion it is kept longer in three cases: 5 years if the account was paused when you deleted it; while money for a call is still owed; while a report about the account, from a person who had a paid call with it, is open. We keep it in these cases so that a person who was paused, owes money or has an open report cannot start again with a new account. An account that we closed keeps its mark, so that the same ID cannot be used for a new account (the Terms of Service, section 2.3) |
 | The line for each face check before a call (who, which call, whether it passed, when). No picture and no measurement of a face | [PERIOD: we propose 3 years after the account is closed], like reports |
 
 **Kept longer while a case is open.** We keep the texts of a refund request, a picture added to
@@ -687,10 +736,18 @@ has not decided or something else about the same call is still open. When that i
 usual time applies again. This holds after you delete your account too: while one of those
 three things is open about a call of yours we also keep your name and your email address, and
 an email we keep for a legal claim, a complaint or an authority still shows the address it was
-sent to.
+sent to. In the same way we may keep the other records of an account past their time while a
+report, a refund request, a bank dispute, money owed or a legal claim about that account is
+open.
 
 When a period ends we delete the information or remove from it everything that says who it is
-about. Copies in backups are overwritten within [PERIOD: we propose 35 days].
+about. Copies in backups are overwritten within [PERIOD: we propose 35 days]. A clean-up
+program does the deleting, at set times, so a record can stay somewhat past its time until
+the clean-up has next run.
+
+The times in this section say how long we keep a thing in the ordinary course. They are not a
+promise to you to keep it that long, or to keep it for a dispute of yours: if you may need
+something, save your own copy in time (the Terms of Service, section 17.6a).
 
 ## 8. Security
 
@@ -699,15 +756,19 @@ encrypted; passwords are stored only in scrambled form; staff accounts need a se
 step; card details and identity documents never reach our systems; and access is limited to
 those who need it. No system is perfectly secure, and we do not promise that ours is. If a
 breach is likely to put you at risk, we will tell you and the authorities as the law requires.
+You have a part in this too: a password you use nowhere else, a locked phone and a safe email
+account (the Terms of Service, section 3.2). If we have to tell you of a breach, we may do it
+by email to the address of your account or by a notice on the Service. Telling you is not an
+admission that we did anything wrong.
 
 ## 9. Your choices and rights
 
 ### 9.1 What you can do yourself
 
 On your account page you can change your name, photo and time zone; remove your photo;
-switch off reminders, calendar invitations in our emails, and emails about hosts you follow;
-and hide suggestions. Switching calendar invitations off does not take out the entries that
-earlier emails put into your calendar: remove those yourself. On the page
+switch off reminders, calendar invitations in our emails and, where we send them, emails about
+hosts you follow; and hide suggestions. Switching calendar invitations off does not take out
+the entries that earlier emails put into your calendar: remove those yourself. On the page
 "Hosts you follow" you can unfollow a host; that host then no longer sees you among their
 followers. On a host's page, and on the page "Hosts you follow", you can stop being told when
 that host has a time open. An advertising email from us has a link that stops such emails,
@@ -741,14 +802,60 @@ being shown people to follow up with. Write to [PRIVACY EMAIL]. We then stop, un
 strong reasons that outweigh yours or we need the information for a legal claim. You can
 always object to advertising sent to you, and we then stop it without asking why.
 
-We may ask you to show that you are the account's owner. We answer within one month (45 days
-under some United States laws); if a request is complicated we tell you if we need longer. We
-do not charge for a request, and we never treat you worse for making one. If we say no, we tell
-you why and how to appeal: reply to our answer and a different person will look again.
+We may ask you to show that you are the account's owner.
+
+**A request from someone else.** A request about an account counts as its holder's when it
+comes from the account's own email address. Anyone else must first show us that the law lets
+them act for the holder: an agent with the holder's signed permission, a guardian, or the
+person a court has named to act for someone who has died or can no longer act (the Terms of
+Service, section 24.4). A husband, a wife, a partner, a parent of an adult, an employer or a
+manager has no such right by that fact alone, and a lawyer's letter without the holder's
+signed permission is treated the same way. We may refuse to tell such a person anything, also
+whether an account exists. We may ask for papers and check them with the holder.
+
+We answer within one month (45 days under some United States laws); if a request is
+complicated we tell you if we need longer. We do not charge for an ordinary request, and we
+never treat you worse for making one. If we say no, we tell you why and how to appeal: reply
+to our answer and a different person will look again.
+
+**What we cannot do, or need not do.**
+
+- We keep what section 7 says we keep (for example records of payments, reports, what you
+  agreed to, and records held for an open case), and copies in backups until they are
+  overwritten.
+- We cannot reach what other people already have: an email we sent them, an entry in their
+  own calendar, a copy or a picture of their screen they made, a card another app kept.
+- We cannot delete or change what another company holds in its own right: Stripe (the
+  pictures of your identity check, a payout account with its bank and tax details, and
+  Stripe's own records of a payment), Google, Meta and TikTok (your account there, and
+  Connect in its list of apps), a mail or calendar company, a search engine or an AI service.
+  Ask that company; sections 2.3, 4.3 and 4.4 say who they are.
+- A copy we give you may leave out what would tell you about another person: who reported
+  you, what a person wrote in a report or a refund request beyond what you were already
+  shown, and the rating one particular person gave.
+- We correct facts. A rating, a report and a host's note are another person's view: we need
+  not change them, and we may note that you disagree.
+- We may refuse a request that only repeats an earlier one, is plainly unfounded or asks too
+  much, or where the law allows ask a reasonable fee for it, and we tell you so.
 
 **To close your account and have your information deleted,** write to [PRIVACY EMAIL] or
 [SUPPORT EMAIL], or use "Delete my account" where the Service offers it. Section 7 says what
 we must keep.
+
+### 9.2a If you have no account
+
+We may hold something about a person who never signed up: a face in a photo, in a diary
+picture or in a still picture sent with a report; a name or a detail that someone wrote in a
+note, a message, a request, a report or a post; and an email address that someone typed as
+their own. We did not ask for it, we usually do not know that it is there, and we cannot look
+for it without your help. If you think we hold something about you, write to [PRIVACY EMAIL],
+and tell us where it is or who put it there and how we can know that it is about you. You
+have the rights in section 9.2 as far as the law where you live gives them, with the limits
+named there; we may leave out what would tell you about another person. If our emails reach
+you and you have no account, tell us at [SUPPORT EMAIL]: we can stop them and close the
+account that used your address. For a picture or a text about you that anyone can see on
+Connect, the [Copyright and Content Complaints Policy](copyright-policy.md), section 5, is
+the quicker way.
 
 ### 9.3 Complaints
 
@@ -761,8 +868,10 @@ the authority of your country.
 ## 10. For people in the United States
 
 We do not sell personal information, and we do not share it for advertising across websites.
-We use sensitive information (the identity-check result, account sign-ins, and the contents of
-messages) only to provide the service and keep it secure. In the past 12 months we have collected the kinds of
+We use sensitive information (the identity-check result, account sign-ins, the contents of
+messages, and anything about your health or the like that you chose to write, section 2.4)
+only to provide the service, to keep it and the people on it safe, and to meet the law. In the
+past 12 months we have collected the kinds of
 information in section 2 (identifiers; account and payment records; what you did on the
 service; pictures you uploaded; messages you wrote; what we worked out about which hosts may
 interest you), from
@@ -785,7 +894,12 @@ The [Identity Check Notice](identity-check-notice.md) is our written policy on f
 
 **Washington and Nevada.** The laws of these states on "consumer health data" may count
 measurements of a face among such data. The Identity Check Notice has a section for people in
-those states: what is collected, why, who receives it, and your rights.
+those states: what is collected, why, who receives it, and your rights. Words about your
+health that you choose to write to a host or on your page (section 2.4) may count as such data
+too. We collect them only because you wrote them, to store them and show them where you put
+them. They go to the people that place is shown to and to the companies in section 4.3 that
+store and carry them for us, and otherwise only as sections 4.2 and 4.4 say. We do not sell
+them. You can ask us to delete them: [PRIVACY EMAIL].
 
 **California: "Shine the Light" and Do Not Track.** We do not give your information to others
 for their own direct marketing. Our site does not respond to a browser's "Do Not Track" signal,
@@ -793,9 +907,20 @@ because we do not track you across other sites.
 
 ## 11. Children
 
-Connect is for adults. We do not knowingly collect information from anyone under 18. If we
-learn that a person under 18 has an account, we stop its use and delete the information we do
-not have to keep. If you believe a child is using Connect, write to [SUPPORT EMAIL].
+Connect is for adults, and it is not directed to children. We do not knowingly collect
+information from anyone under 18, and never knowingly from a child under 13. A person who
+signs up states that they are 18 or older, and we rely on that until we learn otherwise; we
+have no duty to check. If we learn that a person under 18 has an account, we stop its use and
+delete the information we do not have to keep. Section 7 says what we keep, for example
+records of payments, and reports. A parent or guardian who believes their child has an
+account can write to [SUPPORT EMAIL]. We may ask for what we need to be sure of the child's
+age, of who is writing and that the writer is the child's parent or guardian. We may then
+close the account. We decide what we tell about it, and we give out what was written or done
+in an account only where the law requires or allows it (the Terms of Service, section 9.5). A
+child may be seen or heard on a call although the Community Rules forbid it, or be shown in a
+picture that someone uploads. We record no call (section 2.4). We may remove such a picture
+when we learn of it, and may keep one that came with a report as section 7 says. If you
+believe a child is using Connect, write to [SUPPORT EMAIL].
 
 ## 12. Cookies
 
@@ -821,7 +946,7 @@ on your device for this. You can object to this counting at any time, free of ch
 ## 13. Changes to this policy
 
 When we change this policy we put the new version here with its date. If a change matters to
-you, we email you before it takes effect.
+you, we tell you before it takes effect, by email or by a notice on the Service.
 
 ## 14. How to reach us
 

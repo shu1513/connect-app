@@ -6,7 +6,8 @@ Hosts and customers put photos, pictures, text and links on Connect, and can hav
 videos from their own YouTube channels (and, where we offer it, from their own Instagram or
 TikTok accounts). They promise us that these are theirs to post or to show. If you believe
 something on Connect copies your work, shows you without your consent, or is otherwise illegal,
-this page says how to tell us. You do not need a Connect account to do so.
+this page says how to tell us. You do not need a Connect account to do so. Please write in
+English.
 
 ## 1. Copyright: how to send a notice
 
@@ -31,10 +32,16 @@ contain all of these:
 A notice that leaves out one of these may not be acted on. Please note that a person who
 knowingly makes a false claim in a notice can be made to pay the damages and costs it causes.
 
+**Only a notice sent to the agent above counts as a notice under that Act.** A report link, a
+message to a host, a post somewhere else, or a word to anyone else at Connect may not reach
+the agent and may not be acted on. By sending a notice you agree that we may give it whole,
+with your name and contact details, to the person who posted the material, and may keep it and
+show it to a court or an authority.
+
 ## 2. What we do with a notice
 
-When a notice is complete, we remove or hide the material promptly, tell the person who posted
-it, and give them a copy of the notice (with your contact details).
+When a notice is complete, we act on it as that Act asks: we remove or hide the material, tell
+the person who posted it, and may give them a copy of the notice (section 1).
 
 **A video that is kept at another network.** A video in a host's post, or at the top of a
 host's page, is not stored by Connect: it stays at YouTube (or, where we offer it, at Instagram
@@ -65,7 +72,10 @@ received your counter-notice.
 We close, in appropriate circumstances, the accounts of people who repeatedly post, or have
 Connect show, what is not theirs. A notice about a video shown from a host's own channel counts
 like any other. As a rule, three complete notices about one account, not answered by a
-successful counter-notice, end the account. We may close an account sooner. We do not get in
+successful counter-notice, end the account. We may close an account sooner. Closing follows the
+person, not the account. A person whose account we closed under this section may not open
+another (the Terms of Service, section 2.3), and we may close any account we believe is theirs
+and refuse a social account that stood on the closed page. We do not get in
 the way of the standard technical means that owners of works use to mark or protect them.
 
 We do not look through what users post for copies of other people's work, and nothing on this
@@ -83,9 +93,9 @@ Use the same email address, or [SUPPORT EMAIL], to tell us about content on Conn
   shared, and how to reach you; sign your request, by hand or electronically. A person acting
   for you may send it. This is our notice-and-removal process under the United States Take It
   Down Act, and it costs nothing;
-- shows or sexualises a child. We remove it at once, report it to the authorities, and keep the
-  evidence as the law requires. Do not send us the picture itself, and do not save or forward
-  it; tell us where it is;
+- shows or sexualises a child. When we learn of such content we remove it, report it to the
+  authorities, and keep the evidence as the law requires. Do not send us the picture itself,
+  and do not save or forward it; tell us where it is;
 - uses your trademark in a way that misleads; or
 - is illegal in another way.
 
@@ -94,13 +104,19 @@ copy of the messages with your report. Calls are not recorded, so we hold nothin
 said or shown on a call.
 
 Please say exactly where the content is (the address of the page or post), why you believe it
-is illegal or breaks our rules, and who you are. We confirm that we received your notice, look
-at it without delay, and tell you what we decided and why.
+is illegal or breaks our rules, and who you are. We decide what, if anything, to do, and we may
+act on a complaint without deciding who is right.
+
+We may tell the person who posted the content what the complaint says, and who made it where
+that is needed to answer it or the law requires it. If you have a reason to stay unnamed, say
+so; we may take it into account and cannot promise it. A complaint you know to be untrue, or
+one made to harm someone, can make you liable to that person and to us.
 
 ## 6. If you live in the European Union
 
 Under the Digital Services Act you may send us a notice about illegal content at the addresses
-above, in English. We tell you our decision and how you can challenge it. If we remove or
+above, in English. We confirm that we received it, decide without undue delay, and tell you our
+decision and how you can challenge it. If we remove or
 restrict something you posted, we tell you the reasons at the same time (the rule or the law
 it is about, and whether a program took part in finding it or deciding), and you can ask us to
 look again, free of charge, within six months, by replying to that message or by writing to
@@ -117,7 +133,8 @@ who often sends notices that are plainly unfounded, after a warning.
 Requests from the police, courts and other authorities for information about a user go to
 [LEGAL EMAIL] or by post to [COMPANY NAME], [ADDRESS], from an official address, naming the
 authority, the officer, the legal basis and exactly what is asked for. We answer valid legal
-process. We tell the user concerned unless the law or a risk to someone's safety prevents it.
+process. We may tell the user concerned before we answer, unless the law or a risk to
+someone's safety prevents it; we are not obliged to.
 
 - **What we hold.** Account details, records of bookings, calls and payments, sign-in records,
   and the messages a host and a customer wrote to each other in the last 12 months. We hold no
@@ -142,7 +159,12 @@ paid our costs where the law allows.
 
 This page says how we handle notices. It gives nobody a right against Connect beyond what the
 law itself gives, and it is not a promise that any content will be found, removed or kept off
-Connect.
+Connect. Sending us a notice or a complaint, and our answering it, makes no contract between
+you and us. Nothing on this page is a promise to act in any particular way or by any
+particular time. Where it names a time that the law itself sets (sections 3, 5 and 6), the
+duty is the law's, and this page adds nothing to it. As far as the law allows, we are not
+liable to the person who complained, or to the person who posted, for removing or not removing
+content in good faith.
 `;
 
 export default text;

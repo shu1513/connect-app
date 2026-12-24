@@ -99,7 +99,7 @@ describe("the email", () => {
     expect(email.text).toContain("https://connect.example/payment-terms?version=2026-11-20\n");
     expect(email.text).toContain(`From 15 April 2027 we ask you to accept the new version the next time you use ${APP_NAME}.`);
     expect(email.text).toContain("ask us to close your account before 15 April 2027");
-    expect(email.text).toContain("stay under the version that applied when they were agreed");
+    expect(email.text).toContain("keep the price, the cancelling rule and the refund rules they were agreed with");
     expect(email.text).not.toContain("section 20.10");
   });
 

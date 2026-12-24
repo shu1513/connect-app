@@ -8,7 +8,8 @@ are part of the [Terms of Service](terms-of-service.md). They apply to everyone,
 messages, on pages, in posts, in videos shown from your accounts, in notes, in diaries, in
 photos, and in anything else on Connect.
 
-Talking about relationships, feelings or health is fine. Breaking the rules below is not.
+Talking about relationships, feelings or health on a call is fine. Breaking the rules below is
+not.
 
 ## The rules
 
@@ -36,27 +37,36 @@ changes your face or your voice into another person's.
 **4. No threats, harassment or hate.** Treat the other person with respect. No threats, no
 stalking, no bullying, no repeated unwanted contact, and no attacks on a person because of
 their race, ethnic origin, religion, sex, gender identity, sexual orientation, disability, age
-or illness. No praise or support for violence or for terrorist groups.
+or illness. No praise or support for violence or for terrorist groups. The same holds for how
+you treat the people who work for Connect.
 
 **5. No scams.** No tricks to get money, gifts, passwords or information out of the other
 person. No fake projects or false stories told to get contributions. No offers of investments,
 loans, gambling, get-rich schemes or cryptocurrency deals. No asking a person to move money for
-you.
+you. No asking the other person for a loan, or for money or gifts outside Connect for a need of
+your own. No raffles, prize draws or contests that a person has to pay, book or tip to enter.
 
 **6. No sharing someone's private details.** What is said on a call stays between the two of
-you. Do not pass on, post or threaten to post another person's private information, what they
-told you in confidence, or their picture.
+you, and so does what you write to each other. Do not pass on, post or threaten to post another
+person's private information, what they told you in confidence, their messages or notes to
+you, or their picture. This rule does not stop you giving your honest opinion of a call, of a
+host or of Connect, or showing these things to us with a report, to the police, a court, a
+regulator or your lawyer.
 
-**7. No recording.** Do not record a call, take screenshots or photos of it, or let anyone else
-listen or watch without the other person's agreement. We do not record calls either. The one
+**7. No recording.** Do not record a call or take screenshots or photos of it, also when the
+other person says they agree: recording a Connect call is never allowed (Terms of Service,
+section 7.2). Do not let anyone else listen or watch without the other person's agreement. We
+do not record calls either. The one
 exception: you may take one still picture of a call and send it only to Connect with a report.
 Never do that for a report about someone under 18 or about nudity or sexual content.
 
 **8. Nothing illegal, and nothing dangerous.** Do not use Connect to do, plan or encourage a
 crime. No selling of drugs, weapons, stolen goods or anything else that it is illegal to sell.
-No instructions for harming yourself or others. Do not encourage anyone to harm themselves; if
-a person on a call seems to be in danger, tell them to call their local emergency number, and
-report the call to us.
+No instructions for harming yourself or others. Do not pass on secrets that are not yours to
+share: an employer's confidential information, inside information about a company, or anything
+the law keeps secret. Do not encourage anyone to harm themselves; if a person on a call seems
+to be in danger, tell them to call their local emergency number. You can report the call to us
+afterwards, but we cannot send help and a report is not read as it happens.
 
 **9. No professional advice without the right to give it.** Do not diagnose or treat an
 illness, give legal advice on a person's case, or tell a person what to do with their money,
@@ -75,7 +85,8 @@ back under a new account after being paused or closed.
 
 **12. Only post what is yours.** Photos, pictures, text and links you post must be yours to
 post, must show only people who agreed, and must follow all of these rules. A link must not
-lead to anything these rules forbid. **The same holds for a video that Connect shows from your
+lead to anything these rules forbid. Do not state as fact, on your page or anywhere else on
+Connect, something untrue that harms the name of a person or a business. **The same holds for a video that Connect shows from your
 own channel or account, with its title and its picture:** its music, its pictures and the
 people in it must be yours to show, and it must follow these rules. Do not have Connect show a
 channel or a video that is made for children or marked as for adults only.
@@ -121,14 +132,10 @@ We tell the person which rule it is about (by email when we pause or close an ac
 host's text post that we took down, in a line beside it on the host's own page), unless the law
 or someone's safety prevents it. We do not tell them who reported them.
 
-Some steps are taken by the Service itself, without a person: an account is paused when several
-different people who had paid calls with it report it within a short time, or when its star
-average stays very low after a warning; pictures and certain words are checked by a program
-before they are shown or sent; and, where hosts can write text posts, a post with a web address
-is not saved, a post is hidden when several different people report it within a short time,
-until a person has looked at it, and a host two of whose posts were taken down cannot post
-until we allow it again. The Terms of Service (section 9.3a) list these steps. A program can be
-wrong. If you think a step was wrong, write to [SUPPORT EMAIL] and a person will look at it.
+Some steps are taken by the Service itself, without a person, for example pausing an account
+that several different people reported within a short time. Section 9.3a of the Terms of
+Service lists the main ones. A program can be wrong. If you think a step was wrong, write to
+[SUPPORT EMAIL] and a person will look at it.
 `;
 
 export default text;

@@ -11,10 +11,15 @@ publish.
 
 Every host must pass an identity check before they can take a call. A host's page may be shown
 before the check, but until they have passed it the host cannot accept a request for a call,
-switch on "available now", offer a membership, or keep or propose a time for someone. A
+switch on "available now", offer a membership, start a project, or keep or propose a time for
+someone. A
 customer does not have to,
 unless a host only takes calls from people who have, the call costs nothing, the customer
-wants to, or we ask for it (for example where we have reason to doubt a person's age).
+wants to, or we ask for it (for example where we have reason to doubt a person's age). We may
+ask a host or a customer to do the check again at any time: for example when a check was set
+aside, or when we have reason to doubt a person's age or who holds an account. A new check is
+made in the same way and for the same purposes (section 2), and this notice is shown again
+before it.
 
 The check is done by Stripe, on Stripe's own pages. You take a photo of an identity document
 and a live picture of your face. Stripe reads the document and **compares your face with the
@@ -68,9 +73,10 @@ face check before entering each call:
   in front of the camera. One picture from it is compared with the picture of the host's face
   from the identity check. **To do both, measurements of the face are made.**
 - **Amazon Web Services, Inc. ("AWS") does this with its service Amazon Rekognition, as
-  Connect's service provider.** The browser sends the video straight to AWS. Our server
-  fetches the picture of the face from Stripe at that moment and sends it to AWS for the
-  comparison. It passes through our server's memory only, and is not written anywhere.
+  Connect's service provider.** The browser sends the video straight to AWS, and AWS gives
+  our server one picture from it. Our server fetches the picture of the face from Stripe at
+  that moment and sends both to AWS for the comparison. Both pictures pass through our
+  server's memory for that moment only, and are not written anywhere.
 - It is used for one thing only: to confirm that the person entering the call is the person
   who passed the identity check for that host page.
 - The host is shown the [Face Check Notice](face-check-notice.md) first, with a box that is
@@ -87,7 +93,10 @@ anything but the identity check and the face check of section 3a. They are not u
 recognise you during a call, for advertising, or to rank hosts. **We do not sell, rent, trade
 or otherwise profit from them, and we do not pass them to anyone except Stripe and the
 companies Stripe uses to carry out the identity check, and AWS for the face check,** unless
-you agree or the law requires it.
+you agree or the law requires it. Stripe is also responsible in its own right for what it
+collects in the check, under its own privacy policy and the notice it shows you before the
+check, and uses it to run and improve its identity and fraud services (the Privacy Policy,
+section 4.3).
 
 ## 5. How long it is kept, and when it is destroyed
 
@@ -112,7 +121,9 @@ you agree or the law requires it.
   deleted it; while money for a call is still owed; and while a report about the account, from
   a person who had a paid call with it, is open. In those cases we keep the mark alone, with
   nothing else about you but the number of the deleted account. We look once a day whether
-  the reason has ended, so the mark can stay up to a day longer.
+  the reason has ended, so the mark can stay up to a day longer. An account that we closed
+  still counts as an account here: its mark is kept, so that the same ID cannot be used for a
+  new one (Terms of Service, section 2.3).
 
 Face data is protected at least as carefully as the other confidential information we handle.
 
@@ -129,7 +140,9 @@ consent of its own, asked with the Face Check Notice right before the first such
 check myself, with my own ID. If I host calls, I am the person customers will see on them. If
 someone else manages my page, they must hand this step to me." If we learn that someone else
 did the check for a host's page, we set that check aside and hide the page until the person
-customers see on its calls has passed the check.
+customers see on its calls has passed the check. A document that is false, altered or someone
+else's, or a picture that is not a live picture of your own face, breaks the Terms of Service.
+We may close the account and tell Stripe and the authorities.
 
 You do not have to do the check. If you choose not to, you can still use Connect as a customer
 for paid calls with hosts who do not ask for it; you cannot take calls as a host.
@@ -146,8 +159,8 @@ privacy policy.
 - **Why:** only for the two checks, as sections 2 and 3a say. It is collected only with the
   consent section 6 describes, and not used for anything else without a new consent.
 - **Who receives it:** Stripe and the companies Stripe uses for the identity check; Amazon Web
-  Services for the face check. They act for us. We share it with nobody else, and we do not
-  sell it.
+  Services for the face check. AWS acts for us. Stripe acts for us and is also responsible in
+  its own right (section 4). We share it with nobody else, and we do not sell it.
 - **Your rights:** you can ask whether we collect, share or sell such data about you, ask for
   a copy and for a list of those it was shared with, withdraw your consent, and ask for it to
   be deleted. Write to [PRIVACY EMAIL]. We answer within 45 days. If we say no, reply to our

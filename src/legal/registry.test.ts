@@ -134,7 +134,7 @@ describe("the list of legal documents", () => {
     expect(privacy).not.toContain("is not told who follows them");
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     // Part 3 (the founder, 7 December 2026): a follower's own host page too, while it is open to everyone.
-    expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is hidden, or not approved, is not shown to them.");
+    expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is not open to everyone is not shown to them.");
     expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, the social accounts you connected, and your own host page if you have one that is open to everyone.");
     // (Since plans/132 the accounts a follower connected are named there too, and that they are no way to write to anyone.)
     expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, the social accounts they connected, the day they began to follow you, and their own host page while it is open to everyone)");
