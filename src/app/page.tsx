@@ -52,6 +52,7 @@ import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
+import { ReminderBell } from "@/components/reminder-box";
 import { ReminderWords } from "@/components/reminder-words";
 import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
@@ -356,6 +357,10 @@ export default async function HomePage(props: PageProps<"/">) {
         <ul className="mt-6 space-y-2" data-check-ins>
           {checkIns.map((one) => (
             <li key={one.id} className="flex items-center gap-3 rounded-2xl border border-[#fde047] bg-[#fef9c3] px-4 text-sm" data-check-in-due={one.id}>
+              {/* The bell her calendar marks a reminder with (the founder, 23 December 2026): the row says at a glance what it is. Decoration only: it is not read out. */}
+              <span className="shrink-0 text-[#713f12]" data-check-in-bell>
+                <ReminderBell size={18} />
+              </span>
               <ReminderWords reminder={one} />
               <form action={doneCheckInAction} className="shrink-0">
                 <input type="hidden" name="id" value={one.id} />

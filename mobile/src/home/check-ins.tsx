@@ -6,6 +6,7 @@ import { CHECK_IN_WORDS, isBellKind, nameJoin, namesInWords } from "../../../src
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { TextLink } from "@/ui/pieces";
+import { ReminderBell } from "./reminder-box";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -47,6 +48,10 @@ export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders
         const said = one ? one.words : row.reminder!.text || `${CHECK_IN_WORDS.dueLead} ${namesInWords(row.reminder!.people.map((who) => who.name))}`;
         return (
           <View key={row.id} style={[styles.row, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
+            {/* The bell her calendar marks a reminder with (the founder, 23 December 2026). Decoration only: a screen reader passes it by. */}
+            <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <ReminderBell size={18} color={colors.text} />
+            </View>
             {one ? (
               <Pressable accessibilityRole="link" style={styles.words} onPress={person(one.key)}>
                 <Text style={bold}>{one.words}</Text>
