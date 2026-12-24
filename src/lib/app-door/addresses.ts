@@ -49,6 +49,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("hosts/[handle]/visit", "visits-check"),
   change("hosts/[handle]/wait", "app-hosts-check"),
   change("hosts/[handle]/wait/stop", "app-hosts-check"),
+  change("hosts/[handle]/wait/hide-now", "app-home-check"),
   read("photos/[id]", "picture"),
 
   // Asking for a call, the ID check, a host's requests.
