@@ -24269,7 +24269,15 @@ The builder's choices, all in the plan: hosts quiet for 90 days or longer get no
 to everyone who left long ago); any share waiting at Connect, however small, means no email; the same words for a
 host who already has hours open; no switch on the Account page.
 
-Checked: `scripts/quiet-host-email-check.ts` (new, 43 checks on a private database: nothing without an address,
+Astra's check of the code (GPT-6.3 Astra, high): four points, all taken. The last look before sending now asks
+again whether money waits for her at Connect (a member's month can come in between writing and sending). These
+emails go behind sign-in links and emails about calls in the outbox, like the other bulk mail. "Money waiting" is
+asked by the existing rule `hasShareAtConnect`, so money in a host's own Stripe account (plan 78) does not count.
+And the last look asks for the whole address line, so that an email written with "11 Main Street" does not go out
+once the setting says "1 Main Street". Astra found nothing wrong in the stop link, the daily round, the migration,
+account wiping, retention, the admin pages or the apps' account answer.
+
+Checked: `scripts/quiet-host-email-check.ts` (new, 46 checks on a private database: nothing without an address,
 day 44 and day 45, once only, once more after a return, everyone who gets none, the link, and the last look before
 sending), `src/lib/profiles/quiet-host-rules.test.ts`, the tests of the legal documents, the page and the one-click
 address in a real browser.

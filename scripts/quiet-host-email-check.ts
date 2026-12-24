@@ -110,7 +110,7 @@ async function main() {
       const set = (id: string, values: Partial<typeof schema.user.$inferInsert>) => db.update(schema.user).set(values).where(eq(schema.user.id, id));
       const profile = (id: string, values: Partial<typeof schema.hostProfiles.$inferInsert>) => db.update(schema.hostProfiles).set(values).where(eq(schema.hostProfiles.userId, id));
       const hosts: Record<string, string> = {};
-      for (const kind of ["lena", "pia", "quinn", "dora", "paula", "ava", "olga", "tom", "nora", "rita", "ruth", "kate"]) hosts[kind] = await person(kind, true);
+      for (const kind of ["lena", "pia", "quinn", "dora", "paula", "ava", "olga", "tom", "nora", "rita", "ruth", "kate", "june"]) hosts[kind] = await person(kind, true);
       await profile(hosts.lena, { country: "GB" });
       await profile(hosts.pia, { status: "pending" });
       await set(hosts.quinn, { closedAt: real });
@@ -120,6 +120,9 @@ async function main() {
       await set(hosts.olga, { marketingEmails: false });
       await earned(hosts.tom, maria, 4000);
       await earned(hosts.nora, maria, 20);
+      // June moved here from Australia: what she earned there is in her own Stripe account, not at Connect (plans/78).
+      await earned(hosts.june, maria, 4000);
+      await db.update(schema.payments).set({ sellerCountry: "AU", sellerAccountId: `acct_check${RUN}june` }).where(eq(schema.payments.callId, callIds.at(-1)!));
       // Kate switched her call reminders off. That is another choice: she still gets this email.
       await set(hosts.kate, { reminderEmails: false });
       for (const [kind, id] of Object.entries(hosts)) if (kind !== "rita" && kind !== "ruth") await noteHostActive(id, last);
@@ -140,7 +143,8 @@ async function main() {
       check("a host without a date gets none", (await mailsTo("rita")).length === 0);
       check("a host who has been quiet for 95 days gets none", (await mailsTo("ruth")).length === 0);
       check("a host who switched reminder emails off still gets this one", (await mailsTo("kate")).length === 1);
-      check("Maria, who only books calls, gets none, and nobody else was written to", (await mailsTo("maria")).length === 0 && written === 1, written);
+      check("a host whose only money is in her own Stripe account gets it: nothing waits at Connect", (await mailsTo("june")).length === 1);
+      check("Maria, who only books calls, gets none, and nobody else was written to", (await mailsTo("maria")).length === 0 && written === 2, written);
       await profile(hosts.lena, { country: "US" });
       check("the same host in the United States gets it", (await round(after(45, MIN))) === 1 && (await mailsTo("lena")).length === 1);
     }
@@ -170,22 +174,23 @@ async function main() {
       };
       // Hosts whose email is due today, by the real clock.
       const due = new Date(real.getTime() - 46 * DAY);
-      const kinds = ["uma", "vic", "wes", "xena", "yara", "abby", "bea"];
+      const kinds = ["uma", "vic", "wes", "xena", "yara", "abby", "cara", "bea", "dana"];
       const host: Record<string, string> = {};
       for (const kind of kinds) {
         host[kind] = await person(kind, true);
         await noteHostActive(host[kind], due);
       }
-      check("each of seven hosts has an email written", (await writeQuietHostEmails(new Date(), { hostIds: Object.values(host) })) === 7);
+      check("each of nine hosts has an email written", (await writeQuietHostEmails(new Date(), { hostIds: Object.values(host) })) === 9);
       // Before the emails leave: Vic signs in, Wes presses the link, Xena is paused for being away, Yara's account is
-      // closed, and Abby changes her email address.
+      // closed, Abby changes her email address, and a customer's payment for Cara comes in.
       await noteHostActive(host.vic, new Date());
       await stopMarketingWithToken((await row(host.wes)).unsubscribeToken ?? "");
       await db.update(schema.hostProfiles).set({ callsPausedAt: real, callsPauseLift: "host", callsPauseReason: "away" }).where(eq(schema.hostProfiles.userId, host.xena));
       await db.update(schema.user).set({ closedAt: real }).where(eq(schema.user.id, host.yara));
       await db.update(schema.user).set({ email: `quiethost-${RUN}-abby2@example.test` }).where(eq(schema.user.id, host.abby));
-      // Bea's email is held back for the next part.
-      await db.update(schema.emailOutbox).set({ nextAttemptAt: new Date(Date.now() + DAY) }).where(eq(schema.emailOutbox.to, emailOf("bea")));
+      await earned(host.cara, maria, 4000);
+      // Bea's and Dana's emails are held back for the next part.
+      await db.update(schema.emailOutbox).set({ nextAttemptAt: new Date(Date.now() + DAY) }).where(inArray(schema.emailOutbox.to, [emailOf("bea"), emailOf("dana")]));
       await deliverEmails(new Date(Date.now() + 1000), pretend, { toLike: `quiethost-${RUN}-%` });
       const state = async (kind: string) => (await mailsTo(kind)).map((mail) => `${mail.status}: ${mail.lastError ?? ""}`).join(" | ");
       const toUma = sent.find((mail) => mail.to === emailOf("uma"));
@@ -195,12 +200,18 @@ async function main() {
       check("Xena was paused meanwhile: hers is not sent", !sent.some((mail) => mail.to === emailOf("xena")) && (await state("xena")).includes("the host's hosting is paused"), await state("xena"));
       check("Yara's account was closed meanwhile: hers is not sent", !sent.some((mail) => mail.to === emailOf("yara")) && (await state("yara")).includes("the account is closed"), await state("yara"));
       check("Abby changed her address meanwhile: nothing goes to the old one", !sent.some((mail) => mail.to === emailOf("abby")) && (await state("abby")).includes("their address has changed"), await state("abby"));
+      check("money came in for Cara meanwhile: hers is not sent", !sent.some((mail) => mail.to === emailOf("cara")) && (await state("cara")).includes("money is waiting for the host at Connect"), await state("cara"));
       check("sending did not move Uma's last active date", (await row(host.uma)).hostLastActiveAt?.getTime() === due.getTime());
-      // The postal address is taken away before Bea's email leaves.
+      // The postal address is corrected before Bea's email leaves: hers still carries the old one, which only ends the same.
       await db.update(schema.emailOutbox).set({ nextAttemptAt: new Date(Date.now() - MIN) }).where(eq(schema.emailOutbox.to, emailOf("bea")));
+      process.env.QUIET_HOST_EMAILS_ADDRESS = "1 Main Street, Springfield";
+      await deliverEmails(new Date(Date.now() + 1000), pretend, { toLike: `quiethost-${RUN}-%` });
+      check("with the postal address changed, Bea's email with the old one is not sent", !sent.some((mail) => mail.to === emailOf("bea")) && (await state("bea")).includes("no postal address yet"), await state("bea"));
+      // And it is taken away before Dana's leaves.
+      await db.update(schema.emailOutbox).set({ nextAttemptAt: new Date(Date.now() - MIN) }).where(eq(schema.emailOutbox.to, emailOf("dana")));
       delete process.env.QUIET_HOST_EMAILS_ADDRESS;
       await deliverEmails(new Date(Date.now() + 1000), pretend, { toLike: `quiethost-${RUN}-%` });
-      check("with the postal address taken away, Bea's email is not sent", !sent.some((mail) => mail.to === emailOf("bea")) && (await state("bea")).includes("no postal address yet"), await state("bea"));
+      check("with the postal address taken away, Dana's email is not sent", !sent.some((mail) => mail.to === emailOf("dana")) && (await state("dana")).includes("no postal address yet"), await state("dana"));
     }
   } finally {
     if (addressBefore === undefined) delete process.env.QUIET_HOST_EMAILS_ADDRESS;

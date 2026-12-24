@@ -66,6 +66,9 @@ export function quietHostProblem(host: QuietHost): string | null {
   return null;
 }
 
+/** The line that names the sender and where they are. The last look before sending asks for this whole line. */
+export const quietHostAddressLine = (address: string): string => `${APP_NAME} · ${address}`;
+
 /**
  * The words, as the founder saw them. The last two lines are what United States law asks for in an advertising
  * email: who sends it and where they are, that it is an advertisement, and how to stop such emails.
@@ -73,6 +76,6 @@ export function quietHostProblem(host: QuietHost): string | null {
 export function quietHostWords(facts: { name: string; link: string; address: string; stopUrl: string }): { subject: string; text: string } {
   return {
     subject: "Your page is still here",
-    text: [`Hi ${facts.name},`, "", "Your followers would love to talk with you. Open a few hours and let them book a call:", facts.link, "", "—", `${APP_NAME} · ${facts.address}`, `Advertisement. To stop emails like this: ${facts.stopUrl}`].join("\n"),
+    text: [`Hi ${facts.name},`, "", "Your followers would love to talk with you. Open a few hours and let them book a call:", facts.link, "", "—", quietHostAddressLine(facts.address), `Advertisement. To stop emails like this: ${facts.stopUrl}`].join("\n"),
   };
 }

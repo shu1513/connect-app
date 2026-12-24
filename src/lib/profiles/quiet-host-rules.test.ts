@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APP_NAME } from "@/lib/home/app-name";
-import { type QuietHost, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
+import { type QuietHost, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostAddressLine, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
 
 const DAY = 24 * 3_600_000;
 const last = new Date("2026-11-01T12:00:00.000Z");
@@ -55,6 +55,8 @@ describe("the email to a host who has gone quiet (plans/170)", () => {
         "Advertisement. To stop emails like this: https://example.test/unsubscribe?token=t&what=marketing",
       ].join("\n"),
     );
+    expect(words.text).toContain(`\n${quietHostAddressLine("1 Main Street, Springfield")}\n`);
+    expect(words.text).not.toContain(`\n${quietHostAddressLine("Main Street, Springfield")}\n`);
     // No sum of money is promised.
     expect(words.text).not.toMatch(/\$|earn|income/i);
   });

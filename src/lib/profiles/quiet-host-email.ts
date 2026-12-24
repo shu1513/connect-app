@@ -3,7 +3,8 @@
  * before it is sent. The rules and the words are in quiet-host-rules.ts.
  *
  * Who gets one: a host in the United States whose page is approved, whose last sign of life is 45 days old or
- * older and less than 90, who has no share waiting at Connect (she is reminded of that by plans/79 instead), whose
+ * older and less than 90, for whom Connect holds no share that is not sent (she is reminded of that by plans/79
+ * instead; money in an own Stripe account of hers, plans/78, is not Connect's to remind her of), whose
  * hosting and account are not paused, closed or deleted, and who has not stopped these emails. Nothing is written
  * while there is no postal address.
  *
@@ -13,8 +14,11 @@ import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { unsubscribeHeaders, unsubscribeTokenFor, unsubscribeUrl } from "@/lib/notifications/unsubscribe";
-import { unsentEarnings } from "@/lib/payments/collect";
-import { NO_ADDRESS_YET, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
+import { hasShareAtConnect } from "@/lib/payments/collect";
+import { NO_ADDRESS_YET, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostAddressLine, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
+
+/** Why a host with money waiting gets no such email. */
+const MONEY_WAITS = "money is waiting for the host at Connect";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -64,7 +68,7 @@ export async function writeQuietHostEmails(now: Date, only?: { hostIds: string[]
     if (alreadyWritten.has(key)) continue;
     try {
       // A host with a share waiting at Connect, however small, is not written to: plans/79 reminds her of her money.
-      if ((await unsentEarnings(now, host.id)).length > 0) continue;
+      if (await hasShareAtConnect(db, host.id)) continue;
       const person = { id: host.id, unsubscribeToken: host.unsubscribeToken ?? (await unsubscribeTokenFor(host.id)) };
       const words = quietHostWords({ name: host.name, link: `${appUrl()}/host`, address, stopUrl: unsubscribeUrl(person, "marketing") });
       const told = await queueEmail(db, {
@@ -88,18 +92,21 @@ export async function writeQuietHostEmails(now: Date, only?: { hostIds: string[]
 /**
  * The last look before the email is sent (delivery.ts, `noLongerWanted`). `undefined` for an email that is not
  * one of these; otherwise why it must not be sent, or null. Never sent while there is no postal address, and an
- * email written with another address than today's does not go either.
+ * email written with another address than today's does not go either: the whole line is asked for, so that
+ * "11 Main Street" does not pass for "1 Main Street".
  */
 export async function quietHostEmailProblem(email: { dedupeKey: string | null; to: string; body: string }): Promise<string | null | undefined> {
   const read = readQuietHostKey(email.dedupeKey ?? "");
   if (!read) return undefined;
   const address = quietHostEmailsAddress();
-  if (!address || !email.body.includes(address)) return NO_ADDRESS_YET;
+  if (!address || !email.body.includes(`\n${quietHostAddressLine(address)}\n`)) return NO_ADDRESS_YET;
   const [host] = await db.select(HOST).from(schema.user).innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id)).where(eq(schema.user.id, read.hostId));
   if (!host) return "the account is closed";
   const problem = quietHostProblem(host);
   if (problem) return problem;
   if (host.lastActiveAt?.getTime() !== read.lastActiveMs) return "the host has given a sign of life since";
+  // Money can have come in since the email was written (a member's month, a contribution).
+  if (await hasShareAtConnect(db, host.id)) return MONEY_WAITS;
   // Only ever to her address as it is now.
   return host.email.trim().toLowerCase() === email.to.trim().toLowerCase() ? null : "their address has changed";
 }

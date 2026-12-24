@@ -49,7 +49,7 @@ short one below was then built on the founder's "do it".
    (`TIME_OPENS_EMAILS_ADDRESS`).
 6. **The last look before sending.** An email that waited is not sent when the address is gone,
    she has stopped these emails, she has come back meanwhile, her account or her hosting has been
-   paused or closed, or her email address has changed.
+   paused or closed, money has come in for her, or her email address has changed.
 
 ## What the law's own pages say (read on 23 December 2026)
 
@@ -77,7 +77,9 @@ So only hosts in the United States get the email. The questions for the lawyer a
 - A host quiet for 90 days or longer on the day the email is switched on gets none: the email is
   written between day 45 and day 90 only, so that the first day does not write to everyone who
   left long ago.
-- "No money waiting" means no share of hers that Connect has not sent yet, however small.
+- "No money waiting" means no share of hers that Connect holds and has not sent yet, however
+  small. Money in an own Stripe account of hers (plan 78) does not count.
+- These emails wait behind sign-in links and emails about calls, like the other bulk mail.
 - The same words go to a host who already has hours open.
 - The round runs once a day, with the reminders of plan 79.
 - No switch on the Account page: the link in the email is the way to stop.
