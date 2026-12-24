@@ -97,6 +97,7 @@ export function isHome(data: unknown): data is AppHome {
   if (data.nowForYou !== undefined && !isListOf(data.nowForYou, (one) => isText(one.name) && isText(one.handle) && /^[A-Za-z0-9_-]+$/.test(one.handle) && (one.photoId === null || isText(one.photoId)) && isText(one.words) && one.words !== "")) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
+  if (data.followUp !== undefined && data.followUp !== null && !(isThing(data.followUp) && isText(data.followUp.title) && data.followUp.title !== "" && isText(data.followUp.button) && data.followUp.button !== "" && Array.isArray(data.followUp.people) && data.followUp.people.length > 0 && isListOf(data.followUp.people, isNotLately))) return false;
   if (data.lately !== undefined && data.lately !== null && !(isThing(data.lately) && isText(data.lately.title) && data.lately.title !== "" && (data.lately.button === undefined || isText(data.lately.button)) && Array.isArray(data.lately.people) && data.lately.people.length > 0 && isListOf(data.lately.people, isNotLately))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;

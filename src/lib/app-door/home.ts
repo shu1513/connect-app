@@ -40,6 +40,7 @@ import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, named } from "./people";
 import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
+import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
 import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
@@ -312,6 +313,19 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
     nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: WAIT_WORDS.availableNow(host.name) })) : [],
     checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),
+    // "Follow up" (plans/168-follow-up.md): each person by their mark. Only while the apps' messages are on: a touch
+    // opens the conversation.
+    followUp:
+      switches.messages && home.followUps.length > 0
+        ? {
+            title: FOLLOW_UP_WORDS.title,
+            button: FOLLOW_UP_WORDS.button,
+            people: home.followUps.map((one) => {
+              const shown = named(one.name, "customer");
+              return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: FOLLOW_UP_WORDS.first(one.callDay, home.today), says: FOLLOW_UP_WORDS.message(shown.inWords), hide: FOLLOW_UP_WORDS.hide(shown.inWords) };
+            }),
+          }
+        : null,
     // "Haven't called lately" (plans/158-check-in.md, part 4): each person by their mark. Only while the apps'
     // messages are on: a touch opens the conversation.
     lately:

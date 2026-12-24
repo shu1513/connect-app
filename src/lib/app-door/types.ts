@@ -610,6 +610,12 @@ export type AppHome = {
    * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left
    * out by a server from before it.
    */
+  /**
+   * "Follow up" (plans/168-follow-up.md): up to three people a day or more after their first call with her, the
+   * newest call first; drawn directly over `lately`, in the same boxes. Null when nobody is on it,
+   * and while the apps' messages are switched off. Left out by a server from before it.
+   */
+  followUp?: { title: string; button: string; people: AppFollowUp[] } | null;
   lately?: { title: string; /** "Message", drawn as a small button in each person's box; a server of before it sends none. */ button?: string; people: AppNotLately[] } | null;
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
@@ -2884,6 +2890,13 @@ export type AppCheckInDue = { id: string; key: string; words: string; done: stri
  * screen reader hears for the person and for the "×".
  */
 export type AppNotLately = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string };
+/**
+ * One person on the row "Follow up" (plans/168-follow-up.md). `key`: the person's mark, which the app hands to
+ * POST /api/app/conversations to open the conversation, and to POST /api/app/contacts/[key]/follow-up-hide for the
+ * "×" (answered as the other row's "×" is, `AppNotLatelyHidden`). `last`: "First call Dec 21". `says` and `hide`:
+ * what a screen reader hears for the person and for the "×".
+ */
+export type AppFollowUp = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string };
 /** What the app is answered after "×": whether the person was taken off. The app reads its home screen again either way. */
 export type AppNotLatelyHidden = { hidden: boolean };
 

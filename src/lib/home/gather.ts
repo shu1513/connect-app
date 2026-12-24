@@ -31,6 +31,7 @@ import { weeksOf } from "@/lib/follows/week";
 import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { checkInToday } from "@/lib/home/check-in";
+import type { FollowUp } from "@/lib/home/follow-up";
 import type { NotLately } from "@/lib/home/not-lately";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
@@ -40,6 +41,7 @@ import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
 import { homeReminders } from "@/lib/people/check-ins";
+import { followUp } from "@/lib/people/follow-up";
 import { notLately } from "@/lib/people/not-lately";
 import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -147,7 +149,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou, followUps] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -189,6 +191,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     availableNowFor(user.id, now).catch((error: unknown) => {
       console.error('The row "is available now" could not be read:', error instanceof Error ? error.name : "unknown error");
       return [] as Awaited<ReturnType<typeof availableNowFor>>;
+    }),
+    // "Follow up" (plans/168): up to three people a day or more after their first call with her. One short question
+    // for someone who is not a host. A suggestion only: if reading it fails, the home page is drawn without it.
+    followUp(user.id, user.timeZone, now).catch((error: unknown) => {
+      console.error('The row "Follow up" could not be read:', error instanceof Error ? error.name : "unknown error");
+      return [] as FollowUp[];
     }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
@@ -284,6 +292,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     hasReminders: reminders.any,
     /** "Haven't called lately" (plans/158, part B): up to three past customers, in the row's order. */
     lately,
+    /** "Follow up" (plans/168): up to three people after their first call with her, the newest call first. */
+    followUps,
     /** The day where she is: the row says a day of another year with its year. */
     today: checkInToday(user.timeZone, now),
     hasCalls,

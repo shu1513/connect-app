@@ -11,6 +11,7 @@ import { MembershipError } from "@/lib/membership/rules";
 import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 
@@ -28,6 +29,8 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  *                                                              (plans/158-check-in.md, part 2)
  *   POST /api/app/contacts/[key]/not-lately-hide  {}           "×" on the row "Haven't called lately": off the row
  *                                                              until their next call with her (plans/158, part 4)
+ *   POST /api/app/contacts/[key]/follow-up-hide   {}           "×" on the row "Follow up": off that row
+ *                                                              (plans/168-follow-up.md)
  *   POST /api/app/contacts/[key]/invite     {} or { hours }    invite them to her membership; with the hours she
  *                                                               painted on "Invite Sam", those are saved first (plans/163)
  *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
@@ -60,7 +63,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const asked = await appRequest(request, inviting ? "active" : "member");
   if (asked instanceof Response) return asked;
   const reminding = step === "check-in" || step === "check-in-remove";
-  if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove" && step !== "not-lately-hide") return refuse("not_found");
+  if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove" && step !== "not-lately-hide" && step !== "follow-up-hide") return refuse("not_found");
   const me = asked.person!;
   if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
@@ -77,6 +80,12 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   // "×" on the row "Haven't called lately": the function the website's "×" calls decides whether anything is written.
   if (step === "not-lately-hide") {
     const body: AppNotLatelyHidden = { hidden: await hideNotLately(me.id, contact.userId, now) };
+    return answer(body);
+  }
+
+  // "×" on the row "Follow up": the same, by the function the website's "×" there calls.
+  if (step === "follow-up-hide") {
+    const body: AppNotLatelyHidden = { hidden: await hideFollowUp(me.id, contact.userId, now) };
     return answer(body);
   }
 

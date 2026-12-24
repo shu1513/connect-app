@@ -481,6 +481,8 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   );
   // Whom she took off the row "Haven't called lately" (plans/158), and who took her off theirs.
   await tx.delete(s.notLatelyHidden).where(or(eq(s.notLatelyHidden.hostId, me), eq(s.notLatelyHidden.customerId, me)));
+  // And the same for the row "Follow up" (plans/168).
+  await tx.delete(s.followUpHidden).where(or(eq(s.followUpHidden.hostId, me), eq(s.followUpHidden.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));
   // The hours they wait for a time in, and everyone's who waits for them (plans/149): closing already removed them; this is the second look.
   await tx.delete(s.timeWaits).where(or(eq(s.timeWaits.customerId, me), eq(s.timeWaits.hostId, me)));

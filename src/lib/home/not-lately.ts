@@ -1,5 +1,5 @@
 /**
- * The row "Haven't called lately" on a host's home page (plans/158-check-in.md, part B): its words and what one
+ * The row "Haven't seen lately" (first called "Haven't called lately") on a host's home page (plans/158-check-in.md, part B): its words and what one
  * person on it is made of. Plain, with no database, so the website and the phone apps say the same.
  */
 import { checkInDayWords } from "./check-in";
@@ -20,7 +20,8 @@ export function lastCallDayWords(day: string, today: string): string {
 }
 
 export const NOT_LATELY_WORDS = {
-  title: "Haven't called lately",
+  /** First "Haven't called lately"; the founder, 23 December 2026: 'Maybe should be "Haven't seen lately"'. */
+  title: "Haven't seen lately",
   last: (day: string, today: string) => `Last call ${lastCallDayWords(day, today)}`,
   /** The small button in each person's box: it says what a touch on the box does. */
   button: "Message",

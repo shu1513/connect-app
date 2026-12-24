@@ -14,6 +14,7 @@ import { callForParticipant } from "@/lib/payments/access";
 import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
+import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
 import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
@@ -149,6 +150,16 @@ export async function doneCheckInAction(formData: FormData) {
 export async function hideNotLatelyAction(formData: FormData) {
   const user = await requireUser();
   await hideNotLately(user.id, String(formData.get("customerId") ?? ""), new Date());
+  revalidatePath("/");
+}
+
+/**
+ * "×" on the row "Follow up" (plans/168-follow-up.md): she takes this person off the row. She stays on her home
+ * page. Someone who was never her customer changes nothing.
+ */
+export async function hideFollowUpAction(formData: FormData) {
+  const user = await requireUser();
+  await hideFollowUp(user.id, String(formData.get("customerId") ?? ""), new Date());
   revalidatePath("/");
 }
 
