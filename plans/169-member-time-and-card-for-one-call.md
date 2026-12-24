@@ -4,6 +4,10 @@
 Nothing is built. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the rulebook is changed
 and checked first, as that plan says, and only then is anything built.
 
+**NOT READY (Astra, 23 December 2026).** The section "How it is built" rests on a claim that is wrong: a call
+can NOT carry a member's payment and a card payment for its booked time. See "Astra's check" at the end, and
+"The ways forward", which wait for the founder.
+
 ## What the founder asked for
 
 > "if a member only has 10 minutes left, and the minimum requirement to book the host is 15 minutes, I think the
@@ -130,3 +134,51 @@ to `docs/for-the-lawyer.md` in the change that builds this.
   cancelling, the minutes gone before her yes.
 - The membership checks that exist (`membership-check`, `member-calls-check`, `membership-journey-check`,
   `home-check`, `app-home-check`) still pass.
+
+## Astra's check (23 December 2026): not ready
+
+Astra (GPT-6.3 Astra) read this plan against the rulebook and the code. Twelve findings; the first one, which I
+then read in the code myself, takes away what "How it is built" stands on.
+
+1. **The database allows one payment for a call's booked time.** `payments_own_call_uq` (`src/db/schema.ts`) lets
+   a call have a single payment without an extension, and `createPaymentForCall` (`payments/hold.ts`) makes it for
+   the whole booked time. The pair that exists today is a call's own payment plus a payment for EXTRA time (an
+   extension). A booked call split into a member's part and a card's part is a new shape, not a reuse. As written,
+   the card would even be held for the whole regular price.
+2. **The room could open without the card's money:** the pass for the room and the call page read the call's one
+   own payment (`ownPaymentOf`, `paymentBlocksJoin`, `enterCall`, `gatherCallPage`).
+3. **Cancelling decides from one payment** (`cancelCallWith`, `settleCancelledMemberIn`, `settleCancelledCalls`):
+   member money could stay set aside for good, or a late-cancelling charge could depend on which row was read.
+4. **A card that fails** cancels the call as the app's own step (`cancelUnpaidAtCutoff`); the member's part would
+   then come back as "because of the host" and be paid back to the member at Emma's cost.
+5. **Moving a call** (`booking/move-call.ts`) can cross the month's end or the card's deadline and rewrites one
+   payment for the whole call.
+6. **"All of the rest is used" can overcharge:** $10.99 at $15.00 for 15 minutes still covers 10 minutes, so the
+   card pays 5 minutes and 99 cents are paid twice; and 99 cents passes the 50-cent rule while it buys no minute.
+7. **A host who comes late** is paid by the minutes she was there, per payment (`owedFor`): being there for the
+   card's last minutes only would cost Sam more than being there for the member's first minutes.
+8. **Points 6 and 7 leak:** several requests can stand at the card step at once, a refusal thrown at her yes is
+   rolled back and ends nothing, and time that comes back while Sam waits could have paid the whole call.
+9. **Two clocks:** a month whose money is only held (its first 72 hours) cannot give its part yet, and her yes
+   may come five minutes before the start while a card may be held until the start.
+10. **Extra time during such a call:** which card and which price (`membershipForMoreTime`, `wayFor`).
+11. **Refund requests, the founder's review, disputes:** deadlines, the words that say which part is decided, and
+    the booked start a bank is told (`payments/take.ts`, `refunds/requests.ts`, `disputes/evidence.ts`).
+12. **Point 5 (members-only hours for a request) contradicts the rulebook,** which keeps an ordinary request to
+    general hours (rows 36 to 38). It would need the founder's own word.
+
+Astra's last line: "not ready".
+
+## The ways forward (for the founder; nothing chosen)
+
+- **A. As the founder said it: a request, the missing minutes at the regular price.** It needs the new shape of
+  finding 1 and a rule for each of findings 2 to 11. That is a piece of the size of "member calls" (plan 21),
+  with its own rounds of checking. It is the only way that keeps both of the founder's points.
+- **B. A smaller way, mine, not checked by Astra: Sam buys the missing minutes into his month, in the step that
+  books.** He presses "Book", his card pays the missing 5 minutes at his MEMBER price ($5.00), and the call is an
+  ordinary member's call of 15 minutes with its one payment. Everything after the booking (the room, cancelling,
+  moving, a late host, refunds, disputes) then works as it does today. It differs from what the founder said in
+  two ways: Emma is not asked (it is a member's booking), and the price is the member price. New would be: a
+  second, small payment into a month, taken in the booking step the way a held month's money is taken at the
+  first booking (`paying`, plan 21), and what it means for the month's total, the fee and room.
+- **C. Leave it as it is today.** A rest shorter than her shortest call expires, and the page says so.
