@@ -382,6 +382,16 @@ away as the clock moves is right: a paid call needs its lead time.)
 - `src/components/slot-picker.tsx`: the three headings, and buttons of one width (choice G).
 - `mobile/src/hosts/open-times.tsx`: the same headings and one width.
 
+**Added on 23 December 2026: the three headings can be folded.** The founder, on a picture of a day with 27
+times: "when there are a lot of times to select, maybe we can make the Morning, afternoon, Evening collapsible?",
+and then: "but default is still uncollapsed". So every day opens as before, with every time in view. A press on a
+heading folds its times away and another brings them back; a small arrow stands before the heading ("▾ Morning",
+folded "▸ Morning · 9 times"). What is folded stays folded while the person goes from day to day, and is open
+again when the page is opened anew. Nothing is stored. On the website and in the phone apps
+(`partHeadingWords` and `foldedAfterPress` in `src/lib/home/month.ts`). Fable's own choices: the count on a folded
+heading, and that a fold is kept from day to day. Not built: folding by itself when a day has many times (the
+founder wanted everything open at first).
+
 Nothing else needs changing: a member's times, the times a suggestion looks for and the check
 when a request is sent all go through the same rule.
 

@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { ViewZone, browserZone, chooseZone, useViewZone } from "@/components/view-zone";
 import { warm } from "@/components/warm-ui";
 import { weekStartFrom } from "@/lib/home/calendar";
-import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
+import { type Shown, foldedAfterPress, monthAfter, monthBefore, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
 import { dayOf } from "@/lib/home/rules";
 import { zoneChoices, zoneName } from "@/lib/home/zone-list";
 
@@ -56,6 +56,8 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
   const [last, setLast] = useState<Shown | null>(null);
   // The time that was pressed. It counts only while its day is the one shown: another day starts with no time chosen.
   const [picked, setPicked] = useState<string | null>(null);
+  // The parts of the day the person folded away ("Morning", "Afternoon", "Evening"): none when the page opens.
+  const [folded, setFolded] = useState<string[]>([]);
   const dayHeading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   // The time the page was last asked to draw a box for (at first, the one in the address).
@@ -260,7 +262,17 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                   time is in view. The buttons stand in columns of one width, the same in every group (plans/75, choices F and G). */}
               {timesInParts(times, zone).map((part) => (
                 <div key={part.heading ?? "all"} className="mt-2" data-times-part={part.heading ?? ""}>
-                  {part.heading && <h4 className="mb-1 text-xs font-semibold text-[#57534e]">{part.heading}</h4>}
+                  {/* A press on the heading folds its times away, another brings them back (the founder, 23 December 2026); all are open at first.
+                      (Every button of the site is 44 pixels tall, to be easy to tap: this one reaches 14 pixels over the line above and the one below, so the headings stand where they stood.) */}
+                  {part.heading && (
+                    <h4 className="mb-1 text-xs font-semibold text-[#57534e]">
+                      <button type="button" className={`${warm.focus} -my-[14px] flex w-fit items-center pr-2 text-left`} aria-expanded={!folded.includes(part.heading)} data-fold-part={part.heading} onClick={() => setFolded(foldedAfterPress(folded, part.heading!))}>
+                        <span aria-hidden className="whitespace-pre">{folded.includes(part.heading) ? "▸ " : "▾ "}</span>
+                        {partHeadingWords(part.heading, part.starts.length, folded.includes(part.heading))}
+                      </button>
+                    </h4>
+                  )}
+                  {part.heading !== null && folded.includes(part.heading) ? null : (
                   <div className={`grid gap-2 ${twice ? "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]"}`}>
                     {part.starts.map((iso) => {
                       const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
@@ -278,6 +290,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                       );
                     })}
                   </div>
+                  )}
                 </div>
               ))}
               {/* The one button that goes on, there once a time is chosen (the founder, 14 December 2026). A link, so it also opens in a new tab. */}
