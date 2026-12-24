@@ -34,10 +34,10 @@ const input = (over: Partial<RequestInput> = {}, request: Partial<RequestInput["
 describe("asking for a refund", () => {
   it("says until when, who decides, and offers the two reasons", () => {
     const words = askWords(names, BY);
-    expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
+    expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides.`);
     // While the app may answer a clear case by itself (plans/77), "Maya decides" alone would not be true.
     expect(said(askWords(names, BY, true).intro)).toBe(
-      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. For a connection issue, the app checks "Call connection": if it clearly shows that Maya's connection was bad, you can get a refund without Maya's approval. One request per call.`,
+      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. For a connection issue, if "Call connection" clearly shows that Maya's connection was bad, you get an automatic refund.`,
     );
     expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: Connection issue / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
   });

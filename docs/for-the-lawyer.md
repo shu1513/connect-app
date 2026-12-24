@@ -2460,6 +2460,15 @@ Seven things differ from, or add to, what is written above:
     record of the same call, kept by the video service's own member in the room, which the
     customer is not shown. The founder chose the short name; is it accurate enough? Settled the
     same day by plan 173, point 21 below: the table now shows that very record.)
+    **Changed again on 24 December 2026, at the founder's wish.** The sentence now reads: "For a
+    connection issue, if "Call connection" clearly shows that Tom's connection was bad, you get
+    an automatic refund." Three questions. "You get" is firmer than "you can get": the rule
+    also asks that no charge of the call was taken yet and that neither person had blocked the
+    other, and "clearly" stands for three numbers the customer is not shown. Is the firmer
+    promise safe? "Automatic" now carries alone the notice that a program decides, and the
+    words "without Tom's approval" are gone; is that enough? And "One request per call." is no
+    longer on the screen (the rule itself has not changed: the box to ask is not offered a
+    second time). Must a customer be told so before sending the one request?
 18. **The line before a call now says "may measure", not "measures".** It is shown whenever
     the switch is not "off", whether or not the hidden member's program is running, and the
     switch starts on "On". With "measures", people would have read about a measurement that
