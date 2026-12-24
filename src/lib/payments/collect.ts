@@ -23,6 +23,7 @@ import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, like, lte, 
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
 import type { Call, Collection, MembershipMonth, Payment } from "@/db/schema";
+import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { isFrozen } from "@/lib/membership/rules";
 import { countPair, freshNow, syncPayment } from "@/lib/contributions/charge";
 import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contributions/locks";
@@ -670,7 +671,7 @@ export async function collectForClosedHost(input: { collectionId: string; hostId
  * is kept like a contribution's, with no call on its own line: `tip` then names the call the tip was
  * given for. `hostId` is whose money it is.
  */
-export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null; /** For a payment made in the host's name: the same share in the host's own money, as it stands in the host's Stripe account. */ own: OwnMoney | null; /** Where the share is (collect-place.ts): with Connect, or in one own Stripe account of hers, named by its ID. Null when that account is not known. */ place: string | null };
+export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null; /** The payment is for time added during the call (never the member's part of a call with member time, plans/169: that was booked). */ addedTime: boolean; /** For a payment made in the host's name: the same share in the host's own money, as it stands in the host's Stripe account. */ own: OwnMoney | null; /** Where the share is (collect-place.ts): with Connect, or in one own Stripe account of hers, named by its ID. Null when that account is not known. */ place: string | null };
 
 /** The call a tip was given for: a second look at `calls`, beside the call a payment itself is for. */
 const tipCalls = alias(schema.calls, "tip_calls");
@@ -708,6 +709,7 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
   for (const { payment, hostId: owner } of stillThere) {
     if (payment.sellerCountry !== null && payment.sellerAccountId === null && owner && !linked.has(owner)) linked.set(owner, await placeOf(db, owner));
   }
+  const memberParts = await memberPartPaymentIds(db, stillThere.map((row) => row.payment));
   return stillThere.map(({ payment, call, month, project, hostId: owner, kind, tipCallId, tipCallStartsAt }) => ({
     payment,
     call,
@@ -717,6 +719,7 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
     hostId: owner,
     shareCents: currentSplit(payment).hostShareCents,
     heldBack: judged.get(payment.id) ?? null,
+    addedTime: payment.extensionId !== null && !memberParts.has(payment.id),
     // (Not while the host's side is still to be set right after a refund: the amount written down is then the one from before it.)
     own: payment.hostNetAmount !== null && payment.hostCurrency !== null && payment.refundedCents <= (payment.hostSideRefundedCents ?? 0) ? { amount: payment.hostNetAmount, currency: payment.hostCurrency } : null,
     place: placeKeyOf(payment, linked.get(owner) ?? { country: null, accountId: null }),

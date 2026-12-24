@@ -22,7 +22,11 @@ export function paymentLine(all: Payment[]): string {
     if (owed.length > 0) return `${moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0))} not paid: the card payment did not go through`;
     if (all.every((p) => p.status === "awaiting_payment")) return "Paid for after the call";
     // Nothing is paid before a call: its price is held on the card, and charged after it. So "not held yet", never "not paid yet".
-  } else if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not held yet`;
+  } else if (own.status === "awaiting_payment") {
+    // (A call with member time and the rest by card, plans/169: the member's part is set aside since the host's yes.)
+    const aside = all.filter((p) => p.kind === "member_call" && p.status === "held");
+    return `${aside.length > 0 ? `${moneyText(aside.reduce((sum, p) => sum + p.bookedCents, 0))} of membership time set aside, ` : ""}${moneyText(own.bookedCents)}${aside.length > 0 ? " not held yet" : ", not held yet"}`;
+  }
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
   const parts: string[] = [];

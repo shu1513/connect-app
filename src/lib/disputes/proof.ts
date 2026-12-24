@@ -45,6 +45,11 @@ export type CallFacts = {
   bookedCents: number;
   /** The stretch of the call this payment is for is time the customer asked to add during the call. */
   addedTime: boolean;
+  /**
+   * The call was booked with member time and the rest by card (plans/169): this card payment is for the first
+   * minutes, and the whole booked call ran until this moment. Left out for every other call.
+   */
+  wholeCallUntil?: Date | null;
   /** The stretch is a later part of a call that is paid for afterwards: the call went on by itself, and nobody asked for more time. */
   laterPart: boolean;
   /** What is paid for: the host's time in the room ("host") or the time both were in it ("together"). */
@@ -225,7 +230,9 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
       call.chargeReason === "late_cancel"
       ? undefined
       : "The customer made no refund request in the app for this call.";
-  const stretch = call.addedTime ? ". This payment is for time the customer asked to add during the call" : call.laterPart ? ". This payment is for a later part of the same call: the call went on, and each part of it has a payment of its own" : "";
+  const stretch = call.wholeCallUntil
+    ? `. The whole call was booked until ${at(call.wholeCallUntil)}: the customer chose to pay the rest of it from the membership they have with this host, and this card payment is for the minutes named above`
+    : call.addedTime ? ". This payment is for time the customer asked to add during the call" : call.laterPart ? ". This payment is for a later part of the same call: the call went on, and each part of it has a payment of its own" : "";
   return { what: booked + stretch, service, cancel, refund };
 }
 

@@ -99,7 +99,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <LocalTime iso={call.startsAt.toISOString()} minutes={Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)} />
           </>
         )}
-        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute })}`}
+        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes })}`}
       </p>
       {/* The fallback for a person whose calendar the emails did not reach (plans/145, part 2a): on a booked call that has not started. */}
       {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} />}

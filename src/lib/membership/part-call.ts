@@ -16,6 +16,7 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth, Payment } from "@/db/schema";
+import { PASSED_OVER } from "@/lib/booking/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { lockMembership, lockMonth } from "./locks";
 import { canBookFrom, setAside } from "./months";
@@ -27,7 +28,7 @@ type Reader = Pick<typeof db, "select">;
 export const MEMBER_PART = "member_part";
 
 /** Written on a request that ended because the month could no longer give the member's part when the host said yes (rule 7). */
-export const MEMBER_TIME_GONE = "the member time for it was no longer there";
+export const MEMBER_TIME_GONE = PASSED_OVER.memberTime;
 
 /** What its host reads then. The request has ended. */
 export const PART_NO_LONGER = "This request can no longer be accepted.";
@@ -78,6 +79,21 @@ export async function otherPartWaiting(reader: Reader, partMonthId: string | nul
     .where(and(eq(schema.bookings.partMonthId, partMonthId), eq(schema.bookings.stage, "waiting"), exceptBookingId ? ne(schema.bookings.id, exceptBookingId) : undefined))
     .limit(1);
   return Boolean(other);
+}
+
+/**
+ * Which of these payments are the member's part of a call with member time: for the lists that say "added time" of
+ * a payment that hangs on a row of added time. The member's part was booked, not added.
+ */
+export async function memberPartPaymentIds(reader: Reader, payments: ReadonlyArray<Pick<Payment, "id" | "kind" | "extensionId">>): Promise<Set<string>> {
+  const maybe = payments.filter((payment) => payment.kind === "member_call" && payment.extensionId !== null);
+  if (maybe.length === 0) return new Set();
+  const rows = await reader
+    .select({ id: schema.callExtensions.id })
+    .from(schema.callExtensions)
+    .where(and(inArray(schema.callExtensions.id, maybe.map((payment) => payment.extensionId!)), eq(schema.callExtensions.kind, MEMBER_PART)));
+  const parts = new Set(rows.map((row) => row.id));
+  return new Set(maybe.filter((payment) => parts.has(payment.extensionId!)).map((payment) => payment.id));
 }
 
 /** The month can no longer give the member's part of this request (rule 7). The request is then ended. */

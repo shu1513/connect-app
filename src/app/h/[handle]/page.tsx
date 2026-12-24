@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { CallLengths } from "@/components/call-lengths";
 import { RequestBox } from "@/components/request-box";
+import { partOfferLine } from "@/lib/membership/part-words";
 import { NowBox } from "@/components/now-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
@@ -149,7 +150,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
@@ -161,6 +162,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // away while the person signed up, say) opens with no time chosen, never with that start at another length and
   // another price (plans/147-sign-up-to-book.md, Astra's point 1).
   const boxStart = askedStart && typeof query.length === "string" && Number(query.length) === chosen ? askedStart : null;
+  // The same for a time chosen in the member's box, for a call with member time and the rest by card (plans/169).
+  const partStart = askedStart && part && query.part === "1" && typeof query.length !== "string" ? askedStart : null;
   // Her short text posts (plans/144-text-posts-by-hosts.md), and for her the box to write one. Read apart from what the
   // phone apps are handed (`gatherHostPage`), by the rules her videos have; nothing while the founder's switch is off.
   // "Show more" (the founder, 17 December 2026): her first six posts, then ten more at each press, until her first
@@ -181,7 +184,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The way to the next ten: this page again, with what the person chose on it kept, down to the last post shown.
   // A plain address, so it also works with script switched off; the page then opens at that last post.
   const last = listed.shown[listed.shown.length - 1];
-  const more = listed.next && last ? `/h/${profile.handle}?${new URLSearchParams([...["length", "mlength", "start"].flatMap((name) => (typeof query[name] === "string" ? [[name, query[name]]] : [])), ["after", listed.next]])}#post-${last.id}` : null;
+  const more = listed.next && last ? `/h/${profile.handle}?${new URLSearchParams([...["length", "mlength", "part", "start"].flatMap((name) => (typeof query[name] === "string" ? [[name, query[name]]] : [])), ["after", listed.next]])}#post-${last.id}` : null;
   // The cookie line names the networks of the videos that are on the page.
   const networksShown = [...new Set(posts.flatMap((post) => ("text" in post ? [] : [post.networkName])))];
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
@@ -383,7 +386,30 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               This month&apos;s {formatMoney(memberView.month.totalCents)} is only held on your card so far. It is taken when you make your first booking of the month.
             </p>
           )}
-          {!memberChosen ? (
+          {!memberChosen && part ? (
+            <>
+              {/* Her shortest call, with his time and the rest by card (plans/169, rule 1). It is a request, asked right under the chosen time. */}
+              <p className="mt-2" data-part-offer>
+                {partOfferLine(part)}
+              </p>
+              {part.starts.length === 0 ? (
+                <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
+              ) : (
+                <div className={warm.slots}>
+                  <SlotPicker
+                    zoneChoice
+                    starts={part.starts.map((start) => start.toISOString())}
+                    hrefBase={`/h/${profile.handle}?part=1`}
+                    goOn={RESERVE}
+                    box={{
+                      start: partStart,
+                      node: partStart ? <RequestBox profile={profile} asked={{ start: partStart, part: "1" }} here={`/h/${profile.handle}?part=1&start=${encodeURIComponent(partStart)}`} now={new Date()} /> : null,
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          ) : !memberChosen ? (
             <p className="mt-2">
               The time you have left does not cover a call with {profile.displayName}. You can still ask for one the ordinary way below, at the regular price.
             </p>

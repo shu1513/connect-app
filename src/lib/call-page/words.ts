@@ -19,8 +19,9 @@ export function cancelRuleSentence(freeCancelMinutes: number, bookedPrice: strin
 }
 
 /** What follows the booked times in the line under the title: how the call is paid for. */
-export function paidHowWords(input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null }): string {
+export function paidHowWords(input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
   if (input.kind === null) return "Free call";
+  if (input.memberMinutes) return `${input.memberMinutes} min member time + up to ${input.upTo}`;
   // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
   if (input.perMinute) return `${input.pricePer15} per 15 minutes (${input.perMinute} a minute), for the time you are both in the call`;
   return input.kind === "member_call" ? `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}` : `up to ${input.upTo}`;

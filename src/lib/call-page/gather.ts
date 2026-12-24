@@ -66,6 +66,8 @@ export type CallPage = {
   together: { talked: Talked; ownPhotoId: string | null; photoId: string | null; /** The customer's id, when there is a page about them for her (rule 19). */ personId: string | null } | null;
   /** "$40.00": what the call's own payment is for; null for a free call. */
   bookedPrice: string | null;
+  /** A call with member time and the rest by card (plans/169): the member's minutes, else null. */
+  memberMinutes: number | null;
   pricePer15: string | null;
   /** The most the whole call can cost: grows when time is added during the call. */
   upTo: string | null;
@@ -186,7 +188,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const bookedPrice = payment ? formatMoney(payment.bookedCents) : null;
   // The booking's total grows when time is added during the call; the call's own payment (the figure above, used
   // for paying and cancelling before the call) does not.
-  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, memberMinutes: schema.bookings.memberMinutes, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
 
   // The very question the step that cancels asks, so the page never says one thing and the cancelling does another:
   // free also past the free period when the call's two people may no longer act.
@@ -246,6 +248,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     bookedPrice,
     pricePer15: payment ? formatMoney(payment.pricePer15Cents) : null,
     upTo: payment ? formatMoney(booking?.totalCents ?? payment.bookedCents) : null,
+    memberMinutes: booking?.memberMinutes ?? null,
     cancel,
     wholeBookingSaid: wholeBookingSaid(booking?.cardConsentVersion),
     cardKept: cardKeptForTheCall(booking?.cardConsentVersion),

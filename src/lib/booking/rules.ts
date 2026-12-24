@@ -62,6 +62,8 @@ export const PASSED_OVER = {
   taken: "the host is no longer available",
   ownCall: "the host is no longer free at that time",
   proposed: "the host proposed another time",
+  /** A request with member time and the rest by card (plans/169, rule 7): at the host's yes the month could no longer give the member's part. */
+  memberTime: "the member time for it was no longer there",
 } as const;
 
 /**

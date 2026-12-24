@@ -11,6 +11,7 @@
  * page asks: a kept time is booked on the website, and nothing of one is read for the apps.
  */
 import "server-only";
+import { db } from "@/db";
 import { introVideoOf } from "@/lib/intro/intro";
 import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
 import { keptTimesFor } from "@/lib/booking/kept-times";
@@ -18,6 +19,7 @@ import { firstLength } from "@/lib/booking/rules";
 import { followingOf, hasBlocked } from "@/lib/follows/follows";
 import { hostForMemberByHandle, membershipsOf, unusedGoesBackAt } from "@/lib/membership/access";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
+import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
 import { languageNames } from "@/lib/profiles/languages";
 import { talkedBefore } from "@/lib/people/contacts";
 import { photosOf } from "@/lib/profiles/photo";
@@ -97,6 +99,13 @@ export async function gatherHostPage(
   // The length the customer chose stays chosen; before any choice, the offered length closest to 30 minutes is shown.
   const chosen = offer && typeof length === "string" && offer.lengths.includes(Number(length)) ? Number(length) : offer ? firstLength(offer.lengths) : null;
   const starts = offer && chosen ? await openTimes(offer, chosen, new Date()) : [];
+  // A member whose time covers none of her lengths (plans/169): her shortest call with that time and the rest by
+  // card, at her general times that end inside his paid month. Not while another such request of his waits (rule 6).
+  const partOffer = viewer && memberView && !memberChosen && offer?.canTakePaid ? await partOfferFor(db, { customerId: viewer.id, hostId: profile.userId, offer, now: new Date() }) : null;
+  const part =
+    partOffer && offer && !(await otherPartWaiting(db, partOffer.monthId))
+      ? { ...partOffer.parts, starts: (await openTimes(offer, partOffer.parts.lengthMinutes, new Date())).filter((start) => start.getTime() + partOffer.parts.lengthMinutes * 60_000 <= partOffer.monthEndsAt.getTime()) }
+      : null;
   const now = offer ? await instantOffer(profile.userId, new Date()) : null;
   const rating = await averageFor(profile.userId, "host", new Date());
   const languages = languageNames(profile.languages);
@@ -128,5 +137,5 @@ export async function gatherHostPage(
   // nothing away: his own history must never give a block away (plans/30, decision 3).
   const before = viewer && viewer.id !== profile.userId ? (await talkedBefore(viewer.id, [profile.userId], new Date())).get(profile.userId) : undefined;
   const together = viewer && before && before.calls > before.hosted && !(await hasBlocked(viewer.id, profile.userId)) ? { times: before.calls, firstAt: before.firstCallAt, lastAt: before.lastCallAt, ownPhotoId: (await photosOf([viewer.id])).get(viewer.id) ?? null } : null;
-  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, together };
+  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, together };
 }

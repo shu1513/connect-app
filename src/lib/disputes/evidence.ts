@@ -5,6 +5,7 @@
  */
 import { and, asc, eq, inArray, isNotNull, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { memberPartOf } from "@/lib/membership/part-call";
 import { DOCUMENTS, isDocumentName } from "@/legal/versions";
 import { DELETED_NAME, DELETED_PROJECT } from "@/lib/profiles/wiped-names";
 import { isAnswered } from "@/lib/refunds/requests";
@@ -114,6 +115,7 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
         // (A later part of a call that is paid for afterwards has a line among the added times too, but nobody asked
         // for it: the call went on by itself, plans/85-call-now-pay-after.md, decision 6. A bank is never told he did.)
         addedTime: payment.extensionId !== null && !payment.payAfter,
+        wholeCallUntil: payment.extensionId === null ? ((await memberPartOf(reader, call.id))?.until ?? null) : null,
         laterPart: payment.extensionId !== null && payment.payAfter,
         billing: call.billing,
         chargeReason: payment.chargeReason,

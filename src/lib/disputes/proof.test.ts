@@ -125,6 +125,14 @@ describe("the proof for a call", () => {
     expect(text(proofFrom({ ...facts, refundedCents: 500 }))).not.toMatch(/before this dispute/);
   });
 
+  it("a call booked with member time and the rest by card (plans/169): the bank is told the whole call and what the card paid for", () => {
+    const part = proofFrom({ ...facts, about: { ...call, startsAt: at("2027-01-10T20:00:00Z"), endsAt: at("2027-01-10T20:05:00Z"), wholeCallUntil: at("2027-01-10T20:15:00Z") } });
+    expect(part.product_description).toContain("for 2027-01-10 20:00 UTC to 2027-01-10 20:05 UTC");
+    expect(part.product_description).toContain("The whole call was booked until 2027-01-10 20:15 UTC");
+    expect(part.product_description).toContain("from the membership they have with this host");
+    expect(part.product_description).not.toContain("asked to add during the call");
+  });
+
   it("gives the stretch the payment is for, as the facts name it (a call made longer has a payment of its own for the added time)", () => {
     const added = proofFrom({ ...facts, about: { ...call, addedTime: true, startsAt: at("2027-01-10T20:10:00Z"), endsAt: at("2027-01-10T20:20:00Z") } });
     expect(added.product_description).toContain("for 2027-01-10 20:10 UTC to 2027-01-10 20:20 UTC");

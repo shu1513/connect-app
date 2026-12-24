@@ -6821,3 +6821,42 @@ Questions:
    must ownership be asked again from time to time?
 6. May a customer under 18 never be shown this slide? (Everyone confirms being 18 or older
    at sign-up.) And if a video shows other people, is that his matter alone, as on YouTube?
+
+## 114. A call paid partly with member time and partly by card (new, plan 169, 23 December 2026; asked for by the founder; built on the website; the phone apps follow; not yet on the live site)
+
+The founder wants a member to be able to use the last minutes of his month when they are fewer
+than his host's shortest call. The plan (`plans/169-member-time-and-card-for-one-call.md`):
+
+- Sam is a member of Emma. He has 10 minutes left this month; her shortest call is 15 minutes.
+  His box on her page offers "15 minutes: your 10 minutes + $6.67". The missing 5 minutes cost
+  her regular price, not his member price.
+- It is a request, like every request by card: Emma accepts or not. At her yes his 10 minutes
+  are set aside in his month, and the $6.67 is held on his card before the call and taken after
+  it, by the rules every card booking has (section on bookings; the words beside the card box
+  are the same, with $6.67 as the amount).
+- After the call each part is settled by the time Emma was in the room. The card pays for the
+  first 5 minutes of the call, his member time for the last 10. If she comes 5 minutes late, his
+  card is charged nothing and his 10 minutes are used.
+- Cancelling follows her cancelling rule for both parts. A late cancellation by Sam, once his
+  card is held, uses his 10 minutes and charges the $6.67. If she cancels, the hold is let go
+  and his minutes come back.
+- If his card cannot be held in time the call is cancelled, as for every card booking, and his
+  minutes come back to him.
+- If his bank disputes the card payment, the bank is told that the whole call was booked for
+  15 minutes, that the customer chose to pay the rest from his membership with this host, and
+  that the card payment is for 5 of them.
+
+Questions:
+
+1. The Membership Terms describe member time as paying for calls booked with it. Should one
+   sentence name this second way to use it (the last minutes of a month together with a card
+   payment for the rest, as a request the host answers)?
+2. The words beside the card box name $6.67 as the amount held and the most that is charged.
+   They do not say that member time is used for the same call; the line above them does
+   ("15 minutes: your 10 minutes + $6.67"). Is that enough, or must the card terms themselves
+   name the member's part?
+3. A late cancellation costs Sam both parts: the card charge and his member minutes. Her
+   cancelling rule says "the full booked price". Is "the booked price" clearly both parts here,
+   or should the rule's sentence say so for such a call?
+4. The missing minutes cost the regular price while he is a member with a lower price. Is one
+   line in the offer enough to make that plain, given that the amount is shown before he asks?

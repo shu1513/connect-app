@@ -27,6 +27,8 @@ export type RequestAsked = {
   cardTermsVersion: string | null;
   /** The saved card the box showed as chosen (plans/121-saved-cards.md); null for a card typed now, and for a free call. */
   savedCardId: string | null;
+  /** With the person's member time and the rest by card (plans/169): the two parts the box showed. If they have changed since, nothing is sent. */
+  part?: { memberMinutes: number; cardCents: number } | null;
 };
 export type RequestAnswer =
   /**
@@ -68,6 +70,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
       ...(kept !== undefined ? { keptTimeId: kept } : {}),
       ...(kept === undefined && typeof asked.proposal === "string" ? { proposalId: asked.proposal } : {}),
       savedCardId: typeof asked.savedCardId === "string" ? asked.savedCardId : null,
+      ...(kept === undefined && asked.part && typeof asked.part === "object" ? { withMemberTime: { memberMinutes: Number(asked.part.memberMinutes), cardCents: Number(asked.part.cardCents) } } : {}),
       now: new Date(),
     });
     return { ok: true, bookingId: booking.id, clientSecret: booking.stage === "card" ? clientSecret : null, sent: reachedHost(booking.stage) };

@@ -10,6 +10,7 @@ import { reasonWords, standingOf } from "@/lib/disputes/status";
 import { memberDecisionDeadline } from "@/lib/membership/calls";
 import { readNotice } from "@/lib/notice";
 import { membershipsToLookAt } from "@/lib/membership/health";
+import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
@@ -93,6 +94,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       .where(or(eq(schema.payments.flaggedAfterCharge, true), eq(schema.payments.disputeOpen, true)))
       .orderBy(desc(schema.calls.startsAt)),
   ]);
+  const memberParts = await memberPartPaymentIds(db, waiting.map((row) => row.payment));
   const field = "mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-2 py-1";
   // Memberships: only what went wrong and a person has to look at. (The full pages come with the membership pages.)
   const members = await membershipsToLookAt(new Date());
@@ -182,7 +184,11 @@ export default async function AdminPage(props: PageProps<"/admin">) {
               </p>
               <p className="mt-1 opacity-80">
                 {payment.reviewReason}
-                {payment.extensionId ? " This is the payment for more time that was added during the call; the call's own payment is decided separately." : ""}
+                {memberParts.has(payment.id)
+                  ? " This is the member's time of a call that was booked with member time and the rest by card; the card payment is decided separately."
+                  : payment.extensionId
+                    ? " This is the payment for more time that was added during the call; the call's own payment is decided separately."
+                    : ""}
               </p>
               <p className="mt-1">
                 <Link href={`/calls/${call.id}/results`} className="inline-flex min-h-11 items-center underline underline-offset-2">

@@ -15,6 +15,7 @@ import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { LIMITS } from "@/lib/booking/rules";
+import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
@@ -175,7 +176,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                   <HostPhoto photoId={them.photoId} name={customerName} small />
                   <div className="min-w-0 flex-1">
                   <p>
-                    <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
+                    <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : partsOfBooking(booking) ? `${booking.lengthMinutes} minutes, ${partPrice(partsOfBooking(booking)!)}` : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
                     {them.known && (
                       <>
                         {" "}
