@@ -42,7 +42,7 @@ import { contactKey, named } from "./people";
 import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
 import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
 import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
-import { requestGroups } from "./requests";
+import { requestGroups, requestPriceShort } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 
@@ -241,7 +241,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           startsAt: booking.startsAt.toISOString(),
           endsAt: booking.endsAt.toISOString(),
           minutes: booking.lengthMinutes,
-          price: booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free",
+          price: requestPriceShort(booking),
           name: customerName,
           respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
           callsBefore: aboutListed.get(booking.id)?.callsBefore ?? 0,

@@ -77,7 +77,7 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (membership.state !== null && !(isThing(membership.state) && isText(membership.state.status) && isText(membership.state.words))) return false;
   const member = membership.member;
   if (member === null) return true;
-  return isThing(member) && isText(member.left) && isMoment(member.until) && isText(member.price) && isTextOrNull(member.held) && typeof member.tooLittle === "boolean" && typeof member.canBook === "boolean" && isLengths(member.lengths) && isNumberOrNull(member.chosen) && isListOf(member.times, (time) => isMoment(time.startsAt) && typeof time.membersOnly === "boolean");
+  return isThing(member) && isText(member.left) && isMoment(member.until) && isText(member.price) && isTextOrNull(member.held) && typeof member.tooLittle === "boolean" && typeof member.canBook === "boolean" && isLengths(member.lengths) && isNumberOrNull(member.chosen) && isListOf(member.times, (time) => isMoment(time.startsAt) && typeof time.membersOnly === "boolean") && (member.part === undefined || member.part === null || (isThing(member.part) && isText(member.part.words) && typeof member.part.minutes === "number" && Number.isInteger(member.part.minutes) && member.part.minutes > 0 && Array.isArray(member.part.starts) && member.part.starts.every(isMoment)));
 }
 
 /**

@@ -3,7 +3,9 @@
 **Status:** a plan, second version, written on 23 December 2026 by Fable from the code on `main` after pull
 request 599. It changes a money rule of the rulebook (`plans/19-memberships.md`), so the rulebook is changed in
 this same change. Astra checked both twice; its second check ended "ready after these changes", and those ten
-changes are worked in (the last section). Nothing is built yet.
+changes are worked in. **Built on 23 December 2026, in four pieces:** this plan and the rulebook (pull request
+600), the money rules (601), the website's pages (602) and the phone apps (piece 4, the section "The phone apps,
+as built"). Not yet online: the live site needs its deploy.
 
 The first version of this plan said that the pieces existed. Astra's check showed they did not (its twelve
 findings are answered one by one near the end). The founder then chose, of three ways forward, the one that keeps
@@ -159,6 +161,22 @@ minutes, with the member's minutes added to it at the booking.**
 helper, added time, moving, with a check script: the money complete, no page yet, nothing reachable. (3) The
 website's pages. (4) The phone apps. Each is its own pull request, checked by Astra and CodeRabbit.
 
+## The phone apps, as built (piece 4)
+
+- **Her screen in the app.** The member's box shows the same line, "15 minutes: your 10 member minutes + $6.67",
+  with her open times that end inside the paid month, taken from the website's own function (`gatherHostPage`).
+  Where memberships are switched off for the apps, or a month cannot be booked from in the app, nothing is offered.
+- **The request box** stands under the chosen time, as for any request. The server says both parts in the line
+  where the price stands, and hands the app the two numbers; the app sends them back with the request
+  (`part: { memberMinutes, cardCents }`), and the server refuses the request when they no longer hold.
+- **A host's lists in the app** (her requests, her home page, the question before she accepts) say
+  "10 min member time + $6.67". The request's own screen, the call's screen, the receipt and her earnings already
+  took their words from the functions the website uses (piece 3).
+- **An app installed before this change** keeps showing the old sentence ("does not cover a call"), and its
+  lists show the card's part alone. Nothing breaks: the offer is simply not there until the app is updated.
+- **Checked** in `scripts/app-booking-check.ts` (journey 11, through the app's own addresses) and in journey 16 of
+  `scripts/member-calls-check.ts`.
+
 ## What is not built, and why
 
 - **Her hours for members only.** The rulebook keeps them for bookings that member time pays in full.
@@ -277,3 +295,20 @@ Ten findings. Seven were taken, three were left.
 9. Left: the refund form's label for a later part of a call that is paid for afterwards. Not part of this plan.
 10. Left: `src/lib/home/gather.ts` reads the offer from `src/lib/membership/`. That file is the server's, and the
     phone apps do not read it.
+
+## Astra's check of the code of piece 4, the phone apps (23 December 2026): "ready after these fixes"
+
+Five findings. Four were taken, one was left.
+
+1. The app's address for a request did not ask whether memberships are switched on for the apps. It asks now, by
+   the one rule the address for a member's own booking asks (`mayInApp`, "book_paid"), when the box is read and
+   when the request is sent. (The automatic security check of the commit found the same.)
+2. The box under her calendar did not say the two parts itself, so it could send other numbers than the line
+   above the calendar showed. The box says them now, as they stand when it opens. And an answer without the two
+   parts, for a time asked for with member time, is shown as a time that is gone.
+3. A time pressed in the member's box and then one on her ordinary calendar left two request boxes open. Only the
+   box of the time pressed last is shown.
+4. Left: the way to the older screen for a server that sends no card part. A server that knows this kind of call
+   always sends the card part.
+5. The test of "one at a time" looked while the request stood at its card step, where it does not count yet. It
+   looks once the request waits for her answer.

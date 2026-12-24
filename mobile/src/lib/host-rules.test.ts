@@ -71,6 +71,14 @@ describe("the server's answers for search and a host's page", () => {
         membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", state: { status: "paused", words: "Your membership is paused." }, member: { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: true }] } },
       }),
     ).toBe(true);
+    // The time left covers no call: her shortest call with that time and the rest by card (plans/169), or nothing (also from a server before it).
+    const short = { left: "10 minutes left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: true, canBook: true, lengths: [], chosen: null, times: [] };
+    const withPart = (part: unknown) => isHostPage({ ...page, membership: { ...ownMembership, member: { ...short, part } } });
+    expect(isHostPage({ ...page, membership: { ...ownMembership, member: short } })).toBe(true);
+    expect(withPart(null)).toBe(true);
+    expect(withPart({ words: "15 minutes: your 10 member minutes + $6.67", minutes: 15, starts: ["2026-11-21T20:00:00.000Z"] })).toBe(true);
+    expect(withPart({ words: "15 minutes: your 10 member minutes + $6.67", minutes: 0, starts: [] })).toBe(false);
+    expect(withPart({ words: "15 minutes: your 10 member minutes + $6.67", minutes: 15, starts: ["soon"] })).toBe(false);
   });
 
   it("the line that says until when a time can be asked for (plans/101): with it, with none, and from a server before it", () => {
