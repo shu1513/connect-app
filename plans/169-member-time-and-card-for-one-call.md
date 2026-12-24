@@ -70,7 +70,8 @@ $10.00 of his month.
 17. **No new email.** The emails a request and a call send today say both parts where they say a price.
 18. **His membership ends before such a call** (Emma ends it, one of them blocks the other, an account is paused
     or closed, he cancels within 14 days): the call is cancelled with his other member calls, at no charge, and
-    the hold is let go.
+    the hold is let go. One exception, as for every call of his (plans/143): when Sam himself blocks Emma, the
+    call is his own cancellation, with rule 8.
 19. **After the call both parts are decided at the same moment,** the card's: the day his card is charged is
     the day his minutes count as used, and the page after the call shows that one day.
 
@@ -236,3 +237,22 @@ Ten findings on the new shape, each read in the code and worked in above.
 9. The home page's line of a coming call and her earnings were missing from the list of pages. Added.
 10. The rulebook said two things about extra time when minutes come back before such a call. One sentence in
     the rulebook now says: by card, at the regular price.
+
+## Astra's check of the code of piece 2 (23 December 2026)
+
+Nine findings on the money code. Six were about the code, three about tests that could pass without the code they
+test.
+
+1. Minutes set aside in a month the bank took for good never move again, and an answered refund request then kept
+   the card's part of the same call from being collected for ever. Such minutes no longer count as "on hold" there.
+2. A call ended before its start while the card was still being asked about could be answered for the minutes
+   alone, and the card charged in full afterwards. The answer now waits until the card step is known.
+3. Her yes took the membership before the two people's rows, the other way round from the closing of an account.
+   The people's rows are held first now.
+4. Her yes read the clock before it waited for the month. It waits first now.
+5. Rule 18 said a block is always at no charge. Sam's own block is his own cancellation (plans/143): the rule says
+   so now, and the code already did.
+6. Not changed: Emma ends the membership and Sam cancels late in the moment before the clean-up reaches the call.
+   The clean-up runs right after the ending, and every member call has the same moment today.
+7. to 9. The tests for the call that was never paid for, the month's end, moving, and the shared moment were made
+   strict: each fails now when its rule is taken out.

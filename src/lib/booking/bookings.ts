@@ -16,6 +16,7 @@ import Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
+import { lockPartMonth, lockPartRows, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
@@ -736,6 +737,14 @@ export async function askForCall(input: {
    */
   savedCardId?: string | null;
   /**
+   * The request is for the host's shortest call, paid partly with the person's member time
+   * (plans/169-member-time-and-card-for-one-call.md): the member's minutes and the card's amount as their page
+   * showed them. They are worked out again here, with the calendars locked; if they are no longer what was shown,
+   * nothing is made. The request is then an ordinary one for the card's amount. Nothing is set aside in the month
+   * before the host's yes.
+   */
+  withMemberTime?: { memberMinutes: number; cardCents: number };
+  /**
    * A sending from the phone app. Two things are then different from the website's form: the wait for another
    * sending with the same key has a limit (see `queueForKey`), and the key itself must be one the server made
    * for the app not too long ago (`requestKeyLives`): an older one makes nothing.
@@ -793,7 +802,19 @@ export async function askForCall(input: {
         ({ startsAt, lengthMinutes } = kept);
       }
       if (!current || !current.lengths.includes(lengthMinutes) || !current.canTakePaid) throw new BookingError("This host cannot be booked right now.");
-      const totalCents = bookedTotalCents(current.pricePer15Cents, lengthMinutes * 60);
+      // With member time (plans/169): the two parts as they stand at this moment. They must be the parts the page
+      // showed, for the host's shortest call, at a time that ends before the paid month does. Never for a kept time
+      // or a time out of a proposal: those are booked the ordinary way.
+      let part: PartOffer | null = null;
+      if (input.withMemberTime) {
+        part = keptTimeId === undefined ? await partOfferFor(tx, { customerId: customer.id, hostId: input.hostId, offer: current, now }) : null;
+        const shown = input.withMemberTime;
+        if (!part || part.parts.lengthMinutes !== lengthMinutes || part.parts.memberMinutes !== shown.memberMinutes || part.parts.cardCents !== shown.cardCents) throw new BookingError(PART_WORDS.changed);
+        if (startsAt.getTime() + lengthMinutes * 60_000 > part.monthEndsAt.getTime()) throw new BookingError(PART_WORDS.pastMonth);
+        // One such request at a time (rule 6). Said here, before a card is typed, and asked again where a request is sent.
+        if (await otherPartWaiting(tx, part.monthId)) throw new BookingError(PART_WORDS.oneAtATime);
+      }
+      const totalCents = part ? part.parts.cardCents : bookedTotalCents(current.pricePer15Cents, lengthMinutes * 60);
       const paid = totalCents > 0;
       if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError("This call is too short to be charged for.");
       if (paid && !input.agreedToCardTerms) throw new BookingError("Please tick the box about your card to continue.");
@@ -856,6 +877,9 @@ export async function askForCall(input: {
           keptTimeId: keptTimeId ?? null,
           cardConsentVersion: paid ? CARD_CONSENT_VERSION : null,
           cardConsentAt: paid ? now : null,
+          partMonthId: part?.monthId ?? null,
+          memberMinutes: part?.parts.memberMinutes ?? null,
+          memberCents: part?.parts.memberCents ?? null,
         })
         .returning();
       if (paid && !savedCard) return draft;
@@ -1218,6 +1242,8 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         if (error instanceof BookingError) return end(error.message);
         throw error;
       }
+      // With member time (plans/169, rule 6): another such request of his may have been sent while the card form was open.
+      if (await otherPartWaiting(tx, booking.partMonthId, booking.id)) return end(PART_WORDS.oneAtATime);
       if (!booking.keptTimeId) return sendToHost(tx, booking, at, paymentMethodId);
       // A request for a kept time becomes a call in the step that sends it (plans/56, decision 9). The sending and the
       // fixing are one step inside this one: if the fixing is refused, the sending is undone with it, and the request
@@ -1411,11 +1437,22 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
       // One card, one acceptance of a call now at a time, whoever's account it is on (plans/152, part 3: see `known`
       // in `acceptInStep`). Waited for here, before the clock is read, so that the wait counts against the time to answer.
       if (booking.source === "now" && booking.payAfter && booking.cardFingerprint) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`card:${booking.cardFingerprint}`}))`);
+      // (So are the membership and the month of a request with a member's part, plans/169: a step that settles that month may hold them.)
+      await lockPartRows(tx, booking);
       const at = input.live ? new Date() : input.now;
       return { callId: (await acceptInStep(tx, booking, at)).callId };
     });
   } catch (error) {
     if (isOverlap(error)) throw new BookingError("You already have a call or a request of your own at that time, so this one cannot be accepted.");
+    if (error instanceof PartGoneError) {
+      // The month can no longer give the member's part (plans/169, rule 7). The step above was undone as a whole, so
+      // the request is ended here, in a step of its own, and its customer is told. She reads only that it is over.
+      await db.transaction(async (tx) => {
+        await lockCalendars(tx, [seen.hostId, seen.customerId]);
+        await endWaiting(tx, eq(schema.bookings.id, seen.id), "passed_over", MEMBER_TIME_GONE, input.live ? new Date() : input.now);
+      });
+      throw new BookingError(PART_NO_LONGER);
+    }
     throw error;
   }
 }
@@ -1451,6 +1488,10 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   if (paid && !(stripeConfigured() && parties.payoutsReady)) {
     throw new BookingError("Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first.");
   }
+
+  // A request with a member's part (plans/169): the membership and the month are locked now, after the calendars and
+  // before anything is written, and the month must still be able to give that part. (Null for every other request.)
+  const partMonth = await lockPartMonth(tx, booking, booking.endsAt, at);
 
   const instant = booking.source === "now";
   let { startsAt, endsAt } = booking;
@@ -1512,7 +1553,11 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       payAfter: booking.payAfter,
     })
     .returning();
-  if (paid) await createPaymentForCall(tx, call);
+  // With a member's part (plans/169) the card pays for the first minutes and the member's time for the last: the
+  // call's own payment is the card's, for its minutes alone, and the member's minutes are set aside in this same step.
+  const cardUntil = partMonth ? new Date(endsAt.getTime() - booking.memberMinutes! * 60_000) : undefined;
+  if (paid) await createPaymentForCall(tx, { ...call, cardUntil });
+  if (partMonth) await writeMemberPart(tx, { callId: call.id, month: partMonth, from: cardUntil!, until: endsAt, minutes: booking.memberMinutes!, cents: booking.memberCents!, now: at });
   // Accepting switched her off, above. When this call is over she is available again (plans/151, part 6).
   if (instant) await tx.update(schema.hostCalendars).set({ againAfterCall: call.id }).where(eq(schema.hostCalendars.userId, booking.hostId));
   // A call that is paid for afterwards has no time to pay by: nothing is held before it (plans/85, decision 4). Its

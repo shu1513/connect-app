@@ -13,6 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
+import { memberPartOf } from "@/lib/membership/part-call";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
@@ -100,9 +101,17 @@ export type RequestView = {
   beingDecided: boolean;
 };
 
-/** Whether any payment of this call is still on hold, whatever the reason. */
+/**
+ * Whether any payment of this call is still on hold, whatever the reason. Not time set aside in a month the bank
+ * took for good (its dispute was lost): that never moves again, and must not keep a card charge of the same call
+ * (plans/169: the card's part; time added by card) from being collected for ever.
+ */
 async function anyOnHold(reader: Reader, callId: string): Promise<boolean> {
-  const [held] = await reader.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.callId, callId), eq(schema.payments.status, "held"))).limit(1);
+  const [held] = await reader
+    .select({ id: schema.payments.id })
+    .from(schema.payments)
+    .where(and(eq(schema.payments.callId, callId), eq(schema.payments.status, "held"), sql`not exists (select 1 from ${schema.membershipMonths} lost where lost.id = ${schema.payments.monthId} and lost.dispute = 'lost')`))
+    .limit(1);
   return Boolean(held);
 }
 
@@ -308,7 +317,9 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
     // A call that is paid for afterwards (plans/85-call-now-pay-after.md): for a few minutes after it, its last
     // part still waits for the bank to be asked. An answer now would leave that part out, and it would be charged
     // in full. So the answer waits until every part has been asked for.
-    const [waiting] = call.payAfter
+    // The same for a call paid partly with member time (plans/169) whose card step is still being asked about (the
+    // member ended it before its start): an answer now would cover his minutes alone.
+    const [waiting] = call.payAfter || (await memberPartOf(tx, call.id)) !== null
       ? await tx.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.callId, call.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt))).limit(1)
       : [];
     if (waiting) throw new RequestError("The charge for this call is still being worked out. Please answer in a few minutes.");

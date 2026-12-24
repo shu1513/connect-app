@@ -4,7 +4,7 @@
  * plans/19-memberships.md; this file is how they are worked out.
  */
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
-import { MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
+import { bookedTotalCents, MIN_CHARGE_CENTS, MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
 import { weekMinutes } from "@/lib/home/invite-hours";
 
@@ -86,6 +86,40 @@ export function memberCallCents(pricePer15Cents: number, minutes: number): numbe
  */
 export function minutesCovered(freeCents: number, pricePer15Cents: number): number {
   return Math.max(0, Math.ceil(((freeCents + 1) * 15) / pricePer15Cents) - 1);
+}
+
+/** The two parts of a call paid partly with member time (plans/169-member-time-and-card-for-one-call.md). */
+export type PartCall = {
+  /** The call's whole length: the host's shortest call. */
+  lengthMinutes: number;
+  /** The member's part: the last minutes of the call, set aside in the month at the member price. */
+  memberMinutes: number;
+  memberCents: number;
+  /** The card's part: the first minutes of the call, at the host's regular price. */
+  cardMinutes: number;
+  cardCents: number;
+};
+
+/**
+ * A member whose time left is shorter than the host's shortest call can ask for that call with it:
+ * the time left is used and the missing minutes are paid by card at the regular price (the
+ * founder, 23 December 2026). This is the one sum for it; null when there is no such offer.
+ *
+ * The member's part is the whole minutes the month's free money pays for (so no minute is paid
+ * twice, and cents that buy no whole minute stay in the month). It must be at least one minute
+ * and less than her shortest call: a rest that covers a call is booked the member's own way.
+ * Neither part may be under the smallest amount that is ever charged.
+ */
+export function partCallOf(input: { freeCents: number; memberPricePer15Cents: number; regularPricePer15Cents: number; shortestMinutes: number | null }): PartCall | null {
+  const { freeCents, memberPricePer15Cents, regularPricePer15Cents, shortestMinutes } = input;
+  if (!shortestMinutes || memberPricePer15Cents <= 0 || regularPricePer15Cents <= 0 || freeCents <= 0) return null;
+  const memberMinutes = minutesCovered(freeCents, memberPricePer15Cents);
+  if (memberMinutes < 1 || memberMinutes >= shortestMinutes) return null;
+  const memberCents = memberCallCents(memberPricePer15Cents, memberMinutes);
+  const cardMinutes = shortestMinutes - memberMinutes;
+  const cardCents = bookedTotalCents(regularPricePer15Cents, cardMinutes * 60);
+  if (memberCents < MIN_CHARGE_CENTS || cardCents < MIN_CHARGE_CENTS) return null;
+  return { lengthMinutes: shortestMinutes, memberMinutes, memberCents, cardMinutes, cardCents };
 }
 
 /**

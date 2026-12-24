@@ -8,6 +8,7 @@ import type { MemberMoney } from "@/lib/booking/emails";
 import { releaseBookingOfCall } from "@/lib/booking/release";
 import { settleCancelledMemberCall, settleCancelledMemberIn } from "@/lib/membership/calls";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
+import { memberPartOf } from "@/lib/membership/part-call";
 import { afterTheWait } from "@/lib/membership/rules";
 import { closeRoom } from "@/lib/video/livekit";
 import { capturePayment, releasePayment } from "./actions";
@@ -106,10 +107,13 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
   // For a call booked from a membership the money moves in this same step (it is set aside in the month,
   // so there is nothing to ask Stripe), and the email says where it went.
   const fromMembership = payment?.kind === "member_call";
+  // A call paid partly with member time (plans/169): its own payment is the card's, and the member's minutes are set
+  // aside in a month too. They are settled in this same step, by the rule a member's call follows.
+  const withMemberPart = !fromMembership && (await memberPartOf(db, call.id)) !== null;
   const paymentId = payment?.id ?? null;
   const done = await db.transaction(async (tx) => {
     // A month comes before a call, and a call before its payment, in the order of locks.
-    if (fromMembership) await lockMonthsOfCall(tx, call.id);
+    if (fromMembership || withMemberPart) await lockMonthsOfCall(tx, call.id);
     const [fresh] = await tx.select().from(schema.calls).where(eq(schema.calls.id, call.id)).for("update");
     if (!fresh || fresh.cancelledAt) throw new MoneyError("This call can no longer be cancelled.");
     let own = paymentId ? await lockPayment(tx, paymentId) : null;
@@ -124,7 +128,9 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // else known: when a person cancels from a page (`shown`), and always for a member's call, a free period that
     // ended, or a call that started, while this step waited counts. (Everything else keeps the moment it was
     // handed: the helper, and the check scripts with their own clocks.)
-    const at = input.shown !== undefined || fromMembership ? afterTheWait(now) : now;
+    // (So for a call with a member's part, plans/169: the membership's clean-up cancels it with no `shown`, and must
+    // not give its time back when the call started while this step waited.)
+    const at = input.shown !== undefined || fromMembership || withMemberPart ? afterTheWait(now) : now;
 
     // From here on a "no" is handed back, not thrown: a hold that was just found and written down above must stay
     // written down when nothing is cancelled, and a thrown error would undo it with the rest of this step.
@@ -158,7 +164,7 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
       .where(and(eq(schema.calls.id, call.id), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), neverPaid ? undefined : gt(schema.calls.startsAt, at)))
       .returning();
     if (marked.length === 0) return { refused: new MoneyError("This call can no longer be cancelled.") };
-    const memberMoney = fromMembership ? await settleCancelledMemberIn(tx, marked[0], at) : null;
+    const memberMoney = fromMembership || withMemberPart ? await settleCancelledMemberIn(tx, marked[0], at, input.reason) : null;
     await releaseBookingOfCall(tx, call.id, by, input.reason, memberMoney);
     return { outcome, memberMoney, own, at };
   });

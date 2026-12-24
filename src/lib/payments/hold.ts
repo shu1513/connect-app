@@ -32,14 +32,26 @@ export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<Paymen
 }
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */
-export async function createPaymentForCall(tx: Tx, call: Pick<Call, "id" | "startsAt" | "endsAt" | "pricePer15Cents"> & { payAfter?: boolean }): Promise<void> {
-  const bookedSeconds = Math.floor((call.endsAt.getTime() - call.startsAt.getTime()) / 1000);
+export async function createPaymentForCall(
+  tx: Tx,
+  call: Pick<Call, "id" | "startsAt" | "endsAt" | "pricePer15Cents"> & {
+    payAfter?: boolean;
+    /**
+     * Only for a call paid partly with member time (plans/169-member-time-and-card-for-one-call.md): where the card's
+     * minutes end. The card pays for the first minutes of such a call and the member's time for the rest, so the
+     * call's own payment covers, and is booked for, the card's minutes alone.
+     */
+    cardUntil?: Date;
+  },
+): Promise<void> {
+  const coversUntil = call.cardUntil ?? call.endsAt;
+  const bookedSeconds = Math.floor((coversUntil.getTime() - call.startsAt.getTime()) / 1000);
   await tx.insert(schema.payments).values({
     callId: call.id,
     // For a call that is paid for afterwards (plans/85) this is the payment of its first stretch, and nothing is held for it before the call.
     payAfter: call.payAfter ?? false,
     coversFrom: call.startsAt,
-    coversUntil: call.endsAt,
+    coversUntil,
     pricePer15Cents: call.pricePer15Cents,
     bookedCents: bookedTotalCents(call.pricePer15Cents, bookedSeconds),
     ...(await paymentTermsOfCall(tx, call.id)),
