@@ -9,7 +9,9 @@
  *
  * With `--app=http://localhost:<port>` (the website running on the same database) also the two pages of piece 1b's
  * second half, as a browser gets them: the welcome step and the account page in German, the "Language" row, a notice
- * that travelled in the address, and all of it in English again once the language is closed.
+ * that travelled in the address, and all of it in English again once the language is closed. And what the phone
+ * app is answered (piece 1c): the opening answer, the sign-up and welcome steps, the Account screen with its
+ * "Language" row, and choosing a language.
  *
  * Usage: DATABASE_URL=…/something_check npx tsx scripts/language-check.ts [--app=http://localhost:3000]
  */
@@ -17,6 +19,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
+import http from "node:http";
 import { and, desc, eq, inArray, like } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 
@@ -382,11 +385,130 @@ async function main() {
       check("with no language open there is no \"Language\" row", got.status === 200 && !got.html.includes("data-account-language"), "");
       got = await page(petras, "/account");
       check("and Petra's page is in English again, at once", got.said.includes("Your account") && !got.said.includes("Dein Konto") && !got.html.includes("data-account-language"), "");
-    } else console.log("\n8. (The welcome step and the account page as a browser gets them: not tried without --app.)");
+      console.log("\n9. What the phone app is answered (piece 1c): the opening answer, sign-up, the welcome step, the Account screen, choosing a language");
+      const { SIGN_IN_HEADER } = await import("../src/lib/app-door/rules");
+      const { agreementPieces } = await import("../src/lib/home/welcome-words");
+      const { SUPPORT_EMAIL } = await import("../src/lib/terms");
+      const GERMAN_PHONE = "de-DE,en-US";
+      /** One request the way the phone app sends it to its own addresses: its mark, its sign-in in its own header, its phone's languages or none. */
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers of many shapes, read loosely by a check
+      const asApp = async (from: Device | null, path: string, options: { language?: string; body?: unknown } = {}): Promise<{ status: number; json: any }> => {
+        const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+        if (options.language) headers[LANGUAGE_HEADER] = options.language;
+        const kept = from ? [...from.jar].map(([name, value]) => `${name}=${value}`).join("; ") : "";
+        if (kept) headers[SIGN_IN_HEADER] = kept;
+        if (options.body !== undefined) headers["content-type"] = "application/json";
+        // Sent with Node's plain sender: its `fetch` adds a browser's marks, and the door refuses a request that carries them.
+        const payload = options.body === undefined ? undefined : JSON.stringify(options.body);
+        if (payload !== undefined) headers["content-length"] = String(Buffer.byteLength(payload));
+        return new Promise((resolve, reject) => {
+          const request = http.request(new URL(`${APP}/api/app/${path}`), { method: payload === undefined ? "GET" : "POST", headers }, (response) => {
+            const chunks: Buffer[] = [];
+            response.on("data", (chunk: Buffer) => chunks.push(chunk));
+            response.on("end", () => {
+              let json: unknown = null;
+              try {
+                json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+              } catch {
+                // not JSON
+              }
+              resolve({ status: response.statusCode ?? 0, json });
+            });
+          });
+          request.on("error", reject);
+          if (payload !== undefined) request.write(payload);
+          request.end();
+        });
+      };
+      const dueSent = due.map(({ name, title, version, href }) => ({ name, title, version, href }));
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+      // (The section before this one ends with German closed.)
+      await setSwitches({ openLanguages: ["de"] });
+
+      // Nobody signed in, on a German phone: the sign-up form's step.
+      let app = await asApp(null, "start", { language: GERMAN_PHONE });
+      check("the opening answer names the language in effect: German on a German phone", app.status === 200 && app.json?.language === "de" && app.json?.me === null, app.json?.language);
+      app = await asApp(null, "start");
+      check("a copy of the app that names no language is told English", app.json?.language === "en", app.json?.language);
+      app = await asApp(null, "sign-up", { language: GERMAN_PHONE });
+      check("the sign-up step in German: the tick, the button, and the whole sentence with the button's own words", app.json?.adult === "Ich bin 18 Jahre oder älter." && app.json?.button === "Konto erstellen" && app.json?.whole === "Wenn du auf „Konto erstellen“ drückst, stimmst du diesen Dokumenten zu: <first>Terms of Service</first>, <second>Payment Terms</second> und <third>Community Rules</third>.", app.json?.whole);
+      check("the sentence can be drawn: each of today's three documents has its place marked once", same(app.json?.agreements, dueSent) && same(agreementPieces(app.json?.whole ?? "", 3)?.filter((piece) => typeof piece !== "string"), [{ document: 0 }, { document: 1 }, { document: 2 }]), "");
+      app = await asApp(null, "sign-up");
+      check("with no language named, the step word for word as copies of the app from before read it", app.json?.adult === "I am 18 or older." && app.json?.button === "Create account" && app.json?.sentence === 'By pressing "Create account" you agree to the' && same(app.json?.agreements, dueSent), app.json?.sentence);
+      app = await asApp(null, "account", { language: GERMAN_PHONE });
+      check("the door's own refusal in German: \"please sign in\"", app.status === 401 && app.json?.error?.code === "not_signed_in" && app.json?.error?.message === "Bitte melde dich an.", app.json?.error?.message);
+      app = await asApp(null, "account");
+      check("and in English for a copy that names no language", app.status === 401 && app.json?.error?.message === "Please sign in.", app.json?.error?.message);
+
+      // Rita signs up in the app on a German phone, confirms her address in a browser, and signs in on the phone.
+      const ritas = device({ "expo-origin": APP_ORIGIN, [APP_HEADER]: "android 1.0.0", [LANGUAGE_HEADER]: GERMAN_PHONE });
+      await signUp(ritas, "rita");
+      await ask(device({}), "GET", await linkFor("rita"));
+      await signIn(ritas, "rita");
+      const rita = await idOf("rita");
+      check("her account learned German from the phone, as a language she did not choose", await becomes(rita, "de false"), await keptOf(rita));
+      app = await asApp(ritas, "account", { language: GERMAN_PHONE });
+      check("before the last step, the Account screen is refused in German", app.status === 403 && app.json?.error?.code === "welcome_needed" && app.json?.error?.message === "Bitte stimme den aktuellen Bedingungen zu, um weiterzumachen.", app.json?.error?.message);
+      app = await asApp(ritas, "welcome", { language: GERMAN_PHONE });
+      check("the welcome step in German: its title, her name, the button, the whole sentence", app.status === 200 && app.json?.title === "Ein letzter Schritt" && app.json?.words === "Willkommen, Language rita. Deine E-Mail-Adresse ist bestätigt." && app.json?.button === "Registrierung abschließen" && app.json?.whole === "Wenn du auf „Registrierung abschließen“ drückst, stimmst du diesen Dokumenten zu: <first>Terms of Service</first>, <second>Payment Terms</second> und <third>Community Rules</third>." && app.json?.adult === true, `${app.json?.title} / ${app.json?.whole}`);
+      check("it names today's three documents, each with its version", same(app.json?.agreements, dueSent), "");
+      const shownToRita = (app.json?.agreements ?? []).map(({ name, version }: { name: string; version: string }) => ({ name, version }));
+      app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: false, agreements: shownToRita, timeZone: "Europe/Berlin" } });
+      check("without the tick it is refused in German, and nothing is written", app.status === 400 && app.json?.error?.message === "Bitte kreuze das Kästchen an, um weiterzumachen.", app.json?.error?.message);
+      app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: true, agreements: [{ name: "terms-of-service", version: "1999-01-01" }], timeZone: "Europe/Berlin" } });
+      check("with versions that are not today's it is refused in German", app.status === 400 && app.json?.error?.message === "Die Dokumente haben sich geändert, während diese Seite offen war. Bitte lies sie noch einmal.", app.json?.error?.message);
+      app = await asApp(ritas, "welcome", { language: GERMAN_PHONE, body: { adult: true, agreements: shownToRita, timeZone: "Europe/Berlin" } });
+      check("with the tick and what was shown, the step is done", app.status === 200 && app.json?.done === true, app.status);
+
+      // Her Account screen.
+      app = await asApp(ritas, "account", { language: GERMAN_PHONE });
+      const screen = app.json ?? {};
+      check("the Account screen in German: every sentence of the account page's own", app.status === 200 && screen.details?.title === "Deine Angaben" && screen.details?.save === "Speichern" && screen.identity?.words?.startsWith("Nicht bestätigt.") && screen.password?.button === "Passwort ändern" && screen.blocked?.unblock === "Blockierung aufheben" && screen.close === `Um dein Konto zu schließen, schreibe an ${SUPPORT_EMAIL}.`, JSON.stringify([screen.details?.title, screen.identity?.words, screen.password?.button, screen.close]));
+      const englishLeft = ["Your details", "Your name", "Save", "Your ratings", "Your ID", "Change password", "Notifications", "People you have blocked", "To close your account", "Not confirmed", "Email me"].filter((piece) => JSON.stringify(screen).includes(piece));
+      check("none of those sentences is left in English", englishLeft.length === 0, englishLeft.join(" | "));
+      check("the \"Language\" row: its name, \"Deutsch\", and \"Change\", all in German", same(screen.language, { title: "Sprache", name: "Deutsch", change: "Ändern" }), JSON.stringify(screen.language));
+      app = await asApp(ritas, "account/reminders", { language: GERMAN_PHONE, body: { on: true } });
+      check("a step answers in German", app.status === 200 && app.json?.said === "Deine Auswahl für Benachrichtigungen wurde gespeichert.", app.json?.said);
+      app = await asApp(ritas, "account/details", { language: GERMAN_PHONE, body: { name: "R", timeZone: "Europe/Berlin" } });
+      check("and refuses in German", app.status === 400 && app.json?.error?.message === "Dein Name muss 2 bis 50 Zeichen lang sein.", app.json?.error?.message);
+      app = await asApp(ritas, "account/nothing-like-this", { language: GERMAN_PHONE, body: {} });
+      check("a step that does not exist: \"Not found.\" in German", app.status === 404 && app.json?.error?.message === "Nicht gefunden.", app.json?.error?.message);
+      app = await asApp(ritas, "account");
+      check("the same account, asked by a copy of the app that names no language: English, with the row", app.json?.details?.title === "Your details" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
+
+      // The "Language" screen.
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE });
+      check("the languages to choose from: English and what is open, each under its own name, German marked", app.status === 200 && app.json?.title === "Sprache" && same(app.json?.languages, [{ code: "en", name: "English", chosen: false }, { code: "de", name: "Deutsch", chosen: true }]), JSON.stringify(app.json));
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "fr" } });
+      check("a closed language cannot be chosen: refused, and nothing is written", app.status === 400 && app.json?.error?.code === "not_valid" && (await keptOf(rita)) === "de false", `${app.status} ${await keptOf(rita)}`);
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "Deutsch, bitte" } });
+      check("nor something that is no language", app.status === 400 && (await keptOf(rita)) === "de false", app.status);
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "en" } });
+      check("she chooses English on her German phone: kept on her account as her own choice", app.status === 200 && app.json?.language === "en" && (await keptOf(rita)) === "en true", `${app.json?.language} ${await keptOf(rita)}`);
+      app = await asApp(ritas, "start", { language: GERMAN_PHONE });
+      check("from then on the opening answer says English, whatever the phone says", app.json?.language === "en" && app.json?.me?.id === rita, app.json?.language);
+      app = await asApp(ritas, "account", { language: GERMAN_PHONE });
+      check("and her Account screen is in English, with the row still there", app.json?.details?.title === "Your details" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
+      check("she chooses German again", app.json?.language === "de" && (await keptOf(rita)) === "de true", await keptOf(rita));
+
+      // The founder closes German: everything is English again, and there is nothing to choose.
+      await setSwitches({ openLanguages: [] });
+      app = await asApp(ritas, "start", { language: GERMAN_PHONE });
+      check("German closed again: the opening answer says English, also to someone who chose German", app.json?.language === "en", app.json?.language);
+      app = await asApp(ritas, "account", { language: GERMAN_PHONE });
+      check("her Account screen in English, word for word, and without the \"Language\" row", app.json?.details?.title === "Your details" && app.json?.close === `To close your account, write to ${SUPPORT_EMAIL}.` && app.json?.language === undefined, JSON.stringify(app.json?.language));
+      app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
+      check("and German cannot be chosen", app.status === 400 && app.json?.error?.message === "That could not be used. Please try again.", app.json?.error?.message);
+      app = await asApp(null, "account", { language: GERMAN_PHONE });
+      check("the door refuses in English", app.json?.error?.message === "Please sign in.", app.json?.error?.message);
+
+    } else console.log("\n8. and 9. (The pages as a browser gets them, and what the phone app is answered: not tried without --app.)");
   } finally {
     if (before) await db.update(schema.siteSwitches).set({ openLanguages: before.open }).where(eq(schema.siteSwitches.id, 1));
     else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo", "petra", "olaf"]) await idOf(kind);
+    for (const kind of ["tom", "bob", "alice", "dana", "eve", "greta", "hiro", "kim", "lea", "ivan", "jo", "petra", "olaf", "rita"]) await idOf(kind);
     if (ids.length > 0) {
       await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

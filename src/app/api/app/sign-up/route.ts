@@ -1,6 +1,7 @@
 import { answer, appRequest } from "@/lib/app-door/gate";
 import type { AppSignUpStep } from "@/lib/app-door/types";
 import { signUpStep } from "@/lib/welcome";
+import { words } from "@/words/areas";
 
 /**
  * What the phone app's sign-up form shows above and on its button (plans/112-sign-up-on-one-page.md): the tick
@@ -13,7 +14,7 @@ import { signUpStep } from "@/lib/welcome";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "anyone");
   if (asked instanceof Response) return asked;
-  const { adult, sentence, button, agreements } = signUpStep(new Date());
-  const body: AppSignUpStep = { adult, sentence, button, agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })) };
+  const { adult, sentence, whole, button, agreements } = signUpStep(new Date(), { language: asked.language, signIn: words(asked.language, "sign-in") });
+  const body: AppSignUpStep = { adult, sentence, whole, button, agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })) };
   return answer(body);
 }

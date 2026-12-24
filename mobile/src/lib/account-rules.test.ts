@@ -1,5 +1,5 @@
 import type { AppAccount, AppHostingPhoto } from "../../../src/lib/app-door/types";
-import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, subscribeStart } from "./account-rules";
+import { calendarStart, isAccount, isLanguages, languageChosen, NOT_KNOWN, saidAfterStep, startZone, subscribeStart } from "./account-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
@@ -92,6 +92,36 @@ describe("the Account screen's answer", () => {
   it("the password form is only taken with both labels, both limits, its button and its three sentences", () => {
     const whole = account();
     for (const part of [{ current: "" }, { next: "" }, { min: "12" }, { max: null }, { min: 200 }, { button: "" }, { wrong: "" }, { changed: undefined }, { notKnown: "" }, { notKnown: undefined }]) expect(isAccount({ ...whole, password: { ...whole.password, ...part } })).toBe(false);
+  });
+});
+
+describe("the \"Language\" row and its screen (plans/171)", () => {
+  it("takes an answer with no row (nothing to choose) and one with a whole row; refuses half a row", () => {
+    expect(isAccount(account())).toBe(true);
+    expect(isAccount(account({ language: { title: "Sprache", name: "Deutsch", change: "Ändern" } }))).toBe(true);
+    for (const half of [{ title: "Language", name: "English" }, { title: "Language", name: "", change: "Change" }, "English", null]) expect(isAccount(account({ language: half as never }))).toBe(false);
+  });
+
+  const languages = (list: unknown) => ({ title: "Language", languages: list });
+  it("the list of languages: each with its code and its own name, none twice, at most one in effect", () => {
+    expect(isLanguages(languages([{ code: "en", name: "English", chosen: false }, { code: "de", name: "Deutsch", chosen: true }, { code: "pt-BR", name: "Português (Brasil)", chosen: false }, { code: "zh-Hans", name: "简体中文", chosen: false }]))).toBe(true);
+    expect(isLanguages(languages([{ code: "en", name: "English", chosen: false }]))).toBe(true);
+    expect(isLanguages(languages([]))).toBe(false);
+    expect(isLanguages(languages([{ code: "en", name: "English", chosen: true }, { code: "en", name: "English", chosen: false }]))).toBe(false);
+    expect(isLanguages(languages([{ code: "en", name: "English", chosen: true }, { code: "de", name: "Deutsch", chosen: true }]))).toBe(false);
+    expect(isLanguages(languages([{ code: "German", name: "Deutsch", chosen: false }]))).toBe(false);
+    expect(isLanguages(languages([{ code: "de", name: "", chosen: false }]))).toBe(false);
+    expect(isLanguages(languages([{ code: "de", name: "Deutsch" }]))).toBe(false);
+    expect(isLanguages({ languages: [{ code: "en", name: "English", chosen: true }] })).toBe(false);
+    expect(isLanguages(null)).toBe(false);
+  });
+
+  it("the language a choice put in effect is read from its answer, and only a language's code", () => {
+    expect(languageChosen({ language: "de" })).toBe("de");
+    expect(languageChosen({ language: "pt-BR" })).toBe("pt-BR");
+    expect(languageChosen({ language: "Deutsch, bitte" })).toBeNull();
+    expect(languageChosen({})).toBeNull();
+    expect(languageChosen(null)).toBeNull();
   });
 });
 

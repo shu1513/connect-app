@@ -7,6 +7,9 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 const accept = vi.fn<(input: unknown) => Promise<"done" | "boxes">>(async () => "done");
 vi.mock("@/legal/accept", () => ({ acceptGeneralAgreements: (input: unknown) => accept(input) }));
 
+import { SIGN_IN_WORDS } from "./home/sign-in-words";
+import { translated } from "./home/translated";
+import { WELCOME_WORDS } from "./home/welcome-words";
 import { finishSigningUp, signUpStep, welcomeAgreements, welcomeWords } from "./welcome";
 
 const now = new Date("2026-12-06T12:00:00.000Z");
@@ -49,17 +52,52 @@ describe("what the sign-up form shows above its button (plans/112)", () => {
 
 describe("the welcome step's words", () => {
   it("a first sign-up: one last step, with the tick", () => {
-    expect(welcomeWords({ general: true, hostAgreement: false }, false, "Ann")).toEqual({ title: "One last step", intro: "Welcome, Ann. Your email address is confirmed.", adult: true, sentence: 'By pressing "Finish sign-up" you agree to the', button: "Finish sign-up" });
+    expect(welcomeWords({ general: true, hostAgreement: false }, false, "Ann")).toEqual({ title: "One last step", intro: "Welcome, Ann. Your email address is confirmed.", adult: true, sentence: 'By pressing "Finish sign-up" you agree to the', whole: null, button: "Finish sign-up" });
   });
 
   it("new general terms, with or without a new Host Agreement: updated terms, with the tick", () => {
-    const words = { title: "We have updated our terms", intro: "Ann, please read the current terms and accept them to carry on.", adult: true, sentence: 'By pressing "Accept the updated terms" you agree to the updated', button: "Accept the updated terms" };
+    const words = { title: "We have updated our terms", intro: "Ann, please read the current terms and accept them to carry on.", adult: true, sentence: 'By pressing "Accept the updated terms" you agree to the updated', whole: null, button: "Accept the updated terms" };
     expect(welcomeWords({ general: true, hostAgreement: false }, true, "Ann")).toEqual(words);
     expect(welcomeWords({ general: true, hostAgreement: true }, true, "Ann")).toEqual(words);
   });
 
   it("only a new Host Agreement: its own title and button, and no tick", () => {
-    expect(welcomeWords({ general: false, hostAgreement: true }, true, "Hana")).toEqual({ title: "We have updated the Host Agreement", intro: "Hana, please read the new version and accept it to carry on.", adult: false, sentence: 'By pressing "Accept the new version" you agree to the updated', button: "Accept the new version" });
+    expect(welcomeWords({ general: false, hostAgreement: true }, true, "Hana")).toEqual({ title: "We have updated the Host Agreement", intro: "Hana, please read the new version and accept it to carry on.", adult: false, sentence: 'By pressing "Accept the new version" you agree to the updated', whole: null, button: "Accept the new version" });
+  });
+
+  it("the whole sentence, as the website says it: the button's words and each document's name, its place marked (plans/171, piece 1c)", () => {
+    const general = ["Terms of Service", "Payment Terms", "Community Rules"];
+    expect(welcomeWords({ general: true, hostAgreement: false }, false, "Ann", general).whole).toBe('By pressing "Finish sign-up" you agree to the <first>Terms of Service</first>, the <second>Payment Terms</second> and the <third>Community Rules</third>.');
+    expect(welcomeWords({ general: true, hostAgreement: true }, true, "Ann", [...general, "Host Agreement"]).whole).toBe(
+      'By pressing "Accept the updated terms" you agree to the updated <first>Terms of Service</first>, the <second>Payment Terms</second>, the <third>Community Rules</third> and the <fourth>Host Agreement</fourth>.',
+    );
+    expect(welcomeWords({ general: false, hostAgreement: true }, true, "Hana", ["Host Agreement"]).whole).toBe('By pressing "Accept the new version" you agree to the updated <first>Host Agreement</first>.');
+    // No sentence names five documents: none is said, rather than one that leaves a document out.
+    expect(welcomeWords({ general: true, hostAgreement: true }, true, "Ann", [...general, "Host Agreement", "One more"]).whole).toBeNull();
+  });
+
+  it("in another language the button, the sentence that names it and the step's other words are all in that language", () => {
+    const german = {
+      language: "de",
+      welcome: translated(WELCOME_WORDS, { lastTitle: [WELCOME_WORDS.lastTitle, "Ein letzter Schritt"], lastIntro: [WELCOME_WORDS.lastIntro, "Willkommen, {name}."], lastButton: [WELCOME_WORDS.lastButton, "Registrierung abschließen"] }),
+      signIn: translated(SIGN_IN_WORDS, { agreeOne: [SIGN_IN_WORDS.agreeOne, "Mit „{button}“ stimmst du diesem Dokument zu: <first>{first}</first>."] }),
+    };
+    expect(welcomeWords({ general: true, hostAgreement: false }, false, "Ann", ["Terms of Service"], german)).toEqual({
+      title: "Ein letzter Schritt",
+      intro: "Willkommen, Ann.",
+      adult: true,
+      sentence: 'By pressing "Registrierung abschließen" you agree to the',
+      whole: "Mit „Registrierung abschließen“ stimmst du diesem Dokument zu: <first>Terms of Service</first>.",
+      button: "Registrierung abschließen",
+    });
+  });
+
+  it("the sign-up form's step: the tick, the button and the whole sentence, in English and in another language", () => {
+    const step = signUpStep(now);
+    expect(step.whole).toBe('By pressing "Create account" you agree to the <first>Terms of Service</first>, the <second>Payment Terms</second> and the <third>Community Rules</third>.');
+    const german = signUpStep(now, { language: "de", signIn: translated(SIGN_IN_WORDS, { adult: [SIGN_IN_WORDS.adult, "Ich bin 18 oder älter."], createAccount: [SIGN_IN_WORDS.createAccount, "Konto erstellen"], agreeThree: [SIGN_IN_WORDS.agreeThree, "Mit „{button}“ stimmst du zu: <first>{first}</first>, <second>{second}</second>, <third>{third}</third>."] }) });
+    expect([german.adult, german.button, german.whole]).toEqual(["Ich bin 18 oder älter.", "Konto erstellen", "Mit „Konto erstellen“ stimmst du zu: <first>Terms of Service</first>, <second>Payment Terms</second>, <third>Community Rules</third>."]);
+    expect(german.agreements).toEqual(step.agreements);
   });
 
   it("the sentence beside the button always names the button's own words", () => {

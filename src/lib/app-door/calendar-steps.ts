@@ -3,6 +3,7 @@ import type { AppAccountDone, AppConnectCalendarDone, AppConnectCalendarStart } 
 import { connectTryState, saidAfterUnlink, startConnectFromApp, unlinkCalendar } from "@/lib/calendar/connections";
 import { APP_NAME } from "@/lib/home/app-name";
 import type { CalendarService } from "@/lib/calendar/services";
+import { words } from "@/words/areas";
 
 /**
  * "Your calendar" on the phone app's Account screen (plans/145-calls-in-your-own-calendar, parts 3 and 4;
@@ -31,7 +32,7 @@ export async function calendarAppStep(request: Request, step: string, service: C
   try {
     if (step === "start") {
       const started = !me.paused && service.openFor(me.email) ? await startConnectFromApp({ userId: me.id, now: new Date(), service }) : null;
-      return started ? answer(started satisfies AppConnectCalendarStart) : refuse("not_found");
+      return started ? answer(started satisfies AppConnectCalendarStart) : refuse("not_found", undefined, undefined, asked.language);
     }
     if (step === "done") {
       const body: unknown = await request.json().catch(() => null);
@@ -41,11 +42,11 @@ export async function calendarAppStep(request: Request, step: string, service: C
     if (step === "unlink") {
       // Nothing is said for Google and Outlook: the line that said it was connected is gone, and the buttons are
       // back. For Apple's Calendar one sentence: the person removes the subscription there themselves.
-      return answer({ said: saidAfterUnlink(await unlinkCalendar(me.id, new Date()), APP_NAME) } satisfies AppAccountDone);
+      return answer({ said: saidAfterUnlink(await unlinkCalendar(me.id, new Date()), APP_NAME, words(asked.language, "account"), asked.language) } satisfies AppAccountDone);
     }
-    return refuse("not_found");
+    return refuse("not_found", undefined, undefined, asked.language);
   } catch (error) {
     console.error("[app account] a step on the calendar failed", error instanceof Error ? error.name : "error");
-    return refuse("not_valid");
+    return refuse("not_valid", undefined, undefined, asked.language);
   }
 }

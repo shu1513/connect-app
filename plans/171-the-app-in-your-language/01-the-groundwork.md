@@ -297,6 +297,57 @@ read these pages (`app-account-check`, `app-delete-check`, `facebook-sign-in-che
 pressed, the account page in German, a wrong password answered in German, the language changed from the
 row and back on the row in English.
 
+## Piece 1c, first half, as built (24 December 2026)
+
+Piece 1c is built in two pull requests, like 1b. This first one is **the server's side: what the phone apps
+are answered.** The apps themselves are the second. Nothing changes for anyone yet: an app that is installed
+today names no language, and is answered in English word for word as before.
+
+- **A refusal of the door is said in the asker's language** (`src/lib/app-door/gate.ts`): "Please sign in.",
+  "Please confirm your email address first…", "Please accept the current terms to carry on.", "Your account
+  is paused.", and "this version of the app is too old", which is said before anyone's sign-in is read and so
+  goes by the phone's own language. The nine sentences are a new area, `door`
+  (`src/lib/app-door/door-words.ts`), with German. An address whose own sentences have not been moved yet
+  hands `refuse` no language and says English, as the rest of its answer does.
+- **The opening answer names the language in effect** (`AppStart.language`): the app will say its own screens
+  in the same one, so a screen never mixes two.
+- **The sign-up step and the welcome step** answer in the asker's language, and carry the sentence beside the
+  button whole (`whole`), as the website says it, with each document's place marked:
+  "…the <first>Terms of Service</first> and the <second>Payment Terms</second>." The app will draw each
+  marked place as that document, a link to its exact version. Until now the apps showed the sentence's
+  beginning, a colon, and the documents as a list under it; that form cannot be said in German, where the
+  verb comes last. Copies of the app from before still read the old field, which is unchanged.
+  One helper says the sentence for the website and the apps (`agreementSaid`), and one reads it for drawing
+  (`agreementPieces`, both in `src/lib/home/welcome-words.ts`): a marked place is that place's own document
+  whatever stands inside the mark, and a sentence that does not mark every document exactly once is not drawn
+  at all.
+- **The Account screen's answer and its steps** (`src/lib/app-door/account.ts`,
+  `src/app/api/app/account/[step]`, the calendar steps) in the asker's language. The calendar's line and
+  buttons are said again from finished English, as on the website's page.
+- **The "Language" row** in that answer (`AppAccount.language`): its name, the language in effect under its
+  own name, and "Change". Only while there is a language to choose, as on the website.
+- **A new address, `/api/app/account/language`**: the languages to choose from (English and what is open; a
+  founder's account also the closed ones) and choosing one. A choice is kept on the account, as the website
+  keeps it. The phone keeps nothing.
+
+Not in this half, on purpose:
+
+- **Everything else the apps are answered** (the home screen, calls, booking, hosting, messages…) stays
+  English: each moves with its part of the plan, as on the website.
+- **The photo part, a person's average and the names of the time zones** inside the Account screen's answer:
+  with the parts that share them, as on the website.
+- **A signed-out choice of language in the app.** Signed out, the app goes by the phone's language. A person
+  chooses on the Account screen. (The phone's own settings list of the app's languages is part 7.)
+
+Found on the way, and not part of this plan: `scripts/app-sweep-check.ts` fails on `main` since the legal
+review of 23 December 2026. The ID-check notice that the apps show now lists "start a project" among the
+things a host needs her ID for, and nothing about a project may be said in the apps. Told to the founder.
+
+Checked: 3,037 unit tests and the apps' 598; lint, types, a build; `scripts/language-check.ts --app` on the
+private database (87 checks: 32 new, which ask the running website as a phone does, in German, in English,
+and as a copy of the app that names no language); `app-account-check`, `app-delete-check`,
+`calendar-connect-check`, `agreements-check`; `app-sweep-check` (its one failure is the one above).
+
 ## Astra's read of piece 1b's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: English and the answers to the phone apps are word for word as before; no way for a visitor to

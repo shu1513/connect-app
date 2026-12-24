@@ -13,5 +13,5 @@ import { answer, appRequest } from "@/lib/app-door/gate";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await accountFor(asked.person!));
+  return answer(await accountFor(asked.person!, { language: asked.language, open: asked.switches.openLanguages }));
 }
