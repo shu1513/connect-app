@@ -24336,3 +24336,12 @@ now says "the video service's record of the call"; four comments and one test's 
 taken: showing the sentence only for calls where the app could really answer by itself (every charge still open, no
 frozen month, no block before the end). It was so before this change too, the sentence says "can", and it is a
 question in the lawyer file (section 42, point 17).
+
+Second round (the heading, the "i", the money line): one point, taken. In the phone apps the button around the small
+"i" was 22 points tall; it is now a finger tall and wide (44 points), in a row as tall. Astra found nothing wrong on
+the website (the "i" cannot send the form it stands near), in what the apps are sent, in the check scripts, or in the
+three short lines, which say what the one sentence said.
+
+Checked: the unit tests, lint and the type check; `scripts/app-refunds-check.ts` and `scripts/refunds-check.ts` on a
+private database with Stripe's test mode; the box, the form, the "i" pressed and a host's page after her answer in a
+real browser (pictures for the founder). Not looked at on a phone.

@@ -369,7 +369,7 @@ function Record({ record }: { record: AppRefundRecord }) {
       {/* What the record is and is not: behind the small "i" beside the title (the founder, 23 December 2026), in a little box of its own with its "×". */}
       <View style={styles.top}>
         <Text style={[styles.strong, { color: colors.text }]}>{record.title}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={record.about.label} accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(!aboutOpen)} hitSlop={14} style={styles.about}>
+        <Pressable accessibilityRole="button" accessibilityLabel={record.about.label} accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(!aboutOpen)} style={styles.about}>
           <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
             <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
               i
@@ -427,8 +427,9 @@ const styles = StyleSheet.create({
   words: { flex: 1, fontSize: type.body, lineHeight: 22 },
   strong: { fontSize: type.body, lineHeight: 22, fontWeight: "700" },
   record: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
-  top: { flexDirection: "row", alignItems: "center" },
-  about: { height: 22, justifyContent: "center", marginLeft: 10 },
+  // (The row is a finger tall, so the whole button around the small mark can be pressed: a press outside a row's own bounds is not felt.)
+  top: { flexDirection: "row", alignItems: "center", minHeight: shape.touch },
+  about: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
   aboutBox: { flexDirection: "row", borderWidth: 1, borderRadius: shape.field },
