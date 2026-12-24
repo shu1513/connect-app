@@ -817,6 +817,8 @@ export type AppHostPage = {
       held: string | null;
       /** The time left does not cover a call. */
       tooLittle: boolean;
+      /** Then her shortest call with that time and the rest by card (plans/169): the line that says both parts, and her open times that end inside the paid month. */
+      part?: { words: string; minutes: number; starts: string[] } | null;
       /** Whether times can be booked with this month from the app. False where the apps may not take the month's payment and it is only held so far. */
       canBook: boolean;
       lengths: AppLength[];
@@ -1033,6 +1035,8 @@ export type AppBookSummary =
       kept: string | null;
       /** A proposal of other times this start was chosen out of (plans/131): it goes back with the request as `proposal`, and the call is booked at once. */
       proposal?: string | null;
+      /** A call with the member's time left and the rest by card (plans/169): both parts, which go back with the request as `part`. `price` then says both. */
+      part?: { memberMinutes: number; cardCents: number } | null;
       /** The host's heading. Its account line stands under the title, so that two hosts with the same typed name can be told apart at the last step. */
       heading: AppHeading;
       title: string;

@@ -5,6 +5,7 @@
  * (waiting-words.ts). The answer is built field by field: no account id travels, and nothing
  * about a customer whose account is closed or who is across a block.
  */
+import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -39,15 +40,21 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
   return calendar?.timeZone ?? null;
 }
 
+/** A request's price in a few words: "$40.00", or both parts of a call with member time and the rest by card (plans/169): "10 min member time + $6.67". */
+export function requestPriceShort(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }): string {
+  const parts = partsOfBooking(booking);
+  return parts ? partPrice(parts) : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
+}
+
 /**
  * How a host answers a waiting request: the buttons, and the question the app asks before it accepts. `zone`: her
  * calendar's time zone, for "Propose another time" (plans/69, decision 4), which is on every waiting request but
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number; partMonthId?: string | null; memberMinutes?: number | null }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false): AppAnswer {
   const instant = booking.source === "now";
-  const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
+  const price = requestPriceShort(booking);
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
   const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents) : null;
   return {
@@ -124,7 +131,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     kind: booking.source === "now" ? "now" : "booked",
     name: row.customerName,
     minutes: booking.lengthMinutes,
-    price: booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free",
+    price: requestPriceShort(booking),
     // No length and no total to name (plans/85): the line the website's list shows for such a request.
     ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
     respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,

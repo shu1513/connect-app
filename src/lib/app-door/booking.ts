@@ -37,6 +37,7 @@ import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { named } from "./people";
 import { acceptNeeds, answerFor, calendarZoneOf } from "./requests";
 import { mayInApp } from "./rules";
+import { partOfferLine } from "@/lib/membership/part-words";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
 import { requestsWithTimeTaken } from "@/lib/booking/bookings";
 
@@ -51,10 +52,10 @@ const NOW_WAITING_REFRESH_SECONDS = 2;
  * What a customer reads before asking this host for this time, or null when there is no such page
  * for anyone to open. The same four outcomes as the website's page, by the same function.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null }, now: Date): Promise<AppBookSummary | null> {
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
-  const page = await gatherBookPage(person, profile, typeof asked.kept === "string" ? { start: asked.start, length: asked.length, kept: asked.kept } : typeof asked.proposal === "string" ? { start: asked.start, length: undefined, proposal: asked.proposal } : { start: asked.start, length: asked.length }, now);
+  const page = await gatherBookPage(person, profile, typeof asked.kept === "string" ? { start: asked.start, length: asked.length, kept: asked.kept } : typeof asked.proposal === "string" ? { start: asked.start, length: undefined, proposal: asked.proposal } : typeof asked.part === "string" ? { start: asked.start, length: undefined, part: asked.part } : { start: asked.start, length: asked.length }, now);
   const name = profile.displayName;
   // Only too close (plans/101-booking-on-short-notice.md, rule 9): the whole reason travels as the title of the
   // answer every app knows for a time that is gone, so an app installed before this change says it too.
@@ -84,7 +85,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
     hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
-    price: BOOK_WORDS.price(page.totalCents, page.minutes),
+    // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
+    ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
+    price: page.part ? partOfferLine(page.part) : BOOK_WORDS.price(page.totalCents, page.minutes),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed),
     pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),

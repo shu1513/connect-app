@@ -78,6 +78,10 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a request or a call at that time.", button: "See your calls and requests" })).toBe(true);
     expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a call then." })).toBe(false);
     expect(isBookSummary(summary)).toBe(true);
+    // With the member's time left and the rest by card (plans/169): both parts, which go back with the request.
+    expect(isBookSummary({ ...summary, part: { memberMinutes: 10, cardCents: 667 } })).toBe(true);
+    expect(isBookSummary({ ...summary, part: null })).toBe(true);
+    expect(isBookSummary({ ...summary, part: { memberMinutes: 10 } })).toBe(false);
     expect(isBookSummary({ kind: "gone", title: "That time is no longer open", button: "Choose another time" })).toBe(true);
     expect(isBookSummary({ kind: "own", title: "This is your own page", words: "You cannot book a call with yourself." })).toBe(true);
     expect(isBookSummary({ kind: "confirm_id", title: "One thing first", words: "…", small: "…", button: "Confirm who I am" })).toBe(true);

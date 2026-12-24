@@ -1886,6 +1886,19 @@ async function main() {
     const box = await boxFor(open[0]);
     check("the box under the chosen time: 15 minutes, $3.33 for the card, his 10 minutes", box.kind === "ok" && box.minutes === 15 && box.totalCents === 333 && box.paid && box.part?.memberMinutes === 10, box.kind);
     check("his home page has his line, with 10 minutes left", (await homeLine())?.minutesLeft === 10);
+    // The phone apps (piece 4): the same offer on her screen, the same box, by the same rules.
+    const { hostPageFor } = await import("../src/lib/app-door/host-page");
+    const { switchesForApps } = await import("../src/lib/app-door/start");
+    const forApps = switchesForApps(await switches());
+    const screenOf = async (viewer: Person, memberships: "on" | "off" = "on") => (await hostPageFor({ id: viewer.id }, handle, {}, { ...forApps, memberships }, { counted: false, signedInId: viewer.id }))?.membership?.member ?? null;
+    const screen = await screenOf(m.member);
+    check(
+      "the app's screen of her page: the offer's line, her shortest length, and the times of the website's page",
+      screen?.tooLittle === true && screen.part?.words === "15 minutes: your 10 member minutes + $3.33" && screen.part.minutes === 15 && screen.part.starts.join() === (onPage?.part?.starts ?? []).map((start) => start.toISOString()).join(),
+      screen?.part?.words,
+    );
+    check("the app: none for a member whose time covers a call, and none where memberships are off for the apps", (await screenOf(whole.member))?.part === null && (await screenOf(m.member, "off")) === null);
+    // (The app's box under a chosen time is checked through the app's own address: scripts/app-booking-check.ts, journey 11.)
 
     const first = await T.send(m, open[0]);
     check("the request is an ordinary one for the card's part, with the member's part written on it", first.stage === "waiting" && first.source === "customer" && first.lengthMinutes === 15 && first.totalCents === 333 && first.partMonthId === m.monthId && first.memberMinutes === 10 && first.memberCents === 500, first);
@@ -1895,6 +1908,10 @@ async function main() {
     check("while it waits, the offer is gone from her page, from the box and from his home page", (await pageOf(m.member))?.part === null && (await boxFor(open[1])).kind === "gone" && (await homeLine()) === undefined);
     const { requestPrice } = await import("../src/lib/booking/request-words");
     check("the request's price says both parts", requestPrice(first, "host").words === "10 min member time + $3.33", requestPrice(first, "host").words);
+    const { answerFor, requestPriceShort } = await import("../src/lib/app-door/requests");
+    const sure = answerFor(first, "Sam", null, null).sure.map((piece) => (typeof piece === "string" ? piece : "…")).join("");
+    check("the app: the host's list and her question before accepting say both parts", requestPriceShort(first) === "10 min member time + $3.33" && /for 10 min member time \+ \$3\.33\?$/.test(sure), sure);
+    check("the app: while it waits, the offer is gone from her screen", (await screenOf(m.member))?.part === null);
     await T.BK.decline({ bookingId: first.id, hostId: host.id, now: new Date() });
     check("her no leaves the month as it was", (await places(m.monthId)) === "500/0/0/5500/0/0", await places(m.monthId));
 

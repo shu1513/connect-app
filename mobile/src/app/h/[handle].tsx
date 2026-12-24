@@ -87,6 +87,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // One box with a card field at a time (Stripe's kit knows one field): while this one is open the request for a
   // chosen time is not drawn, and pressing a time closes this one.
   const [nowOpen, setNowOpen] = useState(false);
+  // The time pressed last was one of the member's own box (plans/169): then its request box is the one shown, and the ordinary calendar's is not.
+  const [partPicked, setPartPicked] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
   // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
   const [zone, setZone] = useState(phoneZone);
@@ -244,7 +246,10 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
    */
   function callNow(minutes: number | null) {
     if (!signedIn) return wayIn("/sign-up", null);
-    if (minutes === null) return setNowOpen(true);
+    if (minutes === null) {
+      setPartPicked(false);
+      return setNowOpen(true);
+    }
     router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
@@ -263,7 +268,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
    * A time was chosen on her calendar: the request stands right there, under the times, with no other screen
    * (plans/122-book-on-the-calendar.md). Someone only looking signs up or signs in first, and comes back to this page and this time.
    */
-  function requestBox(start: string, minutes: number | null) {
+  function requestBox(start: string, minutes: number | null, part = false) {
     if (!minutes) return null;
     if (!signedIn) {
       // Someone who came by her link is new, most likely: straight to sign-up, with the way in for the others under it.
@@ -277,9 +282,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
     // A box of its own for each time: nothing typed for one is left standing for another. The box of the time that was
     // chosen before signing up or signing in is brought into sight when the page opens with it (plans/147-sign-up-to-book.md).
     return (
-      <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
+      <IntoSight key={`${start} ${minutes}${part ? " part" : ""}`} on={!part && first?.start === start}>
         <ShownZone.Provider value={pickedZone}>
-          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} onSent={next ? () => toStars(next, true) : undefined} />
+          <RequestBox handle={handle} time={part ? { start, length: minutes, part: true } : { start, length: minutes }} kept={null} onSent={next ? () => toStars(next, true) : undefined} />
         </ShownZone.Provider>
       </IntoSight>
     );
@@ -467,7 +472,13 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             </Words>
             <TextLink label={membership.open} onPress={openMembership} />
             {member.held ? <Words soft>{member.held}</Words> : null}
-            {!member.canBook ? null : member.tooLittle ? (
+            {!member.canBook ? null : member.tooLittle && member.part ? (
+              // Her shortest call with the time left and the rest by card (plans/169): a request, under the chosen time.
+              <>
+                <Words>{member.part.words}</Words>
+                <OpenTimes starts={member.part.starts} zone={shownZone} onZone={pickZone} now={clock} under={(start) => (partPicked ? requestBox(start, member.part!.minutes, true) : null)} onPick={() => { setPartPicked(true); setNowOpen(false); }} />
+              </>
+            ) : member.tooLittle ? (
               <Words>The time you have left does not cover a call with {page.name}. You can still ask for one the ordinary way below, at the regular price.</Words>
             ) : (
               <>
@@ -526,7 +537,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => (nowOpen ? null : requestBox(start, page.ask.chosen))} onPick={() => setNowOpen(false)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => (nowOpen || partPicked ? null : requestBox(start, page.ask.chosen))} onPick={() => { setNowOpen(false); setPartPicked(false); }} />}
               {waitBox("ask")}
             </>
           )}
