@@ -24539,3 +24539,15 @@ automatic refund." (the builder's choice: "Call connection" stays in quotation m
 it). The rule of one request per call is unchanged; only the words are gone. The lawyer file, section 42, point 17,
 asks about the firmer "you get". Where: `askWords` in `src/lib/call-page/refund-words.ts`; the phone apps are sent
 the same words.
+
+### The refund form: an "×" back to the two reasons (24 December 2026)
+
+The founder: after pressing "Connection issue" "you can't go back", and asked for an "×". After "Connection issue" the
+"Call connection" box now has an "×" at its right that leads back to the two reasons, "Connection issue" and
+"Something else"; nothing is sent. (The builder also showed an "×" at the top of the whole form and advised that one;
+the founder saw both pictures: "I like second version better", the one in the "Call connection" box.) The form after
+"Something else" has no such box and keeps only "Do not ask". On the
+website it is a link to `?refund=1#refund` (and the box with the two reasons now stands open there also when it is not
+behind the three dots); in the phone apps it does what "Do not ask" does. "Do not ask" stays. Where:
+`src/app/calls/[id]/results/refund-request.tsx`, `mobile/src/results/refund-box.tsx`. The phone screen was not looked
+at on a phone.
