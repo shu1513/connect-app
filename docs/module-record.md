@@ -24587,6 +24587,19 @@ afterwards), and the customer is still told it on his side. Not changed: the sen
 membership. The lawyer file, section 42, asks whether the host must be told the rule at that moment. Where:
 `requestWords` in `src/lib/call-page/refund-words.ts`, `src/lib/refunds/emails.ts`.
 
+### The Identity Check Notice names no project: it points to the Host Agreement (24 December 2026)
+
+Found by `scripts/app-sweep-check.ts`: the phone apps' identity answer said "start a project". The apps show the
+Identity Check Notice whole above the button that starts a check (`identityFor` in `src/lib/app-door/identity.ts`), and
+the draft of 23 December had added those words to section 1. The apps may say nothing of a project, and the website
+and the apps must show the very same text, because an agreement is kept as the notice's version. The founder chose
+a pointer: the sentence now ends "... offer a membership, keep or propose a time for someone, or do the other things
+section 2.1 of the Host Agreement names." The Host Agreement still names "start a project", and the website still
+refuses a host who tries before the check. The draft was corrected in place: it had never been on the live site
+(`creatorblvd.com/identity-notice?version=2026-12-23` answered 404 that day), so nobody had agreed to it. A test in
+`src/legal/registry.test.ts` now refuses the four words in the notice in effect. The lawyer file, section 118,
+point 49, asks whether a pointer is enough. Where: `src/legal/documents/identity-check-notice/2026-12-23.ts`.
+
 ## Agreements: no email about a coming version (24 December 2026)
 
 The founder: a changed agreement is accepted on one screen the next time the person opens the Service, "just like

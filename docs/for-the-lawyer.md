@@ -7304,6 +7304,22 @@ licensed lawyer should weigh:
 48. **The offer to settle in an arbitration** (Terms 20.7) no longer moves any fee onto a
     customer (California Code of Civil Procedure 1284.3). Could a narrower rule that still
     deters be kept?
+49. **The Identity Check Notice no longer names a project; it points to the Host Agreement**
+    (the founder, 24 December 2026). The draft of 23 December said in section 1 that a host
+    who has not passed the check cannot "accept a request for a call, switch on "available
+    now", offer a membership, start a project, or keep or propose a time for someone." The
+    phone apps show this notice whole, above the button that starts the check, and the apps
+    may say nothing of a project (the app stores' fee rules). The website and
+    the apps must show the very same text, because a person's agreement is kept as the
+    notice's version. So the sentence now ends: "... offer a membership, keep or propose a
+    time for someone, or do the other things section 2.1 of the Host Agreement names." The
+    Host Agreement, section 2.1, still names "start a project", and the website still refuses
+    a host who tries before the check. The draft was corrected in place: it had never been on
+    the live site, so nobody had agreed to it. Is a pointer to another document enough in a
+    notice that is also our written policy on face data and the text a person agrees to before
+    the check, or must the notice itself list everything that waits for the check? And does
+    it matter that a person reading it in a phone app has to open the Host Agreement on the
+    website to see the rest?
 
 ## 119. No email about a coming version of an agreement (new, 24 December 2026; decided by the founder; built)
 

@@ -167,6 +167,20 @@ describe("the list of legal documents", () => {
     expect(text).toContain("a member of our staff may look at the pictures of your check in Stripe's own dashboard");
   });
 
+  // The phone apps show this notice whole, above the button that starts a check (src/lib/app-door/identity.ts), and
+  // the apps say nothing of a project, a contribution, a diary or a tip (scripts/app-sweep-check.ts keeps watch with
+  // the same words). So the notice names none of them: for what else waits for the check it points to section 2.1 of
+  // the Host Agreement, whose text the apps never show.
+  it("the Identity Check Notice in effect names no project, contribution, diary or tip, and points to the Host Agreement for what else waits for the check", () => {
+    const now = new Date();
+    const text = textOf("identity-check-notice", currentVersion("identity-check-notice", now).version)!.replace(/\s+/g, " ");
+    expect(text).not.toMatch(/project|contribut|diary|\btip(s|ped|ping)?\b/i);
+    expect(text).toContain('switch on "available now", offer a membership, keep or propose a time for someone, or do the other things section 2.1 of the [Host Agreement](host-agreement.md) names.');
+    const hosts = textOf("host-agreement", currentVersion("host-agreement", now).version)!.replace(/\s+/g, " ");
+    expect(hosts).toContain('2.1 **Applying.**');
+    expect(hosts).toContain('**You must pass the identity check before you can accept a request for a call, switch on "available now", offer a membership, start a project, or keep or propose a time for someone.**');
+  });
+
   // plans/62-stand-in-hosts.md, part 4, decision 34: the short notice beside the box says what, why, for how long, who does it, and how to say no.
   it("the Face Check Notice in effect says what is collected, that it is not kept, who does it, and how to say no", () => {
     const text = textOf("face-check-notice", currentVersion("face-check-notice", new Date()).version)!.replace(/\s+/g, " ");
