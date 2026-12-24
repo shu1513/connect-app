@@ -99,7 +99,7 @@ describe("the email", () => {
     expect(email.text).toContain("https://connect.example/payment-terms?version=2026-11-20\n");
     expect(email.text).toContain(`From 15 April 2027 we ask you to accept the new version the next time you use ${APP_NAME}.`);
     expect(email.text).toContain("ask us to close your account before 15 April 2027");
-    expect(email.text).toContain("stay under the version that applied when they were agreed");
+    expect(email.text).toContain("keep the price, the cancelling rule and the refund rules they were agreed with");
     expect(email.text).not.toContain("section 20.10");
   });
 
@@ -113,7 +113,7 @@ describe("the email", () => {
     const hosting = noticeEmail({ name: "host-agreement", version: host }, { name: "Bo" }, "https://c.example", held).text;
     expect(hosting).toContain(`From 15 April 2027 we ask you to accept the new version the next time you use ${APP_NAME}.`);
     expect(hosting).toContain("by closing your host page before 15 April 2027");
-    expect(hosting).toContain("does not apply to calls already booked or to membership months already begun");
+    expect(hosting).toContain("A call already asked for or booked and a membership month already begun keep the price, the cancelling rule and the refund rules they were agreed with.");
     expect(hosting).not.toContain("close your account");
     const privacy = add("privacy-policy", { version: "2027-03-01", effectiveFrom: "2027-04-15" });
     const told = noticeEmail({ name: "privacy-policy", version: privacy }, { name: "Bo" }, "https://c.example", held).text;

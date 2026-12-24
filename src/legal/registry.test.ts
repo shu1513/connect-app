@@ -60,10 +60,11 @@ describe("the list of legal documents", () => {
   // "self-employed": the short version and sections 3.1, 3.8 and 3.9; the one of 15 December, plans/117, a tip's
   // payment fee comes out of the tip: the short version and sections 6.3 and 21.4; the one of 17 December,
   // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2; the one of
-  // 21 December, plans/155, a host who is away: the short version and sections 10.7a and 17.2b.)
+  // 21 December, plans/155, a host who is away: the short version and sections 10.7a and 17.2b; the one of
+  // 23 December, the second legal review, docs/legal/lawyer-review-2026-12-23/.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-21");
+    expect(newest.version).toBe("2026-12-23");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -84,7 +85,9 @@ describe("the list of legal documents", () => {
     expect(section).toContain("This agreement gives you no right to wages, a minimum wage, overtime pay, paid holidays, sick pay, benefits, insurance or a pension from us.");
     expect(section).toContain("Your price is what your customer pays for your call: it is not a wage from us, and it is not a promise of earnings.");
     expect(section).toContain("3.9 **Your own duties as a self-employed person.**");
-    expect(section).not.toContain("3.10");
+    // (The second legal review of 23 December 2026 added 3.10, the fallback if a court or an authority sees it differently.)
+    expect(section).toContain("3.10 **If a court or an authority sees it differently.**");
+    expect(section).not.toContain("3.11");
   });
 
   // plans/99-host-misses-calls.md (the founder's decision of 7 December 2026): two booked calls in a row that a host is
@@ -131,13 +134,13 @@ describe("the list of legal documents", () => {
     expect(privacy).not.toContain("is not told who follows them");
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     // Part 3 (the founder, 7 December 2026): a follower's own host page too, while it is open to everyone.
-    expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is hidden, or not approved, is not shown to them.");
+    expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is not open to everyone is not shown to them.");
     expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, the social accounts you connected, and your own host page if you have one that is open to everyone.");
     // (Since plans/132 the accounts a follower connected are named there too, and that they are no way to write to anyone.)
     expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, the social accounts they connected, the day they began to follow you, and their own host page while it is open to everyone)");
     expect(agreement).toContain("For a person who asks you for a call you see their name, their photo if they have one, the social accounts they connected, what they wrote about the call, whether their ID is confirmed, and how often you have talked.");
     expect(agreement).toContain("For a person who follows you, you see their name, their photo if they have one, the social accounts they connected, and the day they began to follow you.");
-    expect(agreement).toContain("This holds for a social account they connected: seeing its name is not an invitation to write to them there.");
+    expect(agreement).toContain("This holds for a social account they connected: seeing its name is not an invitation to write to them there");
     expect(textOf("terms-of-service", DOCUMENTS["terms-of-service"].versions.at(-1)!.version)!.replace(/\s+/g, " ")).toContain("A host you ask for a call sees your name, your photo if you have one, the social accounts you connected, what you wrote about the call, and whether your ID is confirmed.");
     expect(agreement).toContain("You do not get card numbers, identity documents, whom your followers follow besides you");
     expect(agreement).not.toContain("identity documents, who follows you");
@@ -187,7 +190,10 @@ describe("the list of legal documents", () => {
     // (Each sentence without its end: from 5 and 6 December 2026 the drafts of plans/81-do-not-delete-yet.md go on
     // with "unless it is still needed for an open case", and this test reads whichever version is in effect today.)
     expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 6 months after the report is closed");
-    expect(textNow("privacy-policy")).toContain("Only our staff see it, and we delete it 6 months after the report is closed");
+    // (From 25 December 2026, the second legal review, the sentence reads "Only our staff see it, unless we must hand
+    // it over or need it as evidence (section 4.4), and we delete it 6 months after the report is closed".)
+    expect(textNow("privacy-policy")).toContain("Only our staff see it");
+    expect(textNow("privacy-policy")).toContain("we delete it 6 months after the report is closed");
     expect(textNow("terms-of-service")).toContain("we delete it 6 months after the report is closed");
     for (const name of ["terms-of-service", "privacy-policy"] as const) expect(textNow(name)).not.toContain("30 days after the report is closed");
     expect(textNow("privacy-policy")).not.toContain("We never see or keep your ID document");
@@ -252,12 +258,14 @@ describe("which version is in effect", () => {
     expect(comingVersion("terms-of-service", at("2026-12-14T00:00:00Z"))?.version).toBe("2026-12-15");
     // (On 15 and 16 December the draft of 17 December was coming: plans/132, a host sees the accounts a customer connected.)
     expect(comingVersion("terms-of-service", at("2026-12-15T00:00:00Z"))?.version).toBe("2026-12-17");
-    expect(comingVersion("terms-of-service", at("2026-12-17T00:00:00Z"))).toBeNull();
+    // (From 17 to 22 December the draft of 23 December was coming: the second legal review.)
+    expect(comingVersion("terms-of-service", at("2026-12-17T00:00:00Z"))?.version).toBe("2026-12-23");
+    expect(comingVersion("terms-of-service", at("2026-12-23T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-17");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-23");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -297,11 +305,13 @@ describe("which version is in effect", () => {
     // (And the Payment Terms have one of 19 December 2026: plans/151, part 5, a call now's card is saved and has no tick box.)
     expect(generalStamp(at("2026-12-19T00:00:00Z"))).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-19|community-rules@2026-12-03");
     // (And one of 20 December 2026: plans/152, part 3, a known card's first part of a call now is 75 minutes.)
-    const latest = generalStamp(at("2026-12-20T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-20|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-20T00:00:00Z"))).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-20|community-rules@2026-12-03");
+    // (And all three have one of 23 December 2026: the second legal review, docs/legal/lawyer-review-2026-12-23/.)
+    const latest = generalStamp(at("2026-12-23T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-23|payment-terms@2026-12-23|community-rules@2026-12-23");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-20|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-23|community-rules@2026-12-23");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -335,7 +345,7 @@ describe("which version is in effect", () => {
     // like any other, and there is no box to tick (plans/151, part 5); the draft before keeps its words.
     expect(terms).toContain("that card is kept for that call only");
     expect(terms).toContain("A card you type with a request for one is saved in your account like any other (section 2.2a), or you ask with a card saved there before.");
-    expect(terms).toContain('The words under "Card terms", right above the button, say this for your own call');
+    expect(terms).toContain('The words under "Card terms" say this for your own call, with the host\'s price.');
     expect(terms).not.toContain("The card you type with a request for one is kept for that call only");
     expect(flat("payment-terms", "2026-12-17")).toContain("The card you type with a request for one is kept for that call only");
     expect(flat("payment-terms", "2026-12-17")).toContain("The words beside the box you tick say this for your own call");
@@ -350,7 +360,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
     expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
@@ -362,14 +372,14 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy names \"Unfollow\" on the host's page as the way out of the follow a call brings: the page after a call has no \"Don't follow\" (plans/157)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-21");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-21");
     const privacy = textOf("privacy-policy", "2026-12-21")!.replace(/\s+/g, " ");
     expect(privacy).toContain("A call with a host that took place also makes you follow that host. You can unfollow at any time on the host's page, and a host you unfollowed is not followed again for you.");
     expect(privacy).not.toContain("Don't follow");
   });
 
   it("the newest Privacy Policy names the one advertising email to a quiet host in the United States, and the link that stops it (plans/170)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-24");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-24");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-24");
     expect(privacy).toContain("| Email a host in the United States who has not used their account for 45 days, once, about taking calls again (an advertising email) | Our legitimate interest in hosts using the Service. Each such email has a link that stops these emails for good |");
@@ -378,7 +388,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 23 December says that a person can choose to show a connected channel's newest videos to the hosts they book (plans/166)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-23");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-23");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-23");
     expect(privacy).toContain('Beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book".');
@@ -390,7 +400,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 22 December says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-22");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-22");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-22");
     expect(privacy).toContain("While you are signed in and a host's post is on your screen in your home feed, we add one to a number for that post.");
@@ -410,7 +420,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-7)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");
@@ -443,7 +453,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-20");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-23");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
@@ -547,5 +557,61 @@ describe("what the list refuses", () => {
   it("a later version that does not say what changed, and a draft after a published version", () => {
     expect(check({ ...next, summary: " " }).join(" ")).toMatch(/does not say what changed/);
     expect(check({ ...next, draft: true }, PLAIN, true).join(" ")).toMatch(/draft after a published version/);
+  });
+});
+
+// The review of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): seven documents got a new version in two rounds,
+// first the answers to the lawyer points, then the clauses for the edge cases.
+describe("the versions of the review of 23 December 2026", () => {
+  const REVIEWED = [
+    ["terms-of-service", "2026-12-23"],
+    ["payment-terms", "2026-12-23"],
+    ["community-rules", "2026-12-23"],
+    ["host-agreement", "2026-12-23"],
+    ["privacy-policy", "2026-12-25"],
+    ["copyright-policy", "2026-12-23"],
+    ["identity-check-notice", "2026-12-23"],
+  ] as const;
+  const read = (name: (typeof REVIEWED)[number][0], version: string) => textOf(name, version)!;
+
+  it("seven documents have one, all drafts added that day; the Face Check Notice has none", () => {
+    for (const [name, version] of REVIEWED) {
+      expect(versionsOf(name).find((one) => one.version === version), name).toMatchObject({ addedOn: "2026-12-23", draft: true });
+    }
+    expect(versionsOf("face-check-notice").some((one) => one.addedOn === "2026-12-23")).toBe(false);
+  });
+
+  it("no clause number stands twice in any of them", () => {
+    for (const [name, version] of REVIEWED) {
+      const numbers = [...read(name, version).matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
+      expect(numbers.filter((one, i) => numbers.indexOf(one) !== i), name).toEqual([]);
+    }
+  });
+
+  it("the clauses the documents lean on across each other are there under their numbers", () => {
+    const terms = read("terms-of-service", "2026-12-23");
+    for (const heading of [
+      "1.4a **If you use the Service without an account.**",
+      "17.8 **Who else is protected, and one limit for all.**",
+      "18.4 **Loss you cause us yourself.**",
+      "24.4 **If a user dies, or can no longer act for themselves.**",
+      "25.16 **Mistakes, and which words count.**",
+    ]) {
+      expect(terms).toContain(heading);
+    }
+    // The name of the app is in 1.1 since the second round; 25.15 went with it.
+    expect(terms).not.toMatch(/^25\.15 /m);
+    const payments = read("payment-terms", "2026-12-23");
+    expect(payments).toContain("4.4a **If money you owe cannot be taken.**");
+    expect(payments).toContain("14.4 **Clocks, time zones and deadlines.**");
+    const hosts = read("host-agreement", "2026-12-23");
+    expect(hosts).toContain("5.4a **Where the money waits, and what a freeze does.**");
+    expect(hosts).toContain("9.4a **One account between you and us.**");
+  });
+
+  it('none of them says "instant call": the name is "call now"', () => {
+    for (const [name, version] of REVIEWED) {
+      expect(read(name, version), name).not.toMatch(/instant call/i);
+    }
   });
 });

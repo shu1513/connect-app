@@ -112,13 +112,13 @@ export function noticeEmail(coming: Pick<Coming, "name" | "version">, person: { 
       ? [
           `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use ${APP_NAME}.`,
           "",
-          `If you do not agree with the change, you can end the Host Agreement by closing your host page before ${day}: write to ${SUPPORT_EMAIL}. The change does not apply to calls already booked or to membership months already begun.`,
+          `If you do not agree with the change, you can end the Host Agreement by closing your host page before ${day}: write to ${SUPPORT_EMAIL}. A call already asked for or booked and a membership month already begun keep the price, the cancelling rule and the refund rules they were agreed with.`,
         ]
       : accepted
         ? [
             `You do not need to do anything now. From ${day} we ask you to accept the new version the next time you use ${APP_NAME}.`,
             "",
-            `If you do not agree with the change, stop using ${APP_NAME} and ask us to close your account before ${day}: write to ${SUPPORT_EMAIL}. Calls, memberships and payments agreed before the change stay under the version that applied when they were agreed.`,
+            `If you do not agree with the change, stop using ${APP_NAME} and ask us to close your account before ${day}: write to ${SUPPORT_EMAIL}. A call already asked for or booked, a membership month already begun and a payment already agreed keep the price, the cancelling rule and the refund rules they were agreed with.`,
             ...(name === "terms-of-service" ? ["", "If the change is to section 20 of the Terms (how disputes are settled), section 20.10 says how you can reject that change and keep the version you accepted."] : []),
           ]
         : [`You do not need to do anything. If you have a question about the change, write to ${SUPPORT_EMAIL}.`];

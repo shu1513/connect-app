@@ -16,6 +16,12 @@ drafts) carry the changes. **Neither set of answers comes from a licensed lawyer
 below stay as they are: they are what a licensed lawyer is asked, and the two reviews are what
 that lawyer can start from. The points the review itself raised are in section 43.
 
+**A second answer to every point (23 December 2026).** At the founder's request every section was
+researched again at the source, sections 44 to 116 for the first time, and seven documents got a
+new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the wording and the links are in
+`docs/legal/lawyer-review-2026-12-23/` (start with its `README.md`). **These answers do not come from a
+licensed lawyer either.** The points that review raised are in section 118.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered
@@ -7073,3 +7079,166 @@ Questions:
    thank-you" has no amount beside it; pressing it only opens the box with the amounts, and
    nothing is paid before the next page and the card step. Is that clear enough under the
    rules against misleading a customer?
+
+## 118. Points raised by the review of 23 December 2026 (new, 23 December 2026)
+
+At the founder's request every section of this file was researched a second time, at the source
+(the laws, the regulators, the courts, and how comparable companies word the same things), and
+seven documents got a new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the
+wording and the links are in `docs/legal/lawyer-review-2026-12-23/`; its `README.md` is the way
+in. None of it comes from a licensed lawyer. These are the questions that review itself raised
+and could not settle:
+
+1. **Hosts in the European Union and the app's own pauses.** Directive 2024/2831, Article
+   10(5), says a decision to restrict or suspend an account "shall be taken by a human being".
+   Is Connect a "digital labour platform" under the law of each EU country that has adopted it?
+   If so, the pauses the app makes by itself (after reports, a low star average, two missed
+   calls, 14 days away) may not run for hosts there. (g1, section 62; g7a, section 15; g7b,
+   section 26.)
+2. **The button that books a paid call, for customers in the United Kingdom and Europe.** The
+   Consumer Rights Directive, Article 8(2), and UK regulation 14 bind a consumer only if the
+   button itself names the payment. "Choose this time", "Request to book", "Book this call" and
+   "Call now" do not. Does this reach a request that a host must still accept, and a call now?
+   (g3, sections 79 and 95.)
+3. **"Business or private person" folded under "Full details".** Is that enough under Article
+   6a of the same directive, and is "do not apply" the right statement of what a customer of a
+   private host loses? (g1, section 74.)
+4. **A card kept with no tick box, and the 14-day sentence with no tick,** for customers in the
+   United Kingdom and Europe. (g2, sections 76 and 94.)
+5. **The introduction video and the count of a post's "views"** under Article 5(3) of Directive
+   2002/58 and UK regulation 6: both use the visitor's device without a yes. (g5, section 85;
+   g4, section 110; g7b, section 39, for visit counting.)
+6. **Advertising email.** Must one link stop all three kinds (15 U.S.C. 7704(a)(3))? Is a
+   post office box in the founder's own name a valid address before the company exists? Is a
+   host's invitation email "commercial"? (g6, sections 93 and 115; g3, section 100.)
+7. **YouTube's API terms and Developer Policies** for a player shown without a key: the "made
+   for kids" look-up, the 30-day rule for stored names and pictures, no box over the player,
+   and "agree to a privacy policy" (met by one confirming sentence in the Terms, 4.5, while the
+   Privacy Policy stays shown and not accepted). (g5, sections 56 to 58; g4, section 78.)
+8. **Stripe's terms for the identity check** against sending the selfie to Amazon for the face
+   check before a call. (g4, section 49.)
+9. **AI readers on host pages.** A host's account name reached Connect through her sign-in at
+   Google, Meta or TikTok. Is her express agreement in the Host Agreement (13.8) enough to hand
+   her page to readers that only collect training text? (g5, section 112.)
+10. **Money that cannot be paid.** A refund that cannot reach a card, a payout that comes back:
+    which state's unclaimed-property law reaches it, who reports it (Connect or Stripe), and is
+    notice by email enough? When may the founder press "Nothing is owed"? (g2, sections 80 and
+    81; g7b, sections 30 to 32a.)
+11. **A higher monthly amount accepted late in a month,** against the notice periods of
+    California (Business and Professions Code 17602) and New York (General Business Law 527-a).
+    (g2, section 83.)
+12. **A block that costs the late-cancellation charge:** the box a host sees says "cancelled at
+    no charge" when she is also the customer of a booked call; and a call booked before the
+    rule was accepted. (g2, section 88.)
+13. **The arbitration section as changed:** the way out to court for many claims at once, 45
+    days to pay a fee, the offer-to-settle rule, the state exceptions to the one-year limit,
+    and whether the chosen provider will run the stages as written. (g8, C3.)
+14. **The narrower carve-out for injury caused by negligence** (Terms 17.3): it now applies
+    only where the law requires it. Safer or riskier before a judge than the old wording? (g8,
+    C4.)
+15. **Tax from the first host abroad:** the yearly report of EU hosts' earnings (DAC7), VAT on
+    Connect's fee to a private host in the EU or the UK, and whether a tax office could treat
+    Connect as the seller of the calls. (g7a, section 6.)
+16. **Tips worded as an extra payment for the call** (Payment Terms 11.5 and 12.4), so that
+    "agent of the payee" covers them: does that bring a tip into a host's VAT or sales tax?
+    And contributions, which buy nothing: are they covered at all? (g7a, section 11.)
+17. **The app in other languages over English-only agreements,** in Germany, France and Quebec
+    above all. (g3, section 116.)
+18. **The picture on the page for creators:** a release from both people, or, if a tool made
+    it, New York's rule that an advertisement must say so. (g5, section 72.)
+19. **Age.** The phone stores' age-group signal under the laws of Texas, Utah, Louisiana and
+    (from 1 January 2027) California; and the United Kingdom, where a tick is not an age check.
+    (g7a, section 1; g3, section 46.)
+20. **A request with words that cannot be reported in the app,** against Apple's guideline 1.2
+    and Google Play's rules. (g3, section 86.)
+
+**Raised by the second round of the same review** (the hunt for edge cases, 24 December 2026;
+the cases are in the `edge-` files and what went into each document in the `applied2-` files of
+the same folder):
+
+21. **A visitor with no account** (Terms 1.4a). The Terms now say they bind a person who only
+    looks at the website, and a company that copies it while signed out. United States courts
+    hold a visitor to terms only when the notice was in plain view; the link stands at the foot
+    of the page. How far does the clause reach?
+22. **Money that waits for hosts** (Host Agreement 5.4a): not held in trust, not kept apart,
+    any interest is ours, and paid only when and as far as Stripe or a bank releases it. Does
+    that fit "agent of the payee" and the money-transmitter laws?
+23. **One running account between a host and Connect** (Host Agreement 9.4a, 9.4b), written so
+    that what she owes is taken off what she earns also in her bankruptcy (recoupment); interest
+    of 1% a month on a debt, and a collection agency's charge (9.4). Which of these holds in
+    each host country, and under the consumer law of a host who is a private person?
+24. **A fee on payment taken outside Connect** (Host Agreement 14.4). A fee, or a penalty a
+    court will not enforce?
+25. **A customer still owes after his bank decided a dispute for him,** with the bank's dispute
+    fee on top (Payment Terms 9.7, 4.4a). The card companies' rules, the state debt-collection
+    laws (Connect "takes it for the host"), and consumers in the United Kingdom and Europe.
+26. **A card charged later without a new yes,** within 3 days for a charge that went wrong and
+    within 120 days for money paid by mistake (Payment Terms 14.1, 9.6a), against the card
+    companies' rules.
+27. **The ban on threatening a bank dispute to get a refund** (Terms 8.2). A customer with a
+    real complaint may say so honestly; does the ban reach too far?
+28. **A user dies or loses capacity** (Terms 24.4; Host Agreement 17.3a; Payment Terms 14.5).
+    Nobody inherits an account or its messages. The states' laws on a dead person's online
+    accounts were read only in part.
+29. **A person under 18 who lied** (Terms 9.5, 18.1). The adult whose card or device was used
+    answers for it; the child is still not bound.
+30. **One limit of liability for everyone together,** which also covers the founder, investors,
+    staff, the companies Connect uses and the next owner (Terms 17.8, with 19.2, 20.3, 25.6).
+31. **The day a company takes over, and a sale** (Terms 25.4; Host Agreement 19.3): every
+    agreement, acceptance, debt and consent passes without asking again, and the founder drops
+    out. And the people who used the trial (Terms 1.7; Host Agreement 1.4).
+32. **The arbitration section after the second round:** what a court decides (20.3), the fees
+    and the offer to settle (20.7), many claims at once and what happens when a part fails
+    (20.8, 20.11), court orders (17.7, 20.4), and a host's fresh 30 days to opt out when she
+    first accepts the Host Agreement (19.1).
+33. **Money that is owed is outside the one-year time limit, both ways** (Terms 21.3).
+34. **Advertising with a host's name and picture,** now her written consent, with her right to
+    opt out of new advertising (Host Agreement 13.2), against New York's and California's laws
+    on the use of a person's name and likeness.
+35. **Private things a customer chooses to write** in a request or a message, for example about
+    his health (Terms 10.4a; Privacy Policy 2.4 and 10). Is wording inside the Privacy Policy
+    enough?
+36. **The mark of an ID of an account Connect closed** is kept with no end date (Identity Check
+    Notice 5; Privacy Policy 7). Which period is lawful?
+37. **A user pays what it costs Connect to answer a subpoena in his own dispute** (Terms 19.4),
+    against the states' rules on what a witness may charge.
+38. **A plain mistake on a screen** (Terms 25.16; Host Agreement 6.1a, 18.8): the customer pays
+    the true price only if he knew or must have seen the mistake; otherwise the host bears the
+    difference.
+39. **New terms and a call already booked** (Terms 23.2, 23.3; Payment Terms 15): the call keeps
+    its price, cancelling rule and refund rules only, and a person who does not accept the new
+    version cannot enter it.
+40. **The Copyright Policy now promises nothing** to a person without an account beyond what a
+    law sets (sections 5, 6, 8), and a person who finds a security flaw is told "we do not
+    intend to take legal action" (Terms 8.3).
+41. **The Face Check Notice says "Your account is not paused because of it"**, while a booked
+    call a host could not enter because of the face check can count as a missed call (Host
+    Agreement 17.2a), and two in a row stop her hosting. The notice is in use and was not
+    changed.
+
+**Raised by Astra's own check of the finished versions** (24 December 2026;
+`docs/legal/lawyer-review-2026-12-23/astra-check.md` holds its answer whole and what was done
+with each point). These are the points that were not taken, or taken only in part, and that a
+licensed lawyer should weigh:
+
+42. **Many claims at once** (Terms 20.8, 20.11). If the arbitration provider will not run the
+    staged process, the claims go to court. Astra would keep them in single arbitrations
+    instead; the builder kept the way out to court, because a fee for each of thousands of
+    arbitrations is the larger danger. Which is right for Connect?
+43. **Public injunctions** (Terms 20.6): that one remedy goes to court after the arbitration of
+    everything else. Is the wait a risk under California's McGill decision?
+44. **"WE MAY KNOW THINGS ABOUT ANOTHER USER THAT YOU DO NOT ... WE HAVE NO DUTY TO TELL YOU"**
+    (Terms 16.4; Host Agreement 18.5), the founder's own clause. Astra warns that a claimant
+    would quote it in a case about an injury, and that the protection for what users post does
+    not cover a failure to warn (Doe v. Internet Brands). Keep it, or reword it?
+45. **The whole of the loss from an interruption or a fault is excluded** (Terms 17.1), beside
+    the limit of US $100. Too wide to stand together?
+46. **A person who does not accept new terms cannot enter a call booked before** (Terms 23.2).
+    The text now says he can cancel in time or write to us. Is that enough against the charge
+    that the acceptance was forced?
+47. **A separate page on consumer health data for Washington.** The founder decided on
+    4 December 2026 that there is none. Astra would reopen that: the Privacy Policy itself says
+    that what people write about their health may count.
+48. **The offer to settle in an arbitration** (Terms 20.7) no longer moves any fee onto a
+    customer (California Code of Civil Procedure 1284.3). Could a narrower rule that still
+    deters be kept?
