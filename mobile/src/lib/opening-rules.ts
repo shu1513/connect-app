@@ -19,7 +19,6 @@ export type Opening =
   /** The server could not be reached: say so plainly, and offer to try again. */
   | { kind: "unreachable"; message: string };
 
-/** Said on the first screen when this phone was signed out without the person pressing "Sign out" here (a new password set elsewhere, say). */
 /** The server's own sentence for a copy that is too old (src/lib/app-door/door-words.ts), in English. */
 export const PLEASE_UPDATE = say(DOOR_WORDS.update_needed, { app: APP_NAME }, "en");
 

@@ -446,6 +446,15 @@ set to English, with German opened in the private database: the app is in Englis
 German at once. The choice whose opening question finds no connection was not staged on the phone; the order
 of the two steps is plain in the code.
 
+## The second read of pull request 637 (Claude's own, 24 December 2026)
+
+CodeRabbit was at its limit again ("Review limit reached"), so by the founder's rule the builder read the whole
+change line by line instead (38 files). Two faults, both in comments, both mended: a comment left behind in
+`mobile/src/lib/opening-rules.ts` from a sentence that moved to the word list, and `bundled-words.ts` naming a
+test file that does not exist (the test is `words.test.ts`). Nothing in the code. Read for and not found: a
+screen that still says a moved sentence in English, a request that leaves without the language mark, a rule
+that answers English when it was handed a language, a link that lost its press.
+
 ## Astra's read of piece 1c's first half (GPT-6.3 Astra, high, 24 December 2026)
 
 Its verdict: the door refuses as before, word for word and for the same reasons; nobody can write another
