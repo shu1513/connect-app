@@ -39,6 +39,9 @@ type Note = { title: string; text: string | null; max: number };
  * `call`: the page is one call's own note (plans/164-we-talked.md, rule 11). Its day stands over it in place of
  * "Notes", with what the customer wrote when asking for that call, in quotation marks; it is saved at the call's
  * own address (`step`).
+ *
+ * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the
+ * screen after a call: "My note on this call", and over her lasting note "My notes with Sam").
  */
 export function NotePage({
   path,
@@ -46,6 +49,7 @@ export function NotePage({
   note,
   call,
   callAt,
+  heading,
   shut = false,
   onRefused,
   onUnsent,
@@ -56,6 +60,7 @@ export function NotePage({
   note: Note;
   call?: { at: string; words: string | null };
   callAt?: string;
+  heading?: string;
   /** Folded shut by the screen around it: what waits is sent. */ shut?: boolean;
   /** A save was refused by the server: the screen can tell "this person may not be here" from a refusal about the note, and read itself again. */ onRefused?: (answer: Answer<unknown>) => void;
   /** Connect could not be reached, so a change is still only on this phone: a screen that folds the notes shut opens them, for the notice to be seen. */ onUnsent?: () => void;
@@ -234,7 +239,7 @@ export function NotePage({
       ]}
     >
       <View style={styles.top}>
-        <Text style={[styles.small, { color: colors.soft }]}>{call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label}</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label)}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.soft }]}>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
         </Text>

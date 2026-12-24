@@ -30,8 +30,11 @@ let askedAbout: Event | null = null;
  * note about the person. Its day stands over it in place of "Notes", and under the day what the customer typed
  * when he asked for that call, in quotation marks. (The date line that the page after a call wrote into the
  * lasting note is no longer written: that call has its own note now. Rule 12.)
+ *
+ * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the page
+ * after a call: "My note on this call", and over her lasting note "My notes with Sam").
  */
-export function NotePage({ hostId, customerId, name, text, max, call }: { hostId: string; customerId: string; name: string; text: string | null; max: number; call?: Pick<CallNote, "callId" | "startsAt" | "words"> }) {
+export function NotePage({ hostId, customerId, name, text, max, call, heading }: { hostId: string; customerId: string; name: string; text: string | null; max: number; call?: Pick<CallNote, "callId" | "startsAt" | "words">; heading?: string }) {
   const [value, setValue] = useState(text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(text ? "saved" : "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -186,7 +189,7 @@ export function NotePage({ hostId, customerId, name, text, max, call }: { hostId
   return (
     <div className="mt-3 rounded-[14px] bg-[#fff7ed] px-4 pt-2.5 pb-4 text-base focus-within:ring-2 focus-within:ring-[#fdba74]" data-note-page={customerId} data-call-note={callId}>
       <p className="flex justify-between text-xs opacity-70">
-        <span>{call ? <CallDay iso={call.startsAt} /> : NOTE_PAGE_WORDS.label}</span>
+        <span>{heading ?? (call ? <CallDay iso={call.startsAt} /> : NOTE_PAGE_WORDS.label)}</span>
         {/* Always on the page, filled when there is something to say: a screen reader announces a change inside it. */}
         <span role="status" data-note-status>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}

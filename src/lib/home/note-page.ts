@@ -29,6 +29,11 @@ export function tidyNote(raw: string): string {
 export const NOTE_PAGE_WORDS = {
   /** The small word over the page. */
   label: "Notes",
+  /**
+   * The small words over a call's own note on the page after that call, in place of its bare day (the founder,
+   * 24 December 2026: a date over one box and "Notes" over the next, "this part is confusing").
+   */
+  thisCall: "My note on this call",
   /** Grey, in an empty page. */
   empty: "Write a note…",
   /** Grey, under a page that has text: a touch puts the cursor at the end. */
