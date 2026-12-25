@@ -5,8 +5,8 @@
  *
  * The sentences themselves stand in the area "payouts" now (src/lib/home/getting-paid-words.ts;
  * plans/171, piece 3h), and every screen reads them there, in the reader's language. This is the same
- * list in English, word for word, under the names it had: the check scripts and the tests read it, and
- * so does the apps' earnings screen until its own piece moves it (plans/171, part 3, piece 3i).
+ * list in English, word for word, under the names it had: the check scripts and the tests read it; no
+ * screen does.
  *
  * Only the payout account itself is here. What the website says about earnings, collecting them
  * and the fee is not, and is never sent to the app from here: that is another part.

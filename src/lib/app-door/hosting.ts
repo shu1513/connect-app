@@ -71,7 +71,7 @@ export async function hostingFor(
    * The language to answer in (`AppRequest.language`). The frame of the screen, "Getting started" and applying are
    * said in it (plans/171, piece 3c), the rows about her profile, her price, her cancelling rule and who can ask
    * (piece 3d), her accounts, her intro video and the slide of her videos (piece 3e), and changing her country
-   * with the fee under her price (piece 3h); her photo still says English until its own piece. English when left out.
+   * with the fee under her price (piece 3h), and her photo (piece 3f). English when left out.
    */
   language: Language = ENGLISH,
 ): Promise<AppHosting> {

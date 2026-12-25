@@ -18,7 +18,9 @@
  * - money that the phone apps never name: the area "earnings-web" (./earnings-web-words.ts), which no file of
  *   the apps' door reads. The test of this file reads this very file for those names and must find none, so
  *   nothing of that kind is written here, in a note either;
- * - the fee's own sentences inside the rules ("The fee is 4.9% plus 30 cents per paid call: …"): ./fee-parts.ts;
+ * - the fee's own sentences inside the rules ("The fee is 4.9% plus 30 cents per paid call: …"): the area
+ *   "fee-terms" (./fee-terms.ts); the name of the fold the rules stand behind, "Fees and how I am paid": the area
+ *   "payouts" (a sentence stands once);
  * - money she owes back and her bank disputes, listed under the box: part 4 of the plan;
  * - the email about a payment her bank sent back: part 5 (./earnings-words.ts).
  *
@@ -77,7 +79,7 @@ export type EarningsBoxWords = typeof EARNINGS_BOX_WORDS;
 
 export const EARNINGS_TERMS = {
   /**
-   * The rules, folded behind one button, one sentence a line. Then follow the fee's own lines (./fee-parts.ts).
+   * The rules, folded behind one button, one sentence a line. Then follow the fee's own lines (the area "fee-terms").
    * A host who is paid through the site's own account reads the first two.
    */
   rules: {

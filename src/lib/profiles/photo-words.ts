@@ -14,6 +14,7 @@ import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { PHOTO_PART_WORDS, type PhotoPartWords } from "@/lib/home/photo-words";
+import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { PICTURE } from "@/lib/projects/rules";
 import { words } from "@/words/areas";
@@ -24,13 +25,6 @@ import { PHOTO_TERMS } from "./photo-terms";
 
 /** An upload has no network to name: the sentences that name one are never said after an upload. */
 const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", upload: "social media" };
-
-/** What stands between two sentences that follow one another in one line, as the reader's language writes it (`row`: "{before} {next}"). */
-function gapIn(row: string): string {
-  const from = row.indexOf("{before}");
-  const to = row.indexOf("{next}");
-  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
-}
 
 /** The number in the two sentences about a picture that is too small. */
 const REASON_FILLS: Values = { points: PICTURE.minSide };

@@ -25,7 +25,8 @@ import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { sentencesOf } from "@/lib/home/translated";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS, type EarningsBoxWords, type EarningsTerms } from "./earnings-box-words";
 import type { EarningsWebWords } from "./earnings-web-words";
-import { feeRuleWords, type FeeWordsView } from "./fee-parts";
+import { feeRuleLinesSaid, type FeeWordsView } from "./fee-parts";
+import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";
 
 /** A collection as it stands, in the amounts its sentences need of it. */
@@ -61,6 +62,8 @@ export type EarningsWords = {
   /** The area "lists": the four sentences a list is joined with. */
   lists: ListSentences;
   listsEnglish: ListSentences;
+  /** The area "fee-terms": the fee's own sentences, which close the rules (./fee-terms.ts). */
+  fee: FeeSentences;
   /** Only on the website: the area "earnings-web", in the reader's language and in English. */
   web?: { said: EarningsWebWords; english: EarningsWebWords };
 };
@@ -95,9 +98,6 @@ export function withSlots<Part>(sentence: string, slots: Readonly<Record<string,
     return part.text === "" ? [] : [part.text];
   });
 }
-
-/** The rules as short lines, one sentence each, were once cut from one paragraph here: a full stop, a space, a capital. Only the fee's own English sentences still are. */
-const feeLinesOf = (view?: FeeWordsView): string[] => feeRuleWords(view).split(/(?<=\.) (?=[A-Z])/);
 
 /** The sentence beside the button for a host with earnings in more than one place; the country is written in the sentence's own language. */
 export function onePlaceSaid(terms: EarningsTerms, ownAccountIn: { code: string; name: string } | null, language: Language): string {
@@ -219,13 +219,13 @@ export function earningsLines(words: EarningsWords, language: Language) {
     /**
      * The rules as short lines, one sentence each: when her money is ready and how often she can collect, then
      * the fee. A host with a view of her own (plans/78, piece 2a) is paid in her own name, and reads when her
-     * money is ready that way. `feeLines`: the fee's own sentences for her country, in her language.
+     * money is ready that way. The fee's own sentences are those of her country, one a line, as the area
+     * "fee-terms" has them for this reader (./fee-parts.ts).
      */
-    rules(view?: FeeWordsView, feeLines?: readonly string[]): string[] {
+    rules(view?: FeeWordsView): string[] {
       const { rules } = terms;
       const head = view ? [rules.often, rules.readyOwnAccount, rules.stripeDays, rules.memberMonth] : [rules.often, rules.ready];
-      // plans/171, part 3 (piece 3h): the fee's own sentences are still made in English, in ./fee-parts.ts.
-      return [...head, ...(feeLines ?? feeLinesOf(view))];
+      return [...head, ...feeRuleLinesSaid(words.fee, view, language)];
     },
     /**
      * What follows the rules about her own money: nothing for a host in the United States, one paragraph for the
@@ -240,4 +240,4 @@ export function earningsLines(words: EarningsWords, language: Language) {
 export type EarningsSaid = ReturnType<typeof earningsLines>;
 
 /** English, read from the code alone: for a check that hands no language, and for the forms the check scripts ask for. */
-export const EARNINGS_IN_ENGLISH: EarningsSaid = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS }, ENGLISH);
+export const EARNINGS_IN_ENGLISH: EarningsSaid = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, ENGLISH);

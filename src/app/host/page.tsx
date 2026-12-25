@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { EARNINGS_WORDS, earningsRuleLines } from "@/lib/payments/earnings-words";
+import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
@@ -93,7 +93,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const query = await props.searchParams;
   // The frame of the page, "Getting started" and applying are said in the reader's language (plans/171, piece 3c).
-  // Her photo and her earnings wait for their own pieces.
   const language = await viewerLanguage();
   const said = words(language, "hosting");
   // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).
@@ -105,6 +104,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const countrySaid = countrySaidIn(language);
   const paidSaid = countrySaid.paid;
   const fees = feeSaidIn(language);
+  // When her money is ready and how she is paid, behind "Fees and how I am paid" (plans/171, piece 3i).
+  const earned = earningsSaidIn(language);
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
@@ -205,8 +206,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sixOpen = await sixCountriesOpen();
   // Under a list of countries, once one is picked: its own fee (the six of plans/78) and the money she is paid in.
   const countryNotes = fees.countryNotes(sixOpen);
-  // The lines about the fee behind "Fees and how I am paid", for her country.
-  const feeLines = profile ? fees.ruleLines(feeWordsViewFor(profile.country)) : [];
   // A host with a project who could move into one of the six reads what that does to her project (website only).
   const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
@@ -791,26 +790,22 @@ export default async function HostPage(props: PageProps<"/host">) {
               <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feesFold}</summary>
               {/* Short lines, one sentence each (the founder, 21 December 2026): opened, it must not be a wall of text. */}
               <ul className="mt-1 space-y-1 opacity-70" data-paid-rule-lines>
-                {/* plans/171, part 3 (piece 3i). The lines about when her money is ready are the earnings piece's, still English. */}
-                {earningsRuleLines(feeWordsViewFor(profile.country)).slice(0, -feeLines.length).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-                {/* The lines about the fee, which close that list, in the reader's language (the area "fee-terms"). */}
-                {feeLines.map((line) => (
+                {/* When her money is ready (the area "earnings-terms"), then the fee for her country, which closes the list (the area "fee-terms"): each line in the reader's language. */}
+                {earned.rules(feeWordsViewFor(profile.country)).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
               {payWayOf(profile.country) === "host" ? (
                 // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
                 <p className="mt-1 opacity-70" data-paid-own-account>
-                  {EARNINGS_WORDS.rulesOwnAccount}
+                  {earned.terms.rulesOwnAccount}
                 </p>
               ) : abroad ? (
                 <p className="mt-1 opacity-70" data-paid-abroad>
-                  {EARNINGS_WORDS.rulesAbroad}
+                  {earned.terms.rulesAbroad}
                 </p>
               ) : (
-                <p className="mt-1 opacity-70">{EARNINGS_WORDS.afterHome}</p>
+                <p className="mt-1 opacity-70">{earned.terms.afterHome}</p>
               )}
             </details>
             <form action={startPayoutSetup} className="mt-3">

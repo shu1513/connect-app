@@ -22,12 +22,10 @@ import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, un
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
-import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { words } from "@/words/areas";
@@ -46,6 +44,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const { box: W, terms } = said;
   // The screen's name and the way to the payout screen are the Hosting screen's rows: a sentence stands once.
   const hosting = words(language, "hosting").app;
+  // So are the payout screen's sentences that stand in place of the box, and the name of the fold the rules stand behind (the area "payouts").
+  const paid = words(language, "payouts");
   const [[profile], [settings]] = await Promise.all([
     db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)),
     db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
@@ -53,9 +53,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   // Every host has the line about the statement, whether or not payouts are set up, as on the website.
   const noBox = { title: hosting.earnings, lastKnown: null, box: null, statement: profile ? W.statement : null };
   // The website draws its earnings box only for someone with a payout account, and only while Stripe is set up.
-  // plans/171, part 3 (piece 3h): what stands in place of the box is the payout screen's own sentence, moved with "Getting paid".
-  if (!stripeConfigured()) return { ...noBox, none: PAYOUT_WORDS.off, toPayouts: null };
-  if (!settings?.accountId) return { ...noBox, none: profile ? PAYOUT_WORDS.notStarted : PAYOUT_WORDS.needsProfile, toPayouts: profile ? hosting.payouts : null };
+  if (!stripeConfigured()) return { ...noBox, none: paid.off, toPayouts: null };
+  if (!settings?.accountId) return { ...noBox, none: profile ? paid.notStarted : paid.needsProfileApp, toPayouts: profile ? hosting.payouts : null };
 
   // Whether she can be paid is asked of Stripe now, as the website's page asks when it opens: a saved "not ready"
   // would hide the button from a host whose account Stripe has finished checking. Only asked, nothing written down.
@@ -67,8 +66,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     // The error's own words, cut short, so that a fault of ours reads differently from Stripe not answering. Never the
     // error itself: one from Stripe can carry the whole account with it.
     console.error("[payments] could not check a payout account with Stripe for the app's earnings", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
-    // plans/171, part 3 (piece 3h): the payout screen's own sentence, moved with "Getting paid".
-    lastKnown = PAYOUT_WORDS.lastKnown;
+    lastKnown = paid.lastKnown;
   }
 
   const linkedAbroad = profile ? profile.country !== HOME_COUNTRY : false;
@@ -134,8 +132,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
       rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
-      // plans/171, part 3 (piece 3h): the fold's name is moved with the fee's own wording.
-      rulesFold: EARNINGS_WORDS.feesFold,
+      rulesFold: paid.feesFold,
       ready: said.ready(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), shown.from),
       why,
       collect:

@@ -153,9 +153,9 @@ export function feeShortSaid(terms: FeeSentences, pricePer15Cents: number, view:
 }
 
 /**
- * The same three in English, as one text each: what they have always returned, to the letter. For the tests, the
- * check scripts, and the paragraph of rules above a host's earnings, which is still built in English
- * (./earnings-words.ts; plans/171, part 3, piece 3i). No screen of this piece reads them any more.
+ * The same three in English, as one text each: what they have always returned, to the letter. For the tests and the
+ * check scripts. No screen reads them any more: the rules above a host's earnings read the lines in the reader's
+ * language (./earnings-lines.ts).
  */
 export const feeRuleWords = (view: FeeWordsView = CONNECT_WAY_VIEW): string => feeRuleLinesSaid(FEE_TERMS, view, ENGLISH).join(" ");
 export const feeExampleWords = (pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string => feeExampleSaid(FEE_TERMS, pricePer15Cents, options, ENGLISH);

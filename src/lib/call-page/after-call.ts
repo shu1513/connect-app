@@ -23,6 +23,7 @@ import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
 import { HOME_WORDS, minutesSaid, type HomeWords } from "@/lib/home/home-words";
 import { HOST_WORDS } from "@/lib/home/host-words";
+import { gapIn } from "@/lib/home/row-gap";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { SMALL_WORDS } from "@/lib/home/small-words";
@@ -49,13 +50,6 @@ export type AfterCallSaid = {
 
 /** The same in English. */
 export const ENGLISH_AFTER_CALL: AfterCallSaid = { after: AFTER_CALL_WORDS, call: CALL_WORDS, follow: HOST_WORDS, minutes: HOME_WORDS, small: SMALL_WORDS, row: CALL_NOW_WORDS.row, language: "en" };
-
-/** What stands between two sentences that follow one another in one line, as the reader's language writes it (`row`: "{before} {next}"). */
-function gapIn(row: string): string {
-  const from = row.indexOf("{before}");
-  const to = row.indexOf("{next}");
-  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
-}
 
 /**
  * A call now that is paid for afterwards and still runs: its end is only where its present part ends (15 or 75

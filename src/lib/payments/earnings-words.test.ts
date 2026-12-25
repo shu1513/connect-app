@@ -116,10 +116,13 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const made of ["said.ready(", "said.from.calls(", "said.collect(", "said.collectOwnAccount(", "said.waiting(", "said.last(", "said.startedByApp(", "line.frame("]) expect(box, made).toContain(made);
     expect(box).not.toContain("EARNINGS_WORDS");
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(page).toContain("{EARNINGS_WORDS.rulesAbroad}");
+    expect(page).toContain("{earned.terms.rulesAbroad}");
     // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
-    expect(page).toContain("earningsRuleLines(feeWordsViewFor(profile.country))");
+    expect(page).toContain("earned.rules(feeWordsViewFor(profile.country))");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.rules(feeWordsViewFor(profile.country))");
+    // Neither reads an English copy any more: the fold's name and what stands in place of the box are the area "payouts"'s, in the reader's language.
+    for (const source of [page, readFileSync("src/lib/app-door/earnings.ts", "utf8")]) expect(source).not.toMatch(/EARNINGS_WORDS|PAYOUT_WORDS|earningsRuleLines/);
+    for (const read of ["paid.off", "paid.notStarted", "paid.needsProfileApp", "paid.lastKnown", "rulesFold: paid.feesFold"]) expect(readFileSync("src/lib/app-door/earnings.ts", "utf8"), read).toContain(read);
     // Behind its button the rules are short lines, one sentence each, and nothing is left out of them.
     expect(earningsRuleLines()).toEqual([
       "Collect once every 24 hours.",
@@ -140,7 +143,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
-    expect(page).toContain("{EARNINGS_WORDS.rulesOwnAccount}");
+    expect(page).toContain("{earned.terms.rulesOwnAccount}");
     // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
     expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.collectOwnAccount(");
@@ -176,7 +179,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
     for (const key of Object.keys(COLLECT_REFUSALS)) expect(collect, key).toContain(`COLLECT_REFUSALS.${key}`);
     // What only the app says is read by no page of the website.
-    for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList", "sure"]) for (const source of [box, page, actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
+    // (The page's link "My yearly statement" is another sentence, the area "payouts"'s: it is set aside before the page is looked through.)
+    for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList", "sure"]) for (const source of [box, page.replaceAll("paidSaid.statement", ""), actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
   });
 
   it("what only the app says", () => {

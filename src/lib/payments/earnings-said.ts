@@ -15,5 +15,5 @@ import { earningsLines, type EarningsSaid, type EarningsWords } from "./earnings
  * website's earnings box reads that area and hands them in, so the door never does.
  */
 export function earningsSaidIn(language: Language, web?: EarningsWords["web"]): EarningsSaid {
-  return earningsLines({ box: words(language, "earnings"), terms: words(language, "earnings-terms"), lists: words(language, "lists"), listsEnglish: LIST_WORDS, web }, language);
+  return earningsLines({ box: words(language, "earnings"), terms: words(language, "earnings-terms"), lists: words(language, "lists"), listsEnglish: LIST_WORDS, fee: words(language, "fee-terms"), web }, language);
 }

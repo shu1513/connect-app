@@ -6,6 +6,7 @@ import { EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS, type EarningsBoxWords, type EarningsTerms } from "@/lib/payments/earnings-box-words";
 import { earningsLines } from "@/lib/payments/earnings-lines";
 import { COLLECT_REFUSALS } from "@/lib/payments/earnings-words";
+import { FEE_TERMS } from "@/lib/payments/fee-terms";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf, type DisputeOfShare } from "./earnings-shown";
 
@@ -194,14 +195,14 @@ describe("what of a host's earnings the app is shown", () => {
     };
     const earnings = [share({ callId: "ready-call" }), share({ kind: "contribution", cents: 500 }), share({ heldBack: "not_yet", callId: "c1", dueAt: "2026-12-01T18:30:00.000Z" }), share({ kind: "contribution", cents: 700, heldBack: "not_yet" })];
     // Only some sentences of the line are translated: every line stays English, whole.
-    const half = sharesShown(earnings, none, money, whenIn, earningsLines({ box: box as unknown as EarningsBoxWords, terms: terms as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS }, "de"));
+    const half = sharesShown(earnings, none, money, whenIn, earningsLines({ box: box as unknown as EarningsBoxWords, terms: terms as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, "de"));
     expect(half.lines.map((one) => one.words.join(""))).toEqual(["Call on <2026-11-29T18:00:00.000Z>, $12.38: ready on <2026-12-01T18:30:00.000Z>", "Other earnings, $7.00: not ready yet"]);
     expect(half.from).toEqual(["1 call", "other earnings"]);
     expect(new Set(written)).toEqual(new Set(["en"]));
     // Every sentence of the line translated: the line is hers, in her order, and its moments are written in her language.
     const names = { call: box.call, callAdded: box.callAdded, expired: "ABGELAUFEN", expiredTo: "ABGELAUFEN BIS <when></when>", month: "MONAT", monthTo: "MONAT BIS <when></when>", other: box.other };
     const reasons = { readyOn: terms.reasons.readyOn, refundOnItsWay: "ERSTATTUNG", request: "ANFRAGE", answerApplying: "ANTWORT", beingSent: "PRUEFUNG", disputeOpen: "STREIT", disputeLost: "VERLOREN", notYet: terms.reasons.notYet, atStripeFrom: "STRIPE AB <when></when>", atStripe: "STRIPE", heldByApp: "VON {app} GEHALTEN" };
-    const all = earningsLines({ box: { ...box, ...names, showAll: "ALLE {lines, plural, one {# ZEILE} other {# ZEILEN}}" } as unknown as EarningsBoxWords, terms: { ...terms, reasons } as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS }, "de");
+    const all = earningsLines({ box: { ...box, ...names, showAll: "ALLE {lines, plural, one {# ZEILE} other {# ZEILEN}}" } as unknown as EarningsBoxWords, terms: { ...terms, reasons } as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, "de");
     written.length = 0;
     const hers = sharesShown(earnings, none, money, whenIn, all);
     expect(hers.lines.map((one) => one.words)).toEqual([["<2026-12-01T18:30:00.000Z>", " BEREIT", " | $12.38 | ", "<2026-11-29T18:00:00.000Z>", " RUF"], ["NOCH NICHT | $7.00 | ANDERES"]]);

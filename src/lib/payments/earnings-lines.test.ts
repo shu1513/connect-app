@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { APP_NAME } from "@/lib/home/app-name";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { Refusal } from "@/lib/home/refusal";
+import { translated } from "@/lib/home/translated";
 import type { SentencePart } from "@/lib/home/sentence-parts";
 import { AREAS, words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -10,6 +11,8 @@ import { EARNINGS_BOX_WORDS, EARNINGS_TERMS, type EarningsBoxWords, type Earning
 import { EARNINGS_IN_ENGLISH as ENGLISH_SAID, earningsLines, onePlaceSaid, withSlots, type CollectionFacts } from "./earnings-lines";
 import { earningsSaidIn } from "./earnings-said";
 import { EARNINGS_WEB_WORDS } from "./earnings-web-words";
+import { feeRuleLinesSaid } from "./fee-parts";
+import { FEE_TERMS } from "./fee-terms";
 import { feeWordsViewFor } from "./pay-way";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -75,7 +78,7 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(ENGLISH_SAID.waiting("$31.16")).toEqual([{ bold: "Not ready yet: $31.16" }]);
     expect(drawn(ENGLISH_SAID.waiting("$31.16", 3))).toBe("[Not ready yet: $31.16] (from 3 payments; the reason is beside each)");
     // The website also names two kinds of money the apps never name.
-    const web = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS, web: { said: EARNINGS_WEB_WORDS, english: EARNINGS_WEB_WORDS } }, "en");
+    const web = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS, web: { said: EARNINGS_WEB_WORDS, english: EARNINGS_WEB_WORDS } }, "en");
     expect(drawn(web.ready("$40.00", [web.from.calls(2), web.from.tips(1), web.from.contributions(3), web.from.expired]))).toBe("[Ready to collect: $40.00] (from 2 calls, 1 tip, 3 contributions and expired member time)");
     expect(web.line.reasons.heldByApp).toBe(`held back by ${APP_NAME} for now`);
     // Without them, the door's reading has no such names at all.
@@ -92,7 +95,7 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(ENGLISH_SAID.rulesAbroad(false, false)).toBeNull();
     expect(ENGLISH_SAID.rulesAbroad(true, false)).toBe(EARNINGS_TERMS.rulesAbroad);
     expect(ENGLISH_SAID.rulesAbroad(true, true)).toBe(EARNINGS_TERMS.rulesOwnAccount);
-    // The rules as lines: when her money is ready first, then the fee's own sentences, which another piece hands in once they are moved.
+    // The rules as lines: when her money is ready first, then the fee's own sentences (the area "fee-terms").
     expect(ENGLISH_SAID.rules().slice(0, 2)).toEqual(["Collect once every 24 hours.", "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund."]);
     expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(0, 4)).toEqual([
       "Collect once every 24 hours.",
@@ -100,7 +103,8 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
       "That takes Stripe some days; the day is shown beside each payment that waits for it.",
       "The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.",
     ]);
-    expect(ENGLISH_SAID.rules(undefined, ["GEBUEHR."])).toEqual(["Collect once every 24 hours.", "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.", "GEBUEHR."]);
+    expect(ENGLISH_SAID.rules().slice(2)).toEqual(feeRuleLinesSaid(FEE_TERMS));
+    expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(4)).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")));
   });
 
   it("a made-up language, with its words in another order", () => {
@@ -112,19 +116,23 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
       onePlaceOwnAccount: "NUR AUS {country}.",
       last: { ...EARNINGS_TERMS.last, sentAfterCharge: "NACH {charge} GEBUEHR GESENDET: {sent}.", checkingNoPress: "IN PRUEFUNG: {amount}.", notSent: "NICHT GESENDET: {amount}.", startedByAppOwnAccount: "NACH {days, plural, one {# TAG} other {# TAGEN}} VON {app} BEGONNEN." },
     } as unknown as EarningsTerms;
+    // The fee's own sentences are another area's: one of them translated, the others still waiting (handed out as a waiting sentence is).
+    const fee = translated(FEE_TERMS, { "rule.collection": [FEE_TERMS.rule.collection, "GEBUEHR JE ABHOLUNG: {cents, plural, one {# CENT} other {# CENTS}}."] });
     const box = { ...EARNINGS_BOX_WORDS, ready: "<b>{amount} BEREIT</b>", readyFrom: "(AUS {things}) <b>{amount} BEREIT</b>", waiting: "<b>{amount}: NOCH NICHT</b>" } as unknown as EarningsBoxWords;
-    const said = earningsLines({ box, terms, lists: LIST_WORDS, listsEnglish: LIST_WORDS }, "de");
+    const said = earningsLines({ box, terms, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee }, "de");
     expect(said.collect({ charge: "$0.25", sent: "$29.11", abroad: false })).toBe("NACH $0.25 GEBUEHR: $29.11.");
     expect(said.refused("WARTEN.")).toBe("NICHTS GESENDET. WARTEN.");
     expect(said.last({ sentCents: 1213, feeCents: 25, unanswered: 1, checkingCents: 500, checkingFeeCents: 0, refusedCents: 1238, startedAs: "host" }, money)).toBe("NACH $0.25 GEBUEHR GESENDET: $12.13. IN PRUEFUNG: $5.00. NICHT GESENDET: $12.38.");
     expect(said.startedByApp(true)).toBe(`NACH 75 TAGEN VON ${APP_NAME} BEGONNEN.`);
+    // The rules: each line is one sentence in one language, hers where it is translated, English where it waits.
+    expect(said.rules()).toEqual([...ENGLISH_SAID.rules().slice(0, -1), "GEBUEHR JE ABHOLUNG: 25 CENTS."]);
     expect(drawn(said.ready("$5.00", []))).toBe("[$5.00 BEREIT]");
     expect(drawn(said.waiting("$5.00"))).toBe("[$5.00: NOCH NICHT]");
     // What the ready amount is made of is one line: its pieces and the words a list is joined with still wait, so the whole line is English.
     expect(drawn(said.ready("$5.00", [said.from.calls(2), said.from.other]))).toBe("[Ready to collect: $5.00] (from 2 calls and other earnings)");
     // Once every sentence of that line is translated, it is hers, in her order.
     const lists = { two: "{second} UND {first}", start: "{first}; {rest}", middle: "{first}; {rest}", end: "{last} UND {first}" };
-    const whole = earningsLines({ box: { ...box, from: { calls: "{calls, plural, one {# RUF} other {# RUFE}}", expired: "ABGELAUFENES", months: "MONATE", other: "ANDERES" } } as unknown as EarningsBoxWords, terms, lists, listsEnglish: LIST_WORDS }, "de");
+    const whole = earningsLines({ box: { ...box, from: { calls: "{calls, plural, one {# RUF} other {# RUFE}}", expired: "ABGELAUFENES", months: "MONATE", other: "ANDERES" } } as unknown as EarningsBoxWords, terms, lists, listsEnglish: LIST_WORDS, fee }, "de");
     expect(whole.from.calls(1)).toBe("1 RUF");
     expect(drawn(whole.ready("$5.00", [whole.from.calls(2), whole.from.other]))).toBe("(AUS ANDERES UND 2 RUFE) [$5.00 BEREIT]");
     // The country in a sentence is written in the sentence's own language: English while the sentence waits.
@@ -152,6 +160,9 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(german.last(facts, money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 collection charge.");
     expect(drawn(german.ready("$29.36", [german.from.calls(2), german.from.other]))).toBe("[Ready to collect: $29.36] (from 2 calls and other earnings)");
     expect(german.line.written).toBe("en");
+    // The rules with the fee's own lines read the same English while both areas wait, whatever her country.
+    for (const code of ["US", "DE", "AU", "JP", "GI"]) expect(german.rules(feeWordsViewFor(code)), code).toEqual(ENGLISH_SAID.rules(feeWordsViewFor(code)));
+    expect(earningsSaidIn("en").rules()).toEqual(ENGLISH_SAID.rules());
     // Every refusal of a collection is found by its sentence, in the area for refusals.
     for (const refusal of Object.values(EARNINGS_REFUSALS)) expect(refusalSaid(new Refusal(refusal), "de")).toBe(refusal);
     expect(words("de", "earnings-refusals").notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");

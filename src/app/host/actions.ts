@@ -16,7 +16,6 @@ import { MoneyError } from "@/lib/payments/operations";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
 import { countryRefusalSaid, countrySaid } from "@/lib/profiles/country-said";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
@@ -67,16 +66,10 @@ async function notConnected(userId: string, text: string): Promise<never> {
   redirect((await isHost(userId)) ? withNotice("/host", text) : photoAddress("/account", text));
 }
 
-function problem(error: unknown): string {
-  if (error instanceof ProfileError) return error.message;
-  console.error("[profiles] action failed", error);
-  return HOSTING_WORDS.wentWrong;
-}
-
 /**
- * The same in the reader's language (plans/171, pieces 3c, 3d and 3e), for the steps whose sentences are moved:
- * applying, the box at the top of the page, her profile's form, her accounts, her intro video and her videos'
- * slide. A refusal says its own sentence; "Something went wrong. …" is the Following page's word.
+ * What a step that failed says, in the reader's language (plans/171, pieces 3c to 3f): applying, the box at the
+ * top of the page, her profile's form, her accounts, her intro video, her videos' slide and her photo. A refusal
+ * says its own sentence; "Something went wrong. …" is the Following page's word.
  */
 function problemSaid(error: unknown, language: Language): string {
   if (error instanceof ProfileError) return refusalSaid(error, language);

@@ -157,8 +157,11 @@ async function main() {
   const { EARNINGS_REFUSALS } = await import("../src/lib/payments/collect-refusals");
   const { EARNINGS_IN_ENGLISH } = await import("../src/lib/payments/earnings-lines");
   const { HOSTING_FRAME_WORDS } = await import("../src/lib/home/hosting-frame-words");
+  const { GETTING_PAID_WORDS } = await import("../src/lib/home/getting-paid-words");
   const W = {
     ...EARNINGS_WORDS,
+    // The name of the fold the rules stand behind is the area "payouts"'s (plans/171, piece 3h): a sentence stands once.
+    feesFold: GETTING_PAID_WORDS.feesFold,
     title: HOSTING_FRAME_WORDS.app.earnings,
     toPayouts: HOSTING_FRAME_WORDS.app.payouts,
     statement: EARNINGS_BOX_WORDS.statement,

@@ -9,13 +9,11 @@
 import type { Language } from "@/lib/home/languages";
 import { ownCurrencySaid, signUpCountryNotesSaid } from "@/lib/profiles/currency-words";
 import { words } from "@/words/areas";
-import { feeExampleSaid, feeRuleLinesSaid, feeShortSaid, type FeeWordsView } from "./fee-parts";
+import { feeExampleSaid, feeShortSaid, type FeeWordsView } from "./fee-parts";
 
 export function feeSaidIn(language: Language) {
   const terms = words(language, "fee-terms");
   return {
-    /** The fee in words, one whole sentence a line: the lines about the fee behind "Fees and how I am paid". */
-    ruleLines: (view?: FeeWordsView): string[] => feeRuleLinesSaid(terms, view, language),
     /** The fee worked out for one price. `example`: it starts with "For example". */
     example: (pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string => feeExampleSaid(terms, pricePer15Cents, options, language),
     /** The one line under the price field of a host who has a profile. */

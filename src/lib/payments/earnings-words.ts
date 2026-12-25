@@ -9,8 +9,10 @@
  * - the English forms the check scripts and the unit tests have always asked for (`collectWords`,
  *   `lastCollectionWords`, `earningsRuleLines` and the others): each is the moved sentence said in English, so
  *   it cannot drift from what a screen says;
- * - the names of the two folds about the fee, and the rules as the Hosting page's part "Getting paid" still
- *   reads them, until that part is moved (piece 3h);
+ * - the rules as one paragraph and the three sentences that follow them, under the names the tests have
+ *   always asked for; the Hosting page's part "Getting paid" and the apps' door read them in the reader's
+ *   language like the rest (./earnings-said.ts). The names of the two folds about the fee are the area
+ *   "payouts"'s (src/lib/home/getting-paid-words.ts);
  * - the message and email to a host whose bank sent a payment back (part 5).
  *
  * As before, nothing here is about money that the apps never name: the test of this file reads this very file
@@ -24,12 +26,7 @@ export { COLLECT_REFUSALS } from "./collect-refusals";
 export type { CollectionFacts } from "./earnings-lines";
 
 export const EARNINGS_WORDS = {
-  // plans/171, part 3 (piece 3h): the two folds about the fee, moved with the fee's own wording.
-  /** The words the rules are folded under, on the Hosting page and in the apps (the founder, 21 December 2026: less to read). */
-  feesFold: "Fees and how I am paid",
-  /** The fold under the price field: the same fee, worked out for her price. Named differently, so the page does not have two folds of one name. */
-  feeExampleFold: "How the fee is worked out",
-  // plans/171, part 3 (piece 3h): the Hosting page's part "Getting paid" reads the next four in English until it is moved. Each is the area "earnings-terms"'s own sentence.
+  // Each is the area "earnings-terms"'s own sentence, and the fee's lines inside the rules are the area "fee-terms"'s.
   rules: ENGLISH_SAID.rules().join(" "),
   rulesAbroad: EARNINGS_TERMS.rulesAbroad,
   rulesOwnAccount: EARNINGS_TERMS.rulesOwnAccount,

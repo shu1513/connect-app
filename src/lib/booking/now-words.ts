@@ -30,6 +30,7 @@ import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { HOST_REQUESTS_WORDS, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
+import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 
@@ -40,13 +41,6 @@ export type NowSaid = { now: typeof CALL_NOW_WORDS; terms: typeof NOW_CARD_TERMS
 
 /** The same in English: for the screens that are not moved yet (the request's own page, the host's side), and for logs and checks. */
 export const ENGLISH_NOW: NowSaid = { now: CALL_NOW_WORDS, terms: NOW_CARD_TERMS_WORDS, language: "en" };
-
-/** What stands between two sentences that follow one another in one line, as the reader's language writes it (`row`: "{before} {next}"). */
-function gapIn(row: string): string {
-  const from = row.indexOf("{before}");
-  const to = row.indexOf("{next}");
-  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
-}
 
 /**
  * The wait while it rings for her, as a screen draws it: who is asked, the two sentences about her time (`theyHave`
