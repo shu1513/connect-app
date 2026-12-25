@@ -5,7 +5,6 @@ import {
   busySaid,
   dateLineWords,
   dayHeadSaid,
-  dayLineWords,
   everyWords,
   GRID_ENGLISH,
   type GridSaid,
@@ -22,9 +21,12 @@ import {
   waitingRowParts,
 } from "./hours-grid-words";
 import { applyChange, GRID_WORDS, type SavedHours, startDraft } from "./hours-draft";
+import { HOURS_WORDS, hoursLineSaid } from "./hours-words";
 import { LIST_WORDS } from "./list-words";
 import { NOTIFY_WORDS } from "./notify-words";
+import { markedLineSaid, PROPOSE_FORM_WORDS } from "./propose-draft";
 import { SIGN_IN_WORDS } from "./sign-in-words";
+import { TIME_WORDS } from "./time-words";
 import { markedEnglish } from "./translated";
 import { WAIT_WORDS } from "./wait-hours";
 import { ZONE_WORDS } from "./zone-list";
@@ -46,11 +48,11 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(rangeWords(block(0, 1440))).toBe("12:00 AM – midnight");
     expect(listedWords({ ...block(540, 720), membersOnly: false })).toBe("9:00 AM to 12:00 PM");
     expect(listedWords({ ...block(540, 720), membersOnly: true })).toBe("9:00 AM to 12:00 PM (members only)");
-    // `{weekdayName(block.weekday)}, {blockWords(block)}`.
-    expect(dayLineWords({ weekday: 1 }, block(540, 1020))).toBe("Monday, 9:00 AM to 5:00 PM");
-    // The apps' "Propose another time": `${dayShort(day)}, ${clockWords(from)} to ${clockWords(to)}` and the same with `dayLong`.
-    expect(dayLineWords({ day: "2026-12-19", short: true }, block(1140, 1200))).toBe("Sat, Dec 19, 7:00 PM to 8:00 PM");
-    expect(dayLineWords({ day: "2026-12-19" }, block(1140, 1200))).toBe("Saturday, December 19, 7:00 PM to 8:00 PM");
+    // `{weekdayName(block.weekday)}, {blockWords(block)}`: one stretch of her week on a line is the sentence of the page "Available hours" (the area "hours"), which the calendar says from there.
+    expect(hoursLineSaid(HOURS_WORDS, TIME_WORDS, { weekday: 1, ...block(540, 1020) }, "en")).toBe("Monday, 9:00 AM to 5:00 PM");
+    // The apps' "Propose another time": `${dayShort(day)}, ${clockWords(from)} to ${clockWords(to)}` and the same with `dayLong`. The form's own writer says both (the area "propose-form").
+    expect(markedLineSaid(PROPOSE_FORM_WORDS, TIME_WORDS, { day: "2026-12-19", from: 1140, to: 1200 }, "weekdayShort", "en")).toBe("Sat, Dec 19, 7:00 PM to 8:00 PM");
+    expect(markedLineSaid(PROPOSE_FORM_WORDS, TIME_WORDS, { day: "2026-12-19", from: 1140, to: 1200 }, "weekdayLong", "en")).toBe("Saturday, December 19, 7:00 PM to 8:00 PM");
     // `{dayLong(day)}: {closedShort.toLowerCase() | spans.join(", ")}`.
     expect(dateLineWords(DAY, [], LIST_WORDS)).toBe("Monday, December 21: closed");
     expect(dateLineWords(DAY, [block(540, 720)], LIST_WORDS)).toBe("Monday, December 21: 9:00 AM to 12:00 PM");
@@ -93,9 +95,9 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(spotSaid("2026-12-29", 14, 2, "off")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Time off.");
     expect(spotSaid("2026-12-29", 14, 2, null)).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting.");
     // Each of the five ends with the words that stand alone elsewhere on the calendar.
-    expect(HOURS_GRID_WORDS.spotAdd.endsWith(` ${HOURS_GRID_WORDS.add}.`)).toBe(true);
+    expect(HOURS_GRID_WORDS.spotAdd.endsWith(` ${HOURS_WORDS.addHours}.`)).toBe(true);
     expect(HOURS_GRID_WORDS.spotBusy.endsWith(` ${HOURS_GRID_WORDS.busy}.`)).toBe(true);
-    expect(HOURS_GRID_WORDS.spotOff.endsWith(` ${HOURS_GRID_WORDS.timeOff}.`)).toBe(true);
+    expect(HOURS_GRID_WORDS.spotOff.endsWith(` ${HOURS_WORDS.offTitle}.`)).toBe(true);
   });
 
   it("the row on her home page: the count in bold, and the two English forms other screens still ask for", () => {
@@ -115,7 +117,6 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
       span: "von {from} bis {to}",
       range: "{to} ← {from}",
       spanMembers: "(nur Mitglieder) {from}–{to}",
-      dayLine: "{from} bis {to}, {day}",
       dateClosed: "geschlossen: {day}",
       dateHours: "{hours} am {day}",
       hoursTwo: "{second} + {first}",
@@ -134,7 +135,7 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(blockWords(block(540, 1440), german)).toBe("von 9:00 bis Mitternacht");
     expect(rangeWords(block(540, 725), german)).toBe("12:05 ← 9:00");
     expect(listedWords({ ...block(540, 720), membersOnly: true }, german)).toBe("(nur Mitglieder) 9:00–12:00");
-    expect(dayLineWords({ weekday: 3 }, block(540, 1020), german)).toBe("9:00 bis 17:00, Mittwoch");
+    expect(hoursLineSaid({ hoursLine: "{from} bis {to}, {day}" as never }, MITTERNACHT, { weekday: 3, ...block(540, 1020) }, "de")).toBe("9:00 bis 17:00, Mittwoch");
     expect(dateLineWords(DAY, [], LIST_WORDS, german)).toBe("geschlossen: Montag, 21. Dezember");
     expect(dateLineWords(DAY, [block(540, 720), block(840, 1020), block(1080, 1140)], { start: "{first}; {rest}", middle: "{first}; {rest}" }, german)).toBe("von 9:00 bis 12:00; von 18:00 bis 19:00 + von 14:00 bis 17:00 am Montag, 21. Dezember");
     expect(dayHeadSaid(DAY, "closed", german)).toBe("an diesem Tag geschlossen: Montag, 21. Dezember");
@@ -176,11 +177,15 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(applyChange(anna, start, { day: DAY, ref: null, block: hours(700, 800), scope: "usual" })).toEqual({ problem: "Those hours overlap hours you already have on Monday." });
   });
 
-  it("a sentence stands once: what other areas already say is not said again here, and the three left for other pieces are theirs", () => {
+  it("a sentence stands once: what other areas already say is not said again here, and the one left for another piece is that piece's", () => {
     const here: string[] = Object.values(HOURS_GRID_WORDS);
     for (const elsewhere of [NOTIFY_WORDS.wholeDay, NOTIFY_WORDS.fewerHours, NOTIFY_WORDS.cancel, SIGN_IN_WORDS.saving, "Remove", "Today", "Close", "The week before", "The week after", "The three days before", "The three days after"]) expect(here, elsewhere).not.toContain(elsewhere);
+    // What the page "Available hours" says too is that page's (the area "hours"): the calendar reads it from there.
+    for (const elsewhere of [HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.offTitle, HOURS_WORDS.hoursLine]) expect(here, elsewhere).not.toContain(elsewhere);
+    expect([HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.offTitle]).toEqual(["Add hours", "Change these hours", "Day", "From", "To", 'To end at midnight, enter 00:00 as the "to" time.', "Members only", "Time off"]);
     expect(new Set(here).size).toBe(here.length);
-    expect(GRID_WORDS).toEqual({ wholeDay: "Show the whole day", fewerHours: "Show fewer hours", saving: "Saving…" });
+    // ("Show the whole day" and "Show fewer hours" are read from the area "notify" by every screen now.)
+    expect(GRID_WORDS).toEqual({ saving: "Saving…" });
     // Counted things have the two forms a language needs, never "=1".
     for (const sentence of here) expect(sentence, sentence).not.toMatch(/=\d/);
   });

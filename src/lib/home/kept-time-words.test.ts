@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HOURS_GRID_WORDS } from "./hours-grid-words";
 import { chosenSaid, cardLineSaid, KEPT_TIME_WORDS, keptLineSaid, personLineSaid, startLabelSaid, startSaid } from "./kept-time-words";
 import { say } from "./say";
 import { markedEnglish } from "./translated";
@@ -14,7 +15,8 @@ describe('the area "kept-time"', () => {
     expect(KEPT_TIME_WORDS.words).toBe("Keep a time for a past customer. They can book it without waiting for your answer.");
     expect(KEPT_TIME_WORDS.noPeople).toBe("There is nobody you can keep a time for right now.");
     expect([KEPT_TIME_WORDS.person, KEPT_TIME_WORDS.choose, KEPT_TIME_WORDS.keep, KEPT_TIME_WORDS.listTitle]).toEqual(["For", "Choose a person", "Keep this time", "Times I am keeping"]);
-    expect([KEPT_TIME_WORDS.keyTaken, KEPT_TIME_WORDS.keyShut, KEPT_TIME_WORDS.keyBlock, KEPT_TIME_WORDS.keyAsked]).toEqual(["Busy", "Too soon, or too far ahead", "The time I am choosing", "Asked for, not answered yet"]);
+    // ("Busy" is said once, by the calendar of her hours: the area "hours-grid".)
+    expect([HOURS_GRID_WORDS.busy, KEPT_TIME_WORDS.keyShut, KEPT_TIME_WORDS.keyBlock, KEPT_TIME_WORDS.keyAsked]).toEqual(["Busy", "Too soon, or too far ahead", "The time I am choosing", "Asked for, not answered yet"]);
     expect([KEPT_TIME_WORDS.kept, KEPT_TIME_WORDS.removed]).toEqual(["That time is now kept, and the person was told.", "That time is no longer kept."]);
     expect(personLineSaid(KEPT_TIME_WORDS, "Sam Lee", "Nov 20, 2026", "en")).toBe("Sam Lee (last call Nov 20, 2026)");
     expect(cardLineSaid(KEPT_TIME_WORDS, 1, "Dec 2, 2026", "en")).toBe("1 call with you · last call Dec 2, 2026");

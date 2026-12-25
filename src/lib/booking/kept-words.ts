@@ -17,6 +17,7 @@
  *   that hold this English to the letter (scripts/kept-time-check.ts and its neighbours). A refusal thrown from
  *   one of these entries is the very sentence of the area, so it is said in the reader's language all the same.
  */
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { cardLineSaid, KEPT_TIME_WORDS, keptLineSaid, personLineSaid, startSaid } from "@/lib/home/kept-time-words";
 import { say } from "@/lib/home/say";
 import { KEPT_TIME_REFUSALS, lengthGoneSaid } from "./kept-refusals";
@@ -39,7 +40,8 @@ export const KEPT_WORDS = {
   notSent: KEPT_TIME_WORDS.notSent,
   gridHow: KEPT_TIME_WORDS.gridHow,
   gridHowPhone: KEPT_TIME_WORDS.gridHowPhone,
-  keyTaken: KEPT_TIME_WORDS.keyTaken,
+  // ("Busy" is the word of the calendar of her hours: the area "hours-grid".)
+  keyTaken: HOURS_GRID_WORDS.busy,
   keyShut: KEPT_TIME_WORDS.keyShut,
   keyBlock: KEPT_TIME_WORDS.keyBlock,
   keyAsked: KEPT_TIME_WORDS.keyAsked,

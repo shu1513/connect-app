@@ -30,7 +30,8 @@ import {
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
 import { weekdaySaid } from "@/lib/home/day-names";
-import { blockSaid, busySaid, dateLineWords, dayHeadSaid, dayLineWords, everyWords, type GridSaid, listedWords, onlyWords, rangeWords } from "@/lib/home/hours-grid-words";
+import { blockSaid, busySaid, dateLineWords, dayHeadSaid, everyWords, type GridSaid, listedWords, onlyWords, rangeWords } from "@/lib/home/hours-grid-words";
+import { hoursLineSaid } from "@/lib/home/hours-words";
 import { INVITE_HOURS_WORDS, missingInWeek } from "@/lib/home/invite-hours";
 import { dateLocaleOf } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
@@ -89,7 +90,9 @@ type Choices = { mark: string; members: Array<{ membershipId: string; choice: "k
  *
  * `said`: everything the calendar says, in the language of the page that draws it (plans/171, part 3, piece 3m):
  * the page asks `hoursGridSaid` (src/lib/hours-grid-said.ts) and hands the answer on, because the browser holds no
- * translations. Its days, hours and months are written in that language too.
+ * translations. Its days, hours and months are written in that language too. What the page "Available hours" says
+ * as well ("Add hours", "Members only", "Time off", the labels of a block's box) is read from that page's area
+ * (`said.hours`), so that each stands once.
  */
 export function HoursGrid({
   timeZone,
@@ -415,8 +418,8 @@ function Painter({
             <ul className="mt-1 space-y-1">
               {usualLines.map((block) => (
                 <li key={block.id}>
-                  {dayLineWords({ weekday: block.weekday }, block, inWords)}
-                  {block.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">{sentences.words.membersOnly}</span>}
+                  {hoursLineSaid(sentences.hours, sentences.time, block, sentences.language, own)}
+                  {block.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">{sentences.hours.membersOnly}</span>}
                 </li>
               ))}
             </ul>
@@ -808,7 +811,7 @@ function Painter({
                     .filter((part) => part.day === one)
                     .map((part, index) => (
                       <div key={index} className="pointer-events-none absolute inset-x-0 overflow-hidden px-1 text-[10px] leading-[13px] text-[#44403c]" style={{ ...place({ startMinute: part.from, endMinute: part.to }), ...stripes }} data-hours-off={`${part.from}-${part.to}`}>
-                        <span className="rounded-sm bg-white/80 px-0.5">{sentences.words.timeOff}</span>
+                        <span className="rounded-sm bg-white/80 px-0.5">{sentences.hours.offTitle}</span>
                       </div>
                     ))}
                 </div>
@@ -821,8 +824,8 @@ function Painter({
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-hours-key>
         <Key look={`rounded-sm ${LOOK.open.usual}`} words={sentences.words.keyUsual} />
         <Key look={`rounded-sm ${LOOK.open.own}`} words={sentences.words.onlyMark} />
-        {forMembers && <Key look={`rounded-sm ${LOOK.members.usual}`} words={sentences.words.membersOnly} />}
-        {offParts.length > 0 && <Key look="rounded-sm" style={stripes} words={sentences.words.timeOff} />}
+        {forMembers && <Key look={`rounded-sm ${LOOK.members.usual}`} words={sentences.hours.membersOnly} />}
+        {offParts.length > 0 && <Key look="rounded-sm" style={stripes} words={sentences.hours.offTitle} />}
         {taken.length > 0 && <Key look="rounded-sm bg-[#a8a29e]" words={sentences.words.busy} />}
         {Object.keys(waiting).length > 0 && <Key look="rounded-full bg-[#1c1917]" words={sentences.words.keyWaiting} />}
       </p>
@@ -837,7 +840,7 @@ function Painter({
           </button>
         )}
         <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers }, true)} data-hours-add>
-          {sentences.words.add}
+          {sentences.hours.addHours}
         </button>
         {changed && (
           <>
@@ -869,12 +872,12 @@ function Painter({
       <SaidLine said={said} />
 
       {/* (The box is the home calendar's too: its X is named by that calendar's own word.) */}
-      <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? sentences.words.changeTitle : sentences.words.newTitle) : dayBox ? dayHeadSaid(dayBox, null, inWords) : ""} close={sentences.close} onClose={closeBoxes}>
+      <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? sentences.hours.change : sentences.words.newTitle) : dayBox ? dayHeadSaid(dayBox, null, inWords) : ""} close={sentences.close} onClose={closeBoxes}>
         {box && (
           <form onSubmit={done} className="text-sm" data-hours-box={box.ref ? "change" : "new"}>
             {box.pickDay ? (
               <label className="block">
-                {sentences.words.day}
+                {sentences.hours.day}
                 <select name="day" value={box.day} className={field} onChange={(event) => setBox({ ...box, day: event.target.value, scope: fixedScope(event.target.value, null) ?? "usual", weekdays: [weekdayOfDay(event.target.value)], problem: null })}>
                   {days.filter(canChange).map((one) => (
                     <option key={one} value={one}>
@@ -888,15 +891,15 @@ function Painter({
             )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label>
-                {sentences.words.from}
+                {sentences.hours.from}
                 <input name="from" type="time" required value={box.from} className={field} onChange={(event) => setBox({ ...box, from: event.target.value, problem: null })} />
               </label>
               <label>
-                {sentences.words.to}
+                {sentences.hours.to}
                 <input name="to" type="time" required value={box.to} className={field} onChange={(event) => setBox({ ...box, to: event.target.value, problem: null })} />
               </label>
             </div>
-            <p className="mt-1 opacity-70">{sentences.words.midnight}</p>
+            <p className="mt-1 opacity-70">{sentences.hours.midnight}</p>
             {boxFixed === null ? (
               <fieldset className="mt-3">
                 <legend className="font-semibold">{sentences.words.repeat}</legend>
@@ -941,10 +944,10 @@ function Painter({
                 </label>
                 <label className="flex min-h-11 items-center gap-2">
                   <input type="radio" name="membersOnly" value="1" checked={box.membersOnly} onChange={() => setBox({ ...box, membersOnly: true, problem: null })} />
-                  {sentences.words.membersOnly}
+                  {sentences.hours.membersOnly}
                 </label>
                 {/* (Only for every week: hours for one date do not count toward the room she has for members, so the sentence would not be true there.) */}
-                {box.membersOnly && box.scope === "usual" && <p className="opacity-70">{sentences.web.membersHint}</p>}
+                {box.membersOnly && box.scope === "usual" && <p className="opacity-70">{sentences.membersHint}</p>}
               </fieldset>
             )}
             {box.problem && (
@@ -976,7 +979,7 @@ function Painter({
             )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" className={plainButton} onClick={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers })} data-hours-day-add>
-                {sentences.words.add}
+                {sentences.hours.addHours}
               </button>
               {dayShown.own && (
                 <button
@@ -1027,8 +1030,8 @@ function Key({ look, words, style }: { look: string; words: string; style?: CSSP
  * server as finished words (`cutAnswer`), the same the phone app is sent; her choices go back with the set she
  * painted and the mark of what she was shown.
  *
- * plans/171, part 3, piece 3n: those sentences (`ask`) are the step's own and are moved with it. The calendar's two
- * here, "Saving…" and what a screen reader says of the list of smaller times, come from `sentences`.
+ * Those sentences (`ask`) are the step's own, in the reader's language (plans/171, part 3, piece 3n), what a screen
+ * reader says of the list of smaller times among them. The calendar's one here, "Saving…", comes from `sentences`.
  */
 function MemberStep({
   sentences,

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", async () => ({ db: {}, schema: await import("@/db/schema") }));
 vi.mock("server-only", () => ({}));
 
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { isRefusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
@@ -45,7 +46,10 @@ describe("a kept time's refusals", () => {
     expect(KEPT_WORDS.cardLine(1, "Dec 2, 2026")).toBe("1 call with you · last call Dec 2, 2026");
     expect(KEPT_WORDS.line("Thu, Dec 3, 2026, 8:00 PM", 45, "Sam")).toBe("Thu, Dec 3, 2026, 8:00 PM, 45 minutes, for Sam");
     expect(KEPT_WORDS.start("America/Los_Angeles")).toBe("Start (America/Los Angeles)");
-    for (const key of ["title", "words", "noPeople", "person", "choose", "noCard", "notSent", "gridHow", "gridHowPhone", "keyTaken", "keyShut", "keyBlock", "keyAsked", "keep", "listTitle", "kept", "removed"] as const) expect(KEPT_WORDS[key], key).toBe(KEPT_TIME_WORDS[key]);
+    for (const key of ["title", "words", "noPeople", "person", "choose", "noCard", "notSent", "gridHow", "gridHowPhone", "keyShut", "keyBlock", "keyAsked", "keep", "listTitle", "kept", "removed"] as const) expect(KEPT_WORDS[key], key).toBe(KEPT_TIME_WORDS[key]);
+    // "Busy" beside the grey of the key is the word of the calendar of her hours (the area "hours-grid"): it stands once, there.
+    expect(KEPT_WORDS.keyTaken).toBe(HOURS_GRID_WORDS.busy);
+    expect(KEPT_WORDS.keyTaken).toBe("Busy");
     for (const key of ["notYourself", "notThisPerson", "noStart", "cannotBeBooked", "notALength", "taken", "notThere", "proposeNotWaiting", "proposeNotNow", "proposeSameStart", "proposeNotActive", "proposeNoLonger"] as const) expect(KEPT_WORDS[key], key).toBe(KEPT_TIME_REFUSALS[key]);
   });
 
@@ -75,10 +79,13 @@ describe("a kept time's refusals", () => {
     // The messages to the person stay English until part 5, and only they are still read from the old file there.
     expect(step.match(/KEPT_WORDS\.\w+/g)?.every((used) => /^KEPT_WORDS\.(kept|removed|proposed)(Subject|Text)$/.test(used))).toBe(true);
     const actions = read("src/app/host/calendar/actions.ts");
-    expect(actions).toContain("error instanceof CalendarError ? refusalSaid(error, language) : problem(error)");
+    // (One writer for every step of the page: a refusal said as itself, anything else the page's "Something went wrong", both in the reader's language.)
+    expect(actions).toContain("if (error instanceof CalendarError) return refusalSaid(refusedFor(error, language), language);");
+    expect(actions).toContain("notice = problem(error, language);");
+    expect(actions).not.toContain("problem(error)");
     for (const key of ["kept", "removed"]) expect(actions, key).toContain(`words(language, "kept-time").${key}`);
     for (const key of ["signedOut", "otherAccount", "kept"]) expect(actions, key).toContain(`said.${key}`);
-    expect(read("src/app/api/app/hosting/calendar/[step]/route.ts")).toContain('refuseWith("not_valid", error, asked.language)');
+    expect(read("src/app/api/app/hosting/calendar/[step]/route.ts")).toContain('refuseWith("not_valid", refusedFor(error, asked.language), asked.language)');
   });
 });
 
@@ -108,7 +115,7 @@ describe("the areas of a kept time", () => {
     for (const source of [part, form, read("src/components/pick-week.tsx"), door, read("src/app/host/calendar/page.tsx"), read("src/app/host/calendar/actions.ts")]) expect(source).not.toContain("KEPT_WORDS");
     // In the apps: what the screen says by itself comes from the app's areas.
     const screen = read("mobile/src/app/hosting/calendar.tsx");
-    for (const used of ['useWords("kept-time")', "keptSaid.forNobody", "keptSaid.forPerson", "keptSaid.choosePerson", "keptSaid.removeOne", "keptSaid.removeSure", "appSaid.closeList", "appSaid.notNow"]) expect(screen, used).toContain(used);
+    for (const used of ['useWords("kept-time")', "keptSaid.forNobody", "keptSaid.forPerson", "keptSaid.choosePerson", "keptSaid.removeOne", "keptSaid.removeSure", "app.closeList", "app.notNow"]) expect(screen, used).toContain(used);
     const week = read("mobile/src/hosting/keep-week.tsx");
     for (const used of ['useWords("kept-time")', 'useWords("home-calendar")', "arrows.threeBefore", "arrows.threeAfter", "chosenSaid(said, begun,"]) expect(week, used).toContain(used);
     for (const gone of ["The three days before", "not chosen yet", "This time will no longer be kept"]) expect(`${screen.slice(screen.indexOf("page.kept.title"))} ${week}`.split("page.off").join(""), gone).not.toContain(gone);

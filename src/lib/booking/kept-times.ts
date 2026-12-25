@@ -16,7 +16,7 @@ import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profil
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { identityState, verifiedAmong } from "@/lib/safety/identity";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { ID_CHECK_REFUSALS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
@@ -220,8 +220,8 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   const hostId = offer.hostId;
   // The person books a kept or proposed time with no second yes from her: only a host who has passed the identity
   // check keeps one (plans/82-id-check-before-the-first-call.md).
-  // plans/171, part 3: a host's screen, moved later. (The ID check's words are another piece's, src/lib/safety/identity-words.ts.)
-  if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
+  // (The refusal is the ID check's own, the area "id-check-refusals": whoever catches it says it in her language.)
+  if (!(await identityState(hostId, tx)).passed) throw new CalendarError(ID_CHECK_REFUSALS.beforeKeep);
   // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
   if (!keptStartBookable({ startsAt, now })) throw new CalendarError(KEPT_TIME_REFUSALS.tooSoon, { minutes: KEPT_LEAD_MINUTES });
   // It expires, so it never blocks her slot for long; and never later than it can still be booked by the clock. A

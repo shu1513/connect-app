@@ -79,11 +79,12 @@ export function keptHintsSaid(language: Language, lead: { minutes: number } | nu
   return { taken: refusals.taken, tooSoon: lead ? say(refusals.tooSoon, { minutes: lead.minutes }, language) : null, tooFar: say(refusals.tooFar, { days: KEPT.daysAhead }, language) };
 }
 
-/** "Remove" under a kept time, and "Length" over the list of call lengths: each from the area that first wrote the word. */
+/** "Remove" under a kept time, "Length" over the list of call lengths, and "Busy" in the calendar's key: each from the area that first wrote the word. */
 export const keptRemoveSaid = (language: Language): string => words(language, "cards").remove;
 export const keptLengthSaid = (language: Language): string => words(language, "host-page").nowLength;
+export const keptBusySaid = (language: Language): string => words(language, "hours-grid").busy;
 
 /** What the website's form is handed (`KeepTime`, src/components/keep-time.tsx). */
 export function keepSaidFor(language: Language, lead: { minutes: number } | null): KeepSaid {
-  return { words: words(language, "kept-time"), length: keptLengthSaid(language), hints: keptHintsSaid(language, lead), small: words(language, "small") };
+  return { words: words(language, "kept-time"), length: keptLengthSaid(language), busy: keptBusySaid(language), hints: keptHintsSaid(language, lead), small: words(language, "small") };
 }

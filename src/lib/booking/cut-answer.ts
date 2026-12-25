@@ -13,12 +13,12 @@ import type { Cut } from "@/lib/membership/room";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
-import { cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutTimeSaid, lessHalves, type CutSaid } from "./fewer-hours-words";
+import { cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutTimeSaid, lessHalves, namesList, type CutSaid } from "./fewer-hours-words";
 import { readLengths } from "./rules";
 
 /** Everything the step's sentences are filled from, for a reader of `language`. */
 export function cutSaidIn(language: Language): CutSaid {
-  return { words: words(language, "fewer-hours"), terms: words(language, "fewer-hours-terms"), time: words(language, "time"), lengths: words(language, "lengths"), lists: words(language, "lists"), language };
+  return { words: words(language, "fewer-hours"), terms: words(language, "fewer-hours-terms"), time: words(language, "time"), lengths: words(language, "lengths"), names: namesList(words(language, "hours-grid"), words(language, "lists")), language };
 }
 
 /**

@@ -19,11 +19,12 @@
  * (src/lib/app-door/calendar.ts). Sentences only; the functions that fill them stand under the objects, and take
  * the words they fill, so that this file reads no translation and a page in the browser can import it.
  */
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { clockSaid, TIME_WORDS, typedClockSaid, type TimeWords } from "@/lib/home/time-words";
 import { sentenceLanguage, weekdaySaid } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
-import { LIST_WORDS, listSaid, type ListWords } from "@/lib/home/list-words";
+import { LIST_WORDS, listSaid, type ListSentences } from "@/lib/home/list-words";
 import { partsOf, say } from "@/lib/home/say";
 
 export const FEWER_HOURS_WORDS = {
@@ -65,13 +66,9 @@ export const FEWER_HOURS_WORDS = {
   cancel: "Do not change anything",
 
   // --- Names
-  /**
-   * How the names of the people an invitation or an offer is for are joined, with no "and": two names, and the
-   * last two of three or more. (The first and the middle of a longer list are the area "lists", which already
-   * writes them with a comma.)
-   */
-  namesTwo: "{first}, {second}",
-  namesEnd: "{first}, {last}",
+  // (How the names of the people an invitation or an offer is for are joined, with commas only and no "and", is
+  // said from where such a list was first written: the calendar of her hours, the area "hours-grid", with the comma
+  // every list has, the area "lists". `CutSaid.names` below.)
   /** In place of a name that cannot be read: of someone invited, of a member inside a list, of a member at the start of a line. */
   someone: "someone",
   aMember: "a member",
@@ -112,13 +109,20 @@ export const FEWER_HOURS_REFUSALS = {
 
 /**
  * Everything the step's sentences are filled from, for one reader: the two areas, the word for the end of a day
- * (the area "time"), a length of time in words (the area "lengths"), how a list goes on after its first thing
- * (the area "lists"), and the reader's language.
+ * (the area "time"), a length of time in words (the area "lengths"), how people's names are joined with commas
+ * only (`namesList`), and the reader's language.
  */
-export type CutSaid = { words: FewerHoursWords; terms: FewerHoursTerms; time: Pick<TimeWords, "midnight">; lengths: typeof LENGTH_WORDS; lists: Pick<ListWords, "start" | "middle">; language: Language };
+export type CutSaid = { words: FewerHoursWords; terms: FewerHoursTerms; time: Pick<TimeWords, "midnight">; lengths: typeof LENGTH_WORDS; names: ListSentences; language: Language };
+
+/**
+ * The four sentences a list of names with no "and" is made of: two names and the last two of more are the comma
+ * between the stretches of a date's hours (the area "hours-grid"), the first and the middle of a longer list are
+ * the comma every list has (the area "lists"). Each stands once, there.
+ */
+export const namesList = (grid: Pick<typeof HOURS_GRID_WORDS, "hoursTwo" | "hoursEnd">, lists: Pick<ListSentences, "start" | "middle">): ListSentences => ({ two: grid.hoursTwo, start: lists.start, middle: lists.middle, end: grid.hoursEnd });
 
 /** The same in English, as the code writes it: for the checks and the readers that are English still. */
-export const CUT_ENGLISH: CutSaid = { words: FEWER_HOURS_WORDS, terms: FEWER_HOURS_TERMS, time: TIME_WORDS, lengths: LENGTH_WORDS, lists: LIST_WORDS, language: ENGLISH };
+export const CUT_ENGLISH: CutSaid = { words: FEWER_HOURS_WORDS, terms: FEWER_HOURS_TERMS, time: TIME_WORDS, lengths: LENGTH_WORDS, names: namesList(HOURS_GRID_WORDS, LIST_WORDS), language: ENGLISH };
 
 type Stretch = { weekday: number; startMinute: number; endMinute: number };
 
@@ -184,7 +188,7 @@ export function cutOwedSaid(said: CutSaid, owed: number): string {
 }
 
 /** The names of the people a line is about, joined: "Ben, Ann". */
-const namesSaid = (said: CutSaid, names: readonly string[]) => listSaid({ two: said.words.namesTwo, start: said.lists.start, middle: said.lists.middle, end: said.words.namesEnd }, names, said.language);
+const namesSaid = (said: CutSaid, names: readonly string[]) => listSaid(said.names, names, said.language);
 
 export function cutInvitationsSaid(said: CutSaid, count: number, names: readonly string[]): string {
   return names.length > 0 ? say(said.terms.invitationsNamed, { count, names: namesSaid(said, names) }, said.language) : say(said.terms.invitations, { count }, said.language);

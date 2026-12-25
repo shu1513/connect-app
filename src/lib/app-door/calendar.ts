@@ -47,7 +47,7 @@ import { cutChangeSaid, FEWER_HOURS_REFUSALS } from "@/lib/booking/fewer-hours-w
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
-import { keptHintsSaid, keptLengthSaid, keptListSaid, keptPersonSaid, keptRemoveSaid, keptStartSaid } from "@/lib/booking/kept-said";
+import { keptBusySaid, keptHintsSaid, keptLengthSaid, keptListSaid, keptPersonSaid, keptRemoveSaid, keptStartSaid } from "@/lib/booking/kept-said";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { clockText } from "@/lib/booking/calendar-words";
 import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
@@ -98,7 +98,7 @@ export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek, 
     latest: keepWeek.latest,
     breakMinutes: keepWeek.breakMinutes,
     how: said.gridHowPhone,
-    keys: { taken: said.keyTaken, shut: said.keyShut, block: said.keyBlock },
+    keys: { taken: keptBusySaid(language), shut: said.keyShut, block: said.keyBlock },
     hints: keptHintsSaid(language, keepWeek.lead),
     noCard: said.noCard,
   };

@@ -104,7 +104,7 @@ export const APP_AREAS = {
   lengths: LENGTH_WORDS,
   /** "Available hours": a host's hours, time off and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
   hours: HOURS_WORDS,
-  /** The calendar a host paints her hours on, and the people who wait for a time in an hour (piece 3m): the same. What only the website says about members (the area "hours-grid-web") is not carried here. */
+  /** The calendar a host paints her hours on, and the people who wait for a time in an hour (piece 3m): the same. The labels it shares with "Available hours" are that area's ("hours", above); what "Members only" hours are booked with is the server's to say (the area "hours-terms"). */
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,

@@ -86,7 +86,6 @@ import { HOURS_WORDS } from "@/lib/home/hours-words";
 import { HOURS_TERMS } from "@/lib/booking/hours-terms";
 import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
 import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
-import { HOURS_GRID_WEB_WORDS } from "@/lib/booking/hours-grid-web-words";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
@@ -238,8 +237,6 @@ export const AREAS = {
   "hours-refusals": HOURS_REFUSALS,
   /** The calendar a host paints her available hours on: its blocks and boxes, what a screen reader hears of a block, her hours as plain lines, the people who wait for a time in an hour, and the row about them on her home page (piece 3m). The phone apps say it too. */
   "hours-grid": HOURS_GRID_WORDS,
-  /** What only the website's calendar of hours says about members: what "Members only" hours are booked with, and a label of the step for her members (piece 3m). The phone apps do not carry it. */
-  "hours-grid-web": HOURS_GRID_WEB_WORDS,
   /** "A time for one person": a time a host keeps for one past customer, as she reads it on "Available hours" (piece 3n): choosing the person, the day and the time, the list of the times she keeps, and what she is told before she proposes another time. The phone apps say it too. */
   "kept-time": KEPT_TIME_WORDS,
   /** What the server refuses with when a host keeps a time, removes one, or proposes another time in place of a request (piece 3n). Three of them are also the hints under the calendar. Only the server says it. */

@@ -168,7 +168,7 @@ export function KeepTime({
           </p>
         ))}
 
-      <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={startChosen} said={{ how: words.gridHow, keys: { taken: words.keyTaken, shut: words.keyShut, asked: words.keyAsked, block: words.keyBlock }, hints: texts.hints }} />
+      <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={startChosen} said={{ how: words.gridHow, keys: { taken: texts.busy, shut: words.keyShut, asked: words.keyAsked, block: words.keyBlock }, hints: texts.hints }} />
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
         <label>

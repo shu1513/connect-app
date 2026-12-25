@@ -8,8 +8,8 @@ import { LIST_WORDS } from "@/lib/home/list-words";
 import { NOTIFY_WORDS } from "@/lib/home/notify-words";
 import { say } from "@/lib/home/say";
 import { TIME_WORDS, weeksSaid } from "@/lib/home/time-words";
+import { hoursGridEnglish } from "./hours-grid-web-words";
 import { CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayWords, hoursLine, zoneWords } from "./calendar-words";
-import { HOURS_GRID_WEB_WORDS } from "./hours-grid-web-words";
 import { HOURS_REFUSALS } from "./hours-refusals";
 import { filled } from "./hours-refused";
 
@@ -18,18 +18,21 @@ const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'"
 
 describe("a host's calendar, as the website and the app both say it", () => {
   // The page, and the words of the calendar she paints her hours on, which the page's calendar says from that file (plans/94).
-  // (Those words are the areas "hours-grid" and "hours-grid-web" since plans/171, part 3, piece 3m.)
+  // (Those words are the area "hours-grid" since plans/171, part 3, piece 3m; what the calendar and the page both say stands once, in the page's areas "hours" and "hours-terms".)
   const page = `${read("src/app/host/calendar/page.tsx")} ${read("src/lib/home/hours-draft.ts")} ${read("src/lib/home/hours-grid-words.ts")} ${read("src/lib/booking/hours-grid-web-words.ts")}`;
   const grid = read("src/components/hours-grid.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
     const { choicesSaved, lengthsWrong, lengthsNone, lengthsTooMany, lengthsEndsWrong, lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength, shortest, longest, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle, ...onThePage } = CALENDAR_WORDS;
     // The page says its own from the area "hours", in the reader's language (plans/171, part 3, piece 3l): it asks for the area
-    // and writes none of these sentences itself. The six of the old list of weekly hours are the calendar's own words too.
+    // and writes none of these sentences itself. The six of the old list of weekly hours are the calendar's words too:
+    // each stands once, in the page's areas ("hours", and "hours-terms" for what the tick does), and the calendar reads it there.
     expect(page).toContain('const said = words(language, "hours");');
     const { membersOnly, change, day, addHours, midnight, membersHint, ...ownOnes } = onThePage;
     for (const key of Object.keys(ownOnes)) expect(page, key).toContain(`{said.${key}}`);
-    for (const [key, sentence] of Object.entries({ membersOnly, change, day, addHours, midnight, membersHint })) expect(page, key).toContain(sentence);
+    const areas = `${read("src/lib/home/hours-words.ts")} ${read("src/lib/booking/hours-terms.ts")}`;
+    for (const [key, sentence] of Object.entries({ membersOnly, change, day, addHours, midnight, membersHint })) expect(areas, key).toContain(sentence);
+    for (const said of ["sentences.hours.membersOnly", "sentences.hours.change", "sentences.hours.day", "sentences.hours.addHours", "sentences.hours.midnight", "sentences.membersHint"]) expect(grid).toContain(said);
     for (const [key, sentence] of Object.entries(ownOnes)) expect(HOURS_WORDS[key as keyof typeof ownOnes], key).toBe(sentence);
     expect([ownOnes.title, ownOnes.noHours, ownOnes.ownTitle, ownOnes.offTitle, ownOnes.addOff, ownOnes.choicesTitle, ownOnes.zoneLabel, ownOnes.horizonLabel, ownOnes.breakLabel, ownOnes.remove, ownOnes.from, ownOnes.to, ownOnes.save]).toEqual([
       "Available hours",
@@ -70,7 +73,9 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(door).toContain("hoursAddedSaid(");
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle].every((one) => one.length > 10)).toBe(true);
     // The calendar she paints on says the same words as the app's list where both say a thing.
-    expect([HOURS_GRID_WORDS.membersOnly, HOURS_GRID_WEB_WORDS.membersHint, HOURS_GRID_WORDS.midnight, HOURS_GRID_WORDS.add, HOURS_GRID_WORDS.changeTitle, HOURS_GRID_WORDS.day, HOURS_GRID_WORDS.from, HOURS_GRID_WORDS.to, CARDS_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
+    // (Since the pieces were joined they are the same sentences, read from the page's areas: the calendar is handed them, `hoursGridSaidOf`.)
+    const handed = hoursGridEnglish("America/New_York");
+    expect([handed.hours.membersOnly, handed.membersHint, handed.hours.midnight, handed.hours.addHours, handed.hours.change, handed.hours.day, handed.hours.from, handed.hours.to, CARDS_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
     // The two buttons under the calendar name what they do, and no sentence stands beside them (plans/162, the founder, 22 December 2026).
     expect([HOURS_GRID_WORDS.save, NOTIFY_WORDS.cancel]).toEqual(["Save changes", "Cancel"]);
   });
@@ -160,7 +165,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(Object.keys(CUT_WORDS).sort()).toEqual(["after", "allFit", "cancel", "heading", "keep", "less", "lessTail", "noMembers", "notAllFit", "notShorter", "nothingForMembers", "openPayment", "pauseLater", "pauseNow", "save", "savePlain", "title"]);
     // A whole set saved in one step: the page and the app's door both call the one helper that words it.
     expect(answer).toContain("cutAnswer(hostId, cutSetChangeSaid(");
-    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask, await viewerLanguage())");
+    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask, language)");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswerForSet(person.id, set, answer.ask, language)");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswer(person.id, cutChangeSaid(cutSaidIn(language), removed, change.add), cut, language)");
     expect(CUT_WORDS.title).toBe("Fewer hours: what happens to my members");

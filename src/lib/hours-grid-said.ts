@@ -14,7 +14,7 @@ import { type HoursGridSaid, hoursGridSaidOf } from "./booking/hours-grid-web-wo
 export async function hoursGridSaid(timeZone: string): Promise<HoursGridSaid> {
   const language = await viewerLanguage();
   return hoursGridSaidOf(
-    { grid: words(language, "hours-grid"), web: words(language, "hours-grid-web"), time: words(language, "time"), zones: words(language, "zones"), calendar: words(language, "home-calendar"), signIn: words(language, "sign-in"), notify: words(language, "notify"), cards: words(language, "cards"), lists: words(language, "lists") },
+    { grid: words(language, "hours-grid"), hours: words(language, "hours"), terms: words(language, "hours-terms"), time: words(language, "time"), zones: words(language, "zones"), calendar: words(language, "home-calendar"), signIn: words(language, "sign-in"), notify: words(language, "notify"), cards: words(language, "cards"), lists: words(language, "lists") },
     timeZone,
     language,
   );

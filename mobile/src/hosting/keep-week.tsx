@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCalendar } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { clockTimeSaid } from "../../../src/lib/home/day-names";
-import { GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { fieldOfStart, isBefore, type KeepStart, partsOf, startOfField, startPressed, touchesTaken } from "../../../src/lib/home/keep-draft";
 import { chosenSaid } from "../../../src/lib/home/kept-time-words";
 import { dayOf } from "../../../src/lib/home/rules";
@@ -48,8 +47,9 @@ type Week = NonNullable<AppCalendar["kept"]["week"]>;
  * presses "Keep this time". The calendar is for the eye; a screen reader has the field and the line under it.
  *
  * Most of its words come with the screen, in her language (`week`). What it says by itself is the line under the
- * calendar (the area "kept-time") and the names of the two arrows (the area "home-calendar", which first wrote
- * them); its days, months and hours are written the way of the language in effect (plans/171, part 3, piece 3n).
+ * calendar (the area "kept-time"), the names of the two arrows (the area "home-calendar", which first wrote
+ * them) and "Show the whole day" (the area "notify"); its days, months and hours are written the way of the
+ * language in effect (plans/171, part 3, piece 3n).
  */
 export function KeepWeek({
   week,
@@ -80,6 +80,7 @@ export function KeepWeek({
   const locale = useDateLocale();
   const said = useWords("kept-time");
   const arrows = useWords("home-calendar");
+  const notify = useWords("notify");
   const { today, timeZone } = week;
   const earliest: KeepStart = { day: dayOf(new Date(week.earliest), timeZone), minute: minuteOfDay(new Date(week.earliest), timeZone) };
   const latest: KeepStart = { day: dayOf(new Date(week.latest), timeZone), minute: minuteOfDay(new Date(week.latest), timeZone) };
@@ -225,8 +226,8 @@ export function KeepWeek({
         </View>
       </View>
 
-      {/* plans/171, part 3: a host's screen, moved later. ("Show fewer hours" and "Show the whole day" are the words of the calendar of her hours, another piece's: src/lib/home/hours-draft.ts.) */}
-      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      {/* ("Show fewer hours" and "Show the whole day" are said once, by the small week of "Notify me": the area "notify".) */}
+      <TextLink label={whole ? notify.fewerHours : notify.wholeDay} onPress={() => setWhole(!whole)} />
       <View style={styles.keys}>
         <Key fill={TAKEN} words={week.keys.taken} />
         <Key fill={SHUT} words={week.keys.shut} />

@@ -108,13 +108,11 @@ describe('the step "Fewer hours"', () => {
         changeRemoved: "Entfällt: {from} bis {to}, {day}.",
         needed: "Deine neuen Zeiten geben {given}. Deine Mitglieder brauchen {needed} im Monat.",
         member: "{time} im Monat: {name}",
-        namesTwo: "{first} und {second}",
-        namesEnd: "{first} und {last}",
       },
       terms: { ...FEWER_HOURS_TERMS, lessTime: "<time></time> im Monat anbieten, zu ihrem Preis", invitationsNamed: "{names}: {count, plural, one {# offene Einladung passt nicht mehr.} other {# offene Einladungen passen nicht mehr.}}" },
       time: { ...TIME_WORDS, midnight: "Mitternacht" },
       lengths: { ...LENGTH_WORDS, minutes: "{minutes, plural, one {# Minute} other {# Minuten}}", hours: "{hours, plural, one {# Stunde} other {# Stunden}}" },
-      lists: LIST_WORDS,
+      names: { two: "{first} und {second}", start: LIST_WORDS.start, middle: LIST_WORDS.middle, end: "{first} und {last}" },
       language: "de",
     } as unknown as CutSaid;
     expect(cutChangeSaid(german, { weekday: 2, startMinute: 600, endMinute: 1440 }, undefined)).toBe("Entfällt: 10:00 bis Mitternacht, Dienstag.");

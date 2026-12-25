@@ -32,7 +32,9 @@ export const HOURS_WORDS = {
   noHours: "You have no hours yet, so nobody can book you.",
 
   // Her weekly hours as a list with a form: what a phone app installed before the calendar she paints on (plans/94)
-  // still draws. The calendar has the same words of its own.
+  // still draws. The calendar says the same words from here, on the website and in the apps: "Members only" (who can
+  // book a block, and the key), "Change these hours" (the box of a block), "Day", "From", "To" and the line about
+  // midnight (in that box), "Add hours" (the button under the calendar).
   hoursTitle: "My weekly hours",
   membersOnly: "Members only",
   remove: "Remove",
@@ -43,7 +45,7 @@ export const HOURS_WORDS = {
   save: "Save",
   addHours: "Add hours",
   midnight: 'To end at midnight, enter 00:00 as the "to" time.',
-  /** One stretch of her week in that list: "Monday, 6:30 PM to midnight". */
+  /** One stretch of her week in that list, and in the calendar's plain lines before it is drawn: "Monday, 6:30 PM to midnight". */
   hoursLine: "{day}, {from} to {to}",
   /** `{zone}`: the zone's key with spaces to an English reader, as it always was ("America/New York"); its plain name to every other. */
   zoneLine: "Times are in your calendar's time zone ({zone}). They stay the same for you when the clocks change.",
@@ -54,8 +56,9 @@ export const HOURS_WORDS = {
   ownRequest: "<when>{from} to {to}</when>: your request to {host}, waiting for an answer. You can be booked again from {again}.",
   ownCall: "<when>{from} to {to}</when>: your call with {host}. You can be booked again from {again}.",
 
+  /** The heading of the part, and the words on the grey band of a time off on the calendar she paints on, with its look in the key. */
   offTitle: "Time off",
-  /** One time off in the list: when it starts and when it ends. */
+  /** One time off in the list: when it starts and when it ends, two dated moments. */
   offLine: "{from} to {to}",
   addOff: "Add time off",
 
@@ -121,12 +124,16 @@ export function hoursAddedSaid(words: Pick<HoursWords, "hoursAdded" | "hoursAdde
   return say(words[name], { days }, language);
 }
 
-/** One stretch of her week: "Monday, 6:30 PM to midnight". `time`: the area "time" in the reader's language, for the end of a day. */
-export function hoursLineSaid(words: Pick<HoursWords, "hoursLine">, time: Pick<TimeWords, "midnight">, hours: { weekday: number; startMinute: number; endMinute: number }, language: Language): string {
+/**
+ * One stretch of her week: "Monday, 6:30 PM to midnight". `time`: the area "time" in the reader's language, for the
+ * end of a day. `own`: what the browser or the phone calls its own language, for a screen that writes the hours
+ * itself (`clockSaid`, ./time-words.ts); the server leaves it out.
+ */
+export function hoursLineSaid(words: Pick<HoursWords, "hoursLine">, time: Pick<TimeWords, "midnight">, hours: { weekday: number; startMinute: number; endMinute: number }, language: Language, own?: string | null): string {
   const into = sentenceLanguage(words.hoursLine, HOURS_WORDS.hoursLine, language);
   // (An English sentence takes the English word for the end of a day, as it takes the English day.)
-  const clock = (minutes: number) => clockSaid(into === ENGLISH ? { midnight: "midnight" } : time, minutes, into);
-  return say(words.hoursLine, { day: weekdaySaid(hours.weekday, "long", into), from: clock(hours.startMinute), to: clock(hours.endMinute) }, language);
+  const clock = (minutes: number) => clockSaid(into === ENGLISH ? { midnight: "midnight" } : time, minutes, into, own);
+  return say(words.hoursLine, { day: weekdaySaid(hours.weekday, "long", into) || "?", from: clock(hours.startMinute), to: clock(hours.endMinute) }, language);
 }
 
 /**

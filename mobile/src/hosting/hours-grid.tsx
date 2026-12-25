@@ -125,10 +125,11 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  * open stand out and can be tapped, which opens the box for that hour on that date only; every other number has a
  * thin edge and takes no touch. What she is taken for is grey. The rule is the website's (`src/lib/home/wait-spots.ts`).
  *
- * What it says is the area "hours-grid", in the language in effect (plans/171, part 3, piece 3m), with the few
- * sentences other areas already have ("Today", the arrows and "Close" of the home calendar, "Cancel" and "Show the
- * whole day" of the small week, "Remove" of the saved cards, "Saving…"); its days and hours are written in that
- * language too.
+ * What it says is the area "hours-grid", in the language in effect (plans/171, part 3, piece 3m), with the
+ * sentences other areas already have (the labels of the screen "Available hours" it stands on: "Add hours",
+ * "Members only", "Time off", "Change these hours", "Day", "From", "To" and the line about midnight; "Today", the
+ * arrows and "Close" of the home calendar, "Cancel" and "Show the whole day" of the small week, "Remove" of the
+ * saved cards, "Saving…"); its days and hours are written in that language too.
  */
 export function HoursGrid({
   grid,
@@ -181,6 +182,7 @@ export function HoursGrid({
   const language = useLanguage();
   const locale = useDateLocale();
   const words = useWords("hours-grid");
+  const hours = useWords("hours");
   const time = useWords("time");
   const zones = useWords("zones");
   const calendarWords = useWords("home-calendar");
@@ -511,7 +513,7 @@ export function HoursGrid({
                   .map((part, index) => (
                     <View key={index} pointerEvents="none" style={[styles.off, place({ startMinute: part.from, endMinute: part.to }), { backgroundColor: OFF.fill }]}>
                       <Text allowFontScaling={false} numberOfLines={1} style={[styles.blockWords, { color: OFF.ink }]}>
-                        {words.timeOff}
+                        {hours.offTitle}
                       </Text>
                     </View>
                   ))}
@@ -525,13 +527,13 @@ export function HoursGrid({
       <View style={styles.keys}>
         <Key fill={USUAL.fill} words={words.keyUsual} />
         <Key fill={OWN.fill} line={OWN.line} words={words.onlyMark} />
-        {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={words.membersOnly} /> : null}
-        {offParts.length > 0 ? <Key fill={OFF.fill} words={words.timeOff} /> : null}
+        {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={hours.membersOnly} /> : null}
+        {offParts.length > 0 ? <Key fill={OFF.fill} words={hours.offTitle} /> : null}
         {taken.length > 0 ? <Key fill={TAKEN} words={words.busy} /> : null}
         {Object.keys(grid.waiting ?? {}).length > 0 ? <Key fill={colors.text} words={words.keyWaiting} round /> : null}
       </View>
 
-      <Button label={words.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
+      <Button label={hours.addHours} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
       {changed ? (
         <>
           {/* (No sentence about what is not saved: the two buttons say it, plans/162. On the screen "Invite Sam" there is no Save here: its own button saves, plans/163.) */}
@@ -542,7 +544,7 @@ export function HoursGrid({
 
       <CalendarBox
         open={box !== null || dayBox !== null}
-        title={box ? (box.ref ? words.changeTitle : words.newTitle) : dayBox ? dayHeadSaid(dayBox, null, said) : ""}
+        title={box ? (box.ref ? hours.change : words.newTitle) : dayBox ? dayHeadSaid(dayBox, null, said) : ""}
         // (The box is the home calendar's too: its X is named by that calendar's own word.)
         close={calendarWords.close}
         onClose={closeBoxes}
@@ -567,7 +569,7 @@ export function HoursGrid({
           <>
             {box.pickDay ? (
               <>
-                <Words>{words.day}</Words>
+                <Words>{hours.day}</Words>
                 {days.map((one) => (
                   <Tick key={one} label={dayHeadSaid(one, null, said)} checked={box.day === one} onChange={() => inBox({ day: one, scope: fixedScope(one, null) ?? "usual", weekdays: [weekdayOfDay(one)] })} />
                 ))}
@@ -575,9 +577,9 @@ export function HoursGrid({
             ) : (
               <Words>{dayHeadSaid(box.day, null, said)}</Words>
             )}
-            <WhenField label={words.from} kind="clock" value={box.from} onChange={(from) => inBox({ from })} />
-            <WhenField label={words.to} kind="clock" value={box.to} onChange={(to) => inBox({ to })} />
-            <Words soft>{words.midnight}</Words>
+            <WhenField label={hours.from} kind="clock" value={box.from} onChange={(from) => inBox({ from })} />
+            <WhenField label={hours.to} kind="clock" value={box.to} onChange={(to) => inBox({ to })} />
+            <Words soft>{hours.midnight}</Words>
             {boxFixed === null ? (
               <>
                 <Words>{words.repeat}</Words>
@@ -612,7 +614,7 @@ export function HoursGrid({
             {dayShown.blocks.map((block) => (
               <Words key={refKey(block.ref)}>• {listedWords(block, said)}</Words>
             ))}
-            <Button label={words.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow })} />
+            <Button label={hours.addHours} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow })} />
             {dayShown.own && !noUsual ? (
               <Button
                 label={words.backToUsual}

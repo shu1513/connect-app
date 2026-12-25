@@ -12,8 +12,11 @@
  * Not here, because each already stands in another area and a sentence stands once: "Today" and the four arrows
  * ("The week before" …) and the box's "Close" (the area "home-calendar"), "Cancel", "Show the whole day" and "Show
  * fewer hours" (the area "notify"), "Remove" (the area "cards"), "Saving…" (the area "sign-in"), and the comma
- * between the earlier stretches of a list (the area "lists"). And what only the website says about members
- * (src/lib/booking/hours-grid-web-words.ts): the apps must not carry it.
+ * between the earlier stretches of a list (the area "lists"). What the page "Available hours" says too is that
+ * page's (the area "hours", ./hours-words.ts): "Add hours", "Change these hours", "Day", "From", "To", the line
+ * about midnight, "Members only", "Time off", and a day of her week with its hours on one line. What "Members
+ * only" hours are booked with is the area "hours-terms", which only the server says: the website's calendar is
+ * handed it, and the apps are sent it by the server.
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
@@ -31,17 +34,10 @@ export const HOURS_GRID_WORDS = {
   how: "Press and drag on the calendar to add hours. Press a block to change or remove it. On a phone, tap an empty time.",
   /** The same for the phone app, where a finger taps and drags an edge. */
   howPhone: "Tap an empty time to add an hour. Tap a block to change or remove it, or drag its upper or lower edge.",
-  /** The button under the calendar, and what a pressed number of waiting people does ("… Add hours."). */
-  add: "Add hours",
   unsaved: "You have changes that are not saved.",
   /** Under the calendar, only while something is not saved (the founder, 22 December 2026: no sentence, "Save changes" and "Cancel"; "Cancel" is the area "notify"'s). */
   save: "Save changes",
   newTitle: "New hours",
-  changeTitle: "Change these hours",
-  day: "Day",
-  from: "From",
-  to: "To",
-  midnight: 'To end at midnight, enter 00:00 as the "to" time.',
   repeat: "Repeat",
   everyWeek: "Every week",
   /** "Every Monday": the choice that changes her usual week. */
@@ -54,7 +50,6 @@ export const HOURS_GRID_WORDS = {
   /** Who can book a block: one of two, chosen with radio buttons (the founder, 14 December 2026). */
   whoTitle: "Who can book",
   everyone: "Everyone",
-  membersOnly: "Members only",
   done: "Done",
   closed: "Closed on this date",
   backToUsual: "Back to my usual hours",
@@ -66,8 +61,6 @@ export const HOURS_GRID_WORDS = {
   onlyMembersMark: "Only this date · Members",
   ownNote: "This date has its own hours, so a change here is for this date only. To go back to your usual week on this date, press the date's name over the calendar.",
   farNote: "This date is more than a year ahead, so a change here is for every week.",
-  /** On the grey band of her time off, and beside its look in the key. */
-  timeOff: "Time off",
   keyUsual: "Open every week",
   bothTimes: "Enter both times, for example 09:00 and 12:00.",
   endAfterStart: "The end must be later than the start. To go past midnight, add the rest on the next day.",
@@ -92,21 +85,24 @@ export const HOURS_GRID_WORDS = {
   /** The same question under a heading that already says what is not saved (the phone's own box). */
   leaveAsk: "Leave this page without saving them?",
 
-  /** A stretch of hours inside a line of words: "9:00 AM to 12:00 PM", "9:00 AM to midnight". */
+  /**
+   * A stretch of hours inside a line of words: "9:00 AM to 12:00 PM", "9:00 AM to midnight". (Two times of day.
+   * A time off, which runs from one dated moment to another, is a sentence of its own in the area "hours": a
+   * language may join two hours with other words than two dates.)
+   */
   span: "{from} to {to}",
   /** The same as a block of the calendar shows it: "9:00 AM – 12:00 PM". */
   range: "{from} – {to}",
   /** A stretch only members can book, in the list of one day's hours. */
   spanMembers: "{from} to {to} (members only)",
-  /** A day and its hours on one line: "Monday, 9:00 AM to 5:00 PM", "Sat, Dec 19, 7:00 PM to 8:00 PM". */
-  dayLine: "{day}, {from} to {to}",
   /** Her dates with their own hours as plain lines, before the calendar is drawn: a date she is closed on, and a date with its hours. */
   dateClosed: "{day}: closed",
   dateHours: "{day}: {hours}",
   /**
    * How several stretches of one date are said in a row: with commas only, as a list of times is written. Two of
    * the four sentences a list is made of (./list-words.ts): two stretches, and the last two of more. The comma
-   * between the earlier ones is the one every list has (the area "lists").
+   * between the earlier ones is the one every list has (the area "lists"). The step "Fewer hours" joins the names
+   * of people with the same two (src/lib/booking/cut-answer.ts).
    */
   hoursTwo: "{first}, {second}",
   hoursEnd: "{first}, {last}",
@@ -124,7 +120,10 @@ export const HOURS_GRID_WORDS = {
 
   /** The people who wait (plans/162). In the calendar's key, beside a sample number. */
   keyWaiting: "Waiting",
-  /** In the key, beside the grey of what she is taken for: a booked call, a time she keeps for one person, her break after each. */
+  /**
+   * In the key, beside the grey of what she is taken for: a booked call, a time she keeps for one person, her break
+   * after each. The calendar on which she chooses a time for one person says it beside the same grey.
+   */
   busy: "Busy",
   /** What a screen reader says of such a grey stretch: on the website, where the day is said before it, and in the app. */
   busySaid: "Busy, {from} to {to}",
@@ -202,16 +201,6 @@ export function rangeWords(block: Span, said: GridSaid = GRID_ENGLISH): string {
 /** One stretch in the list of a day's hours: "9:00 AM to 12:00 PM", and "… (members only)" for one only members can book. */
 export function listedWords(block: Span & { membersOnly: boolean }, said: GridSaid = GRID_ENGLISH): string {
   return block.membersOnly ? say(said.words.spanMembers, timesIn(said, inside(said, "spanMembers"), block), said.language) : blockWords(block, said);
-}
-
-/**
- * A day and its hours on one line: a day of her usual week ("Monday, 9:00 AM to 5:00 PM"), or a date, written out
- * ("Saturday, December 19, 7:00 PM to 8:00 PM") or `short` ("Sat, Dec 19, 7:00 PM to 8:00 PM").
- */
-export function dayLineWords(on: { weekday: number } | { day: string; short?: boolean }, block: Span, said: GridSaid = GRID_ENGLISH): string {
-  const language = inside(said, "dayLine");
-  const day = "weekday" in on ? weekdayIn(language, on.weekday) : plainDaySaid(on.day, on.short ? "weekdayShort" : "weekdayLong", language, said.own);
-  return say(said.words.dayLine, { day, ...timesIn(said, language, block) }, said.language);
 }
 
 /**

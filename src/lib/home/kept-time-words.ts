@@ -7,9 +7,10 @@
  * NOT here: what keeping or removing a time is refused with (the area "kept-time-refusals",
  * src/lib/booking/kept-refusals.ts: only the server says those); the messages and emails to the person the time
  * is kept for (src/lib/booking/kept-words.ts, English until part 5); and what that person reads on the host's
- * page and the booking page, which part 2 moved (the areas "host-page" and "booking"). "Remove" and "Length" are
- * said from where they were first written (the areas "cards" and "host-page"), and in the apps "Close the list",
- * "Not now" (the area "app") and "The three days before" (the area "home-calendar").
+ * page and the booking page, which part 2 moved (the areas "host-page" and "booking"). "Remove", "Length" and
+ * "Busy" (the grey of the calendar's key) are said from where they were first written (the areas "cards",
+ * "host-page" and "hours-grid"), and in the apps "Close the list", "Not now" (the area "app") and "The three days
+ * before" (the area "home-calendar").
  *
  * Sentences only. In this folder, importing nothing outside it, because the phone app reads it too.
  */
@@ -40,8 +41,7 @@ export const KEPT_TIME_WORDS = {
   gridHow: "Press a time on the calendar to put the call there. With a mouse you can drag it to another time or day. Or type the day and time under the calendar.",
   /** The same in the phone apps, where a drag scrolls the screen. */
   gridHowPhone: "Tap a time on the calendar to put the call there, or choose the day and time under the calendar.",
-  // ("You are taken" read oddly: the founder, 15 December 2026.)
-  keyTaken: "Busy",
+  // (Beside the grey of what she is taken for the key says "Busy", the word of the calendar of her hours: the area "hours-grid". "You are taken" read oddly: the founder, 15 December 2026.)
   keyShut: "Too soon, or too far ahead",
   keyBlock: "The time I am choosing",
   /** On the calendar of "Propose another time" (plans/102): the times of requests that still wait for her answer. */
@@ -88,10 +88,10 @@ export type KeepHints = { taken: string; tooSoon: string | null; tooFar: string 
 
 /**
  * What the website's form of "A time for one person" is handed by the page that draws it, in the reader's
- * language: this area, the word "Length" (the area "host-page"), the three hints, and the small words a
- * person's average is written with (the area "small").
+ * language: this area, the word "Length" (the area "host-page"), "Busy" for the calendar's key (the area
+ * "hours-grid"), the three hints, and the small words a person's average is written with (the area "small").
  */
-export type KeepSaid = { words: KeptTimeWords; length: string; hints: KeepHints; small: typeof SMALL_WORDS };
+export type KeepSaid = { words: KeptTimeWords; length: string; busy: string; hints: KeepHints; small: typeof SMALL_WORDS };
 
 /** "Sam Lee (last call Nov 20, 2026)": `day` is already written out. */
 export function personLineSaid(words: Pick<KeptTimeWords, "personLine">, name: string, day: string, language: string): string {
