@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { LocalTime } from "@/components/local-time";
 import { RequestBox } from "@/components/request-box";
 import { SlotPicker } from "@/components/slot-picker";
+import { TimedSentence } from "@/components/timed-sentence";
 import { warm } from "@/components/warm-ui";
 import type { ProposalPage } from "@/lib/booking/proposals";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
-import { OPEN_TIMES_ENGLISH } from "@/lib/home/open-times-words";
+import { proposalSaid } from "@/lib/booking/proposal-said";
+import { overSaid } from "@/lib/booking/proposal-words";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
+import { words as wordsOf } from "@/words/areas";
 import { chooseMovedTimeAction, noneOfTheseAction } from "@/app/proposals/[id]/actions";
 
 type Found = Extract<ProposalPage, { kind: "found" }>;
@@ -19,76 +22,77 @@ type Found = Extract<ProposalPage, { kind: "found" }>;
  * `base`: the address of the page it stands on, naming this proposal, with a "?" in it: a chosen time is added as
  * "&start=". `start`: the time in the address, if it is this proposal's. `on`: which of the two pages, so that
  * "None of these work" comes back to the same one.
+ *
+ * Every sentence is said in the reader's language (plans/171, part 3, piece 3p), on both pages: it asks for the
+ * language itself, as the request box under a chosen time does.
  */
-export function ProposalChoice({ page, base, start, on, now }: { page: Found; base: string; start: string | null; on: "messages" | "page"; now: Date }) {
+export async function ProposalChoice({ page, base, start, on, now }: { page: Found; base: string; start: string | null; on: "messages" | "page"; now: Date }) {
   const { proposal, host, otherName, state } = page;
+  const language = await viewerLanguage();
+  const said = proposalSaid(language);
   // A booked call that would move (part 2) has sentences of its own: nothing is "booked", the call "stays as it is".
-  const words = page.about === "call" ? MOVE_WORDS : PROPOSAL_WORDS;
+  const forCall = page.about === "call";
+  const { proposal: P, move: M } = said;
   if (state === "chosen" && page.chosen) {
     return (
       <p data-proposal-over="chosen">
-        {words.chose}
-        <LocalTime iso={page.chosen.startsAt.toISOString()} minutes={proposal.lengthMinutes} />
-.{" "}
+        <TimedSentence sentence={forCall ? M.chose : P.chose} at={page.chosen.startsAt} minutes={proposal.lengthMinutes} language={language} />{" "}
         <Link href={page.chosen.href} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {words.seeCall}
+          {P.seeCall}
         </Link>
       </p>
     );
   }
-  if (state !== "open") return <p data-proposal-over={state}>{state === "replaced" ? MOVE_WORDS.over.replaced : state === "taken_back" ? words.over.taken_back(otherName) : words.over[state]}</p>;
+  if (state !== "open") return <p data-proposal-over={state}>{overSaid(said, page.about, state, otherName)}</p>;
   return (
     <>
       {page.callStartsAt && (
         <p className="mb-1" data-proposal-call-now>
-          {MOVE_WORDS.chooserNow}
-          <LocalTime iso={page.callStartsAt.toISOString()} minutes={proposal.lengthMinutes} />. {MOVE_WORDS.chooserStays}
+          <TimedSentence sentence={M.chooserNow} at={page.callStartsAt} minutes={proposal.lengthMinutes} language={language} /> {M.chooserStays}
         </p>
       )}
       <p data-proposal-open="chooser">
-        {PROPOSAL_WORDS.chooseUntil}
-        <LocalTime iso={proposal.expiresAt.toISOString()} />.
+        <TimedSentence sentence={P.chooseUntil} at={proposal.expiresAt} language={language} />
       </p>
       {!page.canChoose ? (
         <p className="mt-4" data-proposal-starts="closed">
-          {page.about === "call" ? MOVE_WORDS.notMovable : PROPOSAL_WORDS.notTaking(otherName)}
+          {forCall ? said.refusals.notMovable : say(P.notTaking, { host: otherName }, language)}
         </p>
       ) : page.starts.length === 0 ? (
         <p className="mt-4" data-proposal-starts="0">
-          {page.about === "call" ? MOVE_WORDS.noStarts : PROPOSAL_WORDS.noStarts(otherName)}{" "}
+          {forCall ? M.noStarts : say(P.noStarts, { host: otherName }, language)}{" "}
           {page.about === "request" && on === "messages" && (
             <Link href={`/h/${host.handle}`} className="underline underline-offset-2">
-              {PROPOSAL_WORDS.hostPage(host.displayName)}
+              {say(P.hostPage, { host: host.displayName }, language)}
             </Link>
           )}
         </p>
       ) : (
         <div className={warm.slots}>
-          {/* plans/171, part 3: the times a host proposed, moved later. Until then the calendar says English here. */}
           <SlotPicker
-            said={OPEN_TIMES_ENGLISH}
+            said={{ language, times: wordsOf(language, "open-times"), zones: said.zones }}
             starts={page.starts.map((one) => one.startsAt.toISOString())}
             hrefBase={base}
-            goOn={PROPOSAL_WORDS.chooseSend}
+            goOn={P.chooseSend}
             box={{
               start,
-              node: !start ? null : page.about === "call" && !page.starts.some((one) => one.startsAt.getTime() === new Date(start).getTime()) ? (
+              node: !start ? null : forCall && !page.starts.some((one) => one.startsAt.getTime() === new Date(start).getTime()) ? (
                 // Taken meanwhile: said here, with no button to press for it.
                 <p className="mt-4 rounded-xl border border-neutral-400 p-4" role="alert" data-request-box="gone">
-                  {MOVE_WORDS.startGone}
+                  {said.refusals.startGone}
                 </p>
-              ) : page.about === "call" ? (
-                // A booked call: no card step and no words to agree to again. One line and the one button.
+              ) : forCall ? (
+                // A booked call: no card step and no words to agree to again. One line and the one button. (The line
+                // is what the press agrees to: the area "move-terms".)
                 <form action={chooseMovedTimeAction} className="mt-4 rounded-xl border border-neutral-400 p-4" data-request-box="move">
                   <input type="hidden" name="id" value={proposal.id} />
                   <input type="hidden" name="start" value={start} />
                   <input type="hidden" name="on" value={on} />
                   <p>
-                    {MOVE_WORDS.boxLine}
-                    <LocalTime iso={start} minutes={proposal.lengthMinutes} />. {MOVE_WORDS.boxSame}
+                    <TimedSentence sentence={said.terms.moves} at={start} minutes={proposal.lengthMinutes} language={language} /> {said.terms.same}
                   </p>
                   <button type="submit" className={`${warm.button} mt-4 w-full`} data-request-send>
-                    {PROPOSAL_WORDS.chooseSend}
+                    {P.chooseSend}
                   </button>
                 </form>
               ) : (
@@ -102,7 +106,7 @@ export function ProposalChoice({ page, base, start, on, now }: { page: Found; ba
         <input type="hidden" name="id" value={proposal.id} />
         <input type="hidden" name="on" value={on} />
         <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-proposal-none>
-          {PROPOSAL_WORDS.none}
+          {P.none}
         </button>
       </form>
     </>

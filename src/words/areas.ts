@@ -72,6 +72,9 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
+import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
+import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +189,16 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** "Propose another time" on a waiting request, and the page of one proposal, for the host who sends it and the customer who chooses from it (piece 3p). Only the server says it. */
+  proposal: PROPOSAL_PAGE_WORDS,
+  /** "Propose another time" for a call that is already booked: the lines on the call's page, the page on which either of its two people proposes, and what the one who chooses reads (piece 3p). Only the server says it. */
+  "move-call": MOVE_CALL_WORDS,
+  /** What the one who chooses agrees to by pressing the button under a time for a booked call: the call moves, and everything else stays the same (piece 3p). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "move-terms": MOVE_TERMS_WORDS,
+  /** What the server refuses with when someone proposes other times, answers a proposal or moves a booked call (piece 3p). Only the server says it. */
+  "proposal-refusals": PROPOSAL_REFUSALS,
+  /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
+  "propose-form": PROPOSE_FORM_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

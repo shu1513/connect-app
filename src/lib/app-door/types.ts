@@ -338,9 +338,10 @@ export type AppCallPage = {
    * "Propose another time" for this booked call (plans/131-propose-all-free-times.md, parts 2 and 3). `propose`: the
    * button to the form, while the call can still be moved. `theirs`: the other person proposed times, and this one
    * chooses on the proposal's screen. `mine`: this person proposed, and the other can choose until `until`. Absent
-   * from a server before this, and for a call that is over or cancelled.
+   * from a server before this, and for a call that is over or cancelled. `mine.after`: what follows the moment
+   * (plans/171, piece 3p: a language may put words there); absent from a server before it, which means a full stop.
    */
-  move?: { propose: { label: string } | null; theirs: { words: string; label: string; proposal: string } | null; mine: { words: string; until: string; label: string; proposal: string } | null };
+  move?: { propose: { label: string } | null; theirs: { words: string; label: string; proposal: string } | null; mine: { words: string; until: string; after?: string; label: string; proposal: string } | null };
   /**
    * "Add to calendar" for this booked call (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a):
    * the button, which opens three choices. `google` and `outlook`: that calendar's own "new event" page with the
@@ -1029,10 +1030,10 @@ export type AppProposeTimes = {
  */
 export type AppMoveForm = {
   title: string;
-  /** "The call is now at " and the call's time. */
-  nowAt: { words: string; startsAt: string; minutes: number };
-  /** "It stays there until Sam chooses one of your times. Sam can choose until " and that moment. Null when refused. */
-  until: { words: string; at: string } | null;
+  /** "The call is now at " and the call's time. `after`: what follows the time (plans/171, piece 3p: a language may put words there); absent from a server before it, which means a full stop. */
+  nowAt: { words: string; startsAt: string; minutes: number; after?: string };
+  /** "Sam can choose until " and that moment, then `after` (a full stop where it is absent). Null when refused. */
+  until: { words: string; at: string; after?: string } | null;
   refused: string | null;
   times: AppProposeTimes | null;
   back: string;
@@ -1061,8 +1062,8 @@ export type AppProposal = {
   starts: string[];
   /** What is said in place of the times when there are none to choose. */
   noStarts: string | null;
-  /** A booked call: the box under a chosen time. */
-  move: { line: string; same: string; button: string } | null;
+  /** A booked call: the box under a chosen time. `line`, the chosen time, then `after` (a full stop where it is absent: a server before plans/171, piece 3p), then `same`. */
+  move: { line: string; after?: string; same: string; button: string } | null;
   /** A request: the host whose booking box takes the chosen time. */
   book: { handle: string } | null;
   /** Her own words with these times, for the person who chooses (plans/155, part 4). Absent when she wrote none, and from a server before it. */
@@ -1584,8 +1585,8 @@ export type AppRequests = {
   groups: Array<{ startsAt: string; /** "3 people asked for this time. Choose one." */ many: string | null; /** Where several people asked for one time: "propose before you accept" (plans/69, choice O3). Null otherwise. */ proposeFirst: string | null; requests: AppWaitingOne[] }>;
   /** How often the app asks again while the list is in front. */
   refreshSeconds: number;
-  /** "Times I proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
-  proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
+  /** "Times I proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. `after`: what follows the moment `until` (plans/171, piece 3p); absent from a server before it, which means a full stop. */
+  proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; after?: string; open: string }> };
   /** "Earlier requests" (plans/155, part 3): the people whose request to her ended without a call, each with "Invite". Absent when there is nobody, and from a server before it. */
   earlier?: { title: string; rows: AppEarlierOne[] };
   // (`withChoices`, the times a customer proposed for a booked call as rows on top with a title that counted them

@@ -32,6 +32,7 @@ import { busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInp
 import { CalendarError, momentIn } from "./calendar";
 import { whenFor, zoneFor } from "./emails";
 import { earliestProposedStart, mayProposeForCall, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
+import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
 import { MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { isUuid, PASSED_OVER, payByAtYes, takenUntil, touches } from "./rules";
 import { memberStarts, openStarts } from "./slots";
@@ -52,23 +53,27 @@ async function callWithBooking(reader: Reader, callId: string): Promise<{ call: 
 }
 
 /**
- * Why this call cannot be moved right now, as a sentence for the person, or null (rules 2 and 3). `sending`: a new
- * proposal, which needs 2 hours before the start; choosing only needs the call not to have started (the proposal's
- * own end, 1 hour before the start, is asked where a time is chosen).
+ * Why this call cannot be moved right now, as the refusal the person is told, or null (rules 2 and 3). `sending`: a
+ * new proposal, which needs 2 hours before the start; choosing only needs the call not to have started (the
+ * proposal's own end, 1 hour before the start, is asked where a time is chosen).
+ *
+ * A refusal, not a finished sentence: whoever shows it says it in the reader's language (plans/171, part 3, piece
+ * 3p). A step throws it; the page of the form shows it in the form's place.
  */
-async function whyNotMovable(reader: Reader, input: { call: Call; booking: Booking; payment: Payment | null; now: Date; sending: boolean }): Promise<string | null> {
+async function whyNotMovable(reader: Reader, input: { call: Call; booking: Booking; payment: Payment | null; now: Date; sending: boolean }): Promise<CalendarError | null> {
   const { call, booking, payment, now } = input;
-  if (booking.stage !== "accepted" || call.cancelledAt || call.safetyEndedAt || call.closedAt) return MOVE_WORDS.notMovable;
+  const notMovable = () => new CalendarError(REFUSED.notMovable);
+  if (booking.stage !== "accepted" || call.cancelledAt || call.safetyEndedAt || call.closedAt) return notMovable();
   // Not a call now, and not a test call an admin made: only a call that was booked for a time.
-  if (call.payAfter || (booking.source !== "customer" && booking.source !== "member")) return MOVE_WORDS.notMovable;
-  if (input.sending ? !mayProposeForCall({ now, callStartsAt: call.startsAt }) : now >= call.startsAt) return MOVE_WORDS.tooLate;
-  if (!(await mayStillAct(call.hostId, call.customerId, reader))) return MOVE_WORDS.notMovable;
+  if (call.payAfter || (booking.source !== "customer" && booking.source !== "member")) return notMovable();
+  if (input.sending ? !mayProposeForCall({ now, callStartsAt: call.startsAt }) : now >= call.startsAt) return new CalendarError(REFUSED.tooLate, { hours: PROPOSAL.lastBeforeCallHours });
+  if (!(await mayStillAct(call.hostId, call.customerId, reader))) return notMovable();
   // A call paid partly with member time is not moved (plans/169, rule 12): its two payments and its month's end
   // would have to move together. It is cancelled and asked for again.
-  if (booking.partMonthId) return MOVE_WORDS.notMovable;
+  if (booking.partMonthId) return notMovable();
   // A member's call whose month is frozen by a bank dispute stays where it is.
-  if (payment?.kind === "member_call" && (payment.monthId === null || (await monthIsFrozen(payment.monthId, reader)))) return MOVE_WORDS.notMovable;
-  if (payment && payment.status !== "awaiting_payment" && payment.status !== "held") return MOVE_WORDS.notMovable;
+  if (payment?.kind === "member_call" && (payment.monthId === null || (await monthIsFrozen(payment.monthId, reader)))) return notMovable();
+  if (payment && payment.status !== "awaiting_payment" && payment.status !== "held") return notMovable();
   return null;
 }
 
@@ -121,7 +126,8 @@ export async function moveFormFor(callId: string, personId: string, now: Date) {
   return {
     call: found.call,
     role,
-    refused: refused ?? (offer ? null : MOVE_WORDS.notMovable),
+    /** Why the call cannot be moved by this person now: said in the reader's language by whoever shows it (`refusalSaid`). */
+    refused: refused ?? (offer ? null : new CalendarError(REFUSED.notMovable)),
     offer,
     minutes: Math.round((found.call.endsAt.getTime() - found.call.startsAt.getTime()) / MINUTE),
     otherName: role === "host" ? customer.name : host.displayName,
@@ -143,9 +149,9 @@ export async function moveFormFor(callId: string, personId: string, now: Date) {
 export async function proposeForCall(input: { personId: string; callId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date }): Promise<TimeProposal> {
   const { now } = input;
   const seen = isUuid(input.callId) ? await callWithBooking(db, input.callId) : null;
-  if (!seen || (input.personId !== seen.call.hostId && input.personId !== seen.call.customerId)) throw new CalendarError(MOVE_WORDS.notMovable);
+  if (!seen || (input.personId !== seen.call.hostId && input.personId !== seen.call.customerId)) throw new CalendarError(REFUSED.notMovable);
   const role: "host" | "customer" = input.personId === seen.call.hostId ? "host" : "customer";
-  if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(PROPOSAL_WORDS.tooManyStretches);
+  if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(REFUSED.tooManyStretches, { most: PROPOSAL.stretchesAtMost });
 
   return db.transaction(async (tx) => {
     await lockCalendars(tx, [seen.call.hostId, seen.call.customerId]);
@@ -154,18 +160,18 @@ export async function proposeForCall(input: { personId: string; callId: string; 
     const [booking] = await tx.select().from(schema.bookings).where(eq(schema.bookings.callId, call.id));
     const payment = await ownPaymentOf(call.id, tx);
     const refused = await whyNotMovable(tx, { call, booking, payment, now, sending: true });
-    if (refused) throw new CalendarError(refused);
+    if (refused) throw refused;
     const offer = await offerOf(call.hostId, tx, { forMember: payment?.kind === "member_call" });
-    if (!offer) throw new CalendarError(MOVE_WORDS.notMovable);
+    if (!offer) throw new CalendarError(REFUSED.notMovable);
     // The clock the times were marked on must still be the one in force: a time is never sent under another zone.
     const [me] = await tx.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, input.personId));
     const zone = role === "host" ? offer.timeZone : zoneFor({ timeZone: me?.timeZone ?? null });
-    if (zone !== input.zone) throw new CalendarError(MOVE_WORDS.zoneChanged);
+    if (zone !== input.zone) throw new CalendarError(REFUSED.zoneChanged);
     const marked: Stretch[] = input.stretches.map((one) => ({ startsAt: momentIn(zone, String(one?.start ?? "")) ?? new Date(NaN), endsAt: momentIn(zone, String(one?.end ?? "")) ?? new Date(NaN) }));
 
     const lengthMinutes = Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / MINUTE);
     const extra = tidyStretches(marked, { lengthMinutes, earliest: earliestProposedStart(now), latest: latestFor(offer, await monthEndOf(tx, payment), now) });
-    if (role === "customer" && extra.length === 0) throw new CalendarError(MOVE_WORDS.needOne(lengthMinutes));
+    if (role === "customer" && extra.length === 0) throw new CalendarError(REFUSED.needOne, { minutes: lengthMinutes });
 
     await tx.update(schema.timeProposals).set({ endedAt: now, endedHow: "replaced" }).where(and(eq(schema.timeProposals.callId, call.id), eq(schema.timeProposals.proposedBy, role), isNull(schema.timeProposals.endedAt)));
     const expiresAt = proposalAnswerBy({ now, callStartsAt: call.startsAt });
@@ -173,7 +179,8 @@ export async function proposeForCall(input: { personId: string; callId: string; 
     if (extra.length > 0) await tx.insert(schema.timeProposalStretches).values(extra.map((one) => ({ proposalId: proposal.id, startsAt: one.startsAt, endsAt: one.endsAt })));
     // Something must be there to choose, by the one rule the other person's page uses. With nothing, the whole step is undone.
     const [host] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
-    if ((await moveStarts(tx, proposal, now)).length === 0) throw new CalendarError(role === "host" ? PROPOSAL_WORDS.nothingToChoose : MOVE_WORDS.nothingToChoose(host?.displayName ?? "The host"));
+    // (Her name cannot be read: the sentence that names nobody. No stand-in is put into a refusal, which does not know who reads it.)
+    if ((await moveStarts(tx, proposal, now)).length === 0) throw role === "host" ? new CalendarError(REFUSED.nothingToChoose) : host ? new CalendarError(REFUSED.hostTaken, { host: host.displayName }) : new CalendarError(REFUSED.hostTakenNameless);
 
     const toId = role === "host" ? call.customerId : call.hostId;
     const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, toId));
@@ -183,6 +190,7 @@ export async function proposeForCall(input: { personId: string; callId: string; 
       to,
       key,
       // Who proposes, as the reader knows them: the host by the name on her page, the customer by his account's name.
+      // plans/171, part 5.
       subject: PROPOSAL_WORDS.sentSubject(role === "host" ? (host?.displayName ?? "Your host") : (customer?.name ?? "Your customer"), lengthMinutes),
       text: MOVE_WORDS.sentText(whenFor(to, expiresAt), whenFor(to, call.startsAt)),
       path: `/proposals/${proposal.id}`,
@@ -250,7 +258,7 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
   const { now } = input;
   const [seen] = isUuid(input.proposalId) ? await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, input.proposalId)) : [];
   const chooser = seen ? (seen.proposedBy === "host" ? seen.customerId : seen.hostId) : null;
-  if (!seen || !seen.callId || input.personId !== chooser || Number.isNaN(input.startsAt.getTime())) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+  if (!seen || !seen.callId || input.personId !== chooser || Number.isNaN(input.startsAt.getTime())) throw new CalendarError(REFUSED.notOpen);
   const callId = seen.callId;
   const paymentId = (await ownPaymentOf(callId))?.id ?? null;
 
@@ -264,10 +272,10 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
       let payment = paymentId ? await lockPayment(tx, paymentId) : null;
       const [booking] = await tx.select().from(schema.bookings).where(eq(schema.bookings.callId, callId)).for("update");
       const [proposal] = await tx.select().from(schema.timeProposals).where(and(eq(schema.timeProposals.id, seen.id), stillOpen(now))).for("update");
-      if (!call || !booking || !proposal) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+      if (!call || !booking || !proposal) throw new CalendarError(REFUSED.notOpen);
       const refused = await whyNotMovable(tx, { call, booking, payment, now, sending: false });
-      if (refused) throw new CalendarError(refused);
-      if (!(await moveStarts(tx, proposal, now)).some((one) => one.startsAt.getTime() === input.startsAt.getTime())) throw new CalendarError(MOVE_WORDS.startGone);
+      if (refused) throw refused;
+      if (!(await moveStarts(tx, proposal, now)).some((one) => one.startsAt.getTime() === input.startsAt.getTime())) throw new CalendarError(REFUSED.startGone);
 
       const from = call.startsAt;
       const to = input.startsAt;
@@ -278,17 +286,17 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
       if (payment?.kind === "card") {
         // A step about this payment that has no answer yet: nothing is decided on it until it has one.
         const [inFlight] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.status, "started"))).limit(1);
-        if (inFlight) throw new CalendarError(MOVE_WORDS.moneyBusy);
+        if (inFlight) throw new CalendarError(REFUSED.moneyBusy);
         // The bank may have said yes a moment ago without our record knowing: Stripe is asked, with the payment locked.
         try {
           payment = await syncHoldLocked(tx, payment);
         } catch (error) {
-          if (error instanceof OutcomeUnknownError) throw new CalendarError(MOVE_WORDS.moneyBusy);
+          if (error instanceof OutcomeUnknownError) throw new CalendarError(REFUSED.moneyBusy);
           throw error;
         }
         if (payment.status === "awaiting_payment" && booking.holdTriedAt) {
           // The saved card was tried and nothing is held: it failed and must be confirmed first, or its answer is still on its way.
-          throw new CalendarError(!booking.holdFailedAt ? MOVE_WORDS.moneyBusy : input.personId === call.customerId ? MOVE_WORDS.cardFirstMine : MOVE_WORDS.cardFirstTheirs);
+          throw new CalendarError(!booking.holdFailedAt ? REFUSED.moneyBusy : input.personId === call.customerId ? REFUSED.cardFirstMine : REFUSED.cardFirstTheirs);
         }
         if (payment.status === "awaiting_payment" && payment.stripePaymentIntentId && payOpensAt(to) > now) {
           // He has the card form open and has not finished, and at the new time no hold is due yet: that card step
@@ -297,15 +305,15 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
             await cancelUnfinishedCardStep(payment);
           } catch (error) {
             console.error(`[move] the unfinished card step of call ${call.id} could not be cancelled; nothing was moved`, error);
-            throw new CalendarError(MOVE_WORDS.moneyBusy);
+            throw new CalendarError(REFUSED.moneyBusy);
           }
         }
         if (payment.status === "held" && !holdServesMove({ holdExpiresAt: payment.holdExpiresAt, newStartsAt: to })) {
           // A new hold needs a card to try. A booking made under the earliest words lost its card once the money was held.
-          if (!booking.stripePaymentMethodId) throw new CalendarError(MOVE_WORDS.tooFarForCard);
+          if (!booking.stripePaymentMethodId) throw new CalendarError(REFUSED.tooFarForCard);
           const plan = letGoForMovePlan({ paymentId: payment.id, round: booking.moves });
           const started = await startMoneyOperation(tx, plan);
-          if (started === "already_done") throw new CalendarError(MOVE_WORDS.moneyBusy);
+          if (started === "already_done") throw new CalendarError(REFUSED.moneyBusy);
           after.letGo = { started, plan };
           holdLetGo = true;
         }
@@ -333,7 +341,7 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
     })
     .catch((error) => {
       // Somebody took that time in the same moment: the database's own rule refused the line.
-      if (isOverlap(error)) throw new CalendarError(MOVE_WORDS.startGone);
+      if (isOverlap(error)) throw new CalendarError(REFUSED.startGone);
       throw error;
     });
 
@@ -355,6 +363,7 @@ async function tellMoved(tx: Tx, input: { proposal: TimeProposal; booking: Booki
   const [host] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
   const customer = people.find((one) => one.id === call.customerId);
   for (const to of people) {
+    // plans/171, part 5. (The message and the email: what they call a person without a name stays as it is.)
     const other = to.id === call.hostId ? (customer?.name ?? "your customer") : (host?.displayName ?? "your host");
     const role = to.id === call.hostId ? "host" : "customer";
     const key = `proposal:${proposal.id}:moved:${role}`;
@@ -396,6 +405,7 @@ export async function closeUnansweredMoves(now: Date): Promise<void> {
         if (!to || !customer || !host) return;
         const other = senderId === ended.hostId ? customer.name : host.displayName;
         const key = `proposal:${ended.id}:ran_out`;
+        // plans/171, part 5.
         const told = await tell(tx, { to, key, subject: MOVE_WORDS.ranOutSubject(other), text: MOVE_WORDS.ranOutText(other, whenFor(to, call.startsAt)), path: `/calls/${call.id}`, emailExpiresAt: call.startsAt });
         if (told) await queueConnectWrote(tx, { to: senderId, key, cause: "proposal_ran_out", aboutId: ended.id, expiresAt: call.startsAt });
       });

@@ -37,6 +37,7 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +91,8 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
+  "propose-form": PROPOSE_FORM_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

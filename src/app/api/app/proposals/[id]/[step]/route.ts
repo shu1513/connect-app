@@ -1,11 +1,11 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { proposalForApp } from "@/lib/app-door/proposals";
 import { CalendarError } from "@/lib/booking/calendar";
 import { chooseMovedTime } from "@/lib/booking/move-call";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
+import { proposalSaid } from "@/lib/booking/proposal-said";
+import { endedSaid } from "@/lib/booking/proposal-words";
 import { endProposal } from "@/lib/booking/proposals";
-
-const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /**
  * What a proposal's two people do with it from the phone app (plans/131-propose-all-free-times.md, part 3), on the
@@ -19,35 +19,37 @@ const WRONG = "Something went wrong. Nothing was changed. Please try again.";
  *   POST /api/app/proposals/[id]/take-back  from the one who sent it
  *
  * Who may do which is decided where it is done. Each answers with the proposal as it stands afterwards. A refusal
- * carries the website's sentence, and the app reads the proposal again.
+ * carries the website's sentence, and the app reads the proposal again. Both are said in the language the app asked
+ * with (plans/171, part 3, piece 3p).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/proposals/[id]/[step]">) {
   const { id, step } = await ctx.params;
   // Choosing moves a call: for someone who may act. The two ways of ending a proposal only tidy up, as on the website.
   const asked = await appRequest(request, step === "choose" ? "active" : "member");
   if (asked instanceof Response) return asked;
-  if (step !== "choose" && step !== "none" && step !== "take-back") return refuse("not_found");
+  const { language } = asked;
+  if (step !== "choose" && step !== "none" && step !== "take-back") return refuse("not_found", undefined, undefined, language);
   const me = asked.person!;
   const now = new Date();
   // Somebody else's proposal, and one that does not exist: the same "not found", before anything is tried.
-  const before = await proposalForApp(me.id, id, now);
-  if (!before) return refuse("not_found");
+  const before = await proposalForApp(me.id, id, now, null, language);
+  if (!before) return refuse("not_found", undefined, undefined, language);
   let notice: string | null = null;
   try {
     if (step === "choose") {
       const sent: unknown = await request.json().catch(() => null);
       const start = sent !== null && typeof sent === "object" && typeof (sent as { start?: unknown }).start === "string" ? new Date((sent as { start: string }).start) : new Date(NaN);
-      if (before.about !== "call" || Number.isNaN(start.getTime())) return refuse("not_valid", before.about === "call" ? MOVE_WORDS.startGone : PROPOSAL_WORDS.notOpen);
+      if (before.about !== "call" || Number.isNaN(start.getTime())) return refuseWith("not_valid", new CalendarError(before.about === "call" ? PROPOSAL_REFUSALS.startGone : PROPOSAL_REFUSALS.notOpen), language);
       await chooseMovedTime({ proposalId: id, personId: me.id, startsAt: start, now });
     } else {
       const { about } = await endProposal({ proposalId: id, personId: me.id, how: step === "none" ? "none" : "taken_back", now });
-      const words = about === "call" ? MOVE_WORDS : PROPOSAL_WORDS;
-      notice = step === "none" ? words.noneDone : words.takenBackDone;
+      notice = endedSaid(proposalSaid(language), about, step === "none" ? "none" : "taken_back");
     }
   } catch (error) {
     if (!(error instanceof CalendarError)) console.error(`[proposals] the step "${step}" failed for the app`, error);
-    return refuse("not_valid", error instanceof CalendarError ? error.message : WRONG);
+    // (A failure nobody can name: the request's own sentence for it, the area "request-refusals".)
+    return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", proposalSaid(language).wentWrong, undefined, language);
   }
-  const after = await proposalForApp(me.id, id, new Date(), notice);
-  return after ? answer(after) : refuse("not_found");
+  const after = await proposalForApp(me.id, id, new Date(), notice, language);
+  return after ? answer(after) : refuse("not_found", undefined, undefined, language);
 }

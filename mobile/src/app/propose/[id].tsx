@@ -2,7 +2,6 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "
 import { useCallback, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppProposeWeek } from "../../../../src/lib/app-door/types";
-import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
 import { KeepWeek } from "@/hosting/keep-week";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
@@ -11,6 +10,7 @@ import { isBooking } from "@/lib/book-rules";
 import { proposeScreenOf, type ProposeAnswer } from "@/lib/calendar-rules";
 import { localTime } from "@/lib/home-rules";
 import { keepSaid, REQUESTS_SAID } from "@/lib/just-said";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { proposalIdOf, timesOf } from "@/lib/proposal-rules";
 import { BackLink, Button, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
@@ -36,10 +36,14 @@ const ABOUT_THIS = ["not_valid", "paused", "not_found", "unreachable"];
  * has its calendar's time zone as its `key`: a time chosen under one zone is never sent under another.
  *
  * Sent: the screen she came from is in front again and says what the server said ("Sent. …"). Left with something
- * marked or typed: the app asks first, since the screen takes it along.
+ * marked or typed: the app asks first, since the screen takes it along. That question, and what stands when there
+ * is nothing to show, are the app's own sentences, in the language in effect (plans/171, part 3, piece 3p).
  */
 export default function ProposeScreen() {
   const { refresh: askOpening } = useOpening();
+  // ("Leave" is the room's word.)
+  const own = useWords("propose-form");
+  const { leave } = useWords("room");
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   // (A request's id has the same shape as a proposal's.)
   const id = proposalIdOf(params.id);
@@ -94,10 +98,10 @@ export default function ProposeScreen() {
   const unsent = !sent && (marked || start !== "");
   usePreventRemove(unsent || busy, ({ repeat }) => {
     if (busy) return;
-    askAt(UNSENT_WORDS.title, UNSENT_WORDS.words, [
-      { text: UNSENT_WORDS.stay, style: "cancel" },
+    askAt(own.unsentTitle, own.unsentWords, [
+      { text: own.unsentStay, style: "cancel" },
       {
-        text: UNSENT_WORDS.leave,
+        text: leave,
         style: "destructive",
         onPress: () => {
           setMarked(false);
@@ -133,7 +137,7 @@ export default function ProposeScreen() {
     void read();
   }
 
-  if (!id) return <Problem words="This page could not be found." onBack={back} />;
+  if (!id) return <Problem words={own.pageNotFound} onBack={back} />;
   if (!form) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { screen, week } = form;
   const times = form.times ? timesOf(form.times, week.timeZone) : null;
@@ -158,7 +162,7 @@ export default function ProposeScreen() {
         </>
       ) : (
         <>
-          <Words soft>Your calendar could not be loaded. Please try again.</Words>
+          <Words soft>{own.calendarNotLoaded}</Words>
           {said ? <Notice>{said}</Notice> : null}
         </>
       )}

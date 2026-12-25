@@ -1941,7 +1941,7 @@ async function main() {
     await db.update(schema.bookings).set({ partMonthId: null }).where(eq(schema.bookings.id, made.booking.id));
     const without = await movable();
     await db.update(schema.bookings).set({ partMonthId: m.monthId }).where(eq(schema.bookings.id, made.booking.id));
-    check("such a call cannot be moved (rule 12): it is the member's part that refuses it", withPart?.refused === MOVE_WORDS.notMovable && without !== null && !without.refused, `${withPart?.refused} / ${without?.refused}`);
+    check("such a call cannot be moved (rule 12): it is the member's part that refuses it", withPart?.refused?.message === MOVE_WORDS.notMovable && without !== null && !without.refused, `${withPart?.refused?.message} / ${without?.refused?.message}`);
     check("more time during it is an ordinary card's: nothing is offered from the membership", (await addTimeChoices(made.call, new Date())).membershipCovers === undefined);
     check("no request for more time is on record for it", (await extensionViewOf(made.call.id)).open === null && (await extensionViewOf(made.call.id)).last === null);
 
