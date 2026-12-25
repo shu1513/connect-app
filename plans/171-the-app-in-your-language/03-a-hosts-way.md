@@ -514,8 +514,8 @@ behind; this change does not touch that page); `now-check` needs a seeded databa
 Looked at with the test server's marks, as a German host: "Requests for calls" on the website and on both
 phones, the "Available now" screen on both phones.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** (pull request 660) was at its hourly limit twice; when it read the change (98 files) it had
+no points.
 
 ### Pieces 3f, 3h and 3i: her photo, "Getting paid", "My earnings" (one change, 25 December 2026)
 
