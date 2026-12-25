@@ -2410,7 +2410,7 @@ What the two are told, word for word, is in `src/lib/quality-member/words.ts`; t
 below is a call Maria ended after 5 of 30 booked minutes.
 
 - *Maria reads, on the call's page and in an email:* "You will not be charged for this call.
-  Connect's app decided this by itself, from the video service's record. Reason: Tom's
+  Connect's app decided this by itself, from "Call connection". Reason: Tom's
   connection was bad for a large part of the call. The record: you were in the call together
   for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, Tom's connection was poor
   while yours was good. You ended the call before the booked 30 minutes were over. Because of
@@ -2419,7 +2419,7 @@ below is a call Maria ended after 5 of 30 booked minutes.
   browser. If you think something about this is wrong, write to [the support address]. A
   person at Connect will look at it."
 - *Tom reads, on the call's page and in an email:* "Maria asked for a refund because of the
-  connection, and Connect's app has decided by itself, from the video service's record, that
+  connection, and Connect's app has decided by itself, from "Call connection", that
   this call is not charged. Reason: your connection was bad for a large part of the call. The
   record: [the same]. Maria ended the call after 5 minutes. It was booked for 30 minutes.
   [Where the grades come from.] If you think this is wrong, write to [the support address]
@@ -2553,6 +2553,14 @@ Seven things differ from, or add to, what is written above:
     charged? Must the two agreements use the screen's words? And her box no longer says "Tom's card
     has not been charged yet" (it says only "Answer by {time}. You can collect this call's money
     once you have answered."): does she have to be told that at that moment?
+25. **The notice of the app's own answer names "Call connection"** (the founder, 25 December
+    2026). Both people used to read that the app decided "from the video service's record"; they
+    now read: decided by itself, "from "Call connection"", which is the heading of the record on
+    the call's page (the example above carries the new words). The notice still says, two
+    sentences later, "These grades were given by the video service itself during the call." The
+    Host Agreement and the Payment Terms keep "the video service's record"; they were left as
+    they are. Is the notice plain enough about what the decision rests on, and must the notice
+    and the agreements use the same name for the record?
 
 ## 43. Points raised by the review of 3 December 2026 (new, 3 December 2026)
 

@@ -282,10 +282,10 @@ export const REFUND_TERMS = {
     /** On the screen after "End call now", in place of the rule for a call somebody ended. */
     afterEnd: "{app}'s app answered the refund request about this call by itself: this call is not charged. The reason is on the call's page.",
     /** To the customer: what was decided. A call paid by card, and a member's call. */
-    decidedCard: "You will not be charged for this call. {app}'s app decided this by itself, from the video service's record.",
-    decidedMember: "No membership time is used for this call. {app}'s app decided this by itself, from the video service's record.",
+    decidedCard: `You will not be charged for this call. {app}'s app decided this by itself, from "Call connection".`,
+    decidedMember: `No membership time is used for this call. {app}'s app decided this by itself, from "Call connection".`,
     /** To the host: the same. */
-    decidedHost: "{customer} asked for a refund because of the connection, and {app}'s app has decided by itself, from the video service's record, that this call is not charged.",
+    decidedHost: `{customer} asked for a refund because of the connection, and {app}'s app has decided by itself, from "Call connection", that this call is not charged.`,
     reasonCustomer: "Reason: {host}'s connection was bad for a large part of the call.",
     reasonHost: "Reason: your connection was bad for a large part of the call.",
     /**

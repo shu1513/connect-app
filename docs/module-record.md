@@ -24946,3 +24946,18 @@ line, and chose to leave the page without it.
 installed app has it as soon as the server does. What is counted, and who sees it, did not change.
 
 **For the lawyer.** docs/for-the-lawyer.md, section 111, number 4.
+
+## The automatic refund notice names "Call connection" (25 December 2026)
+
+The founder read the notice a host gets when the app refunds a call by itself, and asked for "the video service's
+record" to read "Call connection", the name he chose for the record on the refund screens (23 December 2026).
+
+**Built.** Three sentences of the area "refund-terms" (`auto.decidedCard`, `auto.decidedMember`, `auto.decidedHost`):
+the app decided by itself, "from "Call connection"". The call's page, both emails and the phone apps say them from
+there. The sentence "These grades were given by the video service itself during the call." stays, and so does the
+evidence sent to a bank in a dispute (`src/lib/disputes/proof.ts`), which no host or customer reads. No rule changed.
+
+**Checked.** Unit tests, types, lint. `scripts/auto-refund-check.ts` looks for other parts of these sentences and
+was not run: it needs the shared test database.
+
+**For the lawyer.** docs/for-the-lawyer.md, section 42, point 25, and the two quoted notices above it.

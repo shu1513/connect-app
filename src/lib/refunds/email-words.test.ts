@@ -118,7 +118,7 @@ describe("the emails about a refund, for an English receiver: to the letter what
       subject: "Your refund request was answered: this call is not charged",
       text: [
         `About your call with Maya L. on ${WHEN}.`,
-        `You will not be charged for this call. ${APP_NAME}'s app decided this by itself, from the video service's record.`,
+        `You will not be charged for this call. ${APP_NAME}'s app decided this by itself, from "Call connection".`,
         "Reason: Maya L.'s connection was bad for a large part of the call.",
         "The record: you were in the call together for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, Maya L.'s connection was poor while yours was good.",
         "You ended the call before the booked 30 minutes were over. Because of Maya L.'s connection you are not charged for the rest either.",
@@ -131,7 +131,7 @@ describe("the emails about a refund, for an English receiver: to the letter what
       subject: `${APP_NAME}'s app decided a refund request: your call with Sam Park is not charged`,
       text: [
         `About your call with Sam Park on ${WHEN}.`,
-        `Sam Park asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from the video service's record, that this call is not charged.`,
+        `Sam Park asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from "Call connection", that this call is not charged.`,
         "Reason: your connection was bad for a large part of the call.",
         "The record: you were in the call together for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, your connection was poor while Sam Park's was good.",
         "Sam Park ended the call after 5 minutes. It was booked for 30 minutes.",
@@ -143,7 +143,7 @@ describe("the emails about a refund, for an English receiver: to the letter what
       ].join("\n\n"),
     });
     // A member's call speaks of membership time to the customer.
-    expect(autoCustomerEmail(E, { ...shared, membership: true, customer: NY, hostName: "Maya L." }).text).toContain(`\n\nNo membership time is used for this call. ${APP_NAME}'s app decided this by itself, from the video service's record.\n\n`);
+    expect(autoCustomerEmail(E, { ...shared, membership: true, customer: NY, hostName: "Maya L." }).text).toContain(`\n\nNo membership time is used for this call. ${APP_NAME}'s app decided this by itself, from "Call connection".\n\n`);
   });
 
   it("a \"no\" after the money was taken, and a request the app closed", () => {
@@ -347,7 +347,7 @@ describe("the emails about a refund for a German receiver (made-up translations:
     expect(customer.text.endsWith(`\n\nDie Seite des Gesprächs:\n${PAGE}\n`)).toBe(true);
     const host = autoHostEmail(GERMAN, { ...shared, host: BERLIN, hostName: "Maya Lopez", testPage: "https://app.example.test/connection-test" });
     expect(host.subject).toBe(`Dein Gespräch mit Sam Park wird nicht berechnet: Die App von ${APP_NAME} hat entschieden`);
-    expect(host.text.split("\n\n").slice(0, 3)).toEqual([`Zu deinem Gespräch am ${WANN} mit Sam Park.`, `Sam Park asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from the video service's record, that this call is not charged.`, "Grund: Deine Verbindung war lange schlecht."]);
+    expect(host.text.split("\n\n").slice(0, 3)).toEqual([`Zu deinem Gespräch am ${WANN} mit Sam Park.`, `Sam Park asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from "Call connection", that this call is not charged.`, "Grund: Deine Verbindung war lange schlecht."]);
     expect(host.text.endsWith(`\n\nDie Seite des Gesprächs:\n${PAGE}\n\nVerbindung testen:\nhttps://app.example.test/connection-test\n`)).toBe(true);
   });
 
