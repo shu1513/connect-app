@@ -1,14 +1,22 @@
 /**
- * A host's calendar, in words: the sentences of the website's calendar page, of its step for a cut
- * in hours, and of what its forms answer, which the phone app says too
- * (plans/45-phone-apps/15-a-hosts-hours.md). The forms' answers are read from here by the website;
- * the pages' own sentences stay written in the pages, and a test looks for each of these in their
- * source, so that the two cannot drift apart unnoticed.
+ * A host's calendar, in words: the sentences of its step for a cut in hours, which the phone app says too
+ * (plans/45-phone-apps/15-a-hosts-hours.md), and the English writers of an hour and a day that those sentences
+ * still use.
+ *
+ * The sentences of the page "Available hours" itself, of what its forms answer and of what a save is refused with
+ * moved into three areas (plans/171, part 3, piece 3l): "hours" (src/lib/home/hours-words.ts), "hours-terms" and
+ * "hours-refusals" (./hours-terms.ts, ./hours-refusals.ts). `CALENDAR_WORDS` below is only their English, under the
+ * names they had here.
  */
 import { plainDaySaid } from "@/lib/home/day-names";
+import { HOURS_WORDS, zoneLineSaid } from "@/lib/home/hours-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { timeWords } from "@/lib/membership/rules";
-import { LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, noticeWords } from "./rules";
+import { say } from "@/lib/home/say";
+import { ZONE_WORDS } from "@/lib/home/zone-list";
+import { CUT_ENGLISH, cutChangeSaid, cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS, lessHalves } from "./fewer-hours-words";
+import { HOURS_REFUSALS } from "./hours-refusals";
+import { HOURS_TERMS } from "./hours-terms";
+import { LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES } from "./rules";
 
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -35,148 +43,114 @@ export function typedClockWords(typed: string, end = false): string {
   return clockWords(end && minutes === 0 ? 1440 : minutes);
 }
 
+/**
+ * The English of the areas "hours", "hours-terms" and "hours-refusals" under the names these sentences had while
+ * they were written here (plans/171, part 3, piece 3l). No page, no step and no door reads it any more: they ask
+ * `words(language, …)` for the reader's language. It stays for the check scripts (scripts/app-calendar-check.ts,
+ * booking-check.ts, hosting-browser-check.ts, hours-set-check.ts), which hold what an English reader is answered
+ * against these names, and for the unit test beside this file. A sentence with a blank is filled as it always read.
+ */
 export const CALENDAR_WORDS = {
-  /**
-   * The page of her hours: "Available hours" since the founder renamed it (7 December 2026, plans/94); before that "Hours and
-   * time off". "My calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S).
-   * (The page's opening sentence went with the old name: the phone app is sent an empty `intro`.)
-   */
-  title: "Available hours",
-  hoursTitle: "My weekly hours",
-  noHours: "You have no hours yet, so nobody can book you.",
-  membersOnly: "Members only",
-  remove: "Remove",
-  change: "Change these hours",
-  day: "Day",
-  from: "From",
-  to: "To",
-  save: "Save",
-  addHours: "Add hours",
-  midnight: 'To end at midnight, enter 00:00 as the "to" time.',
-  membersHint:
-    'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
-  ownTitle: "Taken by my own bookings",
-  offTitle: "Time off",
-  addOff: "Add time off",
-  choicesTitle: "My choices",
-  zoneLabel: "Calendar time zone",
-  /**
-   * Her call lengths (plans/146-three-typed-call-lengths.md): one to three, each typed as minutes, with the price of
-   * such a call beside it. Until 18 December 2026 she chose a shortest and a longest call from two long lists, under
-   * "Call lengths you offer", with a paragraph about steps of 5 minutes and Stripe's fixed amount; `shortest` and
-   * `longest` are still the labels of those two lists in a phone app installed before then.
-   */
-  lengthsLabel: "Call lengths",
-  lengthsMinutes: "Minutes",
-  lengthsPrice: "Price",
-  addLength: "Add length",
-  removeLength: "Remove this length",
-  shortest: "Shortest call",
-  longest: "Longest call",
-  // (Until 18 December 2026 this was "Shortest notice" with a grey sentence under it. The founder: a heading that says it, and no sentence. The grey sentences under the time zone, the break, "Time off" and her own bookings went the same day.)
-  noticeLabel: "How soon before a call it can be booked",
-  horizonLabel: "How far ahead I can be booked",
-  breakLabel: "Break after each call",
+  title: HOURS_WORDS.title,
+  hoursTitle: HOURS_WORDS.hoursTitle,
+  noHours: HOURS_WORDS.noHours,
+  membersOnly: HOURS_WORDS.membersOnly,
+  remove: HOURS_WORDS.remove,
+  change: HOURS_WORDS.change,
+  day: HOURS_WORDS.day,
+  from: HOURS_WORDS.from,
+  to: HOURS_WORDS.to,
+  save: HOURS_WORDS.save,
+  addHours: HOURS_WORDS.addHours,
+  midnight: HOURS_WORDS.midnight,
+  membersHint: HOURS_TERMS.membersHint,
+  ownTitle: HOURS_WORDS.ownTitle,
+  offTitle: HOURS_WORDS.offTitle,
+  addOff: HOURS_WORDS.addOff,
+  choicesTitle: HOURS_WORDS.choicesTitle,
+  zoneLabel: HOURS_WORDS.zoneLabel,
+  lengthsLabel: HOURS_WORDS.lengthsLabel,
+  lengthsMinutes: HOURS_WORDS.lengthsMinutes,
+  lengthsPrice: HOURS_WORDS.lengthsPrice,
+  addLength: HOURS_WORDS.addLength,
+  removeLength: HOURS_WORDS.removeLength,
+  shortest: HOURS_WORDS.shortest,
+  longest: HOURS_WORDS.longest,
+  noticeLabel: HOURS_WORDS.noticeLabel,
+  horizonLabel: HOURS_WORDS.horizonLabel,
+  breakLabel: HOURS_WORDS.breakLabel,
 
   // What the forms answer.
-  choicesSaved: "Your calendar settings were saved. They apply to requests made from now on.",
-  lengthsNone: "Offer at least one call length.",
-  lengthsWrong: `A call length is from ${MIN_LENGTH_MINUTES} to ${MAX_LENGTH_MINUTES} minutes.`,
-  lengthsTooMany: `Offer up to ${LENGTHS_MOST} call lengths.`,
-  /** What an installed phone app is told about its two lists (it has no boxes to type in). */
-  lengthsEndsWrong: "Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.",
-  hoursAdded: "Those hours were added.",
-  hoursAddedMembers: "Those hours were added, for your members only.",
-  hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
-  hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
-  hoursGone: 'Those hours could not be changed. Please look at "Available hours" again.',
-  // A whole set saved in one step, with dates that have their own hours (plans/94).
-  hoursSaved: "Your hours are saved. Calls already booked still happen.",
-  dayPast: "That date has passed, so its hours cannot be changed. Nothing was saved.",
-  dayTooFar: "A date can be given its own hours up to a year ahead. Nothing was saved.",
-  membersNotYetAdd: "Hours for members only can be added once you can offer a membership. Nothing was added.",
-  membersNotYetKeep: "Hours for members only can be kept once you can offer a membership. Nothing was changed.",
-  offAdded: "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.",
-  offRemoved: "That time off was removed.",
-  cutSaved: "Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.",
-  wentWrong: "Something went wrong. Please reload the page to see what was saved, and try again.",
+  choicesSaved: HOURS_TERMS.choicesSaved,
+  lengthsNone: HOURS_REFUSALS.lengthsNone,
+  lengthsWrong: say(HOURS_REFUSALS.lengthsWrong, { min: MIN_LENGTH_MINUTES, max: MAX_LENGTH_MINUTES }, ENGLISH),
+  lengthsTooMany: say(HOURS_REFUSALS.lengthsTooMany, { most: LENGTHS_MOST }, ENGLISH),
+  lengthsEndsWrong: HOURS_REFUSALS.lengthsEndsWrong,
+  hoursAdded: HOURS_WORDS.hoursAdded,
+  hoursAddedMembers: HOURS_WORDS.hoursAddedMembers,
+  hoursRemoved: HOURS_TERMS.hoursRemoved,
+  hoursChanged: HOURS_TERMS.hoursChanged,
+  hoursGone: HOURS_REFUSALS.hoursGone,
+  hoursSaved: HOURS_TERMS.hoursSaved,
+  dayPast: HOURS_REFUSALS.dayPast,
+  dayTooFar: HOURS_REFUSALS.dayTooFar,
+  membersNotYetAdd: HOURS_REFUSALS.membersNotYetAdd,
+  membersNotYetKeep: HOURS_REFUSALS.membersNotYetKeep,
+  offAdded: HOURS_TERMS.offAdded,
+  offRemoved: HOURS_WORDS.offRemoved,
+  cutSaved: HOURS_TERMS.cutSaved,
+  wentWrong: HOURS_REFUSALS.wentWrong,
 
   // Said by the phone app only.
-  paused: "Your account is paused, so your calendar cannot be changed at the moment.",
-  wentWrongApp: "Something went wrong. Look at what the screen shows now, and try again.",
-  /** A change of hours that would do something to members or invitations, while memberships are not fully on for the apps (decision 5). */
-  touchesMembers: "This change affects your members; it cannot be made here right now.",
-  needsAll: "Please fill in every field.",
-  /** A change that was worked out as touching nobody, and would touch someone after all once the calendar is held. */
-  changedMeanwhile: "Something about your members changed in the meantime. Nothing was saved. Please try again.",
+  paused: HOURS_WORDS.paused,
+  wentWrongApp: HOURS_REFUSALS.wentWrongApp,
+  touchesMembers: HOURS_REFUSALS.touchesMembers,
+  needsAll: HOURS_REFUSALS.needsAll,
+  changedMeanwhile: HOURS_REFUSALS.membersChangedMeanwhile,
 } as const;
 
-/** Hours added: for one day the plain sentence, for several (plans/75-easier-to-use.md, Part 5a) the days by name. */
-export function hoursAddedOn(weekdays: readonly number[], membersOnly: boolean): string {
-  if (weekdays.length < 2) return membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded;
-  const names = weekdays.map((weekday) => DAYS[weekday - 1]);
-  return `Those hours were added on ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}${membersOnly ? ", for your members only" : ""}.`;
-}
-/** Hours that overlap hours she already has. The day is named: with several days ticked, she must know which one. */
-export const hoursOverlap = (weekday: number) => `Those hours overlap hours you already have on ${DAYS[weekday - 1]}. Nothing was saved.`;
-/** A day that already has six separate stretches. Named for the same reason. */
 /** "2026-12-21" → "Monday, December 21", by the one writer of plain days (plans/171, part 3, piece 3a): in the reader's language where one is handed in. */
 export const dayWords = (day: string, language: Language = ENGLISH) => plainDaySaid(day, "weekdayLong", language);
-/** The same two refusals for a date with its own hours (plans/94). */
-export const dayOverlap = (day: string) => `Two of the hours on ${dayWords(day)} overlap. Nothing was saved.`;
-export const dayTooMany = (day: string) => `That is a lot of separate hours for ${dayWords(day)}. Remove some first. Nothing was saved.`;
-export const hoursTooMany = (weekday: number) => `That is a lot of separate hours for ${DAYS[weekday - 1]}. Remove some first. Nothing was saved.`;
 
-export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
+/** The sentence about her calendar's time zone as an English reader is answered it, for the check script that holds the door against it (scripts/app-calendar-check.ts). */
+export const zoneWords = (timeZone: string) => zoneLineSaid(HOURS_WORDS, ZONE_WORDS, timeZone, ENGLISH);
+/** One stretch of her week in English, inside the sentences of the step for a cut in hours below. (The list of her hours says it in the reader's language: `hoursLineSaid`, src/lib/home/hours-words.ts.) */
 export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
-/** One choice of "Shortest notice", from its minutes: "10 minutes", "1 hour", "1 day" (plans/101-booking-on-short-notice.md). */
-export const noticeChoice = (minutes: number) => noticeWords(minutes);
-export const horizonChoice = (weeks: number) => `${weeks} weeks`;
-export const breakChoice = (minutes: number) => `${minutes} minutes`;
-/** One of her own bookings that takes her time. The three moments are already written out in her calendar's zone. */
-export const ownLine = (own: { from: string; to: string; hostName: string; waiting: boolean; freeAgain: string }) =>
-  `${own.from} to ${own.to}: ${own.waiting ? `your request to ${own.hostName}, waiting for an answer` : `your call with ${own.hostName}`}. You can be booked again from ${own.freeAgain}.`;
 
-const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** The step for a cut in hours: what happens to her members. */
+/**
+ * The step for a cut in hours: what happens to her members. Its sentences are said in the reader's language since
+ * plans/171, part 3, piece 3n: they stand in ./fewer-hours-words.ts (the areas "fewer-hours", "fewer-hours-terms"
+ * and "fewer-hours-refusals"), and `cutAnswer` (./cut-answer.ts) fills them for whoever reads. What follows is the
+ * same in English under the old names, built on those sentences, for the check scripts that hold the step's
+ * English to the letter (scripts/app-calendar-check.ts) and for this file's own test.
+ */
 export const CUT_WORDS = {
-  title: "Fewer hours: what happens to my members",
-  heading: "Choose for each member",
-  allFit: "Everyone still fits. You can keep them all.",
-  notAllFit: 'Your newest members start on "Pause". Change it as you like. The members you keep must fit in your new hours.',
-  /** Said in place of the choices when every member still fits (the step is there only for an invitation or an offer that is taken back). */
-  nothingForMembers: "All your members still fit. Nothing changes for them.",
-  noMembers: "No member would get a next month, so there is nothing to choose.",
-  keep: "Keep",
-  less: "Offer less time:",
-  lessTail: "a month, at their price",
-  pauseNow: "Pause now",
-  pauseLater: "Pause after this month",
-  openPayment: "Their next payment is still open. Pausing cancels it and pauses them at once.",
-  after: [
-    "Pause: they are told by email and keep the month they paid for. They can resume when there is room.",
-    'Offer less time: they get an email to accept or say "No thanks". With "No thanks" or no answer, they are paused when their month ends. You cannot undo a "No thanks".',
-    "You can undo a pause or cancel an unanswered offer in your member list, while their month runs and there is room.",
-  ],
-  save: "Save the new hours and these choices",
-  savePlain: "Save the new hours",
-  cancel: "Do not change anything",
-  notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Available hours".',
+  title: FEWER_HOURS_WORDS.title,
+  heading: FEWER_HOURS_WORDS.heading,
+  allFit: FEWER_HOURS_WORDS.allFit,
+  notAllFit: FEWER_HOURS_WORDS.notAllFit,
+  nothingForMembers: FEWER_HOURS_WORDS.nothingForMembers,
+  noMembers: FEWER_HOURS_WORDS.noMembers,
+  keep: FEWER_HOURS_WORDS.keep,
+  less: lessHalves(FEWER_HOURS_TERMS.lessTime).label,
+  lessTail: lessHalves(FEWER_HOURS_TERMS.lessTime).tail,
+  pauseNow: FEWER_HOURS_WORDS.pauseNow,
+  pauseLater: FEWER_HOURS_WORDS.pauseLater,
+  openPayment: FEWER_HOURS_TERMS.openPayment,
+  after: FEWER_HOURS_TERMS.after,
+  save: FEWER_HOURS_WORDS.save,
+  savePlain: FEWER_HOURS_WORDS.savePlain,
+  cancel: FEWER_HOURS_WORDS.cancel,
+  notShorter: FEWER_HOURS_REFUSALS.notShorter,
 } as const;
 
-export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>
-  `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${typedClockWords(add.from)} to ${typedClockWords(add.to, true)}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
-/** The same line for a whole set saved in one step (plans/94): each stretch of her usual week that goes, and each that comes. A stretch she changed is one of each. */
-export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) =>
-  `The change to your usual week: ${[...removed.map((hours) => `${hoursLine(hours)} is removed`), ...added.map((hours) => `${hoursLine(hours)} is added`)].join("; ")}.`;
-export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month. Your new hours give ${timeWords(hoursAfter)}.`;
-export const cutOwed = (owed: number) =>
-  `Months already paid for do not change: this month you still owe ${timeWords(owed)}.`;
-export const cutInvitations = (count: number, names: string) =>
-  `${people(count, "open invitation no longer fits and", "open invitations no longer fit and")} would be taken back${names ? `: ${names}` : ""}. They would be told.`;
-/** Offers of more time that no longer fit (plans/133). Nothing else about those members changes. "Would be": nothing is cancelled until she saves (the founder, 15 December 2026). */
-export const cutMoreOffers = (count: number, names: string) => `${people(count, "offer of more time no longer fits and", "offers of more time no longer fit and")} would be cancelled${names ? `: ${names}` : ""}.`;
-export const cutLeaving = (count: number) => `${people(count, "member is already leaving and needs", "members are already leaving and need")} no choice.`;
-export const cutMember = (name: string, minutes: number) => `${name}: ${timeWords(minutes)} a month`;
-export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month. "Keep" leaves it open. "Pause" cancels it.`;
+export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) => cutChangeSaid(CUT_ENGLISH, removed, add);
+export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) => cutSetChangeSaid(CUT_ENGLISH, removed, added);
+export const cutNeeded = (needed: number, hoursAfter: number) => cutNeededSaid(CUT_ENGLISH, needed, hoursAfter);
+export const cutOwed = (owed: number) => cutOwedSaid(CUT_ENGLISH, owed);
+/** `names`: the people's names, already joined ("Ben, Ann"), or empty. */
+export const cutInvitations = (count: number, names: string) => cutInvitationsSaid(CUT_ENGLISH, count, names ? [names] : []);
+export const cutMoreOffers = (count: number, names: string) => cutMoreOffersSaid(CUT_ENGLISH, count, names ? [names] : []);
+export const cutLeaving = (count: number) => cutLeavingSaid(CUT_ENGLISH, count);
+export const cutMember = (name: string, minutes: number) => cutMemberSaid(CUT_ENGLISH, name, minutes);
+export const cutOpenOffer = (minutes: number) => cutOpenOfferSaid(CUT_ENGLISH, minutes);

@@ -42,6 +42,10 @@ import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 import { HOST_PROFILE_WORDS } from "../../../src/lib/home/host-profile-words";
 import { ACCOUNTS_WORDS } from "../../../src/lib/home/accounts-words";
+import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
+import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
+import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
+import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -105,6 +109,14 @@ export const APP_AREAS = {
   "host-profile": HOST_PROFILE_WORDS,
   /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
   accounts: ACCOUNTS_WORDS,
+  /** A length of time in words: "45 minutes", "1 hour 30 minutes" (piece 1b). Carried since piece 3l, where a screen first writes a length itself: under the box a host types a call length into. It was translated in the first round, so its files are bundled. */
+  lengths: LENGTH_WORDS,
+  /** "Available hours": a host's hours, time off and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
+  hours: HOURS_WORDS,
+  /** The calendar a host paints her hours on, and the people who wait for a time in an hour (piece 3m): the same. The labels it shares with "Available hours" are that area's ("hours", above); what "Members only" hours are booked with is the server's to say (the area "hours-terms"). */
+  "hours-grid": HOURS_GRID_WORDS,
+  /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
+  "kept-time": KEPT_TIME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

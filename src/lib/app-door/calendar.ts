@@ -12,6 +12,11 @@
  * A time kept for one person (part 15b) is on this screen too, as on the website's page: who she
  * can keep one for, keeping one, removing one. Each person is sent as a choice the server made,
  * never as an account id.
+ *
+ * The screen's own sentences are said in the asker's language (plans/171, part 3, piece 3l): the frame, her own
+ * bookings, her time off and "My choices" from the area "hours", what a step answers from "hours" and "hours-terms",
+ * and what one is refused with from "hours-refusals" (thrown here as a `CalendarError` that knows its sentence; the
+ * address says it). A time kept for one person and the step for a cut in hours say their own words.
  */
 import { waitNumbersOf } from "@/lib/waits/numbers";
 import { and, eq } from "drizzle-orm";
@@ -34,39 +39,36 @@ import {
   type HoursChange,
   type HoursSet,
   momentIn,
-  dayInZone,
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
-import { cutAnswer, cutAnswerForSet } from "@/lib/booking/cut-answer";
+import { cutAnswer, cutAnswerForSet, cutSaidIn } from "@/lib/booking/cut-answer";
+import { cutChangeSaid, FEWER_HOURS_REFUSALS } from "@/lib/booking/fewer-hours-words";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
+import { keptBusySaid, keptHintsSaid, keptLengthSaid, keptListSaid, keptPersonSaid, keptRemoveSaid, keptStartSaid } from "@/lib/booking/kept-said";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import {
-  breakChoice,
-  CALENDAR_WORDS,
-  clockText,
-  CUT_WORDS,
-  cutChange,
-  DAYS,
-  horizonChoice,
-  hoursAddedOn,
-  hoursLine,
-  noticeChoice,
-  ownLine,
-  zoneWords,
-} from "@/lib/booking/calendar-words";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTHS_MOST, lengthsFromEnds, lengthWords, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, NOTICE_CHOICES_MINUTES, OLD_LENGTH_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
+import { clockText } from "@/lib/booking/calendar-words";
+import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, NOTICE_CHOICES_MINUTES, OLD_LENGTH_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
+import { weekdaySaid } from "@/lib/home/day-names";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
+import { hoursAddedSaid, hoursLineSaid, offLineSaid, ownLineSaid, zoneLineSaid } from "@/lib/home/hours-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { lengthSaid, noticeSaid } from "@/lib/home/length-words";
+import { weeksSaid } from "@/lib/home/time-words";
 import { cutTouchesSomeone, hostMinutes } from "@/lib/membership/room";
-import { timeZones, ZONE_WORDS, zoneList } from "@/lib/time-zones";
+import { timeZones, zoneList } from "@/lib/time-zones";
+import { words } from "@/words/areas";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarDone, AppKeepCard, AppMemberships } from "./types";
 
 type Host = { id: string; timeZone: string | null; paused: boolean };
+
+const NO = HOURS_REFUSALS;
 
 /**
  * A person a host can keep a time for, as the app is sent them: a mark only this server can make, of this host and
@@ -83,8 +85,11 @@ const mayTouchMembers = (position: AppMemberships) => mayInApp(position, "host_s
 /**
  * The calendar on which a host chooses the time of a call she offers to one person, as the apps are sent it: for a
  * time she keeps (plans/97, part 2) and for a time she proposes in place of a request (plans/102, part 2).
+ * `language`: the asker's, for the calendar's words (plans/171, part 3, piece 3n); English when left out, as a
+ * screen that is not moved yet still asks.
  */
-export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek): NonNullable<AppCalendar["kept"]["week"]> {
+export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek, language: Language = ENGLISH): NonNullable<AppCalendar["kept"]["week"]> {
+  const said = words(language, "kept-time");
   return {
     timeZone: zone,
     today,
@@ -92,10 +97,10 @@ export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek):
     earliest: keepWeek.earliest,
     latest: keepWeek.latest,
     breakMinutes: keepWeek.breakMinutes,
-    how: KEPT_WORDS.gridHowPhone,
-    keys: { taken: KEPT_WORDS.keyTaken, shut: KEPT_WORDS.keyShut, block: KEPT_WORDS.keyBlock },
-    hints: { taken: KEPT_WORDS.taken, tooSoon: keepWeek.lead ? KEPT_WORDS.tooSoon(keepWeek.lead.minutes) : null, tooFar: KEPT_WORDS.tooFar },
-    noCard: KEPT_WORDS.noCard,
+    how: said.gridHowPhone,
+    keys: { taken: keptBusySaid(language), shut: said.keyShut, block: said.keyBlock },
+    hints: keptHintsSaid(language, keepWeek.lead),
+    noCard: said.noCard,
   };
 }
 
@@ -103,8 +108,16 @@ export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek):
  * The calendar screen. Reading it only reads: a host who never opened her calendar is shown what
  * it would start with, and no row is made (the website's page makes the row; here the first step
  * that saves something does).
+ *
+ * `language`: the asker's. The part "A time for one person" is said in it (plans/171, part 3, piece 3n); English
+ * when left out.
  */
-export async function calendarFor(person: Host, position: AppMemberships, now: Date): Promise<AppCalendar> {
+export async function calendarFor(person: Host, position: AppMemberships, now: Date, language: Language = ENGLISH): Promise<AppCalendar> {
+  const said = words(language, "hours");
+  const lengthsSaid = words(language, "lengths");
+  const timeSaid = words(language, "time");
+  // What a refusal of the app's own is locked with: said from the refusals' area, where the sentence stands once.
+  const touchesMembers = words(language, "hours-refusals").touchesMembers;
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeMinutes: SHORTEST_NOTICE_MINUTES, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
@@ -119,30 +132,35 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const today = todayIn(zone, now);
   // How many people asked to be told when a time opens, for each hour of her week (plans/149, part 3): numbers only.
   const waiting = await waitNumbersOf(person.id, zone, now);
+  // A moment in her calendar's time zone, in the language of the sentence it is put into.
+  const written = (moment: Date, into: Language) => inZone(zone, moment, into);
+  // "A time for one person", in the asker's language (the area "kept-time").
+  const keptSaid = words(language, "kept-time");
   return {
-    paused: person.paused ? CALENDAR_WORDS.paused : null,
-    title: CALENDAR_WORDS.title,
+    paused: person.paused ? said.paused : null,
+    title: said.title,
     // The page's opening sentence was taken out (the founder, 7 December 2026): an app that is already installed is sent no words for it.
     intro: "",
     hours: {
-      title: CALENDAR_WORDS.hoursTitle,
-      zoneWords: zoneWords(zone),
+      title: said.hoursTitle,
+      zoneWords: zoneLineSaid(said, words(language, "zones"), zone, language),
       // "Nobody can book you" only when that is so: a host with no weekly hours may have a date with its own (plans/94), which an app that is already installed does not draw.
-      none: !anyHours ? CALENDAR_WORDS.noHours : null,
+      none: !anyHours ? said.noHours : null,
       list: hours.map((one) => ({
         id: one.id,
-        words: hoursLine(one),
+        words: hoursLineSaid(said, timeSaid, one, language),
         weekday: one.weekday,
         from: clockText(one.startMinute),
         to: one.endMinute === 1440 ? "00:00" : clockText(one.endMinute),
         membersOnly: one.membersOnly,
-        tag: one.membersOnly ? CALENDAR_WORDS.membersOnly : null,
-        locked: one.membersOnly && !full ? CALENDAR_WORDS.touchesMembers : null,
+        tag: one.membersOnly ? said.membersOnly : null,
+        locked: one.membersOnly && !full ? touchesMembers : null,
       })),
-      days: [...DAYS],
-      labels: { day: CALENDAR_WORDS.day, from: CALENDAR_WORDS.from, to: CALENDAR_WORDS.to, add: CALENDAR_WORDS.addHours, change: CALENDAR_WORDS.change, save: CALENDAR_WORDS.save, remove: CALENDAR_WORDS.remove },
-      midnight: CALENDAR_WORDS.midnight,
-      membersTick: keepsMemberHours && full ? { label: CALENDAR_WORDS.membersOnly, hint: CALENDAR_WORDS.membersHint } : null,
+      // The days of the week by name, Monday first, as the device knows them in her language.
+      days: [1, 2, 3, 4, 5, 6, 7].map((weekday) => weekdaySaid(weekday, "long", language)),
+      labels: { day: said.day, from: said.from, to: said.to, add: said.addHours, change: said.change, save: said.save, remove: said.remove },
+      midnight: said.midnight,
+      membersTick: keepsMemberHours && full ? { label: said.membersOnly, hint: words(language, "hours-terms").membersHint } : null,
     },
     // The calendar she paints on (plans/94, part 3). The app's days begin today, so dates that have passed are not sent.
     grid: {
@@ -151,7 +169,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       weekly: hours.map((one) => ({ id: one.id, weekday: one.weekday, startMinute: one.startMinute, endMinute: one.endMinute, membersOnly: one.membersOnly })),
       dates: ownDays.filter((date) => date.day >= today).map((date) => ({ day: date.day, hours: date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })) })),
       off: off.map((one) => ({ startsAt: one.startsAt.toISOString(), endsAt: one.endsAt.toISOString() })),
-      membersLocked: full ? null : CALENDAR_WORDS.touchesMembers,
+      membersLocked: full ? null : touchesMembers,
       waiting,
       // For the numbers that stand out (plans/162, part 2): the same clock, notice and weeks ahead the website's page works with.
       booking: { now: now.toISOString(), noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks },
@@ -159,38 +177,37 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     own:
       own.length > 0
         ? {
-            title: CALENDAR_WORDS.ownTitle,
+            title: said.ownTitle,
             // (A grey sentence stood under each heading until 18 December 2026; an installed app still expects the part, so it is sent empty.)
             words: "",
-            list: own.map((one) => ({ bookingId: one.bookingId, words: ownLine({ from: inZone(zone, one.startsAt), to: inZone(zone, one.endsAt), hostName: one.hostName, waiting: one.waiting, freeAgain: inZone(zone, one.freeAgainAt) }) })),
+            list: own.map((one) => ({ bookingId: one.bookingId, words: ownLineSaid(said, one, language, written) })),
           }
         : null,
     off: {
-      title: CALENDAR_WORDS.offTitle,
+      title: said.offTitle,
       words: "",
-      list: off.map((one) => ({ id: one.id, words: `${inZone(zone, one.startsAt)} to ${inZone(zone, one.endsAt)}` })),
-      labels: { from: CALENDAR_WORDS.from, to: CALENDAR_WORDS.to, add: CALENDAR_WORDS.addOff, remove: CALENDAR_WORDS.remove },
+      list: off.map((one) => ({ id: one.id, words: offLineSaid(said, one, language, written) })),
+      labels: { from: said.from, to: said.to, add: said.addOff, remove: said.remove },
     },
     kept: {
-      title: KEPT_WORDS.title,
-      words: KEPT_WORDS.words,
-      none: keepFor.length === 0 ? KEPT_WORDS.noPeople : null,
+      title: keptSaid.title,
+      words: keptSaid.words,
+      none: keepFor.length === 0 ? keptSaid.noPeople : null,
       // The name with the day of the last call beside it, as finished words: an app that is already installed shows them as they come.
-      people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: KEPT_WORDS.personLine(one.name, dayInZone(zone, one.lastCallAt)) })),
-      labels: { person: KEPT_WORDS.person, start: KEPT_WORDS.start(zone), length: KEPT_WORDS.length, keep: KEPT_WORDS.keep, remove: KEPT_WORDS.remove },
-      lengths: lengths.map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
+      people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: keptPersonSaid(language, zone, one) })),
+      labels: { person: keptSaid.person, start: keptStartSaid(language, zone), length: keptLengthSaid(language), keep: keptSaid.keep, remove: keptRemoveSaid(language) },
+      lengths: lengths.map((minutes) => ({ value: minutes, words: lengthSaid(lengthsSaid, minutes, language) })),
       lengthStart: firstLength(lengths),
-      listTitle: KEPT_WORDS.listTitle,
-      list: keptTimes.map((kept) => ({ id: kept.id, words: KEPT_WORDS.line(inZone(zone, kept.startsAt), kept.lengthMinutes, kept.name) })),
+      listTitle: keptSaid.listTitle,
+      list: keptTimes.map((kept) => ({ id: kept.id, words: keptListSaid(language, zone, kept) })),
       // The calendar she chooses the time on (plans/97, part 2). An app that is already installed does not read it.
-      week: keepWeekForApp(zone, today, keepWeek),
+      week: keepWeekForApp(zone, today, keepWeek, language),
     },
     choices: {
-      title: CALENDAR_WORDS.choicesTitle,
-      // plans/171, part 2: this screen is moved by a later piece.
-      zone: { label: CALENDAR_WORDS.zoneLabel, hint: "", saved: zone, zones: timeZones(), common: zoneList(ZONE_WORDS, zone) },
+      title: said.choicesTitle,
+      zone: { label: said.zoneLabel, hint: "", saved: zone, zones: timeZones(), common: zoneList(words(language, "zones"), zone) },
       lengths: {
-        label: CALENDAR_WORDS.lengthsLabel,
+        label: said.lengthsLabel,
         // Her one to three lengths, typed as minutes, with what the screen needs to show a price beside each as she
         // types (plans/146-three-typed-call-lengths.md). `pricePer15Cents` is null for someone with no price yet.
         offered: [...lengths],
@@ -198,24 +215,24 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         min: MIN_LENGTH_MINUTES,
         max: MAX_LENGTH_MINUTES,
         pricePer15Cents: ownPrice,
-        minutesLabel: CALENDAR_WORDS.lengthsMinutes,
-        priceLabel: CALENDAR_WORDS.lengthsPrice,
-        add: CALENDAR_WORDS.addLength,
-        remove: CALENDAR_WORDS.removeLength,
+        minutesLabel: said.lengthsMinutes,
+        priceLabel: said.lengthsPrice,
+        add: said.addLength,
+        remove: said.removeLength,
         // What an app installed before 18 December 2026 reads: two lists, her shortest and her longest (the ends of
         // her lengths; the lists also name her own lengths, so that an odd one such as 16 minutes has its words), and
         // a note under them, which is empty now.
-        shortestLabel: CALENDAR_WORDS.shortest,
-        longestLabel: CALENDAR_WORDS.longest,
+        shortestLabel: said.shortest,
+        longestLabel: said.longest,
         hint: "",
-        choices: [...new Set([...OLD_LENGTH_CHOICES_MINUTES, ...lengths])].sort((a, b) => a - b).map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
+        choices: [...new Set([...OLD_LENGTH_CHOICES_MINUTES, ...lengths])].sort((a, b) => a - b).map((minutes) => ({ value: minutes, words: lengthSaid(lengthsSaid, minutes, language) })),
         shortest: lengths[0],
         longest: lengths[lengths.length - 1],
       },
-      notice: { label: CALENDAR_WORDS.noticeLabel, hint: "", choices: NOTICE_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: noticeChoice(minutes) })), saved: calendar.noticeMinutes },
-      horizon: { label: CALENDAR_WORDS.horizonLabel, choices: HORIZON_CHOICES_WEEKS.map((weeks) => ({ value: weeks, words: horizonChoice(weeks) })), saved: calendar.horizonWeeks },
-      break: { label: CALENDAR_WORDS.breakLabel, hint: "", choices: BREAK_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: breakChoice(minutes) })), saved: Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) },
-      save: CALENDAR_WORDS.save,
+      notice: { label: said.noticeLabel, hint: "", choices: NOTICE_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: noticeSaid(lengthsSaid, minutes, language) })), saved: calendar.noticeMinutes },
+      horizon: { label: said.horizonLabel, choices: HORIZON_CHOICES_WEEKS.map((weeks) => ({ value: weeks, words: weeksSaid(timeSaid, weeks, language) })), saved: calendar.horizonWeeks },
+      break: { label: said.breakLabel, hint: "", choices: BREAK_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: lengthSaid(lengthsSaid, minutes, language) })), saved: Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) },
+      save: said.save,
     },
   };
 }
@@ -224,18 +241,18 @@ const whole = (value: unknown): value is number => typeof value === "number" && 
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 100;
 
 /** "My choices", saved as the website's form saves them. Every value must be there, and of its kind: a missing one is never read as a choice. */
-export async function saveChoicesFor(person: Host, sent: Record<string, unknown>): Promise<string> {
+export async function saveChoicesFor(person: Host, sent: Record<string, unknown>, language: Language = ENGLISH): Promise<string> {
   const { timeZone, shortest, longest, horizonWeeks, breakMinutes } = sent;
   // Her lengths as a list of minutes (plans/146-three-typed-call-lengths.md). An app installed before that sends
   // "shortest" and "longest" instead, read below.
   const typed = Array.isArray(sent.lengths) ? sent.lengths : null;
-  if (sent.lengths !== undefined && !typed) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  if (sent.lengths !== undefined && !typed) throw new CalendarError(NO.needsAll);
   // The notice, in minutes (plans/101-booking-on-short-notice.md). An app installed before that change sends its
   // whole form under the old name: there 24, 48 and 72 are hours, as they were, and any other value is one of the
   // choices this server gave it, which are minutes (no number is in both lists).
   const old = sent.noticeHours;
   const noticeMinutes = whole(sent.noticeMinutes) ? sent.noticeMinutes : whole(old) ? ((OLD_NOTICE_CHOICES_HOURS as readonly number[]).includes(old) ? old * 60 : old) : null;
-  if (!text(timeZone) || (typed ? !typed.every((one) => typeof one === "number") : !whole(shortest) || !whole(longest)) || noticeMinutes === null || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  if (!text(timeZone) || (typed ? !typed.every((one) => typeof one === "number") : !whole(shortest) || !whole(longest)) || noticeMinutes === null || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(NO.needsAll);
   const calendar = await calendarOf(person.id, person.timeZone);
   let lengths: number[];
   if (typed) lengths = typed as number[];
@@ -244,39 +261,39 @@ export async function saveChoicesFor(person: Host, sent: Record<string, unknown>
     // changed, they become the two ends and the step of 5 minutes closest to 30 minutes between them.
     const now = readLengths(calendar.lengths);
     const ends = lengthsFromEnds(shortest as number, longest as number);
-    if (!ends) throw new CalendarError(CALENDAR_WORDS.lengthsEndsWrong);
+    if (!ends) throw new CalendarError(NO.lengthsEndsWrong);
     lengths = now.length > 0 && now[0] === shortest && now[now.length - 1] === longest ? now : ends;
   }
   await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
-  return CALENDAR_WORDS.choicesSaved;
+  return words(language, "hours-terms").choicesSaved;
 }
 
 /** Time off, from and to as "2026-12-24T09:00", read in her calendar's time zone as the website's form is. */
-export async function addOffFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {
-  if (!text(sent.from) || !text(sent.to)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+export async function addOffFor(person: Host, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<string> {
+  if (!text(sent.from) || !text(sent.to)) throw new CalendarError(NO.needsAll);
   const calendar = await calendarOf(person.id, person.timeZone);
   await addTimeOff(person.id, calendar.timeZone, { from: sent.from, to: sent.to }, now);
-  return CALENDAR_WORDS.offAdded;
+  return words(language, "hours-terms").offAdded;
 }
 
-export async function removeOffFor(person: Host, sent: Record<string, unknown>): Promise<string> {
-  if (!text(sent.id)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+export async function removeOffFor(person: Host, sent: Record<string, unknown>, language: Language = ENGLISH): Promise<string> {
+  if (!text(sent.id)) throw new CalendarError(NO.needsAll);
   await removeTimeOff(person.id, sent.id);
-  return CALENDAR_WORDS.offRemoved;
+  return words(language, "hours").offRemoved;
 }
 
 /**
  * She keeps a time for one person: `person` is the choice she was sent, `start` a day and time ("2026-12-24T09:00")
  * read in her calendar's time zone as the website's form is, `length` one of the lengths she offers. Every rule is
- * the website's own function's.
+ * the website's own function's. Answered, and refused, in the asker's language (`language`).
  */
-export async function keepTimeFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {
-  if (!text(sent.person) || !text(sent.start) || !whole(sent.length)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+export async function keepTimeFor(person: Host, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<string> {
+  if (!text(sent.person) || !text(sent.start) || !whole(sent.length)) throw new CalendarError(NO.needsAll);
   const chosen = (await peopleToKeepFor(person.id, now)).find((one) => personKey(person.id, one.userId) === sent.person);
-  if (!chosen) throw new CalendarError(KEPT_WORDS.notThisPerson);
+  if (!chosen) throw new CalendarError(KEPT_TIME_REFUSALS.notThisPerson);
   const calendar = await calendarOf(person.id, person.timeZone);
   await keepTime({ hostId: person.id, customerId: chosen.userId, startsAt: momentIn(calendar.timeZone, sent.start), lengthMinutes: sent.length, now });
-  return KEPT_WORDS.kept;
+  return words(language, "kept-time").kept;
 }
 
 /**
@@ -284,14 +301,14 @@ export async function keepTimeFor(person: Host, sent: Record<string, unknown>, n
  * sent, looked up in the list of people she can keep a time for right now, as keeping a time looks it up. Every rule
  * of what may be shown is `keepCardFor`'s. It reads and changes nothing.
  */
-export async function keepCardForApp(person: Host, sent: Record<string, unknown>, now: Date): Promise<AppKeepCard> {
-  if (!text(sent.person)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+export async function keepCardForApp(person: Host, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<AppKeepCard> {
+  if (!text(sent.person)) throw new CalendarError(NO.needsAll);
   const chosen = (await peopleToKeepFor(person.id, now)).find((one) => personKey(person.id, one.userId) === sent.person);
   if (!chosen) return { card: null };
   // Her calendar's time zone, read as the reading of this screen reads it: a look at a card saves no calendar.
   const [saved] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const zone = saved?.timeZone ?? (person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York");
-  const card = await keepCardFor(person.id, chosen.userId, zone, now);
+  const card = await keepCardFor(person.id, chosen.userId, zone, now, language);
   if (!card) return { card: null };
   return {
     card: {
@@ -300,6 +317,7 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
       accounts: card.accounts,
       line: card.line,
       rating: card.rating ? { average: card.rating.average, count: card.rating.count } : null,
+      // plans/171, part 3: a host's screen, moved later. ("Rating: New" and the heading of her notes are the words of "Requests for calls", another piece's: src/lib/booking/waiting-words.ts.)
       ratingWords: card.rating ? null : WAITING_WORDS.newCustomer,
       idConfirmed: card.idConfirmed,
       note: card.note !== null ? { title: WAITING_WORDS.noteTitle(card.name), hint: WAITING_WORDS.noteHint, text: card.note } : null,
@@ -307,10 +325,10 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
   };
 }
 
-export async function removeKeptFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {
-  if (!text(sent.id)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+export async function removeKeptFor(person: Host, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<string> {
+  if (!text(sent.id)) throw new CalendarError(NO.needsAll);
   await removeKeptTime({ hostId: person.id, keptTimeId: sent.id, now });
-  return KEPT_WORDS.removed;
+  return words(language, "kept-time").removed;
 }
 
 /**
@@ -378,51 +396,53 @@ function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } |
  * with the step is refused. The mark protects the moment between working out and saving, as on
  * the website; and a change saved without a mark (it was worked out as not making her week
  * shorter) is refused inside the saving itself if it would touch anyone after all.
+ *
+ * `language`: the asker's, for the step that is shown (plans/171, part 3, piece 3n); English when left out.
  */
-export async function changeHoursFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date): Promise<AppCalendarDone> {
+export async function changeHoursFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<AppCalendarDone> {
   const read = changeFrom(sent);
-  if (!read) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  if (!read) throw new CalendarError(NO.needsAll);
   const { change, days } = read;
   const choices = sent.cut === undefined ? null : choicesFrom(sent.cut);
-  if (sent.cut !== undefined && !choices) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  if (sent.cut !== undefined && !choices) throw new CalendarError(NO.needsAll);
   const full = mayTouchMembers(position);
   const [removed] = change.remove !== undefined && isUuid(change.remove) ? await db.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove), eq(schema.weeklyHours.hostId, person.id))) : [];
-  if (!full && (change.add?.membersOnly || removed?.membersOnly || choices)) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
-  if (change.add?.membersOnly && !(await mayKeepMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? CALENDAR_WORDS.membersNotYetAdd : CALENDAR_WORDS.membersNotYetKeep);
+  if (!full && (change.add?.membersOnly || removed?.membersOnly || choices)) throw new CalendarError(NO.touchesMembers);
+  if (change.add?.membersOnly && !(await mayKeepMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? NO.membersNotYetAdd : NO.membersNotYetKeep);
   // (A look saves nothing, so it makes no calendar either.)
   if (sent.look !== true) await calendarOf(person.id, person.timeZone);
 
   // Choices for members, and a look at the step, belong to a stretch that is removed or changed (the website's step says the same).
-  if ((choices || sent.look === true) && change.remove === undefined) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  if ((choices || sent.look === true) && change.remove === undefined) throw new CalendarError(NO.hoursGone);
   if (change.remove === undefined) {
     // The same hours on every day that was sent, all or nothing.
     const added = await addWeeklyHoursOnDays(person.id, { weekdays: days, from: change.add!.from, to: change.add!.to, membersOnly: change.add!.membersOnly });
-    return { said: hoursAddedOn(added, change.add!.membersOnly === true) };
+    return { said: hoursAddedSaid(words(language, "hours"), words(language, "lists"), added, change.add!.membersOnly === true, language) };
   }
   if (choices && sent.look !== true) {
     await changeWeeklyHours(person.id, change, choices, now);
-    return { said: CALENDAR_WORDS.cutSaved };
+    return { said: words(language, "hours-terms").cutSaved };
   }
   // A stretch that is changed must still be hers: the website's form says the same before it works anything out.
-  if (change.add && !removed) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  if (change.add && !removed) throw new CalendarError(NO.hoursGone);
   const before = await hostMinutes(db, person.id);
   const cut = await previewWeeklyHoursChange(person.id, change, now);
   const shrinks = cut.hoursAfter < before;
   if (sent.look === true) {
     // Only to be shown the step: nothing is saved, whatever it finds.
-    if (!full) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
-    if (!removed) throw new CalendarError(CALENDAR_WORDS.hoursGone);
-    if (!shrinks) throw new CalendarError(CUT_WORDS.notShorter);
-    return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
+    if (!full) throw new CalendarError(NO.touchesMembers);
+    if (!removed) throw new CalendarError(NO.hoursGone);
+    if (!shrinks) throw new CalendarError(FEWER_HOURS_REFUSALS.notShorter);
+    return { ask: await cutAnswer(person.id, cutChangeSaid(cutSaidIn(language), removed, change.add), cut, language) };
   }
   if (shrinks && cutTouchesSomeone(cut)) {
-    if (!full || !removed) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
-    return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
+    if (!full || !removed) throw new CalendarError(NO.touchesMembers);
+    return { ask: await cutAnswer(person.id, cutChangeSaid(cutSaidIn(language), removed, change.add), cut, language) };
   }
   // Saved as touching nobody. If it would touch someone after all once the calendar is held, nothing is saved.
-  const unseen = full ? CALENDAR_WORDS.changedMeanwhile : CALENDAR_WORDS.touchesMembers;
+  const unseen = full ? NO.membersChangedMeanwhile : NO.touchesMembers;
   await changeWeeklyHours(person.id, change, shrinks ? { mark: cut.mark, members: cut.members.map((member) => ({ membershipId: member.membershipId, choice: "keep" as const })) } : undefined, now, { unseen });
-  return { said: change.add ? CALENDAR_WORDS.hoursChanged : CALENDAR_WORDS.hoursRemoved };
+  return { said: change.add ? words(language, "hours-terms").hoursChanged : words(language, "hours-terms").hoursRemoved };
 }
 
 /** The hours for members only in a list, written so that two lists can be compared: "840-960,1020-1080". */
@@ -465,18 +485,20 @@ async function touchesMemberHours(hostId: string, set: HoursSet): Promise<boolea
  * The app's own rule stands here too (decision 5). While memberships are not fully on for the apps, a set must leave
  * everything "members only" exactly as it is, and can carry no choice about a member. A set that would be answered
  * with the step for her members is refused; nothing was saved by asking.
+ *
+ * `language`: the asker's, for the step that is shown (plans/171, part 3, piece 3n); English when left out.
  */
-export async function saveSetFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date): Promise<AppCalendarDone> {
+export async function saveSetFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<AppCalendarDone> {
   const set = { remove: sent.remove, add: sent.add, dates: sent.dates } as HoursSet;
   const choices = sent.cut === undefined ? undefined : choicesFrom(sent.cut);
-  if (choices === null) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  if (choices === null) throw new CalendarError(NO.needsAll);
   const full = mayTouchMembers(position);
-  if (!full && (choices || (await touchesMemberHours(person.id, set)))) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
+  if (!full && (choices || (await touchesMemberHours(person.id, set)))) throw new CalendarError(NO.touchesMembers);
   await calendarOf(person.id, person.timeZone);
   const answer = await saveHours(person.id, set, choices, now);
   if ("ask" in answer) {
-    if (!full) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
-    return { ask: await cutAnswerForSet(person.id, set, answer.ask) };
+    if (!full) throw new CalendarError(NO.touchesMembers);
+    return { ask: await cutAnswerForSet(person.id, set, answer.ask, language) };
   }
-  return { said: choices ? CALENDAR_WORDS.cutSaved : CALENDAR_WORDS.hoursSaved };
+  return { said: choices ? words(language, "hours-terms").cutSaved : words(language, "hours-terms").hoursSaved };
 }

@@ -93,6 +93,13 @@ import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
 import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
 import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
 import { VIDEO_WORDS } from "@/lib/posts/video-words";
+import { HOURS_WORDS } from "@/lib/home/hours-words";
+import { HOURS_TERMS } from "@/lib/booking/hours-terms";
+import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
+import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
+import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
+import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -255,6 +262,24 @@ export const AREAS = {
   intro: INTRO_VIDEO_WORDS,
   /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
   videos: VIDEO_WORDS,
+  /** "Available hours": a host's page of her hours, her time off and her choices (time zone, call lengths, notice, how far ahead, the break), without the calendar she paints on and without a time kept for one person (piece 3l). The phone apps say it too. */
+  hours: HOURS_WORDS,
+  /** What a change of her hours or choices means for requests and calls that are already there, and what the tick "Members only" does (piece 3l): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "hours-terms": HOURS_TERMS,
+  /** What the server refuses with when a host saves her hours, her time off or her choices (piece 3l). Only the server says it. */
+  "hours-refusals": HOURS_REFUSALS,
+  /** The calendar a host paints her available hours on: its blocks and boxes, what a screen reader hears of a block, her hours as plain lines, the people who wait for a time in an hour, and the row about them on her home page (piece 3m). The phone apps say it too. */
+  "hours-grid": HOURS_GRID_WORDS,
+  /** "A time for one person": a time a host keeps for one past customer, as she reads it on "Available hours" (piece 3n): choosing the person, the day and the time, the list of the times she keeps, and what she is told before she proposes another time. The phone apps say it too. */
+  "kept-time": KEPT_TIME_WORDS,
+  /** What the server refuses with when a host keeps a time, removes one, or proposes another time in place of a request (piece 3n). Three of them are also the hints under the calendar. Only the server says it. */
+  "kept-time-refusals": KEPT_TIME_REFUSALS,
+  /** "Fewer hours: what happens to my members": the step that interrupts a save of fewer hours (piece 3n): its frame, what changes in her hours, the choices' names. Only the server says it; the apps are sent it only while memberships are fully on for them. */
+  "fewer-hours": FEWER_HOURS_WORDS,
+  /** What a choice of that step does to a member, to an invitation or an offer, and to what she still owes: she goes ahead on it by pressing the step's button (piece 3n). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "fewer-hours-terms": FEWER_HOURS_TERMS,
+  /** What a look at that step is refused with (piece 3n). Only the server says it. */
+  "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

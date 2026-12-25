@@ -288,15 +288,6 @@ export function lengthPriceWords(pricePer15Cents: number, minutes: number): stri
   return moneyText(Math.floor((2 * pricePer15Cents * minutes + 15) / 30));
 }
 
-/** A length of an hour or more in words, under its box, so that she can check what she typed: 135 is "2 hours 15 minutes". The server's `lengthWords`, which the app's bundler cannot read. */
-export function lengthInWords(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const h = hours === 0 ? "" : hours === 1 ? "1 hour" : `${hours} hours`;
-  const m = rest === 0 ? "" : rest === 1 ? "1 minute" : `${rest} minutes`;
-  return [h, m].filter(Boolean).join(" ");
-}
-
 /** The words of a choice, for showing what is chosen now. */
 export function wordsOf(choices: readonly AppNumberChoice[], value: number): string {
   return choices.find((one) => one.value === value)?.words ?? String(value);

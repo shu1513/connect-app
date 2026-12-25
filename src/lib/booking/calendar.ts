@@ -6,9 +6,10 @@ import { Temporal } from "@js-temporal/polyfill";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
-import { CALENDAR_WORDS, dayOverlap, dayTooMany, hoursOverlap, hoursTooMany } from "./calendar-words";
+import { HOURS_REFUSALS } from "./hours-refusals";
+import { filled } from "./hours-refused";
 import { ownDaysOf } from "./own-days";
-import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, isLength, LENGTHS_MOST, NOTICE_CHOICES_MINUTES, readLengths } from "./rules";
+import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, isLength, LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, NOTICE_CHOICES_MINUTES, readLengths } from "./rules";
 import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
@@ -18,9 +19,10 @@ import { endInvitation } from "@/lib/membership/join";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
 import { cutTouchesSomeone, hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
 import { sql } from "drizzle-orm";
-import { lessTimeProblem, NO_MORE_OFFER, timeWords } from "@/lib/membership/rules";
+import { lessTimeProblem, NO_MORE_OFFER } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { Refusal } from "@/lib/home/refusal";
 
 /**
@@ -28,21 +30,28 @@ import { Refusal } from "@/lib/home/refusal";
  *
  * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
  * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
- * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
- * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as those of a time kept for one
+ * person, of proposals and of moving a call still are until the piece of their screen moves them, is shown as it is,
+ * in English: its message is that text, to the letter as before.
+ *
+ * What this file refuses with is the area "hours-refusals" (./hours-refusals.ts; piece 3l). A day or a length in a
+ * sentence is put in by `filled` (./hours-refused.ts), which keeps the plain thing beside its English words, so that
+ * whoever catches the refusal can have it written the reader's way (`refusedFor`, the same file).
  */
 export class CalendarError<T extends string = string> extends Refusal<T> {}
 
+const NO = HOURS_REFUSALS;
+
 const includes = (choices: readonly number[], value: number) => choices.includes(value);
 
-export const CHANGED_MEANWHILE = 'Those hours were changed in the meantime. Please look at "Available hours" again.';
+export const CHANGED_MEANWHILE = NO.hoursChangedMeanwhile;
 /**
  * What her choices for her members are refused with when they were made on facts that have changed since: the step she
- * was shown is out of date, and she must be shown it again as things stand now. (The page asks by these sentences.)
+ * was shown is out of date, and she must be shown it again as things stand now. (The page asks by these refusals: `isRefusalOf`, never by their English text.)
  */
 export const LOOK_AGAIN = {
-  members: "Something about your members changed while this page was open. Nothing was saved. Please look at it again.",
-  noCut: 'These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Available hours" again.',
+  members: NO.lookAgainMembers,
+  noCut: NO.lookAgainNoCut,
 } as const;
 
 /**
@@ -66,13 +75,13 @@ export async function saveCalendarChoices(
   // length twice counts once; a number that is not a length is refused, never dropped: nothing is saved in her name
   // that she did not type.
   const lengths = [...new Set(input.lengths)].sort((a, b) => a - b);
-  if (!isCalendarZone(input.timeZone)) throw new CalendarError("Choose your calendar's time zone from the list.");
-  if (lengths.length === 0) throw new CalendarError(CALENDAR_WORDS.lengthsNone);
-  if (!lengths.every(isLength)) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
-  if (lengths.length > LENGTHS_MOST) throw new CalendarError(CALENDAR_WORDS.lengthsTooMany);
-  if (!includes(NOTICE_CHOICES_MINUTES, input.noticeMinutes)) throw new CalendarError("Choose one of the listed notice periods.");
-  if (!includes(HORIZON_CHOICES_WEEKS, input.horizonWeeks)) throw new CalendarError("Choose how far ahead you can be booked from the list.");
-  if (!includes(BREAK_CHOICES_MINUTES, input.breakMinutes)) throw new CalendarError("Choose one of the listed breaks.");
+  if (!isCalendarZone(input.timeZone)) throw new CalendarError(NO.zoneNotListed);
+  if (lengths.length === 0) throw new CalendarError(NO.lengthsNone);
+  if (!lengths.every(isLength)) throw new CalendarError(NO.lengthsWrong, { min: MIN_LENGTH_MINUTES, max: MAX_LENGTH_MINUTES });
+  if (lengths.length > LENGTHS_MOST) throw new CalendarError(NO.lengthsTooMany, { most: LENGTHS_MOST });
+  if (!includes(NOTICE_CHOICES_MINUTES, input.noticeMinutes)) throw new CalendarError(NO.noticeNotListed);
+  if (!includes(HORIZON_CHOICES_WEEKS, input.horizonWeeks)) throw new CalendarError(NO.horizonNotListed);
+  if (!includes(BREAK_CHOICES_MINUTES, input.breakMinutes)) throw new CalendarError(NO.breakNotListed);
   await db
     .update(schema.hostCalendars)
     .set({ timeZone: input.timeZone, lengths: lengths.join(","), noticeMinutes: input.noticeMinutes, horizonWeeks: input.horizonWeeks, breakMinutes: input.breakMinutes, updatedAt: new Date() })
@@ -109,8 +118,8 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     const start = minutesOf(change.add.from);
     const typedEnd = minutesOf(change.add.to);
     const weekday = change.add.weekday;
-    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError("Choose a day of the week.");
-    if (start === null || typedEnd === null) throw new CalendarError("Enter both times, for example 18:00 and 21:00.");
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError(NO.chooseDay);
+    if (start === null || typedEnd === null) throw new CalendarError(NO.bothTimes);
     await addStretch(tx, userId, { weekday, startMinute: start, endMinute: typedEnd === 0 ? 1440 : typedEnd, membersOnly: change.add.membersOnly === true });
   }
 }
@@ -121,11 +130,11 @@ const STRETCHES_A_DAY = 6;
 /** One stretch of weekly hours added inside the caller's step, with the checks every way of adding hours shares. */
 async function addStretch(tx: Tx, userId: string, stretch: WeeklyBlock): Promise<void> {
   const { weekday, startMinute: start, endMinute: end } = stretch;
-  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError("Choose a day of the week.");
-  if (end <= start) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
+  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw new CalendarError(NO.chooseDay);
+  if (end <= start) throw new CalendarError(NO.endAfterStart);
   const sameDay = await tx.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.weekday, weekday)));
-  if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(hoursOverlap(weekday));
-  if (sameDay.length >= STRETCHES_A_DAY) throw new CalendarError(hoursTooMany(weekday));
+  if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(NO.hoursOverlap, filled.weekday(weekday));
+  if (sameDay.length >= STRETCHES_A_DAY) throw new CalendarError(NO.hoursTooMany, filled.weekday(weekday));
   // The tick does not change the week's total, so it never starts the step for a cut in hours.
   await tx.insert(schema.weeklyHours).values({ hostId: userId, weekday, startMinute: start, endMinute: end, membersOnly: stretch.membersOnly });
 }
@@ -198,7 +207,7 @@ export async function changeWeeklyHours(
     if (!choices && options.unseen && cutTouchesSomeone(cut)) throw new CalendarError(options.unseen);
     if (cut.needed > cut.hoursAfter && !choices) {
       // Thrown inside the step, so the hours stay as they were.
-      throw new CalendarError(`Your members' time would no longer fit: for their next months they need ${timeWords(cut.needed)} a month, and these hours would offer ${timeWords(cut.hoursAfter)}. Choose for each member whether to keep them, offer less time or pause them after this month.`);
+      throw new CalendarError(NO.membersNoFit, filled.room(cut.needed, cut.hoursAfter));
     }
     return choices ? saveCut(tx, userId, cut, choices, now) : takeBackWhatNoLongerFits(tx, cut, now);
   });
@@ -236,11 +245,12 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
   let kept = 0;
   for (const member of cut.members) {
     const choice = chosen.get(member.membershipId);
-    if (!choice) throw new CalendarError("Choose for each member whether to keep them, offer less time or pause them after this month.");
+    if (!choice) throw new CalendarError(NO.chooseForEach);
     if (choice.choice === "less") {
       // Only a member whose month has started, and who has no open offer already: one offer at a time.
-      if (!member.monthStarted || member.openOfferMinutes !== null) throw new CalendarError("Less time can only be offered to a member whose month has started and who has no open offer.");
+      if (!member.monthStarted || member.openOfferMinutes !== null) throw new CalendarError(NO.lessOnlyStarted);
       const problem = lessTimeProblem({ offeredMinutes: choice.minutes ?? 0, minutesNow: member.minutes, shortestCallMinutes });
+      // plans/171, part 4. (What a membership's own rules refuse an offer of less time with: a finished English text.)
       if (problem) throw new CalendarError(problem);
       kept += choice.minutes!;
     } else if (choice.choice === "keep") {
@@ -248,7 +258,7 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
       kept += member.openOfferMinutes ?? member.minutes;
     }
   }
-  if (kept > cut.hoursAfter) throw new CalendarError(`The members you keep need ${timeWords(kept)} a month, and these hours offer ${timeWords(cut.hoursAfter)}. Pause more members, or offer less time.`);
+  if (kept > cut.hoursAfter) throw new CalendarError(NO.keptTooMuch, filled.room(kept, cut.hoursAfter));
 
   // Every membership this touches is locked first, in one order; their months only after.
   const locked = new Map<string, Membership>();
@@ -274,7 +284,7 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
       else if (month?.endsAt) await queueRenewalStoppedEmail(tx, membership, "host", month.endsAt, now);
     } else if (choice.choice === "less") {
       // An offer must still be answerable: the member has until their month ends, strictly before it.
-      if (!month?.endsAt || month.endsAt <= now || (month.status !== "running" && month.status !== "held")) throw new CalendarError("This member's month has just ended, so less time can no longer be offered for it. Please look at the page again.");
+      if (!month?.endsAt || month.endsAt <= now || (month.status !== "running" && month.status !== "held")) throw new CalendarError(NO.monthJustEnded);
       const offerId = randomUUID();
       // (The two offers are never open together: an offer of more time gives way to this one.)
       await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: choice.minutes!, offeredAt: now, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
@@ -313,9 +323,9 @@ const isBlock = (block: { startMinute: unknown; endMinute: unknown; membersOnly?
  */
 function checkedSet(set: HoursSet): HoursSet {
   const shaped = set && Array.isArray(set.remove) && Array.isArray(set.add) && Array.isArray(set.dates);
-  if (!shaped || set.remove.length > SET_AT_MOST.stretches || set.add.length > SET_AT_MOST.stretches || set.dates.length > SET_AT_MOST.dates) throw new CalendarError(CALENDAR_WORDS.hoursGone);
-  if (!set.remove.every(isId) || new Set(set.remove).size !== set.remove.length) throw new CalendarError(CALENDAR_WORDS.hoursGone);
-  if (!set.add.every((stretch) => stretch && typeof stretch === "object" && isBlock(stretch))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+  if (!shaped || set.remove.length > SET_AT_MOST.stretches || set.add.length > SET_AT_MOST.stretches || set.dates.length > SET_AT_MOST.dates) throw new CalendarError(NO.hoursGone);
+  if (!set.remove.every(isId) || new Set(set.remove).size !== set.remove.length) throw new CalendarError(NO.hoursGone);
+  if (!set.add.every((stretch) => stretch && typeof stretch === "object" && isBlock(stretch))) throw new CalendarError(NO.hoursGone);
   const days = new Set<string>();
   const dates = set.dates.map((date) => {
     let real = false;
@@ -325,14 +335,14 @@ function checkedSet(set: HoursSet): HoursSet {
     } catch {
       // Not a date.
     }
-    if (!real || days.has(date.day) || (date.hours !== null && !Array.isArray(date.hours))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    if (!real || days.has(date.day) || (date.hours !== null && !Array.isArray(date.hours))) throw new CalendarError(NO.hoursGone);
     days.add(date.day);
     if (date.hours === null) return { day: date.day, hours: null };
-    if (!date.hours.every((block) => block && typeof block === "object" && isBlock(block))) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    if (!date.hours.every((block) => block && typeof block === "object" && isBlock(block))) throw new CalendarError(NO.hoursGone);
     const hours = date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })).sort((a, b) => a.startMinute - b.startMinute);
-    if (hours.some((block) => block.endMinute <= block.startMinute)) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
-    if (hours.some((block, i) => i > 0 && block.startMinute < hours[i - 1].endMinute)) throw new CalendarError(dayOverlap(date.day));
-    if (hours.length > STRETCHES_A_DAY) throw new CalendarError(dayTooMany(date.day));
+    if (hours.some((block) => block.endMinute <= block.startMinute)) throw new CalendarError(NO.endAfterStart);
+    if (hours.some((block, i) => i > 0 && block.startMinute < hours[i - 1].endMinute)) throw new CalendarError(NO.dayOverlap, filled.date(date.day));
+    if (hours.length > STRETCHES_A_DAY) throw new CalendarError(NO.dayTooMany, filled.date(date.day));
     return { day: date.day, hours };
   });
   return { remove: set.remove, add: set.add.map((stretch) => ({ weekday: stretch.weekday, startMinute: stretch.startMinute, endMinute: stretch.endMinute, membersOnly: stretch.membersOnly === true })), dates };
@@ -356,11 +366,11 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
   const set = checkedSet(sent);
   // Her choices are of their kind before anything is done with them: a choice that is none of the three would keep a member without counting their time.
   if (choices && (typeof choices.mark !== "string" || !Array.isArray(choices.members) || !choices.members.every((one) => one && typeof one.membershipId === "string" && (one.choice === "keep" || one.choice === "less" || one.choice === "pause")))) {
-    throw new CalendarError("Choose for each member whether to keep them, offer less time or pause them after this month.");
+    throw new CalendarError(NO.chooseForEach);
   }
   // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
   const forMembers = set.add.some((stretch) => stretch.membersOnly) || set.dates.some((date) => date.hours?.some((block) => block.membersOnly));
-  if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(CALENDAR_WORDS.membersNotYetKeep);
+  if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(NO.membersNotYetKeep);
   let now = asOf;
   let letGo: string[];
   try {
@@ -368,7 +378,7 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
       await lockCalendar(tx, userId);
       now = new Date(Math.max(asOf.getTime(), Date.now()));
       const [calendar] = await tx.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
-      if (!calendar) throw new CalendarError(CALENDAR_WORDS.wentWrong);
+      if (!calendar) throw new CalendarError(NO.wentWrong);
       const before = await hostMinutes(tx, userId);
 
       // The usual week: removals first, so that a stretch can be moved onto the place of one that goes.
@@ -382,8 +392,8 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
       const today = todayIn(calendar.timeZone, now);
       const last = Temporal.PlainDate.from(today).add({ years: 1 }).toString();
       for (const date of set.dates) {
-        if (date.day < today) throw new CalendarError(CALENDAR_WORDS.dayPast);
-        if (date.day > last) throw new CalendarError(CALENDAR_WORDS.dayTooFar);
+        if (date.day < today) throw new CalendarError(NO.dayPast);
+        if (date.day > last) throw new CalendarError(NO.dayTooFar);
         if (date.hours === null) await tx.delete(schema.dayHours).where(and(eq(schema.dayHours.hostId, userId), eq(schema.dayHours.day, date.day)));
         else await tx.insert(schema.dayHours).values({ hostId: userId, day: date.day, hours: date.hours }).onConflictDoUpdate({ target: [schema.dayHours.hostId, schema.dayHours.day], set: { hours: date.hours } });
       }
@@ -422,7 +432,7 @@ export async function addWeeklyHours(userId: string, input: HoursInput): Promise
  */
 export async function addWeeklyHoursOnDays(userId: string, input: { weekdays: number[]; from: string; to: string; membersOnly?: boolean }): Promise<number[]> {
   const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b);
-  if (weekdays.length === 0) throw new CalendarError("Choose a day of the week.");
+  if (weekdays.length === 0) throw new CalendarError(NO.chooseDay);
   await db.transaction(async (tx) => {
     await lockCalendar(tx, userId);
     for (const weekday of weekdays) await applyHoursChange(tx, userId, { add: { weekday, from: input.from, to: input.to, membersOnly: input.membersOnly } });
@@ -447,12 +457,12 @@ export function momentIn(timeZone: string, typed: string): Date | null {
 export async function addTimeOff(userId: string, timeZone: string, input: { from: string; to: string }, now: Date): Promise<void> {
   const startsAt = momentIn(timeZone, input.from);
   const endsAt = momentIn(timeZone, input.to);
-  if (!startsAt || !endsAt) throw new CalendarError("Enter when your time off starts and ends.");
-  if (endsAt <= startsAt) throw new CalendarError("The end must be later than the start.");
-  if (endsAt <= now) throw new CalendarError("That time off is already over.");
-  if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 3_600_000) throw new CalendarError("Time off can be up to a year long.");
+  if (!startsAt || !endsAt) throw new CalendarError(NO.offBoth);
+  if (endsAt <= startsAt) throw new CalendarError(NO.offEndAfterStart);
+  if (endsAt <= now) throw new CalendarError(NO.offOver);
+  if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 3_600_000) throw new CalendarError(NO.offTooLong);
   const existing = await db.select({ id: schema.timeOff.id }).from(schema.timeOff).where(and(eq(schema.timeOff.hostId, userId), gt(schema.timeOff.endsAt, now)));
-  if (existing.length >= 50) throw new CalendarError("You have a lot of time off saved. Remove some first.");
+  if (existing.length >= 50) throw new CalendarError(NO.offTooMany);
   await db.insert(schema.timeOff).values({ hostId: userId, startsAt, endsAt });
 }
 
@@ -502,12 +512,18 @@ export async function hoursAndTimeOff(userId: string, now: Date) {
 
 export { clockText } from "./calendar-words";
 
-/** A moment written out in a given time zone, for the host's own lists. */
-export function inZone(timeZone: string, moment: Date): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(moment);
+/** How a moment is written for a reader: the American way in English, as it always was, and each other language's own way. */
+const writtenFor = (language: Language) => (language === ENGLISH ? "en-US" : language);
+
+/**
+ * A moment written out in a given time zone, for the host's own lists: "Sat, Dec 12, 2026, 9:00 AM". `language`: the
+ * language of the sentence it is put into (plans/171, part 3, piece 3l); left out, English as before.
+ */
+export function inZone(timeZone: string, moment: Date, language: Language = ENGLISH): string {
+  return new Intl.DateTimeFormat(writtenFor(language), { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(moment);
 }
 
 /** The day alone, written as `inZone` writes it: "Nov 20, 2026". */
-export function dayInZone(timeZone: string, moment: Date): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(moment);
+export function dayInZone(timeZone: string, moment: Date, language: Language = ENGLISH): string {
+  return new Intl.DateTimeFormat(writtenFor(language), { timeZone, month: "short", day: "numeric", year: "numeric" }).format(moment);
 }
