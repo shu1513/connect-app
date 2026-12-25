@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import type { AppAcceptSetup, AppHostingPayoutsStart, AppIdentityStart } from "../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isStripeCheckPage } from "@/lib/book-rules";
@@ -11,6 +11,9 @@ import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { backInApp, openOutside, openWebsite } from "@/lib/website";
 import { Button, MarkedWords, Notice } from "@/ui/pieces";
+
+/** How long an iPhone's browser sheet takes to slide away, with room to spare: a second sheet opened sooner is refused. */
+const SHEET_GONE_MS = 700;
 
 /**
  * The one button for what a host still needs before she can accept a call (plans/176-two-steps-to-start.md,
@@ -35,14 +38,20 @@ export function AcceptSetup({ setup, main = true, disabled = false, onDone }: { 
   const [said, setSaid] = useState<string | null>(null);
   const acting = useRef(false);
 
-  // Back in the app while a sheet of this button is up (the link on Connect's page was pressed): an iPhone's sheet
-  // is closed, which lets the step go on (Android's closes with its own button).
+  // Back in the app while a sheet of this button is up (the link on Connect's page was pressed, which opens no
+  // screen: `isStayReturn`): an iPhone's sheet is closed, which lets the step go on (Android's closes with its own
+  // button). An iPhone hands the link over without leaving the app, so the link itself is listened for as well.
   useEffect(() => {
     if (!busy || Platform.OS !== "ios") return;
-    const listener = AppState.addEventListener("change", (now) => {
-      if (now === "active") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+    const close = () => void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+    const state = AppState.addEventListener("change", (now) => {
+      if (now === "active") close();
     });
-    return () => listener.remove();
+    const link = Linking.addEventListener("url", close);
+    return () => {
+      state.remove();
+      link.remove();
+    };
   }, [busy]);
 
   /** A refusal's sentence; and for one that says this is not for this person as things stand, the opening question is asked again. */
@@ -56,14 +65,20 @@ export function AcceptSetup({ setup, main = true, disabled = false, onDone }: { 
     if (setup.does !== "payouts") {
       // Without the notice there is nothing to agree to, and nothing is started.
       if (!setup.agree) return;
-      const started = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: setup.agree.name, version: setup.agree.version }] } });
+      // `stay`: the page Stripe returns to leads back into the app without opening a screen, so this one stays in front.
+      const started = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: setup.agree.name, version: setup.agree.version }], stay: true } });
       if (!still()) return;
       if (!started.ok) return refused(started);
       if (!isStripeCheckPage(started.data?.url)) return setSaid(unreachable());
       if (!(await openOutside(started.data.url, still))) return setSaid(notOpened);
       await backInApp();
+      if (!still()) return;
+      // How the check stands is asked of Stripe now, so the screen that is read again next shows it (Astra, point 3).
+      await ask("/api/app/identity");
       if (setup.does === "identity" || typeof started.data.check !== "string" || !still()) return;
       check = started.data.check;
+      // An iPhone's first sheet is still sliding away: the next one is opened once it is gone.
+      if (Platform.OS === "ios") await new Promise((resolve) => setTimeout(resolve, SHEET_GONE_MS));
     }
     const form = await ask<AppHostingPayoutsStart>("/api/app/hosting/payouts/start", { body: check ? { check } : {} });
     if (!still()) return;
@@ -73,6 +88,8 @@ export function AcceptSetup({ setup, main = true, disabled = false, onDone }: { 
     if (!isStripePayoutPage(form.data?.url)) return setSaid(unreachable());
     if (!(await openOutside(form.data.url, still))) return setSaid(noPage);
     await backInApp();
+    // Stripe is asked how the account stands, so the screen that is read again next shows it.
+    if (still()) await ask("/api/app/hosting/payouts");
   }
 
   async function press() {

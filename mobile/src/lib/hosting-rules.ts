@@ -249,6 +249,18 @@ export function tikTokStart(data: unknown): { url: string; tryId: string } | { s
 }
 
 /**
+ * Whether a link into the app is the way back from Stripe's ID check that the one button "Confirm my ID and set up
+ * payouts" started (plans/176-two-steps-to-start.md, part 3): `<scheme>://stay`, the fixed link of the website's
+ * page /identity/done/stay. It opens no screen: the app stays where the button was pressed, which goes on to
+ * Stripe's payout form. It carries nothing, and nothing is read from it.
+ */
+export function isStayReturn(scheme: string, url: string | null | undefined): boolean {
+  if (typeof url !== "string" || !/^[a-z][a-z0-9+.-]*$/.test(scheme)) return false;
+  const rest = url.startsWith(`${scheme}://stay`) ? url.slice(`${scheme}://stay`.length) : null;
+  return rest !== null && (rest === "" || rest.startsWith("?") || rest.startsWith("/") || rest.startsWith("#"));
+}
+
+/**
  * Whether an address is Stripe's own page for setting up a payout account: the only page the app
  * opens for it, whatever the server's answer says. Locked (`https`), on Stripe's own name for
  * these pages, with no name and password in it.

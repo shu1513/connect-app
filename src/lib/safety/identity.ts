@@ -12,7 +12,7 @@
  * not pass (id-claims.ts). The number is never written anywhere, and nothing
  * Stripe answers is ever put into an error message or a log here.
  */
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
@@ -146,7 +146,10 @@ export async function startNumberedCheck(user: { id: string; email: string }, re
   if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
   // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
   // version, so two presses under different versions never share one check.
-  const idempotencyKey = `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}`;
+  // And tied to where Stripe returns to: a press whose answer was lost, tried again from another page, asks with
+  // another return address, which Stripe refuses under a key it already knows.
+  const lane = createHash("sha256").update(returnUrlFor("")).digest("hex").slice(0, 12);
+  const idempotencyKey = `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}:${lane}`;
   const checkId = checkNumber(idempotencyKey);
   const session = await stripe().identity.verificationSessions.create(
     {

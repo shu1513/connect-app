@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { APP_ORIGIN } from "@/lib/auth-rules";
-import { warm } from "@/components/warm-ui";
+import { IdentityDone } from "@/components/identity-done";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
@@ -25,21 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
  * Its four sentences are said in the language of this browser, as every page's are (plans/171, piece 3g): the
  * one chosen in it, else the phone's own. Nothing of anyone is shown for that.
  */
-export default async function IdentityDonePage() {
-  const language = await viewerLanguage();
-  const said = words(language, "id-check").done;
-  return (
-    <div className={`${warm.root} ${warm.page}`}>
-      <main className="mx-auto w-full max-w-xl px-4 py-12">
-        <h1 className="text-2xl font-semibold">{said.title}</h1>
-        <p className="mt-4 text-sm">{say(said.words, { app: APP_NAME }, language)}</p>
-        <p className="mt-6 text-sm">
-          {/* A fixed link into the app's own screen for the check. It carries nothing. */}
-          <a href={`${APP_ORIGIN}identity`} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            {say(said.button, { app: APP_NAME }, language)}
-          </a>
-        </p>
-      </main>
-    </div>
-  );
+export default function IdentityDonePage() {
+  return <IdentityDone to="identity" />;
 }

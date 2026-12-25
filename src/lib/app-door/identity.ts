@@ -87,8 +87,8 @@ export async function identityFor(person: { id: string }, language: Language): P
  * own is part of the notice the press agrees to. A copy of the app from before then still sends its tick, and is
  * answered as before.
  */
-export async function startIdentityFor(person: { id: string; email: string }, shown: Shown): Promise<{ url: string; check: string }> {
+export async function startIdentityFor(person: { id: string; email: string }, shown: Shown, /** Started by the one button (plans/176, part 3): the page Stripe returns to leads back into the app without opening a screen. */ stay = false): Promise<{ url: string; check: string }> {
   const noticeVersion = await acceptIdentityNotice({ userId: person.id, shown, now: new Date() });
-  const started = await startNumberedCheck(person, () => `${publicAppUrl()}${IDENTITY_DONE_PATH}`, noticeVersion);
+  const started = await startNumberedCheck(person, () => `${publicAppUrl()}${IDENTITY_DONE_PATH}${stay ? "/stay" : ""}`, noticeVersion);
   return { url: started.url, check: started.checkId };
 }

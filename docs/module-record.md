@@ -25018,8 +25018,29 @@ brought up to date where they named the six steps or the tick: `payouts-ready-ch
 one line that fails in a fresh database for a reason outside this change: the apps' membership switch is off there.)
 By hand in a hidden browser: the button on her Hosting page, Stripe's own test page for the ID check with "success",
 and from there straight to the first page of Stripe's payout form, with no page of ours in between.
-Not checked: the two sheets one after the other on a real phone or a simulator (the app's rules are unit-tested and
-its code is type-checked); Stripe's real ID pages with a real document; an email really sent.
+On the iPhone simulator, with the app's test build against the same private database: the Hosting screen with the
+two lines, her link and the one button; her requests with the button in place of "Accept"; the button pressed from a
+request: Stripe's ID sheet (test page, "success"), the link back, Stripe's payout form in a second sheet by itself,
+and her requests again with "Continue payout setup"; the short ID screen.
+Not checked: the Android phone; Stripe's real ID pages with a real document; an email really sent.
+
+**Astra's read of the code, and what was done.** Astra (gpt-6.3-astra, high effort) found no way to a paid call, a
+hold or a charge without Stripe's yes, and confirmed that the agreement to the notice is written down, with the
+version shown, before Stripe is asked. Seven points. Taken:
+- In the phone app the link back from Stripe's ID check opened the app's ID screen, and the payout form never
+  opened. (The walk on the simulator showed exactly this.) The one button now asks for a second fixed return page,
+  /identity/done/stay, whose link opens no screen of the app (`connect://stay`, mobile/src/app/+native-intent.ts),
+  so she stays where she pressed the button; the app closes the first sheet when that link arrives and opens the
+  payout form. Walked again on the simulator after the fix.
+- A press whose answer from Stripe was lost, tried again from another page, would have been refused by Stripe for a
+  day (same key, other return address). The key now also carries where Stripe returns to.
+- After each sheet the app asks Stripe how the check and the account stand, so the screen read next is up to date.
+- A paused account gets no button under line 2 on the website (the press only led to the page about the pause).
+Not taken, with the reason: "Accept" still sent to an installed older copy of the app while payouts are open (that
+copy would otherwise show only "Decline" with no word why; pressed, "Accept" is refused in the sentence that says
+what to do); the list going away for a host who hid her own page and finished both steps (hiding is her own switch,
+which stands on the same page); the email about a new request not naming an ID check that is still open at Stripe
+when payouts are open too (one sentence in the email; her page shows both).
 
 **Older check lines that had fallen behind, found on the way and corrected.** `journey-check` (three lines about
 sentences that plans 153 and 157 and "less to read" had already removed) and `app-requests-check` (the website's page

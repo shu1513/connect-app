@@ -295,5 +295,8 @@ her own payout form again.
   are." alone. Someone who has not sent her profile will have a price, so her line 2 names both.
 - **The Privacy Policy draft of 25 December** quoted the old button; it was corrected in place with the two other
   drafts, since none of the three is online.
-- **A walk of the two sheets on a phone.** The website's passing on was walked in a real browser with Stripe's test
-  pages; the apps' two sheets were not walked on a phone or a simulator in this change.
+- **Astra's points on the code that were not taken** (25 December 2026): an older copy of the phone app is still
+  sent "Accept" while her payouts are open (it would otherwise show only "Decline" with no word why; a press is
+  refused in the sentence that says what to do); the list does not stay for a host who hid her own page; the email
+  about a new request names her payouts and not an ID check that is still open at Stripe beside them.
+- **The Android phone** was not walked in this change; the iPhone simulator was.

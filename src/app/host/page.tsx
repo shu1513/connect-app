@@ -365,7 +365,8 @@ export default async function HostPage(props: PageProps<"/host">) {
                   {step.key === "accept" && !step.done && acceptNeeds && (
                     <div className="mt-2 space-y-2">
                       {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
-                      <AcceptSetup needs={acceptNeeds} from="host" />
+                      {/* Not for a paused account: the press would only lead to the page about the pause, which the line above the list names. */}
+                      {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" />}
                     </div>
                   )}
                 </div>

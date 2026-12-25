@@ -803,6 +803,10 @@ async function main() {
       const doneAs = await asBrowser("/identity/done?next=https://example.com/&user=" + fresh.id, { jar: cust.jar });
       const visible = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
       check("the page Stripe sends people to opens for a browser that never signed in", done.status === 200 && done.text.includes(`Return to the ${APP_NAME} app`) && done.text.includes('href="connect://identity"'));
+      // The one button "Confirm my ID and set up payouts" asks for the other fixed page (plans/176, part 3): the same
+      // page, whose link opens no screen of the app, so the app stays where the button was pressed.
+      const stay = await asBrowser("/identity/done/stay");
+      check("the page for the one button is the same page, with the fixed link that opens no screen", stay.status === 200 && stay.text.includes(`Return to the ${APP_NAME} app`) && stay.text.includes('href="connect://stay"') && !stay.text.includes('href="connect://identity"'));
       // (What is looked at is what the page shows. The address asked for is also in the page's own bookkeeping, as on every page of the site.)
       const shown = visible(doneAs.text);
       check("it shows nobody, whoever is signed in to that browser and whatever its address carries", doneAs.status === 200 && !shown.includes(cust.name) && !shown.includes("example.com") && !shown.includes(fresh.id) && !/href="[^"]*example\.com/.test(doneAs.text) && shown.trim() === visible(done.text).trim(), shown.replace(/\s+/g, " ").slice(0, 200));

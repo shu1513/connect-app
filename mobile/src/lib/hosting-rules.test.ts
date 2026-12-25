@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -293,3 +293,12 @@ describe("the payout account at Stripe", () => {
   });
 });
 
+describe("the way back from Stripe's ID check that opens no screen (plans/176, part 3)", () => {
+  it("is the one fixed link, and nothing else", () => {
+    expect(isStayReturn("connect", "connect://stay")).toBe(true);
+    expect(isStayReturn("connect", "connect://stay?x=1")).toBe(true);
+    expect(isStayReturn("connect", "connect://stay/")).toBe(true);
+    for (const other of ["connect://identity", "connect://stayhere", "connect://hosting/stay", "https://stay", "other://stay", "", null, undefined]) expect(isStayReturn("connect", other)).toBe(false);
+    expect(isStayReturn("not a scheme", "not a scheme://stay")).toBe(false);
+  });
+});

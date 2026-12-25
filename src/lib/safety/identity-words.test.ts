@@ -269,6 +269,8 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
     "../../app/identity/actions.ts",
     "../../app/identity/return/page.tsx",
     "../../app/identity/done/page.tsx",
+    "../../app/identity/done/stay/page.tsx",
+    "../../components/identity-done.tsx",
     "../../components/host-id-needed.tsx",
     "../app-door/identity.ts",
     "../../app/api/app/identity/route.ts",
@@ -293,7 +295,7 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
   });
 
   it("each asks for the reader's language: a page the page's, a door address the asker's, the app its own", () => {
-    for (const page of ["../../app/identity/page.tsx", "../../app/identity/actions.ts", "../../app/identity/return/page.tsx", "../../app/identity/done/page.tsx", "../../components/host-id-needed.tsx"]) expect(read(page), page).toContain("await viewerLanguage()");
+    for (const page of ["../../app/identity/page.tsx", "../../app/identity/actions.ts", "../../app/identity/return/page.tsx", "../../app/identity/done/page.tsx", "../../app/identity/done/stay/page.tsx", "../../components/identity-done.tsx", "../../components/host-id-needed.tsx"]) expect(read(page), page).toContain("await viewerLanguage()");
     expect(read("../../app/api/app/identity/route.ts")).toContain("identityFor(asked.person!, asked.language)");
     const start = read("../../app/api/app/identity/start/route.ts");
     expect(start).toContain('refuseWith("not_valid", error, asked.language)');
