@@ -6,7 +6,9 @@
  */
 import { isIntro } from "./intro-rules";
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
+import type { Language } from "../../../src/lib/home/languages";
 import { dayOf } from "../../../src/lib/home/rules";
+import { weekStartFor } from "../../../src/lib/home/week-start";
 import { isPosts, isVideos } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -110,5 +112,21 @@ export function byDay(starts: readonly string[], zone: string): { day: string; s
  * which is not the website's count (1 Monday … 7 Sunday). Sunday when the phone gives no answer, or one that is no such number.
  */
 export function weekStartOf(firstWeekday: unknown): number {
-  return typeof firstWeekday === "number" && Number.isInteger(firstWeekday) && firstWeekday >= 1 && firstWeekday <= 7 ? firstWeekday - 1 : 0;
+  return weekStartKnown(firstWeekday) ?? 0;
+}
+
+/** The same, and null where the phone gives no answer: then the language's own custom can be asked. */
+export function weekStartKnown(firstWeekday: unknown): number | null {
+  return typeof firstWeekday === "number" && Number.isInteger(firstWeekday) && firstWeekday >= 1 && firstWeekday <= 7 ? firstWeekday - 1 : null;
+}
+
+/**
+ * The day the weeks of the calendar of a host's open times start on, on a screen in `language`
+ * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2e). In English the phone's own day, and Sunday
+ * when it gives none: exactly `weekStartOf`, as before there were languages. In another language that language's
+ * custom (Monday in German, Saturday in Arabic), unless it is the phone's own language too: then the phone's own
+ * day, which its owner may have chosen. `phoneTags`: the phone's languages, the first being its own ("de-AT,en-US").
+ */
+export function calendarWeekStart(language: Language, phoneTags: string, firstWeekday: unknown): number {
+  return weekStartFor(language, phoneTags.split(",")[0], weekStartKnown(firstWeekday));
 }

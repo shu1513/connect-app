@@ -1,10 +1,17 @@
 /**
  * A host's page's own sentences that both the website's page and the phone app show
  * (plans/45-phone-apps/05-search-and-a-hosts-page.md), kept in one place so the two say the same.
+ *
+ * What a visitor reads on her page is said in the reader's language since plans/171, piece 2e: those sentences
+ * are `HOST_WORDS` (src/lib/home/host-words.ts, which the phone apps read too). What is left here is what needs
+ * the price rules, what only an older copy of the app or a chat app's preview reads (English), and a membership's
+ * lines (part 4 of that plan).
  */
-import { lengthWords } from "@/lib/booking/rules";
 // From the plain file, not from payments/access.ts, which opens the database as it loads (plans/71-link-preview.md).
 import { moneyText } from "@/lib/format";
+import { HOST_WORDS, lengthChoiceSaid } from "@/lib/home/host-words";
+import { ENGLISH } from "@/lib/home/languages";
+import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 
 const CANCEL_RULE: Record<number, string> = {
@@ -14,22 +21,39 @@ const CANCEL_RULE: Record<number, string> = {
   1440: "Free to cancel until 24 hours before the call starts.",
 };
 
-/** "$20.00 per 15 minutes", or that the call is free. */
+/**
+ * "$20.00 per 15 minutes", or that the call is free. English on purpose: her page has not shown it since 14
+ * December 2026. It is read by a copy of the app from before then (which names no language, and is answered in
+ * English) and by the card a chat app makes from her link (which names none either).
+ */
 export function priceWords(pricePer15Cents: number): string {
   return pricePer15Cents === 0 ? "Free private video call" : `${moneyText(pricePer15Cents)} per 15 minutes`;
 }
 
-/** What the call is, and until when it can be cancelled for free. */
+/** What the call is, and until when it can be cancelled for free. English on purpose, as `priceWords`: only a copy of the app from before 14 December 2026 shows it. */
 export function callWords(freeCancelMinutes: number): string {
   return `A private one-on-one video call. ${CANCEL_RULE[freeCancelMinutes] ?? ""}`.trim();
 }
 
-/** One length in a list to choose from: "30 minutes, $40.00", or "30 minutes, free". (Since 14 December 2026 the lengths are where a host's page says her price: the price box left the page.) */
-export function lengthChoice(minutes: number, pricePer15Cents: number): string {
-  return `${lengthWords(minutes)}, ${lengthPrice(minutes, pricePer15Cents)}`;
+/**
+ * One length in a list to choose from, in the reader's language: "30 minutes, $40.00". (Since 14 December 2026 the
+ * lengths are where a host's page says her price: the price box left the page.) `said`: the areas "host-page" and
+ * "lengths" as the page says them to its reader.
+ */
+export function lengthChoiceIn(said: { page: typeof HOST_WORDS; lengths: typeof LENGTH_WORDS }, minutes: number, pricePer15Cents: number, language: string): string {
+  return lengthChoiceSaid(said.page, lengthSaid(said.lengths, minutes, language), lengthPrice(minutes, pricePer15Cents), language);
 }
 
-/** The price of one length, as it stands on the right of its row on a host's page (plans/146-three-typed-call-lengths.md): "$40.00". ("free" only for a host page from before 19 November 2026, when a price of zero was still allowed.) */
+/** The same in English: "30 minutes, $40.00", or "30 minutes, free". For a screen whose own sentences have not been moved yet (plans/171: the box of a call now). */
+export function lengthChoice(minutes: number, pricePer15Cents: number): string {
+  return lengthChoiceIn({ page: HOST_WORDS, lengths: LENGTH_WORDS }, minutes, pricePer15Cents, ENGLISH);
+}
+
+/**
+ * The price of one length, as it stands on the right of its row on a host's page (plans/146-three-typed-call-lengths.md): "$40.00".
+ * Money reads the same in every language. ("free" only for a host page from before 19 November 2026, when a price
+ * of zero was still allowed: no host has one now, and that one old word is not handed out for translating.)
+ */
 export function lengthPrice(minutes: number, pricePer15Cents: number): string {
   return pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : "free";
 }
@@ -40,10 +64,9 @@ export const SEE_TIMES = "See open times";
 /** The button under the times of a chosen day, once a time is pressed: it goes on to the page where the call is asked for (the founder, 14 December 2026). */
 export const RESERVE = "Reserve";
 
-/** The heading over the calendar of her open times: "Book a one-on-one call with Maya" (the founder, 18 December 2026; before, "Maya's availability"). Under a member's own calendar, or under "Available now", it says what this second way is. */
-export function askTitle(member: boolean, availableNow: boolean, displayName: string): string {
-  return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : `Book a one-on-one call with ${displayName}`;
-}
+// The heading over the calendar of her open times ("Book a one-on-one call with Maya": the founder, 18 December
+// 2026; before, "Maya's availability") and why nothing can be asked for are `askTitleSaid` and `notTakingSaid`,
+// beside their sentences in src/lib/home/host-words.ts.
 
 /**
  * Under "is not taking calls at the moment", to a member of hers whose paid month is running
@@ -56,16 +79,11 @@ export function memberUnusedBack(endsAt: Date): Array<string | { time: string }>
   return ["Membership time you have not used by ", { time: endsAt.toISOString() }, " goes back to your card."];
 }
 
-/** Why nothing can be asked for, when nothing can: the host takes no calls now, or cannot be paid yet. Null when she can be asked. */
-export function notTakingWords(displayName: string, offer: { canTakePaid: boolean } | null, chosen: number | null): string | null {
-  if (!offer || !chosen) return `${displayName} is not taking calls at the moment.`;
-  return offer.canTakePaid ? null : `${displayName} is not taking calls yet.`;
-}
-
 export const ASK_WORDS = {
   /** Stood under the heading when she can be asked. Shown nowhere since 14 December 2026 (plans/120): that a host has to accept is said where the call is asked for. Kept for the check scripts that name the old page. */
   notReserved: (displayName: string) => `This sends a request. It does not reserve the time: others may ask for it too, and ${displayName} chooses.`,
-  noTimes: "There are no open times for this length right now. Please look again later.",
+  /** In English, for a screen whose own sentences have not been moved yet ("Next call with …"): her page reads it from `HOST_WORDS` in its reader's language. */
+  noTimes: HOST_WORDS.noTimes,
 } as const;
 
 /** The lines about a membership that is not (or not yet) running. */

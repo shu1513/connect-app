@@ -1,5 +1,7 @@
 import { warm } from "@/components/warm-ui";
-import { lengthWords } from "@/lib/booking/rules";
+import type { Language } from "@/lib/home/languages";
+import { lengthSaid } from "@/lib/home/length-words";
+import { words } from "@/words/areas";
 
 /**
  * The lengths a call can have, to choose one from: a host offers one to three (plans/146-three-typed-call-lengths.md),
@@ -11,17 +13,22 @@ import { lengthWords } from "@/lib/booking/rules";
  * It stands on her page (the ordinary way and, for a member, the membership's) and on "Next call with …" after a
  * call (plans/157-next-call-first.md). `href` is the page with a length chosen, `section` the part of the page the
  * list belongs to; `price` is null where no price is said (a member books with membership time).
+ *
+ * `language`: the reader's, for "Call length" and the lengths themselves (plans/171, piece 2e). A page whose own
+ * sentences have not been moved yet hands English. Drawn on the server only: it reads the words itself.
  */
-export function CallLengths({ href, section, lengths, chosen, price }: { /** The page with this length chosen. */ href: (minutes: number) => string; section: "ask" | "member"; lengths: number[]; chosen: number; price: ((minutes: number) => string) | null }) {
+export function CallLengths({ href, section, lengths, chosen, price, language }: { /** The page with this length chosen. */ href: (minutes: number) => string; section: "ask" | "member"; lengths: number[]; chosen: number; price: ((minutes: number) => string) | null; language: Language }) {
+  const said = words(language, "host-page");
+  const lengthWords = words(language, "lengths");
   const row = (minutes: number) => (
     <>
-      <span>{lengthWords(minutes)}</span>
+      <span>{lengthSaid(lengthWords, minutes, language)}</span>
       {price ? <span className="whitespace-nowrap">{price(minutes)}</span> : null}
     </>
   );
   return (
     <div className="mt-5 text-sm" data-lengths={section}>
-      <p id={`${section}-length`}>Call length</p>
+      <p id={`${section}-length`}>{said.callLength}</p>
       {lengths.length === 1 ? (
         <p className={`${warm.lengthOnly} mt-1`} data-length-only>
           {row(lengths[0])}

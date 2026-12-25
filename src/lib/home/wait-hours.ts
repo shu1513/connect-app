@@ -237,7 +237,8 @@ export function weekdaysFrom(weekStart: number): number[] {
 
 /** What the screens say (the founder's rule: no sentence that explains a rule). */
 export const WAIT_WORDS = {
-  link: "Notify me when a time opens",
+  // (The link itself, "Notify me when a time opens", is one of her page's own sentences since plans/171, piece 2e:
+  // `HOST_WORDS.notify`, ./host-words.ts.)
   /** Over the small week: what marking hours on it is for (the founder's wording, 19 December 2026). */
   title: (name: string) => `Notify me when ${name} is available at these times`,
   save: "Notify me",

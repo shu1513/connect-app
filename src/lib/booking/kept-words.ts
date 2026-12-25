@@ -1,8 +1,8 @@
 /**
  * The sentences about a time a host keeps for one person (plans/56-a-time-for-one-person.md): the
- * section on her calendar page, what she is told when a time cannot be kept, the two messages
- * to the person, and the box on her page. The booking page's own sentences for a kept time are
- * with the rest of that page's, in book-words.ts.
+ * section on her calendar page, what she is told when a time cannot be kept, and the two messages
+ * to the person. The booking page's own sentences for a kept time are with the rest of that page's,
+ * in book-words.ts; the box on her page is with her page's, in src/lib/home/host-words.ts.
  */
 import { KEPT, lengthWords, PROPOSAL_HOURS } from "./rules";
 
@@ -82,10 +82,6 @@ export const KEPT_WORDS = {
   /** Said to the host in the small form, before she proposes. */
   proposeHint: `Their request for this time ends at once, and they are told. The time you choose is kept for them for up to ${PROPOSAL_HOURS} hours: if they book it, the call is fixed without another step from you.`,
 
-  // --- The box on the host's page, for the person
-  boxTitle: (hostName: string) => `${hostName} has kept a time for you`,
-  boxWords: (hostName: string) => `Nobody else can ask for it. When you book it, the call is fixed at once: ${hostName} has already said yes.`,
-  book: "Book this time",
-  /** Under a proposed time, before the moment it expires (the page writes that moment in the reader's own time zone, and a full stop after it). */
-  boxUntil: "Kept for me until ",
+  // (The box on the host's page, for the person a time is kept for, is said in the reader's language since plans/171,
+  // piece 2e: its four sentences are `HOST_WORDS.keptTitle`, `keptWords`, `keptBook` and `keptUntil`, src/lib/home/host-words.ts.)
 } as const;

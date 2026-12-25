@@ -10,7 +10,9 @@
 import { DOOR_WORDS } from "../../../src/lib/app-door/door-words";
 import { APP_WORDS } from "../../../src/lib/home/app-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
+import { HOST_WORDS } from "../../../src/lib/home/host-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
+import { OPEN_TIMES_WORDS } from "../../../src/lib/home/open-times-words";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated, type Translations } from "../../../src/lib/home/translated";
@@ -30,6 +32,10 @@ export const APP_AREAS = {
   welcome: WELCOME_WORDS,
   /** The names of the time zones, and the words of the list they are chosen from (piece 2a): the same. */
   zones: ZONE_WORDS,
+  /** A host's page, for someone who looks at it (piece 2e): the same. */
+  "host-page": HOST_WORDS,
+  /** The month calendar of a host's open times (piece 2e): the same. */
+  "open-times": OPEN_TIMES_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

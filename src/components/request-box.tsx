@@ -12,6 +12,8 @@ import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { getSignedIn } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
 /**
  * Asking for a call, in one box (plans/122-book-on-the-calendar.md): what the call costs and when, a message to
@@ -30,16 +32,19 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
     // (`#request`: the calendar brings it on screen, slot-picker.tsx).
     const signedOut = !person || person.closed || !person.emailVerified;
     const back = encodeURIComponent(`${here}#request`);
+    // What someone who is signed out reads here, in their language (plans/171, piece 2e): the two ways in, which the
+    // sign-up pages say too. The rest of this box is piece 2g of that plan, and English until then.
+    const way = words(await viewerLanguage(), "on-the-way");
     return (
       <div className={box} data-request-box="sign-in">
         {/* Someone who came by her link is new, most likely: straight to sign-up (plans/147-sign-up-to-book.md). */}
         <Link href={`${signedOut ? "/signup" : "/welcome"}?next=${back}`} className={`${warm.button} ${warm.reserve}`}>
-          {signedOut ? BOOK_WORDS.signUp : BOOK_WORDS.termsFirst}
+          {signedOut ? way.toBook : BOOK_WORDS.termsFirst}
         </Link>
         {signedOut && (
           <p className="mt-3 text-sm">
             <Link href={`/login?next=${back}`} className="underline underline-offset-2">
-              {BOOK_WORDS.signIn}
+              {way.signInLink}
             </Link>
           </p>
         )}

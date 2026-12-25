@@ -1070,7 +1070,9 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n9. A time a host keeps for one person (part 15b)");
     {
-      const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
+      // The box's sentences are her page's own (plans/171, piece 2e), with a blank for her name.
+      const { HOST_WORDS } = await import("../src/lib/home/host-words");
+      const { say } = await import("../src/lib/home/say");
       const { BOOK_WORDS } = await import("../src/lib/booking/book-words");
       const { REQUEST_WORDS, stageWords } = await import("../src/lib/booking/request-words");
       const { removeKeptTime } = await import("../src/lib/booking/kept-times");
@@ -1094,7 +1096,7 @@ async function main() {
 
       const free = await keepFor(maya, kira, freeAt);
       const box = (await hostPage(maya.handle, kira.jar)).kept;
-      check("the person it is kept for finds it at the top of the host's page, with the website's words", box?.title === KEPT_WORDS.boxTitle(maya.displayName) && box.words === KEPT_WORDS.boxWords(maya.displayName) && box.book === KEPT_WORDS.book && box.list.length === 1 && box.list[0].id === free.id && box.list[0].startsAt === new Date(freeAt).toISOString() && box.list[0].length === "30 minutes");
+      check("the person it is kept for finds it at the top of the host's page, with the website's words", box?.title === say(HOST_WORDS.keptTitle, { host: maya.displayName }, "en") && box.words === say(HOST_WORDS.keptWords, { host: maya.displayName }, "en") && box.book === HOST_WORDS.keptBook && box.list.length === 1 && box.list[0].id === free.id && box.list[0].startsAt === new Date(freeAt).toISOString() && box.list[0].length === "30 minutes");
       check("nobody else does: not another person, not someone signed out; and for them that time is no longer open", (await hostPage(maya.handle, lena.jar)).kept === null && (await hostPage(maya.handle)).kept === null && !(await openTimes(maya.handle, lena.jar)).includes(freeAt) && freeTimes.includes(freeAt));
       const s = await keptSummary(maya.handle, free.id, kira.jar);
       check("its summary says what really happens: the call is booked at once, at the kept time's own start and length", s.kind === "ok" && s.kept === free.id && s.title === BOOK_WORDS.keptTitle(maya.displayName) && s.pointsTitle === BOOK_WORDS.keptPointsTitle && s.button === "Book this call" && s.startsAt === new Date(freeAt).toISOString() && s.minutes === 30 && JSON.stringify(s.points).includes("This time is kept for you."), JSON.stringify(s).slice(0, 200));
@@ -1378,7 +1380,7 @@ async function main() {
         const box = (await hostPage(pia.handle, ravi.jar)).kept;
         check(
           "he finds it on her page in the app, with the server's sentence about until when it is kept; nobody else does",
-          box?.list.length === 1 && box.list[0].id === kept?.id && JSON.stringify(box.list[0].until) === JSON.stringify(["Kept for me until ", { time: kept?.expiresAt?.toISOString() }, "."]) && box.list[0].until?.[0] === KEPT_WORDS.boxUntil && (await hostPage(pia.handle, sana.jar)).kept === null,
+          box?.list.length === 1 && box.list[0].id === kept?.id && JSON.stringify(box.list[0].until) === JSON.stringify(["Kept for me until ", { time: kept?.expiresAt?.toISOString() }, "."]) && (await import("../src/lib/home/host-words")).HOST_WORDS.keptUntil === "Kept for me until <until></until>." && (await hostPage(pia.handle, sana.jar)).kept === null,
           JSON.stringify(box?.list),
         );
         const summary = (await asApp(`/api/app/hosts/${pia.handle}/book?kept=${kept?.id}`, { jar: ravi.jar })).json as AppBookSummary;
