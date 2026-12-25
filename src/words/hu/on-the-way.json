@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "Regisztrálj, és foglalj hívást vele: {host}"],
+  "signIn": ["Sign in to book a call with {host}", "Jelentkezz be, és foglalj hívást vele: {host}"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "Küldtünk neked egy e-mailt. A címed megerősítéséhez egy órán belül nyisd meg a benne lévő linket."],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "Küldtünk neked egy e-mailt. Egy órán belül nyisd meg a benne lévő linket, és folytasd a foglalást nála: {host}."],
+  "toBook": ["Sign up to book this call", "Regisztrálj, és foglald le ezt a hívást"],
+  "signInLink": ["Sign in", "Bejelentkezés"]
+}

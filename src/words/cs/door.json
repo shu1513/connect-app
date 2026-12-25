@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Tato adresa je určena pro aplikaci {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Tato verze aplikace {app} je příliš stará. Pro pokračování prosím aplikaci aktualizujte."],
+  "not_signed_in": ["Please sign in.", "Přihlaste se prosím."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Nejdřív prosím potvrďte svou e-mailovou adresu. Otevřete odkaz v e-mailu, který jsme vám poslali."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Pro pokračování prosím přijměte aktuální podmínky."],
+  "paused": ["Your account is paused.", "Váš účet je pozastavený."],
+  "switched_off": ["This is not available in the app right now.", "Tohle teď v aplikaci není dostupné."],
+  "not_found": ["Not found.", "Nenalezeno."],
+  "not_valid": ["That could not be used. Please try again.", "To se nedalo použít. Zkuste to prosím znovu."]
+}

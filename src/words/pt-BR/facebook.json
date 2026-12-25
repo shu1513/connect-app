@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Continuar com o Facebook"],
+  "title": ["Signing in with Facebook", "Entrar com o Facebook"],
+  "on": ["You can sign in with Facebook.", "Você pode entrar com o Facebook."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Sua conta do Facebook está vinculada a esta conta, mas entrar com o Facebook está desativado no {app} no momento."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Definir uma senha desativa o Facebook para esta conta; você pode ativar de novo abaixo."],
+  "off": ["Also sign in with Facebook", "Entrar também com o Facebook"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Use o mesmo e-mail no Facebook. Recebemos do Facebook seu nome, seu e-mail e o número da sua conta do Facebook."],
+  "switchOff": ["Stop signing in with Facebook", "Parar de entrar com o Facebook"],
+  "switchedOn": ["You can now sign in with Facebook.", "Agora você pode entrar com o Facebook."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "Entrar com o Facebook está desativado para esta conta."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "O Facebook é sua única forma de entrar, por isso continua ativado. Para usar uma senha no lugar dele, saia da conta e use “Esqueceu a senha?” na página de login."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "Essa conta do Facebook usa um e-mail diferente do desta conta, por isso não foi conectada."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "Essa conta do Facebook já é usada para entrar em outra conta."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "O Facebook não nos informou um e-mail para essa conta, por isso ela não foi conectada."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Não foi possível conectar o Facebook. Tente novamente."]
+}

@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "هذا العنوان خاص بتطبيق {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "هذا الإصدار من تطبيق {app} قديم جدًا. يُرجى تحديث التطبيق للمتابعة."],
+  "not_signed_in": ["Please sign in.", "يُرجى تسجيل الدخول."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "يُرجى تأكيد عنوان بريدك الإلكتروني أولًا. افتح الرابط في الرسالة التي أرسلناها إليك."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "يُرجى الموافقة على الشروط الحالية للمتابعة."],
+  "paused": ["Your account is paused.", "حسابك موقوف مؤقتًا."],
+  "switched_off": ["This is not available in the app right now.", "هذا غير متاح في التطبيق حاليًا."],
+  "not_found": ["Not found.", "غير موجود."],
+  "not_valid": ["That could not be used. Please try again.", "تعذّر استخدام ذلك. يُرجى المحاولة مرة أخرى."]
+}

@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Ostatni krok"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Witaj, {name}. Twój adres e-mail jest potwierdzony."],
+  "lastButton": ["Finish sign-up", "Dokończ rejestrację"],
+  "termsTitle": ["We have updated our terms", "Zaktualizowaliśmy nasze warunki"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, przeczytaj aktualne warunki i zaakceptuj je, aby przejść dalej."],
+  "termsButton": ["Accept the updated terms", "Zaakceptuj zaktualizowane warunki"],
+  "hostTitle": ["We have updated the Host Agreement", "Zaktualizowaliśmy umowę gospodarza"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, przeczytaj nową wersję i zaakceptuj ją, aby przejść dalej."],
+  "hostButton": ["Accept the new version", "Zaakceptuj nową wersję"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Klikając „{button}”, akceptujesz te dokumenty: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> i <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "Klikając „{button}”, akceptujesz nową wersję tego dokumentu: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "Klikając „{button}”, akceptujesz nową wersję tych dokumentów: <first>{first}</first> i <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "Klikając „{button}”, akceptujesz nową wersję tych dokumentów: <first>{first}</first>, <second>{second}</second> i <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Klikając „{button}”, akceptujesz nową wersję tych dokumentów: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> i <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Zaznacz pole, aby przejść dalej."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Dokumenty zmieniły się, gdy ta strona była otwarta. Przeczytaj je ponownie."],
+  "notYou": ["Not you?", "To nie ty?"]
+}

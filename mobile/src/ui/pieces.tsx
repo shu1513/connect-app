@@ -259,6 +259,8 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
   const colors = useColors();
   const hides = Boolean(input.secureTextEntry);
   const [shown, setShown] = useState(false);
+  // The room kept for "Show" is the button's own width: the word is short in English and long in Hungarian.
+  const [room, setRoom] = useState(84);
   const words = useWords("sign-in");
   return (
     <View style={styles.field}>
@@ -268,12 +270,12 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
           accessibilityLabel={label}
           placeholderTextColor={colors.soft}
           // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it on the right.
-          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? styles.inputPeek : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
+          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingRight: room } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
           {...input}
           secureTextEntry={hides && !shown}
         />
         {hides ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={shown ? words.hidePassword : words.showPassword} onPress={() => setShown((now) => !now)} style={styles.peek}>
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? words.hidePassword : words.showPassword} onPress={() => setShown((now) => !now)} onLayout={(event) => setRoom(Math.max(84, Math.ceil(event.nativeEvent.layout.width) + 4))} style={styles.peek}>
             {/* The word grows with the phone's text size only as far as the room kept for it in the field. */}
             <Text maxFontSizeMultiplier={1.3} style={[styles.peekWords, { color: colors.soft }]}>
               {shown ? words.hide : words.show}
@@ -378,8 +380,10 @@ export function LinkedWords({ parts, soft = false }: { parts: readonly (string |
         typeof part === "string" ? (
           part
         ) : (
+          // The two unseen letters keep the link's own direction (Unicode's "isolate"): in a sentence written from
+          // the right, two English names with only a comma between them would otherwise swap places.
           <Text key={at} accessibilityRole="link" onPress={part.onPress} style={[styles.linkWords, { color: colors.accent }]}>
-            {part.label}
+            {`\u2068${part.label}\u2069`}
           </Text>
         ),
       )}
@@ -457,7 +461,6 @@ const styles = StyleSheet.create({
   inputTall: { minHeight: 104, textAlignVertical: "top" },
   label: { fontSize: type.body, fontWeight: "600" },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
-  inputPeek: { paddingRight: 84 },
   // As tall as the field and at least as wide as a finger needs.
   peek: { position: "absolute", top: 0, right: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   peekWords: { fontSize: type.small, fontWeight: "600" },

@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Κανόνες"],
+  "terms": ["Terms", "Όροι"],
+  "paymentTerms": ["Payment terms", "Όροι πληρωμής"],
+  "privacy": ["Privacy", "Απόρρητο"],
+  "hostAgreement": ["Host agreement", "Συμφωνία host"],
+  "copyright": ["Copyright and complaints", "Πνευματικά δικαιώματα και παράπονα"],
+  "identityCheck": ["Identity check", "Επαλήθευση ταυτότητας"],
+  "language": ["Language", "Γλώσσα"],
+  "signOut": ["Sign out", "Αποσύνδεση"]
+}

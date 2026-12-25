@@ -7129,6 +7129,35 @@ nobody but the founder can see any of it):**
   keeps the code of the language in effect ("de") on the phone itself, so that its first
   screen is in that language the next time it is opened. Does either need a line in the
   Privacy Policy? (Question 9, for the apps.)
+- 16. All 24 languages now exist for those screens (piece 1d, the first round of
+  translating, 24 December 2026): sign-up, sign-in, the password pages, the welcome step,
+  "We have updated our terms", the account page, the three emails, and the same screens in
+  both phone apps. Every language is still closed. Each translation was written by an AI
+  helper and read again only by that helper; nobody who speaks the language has read any
+  of it. The sentences include the one beside the sign-up button, the tick "I am 18 or
+  older", and the account page's lines about money. Before a language is opened: must a
+  person who speaks it have read these sentences, and does it matter who (a translator, a
+  lawyer of that country)? Who checks the translations is the founder's open question.
+- 17. The word for "held" differs by language, and in two it is the banks' word "reserved".
+  The rule given to every translator: "held on your card" must never read as "paid", and
+  never as the word that language uses for a booked time. Swedish says "reserverat" and
+  Danish "reserveret", which is what a bank there calls a pending charge; a booked time is
+  another word in both. The full list is in
+  `plans/171-the-app-in-your-language/01-the-groundwork.md`, "Piece 1d as built". Is a
+  sentence about a hold on a card held to a stricter standard of wording in any of these
+  countries (question 5 above)?
+- 18. "Contribution" and "donation". A host's project takes "contributions". In Finnish
+  the translator chose "tuki" (support) and ruled out "lahjoitus" (donation), saying that
+  collecting donations needs a permit in Finland. That was not checked. Two questions: is
+  that so in Finland, and does it reach a host's project on Connect, whatever the word?
+  And in which of the other languages, or countries, does the everyday word for a
+  contribution mean a donation in law (a charity's word, a tax word), so that it must be
+  avoided there too? The word chosen in each language is in its file under
+  `docs/translating/`.
+- 19. A tip and a contribution now have separate sentences for "Held on your card…",
+  "Paid." and "Waiting for your card." on the account page. In English they read the
+  same as before, word for word; they are separate only because the two words have
+  different genders in many languages. Nothing about what is charged, or when, changed.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

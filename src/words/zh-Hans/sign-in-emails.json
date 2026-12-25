@@ -1,0 +1,9 @@
+{
+  "confirmSubject": ["Confirm your email address for {app}", "验证你在 {app} 的邮箱"],
+  "confirmText": ["Welcome to {app}.\n\nTo confirm this email address, open this link within one hour:\n{url}\n\nIf you did not sign up, ignore this email.", "欢迎来到 {app}。\n\n要验证这个邮箱，请在一小时内打开此链接：\n{url}\n\n如果你没有注册，请忽略这封邮件。"],
+  "resetSubject": ["Reset your {app} password", "重置你的 {app} 密码"],
+  "resetText": ["Someone asked to reset the password for this {app} account.\n\nTo choose a new password, open this link within one hour:\n{url}\n\nIf this was not you, ignore this email. Your password stays the same.", "有人请求重置这个 {app} 账号的密码。\n\n要设置新密码，请在一小时内打开此链接：\n{url}\n\n如果不是你本人操作，请忽略这封邮件。你的密码不会改变。"],
+  "resetTextFacebook": ["Someone asked to reset the password for this {app} account.\n\nThis account signs in with Facebook, so you need no password: on the sign-in page, press \"{button}\".\n\nIf you want a password anyway, open this link within one hour:\n{url}\n\nSetting a password switches signing in with Facebook off for this account. You can switch it on again on your Account page: \"{switch}\".\n\nIf this was not you, ignore this email. Nothing changes.", "有人请求重置这个 {app} 账号的密码。\n\n这个账号使用 Facebook 登录，所以你不需要密码：在登录页面点击“{button}”即可。\n\n如果你仍想设置密码，请在一小时内打开此链接：\n{url}\n\n设置密码会关闭这个账号的 Facebook 登录。你可以在账号页面重新开启：“{switch}”。\n\n如果不是你本人操作，请忽略这封邮件。不会有任何更改。"],
+  "existsSubject": ["You already have a {app} account", "你已经有 {app} 账号了"],
+  "existsText": ["Someone tried to create a {app} account with this email address, but it already has one.\n\nIf this was you, sign in instead. If you forgot your password, or never finished signing up, use \"Forgot password\" on the sign-in page.\n\nIf this was not you, you can ignore this email.", "有人尝试用这个邮箱创建 {app} 账号，但这个邮箱已有账号。\n\n如果是你本人，请直接登录。如果你忘记了密码，或者没有完成注册，请在登录页面使用“忘记密码？”。\n\n如果不是你本人，可以忽略这封邮件。"]
+}

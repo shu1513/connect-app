@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Un ultim pas"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Bun venit, {name}. Adresa ta de e-mail este confirmată."],
+  "lastButton": ["Finish sign-up", "Finalizează înregistrarea"],
+  "termsTitle": ["We have updated our terms", "Ne-am actualizat termenii"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, te rugăm să citești termenii actuali și să îi accepți ca să continui."],
+  "termsButton": ["Accept the updated terms", "Acceptă termenii actualizați"],
+  "hostTitle": ["We have updated the Host Agreement", "Am actualizat Acordul pentru gazde"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, te rugăm să citești noua versiune și să o accepți ca să continui."],
+  "hostButton": ["Accept the new version", "Acceptă noua versiune"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Apăsând pe „{button}”, ești de acord cu aceste documente: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> și <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "Apăsând pe „{button}”, ești de acord cu noua versiune a acestui document: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "Apăsând pe „{button}”, ești de acord cu noua versiune a acestor documente: <first>{first}</first> și <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "Apăsând pe „{button}”, ești de acord cu noua versiune a acestor documente: <first>{first}</first>, <second>{second}</second> și <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Apăsând pe „{button}”, ești de acord cu noua versiune a acestor documente: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> și <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Te rugăm să bifezi căsuța ca să continui."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Documentele s-au schimbat cât timp această pagină a fost deschisă. Te rugăm să le citești din nou."],
+  "notYou": ["Not you?", "Nu ești tu?"]
+}

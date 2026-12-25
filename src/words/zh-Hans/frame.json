@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "规则"],
+  "terms": ["Terms", "服务条款"],
+  "paymentTerms": ["Payment terms", "支付条款"],
+  "privacy": ["Privacy", "隐私"],
+  "hostAgreement": ["Host agreement", "达人协议"],
+  "copyright": ["Copyright and complaints", "版权与投诉"],
+  "identityCheck": ["Identity check", "身份验证"],
+  "language": ["Language", "语言"],
+  "signOut": ["Sign out", "退出登录"]
+}

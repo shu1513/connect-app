@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "註冊以預約與 {host} 的通話"],
+  "signIn": ["Sign in to book a call with {host}", "登入以預約與 {host} 的通話"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "我們已寄給你一封電子郵件。請在一小時內開啟其中的連結，以確認你的地址。"],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "我們已寄給你一封電子郵件。請在一小時內開啟其中的連結，以繼續向 {host} 預約。"],
+  "toBook": ["Sign up to book this call", "註冊以預約這次通話"],
+  "signInLink": ["Sign in", "登入"]
+}

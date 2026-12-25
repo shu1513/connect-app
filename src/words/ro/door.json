@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Această adresă este pentru aplicația {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Această versiune a aplicației {app} este prea veche. Te rugăm să actualizezi aplicația ca să continui."],
+  "not_signed_in": ["Please sign in.", "Te rugăm să te conectezi."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Te rugăm să îți confirmi mai întâi adresa de e-mail. Deschide linkul din e-mailul pe care ți l-am trimis."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Te rugăm să accepți termenii actuali ca să continui."],
+  "paused": ["Your account is paused.", "Contul tău este în pauză."],
+  "switched_off": ["This is not available in the app right now.", "Acest lucru nu este disponibil în aplicație în acest moment."],
+  "not_found": ["Not found.", "Nu s-a găsit."],
+  "not_valid": ["That could not be used. Please try again.", "Nu a putut fi folosit. Te rugăm să încerci din nou."]
+}

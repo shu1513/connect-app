@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Regels"],
+  "terms": ["Terms", "Voorwaarden"],
+  "paymentTerms": ["Payment terms", "Betalingsvoorwaarden"],
+  "privacy": ["Privacy", "Privacy"],
+  "hostAgreement": ["Host agreement", "Hostovereenkomst"],
+  "copyright": ["Copyright and complaints", "Auteursrecht en klachten"],
+  "identityCheck": ["Identity check", "Identiteitscontrole"],
+  "language": ["Language", "Taal"],
+  "signOut": ["Sign out", "Uitloggen"]
+}

@@ -10,7 +10,9 @@ export function Marked({ sentence, marks }: { sentence: string; marks: Record<st
   return (
     <>
       {partsOf(sentence).map((part, place) => (
-        <Fragment key={place}>{typeof part === "string" ? part : (marks[part.mark]?.(part.text) ?? part.text)}</Fragment>
+        // Each marked stretch keeps its own direction (<bdi>): in a sentence written from the right, two English
+        // names with only a comma between them would otherwise be read as one stretch and swap places.
+        <Fragment key={place}>{typeof part === "string" ? part : <bdi>{marks[part.mark]?.(part.text) ?? part.text}</bdi>}</Fragment>
       ))}
     </>
   );

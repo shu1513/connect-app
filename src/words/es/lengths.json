@@ -1,0 +1,5 @@
+{
+  "hours": ["{hours, plural, one {# hour} other {# hours}}", "{hours, plural, one {# hora} other {# horas}}"],
+  "minutes": ["{minutes, plural, one {# minute} other {# minutes}}", "{minutes, plural, one {# minuto} other {# minutos}}"],
+  "both": ["{hours} {minutes}", "{hours} y {minutes}"]
+}

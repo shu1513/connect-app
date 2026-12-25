@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Denne adresse er til appen {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Denne version af appen {app} er for gammel. Opdater appen for at fortsætte."],
+  "not_signed_in": ["Please sign in.", "Log ind."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Bekræft først din mailadresse. Åbn linket i den mail, vi har sendt dig."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Accepter de gældende vilkår for at fortsætte."],
+  "paused": ["Your account is paused.", "Din konto er sat på pause."],
+  "switched_off": ["This is not available in the app right now.", "Dette er ikke tilgængeligt i appen lige nu."],
+  "not_found": ["Not found.", "Ikke fundet."],
+  "not_valid": ["That could not be used. Please try again.", "Det kunne ikke bruges. Prøv igen."]
+}

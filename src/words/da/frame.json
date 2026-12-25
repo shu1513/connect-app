@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Regler"],
+  "terms": ["Terms", "Vilkår"],
+  "paymentTerms": ["Payment terms", "Betalingsvilkår"],
+  "privacy": ["Privacy", "Privatliv"],
+  "hostAgreement": ["Host agreement", "Værtsaftale"],
+  "copyright": ["Copyright and complaints", "Ophavsret og klager"],
+  "identityCheck": ["Identity check", "Identitetskontrol"],
+  "language": ["Language", "Sprog"],
+  "signOut": ["Sign out", "Log ud"]
+}

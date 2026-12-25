@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "通过 Facebook 继续"],
+  "title": ["Signing in with Facebook", "使用 Facebook 登录"],
+  "on": ["You can sign in with Facebook.", "你可以使用 Facebook 登录。"],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "你的 Facebook 账号已与这个账号绑定，但 {app} 目前关闭了 Facebook 登录。"],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "设置密码会关闭这个账号的 Facebook 登录；你可以在下方重新开启。"],
+  "off": ["Also sign in with Facebook", "也用 Facebook 登录"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "请在 Facebook 使用相同的邮箱。我们会从 Facebook 获取你的名字、邮箱和账号编号。"],
+  "switchOff": ["Stop signing in with Facebook", "停用 Facebook 登录"],
+  "switchedOn": ["You can now sign in with Facebook.", "现在你可以使用 Facebook 登录了。"],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "这个账号的 Facebook 登录已关闭。"],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Facebook 是你唯一的登录方式，所以会保持开启。如需改用密码，请退出登录，然后在登录页面使用“忘记密码？”。"],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "那个 Facebook 账号的邮箱与这个账号不同，所以未绑定。"],
+  "otherAccount": ["That Facebook account already signs in to another account.", "那个 Facebook 账号已用于登录另一个账号。"],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Facebook 没有向我们提供那个账号的邮箱，所以未绑定。"],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "绑定 Facebook 未成功。请重试。"]
+}

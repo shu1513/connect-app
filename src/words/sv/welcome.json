@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Ett sista steg"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Välkommen, {name}. Din e-postadress är bekräftad."],
+  "lastButton": ["Finish sign-up", "Slutför registreringen"],
+  "termsTitle": ["We have updated our terms", "Vi har uppdaterat våra villkor"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, läs de aktuella villkoren och godkänn dem för att fortsätta."],
+  "termsButton": ["Accept the updated terms", "Godkänn de uppdaterade villkoren"],
+  "hostTitle": ["We have updated the Host Agreement", "Vi har uppdaterat värdavtalet"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, läs den nya versionen och godkänn den för att fortsätta."],
+  "hostButton": ["Accept the new version", "Godkänn den nya versionen"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Genom att trycka på ”{button}” godkänner du <first>{first}</first>, <second>{second}</second>, <third>{third}</third> och <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "Genom att trycka på ”{button}” godkänner du den uppdaterade versionen av <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "Genom att trycka på ”{button}” godkänner du de uppdaterade versionerna av <first>{first}</first> och <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "Genom att trycka på ”{button}” godkänner du de uppdaterade versionerna av <first>{first}</first>, <second>{second}</second> och <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Genom att trycka på ”{button}” godkänner du de uppdaterade versionerna av <first>{first}</first>, <second>{second}</second>, <third>{third}</third> och <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Kryssa i rutan för att fortsätta."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Dokumenten ändrades medan den här sidan var öppen. Läs dem igen."],
+  "notYou": ["Not you?", "Inte du?"]
+}

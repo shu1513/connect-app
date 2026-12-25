@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Συνέχεια με το Facebook"],
+  "title": ["Signing in with Facebook", "Σύνδεση μέσω Facebook"],
+  "on": ["You can sign in with Facebook.", "Μπορείτε να συνδέεστε μέσω Facebook."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Ο λογαριασμός σας στο Facebook είναι συνδεδεμένος με αυτόν τον λογαριασμό, αλλά η σύνδεση μέσω Facebook είναι προς το παρόν απενεργοποιημένη στο {app}."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Αν ορίσετε κωδικό πρόσβασης, το Facebook απενεργοποιείται για αυτόν τον λογαριασμό· μπορείτε να το ενεργοποιήσετε ξανά παρακάτω."],
+  "off": ["Also sign in with Facebook", "Σύνδεση και μέσω Facebook"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Χρησιμοποιήστε την ίδια διεύθυνση email στο Facebook. Από το Facebook λαμβάνουμε το όνομά σας, τη διεύθυνση email σας και το αναγνωριστικό του λογαριασμού σας στο Facebook."],
+  "switchOff": ["Stop signing in with Facebook", "Διακοπή σύνδεσης μέσω Facebook"],
+  "switchedOn": ["You can now sign in with Facebook.", "Τώρα μπορείτε να συνδέεστε μέσω Facebook."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "Η σύνδεση μέσω Facebook είναι απενεργοποιημένη για αυτόν τον λογαριασμό."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Το Facebook είναι ο μόνος τρόπος σύνδεσής σας, γι’ αυτό μένει ενεργό. Για να χρησιμοποιήσετε κωδικό πρόσβασης στη θέση του, αποσυνδεθείτε και χρησιμοποιήστε το «Ξεχάσατε τον κωδικό πρόσβασης;» στη σελίδα σύνδεσης."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "Αυτός ο λογαριασμός Facebook έχει διαφορετική διεύθυνση email από αυτόν τον λογαριασμό, γι’ αυτό δεν συνδέθηκε."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "Αυτός ο λογαριασμός Facebook χρησιμοποιείται ήδη για σύνδεση σε άλλον λογαριασμό."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Το Facebook δεν μας έδωσε διεύθυνση email για αυτόν τον λογαριασμό, γι’ αυτό δεν συνδέθηκε."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Η σύνδεση με το Facebook δεν λειτούργησε. Δοκιμάστε ξανά."]
+}

@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Alamat ini untuk aplikasi {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Versi aplikasi {app} ini sudah terlalu lama. Silakan perbarui aplikasi untuk melanjutkan."],
+  "not_signed_in": ["Please sign in.", "Silakan masuk."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Silakan konfirmasi alamat emailmu dulu. Buka tautan di email yang kami kirim."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Silakan setujui ketentuan yang berlaku untuk melanjutkan."],
+  "paused": ["Your account is paused.", "Akunmu sedang dijeda."],
+  "switched_off": ["This is not available in the app right now.", "Saat ini tidak tersedia di aplikasi."],
+  "not_found": ["Not found.", "Tidak ditemukan."],
+  "not_valid": ["That could not be used. Please try again.", "Itu tidak bisa digunakan. Silakan coba lagi."]
+}

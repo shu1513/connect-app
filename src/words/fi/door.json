@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Tämä osoite on tarkoitettu sovellukselle {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Tämä sovelluksen {app} versio on liian vanha. Päivitä sovellus, niin voit jatkaa."],
+  "not_signed_in": ["Please sign in.", "Kirjaudu sisään."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Vahvista ensin sähköpostiosoitteesi. Avaa lähettämässämme sähköpostissa oleva linkki."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Hyväksy voimassa olevat ehdot, niin voit jatkaa."],
+  "paused": ["Your account is paused.", "Tilisi on tauolla."],
+  "switched_off": ["This is not available in the app right now.", "Tämä ei ole juuri nyt käytettävissä sovelluksessa."],
+  "not_found": ["Not found.", "Ei löytynyt."],
+  "not_valid": ["That could not be used. Please try again.", "Tätä ei voitu käyttää. Yritä uudelleen."]
+}

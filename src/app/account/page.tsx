@@ -223,7 +223,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
           />
         ) : (
           <p className="mt-2 text-sm opacity-70">
-            {say(web.noPassword, { service: facebook ? (ways.includes("google") ? web.googleOrFacebook : "Facebook") : "Google", forgot: signIn.forgotTab }, language)}
+            {say(web.noPassword, { service: facebook ? (ways.includes("google") ? web.googleOrFacebook : "Facebook") : "Google", forgot: signIn.forgotLink }, language)}
             {facebook ? ` ${facebookSaid.passwordNote}` : ""}
           </p>
         )}
@@ -327,12 +327,12 @@ export default async function AccountPage(props: PageProps<"/account">) {
                       </>
                     )}
                     {state === "held" && row.payment.takeAt ? (
-                      <Marked sentence={web.held} marks={when(row.payment.takeAt)} />
+                      <Marked sentence={web.tipHeld} marks={when(row.payment.takeAt)} />
                     ) : state === "taken" ? (
                       row.payment.refundedCents > 0 ? (
                         say(web.paidBack, { amount: moneyText(row.payment.refundedCents) }, language)
                       ) : (
-                        web.paid
+                        web.tipPaid
                       )
                     ) : state === "cancelled" ? (
                       web.cancelled
@@ -341,7 +341,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                     ) : state === "problem" ? (
                       say(web.lookedAt, { app: APP_NAME }, language)
                     ) : (
-                      web.waitingCard
+                      web.tipWaitingCard
                     )}
                   </span>
                 </li>

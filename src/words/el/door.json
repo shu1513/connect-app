@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Αυτή η διεύθυνση είναι για την εφαρμογή {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Αυτή η έκδοση της εφαρμογής {app} είναι πολύ παλιά. Ενημερώστε την εφαρμογή για να συνεχίσετε."],
+  "not_signed_in": ["Please sign in.", "Συνδεθείτε."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Επιβεβαιώστε πρώτα τη διεύθυνση email σας. Ανοίξτε τον σύνδεσμο στο email που σας στείλαμε."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Αποδεχτείτε τους τρέχοντες όρους για να συνεχίσετε."],
+  "paused": ["Your account is paused.", "Ο λογαριασμός σας είναι σε παύση."],
+  "switched_off": ["This is not available in the app right now.", "Αυτό δεν είναι διαθέσιμο στην εφαρμογή αυτή τη στιγμή."],
+  "not_found": ["Not found.", "Δεν βρέθηκε."],
+  "not_valid": ["That could not be used. Please try again.", "Αυτό δεν ήταν δυνατό να χρησιμοποιηθεί. Δοκιμάστε ξανά."]
+}

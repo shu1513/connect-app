@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Son bir adım"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Hoş geldin, {name}. E-posta adresin onaylandı."],
+  "lastButton": ["Finish sign-up", "Kaydı tamamla"],
+  "termsTitle": ["We have updated our terms", "Koşullarımızı güncelledik"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, devam etmek için lütfen güncel koşulları oku ve kabul et."],
+  "termsButton": ["Accept the updated terms", "Güncellenen koşulları kabul et"],
+  "hostTitle": ["We have updated the Host Agreement", "Host sözleşmesini güncelledik"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, devam etmek için lütfen yeni sürümü oku ve kabul et."],
+  "hostButton": ["Accept the new version", "Yeni sürümü kabul et"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "“{button}” düğmesine basarak şu belgeleri kabul etmiş olursun: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> ve <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "“{button}” düğmesine basarak şu belgenin güncellenmiş sürümünü kabul etmiş olursun: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "“{button}” düğmesine basarak şu belgelerin güncellenmiş sürümlerini kabul etmiş olursun: <first>{first}</first> ve <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "“{button}” düğmesine basarak şu belgelerin güncellenmiş sürümlerini kabul etmiş olursun: <first>{first}</first>, <second>{second}</second> ve <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "“{button}” düğmesine basarak şu belgelerin güncellenmiş sürümlerini kabul etmiş olursun: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> ve <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Devam etmek için lütfen kutuyu işaretle."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Bu sayfa açıkken belgeler değişti. Lütfen belgeleri tekrar oku."],
+  "notYou": ["Not you?", "Sen değil misin?"]
+}

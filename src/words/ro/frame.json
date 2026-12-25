@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Reguli"],
+  "terms": ["Terms", "Termeni"],
+  "paymentTerms": ["Payment terms", "Termeni de plată"],
+  "privacy": ["Privacy", "Confidențialitate"],
+  "hostAgreement": ["Host agreement", "Acordul pentru gazde"],
+  "copyright": ["Copyright and complaints", "Drepturi de autor și reclamații"],
+  "identityCheck": ["Identity check", "Verificarea identității"],
+  "language": ["Language", "Limbă"],
+  "signOut": ["Sign out", "Deconectează-te"]
+}

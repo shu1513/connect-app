@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "注册后预约与 {host} 的通话"],
+  "signIn": ["Sign in to book a call with {host}", "登录后预约与 {host} 的通话"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "我们已给你发送了邮件。请在一小时内打开其中的链接来验证你的邮箱。"],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "我们已给你发送了邮件。请在一小时内打开其中的链接，继续向 {host} 预约。"],
+  "toBook": ["Sign up to book this call", "注册后预约这次通话"],
+  "signInLink": ["Sign in", "登录"]
+}

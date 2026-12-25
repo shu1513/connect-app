@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "ルール"],
+  "terms": ["Terms", "利用規約"],
+  "paymentTerms": ["Payment terms", "支払い規約"],
+  "privacy": ["Privacy", "プライバシー"],
+  "hostAgreement": ["Host agreement", "ホスト規約"],
+  "copyright": ["Copyright and complaints", "著作権と苦情"],
+  "identityCheck": ["Identity check", "本人確認"],
+  "language": ["Language", "言語"],
+  "signOut": ["Sign out", "ログアウト"]
+}

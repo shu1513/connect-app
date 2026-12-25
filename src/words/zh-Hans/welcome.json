@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "最后一步"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "欢迎你，{name}。你的邮箱已验证。"],
+  "lastButton": ["Finish sign-up", "完成注册"],
+  "termsTitle": ["We have updated our terms", "我们更新了条款"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}，请阅读并接受当前条款后继续。"],
+  "termsButton": ["Accept the updated terms", "接受更新后的条款"],
+  "hostTitle": ["We have updated the Host Agreement", "我们更新了达人协议"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}，请阅读并接受新版本后继续。"],
+  "hostButton": ["Accept the new version", "接受新版本"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "点击“{button}”即表示你同意 <first>{first}</first>、<second>{second}</second>、<third>{third}</third> 和 <fourth>{fourth}</fourth>。"],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "点击“{button}”即表示你同意更新后的 <first>{first}</first>。"],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "点击“{button}”即表示你同意更新后的 <first>{first}</first> 和 <second>{second}</second>。"],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "点击“{button}”即表示你同意更新后的 <first>{first}</first>、<second>{second}</second> 和 <third>{third}</third>。"],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "点击“{button}”即表示你同意更新后的 <first>{first}</first>、<second>{second}</second>、<third>{third}</third> 和 <fourth>{fourth}</fourth>。"],
+  "boxes": ["Please tick the box to continue.", "请勾选方框后继续。"],
+  "changed": ["The documents changed while this page was open. Please read them again.", "在这个页面打开期间，文件有了更改。请重新阅读。"],
+  "notYou": ["Not you?", "不是你？"]
+}

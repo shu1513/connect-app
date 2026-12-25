@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "最後一步"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "歡迎，{name}。你的電子郵件地址已確認。"],
+  "lastButton": ["Finish sign-up", "完成註冊"],
+  "termsTitle": ["We have updated our terms", "我們更新了條款"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}，請閱讀目前的條款並接受，以便繼續。"],
+  "termsButton": ["Accept the updated terms", "接受更新後的條款"],
+  "hostTitle": ["We have updated the Host Agreement", "我們更新了主持人協議"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}，請閱讀新版本並接受，以便繼續。"],
+  "hostButton": ["Accept the new version", "接受新版本"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "按下「{button}」即表示你同意 <first>{first}</first>、<second>{second}</second>、<third>{third}</third> 和 <fourth>{fourth}</fourth>。"],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "按下「{button}」即表示你同意更新後的 <first>{first}</first>。"],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "按下「{button}」即表示你同意更新後的 <first>{first}</first> 和 <second>{second}</second>。"],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "按下「{button}」即表示你同意更新後的 <first>{first}</first>、<second>{second}</second> 和 <third>{third}</third>。"],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "按下「{button}」即表示你同意更新後的 <first>{first}</first>、<second>{second}</second>、<third>{third}</third> 和 <fourth>{fourth}</fourth>。"],
+  "boxes": ["Please tick the box to continue.", "請勾選方塊後再繼續。"],
+  "changed": ["The documents changed while this page was open. Please read them again.", "這個頁面開啟期間，文件有了變更。請重新閱讀。"],
+  "notYou": ["Not you?", "不是你嗎？"]
+}

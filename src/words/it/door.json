@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Questo indirizzo è per l'app {app}."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "Questa versione dell'app {app} è troppo vecchia. Aggiorna l'app per continuare."],
+  "not_signed_in": ["Please sign in.", "Accedi."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Prima conferma il tuo indirizzo email. Apri il link nell'email che ti abbiamo inviato."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Accetta i termini attuali per continuare."],
+  "paused": ["Your account is paused.", "Il tuo account è in pausa."],
+  "switched_off": ["This is not available in the app right now.", "Al momento non è disponibile nell'app."],
+  "not_found": ["Not found.", "Non trovato."],
+  "not_valid": ["That could not be used. Please try again.", "Non è stato possibile usarlo. Riprova."]
+}
