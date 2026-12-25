@@ -285,7 +285,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,memberTimeTitle,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -1003,7 +1003,9 @@ async function main() {
       const line = onPaid.lines?.[0];
       check(
         "a member with 45 minutes left has one line in the app: the host by the name on her page, her page, the time left, the day the month ends, and a booking is offered",
-        onPaid.lines?.length === 1 && line !== undefined && Object.keys(line).sort().join(",") === "book,handle,left,name,photoId,until" && line.name === club.displayName && line.handle === club.handle && line.left === "45 minutes left" && line.until === monthEnds.toISOString() && line.book === true,
+        onPaid.lines?.length === 1 && line !== undefined && Object.keys(line).sort().join(",") === "book,bookSaid,handle,left,line,name,photoId,until" && line.name === club.displayName && line.handle === club.handle && line.left === "45 minutes left" && line.until === monthEnds.toISOString() && line.book === true &&
+          // (The same line as one whole sentence, and the button's word, for an app that can say them in the reader's language: plans/171, piece 4c.)
+          JSON.stringify(line.line) === JSON.stringify([{ bold: "45 minutes" }, " left until ", { time: monthEnds.toISOString() }]) && line.bookSaid === "Book",
         JSON.stringify(onPaid.lines),
       );
       check("the website's line says the same", onPaid.section.includes(`data-member-line="${club.handle}"`) && onPaid.said.includes("45 minutes left until") && onPaid.said.includes(club.displayName) && onPaid.said.trimEnd().endsWith(" Book"), onPaid.said.slice(0, 120));

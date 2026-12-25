@@ -66,6 +66,7 @@ import { MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/membership-app-words
 import { DISPUTE_TITLES } from "../../../src/lib/home/dispute-titles";
 import { MESSAGES_WORDS } from "../../../src/lib/home/messages-words";
 import { HOST_MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/host-membership-app-words";
+import { MEMBER_BOOK_APP_WORDS } from "../../../src/lib/home/member-book-app-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -179,6 +180,8 @@ export const APP_AREAS = {
   messages: MESSAGES_WORDS,
   /** What the two screens of a host's own membership say by themselves (part 4, piece 4d): the same. The server sends every other sentence of those screens, filled in; the app says from here the line under "Not found" on each, and "Less time" and "More time", which move along the server's list of times. */
   "host-membership-app": HOST_MEMBERSHIP_APP_WORDS,
+  /** What the screen of a member's booking says by itself (part 4, piece 4c): the same. "My booking", "Open my booking", and that a booking that was sent may or may not have been made. It names no membership: every sentence of a membership on that screen is sent by the server, filled in, in the asker's language. */
+  "member-book-app": MEMBER_BOOK_APP_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

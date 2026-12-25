@@ -30,6 +30,8 @@ import { ACCOUNTS_REFUSALS } from "./accounts-refusals";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import type { Language } from "@/lib/home/languages";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
@@ -170,14 +172,18 @@ export async function openPersonIn(tx: Parameters<Parameters<typeof db.transacti
  */
 export async function sellerLine(
   hostId: string,
-  displayName: string,
+  /** Her name, or, for a host with no name to show, a function that gives her stand-in in the language of the sentence it goes into (`NameIn`, src/lib/home/person-words.ts). */
+  displayName: NameIn,
   /** The request box's words in the reader's language (plans/171, piece 2g). Without them the line is English: for the screens that are not moved yet. */
   said: { book: Pick<typeof BOOKING_WORDS, "sellerBusiness" | "sellerPrivate">; language: string } = { book: BOOKING_WORDS, language: "en" },
 ): Promise<string | null> {
   const [row] = await db.select({ sellerKind: schema.hostProfiles.sellerKind }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const kind = row ? sellerKindOf(row) : null;
   if (!kind) return null;
-  return kind === "business" ? say(said.book.sellerBusiness, { host: displayName }, said.language) : say(said.book.sellerPrivate, { host: displayName, app: APP_NAME }, said.language);
+  const language = said.language as Language;
+  return kind === "business"
+    ? say(said.book.sellerBusiness, { host: nameIn(displayName, said.book.sellerBusiness, BOOKING_WORDS.sellerBusiness, language) }, language)
+    : say(said.book.sellerPrivate, { host: nameIn(displayName, said.book.sellerPrivate, BOOKING_WORDS.sellerPrivate, language), app: APP_NAME }, language);
 }
 
 /**

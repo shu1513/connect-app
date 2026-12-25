@@ -34,8 +34,6 @@ import { homeCalendarSaid, slotStripSaid } from "@/lib/home/home-calendar-words"
 import { hostCalendarSaid } from "@/lib/home/host-calendar-words";
 import { DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
 import { minutesSaid, noCallWords, seeAllSaid } from "@/lib/home/home-words";
-import { HOME_LIST_WORDS } from "@/lib/home/words";
-import { timeWords } from "@/lib/membership/rules";
 import { homeFeedSaid, postsSaid } from "@/lib/posts/post-said";
 import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
@@ -52,7 +50,10 @@ import { moreFeedAction } from "./posts/actions";
 import { WritePost } from "./h/[handle]/write-post";
 import { continueMemberAction, takeBackAction } from "./bookings/[id]/actions";
 import { NowWaiting } from "@/components/now-waiting";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
+import { memberTimeSaid } from "@/lib/membership/time-said";
+import { MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
+import { memberTimeIn } from "@/lib/membership/time-words";
 import { SlotStrip } from "@/components/slot-strip";
 import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
@@ -208,9 +209,10 @@ export default async function HomePage(props: PageProps<"/">) {
   // green row and "Hosts I follow" (piece 2c, `said`), the calendar (piece 2d), and the wait of a call asked for
   // right now (piece 2j), and what only a host reads (part 3: the areas "home-host", "reminders", "host-calendar",
   // and the words of "Requests for calls"), the refund row (part 4, piece 4f) and the diary's news (part 4, piece
-  // 4k: the area "diary-news", which only the website reads). What stays English below says why, at its place:
-  // member time (part 4, piece 4c).
+  // 4k: the area "diary-news", which only the website reads), and member time (part 4, piece 4c: the area
+  // "member-time", `member`).
   const language = await viewerLanguage();
+  const member = memberTimeSaid(language);
   const search = words(language, "search");
   const said = words(language, "home");
   const refundRowSaid = words(language, "refund");
@@ -685,8 +687,8 @@ export default async function HomePage(props: PageProps<"/">) {
                     )}
                     {/* The two rare other standings say what is to do. */}
                     {ask.stage === "card" && <p className="text-[#57534e]">{said.cardNotSaved}</p>}
-                    {/* plans/171, part 4: a member's booking, moved later (with "Finish booking" below). */}
-                    {ask.stage === "paying" && <p className="text-[#57534e]">{HOME_LIST_WORDS.paying}</p>}
+                    {/* A member's booking whose month is being paid (with "Finish booking" below): the areas "member-time" and "member-book". */}
+                    {ask.stage === "paying" && <p className="text-[#57534e]">{member.words.homePaying}</p>}
                   </div>
                   {ask.stage === "waiting" && !ask.answerBy && !heldBack.has(ask.id) ? (
                     // The whole row opens it, as a call's row does (plans/143, rule C1; the founder, 23 December 2026): the request's page shows it, and "Cancel request" is there.
@@ -711,7 +713,7 @@ export default async function HomePage(props: PageProps<"/">) {
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
                       <button type="submit" className={plainLink}>
-                        {MEMBER_BOOK_WORDS.finish}
+                        {memberBookSaidIn(language).finish}
                       </button>
                     </form>
                   )}
@@ -802,10 +804,10 @@ export default async function HomePage(props: PageProps<"/">) {
         A member's unused time, one row for each host (plans/69, choice X): her small picture, her name, the time left and
         "Book", as a row of "Upcoming calls" (the founder, 23 December 2026). The time itself is green and bold: it is there to be used.
       */}
-      {/* plans/171, part 4: member time, moved later, the whole box at once so that it never mixes two languages. */}
+      {/* Each row's line is one whole sentence (the area "member-time"): the time in bold, and the day the month ends as the browser writes it. */}
       {memberTime.length > 0 && (
         <section className={`${warm.card} mt-6`} data-member-time>
-          <h2 className={sectionTitle}>My member time</h2>
+          <h2 className={sectionTitle}>{member.words.homeTitle}</h2>
           <ul className="mt-2">
             {memberTime.map((line) => (
               <li key={line.handle} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-member-line={line.handle}>
@@ -813,11 +815,14 @@ export default async function HomePage(props: PageProps<"/">) {
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{line.name}</p>
                   <p>
-                    <span className="font-semibold text-[#166534]" data-member-minutes>{timeWords(line.minutesLeft)}</span> left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly />
+                    {sentenceParts(member.words.homeLeft, { time: memberTimeIn(member, line.minutesLeft, member.words.homeLeft, MEMBER_TIME_WORDS.homeLeft) }, { when: line.monthEndsAt.toISOString() }, language).map((part, place) =>
+                      typeof part === "string" ? part : "bold" in part ? <span key={place} className="font-semibold text-[#166534]" data-member-minutes>{part.bold}</span> : <LocalTime key={place} iso={part.time} dateOnly />,
+                    )}
                   </p>
                 </div>
-                <Link href={`/h/${line.handle}`} className={`${plainLink} shrink-0`} aria-label={`Book a time with ${line.name}`}>
-                  Book
+                {/* (What a screen reader is told is a sentence that stands once: "Book a time with Maya", the area "messages".) */}
+                <Link href={`/h/${line.handle}`} className={`${plainLink} shrink-0`} aria-label={say(words(language, "messages").bookATime, { name: line.name }, language)}>
+                  {member.words.homeBook}
                 </Link>
               </li>
             ))}

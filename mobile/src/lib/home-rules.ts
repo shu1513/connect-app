@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock, AppMemberTime, AppOwnAsk, AppPart, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { HOME_WORDS, minutesSaid, type HomeWords } from "../../../src/lib/home/home-words";
 import { ENGLISH, type Language } from "../../../src/lib/home/languages";
@@ -122,7 +122,7 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
   // Her own requests that are still alive (plans/69-home-page-in-order.md, choice F).
   // How each stands, by name (plans/171, piece 2d): a server from before it sends none; none, null and a name this copy does not know are all said in the server's own words.
-  if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words) && (ask.standing === undefined || ask.standing === null || isText(ask.standing)))) return false;
+  if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words) && (ask.standing === undefined || ask.standing === null || isText(ask.standing)) && (ask.line === undefined || isText(ask.line)) && (ask.said === undefined || isText(ask.said)))) return false;
   // A host's dated notes, each on a real calendar day, and the times she is keeping for one person (plans/69, part 6).
   if (!isListOf(calendar.notes, (note) => isText(note.id) && isText(note.day) && parseDay(note.day) === note.day && isText(note.name) && isText(note.text) && isText(note.key) && note.key !== "")) return false;
   if (calendar.reminders !== undefined && !isListOf(calendar.reminders, isReminder)) return false;
@@ -131,7 +131,9 @@ export function isHome(data: unknown): data is AppHome {
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
   if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)) && Number.isInteger(r.callsBefore) && (r.callsBefore as number) >= 0 && (r.lastCallAt === null || isMoment(r.lastCallAt)) && !(r.callsBefore === 0 && r.lastCallAt !== null))) return false;
-  if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean" && (line.photoId === undefined || isTextOrNull(line.photoId)))) return false;
+  // (`line`, `bookSaid`, and the box's heading: the server's own sentences, plans/171, part 4, piece 4c. A server from before it sends none.)
+  if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean" && (line.photoId === undefined || isTextOrNull(line.photoId)) && (line.line === undefined || isSentence(line.line)) && (line.bookSaid === undefined || isText(line.bookSaid)))) return false;
+  if (data.memberTimeTitle !== undefined && !isText(data.memberTimeTitle)) return false;
   // "New from my hosts" (plans/103, part 3): a server from before it sends none; none is also "nothing to show".
   if (data.feed !== undefined && data.feed !== null && !isFeed(data.feed)) return false;
   // The line a host writes a post in (plans/144, part 4): a server from before it sends none; none is also "not for this person".
@@ -166,6 +168,21 @@ export function isHome(data: unknown): data is AppHome {
   // (`callsPause`, the box of a host who is not taking calls, came with plans/99: the same. The screen then draws no box.)
   if (!isCallsPauseOrNone(hosting.callsPause)) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
+}
+
+/**
+ * "My member time" from a server from before plans/171, part 4, piece 4c. Such a server sends none of the box's
+ * whole sentences (the heading, each row's line, the word "Book"), only the fields the box was drawn from until
+ * then. The app then draws the box as it did before that piece, in English, which is the only language such a
+ * server says: the time without its " left" in bold, then " left until " and the day the month ends. One fallback
+ * beside each new field; a field that was sent is always what is drawn.
+ */
+export const memberTimeTitle = (title: AppHome["memberTimeTitle"]): string => title || "My member time";
+export function memberTimeRow(line: AppMemberTime): { line: AppPart[]; bookSaid: string } {
+  const bookSaid = line.bookSaid || "Book";
+  if (line.line) return { line: line.line, bookSaid };
+  const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
+  return { line: [{ bold: time }, `${line.left.slice(time.length)} until `, { time: line.until }], bookSaid };
 }
 
 export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null; own: AppOwnAsk | null; kept: AppKeptBlock | null };

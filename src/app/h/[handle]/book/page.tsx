@@ -5,13 +5,13 @@ import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { bookSaid } from "@/lib/booking/book-said";
-import { BOOK_WORDS, ENGLISH_BOOK, priceSaid } from "@/lib/booking/book-words";
+import { priceSaid, tooSoonWhySaid } from "@/lib/booking/book-words";
 import { isUuid } from "@/lib/booking/rules";
 import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { hostForMemberByHandle } from "@/lib/membership/access";
 import { gatherMemberBook } from "@/lib/membership/member-page";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { BookingHeading } from "@/components/host-heading";
 import { hostHeading, type HostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile } from "@/lib/profiles/profiles";
@@ -119,20 +119,24 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
 }
 
 /**
- * The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, member-words.ts).
+ * The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, book-words.ts).
  *
- * plans/171, part 4: a member's booking screen, moved later. Until then all of it is English, also the sentences it shares with the request box.
+ * In the reader's language (plans/171, part 4, piece 4c): its own sentences (the areas "member-book" and "member-book-terms"), and the ones it shares with the request box (the area "booking").
  */
 async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
   const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
+  const language = await viewerLanguage();
+  const said = bookSaid(language);
+  const { book } = said;
+  const member = memberBookSaidIn(language);
   if (page.kind === "gone" || page.kind === "too_soon") {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
         {/* Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason is said. */}
-        <h1 className="text-2xl font-semibold">{page.kind === "too_soon" ? BOOK_WORDS.tooSoonTitle : BOOK_WORDS.gone}</h1>
-        {page.kind === "too_soon" && <p className="mt-4">{BOOK_WORDS.tooSoonWhy(profile.displayName, page.noticeMinutes)}</p>}
+        <h1 className="text-2xl font-semibold">{page.kind === "too_soon" ? book.tooSoonTitle : book.gone}</h1>
+        {page.kind === "too_soon" && <p className="mt-4">{tooSoonWhySaid(said, profile.displayName, page.noticeMinutes)}</p>}
         {problem && (
           <p role="alert" className="mt-4 rounded border border-red-600 p-3">
             {problem}
@@ -140,13 +144,13 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         )}
         <p className="mt-4">
           <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {BOOK_WORDS.chooseAnother}
+            {book.chooseAnother}
           </Link>
         </p>
       </SitePage>
     );
   }
-  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} said={ENGLISH_BOOK} />;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} said={said} />;
   const { view, cents } = page;
   const { month, offer } = view;
 
@@ -154,10 +158,10 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
         <Link href={back} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Other times
+          {book.otherTimes}
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{MEMBER_BOOK_WORDS.title(profile.displayName)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{member.title(profile.displayName)}</h1>
       <BookingHeading heading={props.heading} />
 
       {problem && (
@@ -168,21 +172,21 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
 
       <dl className="mt-6 space-y-2">
         <div>
-          <dt className="sr-only">When</dt>
+          <dt className="sr-only">{book.when}</dt>
           <dd className="font-medium">
-            <LocalTime iso={startsAt.toISOString()} minutes={minutes} /> <span className="whitespace-nowrap">({minutes} minutes)</span>{page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
+            <LocalTime iso={startsAt.toISOString()} minutes={minutes} /> <span className="whitespace-nowrap">{say(book.minutesInBrackets, { minutes }, language)}</span>{page.membersOnly ? ` · ${member.membersOnly}` : ""}
           </dd>
         </div>
         <div>
-          <dt className="text-sm opacity-70">{MEMBER_BOOK_WORDS.paidLabel}</dt>
-          <dd className="font-medium">{MEMBER_BOOK_WORDS.paid(minutes, cents, view.freeCents)}</dd>
+          <dt className="text-sm opacity-70">{member.paidLabel}</dt>
+          <dd className="font-medium">{member.paid(minutes, cents, view.freeCents)}</dd>
         </div>
       </dl>
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
-        <h2 className="font-semibold">{MEMBER_BOOK_WORDS.pointsTitle}</h2>
+        <h2 className="font-semibold">{member.pointsTitle}</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {MEMBER_BOOK_WORDS.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
+          {member.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
             <li key={at}>
               <Sentence parts={point} />
             </li>
@@ -204,7 +208,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         {/* The version of the words above about the call's charge: the booking records it, and is only ever held to these words. */}
         <input type="hidden" name="wordsVersion" value={CARD_CONSENT_VERSION} />
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          {MEMBER_BOOK_WORDS.button}
+          {member.button}
         </button>
       </form>
     </SitePage>

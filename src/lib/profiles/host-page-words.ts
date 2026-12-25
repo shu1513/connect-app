@@ -13,6 +13,8 @@ import { HOST_WORDS, lengthChoiceSaid } from "@/lib/home/host-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { bookedTotalCents } from "@/lib/payments/pricing";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { ENGLISH_MEMBER_TIME, type MemberTimeSaid } from "@/lib/membership/time-words";
 
 const CANCEL_RULE: Record<number, string> = {
   0: "Free to cancel any time before the call starts.",
@@ -74,9 +76,12 @@ export const RESERVE = "Reserve";
  * know that his unused minutes or money would be refunded at the end of the month"). He gets no email about her
  * pause, so this is where he reads it. The moment is the end of his month, written in the reader's own time. It
  * stands with the time and not with the card: the money is sent then, and his bank may take a few days.
+ *
+ * A sentence of the area "member-time-terms" (plans/171, part 4, piece 4c), as the next two functions' are of
+ * "member-time": each is handed them in the reader's language (`MemberTimeSaid`), and says English without.
  */
-export function memberUnusedBack(endsAt: Date): Array<string | { time: string }> {
-  return ["Membership time you have not used by ", { time: endsAt.toISOString() }, " goes back to your card."];
+export function memberUnusedBack(endsAt: Date, said: MemberTimeSaid = ENGLISH_MEMBER_TIME): Array<string | { time: string }> {
+  return sentenceParts(said.terms.unusedBack, {}, { when: endsAt.toISOString() }, said.language).map((part) => (typeof part === "string" || "time" in part ? part : part.bold));
 }
 
 export const ASK_WORDS = {
@@ -87,12 +92,8 @@ export const ASK_WORDS = {
 } as const;
 
 /** The lines about a membership that is not (or not yet) running. */
-export function membershipStateWords(status: "joining" | "unpaid" | "paused"): string {
-  return status === "joining"
-    ? "You are at the card step: you are a member once your card is entered."
-    : status === "unpaid"
-      ? "Your monthly payment did not go through. Until it does you have no member time."
-      : "Your membership is paused. It costs nothing and gives no member time.";
+export function membershipStateWords(status: "joining" | "unpaid" | "paused", said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string {
+  return said.words.state[status];
 }
 
 /**
@@ -100,16 +101,8 @@ export function membershipStateWords(status: "joining" | "unpaid" | "paused"): s
  * there, by where the membership stands. "see": only that it can be looked at (the phone app,
  * where the apps' switch does not allow the step the other words name).
  */
-export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "active" | "see"): string {
-  return status === "joining"
-    ? "Go to the card step"
-    : status === "unpaid"
-      ? "Pay now"
-      : status === "paused"
-        ? "See my membership, or resume it"
-        : status === "active"
-          ? "Manage membership"
-          : "See my membership";
+export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "active" | "see", said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string {
+  return status === "unpaid" ? said.payNow : said.words.link[status];
 }
 
 // The heading of a host wherever a customer chooses or books (her name, and her first account below it) is plain

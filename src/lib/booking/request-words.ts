@@ -8,13 +8,18 @@
  * with). A function here is handed them in the reader's language (`RequestSaid`; `requestSaid` in
  * ./request-said.ts reads them for a language), and says English when it is handed none.
  *
- * A request's host is handed them in her language as its customer is (part 3 of that plan, piece 3k). What stays
- * English here whoever reads: a member's booking and member time (part 4 of the plan).
+ * A request's host is handed them in her language as its customer is (part 3 of that plan, piece 3k). A member's
+ * booking and member time are said from the areas "member-time" and "member-book" (part 4, piece 4c;
+ * `RequestSaid.member`), in English when none is handed.
  */
 import { BOOKING_WORDS, type BookingWords } from "@/lib/home/booking-words";
 import { REQUEST_PAGE_WORDS, type RequestPageWords } from "@/lib/home/request-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
+import { bookReasonSaid } from "@/lib/membership/book-words";
 import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
+import { ENGLISH_MEMBER_TIME, twoSaid, type MemberTimeSaid } from "@/lib/membership/time-words";
 import { formatMoney } from "@/lib/payments/access";
 import { perMinuteCents } from "./now-rules";
 import { ENGLISH_NOW, payAfterPrice, type NowSaid } from "./now-words";
@@ -26,25 +31,13 @@ import { HOST_AWAY, NOT_ANSWERED, PASSED_OVER, TIME_TAKEN } from "./rules";
  * why a request ended, and what the request box before it says too: the two words of the price line ("Price",
  * and what stands for a price of zero), and the two sentences the home page says once a request is sent.
  */
-export type RequestSaid = { request: RequestPageWords; refusals: RequestRefusals; book: Pick<BookingWords, "priceLabel" | "priceNone" | "sent" | "sentLater">; /** The words of "Call now", for the price of a call paid for afterwards; English where none are handed. */ now?: NowSaid; language: string };
+export type RequestSaid = { request: RequestPageWords; refusals: RequestRefusals; book: Pick<BookingWords, "priceLabel" | "priceNone" | "sent" | "sentLater">; /** The words of "Call now", for the price of a call paid for afterwards; English where none are handed. */ now?: NowSaid; /** A member's booking and member time (plans/171, part 4, piece 4c); English where none are handed. */ member?: MemberTimeSaid; language: string };
 
 /** The same in English: for logs, for the check scripts, and for a screen that hands no language. */
 export const ENGLISH_REQUEST: RequestSaid = { request: REQUEST_PAGE_WORDS, refusals: REQUEST_REFUSALS, book: BOOKING_WORDS, language: "en" };
 
-// plans/171, part 4: a member's booking, moved later. It was made with membership time: no request, no answer, no card step.
-const MEMBER_STAGE_FOR_CUSTOMER: Record<string, string> = {
-  paying: "We are taking this month's payment. Your call is booked as soon as that is done.",
-  accepted: "Booked with your membership.",
-  ran_out: "This call was not booked.",
-  cancelled: "This call was cancelled.",
-};
-const MEMBER_STAGE_FOR_HOST: Record<string, string> = {
-  accepted: "Booked by a member of yours. There is nothing for you to accept.",
-  cancelled: "This call was cancelled.",
-};
-// plans/171, part 4: member time, moved later. The member time of a request with member time and the rest by card was gone at her yes (plans/169, rule 7).
-const MEMBER_TIME_GONE_FOR_HOST = "This request could no longer be accepted.";
-const MEMBER_TIME_GONE_FOR_CUSTOMER = "Your member time for this request was no longer there.";
+/** What is said of a member's booking and of member time: as handed (`RequestSaid.member`), or in English. */
+const memberOf = (said: RequestSaid): MemberTimeSaid => said.member ?? ENGLISH_MEMBER_TIME;
 
 /** `keptOver`: said by the request's page for a request at its card step whose kept time is over (request-page.ts). */
 type Told = {
@@ -66,8 +59,11 @@ type Told = {
 
 /** The heading of the page. */
 export function requestTitle(booking: Told, role: "host" | "customer", otherName: string | undefined, said: RequestSaid = ENGLISH_REQUEST): string {
-  // plans/171, part 4: a member's booking, moved later.
-  if (booking.source === "member") return role === "host" ? `Call with ${otherName}` : `Your call with ${otherName}`;
+  // A member's booking was made with membership time: no request, no answer, no card step. Its own two titles (the area "member-time").
+  if (booking.source === "member") {
+    const member = memberOf(said);
+    return say(role === "host" ? member.words.requestTitleHost : member.words.requestTitle, { name: String(otherName) }, member.language);
+  }
   // "Call request to Maya" (the founder, 14 December 2026; it stood as "Your request to Maya").
   return role === "host" ? say(said.request.host.title, { name: String(otherName) }, said.language) : say(said.request.title, { host: String(otherName) }, said.language);
 }
@@ -93,7 +89,8 @@ export function stageWords(booking: Told, role: "host" | "customer", said: Reque
   if (role === "customer" && booking.stage === "passed_over" && booking.source === "now") return mine.nowPassedOver;
   // A request that ended because a call the host booked for herself took its time (plans/42). The customer is not told why she is not free.
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? hers.ownCall : mine.stage.passed_over;
-  if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.memberTime) return role === "host" ? MEMBER_TIME_GONE_FOR_HOST : MEMBER_TIME_GONE_FOR_CUSTOMER;
+  // The member time of a request with member time and the rest by card was gone at her yes (plans/169, rule 7).
+  if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.memberTime) return role === "host" ? memberOf(said).words.timeGoneHost : memberOf(said).words.timeGone;
   // The host proposed another time to its customer (plans/69-home-page-in-order.md, choice P): no other request was accepted.
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? hers.proposed : mine.proposed;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return hers.ended;
@@ -104,7 +101,7 @@ export function stageWords(booking: Told, role: "host" | "customer", said: Reque
   // say what really happens.
   if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? mine.keptOver : "";
   if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return booking.keptProposed ? hers.proposedBooked : hers.keptBooked;
-  if (booking.source === "member") return ofStage(role === "host" ? MEMBER_STAGE_FOR_HOST : MEMBER_STAGE_FOR_CUSTOMER, booking.stage) ?? booking.stage;
+  if (booking.source === "member") return ofStage(role === "host" ? memberOf(said).words.hostStage : memberOf(said).words.stage, booking.stage) ?? booking.stage;
   // The card step has no sentence of its own (the founder, 14 December 2026): "My card" and the button say it. The
   // page and the app show no line for an empty sentence.
   if (role === "customer" && booking.stage === "card") return "";
@@ -138,14 +135,24 @@ function reasonSaid(kept: string, said: RequestSaid): string {
   if (Object.hasOwn(REASON_SENTENCE, kept)) return reason[REASON_SENTENCE[kept]];
   const within = OWN_TAKEN.exec(kept);
   if (within) return say(reason.ownTaken, { minutes: Number(within[1]) }, said.language);
-  return say(reason.other, { reason: kept.replace(/\.$/, "") }, said.language);
+  // A reason that is a refusal as it was thrown (a request with member time that met another one of his: plans/169,
+  // rule 6) is looked up among what a member's booking and every booking refuse with, and said inside this sentence
+  // in the sentence's own language (plans/171, part 4, piece 4c). Any other text is shown as it was kept.
+  const member = memberOf(said);
+  const inside = sentenceLanguage(reason.other, REQUEST_REFUSALS.reason.other, said.language as Language);
+  const shown = inside === member.language ? bookReasonSaid(member.book, kept, member.language) : kept;
+  return say(reason.other, { reason: shown.replace(/\.$/, "") }, said.language);
 }
 
 /** Why a request that never reached an answer ended, for its customer; null when there is nothing to add. */
 export function endedWords(booking: Told, role: "host" | "customer", said: RequestSaid = ENGLISH_REQUEST): string | null {
   if (role !== "customer" || booking.stage !== "ran_out" || !booking.endedReason || booking.endedReason === TIME_TAKEN) return null;
-  // plans/171, part 4: a member's booking, moved later.
-  if (booking.source === "member") return `${booking.endedReason} No membership time was used for it.`;
+  // A member's booking keeps its reason as the English sentence it was refused with: looked up, and said to the
+  // reader (`bookReasonSaid`), with the one sentence that follows every such reason.
+  if (booking.source === "member") {
+    const member = memberOf(said);
+    return twoSaid(member, bookReasonSaid(member.book, booking.endedReason, member.language), member.words.nothingUsed);
+  }
   return reasonSaid(booking.endedReason, said);
 }
 
@@ -156,11 +163,11 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
   // In the words of "Call now" (piece 2j), for the customer and for the host of the request (part 3, piece 3k).
   if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role, said.now ?? ENGLISH_NOW) };
-  // With member time and the rest by card (plans/169, rule 15): both parts. (plans/171, part 4: member time, moved later.)
+  // With member time and the rest by card (plans/169, rule 15): both parts.
+  const member = memberOf(said);
   const parts = partsOfBooking(booking);
-  if (parts) return { label, words: partPrice(parts) };
-  // (plans/171, part 4: a member's booking, moved later.)
-  if (byMember) return { label: "Paid from the membership", words: `${booking.lengthMinutes} minutes of membership time (${formatMoney(booking.totalCents)})` };
+  if (parts) return { label, words: partPrice(parts, member) };
+  if (byMember) return { label: member.words.paidLabel, words: say(member.words.paidWords, { minutes: booking.lengthMinutes, amount: formatMoney(booking.totalCents) }, member.language) };
   return { label, words: booking.totalCents > 0 ? formatMoney(booking.totalCents) : said.book.priceNone };
 }
 

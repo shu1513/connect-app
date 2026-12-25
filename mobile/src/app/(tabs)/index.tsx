@@ -241,7 +241,7 @@ export default function HomePlace() {
       {/* The first stays in place whether or not the one box is sent, so a press that is still waiting for its answer is not lost when the last person leaves the box (CodeRabbit, 23 December 2026). */}
       <NotLately row={home.followUp} hideStep="follow-up-hide" more={home.followUpRow ? home.lately : null} one={home.followUpRow} onChanged={reload} refused={refused} />
       {home.followUpRow ? null : <NotLately row={home.lately} onChanged={reload} refused={refused} />}
-      <MemberTime lines={home.memberTime} />
+      <MemberTime lines={home.memberTime} title={home.memberTimeTitle} />
       {/* Her numbers (plans/161-post-results.md, part 5): for everyone with a host profile. The page does not wait for them. */}
       {me?.host ? <HomeNumbers hosting={home.hosting} answer={numbers.answer} failed={numbers.failed} stale={numbers.stale} paused={Boolean(me.paused)} /> : null}
       {/* Where a host writes a post (plans/144-text-posts-by-hosts.md, part 4): right after her numbers and the posts that brought requests (the founder, 22 December 2026), under everything of today. */}

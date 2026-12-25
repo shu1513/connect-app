@@ -15,28 +15,35 @@
  * handed `language` (`AppRequest.language`) and `memberSaidIn` picks and fills the sentences (the areas
  * "membership" and "member-terms"). The area "membership-web" is the website's alone and is never read here.
  * The sentences a person agrees to with the tick box's line (wording.ts), what stops a request to cancel within 14
- * days (fourteen-days.ts) and a reason the database keeps (`reasonShown`) are said to the asker too. Still
- * English until its own piece: a member's booking at the foot of this file (`memberBookFor`, piece 4c).
+ * days (fourteen-days.ts) and a reason the database keeps (`reasonShown`) are said to the asker too. So is a
+ * member's booking at the foot of this file (`memberBookFor`, piece 4c: the areas "member-book" and
+ * "member-book-terms", with the request box's own words where the two say the same).
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
-import { BOOK_WORDS, CONFIRM_ID_FIRST } from "@/lib/booking/book-words";
+import { bookSaid } from "@/lib/booking/book-said";
+import { confirmIdWordsSaid, tooSoonSaid } from "@/lib/booking/book-words";
 import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
+import { say } from "@/lib/home/say";
 import { invitationFor, membershipsOf } from "@/lib/membership/access";
 import { invitationToShow } from "@/lib/membership/after-call";
 import { openTimesForInvited } from "@/lib/membership/book";
 import { cardStepOver, gatherMembership, gatherMemberBook, monthToPay, pausingAfterMonth, payingIsOver, resumeView, type MembershipPage } from "@/lib/membership/member-page";
 import { memberSaidIn } from "@/lib/membership/member-said";
-import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, type MemberSaid } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
+import { payBackState, type MemberSaid } from "@/lib/membership/member-words";
 import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
+import { words } from "@/words/areas";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
 import type { AppInvitationPop, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
@@ -396,35 +403,48 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
  * such host for this person. `mayTakeHeld`: whether the apps may take a month's money (the first
  * booking of a month that is only held does): where they may not, such a booking is "gone" here,
  * and refused by the address.
+ *
+ * `language`: the asker's (plans/171, part 4, piece 4c). Every sentence of the answer is said in it.
  */
-export async function memberBookFor(person: { id: string }, host: { userId: string; handle: string; displayName: string; /** Her confirmed accounts, when her page is open to everyone; none on a hidden page a member can open. */ socials?: Array<{ label: string; name: string }> }, asked: { start: string | null; length: string | null }, mayTakeHeld: boolean, now: Date): Promise<AppMemberBook> {
+export async function memberBookFor(person: { id: string }, host: { userId: string; handle: string; displayName: string; /** Her confirmed accounts, when her page is open to everyone; none on a hidden page a member can open. */ socials?: Array<{ label: string; name: string }> }, asked: { start: string | null; length: string | null }, mayTakeHeld: boolean, now: Date, language: Language = ENGLISH): Promise<AppMemberBook> {
   const minutes = Number(asked.length);
   const startsAt = new Date(String(asked.start));
-  const gone: AppMemberBook = { kind: "gone", title: BOOK_WORDS.gone, button: BOOK_WORDS.chooseAnother };
+  const said = bookSaid(language);
+  const { book } = said;
+  const member = memberBookSaidIn(language);
+  const gone: AppMemberBook = { kind: "gone", title: book.gone, button: book.chooseAnother };
   if (!Number.isInteger(minutes) || minutes <= 0) return gone;
   const page = await gatherMemberBook(person, host, minutes, startsAt, now);
   if (page.kind === "gone") return gone;
-  const name = shownName(host.displayName) ?? MEMBER_WORDS.yourHost;
+  // A host with no name to show is "your host", and a stand-in follows the sentence it stands in (`NameIn`): each
+  // sentence below gets it in its own language, English while that sentence still waits for its translation, so
+  // nobody reads "The call is booked at once. Deine Gastgeberin does not need to accept it."
+  const name: NameIn = shownName(host.displayName) ?? ((inside) => words(inside, "membership").yourHost);
+  /** Her name inside one sentence: `sentence` as the asker gets it, `english` the same entry as written in the code. */
+  const inside = (sentence: string, english: string): string => nameIn(name, sentence, english, language);
   // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason travels as the title of the answer
   // every app knows for a time that is gone.
-  if (page.kind === "too_soon") return { ...gone, title: BOOK_WORDS.tooSoon(name, page.noticeMinutes) };
-  if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words("host", name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
+  if (page.kind === "too_soon") return { ...gone, title: tooSoonSaid(said, inside(book.tooSoon, BOOKING_WORDS.tooSoon), page.noticeMinutes) };
+  if (page.kind === "confirm_id")
+    return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(said, "host", inside(book.confirmId.wordsHost, BOOKING_WORDS.confirmId.wordsHost)), small: say(book.confirmId.small, { host: inside(book.confirmId.small, BOOKING_WORDS.confirmId.small) }, language), button: book.confirmId.button };
   const { view } = page;
   const held = view.month.status === "held";
   if (held && !mayTakeHeld) return gone;
   return {
     kind: "ok",
-    heading: hostHeading(name, host.socials?.[0]),
-    title: MEMBER_BOOK_WORDS.title(name),
+    // (The heading stands alone: the asker's language at once.)
+    heading: hostHeading(typeof name === "string" ? name : name(language), host.socials?.[0]),
+    title: member.title(name),
     startsAt: startsAt.toISOString(),
     minutes,
-    membersOnly: page.membersOnly ? MEMBER_BOOK_WORDS.membersOnly : null,
-    hostTime: BOOK_WORDS.hostTime(name, whenFor({ timeZone: view.offer.timeZone }, startsAt)),
-    paid: { label: MEMBER_BOOK_WORDS.paidLabel, words: MEMBER_BOOK_WORDS.paid(minutes, page.cents, view.freeCents) },
-    pointsTitle: MEMBER_BOOK_WORDS.pointsTitle,
-    seller: await sellerLine(host.userId, name),
-    points: MEMBER_BOOK_WORDS.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo, cancelPassed: page.cancelPassed }),
-    button: MEMBER_BOOK_WORDS.button,
+    membersOnly: page.membersOnly ? member.membersOnly : null,
+    // (The moment in her own time zone is written where the emails write it: English until plans/171, part 5.)
+    hostTime: say(book.hostTime, { host: inside(book.hostTime, BOOKING_WORDS.hostTime), when: whenFor({ timeZone: view.offer.timeZone }, startsAt) }, language),
+    paid: { label: member.paidLabel, words: member.paid(minutes, page.cents, view.freeCents) },
+    pointsTitle: member.pointsTitle,
+    seller: await sellerLine(host.userId, name, said),
+    points: member.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo, cancelPassed: page.cancelPassed }),
+    button: member.button,
     // The version of the words above about the call's charge. It goes back with the booking, which records it.
     wordsVersion: CARD_CONSENT_VERSION,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a booking counts once.

@@ -35,7 +35,7 @@ export function requestWords(booking: { source: string; stage: string; endedReas
 /**
  * Which of the calendar's sentences says how a request stands (plans/171, piece 2d): the table from the English
  * words above to a sentence's name. Null for a standing the calendar has no sentence for: a request that has
- * ended (the calendar never shows one), and a member's booking (part 4).
+ * ended (the calendar never shows one), and a member's booking, which comes with its own sentences (`OwnAsk.line`).
  */
 const STANDING_NAME: Record<string, OwnStanding> = {
   [REQUEST_LABEL.card]: "card",
@@ -68,12 +68,11 @@ export function requestEndedSaid(words: Pick<HomeWords, "ended">, booking: { sou
 /**
  * What is left here of the words of "Upcoming calls" and "My requests" (plans/141-requests-on-the-home-page.md).
  * The sentences a person reads there are in ./home-words.ts since plans/171, piece 2c, said in the reader's
- * language. These two are not: one waits for its own part of that plan, one is never shown. ("See all 12 requests" is
- * a sentence of the area "home-host" since piece 3r: ./home-host-words.ts.)
+ * language. This one is not, because it is never shown. ("See all 12 requests" is a sentence of the area "home-host"
+ * since piece 3r: ./home-host-words.ts. "This month's payment is being taken" is one of the area "member-time" since
+ * part 4, piece 4c: src/lib/membership/time-sentences.ts.)
  */
 export const HOME_LIST_WORDS = {
-  /** A member's first booking of the month, while the month's payment goes through. plans/171, part 4: memberships, moved later. */
-  paying: "This month's payment is being taken",
   /** No screen shows it any more (plans/142): an app built before that plan refuses the whole box without the words, and draws them only with a host to open, which is never sent. */
   chooseAnother: "Choose another time",
 } as const;

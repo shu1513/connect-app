@@ -168,6 +168,9 @@ import { HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WO
 import { HOST_MEMBERSHIP_APP_WORDS } from "@/lib/home/host-membership-app-words";
 import { INSIGHTS_MEMBERS_WORDS } from "@/lib/posts/member-words";
 import { INSIGHTS_WEB_WORDS } from "@/lib/posts/insights-web-words";
+import { MEMBER_BOOK_APP_WORDS } from "@/lib/home/member-book-app-words";
+import { MEMBER_BOOK_PAGE, MEMBER_BOOK_REFUSALS, MEMBER_BOOK_TERMS } from "@/lib/membership/book-sentences";
+import { MEMBER_RECEIPT_WORDS, MEMBER_TIME_TERMS, MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -518,6 +521,20 @@ export const AREAS = {
   "insights-members": INSIGHTS_MEMBERS_WORDS,
   /** What "Insights" says about tips (piece 4d). Only the website's page reads the area: a phone store does not allow an app to name a tip. (The apps' door says this line, in English, only while the founder's switch for tips in the apps is on.) */
   "insights-web": INSIGHTS_WEB_WORDS,
+  /** A member's booking: the summary a member reads before booking a call from their membership's time, its labels and buttons, what the press answers with, and why a booking that waited for its month's payment ended (piece 4c). The phone apps are sent it by the server and never carry it. */
+  "member-book": MEMBER_BOOK_PAGE,
+  /** What a member agrees to by pressing "Book": what the call uses of their month, that a first booking takes the month's held money, what waiting, leaving and "End call now" cost in member time, the rule for cancelling, and until when the call must end (piece 4c). The booking records the version of these words, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "member-book-terms": MEMBER_BOOK_TERMS,
+  /** What a member's booking refuses with, and what a request with member time and the rest by card is refused with where it is made (piece 4c). Only the server says it. */
+  "member-book-refusals": MEMBER_BOOK_REFUSALS,
+  /** Member time on the screens it shares with everything else: a host's page, "My member time" on the home page, the page of a member's booking, the page of a call, and the two parts of a call paid with member time and by card (piece 4c). The phone apps are sent it by the server and never carry it. */
+  "member-time": MEMBER_TIME_WORDS,
+  /** What a member is told about money and about cancelling on those screens: what a call with member time costs and what is charged beside it, what cancelling it does and did, that a month's amount is only held, what an invitation costs before joining, and what becomes of time that is not used (piece 4c). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "member-time-terms": MEMBER_TIME_TERMS,
+  /** The receipt of a call paid with member time, for the member and for the host: the one line about its money, what was set aside or used, where time that was not used went, and time given back afterwards (piece 4c). Only the server says it. */
+  "member-receipt": MEMBER_RECEIPT_WORDS,
+  /** What the phone apps' screen of a member's booking says by itself: "My booking", "Open my booking", and that a booking that was sent may or may not have been made (piece 4c). It names no membership. Only the phone apps say it. */
+  "member-book-app": MEMBER_BOOK_APP_WORDS,
   /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
   "email-choices": EMAIL_CHOICES_WORDS,
 } as const satisfies Record<string, unknown>;

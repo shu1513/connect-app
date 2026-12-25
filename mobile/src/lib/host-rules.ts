@@ -5,7 +5,7 @@
  * which day each falls on is the phone's to say.
  */
 import { isIntro } from "./intro-rules";
-import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
+import type { AppHostPage, AppPart, AppSearch } from "../../../src/lib/app-door/types";
 import type { Language } from "../../../src/lib/home/languages";
 import { dayOf } from "../../../src/lib/home/rules";
 import { weekStartFor } from "../../../src/lib/home/week-start";
@@ -22,6 +22,8 @@ const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeo
 const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === "number";
 /** "Kept for you until …": words, and the moment the phone writes in its own time zone. */
 const isUntil = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && isMoment(part.time)));
+/** A sentence in parts: plain words, words in bold, and moments for the phone to write. */
+const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 /** A host's heading: the big line (her name), and her first account below it or nothing. */
 export const isHeading = (value: unknown): boolean => isThing(value) && isText(value.main) && value.main !== "" && isTextOrNull(value.below);
 
@@ -74,12 +76,47 @@ export function isHostPage(data: unknown): data is AppHostPage {
   const membership = data.membership;
   if (membership === null) return true;
   if (!isThing(membership) || !(membership.invitedUntil === null || isMoment(membership.invitedUntil))) return false;
+  // The invitation's own two sentences (plans/171, part 4, piece 4c): a server from before it sends none.
+  if (membership.invite !== undefined && !(isThing(membership.invite) && isText(membership.invite.title) && isSentence(membership.invite.words))) return false;
   // The way to the membership's own screen: its id as the server writes ids, what the app calls it, and the words of the way.
   if (!isText(membership.id) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(membership.id) || !isText(membership.title) || !isText(membership.open) || membership.open === "") return false;
   if (membership.state !== null && !(isThing(membership.state) && isText(membership.state.status) && isText(membership.state.words))) return false;
   const member = membership.member;
   if (member === null) return true;
+  // The box's sentences as the server says them (piece 4c): none from a server from before it.
+  if (isThing(member) && !((member.line === undefined || isSentence(member.line)) && [member.tooLittleWords, member.noTimes, member.membersOnly, member.reserveSaid].every((one) => one === undefined || isText(one)))) return false;
   return isThing(member) && isText(member.left) && isMoment(member.until) && isText(member.price) && isTextOrNull(member.held) && typeof member.tooLittle === "boolean" && typeof member.canBook === "boolean" && isLengths(member.lengths) && isNumberOrNull(member.chosen) && isListOf(member.times, (time) => isMoment(time.startsAt) && typeof time.membersOnly === "boolean") && (member.part === undefined || member.part === null || (isThing(member.part) && isText(member.part.words) && typeof member.part.minutes === "number" && Number.isInteger(member.part.minutes) && member.part.minutes > 0 && Array.isArray(member.part.starts) && member.part.starts.every(isMoment)));
+}
+
+type Membership = NonNullable<AppHostPage["membership"]>;
+
+/**
+ * A membership's sentences on a host's page from a server from before plans/171, part 4, piece 4c. Such a server
+ * sends none of the whole sentences, only the fields the app put its own English words around until then. The app
+ * then says what it said before that piece, in English, which is the only language such a server says. One
+ * fallback beside each new field; a sentence that was sent is always the one drawn.
+ *
+ * The invitation's card: its heading and the sentence under it, with the moment the invitation is open until for
+ * the phone to write. Null where nobody is invited.
+ */
+export function inviteSaid(membership: Membership, hostName: string): { title: string; words: AppPart[] } | null {
+  if (!membership.invitedUntil) return null;
+  return membership.invite ?? { title: `You are invited to join ${hostName}'s inner circle`, words: [`A fixed amount each month, as talk time with ${hostName} at a lower price. The invitation is open until `, { time: membership.invitedUntil }, ". Nothing is charged unless you join."] };
+}
+
+/**
+ * The same for a running membership's card: the time left, until when and the price as one sentence in parts; what
+ * is said when the time left covers no call, and when no time is open for the chosen length; what a marked time on
+ * the member's calendar is; and what a screen reader is told for "Reserve" there.
+ */
+export function memberSaid(member: NonNullable<Membership["member"]>, hostName: string): { line: AppPart[]; tooLittleWords: string; noTimes: string; membersOnly: string; reserveSaid: string } {
+  return {
+    line: member.line ?? [{ bold: member.left }, ", until ", { time: member.until }, `. Your price is ${member.price}.`],
+    tooLittleWords: member.tooLittleWords ?? `The time you have left does not cover a call with ${hostName}. You can still ask for one the ordinary way below, at the regular price.`,
+    noTimes: member.noTimes ?? "There are no open times for this length before your month ends. Please look again later.",
+    membersOnly: member.membersOnly ?? "A time for members only",
+    reserveSaid: member.reserveSaid ?? "Reserve with your membership",
+  };
 }
 
 /**

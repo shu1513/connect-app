@@ -17,13 +17,14 @@ import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { LIMITS } from "@/lib/booking/rules";
-import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
+import { partPriceInside, partsOfBooking } from "@/lib/membership/part-words";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { proposalSaid } from "@/lib/booking/proposal-said";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
 import { slotStripSaid } from "@/lib/home/home-calendar-words";
-import { requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
+import { HOST_REQUESTS_WORDS, requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -173,8 +174,9 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   const about = (booking: Waiting[number]["booking"]): string => {
     if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), language);
     const parts = partsOfBooking(booking);
-    // plans/171, part 4. (A price with member time in it: "10 min member time + $6.67".)
-    if (parts) return requestLineSaid(said.own, booking.lengthMinutes, partPrice(parts), language);
+    // (A price with member time in it, "10 min member time + $6.67": a sentence of the area "member-time", plans/171, part 4, piece 4c.)
+    // It stands inside the line "{minutes}, {price}", and follows that sentence: English while the line still waits for its translation.
+    if (parts) return requestLineSaid(said.own, booking.lengthMinutes, partPriceInside(parts, memberTimeSaid(language), said.own.line, HOST_REQUESTS_WORDS.line), language);
     return requestLineSaid(said.own, booking.lengthMinutes, booking.totalCents > 0 ? formatMoney(booking.totalCents) : null, language);
   };
 

@@ -4,6 +4,7 @@ import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { partOfferLine } from "@/lib/membership/part-words";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import { bookSaid } from "@/lib/booking/book-said";
 import { bookPoints, cardTermsMore, cardWords, confirmIdWordsSaid, formWords, keptOwnTakenSaid, pointsInView, tooSoonKeptWhySaid, tooSoonWhySaid } from "@/lib/booking/book-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
@@ -125,10 +126,10 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
     <section className={box} data-request-box="ok">
       {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
       {!proposed && <h3 className="font-semibold">{forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: profile.displayName }, language)}</h3>}
-      {/* A call with member time (plans/169, rule 1): the two parts, always in view. (Member time: English until plans/171, part 4.) */}
+      {/* A call with member time (plans/169, rule 1): the two parts, always in view. (A sentence of the area "member-time": plans/171, part 4, piece 4c.) */}
       {page.part && (
         <p className="mt-2" data-part-offer>
-          {partOfferLine(page.part)}
+          {partOfferLine(page.part, memberTimeSaid(language))}
         </p>
       )}
       {/* (Nothing is in view for someone who has asked before, where the host has no cancelling rule to show: every point is under "Full details".) */}

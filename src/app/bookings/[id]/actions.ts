@@ -6,7 +6,7 @@ import { CalendarError } from "@/lib/booking/calendar";
 import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
 import type { Language } from "@/lib/home/languages";
 import { isRefusal } from "@/lib/home/refusal";
 import { viewerLanguage } from "@/lib/language";
@@ -144,9 +144,13 @@ export async function continueMemberAction(formData: FormData) {
     // app's address calls too). Somebody else's booking, and one that is no member's booking, is nothing here.
     const result = await continueMemberBooking({ customer: user, bookingId: id, now: new Date() });
     mine = result !== null;
-    notice = !result ? "" : result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? MEMBER_BOOK_WORDS.notMade);
+    // Said in the reader's language before it travels (plans/171, part 4, piece 4c): what the press answered with is
+    // English as the booking keeps it, and is looked up here.
+    const member = memberBookSaidIn(await viewerLanguage());
+    notice = !result ? "" : result.outcome === "booked" ? member.booked : result.message ? member.reason(result.message) : member.notMade;
   } catch (error) {
-    notice = error instanceof BookingError ? error.message : MEMBER_BOOK_WORDS.finishWrong;
+    const language = await viewerLanguage();
+    notice = error instanceof BookingError ? refusalSaid(error, language) : memberBookSaidIn(language).finishWrong;
     if (!(error instanceof BookingError)) console.error("[membership] could not continue a member's booking", error);
   }
   if (!mine) redirect("/");

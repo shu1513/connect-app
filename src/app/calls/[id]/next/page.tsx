@@ -90,8 +90,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
                   hrefBase={`/h/${profile.handle}/book?as=member&length=${member.chosen}`}
                   goOn={RESERVE}
                   marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
-                  // plans/171, part 4: a membership, moved later.
-                  markedLabel="A time for members only"
+                  markedLabel={words(language, "member-time").membersOnlyTime}
                 />
               </div>
             )}

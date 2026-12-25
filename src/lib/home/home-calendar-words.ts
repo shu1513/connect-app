@@ -167,8 +167,12 @@ export function dayHeading(words: Pick<HomeCalendarWords, "dayToday" | "dayTomor
   return day === today ? words.dayToday : day === tomorrow ? words.dayTomorrow : name;
 }
 
-/** A request the person sent: how it stands as the server named it (`standing`), and the same in English words that begin with a small letter (`words`). */
-type OwnAskStanding = { standing?: OwnStanding | null; words: string };
+/**
+ * A request the person sent: how it stands as the server named it (`standing`), and the same in English words that
+ * begin with a small letter (`words`). `line`, `said`: for a standing without a name, the server's own two whole
+ * sentences in the reader's language (plans/171, part 4, piece 4c).
+ */
+type OwnAskStanding = { standing?: OwnStanding | null; words: string; line?: string | null; said?: string | null };
 
 /** The standing, when it is one this copy of the sentences knows. (A phone app may be older than the server.) */
 const knownStanding = (sentences: object, ask: OwnAskStanding): OwnStanding | null => (ask.standing && Object.hasOwn(sentences, ask.standing) ? ask.standing : null);
@@ -176,19 +180,21 @@ const knownStanding = (sentences: object, ask: OwnAskStanding): OwnStanding | nu
 /**
  * "My request: waiting for the host's answer": how a request the person sent stands, in its row and in its box.
  *
- * A standing the server did not name is said as it always was, from the server's English words. Today that is
- * one: a member's booking whose month is being paid (plans/171, part 4: memberships, moved later).
+ * A standing the server did not name is one: a member's booking whose month is being paid. The server sends its
+ * sentence whole, in the reader's language (`ask.line`; plans/171, part 4, piece 4c). Without one (a server from
+ * before that), it is said as it always was, from the server's English words.
  */
 export function ownLineSaid(words: Pick<HomeCalendarWords, "ownLine">, ask: OwnAskStanding): string {
   const standing = knownStanding(words.ownLine, ask);
-  return standing ? words.ownLine[standing] : `My request: ${ask.words}`;
+  return standing ? words.ownLine[standing] : (ask.line ?? `My request: ${ask.words}`);
 }
 
 /** What a screen reader is told for the block of such a request: "Friday, November 20, 2:00 PM, I asked Maya for a call, waiting for the host's answer". */
 export function ownBlockSaid(words: Pick<HomeCalendarWords, "ownSaid">, ask: OwnAskStanding, values: { day: string; time: string; name: string }, language: string): string {
   const standing = knownStanding(words.ownSaid, ask);
-  // (plans/171, part 4: a member's booking, as above.)
-  return standing ? say(words.ownSaid[standing], values, language) : `${values.day}, ${values.time}, I asked ${values.name} for a call, ${ask.words}`;
+  if (standing) return say(words.ownSaid[standing], values, language);
+  // (A member's booking, as above: the server's own sentence, with its blanks filled here.)
+  return ask.said ? say(ask.said, values, language) : `${values.day}, ${values.time}, I asked ${values.name} for a call, ${ask.words}`;
 }
 
 /** The small week beside a request (src/components/slot-strip.tsx), as one screen hands it its words: the reader's language, and the two sentences a screen reader is told. */

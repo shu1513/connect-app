@@ -118,8 +118,11 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
     const elsewhere = new Map<string, string>();
     for (const area of (Object.keys(AREAS) as Area[]).filter((name) => !mine.includes(name) && !name.endsWith("-refusals"))) for (const one of sentencesOf(AREAS[area])) elsewhere.set(one.english, area);
     const twice = mine.flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english)).filter((english) => elsewhere.has(english));
-    expect(twice).toEqual(["Membership"]);
+    // And "Manage membership": a host's button on her list of people here, a member's own link on a host's page
+    // there (piece 4c): two different things, each said by its own piece.
+    expect(twice).toEqual(["Membership", "Manage membership"]);
     expect(elsewhere.get("Membership")).toBe("membership-web");
+    expect(elsewhere.get("Manage membership")).toBe("member-time");
     // And no sentence stands twice among the four.
     const all = mine.flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english));
     expect(new Set(all).size).toBe(all.length);

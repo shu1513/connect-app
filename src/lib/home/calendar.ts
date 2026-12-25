@@ -225,14 +225,16 @@ export type Ask = { startsAt: string; endsAt: string; count: number };
  * sent; "paying": a member's month is being paid). `answerBy`: for a call asked for right now that waits, until when
  * the host may answer.
  */
-export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; /** How it stands, by name, for the sentence the calendar says in the reader's language; null where it has no such sentence yet (see `OwnStanding`). */ standing: OwnStanding | null; stage: "card" | "waiting" | "paying"; answerBy: string | null };
+export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; /** How it stands, by name, for the sentence the calendar says in the reader's language; null where it has no such sentence yet (see `OwnStanding`). */ standing: OwnStanding | null; stage: "card" | "waiting" | "paying"; answerBy: string | null; /** For a standing with no name (a member's booking whose month is being paid): the row's whole sentence in the reader's language, and the sentence a screen reader is told for its block, with its blanks for the day, the time and the name (plans/171, part 4, piece 4c). */ line?: string; said?: string };
 
 /**
  * How a request the person sent stands, by a name the code reads (plans/171, piece 2d): its card was not saved
  * ("card"), it waits for the host's answer ("waiting"), or it is for a time the host keeps for the person and
  * needs a card to be booked ("keptCard"). The calendar says each as a whole sentence in the reader's language
  * (./home-calendar-words.ts). The server's English words (`words`) stay beside it: a phone app built before
- * this says them, and so does every screen for a standing that has no name here (a member's booking: part 4).
+ * this says them. A standing that has no name here (a member's booking whose month is being paid) comes with its
+ * own two sentences, whole, in the reader's language (`OwnAsk.line`, `OwnAsk.said`; part 4, piece 4c): they are a
+ * membership's, which the phone apps are sent and never carry.
  */
 export type OwnStanding = "card" | "waiting" | "keptCard";
 

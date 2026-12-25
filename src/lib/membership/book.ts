@@ -16,9 +16,10 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth } from "@/db/schema";
-import { BOOK_WORDS } from "@/lib/booking/book-words";
-import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, tooSoonToAsk, type Offer } from "@/lib/booking/bookings";
+import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, tooSoonToAsk, type Offer } from "@/lib/booking/bookings";
 import { queueBookingEmails } from "@/lib/booking/emails";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
+import { refused } from "@/lib/booking/refused";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { isRefusal } from "@/lib/home/refusal";
 import { memberStarts } from "@/lib/booking/slots";
@@ -30,11 +31,12 @@ import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
 import { endWaitInStep } from "@/lib/waits/end";
 import { hostForMember } from "./access";
+import { MEMBER_BOOK_PAGE, MEMBER_BOOK_REFUSALS } from "./book-sentences";
+import { paidButTooSoon } from "./book-words";
 import { takeNow } from "./charge";
 import { lockMembership, lockMonth } from "./locks";
 import { setAside } from "./months";
 import { afterTheWait, isFrozen, memberCallCents, minutesCovered, UNDONE_BOOKINGS_PER_DAY } from "./rules";
-import { APP_NAME } from "@/lib/home/app-name";
 
 export { memberCallCents };
 
@@ -44,17 +46,20 @@ type Reader = Pick<typeof db, "select">;
 const MINUTE = 60_000;
 /** A booking that is waiting for its month's payment is ended after this long. */
 export const PAYING_MS = 30 * MINUTE;
-// Three of these refusals are told from every other below (OUT_OF_DATE, NOT_OPEN, WRONG_MONTH): by their name
-// (`isRefusal`), never by their English text (plans/171, part 4, piece 4a). What is written on a request that ended
-// stays the refusal's English message, as before.
-// plans/171, part 4 (piece 4c): the sentences themselves are still English here.
-const OUT_OF_DATE = "This form is out of date. Please reload the page.";
-const NOT_OPEN = "That time is no longer open. Please choose another.";
-const NO_MEMBERSHIP = "You have no membership time with this host to book from right now.";
+// What the booking refuses with: its own sentences (the area "member-book-refusals", ./book-sentences.ts), and the
+// ones every booking shares (the area "booking-refusals"). Each is thrown as a refusal that knows its sentence, so
+// the page or the phone apps' door that catches it says it in the reader's language (plans/171, part 4, piece 4c).
+// Three are told from every other below (OUT_OF_DATE, NOT_OPEN, WRONG_MONTH): by their name (`isRefusal`), never
+// by their English text. What is written on a request that ended stays the refusal's English message, as before;
+// `bookReasonSaid` (./book-words.ts) looks it up when it is shown.
+const NO = MEMBER_BOOK_REFUSALS;
+const OUT_OF_DATE = BOOKING_REFUSALS.formOutOfDate;
+const NOT_OPEN = BOOKING_REFUSALS.noLongerOpen;
+const NO_MEMBERSHIP = NO.noMembership;
 /** What the member is told when the month's money was taken and the time was lost in that very moment. */
-export const PAID_BUT_TIME_GONE = "Your month's payment went through, but that time is no longer open. Please choose another.";
-/** The same when the time became too close while the month's money was taken (plans/101, rule 9): the reason follows. */
-export const paidButTooSoon = (tooSoon: string) => `Your month's payment went through. ${tooSoon}`;
+export const PAID_BUT_TIME_GONE = MEMBER_BOOK_PAGE.ended.paidButTimeGone;
+/** The same when the time became too close while the month's money was taken (plans/101, rule 9): ./book-words.ts. */
+export { paidButTooSoon };
 
 /** The member's month that can be booked from, with its membership: active, the current month, running or still only held, not disputed, not over. */
 async function bookableMonth(reader: Reader, customerId: string, hostId: string, now: Date): Promise<{ membership: Membership; month: MembershipMonth } | null> {
@@ -136,8 +141,8 @@ async function mustBeBookable(
 ): Promise<{ offer: Offer; cents: number }> {
   const { customer, hostId, membership, month, startsAt, lengthMinutes, now } = input;
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, customer.id));
-  if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make bookings at the moment.");
-  if ((await switches(tx)).requestsOff) throw new BookingError(`${APP_NAME} is not taking new requests right now. Please try again later.`);
+  if (!me || me.closedAt || me.pausedAt) throw new BookingError(NO.accountNotNow);
+  if ((await switches(tx)).requestsOff) throw refused.requestsOff();
   // A customer who owes for a call that was paid for afterwards books no new call, also not from a membership
   // (plans/85-call-now-pay-after.md, decision 8).
   const owes = await whyOwes(tx, customer.id);
@@ -146,9 +151,9 @@ async function mustBeBookable(
   if (await isBlockedEitherWay(customer.id, hostId, tx)) throw new BookingError(NOT_OPEN);
   // The host approved, her account active, her payout account ready: read inside the step. A hidden page does not stand in a member's way.
   const offer = await offerOf(hostId, tx, { forMember: true });
-  if (!offer || !offer.canTakePaid || !offer.lengths.includes(lengthMinutes)) throw new BookingError("This host cannot be booked right now.");
+  if (!offer || !offer.canTakePaid || !offer.lengths.includes(lengthMinutes)) throw new BookingError(BOOKING_REFUSALS.hostNotBookable);
   if (offer.verifiedOnly && !(await identityState(customer.id, tx)).passed) {
-    throw new BookingError("This host only takes calls from people who have confirmed their ID. Please confirm who you are on your account page.");
+    throw new BookingError(BOOKING_REFUSALS.confirmIdHost);
   }
   // The membership and its month, as they stand now.
   const usable =
@@ -156,13 +161,13 @@ async function mustBeBookable(
   if (!usable || !month.endsAt) throw new BookingError(NO_MEMBERSHIP);
   // The price and cancelling rule the member saw must still be the ones in force.
   if (input.seen.pricePer15Cents !== month.pricePer15Cents || input.seen.freeCancelMinutes !== offer.freeCancelMinutes) {
-    throw new BookingError("The price or the cancelling rule changed while you were looking. Please check the details again.");
+    throw new BookingError(NO.termsChanged);
   }
   const endsAt = new Date(startsAt.getTime() + lengthMinutes * MINUTE);
-  if (endsAt > month.endsAt) throw new BookingError("A call booked with your membership must end before your paid month ends.");
+  if (endsAt > month.endsAt) throw new BookingError(NO.pastMonth);
   const cents = memberCallCents(month.pricePer15Cents, lengthMinutes);
-  if (cents < MIN_CHARGE_CENTS) throw new BookingError("This call is too short to be booked.");
-  if (cents > (month.status === "held" ? month.totalCents : month.freeCents)) throw new BookingError("You do not have enough membership time left for this call. You can still ask for it the ordinary way.");
+  if (cents < MIN_CHARGE_CENTS) throw new BookingError(NO.tooShort);
+  if (cents > (month.status === "held" ? month.totalCents : month.freeCents)) throw new BookingError(NO.notEnoughTime);
   // No daily limit on requests applies to a member's booking (the founder's decision): those limits are there to keep
   // one person from flooding a host with requests she has to answer. A member's booking needs no answer, the host
   // invited this person, and the time they paid for is the limit.
@@ -183,16 +188,16 @@ async function mustBeBookable(
         eq(schema.bookings.endedReason, "cancelled by the customer"),
       ),
     );
-  if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError("You have cancelled several bookings today. Please try again tomorrow.");
+  if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError(NO.cancelledToday);
   // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, time off, and nothing in the way.
   if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) {
     // A time that is only too close is said to be that (plans/101-booking-on-short-notice.md, rule 9): asked here,
     // after everything above has said that this member may book from this membership.
-    throw new BookingError(tooSoonToAsk(offer, startsAt, now) ? BOOK_WORDS.tooSoon(offer.displayName, offer.noticeMinutes) : NOT_OPEN);
+    throw tooSoonToAsk(offer, startsAt, now) ? refused.tooSoon(offer.displayName, offer.noticeMinutes) : new BookingError(NOT_OPEN);
   }
   // And the member must be free then. Said now, before a month's money is taken for a booking that could never be made.
   // (The database still has the last word when the booking is written.)
-  if ((await busyOf(tx, customer.id, startsAt)).some((taken) => taken.start < takenUntil(endsAt) && taken.end > startsAt)) throw new BookingError(TAKEN_THEN);
+  if ((await busyOf(tx, customer.id, startsAt)).some((taken) => taken.start < takenUntil(endsAt) && taken.end > startsAt)) throw refused.takenThen();
   return { offer, cents };
 }
 
@@ -204,7 +209,7 @@ async function mustBeBookable(
  */
 type Input = { customer: Person; hostId: string; startsAt: Date; lengthMinutes: number; requestKey: string; seen: { pricePer15Cents: number; freeCancelMinutes: number; wordsVersion?: string; /** The month the page showed (sent by every page and app screen made since 14 December 2026). */ monthId?: string }; now: Date };
 
-const WORDS_CHANGED = "The words about this booking have changed since you opened this page. Please read them again.";
+const WORDS_CHANGED = NO.wordsChanged;
 /** The version a new booking records: the one its page showed, which must be the one in force. */
 function wordsShown(input: Input): string {
   if (input.seen.wordsVersion !== CARD_CONSENT_VERSION) throw new BookingError(WORDS_CHANGED);
@@ -216,13 +221,13 @@ export type MemberBookingResult = { booking: Booking; outcome: "booked" | "payin
 function resultOf(booking: Booking): MemberBookingResult {
   if (booking.stage === "accepted") return { booking, outcome: "booked" };
   if (booking.stage === "paying") return { booking, outcome: "paying" };
-  if (booking.stage === "cancelled") return { booking, outcome: "not_booked", message: "This call was booked, and has since been cancelled." };
-  return { booking, outcome: "not_booked", message: booking.endedReason ?? "This booking could not be made. Please choose a time again." };
+  if (booking.stage === "cancelled") return { booking, outcome: "not_booked", message: MEMBER_BOOK_PAGE.cancelledSince };
+  return { booking, outcome: "not_booked", message: booking.endedReason ?? MEMBER_BOOK_PAGE.notMadeChoose };
 }
 
-const NOT_IN_TIME = "This booking was not finished in time. Please choose a time again.";
-const WRONG_MONTH = "The month this booking was made from can no longer be booked from. Please choose a time again.";
-const MONTH_MOVED_ON = "Your membership has moved on to another month since you opened this page. Please check the details again.";
+const NOT_IN_TIME = NO.notInTime;
+const WRONG_MONTH = NO.wrongMonth;
+const MONTH_MOVED_ON = NO.monthMovedOn;
 
 /**
  * A request that was written down is only ever continued as it was written down: for the same
@@ -403,7 +408,7 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
 export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
   const { customer, now } = input;
   if (!/^[0-9a-f-]{36}$/i.test(input.requestKey)) throw new BookingError(OUT_OF_DATE);
-  if (customer.id === input.hostId) throw new BookingError("You cannot book a call with yourself.");
+  if (customer.id === input.hostId) throw new BookingError(BOOKING_REFUSALS.yourself);
 
   const savedNow = async () => (await db.select().from(schema.bookings).where(and(eq(schema.bookings.requestKey, input.requestKey), eq(schema.bookings.customerId, customer.id))))[0] as Booking | undefined;
   /** Ends a written-down request for a plain reason, and reports what its row says now (another step may have got there first). */
@@ -417,7 +422,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
 
   const found = await bookableMonth(db, customer.id, input.hostId, now);
   if (!found) {
-    if (booking) return endAs(booking, "Your membership could no longer be booked from.");
+    if (booking) return endAs(booking, MEMBER_BOOK_PAGE.ended.membershipGone);
     throw new BookingError(NO_MEMBERSHIP);
   }
   // The month the page showed must be the member's month now: a page left open over a pause, a resume or a new month
@@ -451,7 +456,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     // Stripe refused, or its answer has not arrived: nothing is booked from an answer we do not have.
     if (taken?.status !== "running") {
       const current = (await savedNow()) ?? booking;
-      return current.stage === "paying" ? { booking: current, outcome: "paying", message: "We could not take this month's payment yet. Please try again in a moment." } : resultOf(current);
+      return current.stage === "paying" ? { booking: current, outcome: "paying", message: MEMBER_BOOK_PAGE.notTakenYet } : resultOf(current);
     }
     found.month = taken;
   }
@@ -468,17 +473,17 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
       const waiting = await savedNow().catch(() => undefined);
       if (waiting?.stage !== "paying") throw error;
       console.error(`[membership] could not write the call of member booking ${waiting.id} after its month was paid; the same press continues it`, error);
-      return { booking: waiting, outcome: "paying", message: "Your month's payment went through, but the call is not booked yet. Press \"Finish booking\" to try again." };
+      return { booking: waiting, outcome: "paying", message: MEMBER_BOOK_PAGE.paidNotBooked };
     }
     // Was a request written down (by this press or an earlier one, while the month's money was being taken)? Read it as it is now.
     const saved = await savedNow();
     // None, or a form that does not match it: only this press is refused.
-    if (!saved || (!overlap && isRefusal(error, OUT_OF_DATE))) throw new BookingError(lost);
+    // (Thrown on as the refusal it is, so that it is still said in the reader's language.)
+    if (!saved || (!overlap && isRefusal(error, OUT_OF_DATE))) throw overlap ? new BookingError(NOT_OPEN) : error;
     if (saved.stage !== "paying") return resultOf(saved);
     // It ends, with the plain reason. Its month's money has been taken by now (the booking step only runs for a month that is paid).
-    // plans/171, part 4 (piece 4c): a time that is too close is still told by how its English message begins (a
-    // refusal's message is English whatever language it is then said in), until that refusal has a sentence of its own.
-    return endAs(saved, overlap || isRefusal(error, NOT_OPEN) ? PAID_BUT_TIME_GONE : lost.startsWith(BOOK_WORDS.tooSoonTitle) ? paidButTooSoon(lost) : lost);
+    // A time that is too close is told by which refusal it is (`paidButTooSoon`), never by how its English begins.
+    return endAs(saved, overlap || isRefusal(error, NOT_OPEN) ? PAID_BUT_TIME_GONE : ((error instanceof BookingError ? paidButTooSoon(error) : null) ?? lost));
   }
 }
 
@@ -506,7 +511,7 @@ export async function runPayingBookings(now: Date): Promise<void> {
       if (taking) continue;
     }
     // Said as it is: if the month's money was taken meanwhile, the payment did go through, and only the booking was not finished.
-    const reason = gone ? "Your membership could no longer be booked from." : row.monthStatus === "running" ? "This booking was not finished in time. Your month's payment went through; please choose a time again." : "This month's payment was not finished in time.";
+    const reason = gone ? MEMBER_BOOK_PAGE.ended.membershipGone : row.monthStatus === "running" ? MEMBER_BOOK_PAGE.ended.notInTimePaid : MEMBER_BOOK_PAGE.ended.paymentNotInTime;
     await endPaying(row.booking.id, reason, now).catch((error) =>
       console.error(`[membership] could not end unfinished member booking ${row.booking.id}; will retry`, error),
     );

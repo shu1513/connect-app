@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings";
 import { bookAsMember } from "@/lib/membership/book";
 import { hostToBookAsMember } from "@/lib/membership/member-steps";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { withNotice } from "@/lib/notice";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
@@ -121,10 +121,13 @@ export async function bookMember(formData: FormData) {
       now: new Date(),
     });
     const page = `/bookings/${result.booking.id}`;
-    to = result.outcome === "booked" ? withNotice(page, MEMBER_BOOK_WORDS.booked) : result.message ? withNotice(page, result.message) : page;
+    // Said in the reader's language before it travels (plans/171, part 4, piece 4c): what the press answered with is
+    // English as the booking keeps it, and is looked up here.
+    const member = memberBookSaidIn(await viewerLanguage());
+    to = result.outcome === "booked" ? withNotice(page, member.booked) : result.message ? withNotice(page, member.reason(result.message)) : page;
   } catch (error) {
-    // plans/171, part 4: a member's booking is moved with memberships; until then its refusals are shown in English.
-    const message = error instanceof BookingError ? error.message : MEMBER_BOOK_WORDS.wrong;
+    const language = await viewerLanguage();
+    const message = error instanceof BookingError ? refusalSaid(error, language) : memberBookSaidIn(language).wrong;
     if (!(error instanceof BookingError)) console.error("[membership] a member's booking failed", error);
     to = withNotice(`/h/${host.handle}/book?as=member&length=${length}&start=${encodeURIComponent(start)}`, message);
   }

@@ -16,6 +16,7 @@ import { blanksOf } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { HOST_RECEIPT_WORDS } from "./host-receipt-words";
 import { AREAS } from "@/words/areas";
+import { ENGLISH_MEMBER_TIME } from "@/lib/membership/time-words";
 import { ENGLISH_RECEIPT, moneyLine, receiptWords, type ReceiptInput, type ReceiptSaid } from "./results-words";
 
 const charged = {
@@ -126,7 +127,8 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
 
   it("is the area \"receipt\", and reads three sentences from where they already stand", () => {
     expect(AREAS.receipt).toBe(RECEIPT_WORDS);
-    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, language: "en" });
+    // (`member`: the receipt of member time, the area "member-receipt": plans/171, part 4, piece 4c.)
+    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, language: "en" });
     expect([CALL_WORDS.headPayment, BOOKING_WORDS.priceLabel, HOST_CARD_WORDS.pricePer15]).toEqual(["Payment", "Price", "{price} per 15 minutes"]);
     // Nothing a store forbids in the apps, and nothing about member time (part 4), stands in it.
     for (const one of sentencesOf(RECEIPT_WORDS)) expect(one.english, one.name).not.toMatch(/tip|thank-you|project|diary|contribut|member/i);
@@ -334,6 +336,26 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
     for (const over of [{}, { sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 }, { cardCountry: "FR" }, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 }] as Partial<Payment>[]) {
       expect(shown(over).slice(-5)).toEqual(english(over).slice(-5));
     }
+  });
+
+  it("why extra minutes cost what they did after the customer ended the call: the reason follows the sentence it stands in", () => {
+    const ended = { chargeReason: "customer_ended" } as Partial<Payment>;
+    const why = (given: ReceiptSaid, over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {}) => receiptWords(input(over, { ...ended, ...payment }), given).rows.find((row) => row.label === "Why this amount")?.value;
+    const german = "Sie haben den Anruf beendet: die Zeit des Gastgebers im Anruf und der Rest der gebuchten Zeit";
+    const english = "You ended the call: the time the host was in the call, and the rest of the booked time";
+    // Drawn alone, the reason is the reader's at once.
+    expect(why(made)).toEqual([german]);
+    // "{why}, for these extra minutes" still waits (the made-up German has the reason, not this sentence): English, whole.
+    expect(why(made, { addedMinutes: 10 })).toEqual([`${english}, for these extra minutes`]);
+    // The same on a test server that marks what waits: the marks stand around the whole sentence.
+    expect(receiptWords(input({ addedMinutes: 10 }, ended), { ...made, receipt: translated(RECEIPT_WORDS, {}, true) }).rows.map((row) => row.value)).toContainEqual([`‹${english}, for these extra minutes›`]);
+    // Once it is translated, the reason inside it is the reader's.
+    const done: ReceiptSaid = { ...made, receipt: { ...made.receipt, whyForExtra: "Für diese zusätzlichen Minuten: {why}" } as unknown as ReceiptSaid["receipt"] };
+    expect(why(done, { addedMinutes: 10 })).toEqual([`Für diese zusätzlichen Minuten: ${german}`]);
+    // A receipt of member time comes by the same line: the same for it, with the member's sentences handed.
+    const member = { kind: "member_call" } as Partial<Payment>;
+    expect(why({ ...made, member: ENGLISH_MEMBER_TIME }, { memberCall: true, addedMinutes: 10 }, member)).toEqual([`${english}, for these extra minutes`]);
+    expect(why({ ...done, member: ENGLISH_MEMBER_TIME }, { memberCall: true, addedMinutes: 10 }, member)).toEqual([`Für diese zusätzlichen Minuten: ${german}`]);
   });
 
   it("a receipt of member time, every receipt of a member's call, and the founder's own view are English, whole", () => {
