@@ -23,7 +23,8 @@ import { lockCalendar } from "@/lib/membership/locks";
 import { stripe } from "@/lib/payments/stripe";
 import { sixCountriesOpen } from "@/lib/safety/switches";
 import { hostCountryName, isHostCountry } from "./countries";
-import { ACCOUNT_WORDS, COUNTRY_WORDS } from "./hosting-words";
+import { COUNTRY_REFUSALS } from "./country-refusals";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { openPersonIn, ProfileError } from "./profiles";
 
 type Reader = Pick<typeof db, "select">;
@@ -59,17 +60,17 @@ export async function nothingWithMoney(hostId: string, reader: Reader = db): Pro
  * country's name and whether she had started payout setup, for the sentence she is shown.
  */
 export async function changeOwnCountry(userId: string, toCountry: string): Promise<{ country: string; hadAccount: boolean }> {
-  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   const left = await db.transaction(async (tx) => {
     // The order of locks everywhere: the host's calendar (the lock a request and a membership take, so neither
     // can be made beside this step), then the person, then her profile, then her settings.
     await lockCalendar(tx, userId);
     await openPersonIn(tx, userId);
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-    if (!profile) throw new ProfileError(ACCOUNT_WORDS.needsProfile);
-    if (profile.country === toCountry) throw new ProfileError(COUNTRY_WORDS.same);
+    if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
+    if (profile.country === toCountry) throw new ProfileError(COUNTRY_REFUSALS.same);
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
-    if (!(await nothingWithMoney(userId, tx))) throw new ProfileError(COUNTRY_WORDS.tooLate);
+    if (!(await nothingWithMoney(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.tooLate);
     const now = new Date();
     // (`usConfirmedAt` is the moment she said where she is based: that moment is now.)
     await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));

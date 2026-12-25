@@ -2,13 +2,14 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { uploadPhoto } from "@/lib/profiles/photo";
 import { photoAddress } from "@/lib/profiles/photo-address";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { ProjectError } from "@/lib/projects/rules";
 import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
 import { fromThisSite } from "@/lib/same-site";
 import { getUser } from "@/lib/session";
-
-const TOO_LARGE = "A picture can be up to 10 MB.";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
 /** Sends the browser on. The address is one of our own, written without a host, so nothing a request says about itself is used. */
 function goTo(path: string): Response {
@@ -21,6 +22,9 @@ function goTo(path: string): Response {
  * its own, built like the one for a diary's pictures. Everything that can be checked is checked
  * before anything is read: who may have a photo, the limit of tries and the rest are decided at
  * the start of the try (uploadPhoto), and the file is read only once that has said yes.
+ *
+ * What the person is told travels in the address, said in their language (plans/171, piece 3f). Why a file cannot
+ * be used is thrown in English, which is what the try keeps; the sentence looks it up (`photoNotice`).
  */
 export async function POST(request: Request) {
   // 1. Only from Connect's own page: another website cannot send an upload through a logged-in person's browser.
@@ -37,10 +41,12 @@ export async function POST(request: Request) {
   const page = hostProfile && new URL(request.url).searchParams.get("from") !== "account" ? "/host" : "/account";
 
   // 3. A file form, and not one that says it is too large.
+  const language = await viewerLanguage();
+  const refusals = words(language, "photo-refusals");
   const kind = request.headers.get("content-type") ?? "";
-  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(photoAddress(page, "Please choose a picture."));
+  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(photoAddress(page, refusals.choosePicture));
   const said = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(photoAddress(page, TOO_LARGE));
+  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(photoAddress(page, refusals.tooLarge));
 
   // 4. The whole press. The file is read inside it, after the start, while the one place for pictures is held.
   try {
@@ -48,15 +54,15 @@ export async function POST(request: Request) {
       userId: user.id,
       read: async () => {
         const file = await readOnePicture(request, kind);
-        if (file === "too_large") throw new ProjectError(TOO_LARGE);
-        if (file === "unreadable") throw new ProjectError("The upload could not be read. Please try again.");
-        if (file === "not_one") throw new ProjectError("Please choose one picture.");
+        if (file === "too_large") throw new ProjectError(PHOTO_REFUSALS.tooLarge);
+        if (file === "unreadable") throw new ProjectError(PHOTO_REFUSALS.unreadable);
+        if (file === "not_one") throw new ProjectError(PHOTO_REFUSALS.chooseOne);
         return file;
       },
     });
-    return goTo(photoAddress(page, photoNotice(result, "upload")));
+    return goTo(photoAddress(page, photoNotice(result, "upload", language)));
   } catch (error) {
     console.error("[host-photo] an upload failed", error instanceof Error ? error.name : "error");
-    return goTo(photoAddress(page, "Something went wrong. Your photo was not changed. Please try again."));
+    return goTo(photoAddress(page, words(language, "photo").wentWrong));
   }
 }

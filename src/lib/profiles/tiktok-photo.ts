@@ -16,15 +16,19 @@ import { abandonTry, endTakenUpTry, finishTikTokTry, startPhotoTry, takeUpTry, t
 import { photoNotice } from "./photo-words";
 import { noteRefusedSignIn } from "./profiles";
 import { hasBothScopes, TIKTOK_LOGIN_MINUTES, tiktokAccountFor, tiktokLoginUrl, type TikTokLookup, type TikTokSettings } from "./tiktok";
-import { TIKTOK_OFF } from "./tiktok-login";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
 
-const NOT_FINISHED = "Your photo was not taken from TikTok. Nothing was changed. Please try again.";
+// The sentences are said in the reader's language (plans/171, piece 3f): the areas "photo" and, for the two that
+// connecting an account says too, "accounts" (a sentence stands once). What a try is ended with stays English: it
+// is kept in the database and compared.
+/** "Connecting with TikTok is not switched on yet." */
+const tiktokOff = (language: Language) => say(words(language, "accounts").off, { network: "TikTok" }, language);
+const notFinished = (language: Language) => words(language, "photo").notFinished;
 /** The sentence, and what the try is ended with, when the person came back without finishing at TikTok, or without both permissions. */
-const LEFT_TIKTOK = { said: "You did not finish at TikTok. Nothing was changed.", detail: "the host did not finish at TikTok" };
-const NO_PERMISSION = {
-  said: "TikTok did not share your account's name with us. Nothing was changed. Please try again and leave both switches on at TikTok.",
-  detail: "a permission was not given at TikTok",
-};
+const LEFT_TIKTOK = { said: (language: Language) => words(language, "photo").leftTikTok, detail: "the host did not finish at TikTok" };
+const NO_PERMISSION = { said: (language: Language) => words(language, "accounts").nameNotShared, detail: "a permission was not given at TikTok" };
 
 /**
  * The press. Starts the try (with every refusal a press can meet) and, if it started, says where
@@ -86,11 +90,14 @@ export async function finishTikTokPhoto(input: {
   /** Only the check script passes these, to pretend TikTok's side, the picture server and the checking services. */
   accountFor?: TikTokLookup;
   photo?: PhotoOptions;
+  /** The reader's language, for the sentence. Left out: English (the check script, and a return from the phone app, whose sentence nobody is shown). */
+  language?: Language;
 }): Promise<string> {
-  if (!input.settings) return TIKTOK_OFF;
+  const language = input.language ?? ENGLISH;
+  if (!input.settings) return tiktokOff(language);
   const settings = input.settings;
   const started = readPhotoNote(input.note, settings.signingSecret, input.now);
-  if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
+  if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return notFinished(language);
 
   return takenUp({ ...input, settings }, started.tryId);
 }
@@ -99,9 +106,10 @@ export async function finishTikTokPhoto(input: {
 async function takenUp(input: Parameters<typeof finishTikTokPhoto>[0] & { settings: TikTokSettings }, tryId: string): Promise<string> {
   // If taking the try up fails, nobody knows whether this return owns the try: nothing is ended, and the host is told
   // that something of ours went wrong.
+  const language = input.language ?? ENGLISH;
   const took = await takeUpTry({ userId: input.userId, tryId }, input.now).catch(() => null);
-  if (took === null) return photoNotice({ outcome: "failed" }, "tiktok");
-  if (!took) return photoNotice({ outcome: "already_returned" }, "tiktok");
+  if (took === null) return photoNotice({ outcome: "failed" }, "tiktok", language);
+  if (!took) return photoNotice({ outcome: "already_returned" }, "tiktok", language);
 
   // From here on this return owns the try. Whatever of our own breaks before the try has its result, the try is ended
   // if it still can be (so it is not left taken up and running), and the host is told plainly.
@@ -110,25 +118,26 @@ async function takenUp(input: Parameters<typeof finishTikTokPhoto>[0] & { settin
   } catch (error) {
     console.error("[tiktok] a photo's return failed", error instanceof Error ? error.name : "error");
     await endTakenUpTry(tryId, "stopped", "the return failed", input.now).catch(() => undefined);
-    return photoNotice({ outcome: "failed" }, "tiktok");
+    return photoNotice({ outcome: "failed" }, "tiktok", language);
   }
 }
 
 /** Steps 3 and 4 of a photo's return, for the one return that has taken the try up. */
 async function ownedReturn(input: Parameters<typeof finishTikTokPhoto>[0] & { settings: TikTokSettings }, tryId: string): Promise<string> {
   const settings = input.settings;
+  const language = input.language ?? ENGLISH;
   if (input.refused || !input.code) {
     await endTakenUpTry(tryId, "stopped", LEFT_TIKTOK.detail, input.now);
-    return LEFT_TIKTOK.said;
+    return LEFT_TIKTOK.said(language);
   }
   if (!hasBothScopes(input.scopes)) {
     await endTakenUpTry(tryId, "stopped", NO_PERMISSION.detail, input.now);
-    return NO_PERMISSION.said;
+    return NO_PERMISSION.said(language);
   }
   const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person || person.pausedAt || person.closedAt) {
     await endTakenUpTry(tryId, "stopped", "the account could no longer do this", input.now);
-    return photoNotice({ outcome: "cannot" }, "tiktok");
+    return photoNotice({ outcome: "cannot" }, "tiktok", language);
   }
 
   const withPicture: TikTokLookup = (code, tiktok) => tiktokAccountFor(code, tiktok, undefined, { withPicture: true });
@@ -138,14 +147,14 @@ async function ownedReturn(input: Parameters<typeof finishTikTokPhoto>[0] & { se
     console.error(`[tiktok] a photo's sign-in was not finished: our keys or permissions were refused (${found.reason})`);
     await noteRefusedSignIn(input.userId, "tiktok", input.now).catch(() => undefined);
     await endTakenUpTry(tryId, "not_fetched", "tiktok refused our keys or permissions", input.now);
-    return photoNotice({ outcome: "not_fetched" }, "tiktok");
+    return photoNotice({ outcome: "not_fetched" }, "tiktok", language);
   }
   if (found.kind === "failed") {
     console.error(`[tiktok] a photo's sign-in was not finished: ${found.reason}`);
     await endTakenUpTry(tryId, "not_fetched", `tiktok: ${found.reason}`, input.now);
-    return photoNotice({ outcome: "not_fetched" }, "tiktok");
+    return photoNotice({ outcome: "not_fetched" }, "tiktok", language);
   }
-  return photoNotice(await finishTikTokTry({ userId: input.userId, tryId, account: found }, input.photo), "tiktok");
+  return photoNotice(await finishTikTokTry({ userId: input.userId, tryId, account: found }, input.photo), "tiktok", language);
 }
 
 // ----------------------------------------------------------------------------
@@ -190,35 +199,45 @@ export async function finishTikTokPhotoFromApp(input: Omit<Parameters<typeof fin
 /**
  * What the app says after the person is back from TikTok: the sentence of their own try, or nothing when the photo
  * was taken. A try nobody came back for is ended here: the person closed TikTok's page. `again`: the picture is
- * still being fetched or checked, so the app asks once more in a moment.
+ * still being fetched or checked, so the app asks once more in a moment. `language`: the asker's (English when
+ * left out).
  */
-export async function tikTokTryState(input: { userId: string; tryId: string; now: Date }): Promise<{ said: string; again: boolean }> {
+export async function tikTokTryState(input: { userId: string; tryId: string; now: Date; language?: Language }): Promise<{ said: string; again: boolean }> {
   const attempt = await tikTokTryOf(input.tryId);
   const mine = attempt && attempt.userId === input.userId;
-  const said = await tikTokTrySaid(input);
+  const { said, running } = await trySaid(input);
   // (Read before the sentence: a try that was open then and is ended by the question itself is not "still under way".)
-  return { said, again: Boolean(mine) && said === photoNotice({ outcome: "running" }, "tiktok") };
+  // Whether it is still under way is known from the try, never from the sentence's words.
+  return { said, again: Boolean(mine) && running };
 }
 
 /** The sentence alone (see `tikTokTryState`). */
-export async function tikTokTrySaid(input: { userId: string; tryId: string; now: Date }): Promise<string> {
+export async function tikTokTrySaid(input: { userId: string; tryId: string; now: Date; language?: Language }): Promise<string> {
+  return (await trySaid(input)).said;
+}
+
+/** The sentence of a try, and whether the try is still under way: taken up by a return that is fetching or checking the picture. */
+async function trySaid(input: { userId: string; tryId: string; now: Date; language?: Language }): Promise<{ said: string; running: boolean }> {
+  const language = input.language ?? ENGLISH;
+  const ended = (said: string) => ({ said, running: false });
   let attempt = await tikTokTryOf(input.tryId);
-  if (!attempt || attempt.userId !== input.userId) return "";
+  if (!attempt || attempt.userId !== input.userId) return ended("");
   if (attempt.result === null && !attempt.returned) {
     await abandonTry({ userId: input.userId, tryId: input.tryId }, input.now, LEFT_TIKTOK.detail);
     attempt = await tikTokTryOf(input.tryId);
-    if (!attempt) return "";
+    if (!attempt) return ended("");
   }
   // Taken up by a return that is still fetching or checking the picture.
-  if (attempt.result === null) return photoNotice({ outcome: "running" }, "tiktok");
-  if (attempt.result === "shown") return "";
-  if (attempt.detail === LEFT_TIKTOK.detail) return LEFT_TIKTOK.said;
-  if (attempt.detail === NO_PERMISSION.detail) return NO_PERMISSION.said;
-  if (attempt.detail === TRY_OTHER_ACCOUNT) return photoNotice({ outcome: "other_account" }, "tiktok");
-  if (attempt.detail === TRY_TAKEN_ACCOUNT) return photoNotice({ outcome: "taken_account" }, "tiktok");
+  if (attempt.result === null) return { said: photoNotice({ outcome: "running" }, "tiktok", language), running: true };
+  if (attempt.result === "shown") return ended("");
+  if (attempt.detail === LEFT_TIKTOK.detail) return ended(LEFT_TIKTOK.said(language));
+  if (attempt.detail === NO_PERMISSION.detail) return ended(NO_PERMISSION.said(language));
+  if (attempt.detail === TRY_OTHER_ACCOUNT) return ended(photoNotice({ outcome: "other_account" }, "tiktok", language));
+  if (attempt.detail === TRY_TAKEN_ACCOUNT) return ended(photoNotice({ outcome: "taken_account" }, "tiktok", language));
   const known: PhotoOutcome[] = ["not_accepted", "refused_before", "no_picture", "not_fetched", "not_checked", "stopped"];
-  const outcome = known.find((one) => one === attempt.result);
-  // ("unusable" carries the reason, which is the try's own detail.)
-  if (attempt.result === "unusable") return photoNotice({ outcome: "unusable", detail: attempt.detail ?? undefined }, "tiktok");
-  return photoNotice({ outcome: outcome ?? "failed" }, "tiktok");
+  const result = attempt.result;
+  const outcome = known.find((one) => one === result);
+  // ("unusable" carries the reason, which is the try's own detail: English in the database, looked up for the reader.)
+  if (attempt.result === "unusable") return ended(photoNotice({ outcome: "unusable", detail: attempt.detail ?? undefined }, "tiktok", language));
+  return ended(photoNotice({ outcome: outcome ?? "failed" }, "tiktok", language));
 }

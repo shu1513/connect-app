@@ -58,10 +58,12 @@ export async function stopFacebookSignIn() {
 export async function removeOwnPhoto() {
   const user = await requireActiveUser("/account");
   let notice: string;
+  // Said in the reader's language, and it travels in the address so (plans/171, piece 3f).
+  const said = words(await viewerLanguage(), "photo");
   try {
-    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? "Your photo was removed." : "You have no photo to remove.";
+    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? said.removed : said.noneToRemove;
   } catch {
-    notice = "Something went wrong. Your photo was not changed. Please try again.";
+    notice = said.wentWrong;
   }
   redirect(photoAddress("/account", notice));
 }

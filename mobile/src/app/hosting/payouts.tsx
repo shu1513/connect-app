@@ -7,6 +7,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { isPayouts, isStripePayoutPage } from "@/lib/hosting-rules";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { openOutside } from "@/lib/website";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
@@ -23,6 +24,10 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title
  */
 export default function HostPayoutsScreen() {
   const { refresh: askOpening } = useOpening();
+  // What this screen says by itself, in the reader's language (plans/171, piece 3h): the heading while the server's
+  // answer is on its way, which is the Hosting screen's own row, and one sentence. The rest is the server's.
+  const heading = useWords("hosting").jump.paid;
+  const noPage = useWords("payouts").noPage;
   const [page, setPage] = useState<AppHostingPayouts | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -81,7 +86,7 @@ export default function HostPayoutsScreen() {
     if (answer.ok && isStripePayoutPage(answer.data?.url)) {
       // Only on the screen it was asked from: an answer that comes after the person left this screen (and perhaps
       // came back to it) opens nothing. The link is simply not used; the next press asks for a new one.
-      if (still() && !(await openOutside(answer.data.url, still))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
+      if (still() && !(await openOutside(answer.data.url, still))) setSaid(noPage);
     } else if (still()) setSaid(answer.ok ? UNREACHABLE : answer.message);
     // (A refusal that comes after the person left this visit of the screen belongs to that visit: it is not said on a later one.)
     // Whatever happened on Stripe's page (an iPhone's sheet is closed by now), the server says where the account stands.
@@ -101,7 +106,7 @@ export default function HostPayoutsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Getting paid"}</Title>
+      <Title>{page?.title ?? heading}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

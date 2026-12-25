@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { withNotice } from "@/lib/notice";
 import { profileCountry } from "@/lib/payments/hosts";
-import { hostCountryName } from "@/lib/profiles/countries";
-import { MOVE_WORDS, moveSwitched } from "@/lib/profiles/hosting-words";
-import { finishMove, switchedWordsOf } from "@/lib/profiles/move";
+import { countrySaid } from "@/lib/profiles/country-said";
+import { finishMove, lastSwitchOf } from "@/lib/profiles/move";
 import { requireUser } from "@/lib/session";
 
 /**
@@ -13,14 +12,17 @@ import { requireUser } from "@/lib/session";
  */
 export default async function MoveReturnPage() {
   const user = await requireUser("/host/move-return");
+  // The Hosting page shows the sentence as it arrives, so it is made here, in the reader's language (plans/171, piece 3h).
+  const mine = await countrySaid();
   let notice: string | null;
   try {
     const outcome = await finishMove(user.id);
+    const last = outcome === "switched" ? await lastSwitchOf(user.id) : null;
     // (No move under way: the helper switched her a moment ago, or she cancelled. The Hosting page says where she stands.)
-    notice = outcome === "switched" ? ((await switchedWordsOf(user.id)) ?? moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))) : outcome === "waiting" ? MOVE_WORDS.waiting : null;
+    notice = outcome === "switched" ? mine.switched(last?.to ?? (await profileCountry(user.id)) ?? "", last?.across) : outcome === "waiting" ? mine.said.waiting : null;
   } catch (error) {
     console.error("[profiles] a move could not be checked with Stripe", error instanceof Error ? error.name : "error");
-    notice = MOVE_WORDS.notChecked;
+    notice = mine.said.notChecked;
   }
   redirect(notice ? withNotice("/host", notice) : "/host");
 }

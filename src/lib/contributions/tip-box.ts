@@ -9,6 +9,7 @@
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH } from "@/lib/home/languages";
+import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { MAX_TIP_CENTS, TIP, type TipChoice, type TipSaid } from "./tip-rules";
@@ -74,13 +75,6 @@ export type TipLineFacts = {
   /** The host's share, once the money was taken: what it is now, and what became of it. */
   share: { cents: number; sent: boolean; transferCents: number; /** Collected by the host herself, in a country where the card is charged in her own name. */ ownAccount: boolean; payoutFeeCents: number; dueAt: string | null } | null;
 };
-
-/** What stands between two sentences of one paragraph, as the reader's language writes it (`row`: "{before} {next}"). */
-function gapIn(row: string): string {
-  const from = row.indexOf("{before}");
-  const to = row.indexOf("{next}");
-  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
-}
 
 /**
  * The line of a tip: its heading, its paragraphs (each a sentence in parts: a moment is drawn by the browser), and

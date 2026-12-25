@@ -107,6 +107,18 @@ import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 import { AVAILABLE_NOW_WORDS } from "@/lib/home/available-now-words";
 import { AVAILABLE_NOW_TERMS } from "@/lib/booking/available-now-terms";
 import { AVAILABLE_NOW_REFUSALS } from "@/lib/booking/available-now-refusals";
+import { PHOTO_PART_WORDS } from "@/lib/home/photo-words";
+import { PHOTO_TERMS } from "@/lib/profiles/photo-terms";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
+import { COUNTRY_CHANGE_WORDS } from "@/lib/home/country-words";
+import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
+import { FEE_TERMS } from "@/lib/payments/fee-terms";
+import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
+import { COUNTRY_REFUSALS } from "@/lib/profiles/country-refusals";
+import { COUNTRY_TERMS } from "@/lib/profiles/country-terms";
+import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
+import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
+import { EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -301,6 +313,32 @@ export const AREAS = {
   "available-now-terms": AVAILABLE_NOW_TERMS,
   /** What the server refuses with when a host switches "Available now" on (piece 3q). Only the server says it. */
   "available-now-refusals": AVAILABLE_NOW_REFUSALS,
+  /** "My photo": the photo part on the Hosting page and the Account page, a host's and anyone else's, the apps' photo screen, and the one sentence a try for a photo answers with (piece 3f). The heading "My photo" on the website's two pages is the Account page's word (the area "account-web"). The phone apps say it too. */
+  photo: PHOTO_PART_WORDS,
+  /** What a person agrees to before their first photo is checked: the question that names the three companies their picture is sent to, and "I agree" (piece 3f). Only the phone apps ask it. An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "photo-terms": PHOTO_TERMS,
+  /** What the server refuses a step on a photo with, and the reasons a file is no picture we can use, which a try keeps in English and its sentence looks up (piece 3f). A project's diary pictures are refused with the same reasons. Only the server says it. */
+  "photo-refusals": PHOTO_REFUSALS,
+  /** "Getting paid": where a host's payout account at Stripe stands, on the website's Hosting page and on the apps' payouts screen, with the page Stripe sends her back to (piece 3h). The apps carry it. */
+  payouts: GETTING_PAID_WORDS,
+  /** What setting up a payout account is refused with (piece 3h). Only the server says it. */
+  "payout-refusals": PAYOUT_REFUSALS,
+  /** A host changes the country she is based in, at once or by a move to another country: the form under "Based in", a move while it is under way, and what each step answers with (piece 3h). The apps carry it. */
+  country: COUNTRY_CHANGE_WORDS,
+  /** What a host reads before she changes her country, starts a move or cancels one: what the press does to her payout account and to where her earnings go (piece 3h). She goes ahead on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "country-terms": COUNTRY_TERMS,
+  /** What a change of country and a move are refused with (piece 3h). Only the server says it. */
+  "country-refusals": COUNTRY_REFUSALS,
+  /** The fee wording a host reads: the fee in words behind "Fees and how I am paid", the fee worked out for her price, the six countries' own fee, and the money she is paid in (piece 3h). It states what she is charged and when she is paid, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "fee-terms": FEE_TERMS,
+  /** "My earnings": the box on the Hosting page and the apps' screen, with what is ready, the lines of what is not ready yet, and the head of her last collection (piece 3i). Its heading is the area "hosting"'s. Only the server says it; the apps are sent each sentence filled in. */
+  earnings: EARNINGS_BOX_WORDS,
+  /** What only the website's earnings box says: a tip's line and a contribution's, and the two among what the ready amount is made of (piece 3i). The phone apps count such money in under "other earnings", so they never carry this area and no file of their door reads it. */
+  "earnings-web": EARNINGS_WEB_WORDS,
+  /** What states when and how a host is paid, what waits and why, what "Collect earnings" does and costs, and what her last collection did (piece 3i). She relies on it, and accepts the collection charge by pressing, so it is an area of its own that a round of translating can leave out. Only the server says it. */
+  "earnings-terms": EARNINGS_TERMS,
+  /** What the server refuses a press of "Collect earnings" with (piece 3i). Only the server says it. */
+  "earnings-refusals": EARNINGS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

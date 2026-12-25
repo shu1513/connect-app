@@ -8,9 +8,10 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl, refreshPayoutsReady } from "@/lib/payments/hosts";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
-import { hostCountryName } from "@/lib/profiles/countries";
-import { earlierAccountWords, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
+import { countrySaidIn } from "@/lib/profiles/country-said";
+import { words as wordsOf } from "@/words/areas";
 import { earlierAccountsOf, moveLink, settleMove } from "@/lib/profiles/move";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import type { AppHostingPayouts } from "./types";
@@ -23,33 +24,39 @@ export const PAYOUTS_DONE_PATH = "/host/payouts-done";
  * afresh and what it says is written down, as the website's Hosting page does; if Stripe cannot
  * be asked, what was last known is shown and said to be only that. With none begun, nothing is
  * asked and nothing is written. A paused account is told so and gets no button.
+ *
+ * `language`: the language to answer in (`AppRequest.language`; plans/171, piece 3h). English when left out.
  */
-export async function payoutsFor(person: { id: string; paused: boolean }): Promise<AppHostingPayouts> {
+export async function payoutsFor(person: { id: string; paused: boolean }, language: Language = ENGLISH): Promise<AppHostingPayouts> {
   const userId = person.id;
+  const mine = countrySaidIn(language);
+  const said = mine.paid;
+  // The heading is the Hosting page's jump link (the area "hosting"): a sentence stands once.
+  const title = wordsOf(language, "hosting").jump.paid;
   // A paused account may look, and is offered nothing to press: the step itself would be refused.
-  const paused = person.paused ? PAYOUT_WORDS.paused : null;
+  const paused = person.paused ? said.paused : null;
   const none = { lastKnown: null, paused, button: null } as const;
   const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
-  if (!profile) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.needsProfile, ...none };
-  if (!stripeConfigured()) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.off, ...none };
+  if (!profile) return { title, words: said.needsProfileApp, ...none };
+  if (!stripeConfigured()) return { title, words: said.off, ...none };
   // A host who is moving to another country comes back from Stripe's form to this screen: if Stripe has finished
   // checking her new account, she is switched before anything is read (profiles/move.ts, plans/83 part 2).
   await settleMove(userId);
   // The accounts she had before a move stay open; their bank details are hers to keep right. Not for a paused account.
-  const earlier = paused ? [] : (await earlierAccountsOf(userId)).map((one) => ({ id: one.id, words: earlierAccountWords(hostCountryName(one.country)), button: MOVE_WORDS.earlierButton }));
+  const earlier = paused ? [] : (await earlierAccountsOf(userId)).map((one) => ({ id: one.id, words: mine.earlier(one.country), button: said.earlierButton }));
   const [settings] = await db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));
-  if (!settings?.accountId) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.notStarted, lastKnown: null, paused, button: paused ? null : PAYOUT_WORDS.setUp, earlier };
+  if (!settings?.accountId) return { title, words: said.notStarted, lastKnown: null, paused, button: paused ? null : said.setUp, earlier };
   let ready = settings.payoutsReady;
   let lastKnown: string | null = null;
   try {
     ready = await refreshPayoutsReady(userId);
   } catch (error) {
     console.error("[payments] could not check a payout account with Stripe for the app", error instanceof Error ? error.name : "error");
-    lastKnown = PAYOUT_WORDS.lastKnown;
+    lastKnown = said.lastKnown;
   }
   // "You can host paid calls." is not said to a paused host: nobody can ask them for a call.
-  const words = ready ? (paused ? PAYOUT_WORDS.readyOnReturn : PAYOUT_WORDS.ready) : PAYOUT_WORDS.notReady;
-  return { title: PAYOUT_WORDS.title, words, lastKnown, paused, button: paused ? null : ready ? PAYOUT_WORDS.update : PAYOUT_WORDS.goOn, earlier };
+  const words = ready ? (paused ? said.readyOnReturn : said.ready) : said.notReady;
+  return { title, words, lastKnown, paused, button: paused ? null : ready ? said.update : said.goOn, earlier };
 }
 
 /**
@@ -62,7 +69,7 @@ export async function startPayoutsFor(person: { id: string; email: string; name:
   // One of the accounts she had before a move, by the ID the screen was given: only ever one of her own.
   if (earlierId !== null) {
     const earlier = (await earlierAccountsOf(person.id)).find((one) => one.id === earlierId);
-    if (!earlier) throw new PayoutSetupError(MOVE_WORDS.notStarted);
+    if (!earlier) throw new PayoutSetupError(PAYOUT_REFUSALS.notStarted);
     return payoutSetupLink(earlier.accountId, { returnUrl: back, refreshUrl: back });
   }
   const accountId = await ensurePayoutAccount(person);

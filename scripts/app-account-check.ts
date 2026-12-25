@@ -151,7 +151,10 @@ async function main() {
   const { supportedBy } = await import("../src/lib/contributions/views");
   const { tipsBy } = await import("../src/lib/contributions/tips");
   const P = await import("../src/lib/notifications/phone-notices");
-  const { setSwitches } = await import("../src/lib/safety/switches");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  // The "Language" part is in the answer only while there is a language to choose (plans/171): this script asks in
+  // English, so it is there exactly while the founder has a language open. Both are right; the list follows the switch.
+  const accountParts = `blocked,close,details,identity,${(await switches()).openLanguages.length > 0 ? "language," : ""}notifications,password,photo,ratings`;
   type Outgoing = import("../src/lib/notifications/expo").Outgoing;
   type Taken = import("../src/lib/notifications/expo").Taken;
   type Receipt = import("../src/lib/notifications/expo").Receipt;
@@ -278,7 +281,7 @@ async function main() {
     console.log("\n2. Reading the account");
     const before = await rowOf(hana);
     const first = await read(hana);
-    check("the answer has these parts and no other", keys(first) === "blocked,close,details,identity,notifications,password,photo,ratings", keys(first));
+    check("the answer has these parts and no other", keys(first) === accountParts, keys(first));
     check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email, SUPPORT_EMAIL) && first.details.email === `Email: ${hana.email}. To change your email address, write to ${SUPPORT_EMAIL}.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "common,label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
     check("the password form's words and its two limits; the three sentences the form says", keys(first.password) === "button,changed,current,max,min,next,notKnown,title,wrong" && first.password.notKnown === ACCOUNT_WORDS.passwordNotKnown && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
     check("notifications: no sentence, the app's own label that names the phone too, and the switch as it stands", keys(first.notifications) === "calendar,reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === "" && first.notifications.reminders.label === ACCOUNT_WORDS.remindersApp && first.notifications.reminders.also === "" && first.notifications.reminders.on === true);
@@ -477,7 +480,7 @@ async function main() {
     await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: REASON }).where(eq(schema.user.id, hana.id));
     const pausedReply = await get(hana);
     const paused = pausedReply.json as AppAccount;
-    check("a paused account can read its account", pausedReply.status === 200 && keys(paused) === "blocked,close,details,identity,notifications,password,photo,ratings");
+    check("a paused account can read its account", pausedReply.status === 200 && keys(paused) === accountParts);
     check("its photo is shown, with no button and no way to the photo's screen", paused.photo.own !== null && paused.photo.own.id !== null && paused.photo.own.upload === null && paused.photo.own.remove === null && paused.photo.own.after === null && paused.photo.open === null);
     const pausedUpload = await upload(hana, { raw: form("picture") });
     const pausedRemove = await post(hana, "photo/remove");

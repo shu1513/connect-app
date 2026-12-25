@@ -4,13 +4,20 @@
  *
  * Nothing here decides an amount. The whole fee and the host's share are still worked out by
  * `splitCharge` in pricing.ts, exactly as before. This file only says how much of that fee is
- * whose, and writes the sentences, so that every page and the phone apps say the same.
+ * whose, and fills the sentences, so that every page and the phone apps say the same. The sentences
+ * themselves stand in the area "fee-terms" (./fee-terms.ts; plans/171, piece 3h).
  *
  * No database and no network.
  */
 import { moneyText } from "@/lib/format";
 import { DEFAULT_FEE_TERMS, PAYOUT_FEE_CENTS, splitCharge, type FeeTerms } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
+import { countryNameSaid } from "@/lib/home/country-names";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { percentIn } from "@/lib/home/percent";
+import { say, type BlanksOf } from "@/lib/home/say";
+import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 
 /** Connect's own part of the fee, in hundredths of a percent: 2%. The rest of the fee is Stripe's part. */
 export const CONNECT_PART_BPS = 200;
@@ -34,80 +41,103 @@ export function percentText(partCents: number, wholeCents: number): string {
   return wholeCents > 0 ? `${Math.round((partCents * 1000) / wholeCents) / 10}%` : "";
 }
 
-/** "2.9", "2": hundredths of a percent as a percentage, without a needless ".0". */
-const percentOf = (bps: number) => String(bps / 100);
-
 /**
  * What the sentences about the fee need to know about a host's country: the terms the code
- * charges by there, whose cards are "from home", the smaller extra percentage for a card from
+ * charges by there, whose cards are "from home" (the country's name as an English sentence says it, and its two
+ * letters, for a sentence in another language), the smaller extra percentage for a card from
  * the European Economic Area where there is one (Gibraltar), and whether Stripe's part includes
  * turning dollars into the host's own money. `feeWordsViewFor` in pay-way.ts gives it for a
  * country; without one the sentences are those of the 33 countries of plan 27.
  */
-export type FeeWordsView = { terms: FeeTerms; home: string; nearCardBps: number | null; exchangeIncluded: boolean };
+export type FeeWordsView = { terms: FeeTerms; home: string; homeCode: string; nearCardBps: number | null; exchangeIncluded: boolean };
 
-const CONNECT_WAY_VIEW: FeeWordsView = { terms: DEFAULT_FEE_TERMS, home: "the United States", nearCardBps: null, exchangeIncluded: false };
-
-/** "2.9% plus 30 cents", or "5.6%" where Stripe has no fixed amount. */
-const rateWords = (bps: number, fixedCents: number) => `${percentOf(bps)}%${fixedCents > 0 ? ` plus ${fixedCents} cents` : ""}`;
+const CONNECT_WAY_VIEW: FeeWordsView = { terms: DEFAULT_FEE_TERMS, home: "the United States", homeCode: "US", nearCardBps: null, exchangeIncluded: false };
 
 /** The cards that cost more than a card from home, each with where it is from and how much more: none, one or (Gibraltar) two. */
-function dearerCards(view: FeeWordsView): Array<{ from: string; bps: number }> {
+function dearerCards(view: FeeWordsView): Array<{ from: "outside" | "near" | "elsewhere"; bps: number }> {
   if (view.terms.foreignCardBps <= 0) return [];
-  if (view.nearCardBps === null) return [{ from: `from outside ${view.home}`, bps: view.terms.foreignCardBps }];
+  if (view.nearCardBps === null) return [{ from: "outside", bps: view.terms.foreignCardBps }];
   return [
-    { from: "from the European Economic Area", bps: view.nearCardBps },
-    { from: "from anywhere else", bps: view.terms.foreignCardBps },
+    { from: "near", bps: view.nearCardBps },
+    { from: "elsewhere", bps: view.terms.foreignCardBps },
   ];
 }
 
 /**
- * The fee in words, for the paragraph under "Getting paid" (the website and the phone apps). The
- * numbers are read from the terms the code charges by, so the sentence cannot drift from them.
+ * One sentence of the fee wording, filled for a reader (plans/171, piece 3h). `said` is the sentence as it was
+ * handed out for her, `english` the same entry of the English object. What stands INSIDE the sentence (a
+ * percentage's number, a country's name) is written in the sentence's own language: English while the sentence
+ * still waits for its translation, so that it is never half one language and half another.
  */
-export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
-  const { terms } = view;
+function filled<T extends string>(said: T, english: T, language: Language, values: (inside: Language) => BlanksOf<T>): string {
+  return say(said, values(sentenceLanguage(said, english, language)), language);
+}
+
+/** The country whose cards are "from home", as a sentence in this language names it: "the United States", "Australien". */
+const homeIn = (view: FeeWordsView, inside: Language): string => (inside === ENGLISH ? view.home : countryNameSaid(view.homeCode, view.home, inside));
+
+/** A part of a whole as a percentage's number, to one place after the point: "93.6". Empty when there is no whole. */
+const partIn = (partCents: number, wholeCents: number, inside: Language): string => (wholeCents > 0 ? percentIn(Math.round((partCents * 1000) / wholeCents) * 10, inside) : "");
+
+/**
+ * The fee in words, for the lines behind "Fees and how I am paid" (the website and the phone apps): one whole
+ * sentence each. The numbers are read from the terms the code charges by, so a sentence cannot drift from them.
+ * `terms`: the area "fee-terms" as handed out for the reader.
+ */
+export function feeRuleLinesSaid(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string[] {
+  const charged = view.terms;
   const dearer = dearerCards(view);
-  const cards =
-    dearer.length === 0
-      ? ""
-      : dearer.length === 1
-        ? ` A card ${dearer[0].from} costs another ${percentOf(dearer[0].bps)}%.`
-        : ` A card ${dearer[0].from} costs another ${percentOf(dearer[0].bps)}%, and a card ${dearer[1].from} outside ${view.home} another ${percentOf(dearer[1].bps)}%.`;
+  const one = <Key extends keyof FeeSentences["rule"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["rule"][Key]>) => filled(terms.rule[key], FEE_TERMS.rule[key], language, values);
   // Kept short on purpose (the founder, 6 December 2026): the whole fee first, then its two parts in one sentence.
-  return (
-    `The fee is ${rateWords(terms.percentBps, terms.fixedCents)} per paid call${dearer.length === 0 ? ", whatever card the customer pays with" : ""}: ` +
-    // The founder, 21 December 2026: say what each fee is for, in his words of the "Become a host" page.
-    `${APP_NAME}'s fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and the card payment company, Stripe, has a payment processing fee of ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}.` +
-    `${view.exchangeIncluded ? " Stripe's fee includes its 2% for turning dollars into your own money." : ""}` +
-    cards +
-    // The founder, 7 December 2026: say whose charge the 25 cents is (Stripe takes it from Connect for each payout).
-    ` Each collection costs ${PAYOUT_FEE_CENTS} cents, which is Stripe's charge.`
-  );
+  // The founder, 21 December 2026: say what each fee is for, in his words of the "Become a host" page.
+  const whole = (inside: Language) => ({ app: APP_NAME, percent: percentIn(charged.percentBps, inside), hosting: percentIn(CONNECT_PART_BPS, inside), stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside), cents: charged.fixedCents });
+  return [
+    charged.fixedCents > 0 ? one(dearer.length === 0 ? "fixedAnyCard" : "fixed", whole) : one(dearer.length === 0 ? "plainAnyCard" : "plain", whole),
+    ...(view.exchangeIncluded ? [terms.rule.exchange] : []),
+    ...(dearer.length === 1 ? [one("cardOutside", (inside) => ({ home: homeIn(view, inside), more: percentIn(dearer[0].bps, inside) }))] : []),
+    ...(dearer.length === 2 ? [one("cardsNearAndElsewhere", (inside) => ({ home: homeIn(view, inside), near: percentIn(dearer[0].bps, inside), far: percentIn(dearer[1].bps, inside) }))] : []),
+    one("collection", () => ({ cents: PAYOUT_FEE_CENTS })),
+  ];
 }
 
 /**
  * The fee worked out for one price, for the line under the price field: what a host gets of a
  * 15-minute call, the two parts with their rates and the total percentage, with a card from
  * home and with each kind of card that costs more. It stands on the sign-up form too, so nobody
- * applies without having read the rates.
+ * applies without having read the rates. Whole sentences, one after the other.
  */
-export function feeExampleWords(pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string {
+export function feeExampleSaid(terms: FeeSentences, pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}, language: Language = ENGLISH): string {
   const view = options.view ?? CONNECT_WAY_VIEW;
-  const { terms } = view;
-  const home = splitCharge(pricePer15Cents, terms, false);
-  const parts = feeParts({ paidCents: pricePer15Cents, feeCents: home.feeCents, percentBps: terms.percentBps });
-  const others = dearerCards(view).map((card) => {
-    const split = splitCharge(pricePer15Cents, { ...terms, foreignCardBps: card.bps }, true);
-    const stripeCents = feeParts({ paidCents: pricePer15Cents, feeCents: split.feeCents, percentBps: terms.percentBps }).stripeCents;
-    return ` With a card ${card.from}, Stripe's fee is ${moneyText(stripeCents)} (another ${percentOf(card.bps)}% of the payment), so ${percentText(split.feeCents, pricePer15Cents)} in total, and you get ${moneyText(split.hostShareCents)}.`;
+  const charged = view.terms;
+  const home = splitCharge(pricePer15Cents, charged, false);
+  const parts = feeParts({ paidCents: pricePer15Cents, feeCents: home.feeCents, percentBps: charged.percentBps });
+  const one = <Key extends keyof FeeSentences["example"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["example"][Key]>) => filled(terms.example[key], FEE_TERMS.example[key], language, values);
+  const first = (inside: Language) => ({ price: moneyText(pricePer15Cents), home: homeIn(view, inside), share: moneyText(home.hostShareCents), percent: partIn(home.hostShareCents, pricePer15Cents, inside) });
+  const twoParts = (inside: Language) => ({
+    app: APP_NAME,
+    hostingFee: moneyText(parts.connectCents),
+    hosting: percentIn(CONNECT_PART_BPS, inside),
+    stripeFee: moneyText(parts.stripeCents),
+    stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside),
+    cents: charged.fixedCents,
+    total: partIn(home.feeCents, pricePer15Cents, inside),
   });
-  return (
-    `${options.example ? "For example, of" : "Of"} a 15-minute call at ${moneyText(pricePer15Cents)}${view.exchangeIncluded ? `, paid with a card from ${view.home},` : ""} you get ${moneyText(home.hostShareCents)} (${percentText(home.hostShareCents, pricePer15Cents)}). ` +
-    `${APP_NAME}'s fee for hosting is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%), and the card payment company, Stripe, has a payment processing fee of ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}): ` +
-    `${percentText(home.feeCents, pricePer15Cents)} in total.` +
-    others.join("")
-  );
+  const others = dearerCards(view).map((card) => {
+    const split = splitCharge(pricePer15Cents, { ...charged, foreignCardBps: card.bps }, true);
+    const stripeCents = feeParts({ paidCents: pricePer15Cents, feeCents: split.feeCents, percentBps: charged.percentBps }).stripeCents;
+    return one(card.from === "outside" ? "cardOutside" : card.from === "near" ? "cardNear" : "cardElsewhere", (inside) => ({
+      home: homeIn(view, inside),
+      stripeFee: moneyText(stripeCents),
+      more: percentIn(card.bps, inside),
+      total: partIn(split.feeCents, pricePer15Cents, inside),
+      share: moneyText(split.hostShareCents),
+    }));
+  });
+  return [
+    options.example ? one(view.exchangeIncluded ? "forExampleHomeCard" : "forExample", first) : one(view.exchangeIncluded ? "ofHomeCard" : "of", first),
+    charged.fixedCents > 0 ? one("partsFixed", twoParts) : one("partsPlain", twoParts),
+    ...others,
+  ].join(" ");
 }
 
 /**
@@ -115,11 +145,21 @@ export function feeExampleWords(pricePer15Cents: number, options: { example?: bo
  * she gets of a 15-minute call, with a card from home. It names the card where another card would leave her less.
  * The whole example stands folded under it, and on the sign-up form in full.
  */
-export function feeShortWords(pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW): string {
+export function feeShortSaid(terms: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
   const home = splitCharge(pricePer15Cents, view.terms, false);
+  const amounts = { price: moneyText(pricePer15Cents), share: moneyText(home.hostShareCents) };
   const namesCard = dearerCards(view).length > 0 || view.exchangeIncluded;
-  return `At ${moneyText(pricePer15Cents)} per 15 minutes you get ${moneyText(home.hostShareCents)}${namesCard ? ` with a card from ${view.home}` : ""}.`;
+  return namesCard ? filled(terms.shortHomeCard, FEE_TERMS.shortHomeCard, language, (inside) => ({ ...amounts, home: homeIn(view, inside) })) : filled(terms.short, FEE_TERMS.short, language, () => amounts);
 }
+
+/**
+ * The same three in English, as one text each: what they have always returned, to the letter. For the tests and the
+ * check scripts. No screen reads them any more: the rules above a host's earnings read the lines in the reader's
+ * language (./earnings-lines.ts).
+ */
+export const feeRuleWords = (view: FeeWordsView = CONNECT_WAY_VIEW): string => feeRuleLinesSaid(FEE_TERMS, view, ENGLISH).join(" ");
+export const feeExampleWords = (pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string => feeExampleSaid(FEE_TERMS, pricePer15Cents, options, ENGLISH);
+export const feeShortWords = (pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW): string => feeShortSaid(FEE_TERMS, pricePer15Cents, view, ENGLISH);
 
 /** The price a new host's form starts with, which the example on the sign-up form is worked out for: $20. */
 export const EXAMPLE_PRICE_PER_15_CENTS = 2000;

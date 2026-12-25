@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { withNotice } from "@/lib/notice";
 import { refreshPayoutsReady } from "@/lib/payments/hosts";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
 /**
  * Where Stripe sends a host back after its payout form. Arriving here proves
@@ -10,14 +11,16 @@ import { requireUser } from "@/lib/session";
  */
 export default async function PayoutsReturnPage() {
   const user = await requireUser("/host/payouts-return");
+  // The Hosting page shows the sentence as it arrives, so it is made here, in the reader's language (plans/171, piece 3h).
+  const said = words(await viewerLanguage(), "payouts");
   let notice: string;
   try {
     notice = (await refreshPayoutsReady(user.id))
-      ? PAYOUT_WORDS.readyOnReturn
-      : PAYOUT_WORDS.notReady;
+      ? said.readyOnReturn
+      : said.notReady;
   } catch (error) {
     console.error("[payments] could not check a payout account with Stripe", error);
-    notice = PAYOUT_WORDS.notCheckedOnReturn;
+    notice = said.notCheckedOnReturn;
   }
   redirect(withNotice("/host", notice));
 }

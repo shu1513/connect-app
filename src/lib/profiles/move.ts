@@ -45,9 +45,13 @@ import type { HostUser } from "@/lib/payments/host-account";
 import { payWayOf } from "@/lib/payments/pay-way";
 import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
-import { hostCountries, hostCountryName, isHostCountry, SIX_NAMES_OR } from "./countries";
+import { APP_NAME } from "@/lib/home/app-name";
+import { hostCountries, hostCountryName, inSentence, isHostCountry, SIX_NAMES_OR } from "./countries";
 import { changeOwnCountry, nothingWithMoney } from "./country-change";
-import { ACCOUNT_WORDS, COUNTRY_WORDS, MOVE_WORDS, moveAlready, moveSwitched } from "./hosting-words";
+import type { Across } from "./country-lines";
+import { COUNTRY_REFUSALS } from "./country-refusals";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { MOVE_WORDS, moveSwitched } from "./hosting-words";
 import { openPersonIn, ProfileError } from "./profiles";
 
 type Reader = Pick<typeof db, "select">;
@@ -108,21 +112,26 @@ async function waitsAtConnect(hostId: string, reader: Reader): Promise<boolean> 
   return hasShareAtConnect(reader, hostId);
 }
 
-/** The sentence a host reads after the switch from one country to another. */
+// plans/171, part 5. The sentence of the message and the email a host gets after the switch from one country to another, in English.
 const switchedWords = (fromCountry: string, toCountry: string): string =>
   moveSwitched(hostCountryName(toCountry), { from: hostCountryName(fromCountry), fromWay: payWayOf(fromCountry), toWay: payWayOf(toCountry) });
 
-/** The same sentence for a page shown right after the switch: read from her latest change of country. */
-export async function switchedWordsOf(userId: string, reader: Reader = db): Promise<string | null> {
+/**
+ * For a page shown right after the switch, which says that sentence in its reader's language (`switched` in
+ * ./country-lines.ts): the country she is in now and the move seen from both ends, read from her latest change of
+ * country. Countries by their two letters.
+ */
+export async function lastSwitchOf(userId: string, reader: Reader = db): Promise<{ to: string; across: Across } | null> {
   const [last] = await reader
     .select({ from: schema.hostCountryChanges.fromCountry, to: schema.hostCountryChanges.toCountry })
     .from(schema.hostCountryChanges)
     .where(eq(schema.hostCountryChanges.userId, userId))
     .orderBy(desc(schema.hostCountryChanges.createdAt))
     .limit(1);
-  return last ? switchedWords(last.from, last.to) : null;
+  return last ? { to: last.to, across: { from: last.from, fromWay: payWayOf(last.from), toWay: payWayOf(last.to) } } : null;
 }
 
+// plans/171, part 4.
 /** On the website only, for a host with a project, before she starts a move (the phone apps say nothing about a project). */
 export const MOVE_PROJECT_NOTE = `Projects are not offered for hosts based in ${SIX_NAMES_OR}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.`;
 
@@ -144,7 +153,8 @@ export async function projectNoteFor(hostId: string, country: string, reader: Re
  *   Connect holds money, who is offered the 33 only);
  * - `move`: she can start a move;
  * - `moving`: a move is under way (to which country);
- * - `refused`: she cannot start one now, with the sentence that says why;
+ * - `refused`: she cannot start one now, with the sentence that says why, in English (`owes` of the area
+ *   "country-refusals", the one reason there is: a screen says that entry in its reader's language);
  * - `none`: nothing is offered (a paused account).
  */
 export type CountryWay =
@@ -164,7 +174,7 @@ export async function countryWayOf(host: { id: string; paused: boolean }, countr
   // there is none to leave (`startMove`). Into one of the six only if Connect holds nothing for her.
   const [settings] = await reader.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, host.id));
   if (!settings?.accountId) return { is: "at_once", anyWay: !(await waitsAtConnect(host.id, reader)) };
-  if (await owesOrDisputed(host.id, reader)) return { is: "refused", words: MOVE_WORDS.owes };
+  if (await owesOrDisputed(host.id, reader)) return { is: "refused", words: COUNTRY_REFUSALS.owes };
   return { is: "move" };
 }
 
@@ -176,7 +186,7 @@ export type CountryChange = { is: "changed"; country: string; hadAccount: boolea
  * money is changed at once; every other host starts a move. A refusal is a ProfileError she can read.
  */
 export async function changeCountryFor(userId: string, toCountry: string): Promise<CountryChange> {
-  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   if (!(await openMoveOf(userId)) && (await nothingWithMoney(userId))) {
     const changed = await changeOwnCountry(userId, toCountry);
     return { is: "changed", ...changed };
@@ -190,7 +200,7 @@ export async function changeCountryFor(userId: string, toCountry: string): Promi
  * Pressing again for the same country gives the move that is under way.
  */
 export async function startMove(userId: string, toCountry: string): Promise<CountryChange> {
-  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   return db.transaction(async (tx) => {
     // Her calendar first: this step may change her country at once (a host with no payout account), and every
     // change of country takes that lock before anything else (country-change.ts). Then the order of locks
@@ -198,26 +208,27 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
     await lockCalendar(tx, userId);
     await openPersonIn(tx, userId);
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-    if (!profile) throw new ProfileError(ACCOUNT_WORDS.needsProfile);
+    if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
     const open = await openMoveOf(userId, tx);
     if (open) {
       if (open.toCountry === toCountry) return { is: "moving", country: hostCountryName(toCountry) };
-      throw new ProfileError(moveAlready(hostCountryName(open.toCountry)));
+      // (`to`: the country by its two letters, for whoever says this in another language: ./country-lines.ts.)
+      throw new ProfileError(COUNTRY_REFUSALS.moveAlready, { country: inSentence(hostCountryName(open.toCountry)), to: open.toCountry });
     }
-    if (profile.country === toCountry) throw new ProfileError(COUNTRY_WORDS.same);
+    if (profile.country === toCountry) throw new ProfileError(COUNTRY_REFUSALS.same);
     if (!settings?.accountId) {
       // A host who comes here has had something with money (changeCountryFor). What Connect holds for her, and a
       // tip on its way to her, is sent to a payout account in one of the 33 countries: without one she cannot
       // change into one of the six, where her account would be of the other kind. She sets up payouts where she
       // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
-      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(MOVE_WORDS.payoutsFirst);
+      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
       const now = new Date();
       await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
       await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: profile.country, toCountry, fromAccountId: null });
       return { is: "changed", country: hostCountryName(toCountry), hadAccount: false };
     }
-    if (await owesOrDisputed(userId, tx)) throw new ProfileError(MOVE_WORDS.owes);
+    if (await owesOrDisputed(userId, tx)) throw new ProfileError(COUNTRY_REFUSALS.owes);
     await tx.insert(moves).values({ userId, fromCountry: profile.country, toCountry });
     return { is: "moving", country: hostCountryName(toCountry) };
   });
@@ -230,7 +241,7 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
  */
 export async function moveAccount(user: HostUser): Promise<string> {
   const move = await openMoveOf(user.id);
-  if (!move) throw new ProfileError(MOVE_WORDS.noMove);
+  if (!move) throw new ProfileError(COUNTRY_REFUSALS.noMove);
   if (move.accountId) return move.accountId;
   // The ID is written on the move the moment Stripe gives it, also on a move that was cancelled meanwhile: so the
   // account can always be closed, whatever fails next. (An account Stripe then says is in another country stays on
@@ -240,7 +251,7 @@ export async function moveAccount(user: HostUser): Promise<string> {
   if (now && !now.endedAt) return accountId;
   // She cancelled while Stripe was being asked: the account, never used, is closed at once (or by the helper).
   await closeMoveAccount(move.id, accountId).catch((error) => console.error(`[profiles] the account of cancelled move ${move.id} could not be closed now; the helper tries again`, shortError(error)));
-  throw new ProfileError(MOVE_WORDS.noMove);
+  throw new ProfileError(COUNTRY_REFUSALS.noMove);
 }
 
 /** Stripe's own form for the new account of the move that is under way. A link works once. */
@@ -327,6 +338,7 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
       at = now;
     }
     const said = switchedWords(move.fromCountry, move.toCountry);
+    // plans/171, part 5.
     await tell(tx, { to: person, key: `host-moved:${move.id}`, subject: MOVE_WORDS.switchedSubject, text: said, path: "/host" });
     return "switched";
   });

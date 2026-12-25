@@ -6,6 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "@/lib/earnings-rules";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -15,8 +16,9 @@ import { Sentence } from "@/ui/sentence";
  * collected yet, the button to collect it, and what her last collection really did, as the
  * website's Hosting page shows it.
  *
- * Every amount and every sentence is the server's; nothing about money is worked out on the
- * phone. Whenever this screen comes to the front it asks the server afresh. A press sends the
+ * Every amount and every sentence is the server's, in her language
+ * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i); nothing about money is worked out on the
+ * phone, and the screen types no sentence of its own. Whenever this screen comes to the front it asks the server afresh. A press sends the
  * number that came with the button, says what the server answered, and reads everything again:
  * what stands on the screen afterwards is whatever that reading says.
  *
@@ -25,6 +27,8 @@ import { Sentence } from "@/ui/sentence";
  */
 export default function HostEarningsScreen() {
   const { refresh: askOpening } = useOpening();
+  // Until the server's answer is here, the screen's name is the Hosting screen's row that led to it.
+  const title = useWords("hosting").app.earnings;
   const [page, setPage] = useState<AppEarnings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -93,7 +97,8 @@ export default function HostEarningsScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   const box = page?.box ?? null;
-  const folded = waitingFolds(box?.waiting?.lines.length ?? 0);
+  const fold = box?.waiting?.fold;
+  const folded = waitingFolds(box?.waiting?.lines.length ?? 0, fold);
   return (
     <Page
       said={said}
@@ -106,7 +111,7 @@ export default function HostEarningsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "My earnings"}</Title>
+      <Title>{page?.title ?? title}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
@@ -130,8 +135,9 @@ export default function HostEarningsScreen() {
                   // Asked once more, in the page, with the same sentence and its amounts.
                   <Card>
                     <Words>{box.collect.words}</Words>
-                    <Words>Are you sure?</Words>
-                    <Button label={`Yes: ${box.collect.button}`} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
+                    {/* The question and its "yes" are the server's. A server from before sends neither: the button's own name then stands under the sentence. */}
+                    {box.collect.sure ? <Words>{box.collect.sure}</Words> : null}
+                    <Button label={box.collect.yes ?? box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
                     <Button label={box.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(false)} />
                   </Card>
                 ) : (
@@ -151,10 +157,10 @@ export default function HostEarningsScreen() {
                 <Card>
                   <Sentence parts={box.waiting.words} />
                   {/* The total always stands. More than six lines are folded behind one button, as on the website. */}
-                  {folded ? (
-                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: listOpen }} accessibilityLabel={waitingFoldLabel(listOpen, box.waiting.lines.length)} onPress={() => setListOpen(!listOpen)} style={styles.fold}>
+                  {folded && fold ? (
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: listOpen }} accessibilityLabel={waitingFoldLabel(listOpen, fold)} onPress={() => setListOpen(!listOpen)} style={styles.fold}>
                       <Words>
-                        {listOpen ? "▾" : "▸"} {waitingFoldLabel(listOpen, box.waiting.lines.length)}
+                        {listOpen ? "▾" : "▸"} {waitingFoldLabel(listOpen, fold)}
                       </Words>
                     </Pressable>
                   ) : null}
@@ -175,6 +181,7 @@ export default function HostEarningsScreen() {
                 </Card>
               ) : null}
               {box.last ? <Sentence parts={box.last} /> : null}
+              {/* plans/171, part 4. */}
               {box.owed ? (
                 // Money she owes back, or that was taken back: each entry in the server's sentence, with the way to its own screen.
                 <Card>
@@ -187,6 +194,7 @@ export default function HostEarningsScreen() {
                   ))}
                 </Card>
               ) : null}
+              {/* plans/171, part 4. */}
               {box.disputes ? (
                 // Her bank disputes: those that are open, and the latest that are over. Each entry leads to its own screen (part 16c).
                 <Card>

@@ -7,19 +7,22 @@
  * state is what was last known). It never reads a project, earnings or a membership, and never
  * hands on the reason a person at Connect typed when a profile was declined or suspended.
  */
+import { COUNTRY_CHANGE_WORDS } from "@/lib/home/country-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
-import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, feeShortWords } from "@/lib/payments/fee-parts";
+import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
+import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
-import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
+import { countrySaidIn } from "@/lib/profiles/country-said";
 import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { countryChoicesIn, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, countryNameIn, hostCountries } from "@/lib/profiles/countries";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -30,14 +33,14 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { COUNTRY_WORDS, gettingStarted, HOSTING_WORDS, MOVE_WORDS, moveUnderWay } from "@/lib/profiles/hosting-words";
+import { gettingStarted, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { startLine, startReadings, withoutStretches } from "@/lib/home/hosting-frame-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -69,8 +72,8 @@ export async function hostingFor(
   /**
    * The language to answer in (`AppRequest.language`). The frame of the screen, "Getting started" and applying are
    * said in it (plans/171, piece 3c), the rows about her profile, her price, her cancelling rule and who can ask
-   * (piece 3d), and her accounts, her intro video and the slide of her videos (piece 3e); her photo and her payout
-   * account still say English until their own pieces. English when left out.
+   * (piece 3d), her accounts, her intro video and the slide of her videos (piece 3e), and changing her country
+   * with the fee under her price (piece 3h), and her photo (piece 3f). English when left out.
    */
   language: Language = ENGLISH,
 ): Promise<AppHosting> {
@@ -78,6 +81,9 @@ export async function hostingFor(
   // What she agrees to and states when she applies: an area of its own, which only the server says (plans/171, part 3, rule 3).
   const terms = words(language, "host-terms");
   const mine = hostProfileSaidIn(language);
+  // Changing her country and a move, and the fee wording she reads (plans/171, piece 3h).
+  const countrySaid = countrySaidIn(language);
+  const fees = feeSaidIn(language);
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
@@ -94,7 +100,10 @@ export async function hostingFor(
   // How she can change her country, as on the website (plans/83): at once while nothing has happened with money
   // (part 1), by a move after that (part 2), or not at the moment.
   const countryWay: CountryWay = profile ? await countryWayOf(person, profile.country) : { is: "none" };
-  const toChoices = (countries: readonly { code: string; name: string }[]) => countries.map((country) => ({ value: country.code, label: country.name }));
+  const toChoices = (countries: readonly { code: string; name: string }[]) => countryChoicesIn(countries, language).map((country) => ({ value: country.code, label: country.name }));
+  // The country inside the app's question "Your new country: Germany." follows that sentence: English while it waits.
+  const questionIn = sentenceLanguage(countrySaid.said.sureCountry, COUNTRY_CHANGE_WORDS.sureCountry, language);
+  const namedInQuestion = (countries: readonly { code: string }[]) => Object.fromEntries(countries.map((country) => [country.code, countryNameIn(country.code, questionIn)]));
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -162,12 +171,14 @@ export async function hostingFor(
           summary: mine.summary({ name: profile.displayName, handle: profile.handle, country: profile.country }),
           countryChange:
             countryWay.is === "at_once"
-              ? { open: COUNTRY_WORDS.open, hint: sixOpen && !countryWay.anyWay ? `${COUNTRY_WORDS.hint} ${MOVE_WORDS.payoutsFirstHint}` : COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: signUpCountryNotes(sixOpen && countryWay.anyWay) }
+              ? // (One sentence opens the form and is its button: the apps tell a change at once from a move by that. Two whole sentences, one after the other, where the website has two paragraphs.)
+                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: fees.countryNotes(sixOpen && countryWay.anyWay), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)) }
               : countryWay.is === "move"
-                ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: signUpCountryNotes(sixOpen) }
+                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: fees.countryNotes(sixOpen), named: namedInQuestion(moveCountries(profile.country, sixOpen)) }
                 : null,
-          countryFixed: countryWay.is === "moving" ? moveUnderWay(hostCountryName(profile.country), hostCountryName(countryWay.toCountry)) : countryWay.is === "refused" ? countryWay.words : COUNTRY_WORDS.fixed,
-          move: countryWay.is === "moving" ? { goOn: person.paused ? null : MOVE_WORDS.goOn, cancel: MOVE_WORDS.cancel, cancelSure: MOVE_WORDS.cancelSure } : null,
+          // (Refused: the one reason there is, profiles/move.ts: she owes money back, or a bank dispute is open.)
+          countryFixed: countryWay.is === "moving" ? countrySaid.underWay(profile.country, countryWay.toCountry) : countryWay.is === "refused" ? countrySaid.refusals.owes : countrySaid.said.fixed,
+          move: countryWay.is === "moving" ? { goOn: person.paused ? null : countrySaid.said.goOn, cancel: countrySaid.said.cancel, cancelSure: countrySaid.terms.cancelSure } : null,
           displayName: profile.displayName,
           about: profile.about,
           languages: profile.languages,
@@ -190,7 +201,7 @@ export async function hostingFor(
       about: { max: ABOUT_MAX },
       countries: countryChoicesIn(hostCountries(sixOpen), language).map((country) => ({ value: country.code, label: country.name })),
       // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
-      countryFees: signUpCountryNotes(sixOpen),
+      countryFees: fees.countryNotes(sixOpen),
       countryHint: mine.said.countryHint,
       // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
       countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network, sixOpen }),
@@ -206,12 +217,12 @@ export async function hostingFor(
         notes: profile
           ? [
               // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
-              feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country)),
-              ...(ownCurrencyWords(profile.country) ? [ownCurrencyWords(profile.country)!] : []),
+              fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country)),
+              ...(fees.ownCurrency(profile.country) ? [fees.ownCurrency(profile.country)!] : []),
               ...(profile.topPricePer15Cents !== null ? [mine.topPrice(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),
             ]
-          : [feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })],
+          : [fees.example(EXAMPLE_PRICE_PER_15_CENTS, { example: true })],
       },
     },
     rules: {
@@ -236,8 +247,7 @@ export async function hostingFor(
 
 /**
  * A person's photo part for the app's Account screen: their accounts are read here. `host`: whether they have a host profile.
- * `language`: the asker's (plans/171, piece 3e): "Unlink" beside a connected account and its question are said in it;
- * the photo's own sentences say English until their piece (3f).
+ * `language`: the asker's (plans/171, pieces 3e and 3f): every sentence of the part is said in it.
  */
 export async function photoPartFor(userId: string, host: boolean, language: Language = ENGLISH): Promise<AppHostingPhoto> {
   return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)), host, language);
@@ -255,6 +265,9 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
   const { photo, locked } = await ownPhotoState(userId);
   // "Unlink" and "Unlink Instagram?" beside a connected account, in the asker's language (plans/171, piece 3e).
   const mine = host ? null : await accountsSaid(language);
+  // The photo's own sentences, in the asker's language (plans/171, piece 3f).
+  const own = await photoPartSaid(language);
+  const said = own.photo;
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt);
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
   const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
@@ -262,31 +275,34 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
   const fromTikTok = Boolean(tiktok?.providerAccountId);
   const fromYouTube = can.youtube && YOUTUBE_CHANNEL.test(confirmed("youtube")?.providerAccountId ?? "");
   const label = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
-  const button = (network: string, words: string) => (photo?.network === network ? PHOTO_WORDS.update : words);
+  const button = (network: string) => (photo?.network === network ? said.update : own.use(label(network)));
   // Said to someone with no host profile while a sign-in is set up and they have connected none of those accounts.
   // (Whether they have connected one, not whether its picture can be taken just now: with an account connected the
   // sentence would be untrue.)
   const connectedAny = ["instagram", "tiktok", "youtube"].some((network) => confirmed(network));
   const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !connectedAny;
   return {
-    title: PHOTO_WORDS.title,
-    locked: locked ? PHOTO_WORDS.locked : null,
+    title: said.title,
+    locked: locked ? own.locked : null,
     // No sentence above the photo in the apps: none for a host (the founder, 15 December 2026) and none for anyone
     // else (the founder, 16 December 2026). An account is connected on the website only, and the website still says
     // there who sees it (plans/132). The key stays because the apps look for it.
     intro: "",
     id: locked ? null : (photo?.id ?? null),
-    from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [] : [`From ${label(photo.network)} @${photo.sourceNameKey}.`],
-    consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
-    upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
-    instagram: !locked && fromInstagram ? button("instagram", PHOTO_WORDS.useInstagram) : null,
-    youtube: !locked && fromYouTube ? button("youtube", PHOTO_WORDS.useYouTube) : null,
-    tiktok: !locked && fromTikTok ? button("tiktok", PHOTO_WORDS.useTikTok) : null,
-    remove: !locked && photo ? PHOTO_WORDS.remove : null,
+    from: !photo ? [host ? said.none : said.noneForHosts] : photo.network === "upload" ? [] : [own.from(label(photo.network), String(photo.sourceNameKey))],
+    // What a person agrees to before the first photo is checked: an area of its own (plans/171, part 3, rule 3). The
+    // other answer is the apps' own "Not now".
+    consent: { title: own.terms.title, words: own.terms.consent, agree: own.terms.agree, no: own.notNow },
+    upload: locked ? null : { label: photo ? said.uploadAnother : said.uploadFirst, fromPictures: said.fromPictures, fromCamera: said.fromCamera },
+    instagram: !locked && fromInstagram ? button("instagram") : null,
+    youtube: !locked && fromYouTube ? button("youtube") : null,
+    tiktok: !locked && fromTikTok ? button("tiktok") : null,
+    // "Remove" is the word of "My cards" (a sentence stands once).
+    remove: !locked && photo ? own.remove : null,
     after: null,
     // (The line about TikTok is sent whenever a TikTok account is connected, as it always was: an app from before
     // the TikTok button knows no other way. An app that draws the button leaves the line out.)
-    elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
+    elsewhere: locked ? [] : [...(tiktok ? [host ? own.tiktokOnWebsite : own.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [own.connectOnWebsite] : [])],
     // The accounts someone with no host profile has connected, each with "Unlink", as on the website's Account
     // page (plans/137-disconnect-an-account.md). Also beside a locked photo: an account can still be taken away then.
     accounts: !mine
@@ -341,6 +357,7 @@ async function accountsPart(userId: string, socials: SocialAccount[], now: Date,
  * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
 /** A person's slide "Show my newest videos to hosts I book" for one linked account (plans/166, rules 1 to 4), or null where there is none. */
+// plans/171, part 3: a customer's videos for his host, moved later (piece 3t).
 function hostVideosSlide(social: SocialAccount): AppHostVideosSlide | null {
   return canShowVideos(social) ? { label: CUSTOMER_VIDEOS_WORDS.slide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
 }

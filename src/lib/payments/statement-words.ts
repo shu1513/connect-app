@@ -14,7 +14,8 @@
  * What goes into a blank: `{app}`, the app's name; `{year}`, the year as four digits; `{amount}`, money as it is
  * written everywhere ("$12.34"); a country's name; a day or a month as the date helper writes it. "<b>…</b>":
  * words the page stresses. A label that another sentence names in quotation marks ("Sent to me", "Given back")
- * is written there as it stands in `columns`; "My earnings" is the heading of that part of the Hosting page.
+ * is written there as it stands in `columns`; `{earnings}` is the heading of the earnings part of the Hosting
+ * page, read from where that page reads it (the area "hosting"), so that it stands once.
  *
  * Sentences only. The functions that pick and fill one are in ./statement.ts.
  */
@@ -80,7 +81,7 @@ export const STATEMENT_WORDS = {
     feesCents: "<b>{app}'s fees:</b> the fee on calls, memberships and contributions: Stripe's payment processing fee and {app}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.",
     tipFeesCents: "<b>Payment fees on tips:</b> the card payment fee that is part of what your customers paid for tips.",
     shareCents:
-      "<b>My share:</b> what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when {app} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that {app} once paid from its own money did not; that is in \"Carried by {app}\"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under \"My earnings\".",
+      "<b>My share:</b> what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when {app} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that {app} once paid from its own money did not; that is in \"Carried by {app}\"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under \"{earnings}\".",
     sentCents: "<b>Sent to me:</b> what {app} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.",
     /** `{lastDay}`, `{secondDay}`: the last day of a year and the second day of the next, without their years ("31 December", "2 January"). `{january}`: that month by its name. */
     takenBackCents:

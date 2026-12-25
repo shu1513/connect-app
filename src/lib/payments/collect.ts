@@ -30,7 +30,7 @@ import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contr
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
 import { AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace, type PlaceOf } from "./collect-place";
-import { COLLECT_REFUSALS, EARNINGS_WORDS } from "./earnings-words";
+import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "./collect-refusals";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { placeAccountReady, refreshPayoutsReady } from "./hosts";
 import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
@@ -53,14 +53,20 @@ import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Said for a collection's number that is not one, or that is another host's. */
-export const NOT_VALID = "This request is not valid. Reload the page and try again.";
+/**
+ * Said for a collection's number that is not one, or that is another host's. Its sentence is the area
+ * "earnings-refusals"'s (plans/171, piece 3i): whoever catches it asks which refusal it is, never what it says.
+ */
+export const NOT_VALID = EARNINGS_REFUSALS.notValid;
+// plans/171, part 4.
+// (A closed account and a deleted one: only a press of hers that arrives late, after the account was closed or deleted, is answered with these two.)
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
+export const DELETED_ACCOUNT = `This account was deleted by its owner. What is left is sent by ${APP_NAME} by itself.`;
+// What only the helper or the founder is answered with stays English.
 export const NO_WAITED_SHARE = "None of the earnings that are ready has waited 75 days.";
 export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
-export const DELETED_ACCOUNT = `This account was deleted by its owner. What is left is sent by ${APP_NAME} by itself.`;
-export const DISPUTE_MESSAGE_WAITING =
-  "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
+/** A host reads this one: the area "earnings-refusals" has its sentence. */
+export const DISPUTE_MESSAGE_WAITING = EARNINGS_REFUSALS.disputeWaiting;
 
 /** A share that was charged and has not been sent to the host. */
 const UNSENT = and(eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]));
@@ -639,7 +645,7 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
     } catch (error) {
       if (!(error instanceof LookAgain)) throw error;
       // (Her earnings kept changing under three looks in a row: nothing was accepted, and she can press again.)
-      if (look >= 3) throw new MoneyError(EARNINGS_WORDS.notNow);
+      if (look >= 3) throw new MoneyError(EARNINGS_REFUSALS.notNow);
     }
   }
 }

@@ -1,9 +1,13 @@
 import { router } from "expo-router";
 import { isHosting } from "@/lib/hosting-rules";
+import { wordsNow } from "@/lib/language";
 import { PhotoScreen, type PhotoShown } from "@/ui/photo-screen";
 
-/** A host's photo part in the Hosting answer. Someone who has not applied yet has none, and is told so. */
-const pick = (data: unknown): PhotoShown | null => (isHosting(data) ? { photo: data.photo, paused: data.paused, name: data.profile?.displayName ?? "", none: "You can choose a photo here once you have applied to host." } : null);
+/**
+ * A host's photo part in the Hosting answer. Someone who has not applied yet has none, and is told so, in the
+ * language in effect when the answer is read (the area "photo"; plans/171, piece 3f).
+ */
+const pick = (data: unknown): PhotoShown | null => (isHosting(data) ? { photo: data.photo, paused: data.paused, name: data.profile?.displayName ?? "", none: wordsNow("photo").app.applyFirst } : null);
 const TO = {
   upload: "/api/app/hosting/photo",
   remove: "/api/app/hosting/photo/remove",

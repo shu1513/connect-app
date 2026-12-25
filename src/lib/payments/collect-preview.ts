@@ -10,10 +10,12 @@
  * It only reads. The place is chosen from the books; a press also asks Stripe (collect.ts).
  */
 import { db } from "@/db";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { HOME_COUNTRY, hostCountryName } from "@/lib/profiles/countries";
+import { words } from "@/words/areas";
 import { placeToCollect, wouldCollect, type Earning } from "./collect";
 import { AT_CONNECT } from "./collect-place";
-import { onePlaceWords } from "./earnings-words";
+import { onePlaceSaid } from "./earnings-lines";
 import { placeAccountReady } from "./hosts";
 import { accountOfPlace } from "./place";
 
@@ -35,9 +37,10 @@ export type CollectPreview = {
 /**
  * `linked` is what the page knows about where she is today: whether the account linked to her is ready (as last
  * written down, or as Stripe said just now), whether she is abroad, and whether she is paid in her own name. With
- * nothing ready, it is what is shown.
+ * nothing ready, it is what is shown. `language`: the reader's, for that one sentence (plans/171, piece 3i); English
+ * for a check that hands none.
  */
-export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }): Promise<CollectPreview> {
+export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }, language: Language = ENGLISH): Promise<CollectPreview> {
   const first = placeToCollect(ready);
   if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null };
   // As a press does: a place whose account is not ready is passed over for the next one. When none is ready, it is
@@ -60,7 +63,7 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
       payoutsReady,
       ownAccount,
       abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
-      onePlace: choice.places > 1 ? onePlaceWords(ownAccount && account ? hostCountryName(account.country) : null) : null,
+      onePlace: choice.places > 1 ? onePlaceSaid(words(language, "earnings-terms"), ownAccount && account ? { code: account.country, name: hostCountryName(account.country) } : null, language) : null,
     };
     if (payoutsReady || choice.places === 1) return preview;
     shown ??= preview;

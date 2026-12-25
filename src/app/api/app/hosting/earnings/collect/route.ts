@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const body = (await request.json().catch(() => null)) as unknown;
   const sent = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
-  const done = await collectFor(asked.person!.id, sent.collectionId);
-  if ("refused" in done) return done.refused === null ? refuse("not_valid") : refuse("not_valid", done.refused);
+  const done = await collectFor(asked.person!.id, sent.collectionId, asked.language);
+  if ("refused" in done) return refuse("not_valid", done.refused ?? undefined, undefined, asked.language);
   return answer(done satisfies AppEarningsCollected);
 }

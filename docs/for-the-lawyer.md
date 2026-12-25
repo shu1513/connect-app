@@ -7386,6 +7386,40 @@ nobody but the founder can see any of it):**
   quarter of it." and "The fixed card fee comes out of your share for each payment. A
   long call can be more than one payment." She reads them; no press records them. The
   same question as for points 36 to 38.
+- 41. The question before a photo is checked (piece 3f), group `photo-terms` (3
+  sentences): the title "Before my photo is checked", the question "Before anyone sees
+  your photo, our copy of it is checked automatically, to keep out pictures that break the
+  rules. For that check our copy is sent, without your name or anything else about you, to
+  these companies: OpenAI, Microsoft (Azure AI Content Safety) and Sightengine. Do you
+  agree to that?", and the button "I agree". Two things for the lawyer. First: nothing is
+  recorded on the server with the press, and no version of the wording; the phone keeps
+  one mark per person. Second, noticed while moving it: only the phone apps ask this. The
+  website sends a picture to the same three companies with no question and relies on the
+  privacy page. Should the website ask too, and should the "yes" be recorded with the
+  wording's version? May the question be shown translated before the lawyer has read it?
+- 42. Changing her country, and a move (piece 3h), group `country-terms` (5 sentences):
+  what she reads before she presses ("You can change this at once because you have not
+  been paid through Creator Blvd yet. …", "Stripe never changes the country of a payout
+  account. So a move means a second payout account, for your new country. …") and the
+  three questions "Change your country?", "Start your move?", "Cancel your move? The new
+  payout account is closed. Nothing else changes." What she reads AFTER a move (where her
+  earnings go now, the earlier account) stands in the ordinary groups `country` and
+  `payouts`: for the lawyer to say whether those belong with the agreed wording too.
+- 43. The fee in words (piece 3h), group `fee-terms` (26 sentences): the fee rule in each
+  reading ("The fee is 4.9% plus 30 cents per paid call: Creator Blvd's fee for hosting is
+  2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30
+  cents."), the worked example under her price, the short line "At $25.00 per 15 minutes
+  you get $23.47.", the three sentences for the six countries where she is paid in her own
+  name, and the four about being paid in her own currency. These sentences were glued
+  from pieces before and are whole sentences now; English reads to the letter as before.
+  A translation of a fee sentence is a statement about money: may it be shown before the
+  lawyer has read it, and which text counts if a translation differs?
+- 44. "My earnings" (piece 3i), group `earnings-terms` (58 sentences): the rules behind
+  "Fees and how I am paid" (collect once every 24 hours, when money is ready, a member's
+  month), why she cannot collect yet, what a press on "Collect earnings" sends and costs
+  with its question "Are you sure?" and "Yes: Collect earnings", why a line still waits
+  (11 reasons), what her last collection did (19 readings), and the answers to a press.
+  The same two questions as for point 43.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
