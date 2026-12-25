@@ -136,7 +136,9 @@ describe('the page "Confirm who I am" reads in English as it always did', () => 
       "Before you can accept it, you need to confirm who you are, and you have used all 3 tries of the ID check. Please write to us.",
     ]);
     const handedOut = Object.values(AREAS).flatMap((area) => sentencesOf(area).map((one) => one.english));
-    for (const email of Object.values(ID_CHECK_EMAILS)) expect(handedOut).not.toContain(email);
+    // (The three lines of the email about a new request are moved: that email reads them from the area
+    // "booking-email-terms", in the host's language. Piece 5b; src/lib/booking/email-words.test.ts holds the two equal.)
+    for (const email of [ID_CHECK_EMAILS.holderSubject, ID_CHECK_EMAILS.holderEmail]) expect(handedOut).not.toContain(email);
   });
 });
 

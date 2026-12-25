@@ -1,4 +1,10 @@
 /** When each reminder may be sent. Plain logic, tested on its own. */
+import { BOOKING_EMAIL, type BookingEmailWords } from "@/lib/booking/email-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
+import { say } from "@/lib/home/say";
+import { momentInSentence } from "@/lib/moment-written";
+
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 
@@ -43,10 +49,23 @@ export function reminderCutFromEmail(key: string): boolean {
  * start, so "in an hour" could be wrong; the time never is. "today" is said only when the call is on the same day,
  * in the person's own time zone, as the moment the reminder is written: a call just after midnight is "at 12:15 AM"
  * with no day word, which stays true whichever side of midnight the email is read on. Plain logic, tested on its own.
+ *
+ * Written in the RECEIVER's language (plans/171, part 5, piece 5b). With "today" and without are two sentences of
+ * the area "booking-email", never one sentence with a word glued in. `said`: those two in the receiver's words, and
+ * their language; left out, English, to the letter as before. The time is written in the sentence's own language
+ * (a time alone, `{ day: "none" }`: "2:00 PM EST"), and so is a stand-in for a name that cannot be written
+ * (`otherName` as a `NameIn`). Which calendar day a moment falls on is worked out, not written: that stays as it was.
  */
-export function hourReminderSubject(otherName: string, startsAt: Date, now: Date, timeZone: string): string {
+export function hourReminderSubject(
+  otherName: NameIn,
+  startsAt: Date,
+  now: Date,
+  timeZone: string,
+  said: { words: Pick<BookingEmailWords, "hourSubject" | "hourSubjectToday">; language: Language } = { words: BOOKING_EMAIL, language: ENGLISH },
+): string {
   const day = (moment: Date) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(moment);
-  const time = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(startsAt);
-  return `You have a call with ${otherName} ${day(startsAt) === day(now) ? "today " : ""}at ${time}`;
+  const which = day(startsAt) === day(now) ? "hourSubjectToday" : "hourSubject";
+  const sentence = said.words[which];
+  return say(sentence, { name: nameIn(otherName, sentence, BOOKING_EMAIL[which], said.language), time: momentInSentence({ timeZone }, startsAt, sentence, BOOKING_EMAIL[which], said.language, { day: "none" }) }, said.language);
 }
 

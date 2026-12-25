@@ -171,12 +171,9 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   return { label, words: booking.totalCents > 0 ? formatMoney(booking.totalCents) : said.book.priceNone };
 }
 
-/**
- * Said wherever a customer is told that the price of a call is held on their card (the page of a request that was
- * sent, the emails about a call that was accepted): what their bank shows while it is held. A hold that is taken
- * for a charge is how a dispute at the bank starts. It names no moment: it is also read before the card was tried.
- */
-export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that is a hold, not a charge.";
+// ("Your bank shows a held amount as pending: that is a hold, not a charge." stood here. Only the email about an
+// accepted call says it, so it stands with that email's sentences now: `BOOKING_EMAIL_TERMS.holdNotCharge`,
+// ./email-words.ts; plans/171, part 5, piece 5b.)
 
 /**
  * The same sentences in English, in the form the code had before plans/171, piece 2i: a text, or a function that

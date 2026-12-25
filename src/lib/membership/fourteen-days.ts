@@ -30,14 +30,18 @@
  * What a member reads here is said in the reader's language (plans/171-the-app-in-your-language/
  * 04-everything-else.md, piece 4b): the sentences are the areas "fourteen-days-refusals" and "fourteen-days-terms"
  * (./fourteen-days-words.ts), and each is thrown with its entry there. What the founder and the helper read stays
- * English, here.
+ * English, here. The note in the member's email about the ending (`fourteenDayNote`) is written in the member's
+ * language (part 5, piece 5d): its sentences are in the area "membership-email-terms" (./email-sentences.ts).
  */
 import { and, eq, gt, inArray, isNotNull, lte, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
-import { whenFor } from "@/lib/booking/emails";
+import { dayWritten, momentWritten } from "@/lib/moment-written";
 import type { Tx } from "@/lib/payments/operations";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { recordAdminAction } from "@/lib/safety/audit";
+import { words } from "@/words/areas";
+import { MEMBERSHIP_EMAIL_TERMS, type MembershipEmailTerms } from "./email-sentences";
 import { cancelUpcomingMemberCalls, cleanUpEnding } from "./ending";
 import { FOURTEEN_DAYS_REFUSALS, FOURTEEN_DAYS_TERMS } from "./fourteen-days-words";
 import { lockPeople } from "./join";
@@ -47,6 +51,8 @@ import { MembershipError, NO_MORE_OFFER } from "./rules";
 import { endMembership } from "./state";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 
 const NO = FOURTEEN_DAYS_REFUSALS;
@@ -179,33 +185,52 @@ export async function fourteenDayCase(reader: Reader, membership: Membership, no
 
 const money = moneyText;
 
+/** The sentences of the note below: its own nine of the area "membership-email-terms" (./email-sentences.ts). */
+export type NoteTerms = Pick<MembershipEmailTerms, "noteAsked" | "notePressed" | "noteNotCharged" | "noteBackExcept" | "noteBack" | "noteStaysHead" | "noteStayUsed" | "noteStayLate" | "noteUnsettled">;
+
 /**
  * What the member is told beside "your membership has ended": that it was within the 14 days, what goes back, and
  * which calls stay paid for. Plain, so every sentence is tested.
  *
- * It goes only into the email about the ending (`memberNote`, ./state.ts): plans/171, part 5.
+ * It goes only into the email about the ending (`memberNote`, ./state.ts), so it is written in the MEMBER's
+ * language, whoever pressed (the member, the founder for a request in writing, the helper): `said` is the area
+ * "membership-email-terms" in that language, `language` that language. Left out: English, to the letter what the
+ * note has always said. A day and a moment inside a sentence are written in that sentence's language (English
+ * while the sentence still waits for its translation).
  */
-export function fourteenDayNote(input: {
-  /** The day a written request reached Connect, when the founder pressed; null when the member pressed themselves. */
-  requestDay: string | null;
-  monthTaken: boolean;
-  /** One line for each call that stays paid for: what is kept of it now (after anything already given back). */
-  stays: Array<{ when: string; amount: string; why: "used" | "late" }>;
-  /** How many calls had begun, or were cancelled, and are not worked out yet. */
-  unsettled: number;
-}): string {
-  const lines = [input.requestDay ? `You asked to cancel your new membership within 14 days of joining; your request reached us on ${input.requestDay}.` : "You cancelled your new membership within 14 days of joining."];
-  if (!input.monthTaken) lines.push("Nothing was charged for it: the amount that was only held on your card is let go. Your bank may still show it for a few days.");
-  else if (input.stays.length > 0 || input.unsettled > 0) lines.push("What you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.");
-  else lines.push("What you paid for this month is given back to your card. Each amount is confirmed by an email of its own when it has gone through.");
+export function fourteenDayNote(
+  input: {
+    /** The day a written request reached Connect ("2026-11-10"), when the founder pressed; null when the member pressed themselves. */
+    requestDay: string | null;
+    monthTaken: boolean;
+    /**
+     * One line for each call that stays paid for: what is kept of it now (after anything already given back).
+     * `when`: the moment the call began or was to begin, in the member's time zone: a function of the language it
+     * is written in, or the finished words.
+     */
+    stays: Array<{ when: string | ((written: Language) => string); amount: string; why: "used" | "late" }>;
+    /** How many calls had begun, or were cancelled, and are not worked out yet. */
+    unsettled: number;
+  },
+  said: NoteTerms = MEMBERSHIP_EMAIL_TERMS,
+  language: Language = ENGLISH,
+): string {
+  /** The language of what stands inside a sentence: `sentence` as the member gets it, `english` the same entry as written in the code. */
+  const into = (sentence: string, english: string): Language => sentenceLanguage(sentence, english, language);
+  const lines = [input.requestDay ? say(said.noteAsked, { day: dayWritten(input.requestDay, into(said.noteAsked, MEMBERSHIP_EMAIL_TERMS.noteAsked)) }, language) : said.notePressed];
+  if (!input.monthTaken) lines.push(said.noteNotCharged);
+  else if (input.stays.length > 0 || input.unsettled > 0) lines.push(said.noteBackExcept);
+  else lines.push(said.noteBack);
   if (input.stays.length > 0) {
-    lines.push("", "These stay paid for, at the member price, under your booking's terms:");
-    for (const call of input.stays) lines.push(`- your call on ${call.when}: ${call.amount} (${call.why === "late" ? "charged because it was cancelled late" : "charged for the call"})`);
+    lines.push("", said.noteStaysHead);
+    // One line of the list, after its dash: a sentence of its own for each of the two reasons.
+    for (const call of input.stays) {
+      const [sentence, english] = call.why === "late" ? [said.noteStayLate, MEMBERSHIP_EMAIL_TERMS.noteStayLate] : [said.noteStayUsed, MEMBERSHIP_EMAIL_TERMS.noteStayUsed];
+      lines.push(`- ${say(sentence, { when: typeof call.when === "string" ? call.when : call.when(into(sentence, english)), amount: call.amount }, language)}`);
+    }
   }
-  if (input.unsettled > 0) {
-    const one = input.unsettled === 1;
-    lines.push("", `${one ? "One call" : `${input.unsettled} calls`} that had already begun or taken place ${one ? "is" : "are"} not worked out yet. What ${one ? "it comes" : "they come"} to is paid for at the member price, as for any call; the rest of what was set aside for ${one ? "it" : "them"} goes back to your card.`);
-  }
+  // "One call … is not worked out yet" and "2 calls … are not worked out yet": the two forms of one sentence.
+  if (input.unsettled > 0) lines.push("", say(said.noteUnsettled, { calls: input.unsettled }, language));
   return lines.join("\n");
 }
 
@@ -417,13 +442,19 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
       // Judged by the clock as it is now, not by the first look: a call that began while the coming ones were being
       // cancelled has begun.
       const calls = callsForNote(payments, new Date(Math.max(at.getTime(), Date.now())));
-      const [member] = await tx.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, membership.customerId));
-      const note = fourteenDayNote({
-        requestDay: who.as === "founder" ? who.requestDay : null,
-        monthTaken: month.status === "running",
-        stays: calls.stays.map((call) => ({ when: whenFor(member ?? { timeZone: null }, call.startsAt), amount: money(call.keptCents), why: call.why })),
-        unsettled: calls.unsettled,
-      });
+      // The note is the member's to read, whoever pressed: their time zone, and their language read beside it.
+      const [member] = await tx.select({ timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, membership.customerId));
+      const language = await receiverLanguages(tx).of(member);
+      const note = fourteenDayNote(
+        {
+          requestDay: who.as === "founder" ? who.requestDay : null,
+          monthTaken: month.status === "running",
+          stays: calls.stays.map((call) => ({ when: (written: Language) => momentWritten(member ?? { timeZone: null }, written, call.startsAt), amount: money(call.keptCents), why: call.why })),
+          unsettled: calls.unsettled,
+        },
+        words(language, "membership-email-terms"),
+        language,
+      );
 
       // The founder's record, one line: under the founder who pressed now, or, when the member or the helper
       // finished a request in writing, under the founder who entered it. Who entered it and the day it arrived are

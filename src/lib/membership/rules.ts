@@ -9,7 +9,7 @@ import { moneyText } from "@/lib/format";
 import { weekMinutes } from "@/lib/home/invite-hours";
 import { Refusal } from "@/lib/home/refusal";
 import { say, type BlanksOf, type HasBlanks, type Values } from "@/lib/home/say";
-import { HOST_CANCELLED_REASON, MEMBERSHIP_REASONS, membershipReasonSaid } from "./reason-words";
+import { HOST_CANCELLED_REASON, MEMBERSHIP_REASONS, membershipReasonSaid, type MembershipReasons } from "./reason-words";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 
 /**
@@ -224,7 +224,7 @@ export const ENDED_BY_DISPUTE = "the member's bank disputed a membership payment
  * pausing them, in whatever way, and raising hers. `ownPrice` says so.
  */
 /**
- * The pauses a member did not cause, by the reason written at the pause (PAUSED_WHY): the host's
+ * The pauses a member did not cause, by the reason written at the pause (the names of `pausedWhy`, ./member-sentences.ts): the host's
  * offer of less time was not taken, she paused them, she switched her membership off, her hours had
  * no room left, or memberships were not being renewed. After these the member keeps their price.
  * Not here: they cancelled, or their payment or card step did not go through.
@@ -376,18 +376,18 @@ export function monthEndReason(input: { hostPaused: boolean; onlyCancelled: bool
 }
 
 /**
- * A pay-back's reason as its member reads it, in English: "Maya cancelled the booking." in place of "The host
- * cancelled the booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being
- * paid back" or "could not be sent yet", so it says why and not that the money has arrived.
+ * A pay-back's reason as its member reads it: "Maya cancelled the booking." in place of "The host cancelled the
+ * booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being paid back" or
+ * "could not be sent yet", so it says why and not that the money has arrived.
  *
  * The reason is a text the database keeps, so it is read as it was written, in English: by the one constant that
  * `monthEndReason` writes it with (plans/171, part 4, piece 4a). The sentence a member reads for it is looked up
- * (`membershipReasonSaid`, ./reason-words.ts; piece 4b): this is that look-up asked in English, for the member's
- * email (plans/171, part 5) and for a page that has not handed its reader's language on yet. A page that knows
- * its reader asks the look-up itself, with `words(language, "membership-reasons")`.
+ * (`membershipReasonSaid`, ./reason-words.ts; piece 4b): this is that look-up as the member's email asks it
+ * (./email-words.ts; part 5, piece 5d), with the reasons in the receiver's language (`said`: the area
+ * "membership-reasons") and that language. Left out, it is asked in English.
  */
-export function payBackReasonFor(reason: string, hostName: string): string {
-  return membershipReasonSaid(MEMBERSHIP_REASONS, reason, "en", hostName);
+export function payBackReasonFor(reason: string, hostName: string, said: MembershipReasons = MEMBERSHIP_REASONS, language: string = "en"): string {
+  return membershipReasonSaid(said, reason, language, hostName);
 }
 
 /** A month whose bank dispute is open or lost is frozen: nothing of it is booked, used, given back, paid back or collected. A dispute that was won does not freeze. */

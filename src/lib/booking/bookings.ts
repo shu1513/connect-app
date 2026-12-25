@@ -30,7 +30,7 @@ import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, in
 // What a call asked for right now refuses with (plans/171, piece 2j): each a sentence of its own area, said in the reader's language by whoever catches it.
 import { NOW_REFUSALS, NOW_REFUSAL_VALUES } from "./now-refusal-words";
 import { hostNoteOf } from "./host-note";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, PREPAID_REASON_START, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, DECLINED_BY_HOST, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, PREPAID_REASON_START, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { cardIsKnown } from "./known-card";
@@ -62,7 +62,8 @@ const NO_HOST = HOST_REQUEST_REFUSALS;
 const NOT_WAITING = MORE_TIME_REFUSALS.gone;
 
 const DAY = 24 * 3_600_000;
-export const DECLINED_BY_HOST = "declined by the host";
+/** Written on a request its host declined herself. It stands in ./rules.ts, beside the other reasons a request keeps. */
+export { DECLINED_BY_HOST };
 /** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = refused.takenThen().message;

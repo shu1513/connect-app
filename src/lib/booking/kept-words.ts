@@ -7,18 +7,21 @@
  * person the time is kept for reads on the host's page and the booking page was moved by part 2 (the areas
  * "host-page" and "booking").
  *
- * What stays here:
+ * The messages to the person (a message under "Messages" and an email with the same words) are written in THAT
+ * person's language since plans/171, part 5, piece 5c: their sentences are the areas "times-email" and
+ * "times-email-terms" (./times-email-words.ts), and the step that keeps or removes a time writes them for the
+ * receiver (./times-email.ts).
  *
- * - The messages to the person (a message under "Messages" and an email with the same words), in English until
- *   part 5: they are written once, into another person's messages, by a step that does not know who reads.
- * - The same sentences in English under their old names, built on the two areas, for the check scripts that
- *   hold this English to the letter (scripts/kept-time-check.ts and its neighbours). No screen reads them any
- *   more: "Propose another time" and its door read the areas themselves since the pieces were joined.
+ * What stays here: the same sentences in English under their old names, built on those areas, for the check
+ * scripts that hold this English to the letter (scripts/kept-time-check.ts and its neighbours). No screen and no
+ * step reads them any more: "Propose another time" and its door read the areas themselves since the pieces were
+ * joined, and the messages are written from the areas in the receiver's language.
  */
 import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { cardLineSaid, KEPT_TIME_WORDS, keptLineSaid, personLineSaid, startSaid } from "@/lib/home/kept-time-words";
 import { say } from "@/lib/home/say";
 import { KEPT_TIME_REFUSALS, lengthGoneSaid } from "./kept-refusals";
+import { ENGLISH_TIMES_MESSAGES as MESSAGES } from "./proposal-words";
 import { KEPT, lengthWords, PROPOSAL_HOURS } from "./rules";
 
 const EN = "en";
@@ -66,26 +69,19 @@ export const KEPT_WORDS = {
   tooManyForOne: (name: string) => say(KEPT_TIME_REFUSALS.tooManyForOne, { most: KEPT.perPerson, name }, EN),
   notThere: KEPT_TIME_REFUSALS.notThere,
 
-  // --- The messages to the person (a message under "Messages" and an email with the same words). `when` is in the person's own time zone.
-  // plans/171, part 5.
-  keptSubject: (hostName: string) => `${hostName} has kept a time for you`,
-  // plans/171, part 5.
-  keptText: (hostName: string, when: string, minutes: number) =>
-    `${hostName} has kept a time for a call with you: ${when}, for ${lengthWords(minutes)}.\n\nNobody else can ask ${hostName} for this time. When you book it, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it.`,
-  // plans/171, part 5.
-  removedSubject: (hostName: string) => `${hostName} is no longer keeping a time for you`,
-  // plans/171, part 5.
-  removedText: (hostName: string, when: string, minutes: number) => `${hostName} is no longer keeping ${when} (${lengthWords(minutes)}) for you. Nothing was booked.`,
+  // --- The messages to the person (a message under "Messages" and an email with the same words): the areas
+  // "times-email" and "times-email-terms", in English. `when` is in the person's own time zone.
+  keptSubject: MESSAGES.keptSubject,
+  keptText: (hostName: string, when: string, minutes: number) => MESSAGES.keptText(hostName, when, minutes),
+  removedSubject: MESSAGES.removedSubject,
+  removedText: (hostName: string, when: string, minutes: number) => MESSAGES.removedText(hostName, when, minutes),
 
   // --- "Propose another time" on a waiting request (plans/69-home-page-in-order.md, decision 4): a kept time that
   // expires, made from the request, which ends in the same step. The one message to the person.
   /** `oldWhen`, `when` and `until` are in the person's own time zone. */
-  // plans/171, part 5.
-  proposedSubject: (hostName: string) => `${hostName} has proposed another time`,
+  proposedSubject: MESSAGES.proposedSubject,
   // `cardStays`: the old request's card is one the person keeps in their account (plans/121-saved-cards.md), so nothing is said to be removed.
-  // plans/171, part 5.
-  proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string, cardStays = false) =>
-    `${hostName} cannot do ${oldWhen}, and has kept another time for you instead: ${when}, for ${lengthWords(minutes)}. It is kept for you until ${until}.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it${cardStays ? "" : ", and any card details saved for it are removed"}. When you book the new time, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it. If the new time does not suit you, you can ask ${hostName} for a different one.`,
+  proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string, cardStays = false) => MESSAGES.proposedText(hostName, oldWhen, when, minutes, until, cardStays),
 
   // --- "Propose another time": why one cannot be proposed (the area "kept-time-refusals"), and what she is told before she proposes (the area "kept-time").
   proposeNotWaiting: KEPT_TIME_REFUSALS.proposeNotWaiting,

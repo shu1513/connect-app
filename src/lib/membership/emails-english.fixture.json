@@ -1,0 +1,2184 @@
+{
+ "receipt": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-receipt:mo1",
+    "subject": "Your membership with Maya Lopez: $60.00 for this month",
+    "body": "Hi Sam Park,\n\nA new month of your membership with Maya Lopez has started. It gives you 1 hour of calls and runs until Saturday, December 12 at 7:30 AM PST. Time you have not used by then expires.\n\n$60.00 is held on your card now. It is taken when you make your first booking of this month, or on Monday, January 4 at 6:15 PM PST, whichever comes first.\n\nIf you cancel before it is taken, nothing is charged.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "receipt: a month with no end writes nothing": {
+  "emails": [],
+  "notices": []
+ },
+ "payment failed: try lost, tried again true, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again true, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again true, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again true, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again false, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again false, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again false, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again false, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again undefined, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again undefined, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again undefined, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try lost, tried again undefined, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:lost",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank released the hold on your card before the payment was taken. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:lost",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again true, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank refused it. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again true, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again true, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank wants you to approve this payment yourself. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again true, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again false, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank refused it. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again false, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again false, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank wants you to approve this payment yourself. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again false, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will not try by ourselves again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again undefined, {}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank refused it. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again undefined, {\"noCard\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again undefined, {\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. Your bank wants you to approve this payment yourself. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "payment failed: try 1, tried again undefined, {\"noCard\":true,\"needsAction\":true}": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-failed:mo1:1",
+    "subject": "Your membership payment for Maya Lopez did not go through",
+    "body": "Hi Sam Park,\n\nWe could not hold $60.00 on your card for the next month of your membership with Maya Lopez. We have no card of yours to try. Until it goes through you have no membership time and cannot book as a member.\n\nYou can pay here: https://app.example.test/memberships/m1/pay\n\nWe will also try your card again. If no payment has gone through by Monday, January 4 at 6:15 PM PST, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "month-failed:mo1:1",
+    "aboutId": "m1",
+    "variant": "pay",
+    "expiresAt": "2027-01-05T02:15:00.000Z"
+   }
+  ]
+ },
+ "paused: account": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because one of the two accounts was paused.\n\nMember calls that were still to come are cancelled at no charge. If this month was already paid for, the membership time you had not used is paid back to your card, and you get an email when that has gone through; if its amount was only held on your card, the hold is let go. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nNo new month is started while it is paused. You stay in Maya Lopez's member list, and you can resume once that pause is over, if there is room in Maya Lopez's hours then: we will write to you. When you resume, you come back with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because one of the two accounts was paused.\n\nTheir member calls that were still to come are cancelled, and membership time they had paid for and not used is paid back to them. They stay in your member list as paused, and can resume by themselves once that pause is over.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: host_calls": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host is not taking calls at the moment.\n\nNothing is charged while it is paused. If an amount was held on your card for a new month, the hold is let go; your bank may still show it for a few days.\n\nYou stay in Maya Lopez's member list. Once Maya Lopez takes calls again we write to you, and you can resume by yourself: with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: payment": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the monthly payment did not go through.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the monthly payment did not go through.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: cancel_now": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it.\n\nNothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. Nothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because they cancelled it.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: member": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it, and the month you paid for has ended.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because they cancelled it, and the month you paid for has ended.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: host": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host paused it.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the host paused it.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: offer_off": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host switched the membership off.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the host switched the membership off.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: switch": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because memberships are not being renewed at the moment.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because memberships are not being renewed at the moment.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: no_room": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host's hours no longer have room for it.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the host's hours no longer have room for it.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: offer": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the offer of less time was not accepted.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the offer of less time was not accepted.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: hold_lost": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because your bank released the hold on your card before the payment was taken.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because their bank released the hold on their card before the payment was taken.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: card_step": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the card step was not finished in time.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the card step was not finished in time.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paused: something_new": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-paused:m1:3:member",
+    "subject": "Your membership with Maya Lopez is paused",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because it could not go on.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-paused:m1:3:host",
+    "subject": "Sam Park's membership is paused",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because it could not go on.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "can resume": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-can-resume:m1:1796839200000",
+    "subject": "You can resume your membership with Maya Lopez",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez was paused because one of the two accounts was paused. That pause is over.\n\nYour membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "membership-can-resume:m1:1796839200000",
+    "aboutId": "m1",
+    "variant": "resume",
+    "expiresAt": null
+   }
+  ]
+ },
+ "host takes calls again": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-host-takes-calls-again:m1:1796839200000",
+    "subject": "You can resume your membership with Maya Lopez",
+    "body": "Hi Sam Park,\n\nMaya Lopez is taking calls on Creator Blvd again.\n\nYour membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "membership-host-takes-calls-again:m1:1796839200000",
+    "aboutId": "m1",
+    "variant": "resume",
+    "expiresAt": null
+   }
+  ]
+ },
+ "ended: the host ended it": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the host ended it.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the host ended it.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the member's bank disputed a membership payment": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the member's bank disputed a membership payment.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: it could not go on.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: it was cancelled within 14 days of joining, as the member asked": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: it was cancelled within 14 days of joining, as the member asked.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: it was cancelled within 14 days of joining, as the member asked.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the invitation ran out": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the invitation ran out.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the invitation ran out.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the invitation was taken back": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the invitation was taken back.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the invitation was taken back.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the invitation ran out before joining was finished": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the invitation ran out before joining was finished.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the invitation ran out before joining was finished.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: one of the two accounts was paused": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: one of the two accounts was paused.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: one of the two accounts was paused.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: one of the two accounts was closed": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: one of the two accounts was closed.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: one of the two accounts was closed.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the host can no longer be booked": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the host can no longer be booked.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the host can no longer be booked.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: it can no longer go on": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: it can no longer go on.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: it can no longer go on.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended: the founder ended it by hand, as the two of them asked": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the founder ended it by hand, as the two of them asked.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the founder ended it by hand, as the two of them asked.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "ended within 14 days, with the note": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: it was cancelled within 14 days of joining, as the member asked.\n\nYou cancelled your new membership within 14 days of joining.\nNothing was charged for it: the amount that was only held on your card is let go. Your bank may still show it for a few days.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: it was cancelled within 14 days of joining, as the member asked.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): The host cancelled the booking.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Maya Lopez cancelled the booking.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): The host was not taking calls for part of this month, so the time that was not used by its end goes back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. The host was not taking calls for part of this month, so the time that was not used by its end goes back.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Time the host cancelled or was not there for, and that was not used again by the end of the month.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Time the host cancelled or was not there for, and that was not used again by the end of the month.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Your membership ended, so the time you had not used is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Your membership ended, so the time you had not used is paid back.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Your membership was paused because one of the two accounts was paused, so the time you had not used is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Your membership was paused because one of the two accounts was paused, so the time you had not used is paid back.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): This payment went through after the month had been given up, so all of it is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. This payment went through after the month had been given up, so all of it is paid back.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Membership time that was set aside for a call and not used for it.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Membership time that was set aside for a call and not used for it.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Membership time a call had used, given back afterwards.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Membership time a call had used, given back afterwards.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (card): Paid back by hand after a talk with the member.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Paid back by hand after a talk with the member.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): The host cancelled the booking.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Maya Lopez cancelled the booking.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): The host was not taking calls for part of this month, so the time that was not used by its end goes back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. The host was not taking calls for part of this month, so the time that was not used by its end goes back.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Time the host cancelled or was not there for, and that was not used again by the end of the month.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Time the host cancelled or was not there for, and that was not used again by the end of the month.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Your membership ended, so the time you had not used is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Your membership ended, so the time you had not used is paid back.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Your membership was paused because one of the two accounts was paused, so the time you had not used is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Your membership was paused because one of the two accounts was paused, so the time you had not used is paid back.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): This payment went through after the month had been given up, so all of it is paid back.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. This payment went through after the month had been given up, so all of it is paid back.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Membership time that was set aside for a call and not used for it.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Membership time that was set aside for a call and not used for it.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Membership time a call had used, given back afterwards.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Membership time a call had used, given back afterwards.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back (by_hand): Paid back by hand after a talk with the member.": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback-by-hand:r1",
+    "subject": "$15.00 paid back to you",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to you. It could not go to your card, so Creator Blvd paid it another way. Paid back by hand after a talk with the member.\n\nIf you have not received it, write to support@connect.example.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "paid back, the way not named": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-payback:r1",
+    "subject": "$15.00 paid back to your card",
+    "body": "Hi Sam Park,\n\n$15.00 of your membership with Maya Lopez has been paid back to your card. Your membership ended, so the time you had not used is paid back.\n\nYour bank may take a few days to show it.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "invited": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-invited:inv1",
+    "subject": "You are invited to join Maya Lopez's inner circle",
+    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of calls each month for $90.00 a month ($15.00 per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\nThe invitation is open until Monday, January 4 at 6:15 PM PST. Nothing is charged unless you join.\n\nhttps://app.example.test/h/maya/membership?invite=inv1\n",
+    "expiresAt": "2027-01-05T02:15:00.000Z",
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "invitation taken back": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-invite-over:inv1:member",
+    "subject": "The invitation from Maya Lopez is no longer open",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the invitation to the membership. Nothing was charged. You can still book Maya Lopez like any customer.\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "invitation ran out": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-invite-over:inv1:member",
+    "subject": "The invitation from Maya Lopez is no longer open",
+    "body": "Hi Sam Park,\n\nThe invitation to Maya Lopez's membership was open for 24 hours and has run out. Nothing was charged. You can still book Maya Lopez like any customer.\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-invite-over:inv1:host",
+    "subject": "Your invitation to Sam Park has run out",
+    "body": "Hi Maya L.,\n\nSam Park did not join within 24 hours, so the invitation has ended and its place is free again. You can invite them again from \"People I have talked to\".\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "joined: resumed true, in the host's own name null": {
+  "emails": [
+   {
+    "to": "maya@example.test",
+    "key": "membership-joined:mo1",
+    "subject": "Sam Park has resumed their membership",
+    "body": "Hi Maya L.,\n\nSam Park has resumed their membership with you: 2 hours 30 minutes a month for $150.00. They can book your open times without waiting for your answer. You are paid as their time is used, and for unused time when each month ends.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "joined: resumed true, in the host's own name DE": {
+  "emails": [
+   {
+    "to": "maya@example.test",
+    "key": "membership-joined:mo1",
+    "subject": "Sam Park has resumed their membership",
+    "body": "Hi Maya L.,\n\nSam Park has resumed their membership with you: 2 hours 30 minutes a month for $150.00. They can book your open times without waiting for your answer. The month's money, less the fee, is in your own Stripe account from the day it is taken. You can collect it once the month is over: one day after its end at the earliest. Money that goes back to them (time you cancelled or gave back, say) comes out of it first.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "joined: resumed false, in the host's own name null": {
+  "emails": [
+   {
+    "to": "maya@example.test",
+    "key": "membership-joined:mo1",
+    "subject": "Sam Park is now a member",
+    "body": "Hi Maya L.,\n\nSam Park has joined your membership: 2 hours 30 minutes a month for $150.00. They can book your open times without waiting for your answer. You are paid as their time is used, and for unused time when each month ends.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "joined: resumed false, in the host's own name DE": {
+  "emails": [
+   {
+    "to": "maya@example.test",
+    "key": "membership-joined:mo1",
+    "subject": "Sam Park is now a member",
+    "body": "Hi Maya L.,\n\nSam Park has joined your membership: 2 hours 30 minutes a month for $150.00. They can book your open times without waiting for your answer. The month's money, less the fee, is in your own Stripe account from the day it is taken. You can collect it once the month is over: one day after its end at the earliest. Money that goes back to them (time you cancelled or gave back, say) comes out of it first.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal stopped by the member": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-stopped:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez ends on its paid month's last day",
+    "body": "Hi Sam Park,\n\nYou cancelled your membership with Maya Lopez after this month. Nothing changes until Saturday, December 12 at 7:30 AM PST: your bookings stay, and the time you have left can still be booked and used. No new month is charged. On that day your membership is paused.\n\nChanged your mind? Until then you can switch it back on with \"Keep my membership\".\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-stopped:m1:member:1796839200000:host",
+    "subject": "Sam Park has cancelled their membership",
+    "body": "Hi Maya L.,\n\nSam Park has cancelled their membership with you. It runs until Saturday, December 12 at 4:30 PM GMT+1 and is then paused. Until then they can still book and use their time, and they can switch it back on.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal stopped by the host": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-stopped:m1:host:1796839200000:member",
+    "subject": "Maya Lopez has paused your membership after this month",
+    "body": "Hi Sam Park,\n\nMaya Lopez has chosen to pause your membership with Maya Lopez after this month. Nothing changes until Saturday, December 12 at 7:30 AM PST: your bookings stay, and the time you have left can still be booked and used. No new month is charged. On that day your membership is paused.\n\nA paused membership costs nothing, and you can resume it by yourself when there is room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the member, left: member": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the pause. But you cancelled your membership yourself, so it is still paused when the month you paid for ends, unless you switch it back on with \"Keep my membership\".\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:member:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nYou took back the pause for Sam Park. They cancelled their membership themselves, so it is still paused when their paid month ends unless they switch it back on.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the member, left: host": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nYou switched your membership with Maya Lopez back on. But Maya Lopez has paused it after this month, so it is still paused when the month you paid for ends. Only Maya Lopez can take that back.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:member:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nSam Park has switched their membership back on. Your own pause after this month still stands, so it is paused when their paid month ends unless you take the pause back.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the member, left: declined": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nYou switched your membership with Maya Lopez back on. But you said \"No thanks\" to the smaller time Maya Lopez offered, so it is still paused when the month you paid for ends. You can resume it later, when Maya Lopez has room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:member:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nSam Park has switched their membership back on. But they said \"No thanks\" to the smaller time you offered, and that stands, so it is still paused when their paid month ends. They can resume it later, when you have room.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the member, left: offer_off": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the pause. But the membership was switched off for a while during this month, which stopped your renewal, so it is still paused when the month you paid for ends, unless you switch it back on with \"Keep my membership\".\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:member:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nYou took back the pause for Sam Park. Their renewal is still stopped, because your membership was switched off for a while during this month. Only they can bring it back, with \"Keep my membership\".\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the member, left: null": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:member:1796839200000:member",
+    "subject": "Your membership with Maya Lopez goes on",
+    "body": "Hi Sam Park,\n\nYou switched your membership back on. Your membership with Maya Lopez renews as before at the end of the month you paid for. Nothing is charged today.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:member:1796839200000:host",
+    "subject": "Sam Park keeps their membership",
+    "body": "Hi Maya L.,\n\nSam Park has switched their membership back on. It renews as before.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the host, left: member": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:host:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the pause. But you cancelled your membership yourself, so it is still paused when the month you paid for ends, unless you switch it back on with \"Keep my membership\".\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:host:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nYou took back the pause for Sam Park. They cancelled their membership themselves, so it is still paused when their paid month ends unless they switch it back on.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the host, left: host": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:host:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nYou switched your membership with Maya Lopez back on. But Maya Lopez has paused it after this month, so it is still paused when the month you paid for ends. Only Maya Lopez can take that back.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:host:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nSam Park has switched their membership back on. Your own pause after this month still stands, so it is paused when their paid month ends unless you take the pause back.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the host, left: declined": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:host:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nYou switched your membership with Maya Lopez back on. But you said \"No thanks\" to the smaller time Maya Lopez offered, so it is still paused when the month you paid for ends. You can resume it later, when Maya Lopez has room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:host:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nSam Park has switched their membership back on. But they said \"No thanks\" to the smaller time you offered, and that stands, so it is still paused when their paid month ends. They can resume it later, when you have room.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the host, left: offer_off": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:host:1796839200000:member",
+    "subject": "Your membership with Maya Lopez: still set to pause",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the pause. But the membership was switched off for a while during this month, which stopped your renewal, so it is still paused when the month you paid for ends, unless you switch it back on with \"Keep my membership\".\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:host:1796839200000:host",
+    "subject": "Sam Park's membership is still set to pause",
+    "body": "Hi Maya L.,\n\nYou took back the pause for Sam Park. Their renewal is still stopped, because your membership was switched off for a while during this month. Only they can bring it back, with \"Keep my membership\".\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "renewal back by the host, left: null": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-back:m1:host:1796839200000:member",
+    "subject": "Your membership with Maya Lopez goes on",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the pause. Your membership with Maya Lopez renews as before at the end of the month you paid for. Nothing is charged today.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-back:m1:host:1796839200000:host",
+    "subject": "Sam Park's membership goes on",
+    "body": "Hi Maya L.,\n\nYou took back the pause for Sam Park. Their membership renews as before.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "lower price, with an offer of less time open": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-price:m1:4",
+    "subject": "Your membership with Maya Lopez will cost less",
+    "body": "Hi Sam Park,\n\nMaya Lopez has lowered the member price to $12.00 per 15 minutes. Maya Lopez's offer of 30 minutes a month still needs your answer. If you accept, you pay $24.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "lower price, with a month whose payment is open": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-price:m1:4",
+    "subject": "Your membership with Maya Lopez will cost less",
+    "body": "Hi Sam Park,\n\nMaya Lopez has lowered the member price. The month whose payment is open now keeps its amount of $90.00. From the month after it you pay $72.00 a month, for the same 1 hour 30 minutes. The month you have already paid for does not change. You do not have to do anything.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "lower price": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-price:m1:4",
+    "subject": "Your membership with Maya Lopez will cost less",
+    "body": "Hi Sam Park,\n\nMaya Lopez has lowered the member price. From your next month you pay $96.00 a month instead of $120.00, for the same 2 hours. The month you have already paid for does not change. You do not have to do anything.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "less time offered": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer:m1:of_1",
+    "subject": "Maya Lopez offers you less time instead of a pause",
+    "body": "Hi Sam Park,\n\nMaya Lopez offers you 30 minutes a month instead of 1 hour 30 minutes, at your same price. You would pay $30.00 a month instead of $90.00, from your next month on Saturday, December 12 at 7:30 AM PST. Answer before then.\n\nIf you say no, or do not answer in time, your membership is paused when this month ends. The month you paid for stays as it is either way.\n\nThe smaller time stays.\n\nhttps://app.example.test/memberships/m1?offer=of_1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": [
+   {
+    "to": "c1",
+    "kind": "membership_needs_you",
+    "key": "membership-offer:m1:of_1",
+    "aboutId": "m1",
+    "variant": "offer:of_1",
+    "expiresAt": "2026-12-12T15:30:00.000Z"
+   }
+  ]
+ },
+ "less time: accepted": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer-outcome:m1:of_1:member",
+    "subject": "Your membership with Maya Lopez: the offer of less time",
+    "body": "Hi Sam Park,\n\nYou accepted 30 minutes a month with Maya Lopez. It applies from your next month, and you pay less from then on. Nothing is charged today.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-offer-outcome:m1:of_1:host",
+    "subject": "Sam Park and your offer of less time",
+    "body": "Hi Maya L.,\n\nSam Park accepted 30 minutes a month. It applies from their next month.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "less time: declined": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer-outcome:m1:of_1:member",
+    "subject": "Your membership with Maya Lopez: the offer of less time",
+    "body": "Hi Sam Park,\n\nYou said no to less time with Maya Lopez. Your membership is paused when the month you paid for ends. You can resume it by yourself when there is room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-offer-outcome:m1:of_1:host",
+    "subject": "Sam Park and your offer of less time",
+    "body": "Hi Maya L.,\n\nSam Park said no to less time. Their membership is paused when their paid month ends.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "less time: taken_back_kept": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer-outcome:m1:of_1:member",
+    "subject": "Your membership with Maya Lopez: the offer of less time",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the offer of less time. Your membership goes on with the time you had.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-offer-outcome:m1:of_1:host",
+    "subject": "Sam Park and your offer of less time",
+    "body": "Hi Maya L.,\n\nYou took back the offer of less time to Sam Park. Their membership goes on with the time they had.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "less time: taken_back_paused": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer-outcome:m1:of_1:member",
+    "subject": "Your membership with Maya Lopez: the offer of less time",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the offer of less time. Your membership is paused when the month you paid for ends. You can resume it by yourself when there is room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-offer-outcome:m1:of_1:host",
+    "subject": "Sam Park and your offer of less time",
+    "body": "Hi Maya L.,\n\nYou took back the offer of less time to Sam Park. Their membership is paused when their paid month ends.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "more time offered": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-more:m1:of_2",
+    "subject": "Maya Lopez offers you more time",
+    "body": "Hi Sam Park,\n\nMaya Lopez offers you 2 hours 30 minutes a month instead of 1 hour, at your same price. You would pay $150.00 a month instead of $60.00, from your next month on Saturday, December 12 at 7:30 AM PST.\n\nNothing changes unless you accept. You can answer until then.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "more time accepted": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-more-outcome:m1:of_2:member",
+    "subject": "Your membership with Maya Lopez: 2 hours 30 minutes a month from your next month",
+    "body": "Hi Sam Park,\n\nYou accepted 2 hours 30 minutes a month with Maya Lopez. From Saturday, December 12 at 7:30 AM PST you pay $150.00 a month, on the card saved for this membership. Nothing is charged today, and the month you paid for does not change.\n\nYou can cancel before that day, and then the bigger amount is never charged.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-more-outcome:m1:of_2:host",
+    "subject": "Sam Park accepted more time",
+    "body": "Hi Maya L.,\n\nSam Park accepted 2 hours 30 minutes a month. It applies from their next month.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "more time: declined": {
+  "emails": [
+   {
+    "to": "maya@example.test",
+    "key": "membership-more-outcome:m1:of_2:host",
+    "subject": "Sam Park and your offer of more time",
+    "body": "Hi Maya L.,\n\nSam Park said no to 2 hours 30 minutes a month. Their membership goes on with the time they have.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "more time: taken_back": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-more-outcome:m1:of_2:member",
+    "subject": "Your membership with Maya Lopez: the offer of more time",
+    "body": "Hi Sam Park,\n\nMaya Lopez has cancelled the offer of 2 hours 30 minutes a month. Your membership goes on with the time you have.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "the host switched her membership off": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-offer-off:m1:1796839200000",
+    "subject": "Maya Lopez is not offering the membership at the moment",
+    "body": "Hi Sam Park,\n\nMaya Lopez has switched the membership off. Nothing changes until Saturday, December 12 at 7:30 AM PST: your bookings stay, and the time you have left can still be booked and used. No new month is charged, and on that day your membership is paused.\n\nIf Maya Lopez switches the membership on again before then, you can keep yours with \"Keep my membership\". After that day you can resume it whenever it is offered again and there is room.\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal at the member's own price and time": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour 30 minutes, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":90,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, a month that is only held": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 1 hour left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, with time that came back because the host cancelled": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back. (The one exception: time that came back to you because Maya Lopez cancelled a call is paid back to your card if you do not use it.)\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, in a month the host was paused in": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then goes back to your card.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":true}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, with one hour and thirty minutes left": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 1 hour 30 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, with nothing left": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez renews soon",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 0 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a renewal, for a host with no page": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with your host renews soon",
+    "body": "Hi Sam Park,\n\nYour month with your host ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use \"Cancel membership\" here: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"renewal\",\"totalCents\":6000,\"minutes\":60,\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: an offer of less time": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez: an offer to answer before your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nMaya Lopez has offered you less time. Accept by Saturday, December 12 at 7:30 AM PST to go on with 30 minutes a month for $30.00. Otherwise your membership is paused then, and nothing is charged.\n\nAnswer here: https://app.example.test/memberships/m1?offer=of_1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"offer\",\"offeredMinutes\":30,\"offeredTotalCents\":3000,\"offerId\":\"of_1\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: an offer of less time, for a host with no page": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with your host: an offer to answer before your month ends",
+    "body": "Hi Sam Park,\n\nYour month with your host ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back. (The one exception: time that came back to you because your host cancelled a call is paid back to your card if you do not use it.)\n\nyour host has offered you less time. Accept by Saturday, December 12 at 7:30 AM PST to go on with 30 minutes a month for $30.00. Otherwise your membership is paused then, and nothing is charged.\n\nAnswer here: https://app.example.test/memberships/m1?offer=of_1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"offer\",\"offeredMinutes\":30,\"offeredTotalCents\":3000,\"offerId\":\"of_1\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, the member cancelled": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because you cancelled it. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"member_cancelled\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, no thanks to the offer": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because you said \"No thanks\" to the smaller time that was offered. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"said_no_to_offer\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, the host paused it": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because the host paused it after this month. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"host_paused\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, the host switched it off": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because the host switched the membership off during this month. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"host_switched_off\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, the host is not offering": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because the host is not offering a membership at the moment. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"host_not_offering\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "reminder: a pause, memberships are not renewed": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "month-reminder:mo1",
+    "subject": "Your membership with Maya Lopez will be paused when your month ends",
+    "body": "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour membership is paused then, because memberships are not being renewed at the moment. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "expiresAt": "2026-12-12T15:30:00.000Z",
+    "facts": "{\"kind\":\"pause\",\"reason\":\"not_renewed\",\"goesBack\":false}"
+   }
+  ],
+  "notices": []
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":false,\"stays\":0,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nNothing was charged for it: the amount that was only held on your card is let go. Your bank may still show it for a few days."
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":true,\"stays\":0,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nWhat you paid for this month is given back to your card. Each amount is confirmed by an email of its own when it has gone through."
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":true,\"stays\":2,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n- your call on Tuesday, November 10 at 3:00 PM PST: $20.00 (charged because it was cancelled late)"
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":true,\"stays\":0,\"unsettled\":1}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nOne call that had already begun or taken place is not worked out yet. What it comes to is paid for at the member price, as for any call; the rest of what was set aside for it goes back to your card."
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":true,\"stays\":2,\"unsettled\":2}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n- your call on Tuesday, November 10 at 3:00 PM PST: $20.00 (charged because it was cancelled late)\n\n2 calls that had already begun or taken place are not worked out yet. What they come to is paid for at the member price, as for any call; the rest of what was set aside for them goes back to your card."
+ },
+ "the note of \"Cancel within 14 days\": asked on null, {\"monthTaken\":true,\"stays\":1,\"unsettled\":12}": {
+  "emails": [],
+  "notices": [],
+  "text": "You cancelled your new membership within 14 days of joining.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n\n12 calls that had already begun or taken place are not worked out yet. What they come to is paid for at the member price, as for any call; the rest of what was set aside for them goes back to your card."
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":false,\"stays\":0,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nNothing was charged for it: the amount that was only held on your card is let go. Your bank may still show it for a few days."
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":true,\"stays\":0,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nWhat you paid for this month is given back to your card. Each amount is confirmed by an email of its own when it has gone through."
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":true,\"stays\":2,\"unsettled\":0}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n- your call on Tuesday, November 10 at 3:00 PM PST: $20.00 (charged because it was cancelled late)"
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":true,\"stays\":0,\"unsettled\":1}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nOne call that had already begun or taken place is not worked out yet. What it comes to is paid for at the member price, as for any call; the rest of what was set aside for it goes back to your card."
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":true,\"stays\":2,\"unsettled\":2}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n- your call on Tuesday, November 10 at 3:00 PM PST: $20.00 (charged because it was cancelled late)\n\n2 calls that had already begun or taken place are not worked out yet. What they come to is paid for at the member price, as for any call; the rest of what was set aside for them goes back to your card."
+ },
+ "the note of \"Cancel within 14 days\": asked on 2026-11-10, {\"monthTaken\":true,\"stays\":1,\"unsettled\":12}": {
+  "emails": [],
+  "notices": [],
+  "text": "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.\nWhat you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.\n\nThese stay paid for, at the member price, under your booking's terms:\n- your call on Monday, November 9 at 3:00 PM PST: $40.00 (charged for the call)\n\n12 calls that had already begun or taken place are not worked out yet. What they come to is paid for at the member price, as for any call; the rest of what was set aside for them goes back to your card."
+ }
+}

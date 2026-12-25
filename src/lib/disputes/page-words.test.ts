@@ -46,8 +46,10 @@ const WEB = { said: DISPUTE_WEB_WORDS.what, english: DISPUTE_WEB_WORDS.what };
 const onWeb = disputeLines({ ...DISPUTE_TOLD_ENGLISH, web: WEB });
 
 /**
- * What a payment was called before, as its host read it: the words src/lib/disputes/record.ts still writes for the
- * emails (part 5), with a moment as "[…]". The check at the end of this file holds that record.ts still writes them.
+ * What a payment was called before, as its host read it, with a moment as "[…]": the words src/lib/disputes/record.ts
+ * still writes for the messages about a take-back and for the founder. The check at the end of this file holds that
+ * record.ts still writes them. (The messages about a dispute itself name the payment from these areas now, in the
+ * receiver's language: ./email-lines.test.ts holds their English to the letter.)
  */
 const whatBefore = (thing: Thing, customer: string): string => {
   const at = (moment: Date) => `[${moment.toISOString()}]`;
@@ -456,8 +458,12 @@ describe("where a bank dispute's sentences stand", () => {
     expect(words("de", "dispute-refusals").notFound).toBe("Dispute not found.");
   });
 
-  it("what the emails call a payment is still written where it was, in the same words (part 5)", () => {
+  it("what the messages about a take-back and the founder's notices call a payment is still written where it was, in the same words; a dispute's own messages read these areas", () => {
     const record = source("src/lib/disputes/record.ts");
+    // A dispute's messages to its host and its customer are written from the payment as the code knows it, never from these English words.
+    expect(record).toContain("thing: about.thing,");
+    expect(record.match(/about\.what\(/g)).toEqual(["about.what("]);
+    expect(record).toContain('what: about.what("founder", founder, names),');
     for (const piece of [
       "? `the payment for your call with ${names.customer} on ${whenFor(person, row.call.startsAt)}${added}`",
       'const added = row.extensionId ? " (the time added during the call)" : "";',

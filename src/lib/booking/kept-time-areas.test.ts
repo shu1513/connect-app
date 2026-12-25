@@ -76,8 +76,11 @@ describe("a kept time's refusals", () => {
     const step = read("src/lib/booking/kept-times.ts");
     for (const key of ["notYourself", "notThisPerson", "noStart", "cannotBeBooked", "notALength", "tooSoon", "tooFar", "taken", "tooMany", "tooManyForOne", "notThere", "proposeNotWaiting", "proposeNotNow", "proposeSameStart", "proposeNotActive", "proposeNoLonger"]) expect(step, key).toContain(`new CalendarError(KEPT_TIME_REFUSALS.${key}`);
     expect(step).toContain("lengthGoneOf(request.lengthMinutes)");
-    // The messages to the person stay English until part 5, and only they are still read from the old file there.
-    expect(step.match(/KEPT_WORDS\.\w+/g)?.every((used) => /^KEPT_WORDS\.(kept|removed|proposed)(Subject|Text)$/.test(used))).toBe(true);
+    // The messages to the person are written in THAT person's language since part 5 (piece 5c), from the areas
+    // "times-email" and "times-email-terms": nothing is read from the old English file there any more.
+    expect(step).not.toMatch(/KEPT_WORDS/);
+    expect(step).toContain("const language = await receiverLanguages(tx).of(to);");
+    expect(step).toContain("timesEmailFor(to, language)");
     const actions = read("src/app/host/calendar/actions.ts");
     // (One writer for every step of the page: a refusal said as itself, anything else the page's "Something went wrong", both in the reader's language.)
     expect(actions).toContain("if (error instanceof CalendarError) return refusalSaid(refusedFor(error, language), language);");

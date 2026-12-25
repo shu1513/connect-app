@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const reads: unknown[][] = [];
 const written: Array<Record<string, unknown>> = [];
 let membershipsOn = true;
+/** The languages the founder has opened: asked only for a member who keeps another language than English. */
+let openLanguages: string[] = [];
 
 /** Anything asked of the made-up database: every step gives the same thing back, and waiting for it gives `result()`. */
 function chain(result: () => unknown): unknown {
@@ -34,8 +36,11 @@ vi.mock("@/db", async () => {
   };
   return { db: { ...writer, transaction: (step: (tx: typeof writer) => unknown) => step(writer) }, schema: await vi.importActual("@/db/schema") };
 });
-vi.mock("@/lib/safety/switches", () => ({ membershipsOnFor: async () => membershipsOn }));
+vi.mock("@/lib/safety/switches", () => ({ membershipsOnFor: async () => membershipsOn, switches: async () => ({ openLanguages }) }));
+// The sentences of an area for a German reader: made up by rule (`madeUp`), for every area. English is the real reader's.
+vi.mock("@/lib/words", async (original) => ({ ...(await original<object>()), wordsIn: (language: string, _area: string, english: unknown) => (language === "de" ? germanOf(english) : english) }));
 
+import { sentencesOf, translated } from "@/lib/home/translated";
 import { oldSentencesOf, readReminderFacts, reminderProblem } from "./membership-reminder-facts";
 import { membershipReminderProblem, writeMembershipReminders } from "./membership-reminders";
 
@@ -45,7 +50,19 @@ const MEMBERSHIP = { id: "m1", hostId: "h1", customerId: "c1", status: "active",
 const MONTH = { id: "mo1", membershipId: "m1", status: "running", endsAt: new Date("2026-12-12T15:30:00Z"), totalCents: 6000, freeCents: 4500, pricePer15Cents: 1500, includedMinutes: 60, hostCallsPausedAt: null as Date | null, hostCausedCents: 0 };
 const MEMBER = { name: "Sam Park", email: "sam@example.test", timeZone: "America/Los_Angeles", closedAt: null };
 
-type Given = { membership?: Partial<typeof MEMBERSHIP>; month?: Partial<typeof MONTH>; offerOn?: boolean; on?: boolean };
+type Given = { membership?: Partial<typeof MEMBERSHIP>; month?: Partial<typeof MONTH>; offerOn?: boolean; on?: boolean; member?: { language: string | null }; noHostPage?: boolean };
+
+/** A made-up German sentence for an English one: between two marks, with its first blank moved to the end. A plural keeps its forms. */
+function madeUp(english: string): string {
+  if (/,\s*plural\s*,/.test(english)) return `⟦${english}⟧`;
+  const blank = /\{[A-Za-z]+\}/.exec(english);
+  return blank ? `⟦${english.replace(blank[0], "").trim()} ← ${blank[0]}⟧` : `⟦${english.replace(" ", "_")}⟧`;
+}
+const made = new Map<unknown, unknown>();
+function germanOf<T>(english: T): T {
+  if (!made.has(english)) made.set(english, translated(english, Object.fromEntries(sentencesOf(english).map(({ name, english: sentence }) => [name, [sentence, madeUp(sentence)] as const]))));
+  return made.get(english) as T;
+}
 
 /** What the look at how things stand reads, in its order: the host's membership offer, unless a stop already says it all. */
 function standingReads(membership: typeof MEMBERSHIP, given: Given): unknown[][] {
@@ -59,7 +76,7 @@ async function write(given: Given = {}) {
   membershipsOn = given.on ?? true;
   reads.push([{ membership, month }], []);
   if (month.hostCallsPausedAt) reads.push([{ callsPausedAt: null }]);
-  reads.push([MEMBER], [{ displayName: "Maya Lopez" }], ...standingReads(membership, given));
+  reads.push([{ ...MEMBER, ...given.member }], given.noHostPage ? [] : [{ displayName: "Maya Lopez" }], ...standingReads(membership, given));
   expect(await writeMembershipReminders(NOW)).toBe(1);
   expect(reads).toEqual([]);
   expect(written).toHaveLength(1);
@@ -84,6 +101,7 @@ beforeEach(() => {
   reads.length = 0;
   written.length = 0;
   membershipsOn = true;
+  openLanguages = [];
   process.env.BETTER_AUTH_URL = "https://app.example.test";
 });
 
@@ -145,6 +163,66 @@ describe("the reminder before a membership month ends is written with its facts 
       expect(reminderProblem({ ...email, facts: null }, facts)).toBeNull();
       expect(reminderProblem(email, facts)).toBeNull();
     }
+  });
+});
+
+describe("the reminder is written in the member's language, with the same facts beside it (plans/171, part 5, piece 5d)", () => {
+  const CASES: Given[] = [{}, { month: { hostCallsPausedAt: AT, hostCausedCents: 500 } }, { membership: { offerId: "of_1", offeredMinutes: 30 } }, { membership: { memberStoppedAt: AT } }, { membership: { hostStoppedAt: AT, pausedReason: "offer" } }, { on: false }];
+
+  it("a member who reads German gets it in German whole: every sentence, the moments and the lengths; what is kept beside it is the same to the letter", async () => {
+    for (const given of CASES) {
+      written.length = 0;
+      const english = await write(given);
+      written.length = 0;
+      openLanguages = ["de"];
+      const german = await write({ ...given, member: { language: "de" } });
+      openLanguages = [];
+      // The facts do not depend on the language; nor do the receiver, the key and the moment it is no longer sent.
+      expect(german.facts).toBe(english.facts);
+      expect([german.to, german.dedupeKey, german.expiresAt]).toEqual([english.to, english.dedupeKey, english.expiresAt]);
+      // Nothing of it is still written in the code: take every made-up sentence away, and the link, and nothing is left.
+      let left = `${german.subject}\n${german.body}`;
+      for (let before = ""; before !== left; ) {
+        before = left;
+        left = left.replace(/⟦[^⟦⟧]*⟧/g, "");
+      }
+      expect(left.trim()).toBe("");
+      expect(german.body).toContain("Samstag, 12. Dezember um 07:30 GMT-8");
+      expect(german.body).not.toMatch(/Saturday|December/);
+      expect(german.body).toContain("https://app.example.test/memberships/m1");
+      // Asked when it is about to be sent: still true, by its facts. An English word is never looked for in it.
+      expect(await ask(german, given)).toBeNull();
+      expect(await ask(german, { ...given, membership: { ...given.membership, status: "paused" } })).toBe("the membership is paused, ended or in a later month");
+    }
+  });
+
+  it("the German renewal, to the letter of the made-up translation: the amount, the time and the day where the translator put them", async () => {
+    openLanguages = ["de"];
+    const email = await write({ member: { language: "de" } });
+    expect(email.subject).toBe("⟦Your membership with  renews soon ← Maya Lopez⟧");
+    expect(email.body).toBe(
+      "⟦Hi , ← Sam Park⟧\n\n⟦Your month with  ends on Samstag, 12. Dezember um 07:30 GMT-8. As this is written you have ⟦45 minutes⟧ left. ← Maya Lopez⟧ ⟦Time_you have not used by then expires and is not paid back.⟧\n\n⟦Your next payment:  for ⟦1 hour⟧, on Samstag, 12. Dezember um 07:30 GMT-8. It is first only held on your card. ← $60.00⟧\n\n⟦To cancel before then, use \"\" here: https://app.example.test/memberships/m1 ← ⟦Cancel_membership⟧⟧\n",
+    );
+    // If the price is lowered before it is sent, it is dropped: by the facts, whatever it is written in.
+    expect(await ask(email, { membership: { ownPricePer15Cents: 1200 } })).toBe("what this reminder says about the payment is no longer so");
+  });
+
+  it("a member whose language the founder has not opened gets the English reminder, to the letter", async () => {
+    const english = await write();
+    written.length = 0;
+    // German kept on the account, and closed.
+    const closed = await write({ member: { language: "de" } });
+    expect(closed).toEqual(english);
+  });
+
+  it("a host with no page is called \"your host\", in the language of the sentence", async () => {
+    const english = await write({ noHostPage: true });
+    expect(english.subject).toBe("Your membership with your host renews soon");
+    expect(english.body).toContain("Your month with your host ends on Saturday, December 12 at 7:30 AM PST.");
+    written.length = 0;
+    openLanguages = ["de"];
+    const german = await write({ noHostPage: true, member: { language: "de" } });
+    expect(german.subject).toBe("⟦Your membership with  renews soon ← ⟦your_host⟧⟧");
   });
 });
 

@@ -60,7 +60,7 @@ describe("the words of 'Propose another time' read in English as they always did
     expect(PROPOSAL_WORDS.notOpen).toBe("This proposal can no longer be answered.");
   });
 
-  it("the messages of a proposal (part 5: they are written as before)", () => {
+  it("the messages of a proposal: the old English names say what they always did (the receiver's own are the areas \"times-email\" and \"times-email-terms\", ./times-email.test.ts)", () => {
     expect(PROPOSAL_WORDS.sentSubject("Maya", 30)).toBe("Maya proposes another time for your 30-minute call");
     expect(PROPOSAL_WORDS.sentText("Dec 21, 9:00 AM PST")).toBe("Choose by Dec 21, 9:00 AM PST.");
     expect(PROPOSAL_WORDS.noneSubject("Sam")).toBe("Sam: none of the proposed times work");
@@ -130,7 +130,7 @@ describe("the words of 'Propose another time' read in English as they always did
     expect(MOVE_WORDS.takenBackDone).toBe("Taken back. Your call stays as it is.");
   });
 
-  it("the messages about a booked call (part 5: they are written as before)", () => {
+  it("the messages about a booked call: the old English names say what they always did", () => {
     expect(MOVE_WORDS.sentText("Dec 21, 9:00 AM PST", "Dec 22, 5:00 PM PST")).toBe("Choose by Dec 21, 9:00 AM PST. Until you choose, the call stays at Dec 22, 5:00 PM PST.");
     expect(MOVE_WORDS.movedSubject("Maya", "Dec 23, 5:00 PM PST")).toBe("Your call with Maya moved to Dec 23, 5:00 PM PST");
     expect(MOVE_WORDS.movedText("Dec 22, 5:00 PM PST", null)).toBe("It was at Dec 22, 5:00 PM PST. Everything else stays the same.");

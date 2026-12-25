@@ -10,8 +10,10 @@ vi.mock("./locks", () => ({}));
 vi.mock("./state", () => ({}));
 
 import { BEING_TAKEN, BLOCKED_FOR_MEMBER, callsForNote, CALLS_NOT_CANCELLED, MONTH_ENDED_UNFINISHED, STOPPED_MEANWHILE, dayOf, DAYS_OVER_FOR_MEMBER, fourteenDayNote, lastDayFor, memberInTime, NOTHING_ON_RECORD, NotFinishedYet, requestDayRefusal, requestOnRecord, WHY_FOR_FOUNDER, WHY_FOR_MEMBER, withinTheDays, type CallPayment } from "./fourteen-days";
+import { MEMBERSHIP_EMAIL_TERMS } from "./email-sentences";
 import { MembershipError } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { translated } from "@/lib/home/translated";
 
 const at = (iso: string) => new Date(iso);
 const joinedAt = at("2026-11-04T22:30:00Z");
@@ -179,6 +181,59 @@ describe("what the member is told", () => {
   it("says that a call that has begun and is not worked out yet is paid for as usual", () => {
     expect(fourteenDayNote({ requestDay: null, monthTaken: true, stays: [], unsettled: 1 })).toContain("One call that had already begun or taken place is not worked out yet. What it comes to is paid for at the member price");
     expect(fourteenDayNote({ requestDay: null, monthTaken: true, stays: [], unsettled: 2 })).toContain("2 calls that had already begun or taken place are not worked out yet. What they come to is paid for");
+  });
+});
+
+describe("what the member is told, in the member's language (plans/171, part 5, piece 5d)", () => {
+  const T = MEMBERSHIP_EMAIL_TERMS;
+  // Made-up German: blanks moved, and the list's line for a late cancellation left waiting on purpose.
+  const GERMAN = translated(T, {
+    noteAsked: [T.noteAsked, "Am {day} kam deine Bitte bei uns an, innerhalb der 14 Tage: wir haben deine neue Mitgliedschaft gekündigt."],
+    notePressed: [T.notePressed, "Du hast deine neue Mitgliedschaft innerhalb von 14 Tagen gekündigt."],
+    noteBackExcept: [T.noteBackExcept, "Bis auf das, was unten steht, geht der Monat zurück auf deine Karte."],
+    noteStaysHead: [T.noteStaysHead, "Bezahlt bleibt, zum Mitgliedspreis:"],
+    noteStayUsed: [T.noteStayUsed, "{amount} für dein Gespräch am {when} (für das Gespräch berechnet)"],
+    noteUnsettled: [T.noteUnsettled, "{calls, plural, one {Ein Gespräch ist noch nicht abgerechnet.} other {# Gespräche sind noch nicht abgerechnet.}}"],
+  });
+  // A moment as the caller hands it in: written in the language it is asked for (`momentWritten`, for the member's time zone).
+  const when = (english: string, german: string) => (written: string) => (written === "de" ? german : english);
+  const stays = [
+    { when: when("Monday, November 9 at 4:00 PM GMT+1", "Montag, 9. November um 16:00 MEZ"), amount: "$40.00", why: "used" as const },
+    { when: when("Tuesday, November 10 at 4:00 PM GMT+1", "Dienstag, 10. November um 16:00 MEZ"), amount: "$20.00", why: "late" as const },
+  ];
+
+  it("is the German note for a German member, whoever pressed: each line a whole sentence, the day and the moment as German writes them", () => {
+    expect(fourteenDayNote({ requestDay: "2026-11-10", monthTaken: true, stays, unsettled: 2 }, GERMAN, "de")).toBe(
+      [
+        "Am 10. Nov. 2026 kam deine Bitte bei uns an, innerhalb der 14 Tage: wir haben deine neue Mitgliedschaft gekündigt.",
+        "Bis auf das, was unten steht, geht der Monat zurück auf deine Karte.",
+        "",
+        "Bezahlt bleibt, zum Mitgliedspreis:",
+        "- $40.00 für dein Gespräch am Montag, 9. November um 16:00 MEZ (für das Gespräch berechnet)",
+        // This line still waits for its translation: English whole, with an English moment.
+        "- your call on Tuesday, November 10 at 4:00 PM GMT+1: $20.00 (charged because it was cancelled late)",
+        "",
+        "2 Gespräche sind noch nicht abgerechnet.",
+      ].join("\n"),
+    );
+    expect(fourteenDayNote({ requestDay: null, monthTaken: true, stays: [], unsettled: 1 }, GERMAN, "de")).toBe("Du hast deine neue Mitgliedschaft innerhalb von 14 Tagen gekündigt.\nBis auf das, was unten steht, geht der Monat zurück auf deine Karte.\n\nEin Gespräch ist noch nicht abgerechnet.");
+  });
+
+  it("is to the letter the English note for an English member", () => {
+    expect(fourteenDayNote({ requestDay: "2026-11-10", monthTaken: true, stays, unsettled: 2 })).toBe(
+      [
+        "You asked to cancel your new membership within 14 days of joining; your request reached us on 2026-11-10.",
+        "What you paid for this month is given back to your card, except for what is listed below. Each amount is confirmed by an email of its own when it has gone through.",
+        "",
+        "These stay paid for, at the member price, under your booking's terms:",
+        "- your call on Monday, November 9 at 4:00 PM GMT+1: $40.00 (charged for the call)",
+        "- your call on Tuesday, November 10 at 4:00 PM GMT+1: $20.00 (charged because it was cancelled late)",
+        "",
+        "2 calls that had already begun or taken place are not worked out yet. What they come to is paid for at the member price, as for any call; the rest of what was set aside for them goes back to your card.",
+      ].join("\n"),
+    );
+    // With nothing handed in, and with the English area handed in: the same.
+    expect(fourteenDayNote({ requestDay: null, monthTaken: false, stays: [], unsettled: 0 }, T, "en")).toBe(fourteenDayNote({ requestDay: null, monthTaken: false, stays: [], unsettled: 0 }));
   });
 });
 

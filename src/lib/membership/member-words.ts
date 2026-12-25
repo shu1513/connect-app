@@ -11,8 +11,9 @@
  * (./member-said.ts). A sentence that stresses some words, or names an exact moment, is handed out in parts: the
  * website writes a moment in the browser's time zone, the phone in its own.
  *
- * `MEMBER_WORDS`, below, is the same in English under its old name, for whoever still reads it: the emails, the
- * founder's pages, the check scripts, and the files of the pieces that come later.
+ * `MEMBER_WORDS`, below, is the same in English under its old name, for whoever still reads it: the founder's
+ * pages, the check scripts, and the files of the pieces that come later. (The emails have their own sentences:
+ * ./email-sentences.ts.)
  *
  * Not here: the sentences a person agrees to before joining (wording.ts, which has their version), and what
  * "Cancel within 14 days" answers when it refuses or cannot be finished yet (fourteen-days.ts, beside the rules:
@@ -41,14 +42,9 @@ import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice } from "./rule
 
 const bold = (words: string): Part => ({ bold: words });
 
-/**
- * Why a membership is paused, after "because": what emails.ts says to both people by email. The endings of the
- * area's own sentences ("Paused, because the host paused it."), in English, so that the page and the email can
- * never give two reasons for one pause.
- */
-// plans/171, part 5.
-const PAUSED_BECAUSE = "Paused, because ";
-export const PAUSED_WHY: Record<string, string> = Object.fromEntries(Object.entries(MEMBERSHIP_WORDS.pausedWhy).map(([reason, sentence]) => [reason, sentence.slice(PAUSED_BECAUSE.length, -1)]));
+// (Why a membership is paused, as the EMAILS say it to both people, is no longer cut out of the page's sentences
+// here: each email has one whole sentence of its own for each reason, ./email-sentences.ts, and a test holds the
+// two against each other, so that the page and the email can never give two reasons for one pause.)
 
 /**
  * Where money that goes back to a member's card stands, line by line (decision 11):
@@ -469,8 +465,8 @@ const HERE = "here.";
 
 /**
  * The same sentences in English under their old name, each built on the areas' own English: for whoever still reads
- * them (the emails and the founder's pages, which stay English; the check scripts; and the files of pieces 4b1, 4c,
- * 4d and 4i, which move with their own piece). A page of a member's own reads `memberSaidIn(language)` instead.
+ * them (the founder's pages, which stay English; the check scripts; and the files of pieces 4b1, 4c, 4d and 4i,
+ * which move with their own piece). A page of a member's own reads `memberSaidIn(language)` instead.
  *
  * Four things keep their old form here, and only here:
  * - `youCancelled` in three pieces, around a day the old pages wrote themselves;

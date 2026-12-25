@@ -10,6 +10,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf, hostNotesAbout } from "@/lib/people/contacts";
 import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
@@ -20,13 +21,12 @@ import { ID_CHECK_REFUSALS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
-import { whenFor } from "./emails";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { KEPT_TIME_REFUSALS, lengthGoneOf } from "./kept-refusals";
 import { keptCardSaid } from "./kept-said";
-import { KEPT_WORDS } from "./kept-words";
 import { cardStaysInAccount, isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
 import { INVITE_REFUSALS } from "./invite-refusals";
+import { timesEmailFor } from "./times-email";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -232,7 +232,7 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   // She is not taken then: nothing on her list of taken times (her other kept times are on it) touches the call and the break after it.
   const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
   if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_TIME_REFUSALS.taken);
-  const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
+  const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, customerId));
   // (A start someone chose out of times she proposed is held for the half hour of its card step: not one of "her" kept times.)
   const open = (await openKeptTimesOf(tx, hostId, now)).filter((kept) => kept.proposalId === null);
   if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_TIME_REFUSALS.tooMany, { most: KEPT.perHost });
@@ -243,17 +243,14 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes, expiresAt }).returning();
   // Not sent once the time can no longer be booked (for a proposal: once it has expired): an email that arrived then would offer nothing.
   const worthUntil = expiresAt ?? keptBookableUntil({ startsAt });
-  const told = await tell(tx, {
-    to,
-    key: `kept-time:${kept.id}:kept`,
-    // plans/171, part 5. (The message and its email are written in English, into the other person's messages.)
-    subject: inPlaceOf ? KEPT_WORDS.proposedSubject(offer.displayName) : KEPT_WORDS.keptSubject(offer.displayName),
-    text: inPlaceOf
-      ? KEPT_WORDS.proposedText(offer.displayName, whenFor(to, inPlaceOf.startsAt), whenFor(to, startsAt), lengthMinutes, whenFor(to, worthUntil), cardStaysInAccount(inPlaceOf.cardConsentVersion))
-      : KEPT_WORDS.keptText(offer.displayName, whenFor(to, startsAt), lengthMinutes),
-    path: keptTimePath(offer.handle, kept.id),
-    emailExpiresAt: worthUntil,
-  });
+  // The message and its email are written once, into the other person's messages: in THAT person's language and
+  // time zone, never the host's who pressed (plans/171, part 5, piece 5c).
+  const language = await receiverLanguages(tx).of(to);
+  const said = timesEmailFor(to, language);
+  const written = inPlaceOf
+    ? said.proposed({ host: offer.displayName, oldStartsAt: inPlaceOf.startsAt, startsAt, minutes: lengthMinutes, until: worthUntil, cardStays: cardStaysInAccount(inPlaceOf.cardConsentVersion) })
+    : said.kept({ host: offer.displayName, startsAt, minutes: lengthMinutes });
+  const told = await tell(tx, { to, key: `kept-time:${kept.id}:kept`, subject: written.subject, text: written.text, path: keptTimePath(offer.handle, kept.id), emailExpiresAt: worthUntil, language });
   // And on the person's phone (plans/45-phone-apps/15b, decision 7): "Connect has written to you", which leads to the kept time.
   if (told) await queueConnectWrote(tx, { to: customerId, key: `kept-time:${kept.id}:kept`, cause: "kept", aboutId: kept.id, expiresAt: worthUntil });
   return kept;
@@ -289,18 +286,13 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
       .returning();
     if (!removed) throw new CalendarError(KEPT_TIME_REFUSALS.notThere);
     if (!(await mayStillAct(hostId, removed.customerId, tx))) return;
-    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, removed.customerId));
+    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, removed.customerId));
     const [host] = await tx.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
     if (!to || !host) return;
-    const told = await tell(tx, {
-      to,
-      key: `kept-time:${removed.id}:removed`,
-      // plans/171, part 5.
-      subject: KEPT_WORDS.removedSubject(host.displayName),
-      text: KEPT_WORDS.removedText(host.displayName, whenFor(to, removed.startsAt), removed.lengthMinutes),
-      path: `/h/${host.handle}`,
-      emailExpiresAt: removed.startsAt,
-    });
+    // Written in the language of the person the time was kept for.
+    const language = await receiverLanguages(tx).of(to);
+    const written = timesEmailFor(to, language).removed({ host: host.displayName, startsAt: removed.startsAt, minutes: removed.lengthMinutes });
+    const told = await tell(tx, { to, key: `kept-time:${removed.id}:removed`, subject: written.subject, text: written.text, path: `/h/${host.handle}`, emailExpiresAt: removed.startsAt, language });
     if (told) await queueConnectWrote(tx, { to: removed.customerId, key: `kept-time:${removed.id}:removed`, cause: "kept_removed", aboutId: removed.id, expiresAt: removed.startsAt });
   });
 }

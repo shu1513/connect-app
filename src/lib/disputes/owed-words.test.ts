@@ -19,8 +19,8 @@ import { owedSaidIn } from "./page-said";
 import { DISPUTE_WORDS } from "./page-words";
 import { OWED_REFUSALS } from "./refusal-words";
 import type { OwedPart, Thing } from "./said-parts";
-import { lostWords } from "./takeback-words";
 import * as Old from "./testing/old-owed-words";
+import { lostWords } from "./testing/old-takeback-words";
 import { DISPUTE_WEB_WORDS } from "./web-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -312,7 +312,7 @@ describe("money a host owes back, as the website and the app both say it", () =>
     const what = "a payment for Ben's membership with you (month 2)";
     expect(flat(said.lost("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} is lost: the bank decided for the customer and took the money back from ${APP_NAME}. You had already collected your share of that payment.`);
     expect(flat(said.lostAtFirst("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} was lost at first: the bank had decided for the customer and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`);
-    // The first is the opening of the notice she was sent, whose words are part 5's: the two are the same English, for every payment.
+    // The first is the opening of the notice she was sent, which reads this very sentence since part 5 (./takeback-words.ts): it is the English the notice had before, for every payment.
     for (const thing of THINGS) {
       for (const customer of ["Ben", null]) {
         const name = customer ?? "the customer";

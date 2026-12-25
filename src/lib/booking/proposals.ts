@@ -14,13 +14,13 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, max, or } from "drizzle-
 import { db, schema } from "@/db";
 import type { Booking, KeptTime, TimeProposal } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { busyOf, DECLINED_BY_HOST, endForProposal, keptOpenAt, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
-import { whenFor } from "./emails";
 import { KEPT_TIME_REFUSALS, lengthGoneOf } from "./kept-refusals";
 import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { moveStarts } from "./move-call";
@@ -28,9 +28,9 @@ import { hostNoteOf } from "./host-note";
 import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
 import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
 import { INVITE_REFUSALS } from "./invite-refusals";
-import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
 import { fitsHours, hoursAsStretches, isOpenStart, openStarts } from "./slots";
+import { timesEmailFor } from "./times-email";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select">;
@@ -131,17 +131,13 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
     // nothing, the whole step is undone: the request waits as before.
     if ((await proposedStarts(tx, proposal, offer, now)).length === 0) throw new CalendarError(REFUSED.nothingToChoose);
 
-    const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, request.customerId));
+    const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, request.customerId));
     const key = `proposal:${proposal.id}:sent`;
-    // plans/171, part 5.
-    const told = await tell(tx, {
-      to,
-      key,
-      subject: (invite ? INVITE_WORDS : PROPOSAL_WORDS).sentSubject(offer.displayName, request.lengthMinutes),
-      text: PROPOSAL_WORDS.sentText(whenFor(to, expiresAt)),
-      path: proposalPath(proposal.id),
-      emailExpiresAt: expiresAt,
-    });
+    // The message and its email: in the language and the time zone of the person who chooses, never the host's
+    // who sends (plans/171, part 5, piece 5c).
+    const language = await receiverLanguages(tx).of(to);
+    const written = timesEmailFor(to, language).sent({ host: offer.displayName, minutes: request.lengthMinutes, until: expiresAt, invitation: invite });
+    const told = await tell(tx, { to, key, subject: written.subject, text: written.text, path: proposalPath(proposal.id), emailExpiresAt: expiresAt, language });
     if (told) await queueConnectWrote(tx, { to: request.customerId, key, cause: "proposed", aboutId: proposal.id, expiresAt });
     return proposal;
   });
@@ -287,25 +283,27 @@ export async function endProposal(input: { proposalId: string; personId: string;
     await tx.update(schema.keptTimes).set({ endedAt: now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, ended.id), isNull(schema.keptTimes.endedAt)));
     if (!(await mayStillAct(ended.hostId, ended.customerId, tx))) return;
     const toId = input.how === "none" ? sender! : chooser!;
-    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, toId));
+    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, toId));
     const [customer] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, ended.customerId));
     const [host] = await tx.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ended.hostId));
     if (!to || !customer || !host) return;
     // Who the message names: the other one, as the reader knows them.
     const other = toId === ended.hostId ? customer.name : host.displayName;
     const key = `proposal:${ended.id}:${input.how}`;
-    // A proposal for a booked call (part 2): the call stays as it is, and the message leads to it.
-    // plans/171, part 5.
-    const words = ended.callId ? MOVE_WORDS : PROPOSAL_WORDS;
+    // A proposal for a booked call (part 2): the call stays as it is, and the message leads to it. Written in the
+    // language of the one who is told, never of the one who answered or took back (plans/171, part 5, piece 5c).
+    const language = await receiverLanguages(tx).of(to);
+    const written = timesEmailFor(to, language).ended({ other, how: input.how, about: ended.callId ? "call" : "request" });
     const told = await tell(tx, {
       to,
       key,
-      subject: input.how === "none" ? PROPOSAL_WORDS.noneSubject(other) : PROPOSAL_WORDS.takenBackSubject(other),
-      text: input.how === "none" ? words.noneText(other) : words.takenBackText(other),
+      subject: written.subject,
+      text: written.text,
       path: ended.callId ? `/calls/${ended.callId}` : toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
       // Worth telling for a day from the answer itself, not until the proposal's own end: an answer given in its
       // last minute would otherwise never be sent.
       emailExpiresAt: new Date(now.getTime() + DAY),
+      language,
     });
     // On the phone too, for the answer "None of these work" (rule 12). Taking back needs none: the first notice goes quiet by itself.
     if (told && input.how === "none") await queueConnectWrote(tx, { to: toId, key, cause: "proposal_none", aboutId: ended.id, expiresAt: new Date(now.getTime() + DAY) });

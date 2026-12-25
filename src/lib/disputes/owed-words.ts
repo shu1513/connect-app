@@ -21,7 +21,8 @@
  * - what "I think this is wrong" is refused with: the area "owed-refusals" (./refusal-words.ts);
  * - what the payment is called ("the payment for your call with Sam on …"): the areas "dispute" and
  *   "dispute-web" (./page-words.ts, ./web-words.ts);
- * - the messages and emails about a take-back: part 5 (./takeback-words.ts).
+ * - the messages and emails about a take-back: the areas "takeback-email" and "takeback-email-terms"
+ *   (./takeback-email-words.ts), which read the sentences they share with a screen from here.
  *
  * What goes into a blank: an amount as it is written everywhere ("$12.38"); `{app}`, the app's name;
  * `{customer}`, the customer's name, or "the customer" where it cannot be said; `{supportEmail}`.
@@ -140,8 +141,8 @@ export const OWED_WORDS = {
   // Said by the phone app only. (What stands there in the place of typed words, "The reason is in the email we sent
   // you, and on the website.", stands once, in the area "host-profile": ./owed-lines.ts reads it from there.)
   /**
-   * Above a dispute's take-back while the dispute is lost. The notice email opens with the same words
-   * (`lostWords` in ./takeback-words.ts, part 5), and a test holds the two equal in English.
+   * Above a dispute's take-back while the dispute is lost. The notice email opens with this very sentence
+   * (./takeback-words.ts): a sentence stands once.
    */
   lost: "The dispute {customer}'s bank had opened over <what></what> is lost: the bank decided for the customer and took the money back from {app}. You had already collected your share of that payment.",
   /** Above it once the bank has changed its decision: the loss is told as what it was. */

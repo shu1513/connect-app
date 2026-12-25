@@ -145,6 +145,7 @@ import { MEMBERSHIP_APP_WORDS } from "@/lib/home/membership-app-words";
 import { MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/membership-total";
 import { MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WEB_WORDS, MEMBERSHIP_WORDS } from "@/lib/membership/member-sentences";
 import { DISPUTE_TITLES } from "@/lib/home/dispute-titles";
+import { DISPUTE_EMAIL, DISPUTE_EMAIL_TERMS } from "@/lib/disputes/email-words";
 import { OWED_TERMS, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { DISPUTE_TERMS, DISPUTE_WORDS } from "@/lib/disputes/page-words";
 import { DISPUTE_REFUSALS, OWED_REFUSALS } from "@/lib/disputes/refusal-words";
@@ -183,6 +184,10 @@ import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
 import { SHARE_WORDS } from "@/lib/share-link";
 import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
 import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
+import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words";
+import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
+import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
+import { BOOKING_EMAIL, BOOKING_EMAIL_TERMS } from "@/lib/booking/email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -589,6 +594,26 @@ export const AREAS = {
   "payout-email": PAYOUT_EMAIL,
   /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the collection charge, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "payout-email-terms": PAYOUT_EMAIL_TERMS,
+  /** What the app writes to a person about a time a host keeps for them, about times that were proposed, and about a call that moved: a message under "Messages" and its email (part 5, piece 5c). "Maya has kept a time for you", "Everything else stays the same." and a call's length are other areas' sentences. Written in the language of the person who receives it. Only the server says it. */
+  "times-email": TIMES_EMAIL,
+  /** What those messages tell a person about money, a deadline or a rule: nobody else can ask for a kept time and what booking it costs, until when a proposed time is kept and until when one can be chosen, what became of the old request and its card, and the card hold of a call that moved (piece 5c). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "times-email-terms": TIMES_EMAIL_TERMS,
+  /** The emails about a membership, to a member and to a host (part 5, piece 5d): what each is called, what happened and why (why it is paused, as one whole sentence for each reason), and the line over a link. Written in the language of the person who receives the email. Only the server says it. */
+  "membership-email": MEMBERSHIP_EMAIL,
+  /** What those emails tell a person about money and time: what is held, taken and paid back and when, what cancelling does, until when an offer can be answered and what follows without an answer, the reminder before a month ends, and the note of "Cancel within 14 days" (piece 5d). Wording a person relies on: an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "membership-email-terms": MEMBERSHIP_EMAIL_TERMS,
+  /** What a host and a customer are written about a bank dispute (part 5, piece 5f): the subjects, the sentence that opens each message, what the payment is called as its customer calls it, and where to write. Written in the language of the person who receives the message and its email. What the payment is called as its host calls it, and the bank's reason, are the areas "dispute" and "dispute-web". It names a tip and a contribution: only the server says it, in a message and an email, never the phone apps or their door. */
+  "dispute-email": DISPUTE_EMAIL,
+  /** What those messages tell a person about their money and their rights: until when a host may choose and what happens if she does not, what is held back while a dispute is open, what its customer cannot start meanwhile, how the bank decided and what that means for the money (piece 5f). An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the server says it. */
+  "dispute-email-terms": DISPUTE_EMAIL_TERMS,
+  /** What a host is told, in a message from the app and by email, about money she owes back and money that was taken back: what happened (a dispute was lost, a refund was given, Stripe has taken the money, a refund failed after all), why a message comes again, and the subject lines that only say such a thing (part 5, piece 5g). Written in the language of the host who receives it. Only the server says it; the phone apps never carry it, and no file of their door reads it. */
+  "takeback-email": TAKEBACK_EMAIL,
+  /** What those messages tell a host about her money and her rights: what she owes and how it is worked out, what is taken from her Stripe balance and from when, until when she can object and what that does, what is not owed any more, and what a person at the app does next (part 5, piece 5g). She relies on these, so they are an area of their own that a round of translating can leave out until a lawyer has read them. Only the server says it. */
+  "takeback-email-terms": TAKEBACK_EMAIL_TERMS,
+  /** The emails about bookings, requests and reminders (part 5, piece 5b): their subjects and the sentences that say what happened, for each step of a booking, the helper's email about new requests, the reminders before a call and before a request runs out, and the two short emails that carry a calendar file. Each is written in the language of the person who receives it. A request that ended without a call keeps these words as a message on the customer's Messages page. Only the server says it. */
+  "booking-email": BOOKING_EMAIL,
+  /** What those emails tell a person about money, a deadline, a cancelling rule or their rights (piece 5b): what is held or charged and when, that a hold is not a charge, what goes back to a membership or a card, until when a card can be confirmed and what happens if it is not, what is owed after a call paid for afterwards, until when a host can answer, and that she must pass the identity check before she can accept. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "booking-email-terms": BOOKING_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

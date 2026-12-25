@@ -76,11 +76,11 @@ export function isCompliance(dispute: { reason: string; enhanced_eligibility_typ
 }
 
 /**
- * The bank's reason, in words a person can read, for a reader of `language`
- * (plans/171-the-app-in-your-language/04-everything-else.md, piece 4h). `reasons`: the reasons as the reader's
- * words have them (the area "dispute"). Which sentence it is is decided by Stripe's own word for the reason.
+ * Which sentence of the bank's reasons (the area "dispute", `reasons`) belongs to Stripe's own word for a reason:
+ * the one of that name, or "other" for a word this app has no sentence for. A name of the object's own that is no
+ * reason of Stripe's (its "other") is not read as one.
  */
-export function reasonSaid(reason: string, reasons: DisputeWords["reasons"], language: string): string {
+export function reasonEntry(reason: string): keyof DisputeWords["reasons"] {
   switch (reason) {
     case "fraudulent":
     case "unrecognized":
@@ -91,17 +91,27 @@ export function reasonSaid(reason: string, reasons: DisputeWords["reasons"], lan
     case "credit_not_processed":
     case "noncompliant":
     case "general":
-      return reasons[reason];
+      return reason;
     default:
-      return say(reasons.other, { reason }, language);
+      return "other";
   }
 }
 
 /**
- * The bank's reason in English: for the founder's pages, and for the messages and emails about a dispute, which
- * put it inside their own sentences.
+ * The bank's reason, in words a person can read, for a reader of `language`
+ * (plans/171-the-app-in-your-language/04-everything-else.md, piece 4h). `reasons`: the reasons as the reader's
+ * words have them (the area "dispute"). Which sentence it is is decided by Stripe's own word for the reason.
  */
-// plans/171, part 5.
+export function reasonSaid(reason: string, reasons: DisputeWords["reasons"], language: string): string {
+  const entry = reasonEntry(reason);
+  return entry === "other" ? say(reasons.other, { reason }, language) : reasons[entry];
+}
+
+/**
+ * The bank's reason in English, for what the founder reads: the founder's pages and the founder's emails about a
+ * dispute, which stay English for good. (A message to a host puts the reason into its own sentence in the
+ * sentence's language: ./email-lines.ts.)
+ */
 export function reasonWords(reason: string): string {
   return reasonSaid(reason, DISPUTE_WORDS.reasons, "en");
 }
