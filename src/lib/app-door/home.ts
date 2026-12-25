@@ -227,6 +227,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // Times a host proposed in place of a request, and a time a host keeps (plans/142). Not a proposal to move a booked call: that is on its call (plans/143, rule A).
       choices: appChoices(home.requestChoices, home.rowPhotos),
     },
+    // A time a host set aside for this person: a row of its own near the top (the founder, 24 December 2026), in the website's words.
+    setAside: home.requestChoices.flatMap((choice) => (choice.kind === "kept" && choice.startsAt && choice.handle ? [{ id: choice.id, handle: choice.handle, name: choice.name, before: HOME_LIST_WORDS.setAside, at: choice.startsAt, after: HOME_LIST_WORDS.justForYou }] : [])),
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,

@@ -24788,3 +24788,34 @@ typing. A screen reader hears each box by its own heading. A long name in the he
 had fallen behind other work, the opening answer's "language" and four fields of a person on Contacts: brought up to
 date), `app-results-check`, `app-people-check`, `check-in-check`. Pictures of the page with and without a lasting
 note. Not checked: the screen on a phone (the app's lint, types and tests run on the pull request).
+
+## A time a host set aside: a row of its own near the top of Home (24 December 2026)
+
+**Why.** The founder, on a picture of a customer's Home: under "My requests" stood "Jordan Lee / Keeping Dec 29,
+4:00 PM for you" with the link "Book it". "I don't understand 'book it'." The row stood among the customer's own
+requests, though he had asked for nothing: it is the host's offer. The founder: put it right after "Maya Chen is
+available now", and "the row should make clear that the host made this time just for you".
+
+**What.** On Home, website and phone apps:
+
+- Each time a host keeps for the person is a row of its own right under the "… is available now" rows: "**Jordan
+  Lee** set aside Dec 29, 4:00 PM just for you", pressed whole, with the small arrow. White with a small calendar
+  (the look of "4 people are waiting for a time with you"); green stays for "available now". Words:
+  `HOME_LIST_WORDS.setAside` and `.justForYou`.
+- It is no longer under "My requests", and "Book it" is gone. Times a host proposed in place of the person's own
+  request ("Cannot do Dec 27, 4:00 PM." / "Proposed other times") stay there: those answer a request of his.
+- The row opens what the old link opened: the page of that one time (`/h/<handle>/book?kept=<id>`), where the call is
+  fixed at once.
+- The apps are sent the rows as `setAside` on Home's answer. The old row is still sent among `ownRequests.choices`
+  for an app built before; an app that is sent `setAside` leaves it out there.
+
+**Not built.** The host's whole calendar with the kept time on it in its own colour (my first proposal, and the
+founder's first idea). The founder decided against it the same day: "just show the customer that special time slot
+the host set aside just for the customer and not the rest of the host's opening time."
+
+**Whose choices.** The founder's: the row's place, that it must say the time was made just for him, and that it opens
+only that one time. Mine: the words "set aside … just for you", the white row with a calendar, her name in bold.
+
+**Checked.** Unit tests (website and app), types, lint. On a private database: `home-check`, `app-home-check`,
+`kept-time-check`. Looked at on the website at computer and phone width and in the iPhone app on the simulator: the
+row, the page it opens, and "My requests" without it. Not checked: an Android phone.

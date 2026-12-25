@@ -5,6 +5,7 @@ import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { AvailableForYou } from "@/home/available-for-you";
 import { RefundRows } from "@/home/refund-rows";
+import { SetAside } from "@/home/set-aside";
 import { WaitingRow } from "@/home/waiting-row";
 import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
@@ -22,6 +23,7 @@ import { WritePost } from "@/posts/write-post";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
+import { setAsideOf } from "@/lib/request-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useKeptFeed } from "@/lib/kept-feed";
@@ -140,6 +142,8 @@ export default function HomePlace() {
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
   const greeting = greetingFor(home.firstName);
+  // The times hosts set aside for him, as rows of their own. Null with a server from before them: they stay among his requests.
+  const setAside = setAsideOf(home.setAside);
   // The host's slide for calls right away stands beside the greeting (plans/88-available-now-on-home.md). Not shown while
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
@@ -169,6 +173,8 @@ export default function HomePlace() {
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
+      {/* "Jordan Lee set aside Dec 29, 4:00 PM just for you": a time a host keeps for him (the founder, 24 December 2026). An older server sends none. */}
+      <SetAside rows={setAside} />
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
       <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}
@@ -189,7 +195,7 @@ export default function HomePlace() {
       {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
-      <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
+      <YourRequests requests={home.ownRequests} keptApart={setAside !== null} onChanged={reload} refused={refused} />
       {home.calendar.shown ? (
         <Card>
           <Heading>My calendar</Heading>

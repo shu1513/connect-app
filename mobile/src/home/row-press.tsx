@@ -6,7 +6,7 @@ import { useColors } from "@/ui/theme";
  * A row that is pressed as a whole (the founder, 23 December 2026: "Open" on every row "repeats itself"; "just make
  * those clickable"). With `onPress`, a press anywhere on the row leads on, the row is tinted under the finger, and a
  * small grey "›" stands at its end in place of the word "Open". Without it, a plain row: one with a step of its own
- * ("Cancel request", "Finish", "Book it") keeps that step and gets no "›".
+ * ("Cancel request", "Finish") keeps that step and gets no "›".
  *
  * For someone who listens to the screen, the "›" is the link, called by `label` ("Open: your call with Emma"), as
  * the word "Open" was; the row itself is not one element, so that what stands inside it (a line that is itself a

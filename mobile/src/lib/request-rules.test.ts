@@ -1,5 +1,5 @@
 import type { AppBooking } from "../../../src/lib/app-door/types";
-import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, setAsideOf, upcomingOf, waitsGone, waitsOf } from "./request-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
@@ -126,6 +126,17 @@ describe("what the server sends for the two boxes of the home screen", () => {
     expect(ownRequestsOf({ ...requests, choices: "many" })).not.toBeNull();
     // A kept time is opened by the host's page: without it, there is no row. Nor for a kind this app does not know, or a moment that is none.
     expect(choicesOf([{ ...kept, handle: null }, { ...proposal, kind: "offer" }, { ...kept, at: "soon" }, { ...proposal, button: "" }, null, proposal])).toEqual([proposal]);
+  });
+
+  it("takes the times hosts set aside for the person, and tells a server from before them apart", () => {
+    const row = { id: CALL, handle: "noor", name: "Noor Haddad", before: " set aside ", at: "2026-12-27T16:00:00.000Z", after: " just for you" };
+    expect(setAsideOf([row])).toEqual([row]);
+    // A server that sends the list, with nobody on it: the rows are apart, and there are none.
+    expect(setAsideOf([])).toEqual([]);
+    // A server from before sends no list: the kept times stay among the person's requests.
+    expect(setAsideOf(undefined)).toBeNull();
+    // A row that is not whole is left out: no host's page to book on, no moment, no name.
+    expect(setAsideOf([{ ...row, handle: "" }, { ...row, at: "soon" }, { ...row, name: 5 }, null, row])).toEqual([row]);
   });
 
   it("names the waits for a call right now that have left the list", () => {
