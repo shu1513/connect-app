@@ -498,7 +498,7 @@ export default function HostCalendarScreen() {
 
       <Card>
         <Heading>{page.kept.title}</Heading>
-        <Words soft>{page.kept.words}</Words>
+        {page.kept.words ? <Words soft>{page.kept.words}</Words> : null}
         {page.kept.none ? (
           <Words>{page.kept.none}</Words>
         ) : (

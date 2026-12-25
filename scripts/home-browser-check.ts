@@ -645,6 +645,19 @@ async function main() {
     check("it scrolls inside itself, from the first hour drawn to the last, and the day names stay where they are, outside it", upper === 0 && lower > 0 && Math.abs(lower - (opened.inside - opened.tall)) <= 1 && (await dayNamesTop()) === namesBefore && (await count("[data-calendar-window] [data-calendar-day]")) === 0, `${upper} to ${lower}`);
     const astray = await inPage<number>(`Math.max(...[...document.querySelectorAll("[data-calendar-day]")].map((name) => { const column = document.querySelector('[data-calendar-column="' + name.getAttribute("data-calendar-day") + '"]').getBoundingClientRect(); const box = name.getBoundingClientRect(); return Math.max(Math.abs(box.left - column.left), Math.abs(box.right - column.right)); }))`);
     check("every day's name stands exactly over its day", (await count("[data-calendar-column]")) === 7 && astray <= 1, `${astray} pixels off at most`);
+    // The window's own scroll bar. Where it only shows while she scrolls (a Mac with a trackpad), it is drawn over the
+    // page and takes a press of the mouse: the last day must end clear of it. (Found on "Available hours" on
+    // 25 December 2026, scripts/hosting-browser-check.ts; every calendar keeps the same room, src/components/bar-room.ts.)
+    // (In this low window the calendar begins under the screen's lower edge: it is brought into sight for the look, and the page is put back after.)
+    const pageWas = await inPage<number>(`(() => { const was = window.scrollY; document.querySelector("[data-calendar-window]").scrollIntoView({ block: "center" }); return was; })()`);
+    await scrollWindowTo(lower - 1);
+    await scrollWindowTo(lower);
+    await pause(100);
+    const farEdge = await inPage<string>(`(() => { const hours = document.querySelector("[data-calendar-window]"); const box = hours.getBoundingClientRect(); const last = [...hours.querySelectorAll("[data-calendar-column]")].at(-1).getBoundingClientRect(); const under = document.elementFromPoint(last.right - 1, (Math.max(box.top, 0) + Math.min(box.bottom, window.innerHeight)) / 2); window.scrollTo(0, ${pageWas}); return under === hours ? "the scroll bar" : under && hours.contains(under) ? "the day" : "something else"; })()`);
+    check("the calendar's scroll bar does not lie over the last day: a press at that day's far edge is the day's", farEdge === "the day", farEdge);
+    // (The room itself too, measured: on a computer whose scroll bar is always drawn, or once the bar has faded, the look above finds nothing.)
+    const barRoom = await inPage<number[]>(`[document.querySelector("[data-calendar-window]"), document.querySelector("[data-calendar-day]").parentElement].map((box) => parseFloat(getComputedStyle(box).paddingInlineEnd))`);
+    check("the window of hours and the row of day names keep the same room at their far side, wider than such a scroll bar (17 dots)", barRoom.length === 2 && barRoom[0] >= 17 && barRoom[0] === barRoom[1], barRoom.join(" / "));
     const red = await inPage<number>(`[...document.querySelectorAll("[data-calendar] *")].filter((one) => { const look = getComputedStyle(one); return look.borderTopColor === "rgb(220, 38, 38)" || look.backgroundColor === "rgb(220, 38, 38)"; }).length`);
     check('there is no red line for "now" in today\'s week', red === 0 && (await count("[data-calendar-now]")) === 0 && (await count(`[data-calendar-day="${dayOf(new Date(), ZONE)}"]`)) === 1, `${red} red things`);
 

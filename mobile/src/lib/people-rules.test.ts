@@ -154,8 +154,8 @@ describe("short rows, a person's screen and a note for each call (plans/164, par
   it("her notes for each call are read whole or not at all", () => {
     expect(isCallNotes({ calls: [hosted, booked], max: 5000 })).toBe(true);
     expect(isCallNotes({ calls: [], max: 5000 })).toBe(true);
-    // "Sam paid $420.00 in total" (rule 23): a sentence, nothing, or not sent at all by an older server.
-    expect(isCallNotes({ calls: [], max: 5000, paid: "Sam paid $420.00 in total" })).toBe(true);
+    // "Sam supported me with $420.00 in total" (rule 23): a sentence, nothing, or not sent at all by an older server.
+    expect(isCallNotes({ calls: [], max: 5000, paid: "Sam supported me with $420.00 in total" })).toBe(true);
     expect(isCallNotes({ calls: [], max: 5000, paid: null })).toBe(true);
     expect(isCallNotes({ calls: [], max: 5000, paid: 42000 })).toBe(false);
     expect(isCallNotes({ calls: [], max: 5000, paid: "" })).toBe(false);

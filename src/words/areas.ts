@@ -27,6 +27,7 @@ import { HOST_WORDS } from "@/lib/home/host-words";
 import type { Language } from "@/lib/home/languages";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { NOTIFY_WORDS } from "@/lib/home/notify-words";
+import { PHONE_QUESTION_WORDS } from "@/lib/home/phone-question-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { OPEN_TIMES_WORDS } from "@/lib/home/open-times-words";
 import { PAYMENT_LINE_WORDS } from "@/lib/home/payment-line";
@@ -202,6 +203,8 @@ export const AREAS = {
   "account-web": ACCOUNT_WEB_WORDS,
   /** What only the phone apps say, on their own screens (the website never reads this area; the apps carry its files with them). */
   app: APP_WORDS,
+  /** What an iPhone says in its own box when it asks for the camera and the microphone (a build that names languages hands it each translation: mobile/app.config.js). */
+  "phone-questions": PHONE_QUESTION_WORDS,
   /** What the door for the phone apps says when it refuses a request. */
   door: DOOR_WORDS,
   /** "Also sign in with Facebook", on the account page. */

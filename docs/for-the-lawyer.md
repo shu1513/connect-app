@@ -3948,6 +3948,10 @@ itself say "at the earliest"? The step about requests now says "You can choose t
 or decline it." and the step about the call says "A private video call with your computer's
 browser or your phone."
 
+**The marks are gone (25 December 2026, asked for by the founder).** "Example screen" and
+"Example picture" no longer stand under the pictures. For point 5: may the pictures of made-up
+people, with an earnings amount ($94.80 from one call) in one of them, stand with no mark?
+
 
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
@@ -4343,6 +4347,14 @@ a tool made it, whether that tool's terms allow business use, and whether a pict
 who do not exist must be marked as such anywhere the page is shown (the line "Example picture"
 is all it says today); and whether showing two happy "users" who are not users is a problem
 under the rules on misleading advertising.
+
+**The line is gone (25 December 2026, asked for by the founder).** Nothing under the picture
+says that it is an example. Two things follow. If a tool made the picture, the page now has no
+words at all where New York General Business Law § 396-b may ask for a clear notice ("Example
+picture" was already not enough: docs/legal/lawyer-review-2026-12-23/g5-platforms-content.md).
+And section 1.6 of the Terms of Service speaks of pictures "that are marked as examples", which
+no picture on this page is any more. **To decide:** whether a notice must come back, and whether
+section 1.6 should say "pictures of made-up people" instead.
 
 ## 73. The phone app keeps the last feed on the phone (new, plan 119, 13 December 2026; asked for by the founder; built)
 
@@ -5793,7 +5805,9 @@ nearest cent, and it stands beside each length where she sets them and where the
    Shortened: under "A time for one person" she now reads "Keep a time for a past customer. They
    can book it without waiting for your answer." Before, it also said "by keeping it you have
    already said yes", "They pay your usual price" and that a kept time must start at least 10
-   minutes from now. The rules themselves did not change. Does a host have to be told any of
+   minutes from now. The rules themselves did not change. (25 December 2026, the founder: that
+   last sentence is removed too, and the heading is now "A time set aside for one person". No
+   sentence stands under the heading, on the page or in the apps.) Does a host have to be told any of
    this on the screen where she sets it, or is the Host Agreement enough?
 
 
@@ -6841,6 +6855,9 @@ Questions:
    while tips are switched on for the apps. Is there any country hosts are in where showing a
    host such a sum about a customer needs a word in the agreements or the Privacy Policy?
    Each amount in it she could already see one by one (a call's earnings, a tip, a month).
+   Since 25 December 2026 the line reads "Sam supported me with $420.00 in total" (the founder:
+   "paid" sounded too commercial). The sum is the same. Most of it is the price of calls and
+   membership: can "supported" be read as calling that a gift?
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
@@ -7372,7 +7389,11 @@ nobody but the founder can see any of it):**
   {hours} hours: if they book it, the call is fixed without another step from you.", and before a
   kept time is removed, "This time will no longer be kept, and the person is told." For
   the lawyer to say: do they count as wording a host agrees to (then they are kept back
-  with the others until read), or as plain description?
+  with the others until read), or as plain description? (25 December 2026, the founder: the
+  first of the three, "Keep a time for a past customer. They can book it without waiting
+  for your answer.", is removed; the part's heading is now "A time set aside for one
+  person". Two sentences are left. The rule did not change: the person can still book a
+  kept time without waiting for her answer, and she is no longer told so on this page.)
 - 39. Accepting a request (piece 3o). The question a host answers before a request is
   accepted stands in its own group, `host-request-terms` (3 sentences): "Accept a
   30-minute call on [the moment] for $50.00?", "Accept a call with no fixed length on [the
@@ -7626,6 +7647,19 @@ nobody but the founder can see any of it):**
   `src/lib/email-frame-words.ts`). The postal address line itself is written unchanged in
   every language. May the word "Advertisement" and the how-to-stop line be translated for
   a receiver in the United States who reads another language?
+- 71. The phone's own questions (part 7, piece 7b). When the app first needs the camera or
+  the microphone, an iPhone asks in its own box and shows our sentence that says what it is
+  for: "Creator Blvd uses the camera during a one-on-one video call, so the person you are
+  talking to can see you, and for a connection check that you start yourself, and to take
+  your profile photo if you choose to." and "Creator Blvd uses the microphone during a
+  one-on-one video call, so the person you are talking to can hear you."
+  (`src/lib/home/phone-question-words.ts`; the same two sentences stand in `mobile/app.json`).
+  A later version of the app can show a translation of them to a person whose phone is set to
+  one of the app's languages (group `phone-questions`; nothing is translated yet, and no build
+  names a language yet). They say what the Privacy Policy says about the camera and the
+  microphone, and the Privacy Policy itself stays English. May these two sentences be shown
+  in our own translation, or must a translated one be read by you first, like the wording a
+  person agrees to?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

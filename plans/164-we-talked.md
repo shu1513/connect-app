@@ -138,8 +138,9 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 
 ### What he paid
 
-23. On the page about one person, under "Last time Dec 2", one more grey line: "Sam paid $420.00 in total". The
+23. On the page about one person, under "Last time Dec 2", one more grey line: "Sam supported me with $420.00 in total". The
     founder, 23 December 2026: "Show what he paid", "with tips and membership".
+    (Until 25 December 2026 it read "Sam paid $420.00 in total". The founder found "paid" too commercial.)
     - It is what Sam's card was really charged for her: his calls with her that a card paid for (added time and a
       late cancelling included), his membership months with her, and his tips to her. Less what went back to his
       card: a refund, a month's money paid back or owed back, and a charge his bank took back for good.
@@ -219,7 +220,7 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
   "Talked 7 times · Member"; on the customer's side his photo small on the corner of hers.
 - **M8. "Since March" on the host's side too**, so both read the same line. He said it for the customer's side.
 - **M9. "Member since …" in the open on his page** (rule 17). He asked whether she can see it.
-- **M12. Around "what he paid"** (rule 23): the words "Sam paid $420.00 in total"; its place under "Last time";
+- **M12. Around "what he paid"** (rule 23): its place under "Last time";
   no line while nothing was paid; money that went back to his card is taken off; a gift to her project is not
   counted; and in the apps it shows only while his tip switch for the apps is on.
 - **M10. The page is built before the notes for each call** (parts 2 and 3), so each call's note is read for one

@@ -46,8 +46,8 @@ export async function KeptPart({
   const lengthWords = words(language, "lengths");
   return (
     <section className="mt-10" data-kept-times>
+      {/* The heading alone: no sentence under it (the founder, 25 December 2026). */}
       <h2 className="text-lg font-semibold">{said.title}</h2>
-      <p className="mt-1 text-sm opacity-70">{said.words}</p>
       {keepFor.length === 0 ? (
         <p className="mt-3 text-sm">{said.noPeople}</p>
       ) : (

@@ -39,6 +39,7 @@ import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
+import { BAR_ROOM } from "./bar-room";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 
@@ -640,8 +641,8 @@ function Painter({
       </div>
 
       <div className="mt-3 text-xs select-none" data-hours-calendar>
-        {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar, so every name stands exactly over its day. */}
-        <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
+        {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar (`BAR_ROOM`), so every name stands exactly over its day. */}
+        <div className={`grid overflow-hidden ${BAR_ROOM}`} style={acrossDays}>
           <div />
           {days.map((one) => {
             const { own, blocks } = blocksOn(saved, draft, one);
@@ -677,7 +678,7 @@ function Painter({
             );
           })}
         </div>
-        <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (scrolledRef.current = event.currentTarget.scrollTop)} data-hours-window>
+        <div ref={hoursWindow} className={`overflow-y-auto py-1 ${BAR_ROOM}`} style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (scrolledRef.current = event.currentTarget.scrollTop)} data-hours-window>
           <div className="relative grid" style={acrossDays}>
             <div className="relative" style={{ height: HEIGHT }} aria-hidden>
               {Array.from({ length: 24 }, (_, index) => (

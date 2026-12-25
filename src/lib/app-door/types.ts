@@ -216,7 +216,7 @@ export type AppCallNote = { id: string; at: string; hosted: boolean; words: stri
 
 /**
  * Her notes for each call with one person, the newest call first: the answer to GET /api/app/contacts/[key]/notes.
- * `max`: the longest a note may be. `paid`: "Sam paid $420.00 in total" (plans/164, rule 23), the sentence as the
+ * `max`: the longest a note may be. `paid`: "Sam supported me with $420.00 in total" (plans/164, rule 23), the sentence as the
  * screen prints it; null while nothing was paid and while the apps' tip switch is off (a tip is part of it), and a
  * server from before it sends none.
  */

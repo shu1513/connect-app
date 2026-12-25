@@ -75,8 +75,6 @@ export const BECOME = {
     // When the money can come later than 24 hours is said under "When do I get the money?", further down the page.
     { title: "Get paid.", text: "You can collect the money for the call 24 hours after the call ends." },
   ],
-  exampleScreen: "Example screen",
-  examplePicture: "Example picture",
   /** What a person hears who has the picture of a call read aloud. */
   callPicture: "A video call between {host} and {follower}: one of them fills the screen, smiling, and the other waves from a small box in the corner. Under them are the call's four round buttons, the last one red.",
 

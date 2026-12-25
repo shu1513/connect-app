@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { BAR_ROOM } from "@/components/bar-room";
 import { CalendarBox } from "@/components/calendar-box";
 import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { lanePlace } from "@/components/from-start";
@@ -597,8 +598,8 @@ export function CallsCalendar({
           {/* (For a host, two quick taps on a day make a reminder: they never zoom the page or select its words here.) */}
           <div className={`mt-3 text-xs ${remind ? "touch-manipulation select-none" : ""}`} data-calendar-grid>
             {/* The day names, and her notes, stay where they are while the hours scroll under them. Both boxes keep the same
-                room for a scroll bar, whether one is drawn or not, so every name stands exactly over its day. */}
-            <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
+                room for a scroll bar (`BAR_ROOM`), whether one is drawn or not, so every name stands exactly over its day. */}
+            <div className={`grid overflow-hidden ${BAR_ROOM}`} style={acrossDays}>
               <div />
               {days.map((one) => (
                 <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} onClick={dayPress(one)} data-calendar-day={one}>
@@ -944,7 +945,7 @@ function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt
   }, [from]);
   return (
     <div className="relative">
-      <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
+      <div ref={box} className={`scroll-py-1 overflow-y-auto py-1 ${BAR_ROOM}`} style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
         {children}
       </div>
       {hidden.earlier > 0 && (
@@ -964,7 +965,7 @@ function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt
 /** The short grid of days that hold nothing (plans/76-empty-week-grid.md): all in sight, so nothing scrolls. It keeps the same room at its far side as the day names, and says its hours as the window does. */
 function ShortHours({ from, to, children }: { opensAt: number; from: number; to: number; words: HomeCalendarSaid["calendar"]; language: string; children: ReactNode }) {
   return (
-    <div className="overflow-hidden pe-1 [scrollbar-gutter:stable]" data-calendar-hours={`${from}-${to}`}>
+    <div className={`overflow-hidden ${BAR_ROOM}`} data-calendar-hours={`${from}-${to}`}>
       {children}
     </div>
   );

@@ -46,7 +46,7 @@ describe("a kept time's refusals", () => {
     expect(KEPT_WORDS.cardLine(1, "Dec 2, 2026")).toBe("1 call with you · last call Dec 2, 2026");
     expect(KEPT_WORDS.line("Thu, Dec 3, 2026, 8:00 PM", 45, "Sam")).toBe("Thu, Dec 3, 2026, 8:00 PM, 45 minutes, for Sam");
     expect(KEPT_WORDS.start("America/Los_Angeles")).toBe("Start (America/Los Angeles)");
-    for (const key of ["title", "words", "noPeople", "person", "choose", "noCard", "notSent", "gridHow", "gridHowPhone", "keyShut", "keyBlock", "keyAsked", "keep", "listTitle", "kept", "removed"] as const) expect(KEPT_WORDS[key], key).toBe(KEPT_TIME_WORDS[key]);
+    for (const key of ["title", "noPeople", "person", "choose", "noCard", "notSent", "gridHow", "gridHowPhone", "keyShut", "keyBlock", "keyAsked", "keep", "listTitle", "kept", "removed"] as const) expect(KEPT_WORDS[key], key).toBe(KEPT_TIME_WORDS[key]);
     // "Busy" beside the grey of the key is the word of the calendar of her hours (the area "hours-grid"): it stands once, there.
     expect(KEPT_WORDS.keyTaken).toBe(HOURS_GRID_WORDS.busy);
     expect(KEPT_WORDS.keyTaken).toBe("Busy");
@@ -119,13 +119,13 @@ describe("the areas of a kept time", () => {
   it("the page, its form and the apps' door read the area, and say none of these sentences themselves", () => {
     const part = read("src/app/host/calendar/kept-part.tsx");
     expect(part).toContain('words(language, "kept-time")');
-    for (const key of ["title", "words", "noPeople", "listTitle"]) expect(part, key).toContain(`said.${key}`);
+    for (const key of ["title", "noPeople", "listTitle"]) expect(part, key).toContain(`said.${key}`);
     expect(read("src/app/host/calendar/page.tsx")).toContain("<KeptPart ");
     const form = read("src/components/keep-time.tsx");
     for (const key of ["person", "choose", "noCard", "keep", "notSent"]) expect(form, key).toContain(`words.${key}`);
     expect(form).toContain("chosenSaid(words, begun,");
     const door = read("src/lib/app-door/calendar.ts");
-    for (const key of ["title", "words", "noPeople", "person", "keep", "listTitle"]) expect(door, key).toContain(`keptSaid.${key}`);
+    for (const key of ["title", "noPeople", "person", "keep", "listTitle"]) expect(door, key).toContain(`keptSaid.${key}`);
     // None of them reads the old English names any more.
     for (const source of [part, form, read("src/components/pick-week.tsx"), door, read("src/app/host/calendar/page.tsx"), read("src/app/host/calendar/actions.ts")]) expect(source).not.toContain("KEPT_WORDS");
     // In the apps: what the screen says by itself comes from the app's areas.

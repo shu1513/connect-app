@@ -458,7 +458,7 @@ async function main() {
     check("nobody signed in is refused there, and a browser too", refusal(await asApp(notesPath(benKey), {})) === "not_signed_in" && refusal(await asBrowser(notesPath(benKey), { jar: maya.jar })) === "not_the_app" && refusal(await asApp(`/api/app/calls/${lastWithBen.id}/call-note`, { body: { text: "x", shown: null } })) === "not_signed_in");
     const others = [await readNotes(olga, benKey), await readNotes(ben, benKey), await readNotes(ben, mayaKey), await readNotes(maya, "nobody")];
     check("another host with Maya's mark, Ben with either mark, and a mark that is nobody's are all the same \"not found\"", others.every((one) => refusal(one.reply) === "not_found" && one.reply.text === others[0].reply.text), others.map((one) => refusal(one.reply)).join(" "));
-    // plans/164, rule 23: "Ben paid $40.00 in total", read with her notes about him. (A record only, no payment at Stripe.)
+    // plans/164, rule 23: "Ben supported me with $40.00 in total", read with her notes about him. (A record only, no payment at Stripe.)
     const [benPaid] = await db
       .insert(schema.payments)
       .values({ callId: lastWithBen.id, coversFrom: lastWithBen.startsAt, coversUntil: new Date(lastWithBen.startsAt.getTime() + 30 * 60_000), pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "charged", chargedCents: 4000, chargedAt: new Date(lastWithBen.startsAt.getTime() + 30 * 60_000), originalFeeCents: 0, originalHostShareCents: 4000 })
@@ -480,7 +480,7 @@ async function main() {
     }
     check(
       "once Ben has paid for a call, Maya is sent the one sentence of what he paid her; Olga, another host of his, is sent nothing of it",
-      withPaid.body?.paid === `${ben.name} paid $40.00 in total` && forOlga.reply.status === 200 && forOlga.body?.paid === null && !forOlga.reply.text.includes("$40.00"),
+      withPaid.body?.paid === `${ben.name} supported me with $40.00 in total` && forOlga.reply.status === 200 && forOlga.body?.paid === null && !forOlga.reply.text.includes("$40.00"),
       `${withPaid.body?.paid} / ${forOlga.reply.status} ${forOlga.body?.paid}`,
     );
     check("while the apps' tip switch is off she is sent none of it: a tip is part of that sum", whileOff.reply.status === 200 && whileOff.body?.paid === null && !whileOff.reply.text.includes("$40.00"), String(whileOff.body?.paid));

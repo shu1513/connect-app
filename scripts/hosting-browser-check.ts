@@ -7,7 +7,7 @@
  *     section, on a computer and on a phone;
  *   - the names: the page of weekly hours is "Available hours" in its title and in every link that leads to it,
  *     and the home page's shortcut to Hosting is "Hosting settings";
- *   - two customers with one name: each stands in "A time for one person" with the day of their own last call, in
+ *   - two customers with one name: each stands in "A time set aside for one person" with the day of their own last call, in
  *     the host's calendar time zone, and the long lines fit a phone's screen.
  *   - the calendar she sets her hours on (plans/94-available-hours-calendar.md), with a real mouse: "Add hours" without
  *     dragging; a block painted by pressing and dragging, for one date only; a block's edge dragged, for every week;
@@ -15,7 +15,7 @@
  *     name; a link that leads away asking first; the step for her members shown on the same page, refused and then
  *     saved; and on a phone three days and a tap that makes one hour.
  *     (HOURS_PICTURES=/a/folder also writes pictures of the page there, for a look by eye.)
- *   - "A time for one person" (plans/97-keep-a-time-on-a-calendar.md): choosing a person shows their card, and only
+ *   - "A time set aside for one person" (plans/97-keep-a-time-on-a-calendar.md): choosing a person shows their card, and only
  *     for someone she can keep a time for; a press on the calendar puts the call there and fills the typed field; a
  *     typed time moves the block; the block is dragged to another day; "Keep this time" keeps exactly that time; a
  *     block on a taken time, or too soon, says so, and the server refuses it; on a phone three days and a tap.
@@ -191,12 +191,18 @@ async function main() {
       const missed: string[] = [];
       for (const jump of jumps) {
         await inPage(`document.querySelector('[data-jump-links] a[href="${jump.href}"]').click()`);
-        await pause(300);
         // Landed: the section's top stands at the top of the window, or as near to it as the end of the page lets it come.
-        const at = await inPage<{ hash: string; top: number; inner: number; atEnd: boolean }>(
-          `(() => { const top = document.getElementById(${JSON.stringify(jump.href.slice(1))}).getBoundingClientRect().top; return { hash: location.hash, top, inner: window.innerHeight, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 }; })()`,
-        );
-        if (!(at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd))) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
+        // (Looked at again for up to three seconds: the page's own script moves the page, and on a busy computer that can take longer than one look.)
+        let at = { hash: "", top: 0, inner: 0, atEnd: false };
+        let landed = false;
+        for (let look = 0; look < 10 && !landed; look++) {
+          await pause(300);
+          at = await inPage<{ hash: string; top: number; inner: number; atEnd: boolean }>(
+            `(() => { const top = document.getElementById(${JSON.stringify(jump.href.slice(1))}).getBoundingClientRect().top; return { hash: location.hash, top, inner: window.innerHeight, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 }; })()`,
+          );
+          landed = at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd);
+        }
+        if (!landed) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
       }
       check("a press on each link lands on its section", missed.length === 0, missed.join("; "));
       // Two things have no link on purpose: they stand right under the row. Anything else without one would be a section the row forgot.
@@ -437,6 +443,16 @@ async function main() {
         await pause(300);
         const landed = await inPage<{ days: string; top: number }>(`({ days: document.querySelector("[data-hours-days]").dataset.hoursDays, top: document.querySelector("[data-hours-window]").scrollTop })`);
         check("she lands on the date of the most wanted hour she can open, with that hour in sight (2 PM, an hour above it)", landed.days.split(",").includes(tomorrow) && Math.abs(landed.top - 13 * HOUR) <= 2, `${landed.days} scrolled to ${landed.top}`);
+        // The window's own scroll bar. Where it only shows while she scrolls (a Mac with a trackpad), it is drawn over the
+        // page and takes a press of the mouse: the last day must end clear of it. (Found on Friday, 25 December 2026,
+        // when "tomorrow" was the week's last day: the press on its plain number below moved the calendar by a page.)
+        await inPage(`(() => { const hours = document.querySelector("[data-hours-window]"); hours.scrollTop += 1; hours.scrollTop -= 1; })()`);
+        await pause(100);
+        const farEdge = await inPage<string>(`(() => { const hours = document.querySelector("[data-hours-window]"); const last = [...hours.querySelectorAll("[data-hours-column]")].at(-1).getBoundingClientRect(); const under = document.elementFromPoint(last.right - 1, hours.getBoundingClientRect().top + 60); return under === hours ? "the scroll bar" : under && hours.contains(under) ? "the day" : "something else"; })()`);
+        check("the calendar's scroll bar does not lie over the last day: a press at that day's far edge is the day's", farEdge === "the day", farEdge);
+        // (The room itself too, measured: on a computer whose scroll bar is always drawn, or once the bar has faded, the look above finds nothing.)
+        const barRoom = await inPage<number[]>(`(() => { const hours = document.querySelector("[data-hours-window]"); return [hours, hours.previousElementSibling].map((box) => parseFloat(getComputedStyle(box).paddingInlineEnd)); })()`);
+        check("the window of hours and the row of day names keep the same room at their far side, wider than such a scroll bar (17 dots)", barRoom.length === 2 && barRoom[0] >= 17 && barRoom[0] === barRoom[1], barRoom.join(" / "));
         const two = await spotOf(tomorrow, "14:3");
         const three = await spotOf(tomorrow, "15:3");
         const four = await spotOf(tomorrow, "16:1");
@@ -575,8 +591,8 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    // "A time for one person": the person's card, and a calendar to choose the time on (plans/97-keep-a-time-on-a-calendar.md).
-    console.log("\nA time for one person: the card and the calendar");
+    // "A time set aside for one person": the person's card, and a calendar to choose the time on (plans/97-keep-a-time-on-a-calendar.md).
+    console.log("\nA time set aside for one person: the card and the calendar");
     const { keepCardFor } = await import("../src/lib/booking/kept-times");
     const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
     const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
@@ -620,10 +636,11 @@ async function main() {
     const keptOf = () => db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, maria.id));
 
     await open(1280, "/host/calendar", "[data-keep-grid]");
-    const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string }>(
-      `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText }; })()`,
+    const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string; heading: string; under: string }>(
+      `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText, heading: part.querySelector("h2").textContent.trim(), under: part.querySelector("h2").nextElementSibling?.tagName ?? "" }; })()`,
     );
-    check("the section says in two short sentences what keeping a time is", keepFirst.words.includes("Keep a time for a past customer. They can book it without waiting for your answer.") && !keepFirst.words.includes("does not repeat every week"));
+    // (The founder, 25 December 2026: the heading says what the part is, and the sentence under it is gone.)
+    check('the section is called "A time set aside for one person", and no sentence stands under its heading', keepFirst.heading === "A time set aside for one person" && keepFirst.under !== "P" && !keepFirst.words.includes("Keep a time for a past customer") && !keepFirst.words.includes("does not repeat every week"), `${keepFirst.heading} / ${keepFirst.under}`);
     check("nobody is chosen at first, no card is shown, and the calendar shows seven days", keepFirst.chosen === "" && !keepFirst.card && keepFirst.columns === "7", `${keepFirst.chosen} ${keepFirst.card} ${keepFirst.columns}`);
 
     await fill(person, newer.id);
@@ -722,7 +739,7 @@ async function main() {
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
-    // (What "A time for one person" made: the kept time and its message to the person, her passed identity check, her note, a block.)
+    // (What "A time set aside for one person" made: the kept time and its message to the person, her passed identity check, her note, a block.)
     await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
