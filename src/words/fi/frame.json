@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Säännöt"],
+  "terms": ["Terms", "Ehdot"],
+  "paymentTerms": ["Payment terms", "Maksuehdot"],
+  "privacy": ["Privacy", "Tietosuoja"],
+  "hostAgreement": ["Host agreement", "Isäntäsopimus"],
+  "copyright": ["Copyright and complaints", "Tekijänoikeus ja valitukset"],
+  "identityCheck": ["Identity check", "Henkilöllisyyden tarkistus"],
+  "language": ["Language", "Kieli"],
+  "signOut": ["Sign out", "Kirjaudu ulos"]
+}

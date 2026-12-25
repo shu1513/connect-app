@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "Rekisteröidy ja varaa puhelu isännän {host} kanssa"],
+  "signIn": ["Sign in to book a call with {host}", "Kirjaudu sisään ja varaa puhelu isännän {host} kanssa"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "Lähetimme sinulle sähköpostin. Avaa siinä oleva linkki tunnin kuluessa vahvistaaksesi osoitteesi."],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "Lähetimme sinulle sähköpostin. Avaa siinä oleva linkki tunnin kuluessa, niin voit jatkaa puhelun varaamista isännän {host} kanssa."],
+  "toBook": ["Sign up to book this call", "Rekisteröidy ja varaa tämä puhelu"],
+  "signInLink": ["Sign in", "Kirjaudu sisään"]
+}

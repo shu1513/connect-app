@@ -6,5 +6,6 @@
   "hostAgreement": ["Host agreement", "اتفاقية المضيف"],
   "copyright": ["Copyright and complaints", "حقوق النشر والشكاوى"],
   "identityCheck": ["Identity check", "التحقق من الهوية"],
-  "language": ["Language", "اللغة"]
+  "language": ["Language", "اللغة"],
+  "signOut": ["Sign out", "تسجيل الخروج"]
 }

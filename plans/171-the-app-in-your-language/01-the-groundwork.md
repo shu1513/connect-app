@@ -417,6 +417,158 @@ nicht zusammen."), sign in, the welcome step with the sentence and its three lin
 "Sprache" screen (to Arabic: the screen turns to the right; to English; back to German, saved on the
 account), change password, sign out. Afterwards the test person was removed and the phones set back.
 
+## Piece 1d as built (24 December 2026): the first round of translating
+
+**What the founder can now see.** With a language's tick set on his admin page, everything parts 1a to 1c
+moved reads in that language: sign-up, sign-in, the password pages, "check your email", the welcome step,
+"We have updated our terms", the account page, the "Language" page, the three emails, and the same screens in
+both phone apps. That holds for all 24 languages, Arabic from the right. Every language is still closed, so
+nobody else sees any of it.
+
+- **294 sentences in each of the 24 languages** (`src/words/<language>/<area>.json`, 11 areas). `npm run
+  words:waiting` answers "nothing waits" for every language. German had them; 22 languages are new; Arabic
+  had 25 sentences from the trial and has the other 269 now.
+- **A file of wording rules for each language** (`docs/translating/<language>.md`, 23 new beside
+  `german.md`): how the reader is addressed, the words chosen for "host", "call", "held", "tip",
+  "contribution", "membership", "payouts", the quotation marks, and what its writer was unsure of. The next
+  round starts from these files, so a word chosen once stays chosen.
+- **Who wrote them.** One helper per language (Claude Fable 5.2, high effort), each from the same brief: say
+  it the way Instagram and TikTok say it in that language, never word for word; "held" is never "paid"; no
+  sentence may show the reader's gender where the language allows it; the documents' names stay English. Each
+  read its own work again and filed it with `words:put`, which refuses a translation whose blanks or plural
+  forms do not fit. **No person who speaks the language has read any of it.** That is the founder's open
+  question "who checks the translations", and it stands in `docs/for-the-lawyer.md`.
+- **Three new English sentences: a tip's own status lines** (`tipHeld`, `tipPaid`, `tipWaitingCard` in
+  `src/lib/account/account-web-words.ts`; the tips list of `src/app/account/page.tsx` says them). In English
+  they read exactly as a contribution's lines do, and the page looks the same. They are sentences of their
+  own because "held" and "paid" take the gender of the thing they are said of in many languages, and a tip
+  and a contribution differ there (French "un pourboire", "une contribution"). Four translators found this
+  on their own. They were translated in the same round, German too.
+- **The apps carry all 24 languages now** (`mobile/src/lib/bundled-words.ts`: six areas each, 144 files).
+  The apps' test holds the list to the languages and to the folder, both ways.
+
+**"Held", language by language (my ruling).** The brief said "held" must never read as "paid" and never as
+"reserved", because in German "reserviert" is what a booked time is. In Swedish and Danish the banks' own
+word for a pending charge is "reserverat" / "reserveret", and a time there is "bokad" / "booket", so nothing
+can be mistaken. Each language keeps the word that cannot be read as booking a time and cannot be read as
+paid: German "vorgemerkt", French "retenu", Spanish and Brazilian Portuguese "retenida" / "retida",
+Portuguese "cativo", Italian "bloccato sulla carta", Dutch "vastgehouden", Swedish "reserverat", Danish
+"reserveret", Norwegian "holdt av", Finnish "katevaraus", Polish "zablokowane na karcie", Czech "blokováno
+na kartě", Hungarian "zárolva", Romanian "blocat pe card", Greek "δεσμευμένο", Turkish "provizyonda",
+Indonesian "ditahan", Hindi "होल्ड", Japanese 保留中, Korean "보류 중", Chinese 预授权 / 預授權, Arabic "معلّق".
+
+**How the reader is addressed** (each from what Instagram and TikTok do in that language, written in its
+rules file): informal in German, French, Spanish, Italian, both Portuguese ("você" in Brazil), Dutch, Polish,
+Turkish, Indonesian ("kamu"), Swedish, Danish, Norwegian, Finnish, Hungarian, Romanian and both Chinese (你);
+polite in Czech ("vy"), Greek ("εσείς"), Hindi ("आप"), Japanese (です/ます) and Korean (해요체); Arabic is
+Modern Standard with the masculine singular, as Arabic apps are. Two choices go against one of the two models
+and want a native reader first: French "tu" (TikTok's; Instagram says "vous") and Indonesian "kamu" (both
+say "Anda").
+
+**Open points the translators named** (each is in its language's rules file; none is a fault, each is a
+choice a native reader should confirm):
+
+- "Host" is kept as "host" in Turkish ("ev sahibi" is a landlord, "sunucu" a server) and in Greek, in Latin
+  letters. In Czech it is "hostitel", because "host" means a guest there. Chinese says 达人 (simplified) and
+  主持人 (traditional).
+- Finnish "contribution" is "tuki" (support), never "lahjoitus" (donation). See "For the lawyer".
+- Czech "příspěvek" (contribution) is also Instagram's word for a post. It matters when part 3 reaches a
+  host's posts.
+- Arabic "متابعة" (Continue) shares its root with "follow". It matters when part 2 reaches the Follow button.
+- Long lines that may wrap on a narrow phone: Czech "to book" (41 letters), the Polish sign-up heading (55).
+- Hungarian "a {app} …" assumes the app's name begins with a consonant; a new name with a vowel needs "az" in
+  about ten sentences.
+
+**Known and left, on purpose:**
+
+- `emailWords` (`src/lib/account/account-words.ts`) glues "Email:" + the address + ". " + a second sentence in
+  code. Two translators pointed at it. The line is shown nowhere (the website dropped it on 15 December 2026
+  and the apps never showed it), so it was not made one sentence; it goes when the object is next touched.
+- "Password (at least {n} characters)" has a bare number, which is wrong in Polish for 2 to 4 and in Romanian
+  from 20 on. The number is 12 and is set in one place; a counted sentence would be new English for nothing.
+
+**What stays English, and why:**
+
+- **The documents' names** inside the sentence beside the sign-up button ("Terms of Service, Payment Terms and
+  Community Rules") and the documents themselves, until the lawyer answers (the founder's open question).
+- **The photo part of the account page** ("You have no photo yet…", "Upload a photo") and of the apps'
+  Account screen. It moves with the host's pages (part 3), where the same part lives.
+- **The names of time zones** ("Pacific Time (Los Angeles)"). They are one list of 24 lines used all over the
+  app; they move with the part that reaches the pickers.
+- **The top bar and the tabs** ("Menu"; "Home", "Search", "Calls", "Messages", "Account"). They move first in
+  part 2.
+- **Everything after the account page:** Home, search, a host's page, booking, calls, messages, hosting.
+  Parts 2 to 5.
+- **From now on, any new or changed English sentence** stays English in every language until the founder says
+  "translate" (the founder, 24 December 2026).
+
+**How it was checked (24 December 2026).**
+
+- `npm run words:waiting`: nothing waits in any language. The unit test of all translation files passes
+  (blanks, plural forms each language has, marks).
+- A scan of every file by a small script: no letter of a wrong script, no straight quotation marks, no three
+  dots in a row, no blank glued to a letter.
+- All unit tests (200 files, 3,043 tests), the types, the lint; the apps' own tests (43 suites, 620 tests),
+  types and lint; the full website build and the apps' bundle for both phones.
+- `scripts/language-check.ts` against the test server on the private database `influencer_app_lang_check`:
+  all checks passed.
+- **The look on the website** (hidden Chrome, the private database, all languages opened there for the look
+  and closed again): sign-up, sign-in, forgot password, the welcome step pressed for real, the account page
+  and the "Language" page in German, Japanese and Arabic, at a phone's width and at 1,280. The confirmation
+  email arrived in each of the three languages. Arabic is mirrored throughout.
+- **The look on the phones** (iPhone 17 simulator and the Android test phone, the same private database): the
+  first screen, sign in, the welcome step (iPhone) and "We have updated our terms" (Android), the Account
+  screen and the "Language" screen, in German, Japanese and Arabic. Arabic lays out from the right on both.
+  **Seen and left for part 6:** on the iPhone the five tabs keep their left-to-right order in Arabic, on
+  Android they turn. The tabs' names are English on both until part 2.
+- The test people were removed, the phones set back to English, and `open_languages` in the private database
+  is empty again. The shared database was not touched.
+
+## Astra's read of piece 1d (GPT-6.3 Astra, high, 24 December 2026)
+
+Astra read the commit: the code, and in all 24 languages the whole of `account-web`, `welcome` and
+`sign-in`, the other eight areas by sample. Six points, all taken:
+
+1. **"Show" / "Hide" inside a password box could cover the password.** The room kept for the button was a
+   fixed width, right for the English word. Hungarian "Megjelenítés" and Indonesian "Sembunyikan" are wider
+   (German "Verbergen" was too, since piece 1b). The room is now the button's own measured width, on the
+   website (`src/components/auth-forms.tsx`) and in the apps (`mobile/src/ui/pieces.tsx`).
+2. **In Arabic the documents' names stood in the wrong order.** Two English names with only an Arabic comma
+   between them are read by a screen as one stretch written from the left, so "Payment Terms" came before
+   "Terms of Service". Each marked stretch of a sentence now keeps its own direction: `<bdi>` on the website
+   (`src/components/marked.tsx`), Unicode's two unseen "isolate" letters around a link's words in the apps
+   (`LinkedWords` in `mobile/src/ui/pieces.tsx`). No sentence changed.
+3. **The account page named the wrong link.** "…sign out and use "Forgot password" on the sign-in page"
+   quoted the browser tab's title, not the link, which reads "Forgot password?". In Korean, Greek and Turkish
+   the two differ a lot. The page now quotes the link itself, so English gains the question mark.
+4. **Norwegian "kontonummeret ditt"** (what Facebook hands over) reads as a bank account number. Corrected to
+   the ID of the Facebook account, and the same slip corrected where I found it on reading the sentence in
+   all 24: Czech, Polish, Turkish, Greek, Brazilian Portuguese, Hindi and Danish.
+5. **Traditional Chinese** said hosts that are not ticked "send no email"; the English says Connect sends
+   nothing about them. Corrected.
+6. **A Greek slip of grammar** ("τη πρώτα" for "την πρώτα"). Corrected.
+
+Astra found nothing wrong in what "held", "paid" and "18 or older" say in any language, and no file missing
+from the apps. Seen again afterwards: the Arabic sign-up sentence on the website, the iPhone and the Android
+phone (the names in order), and a long password under the Hungarian button on all three (it stops before the
+button). All tests, the language check and the tip check (`scripts/tip-check.ts`, because the account page's
+tip lines changed) pass.
+
+## The second read of pull request 641 (Claude's own, 24 December 2026)
+
+CodeRabbit did not read it: "Too many files", 287 against its limit of 100 (and its answer says the
+subscription is cancelled). So I read the whole change myself.
+
+- **The code** (seven files), line by line: the tip's three lines and the three places that say them; the
+  measured room for "Show"; the kept direction of a marked stretch; the link quoted on the account page; the
+  apps' list of bundled files and its test. Nothing further found.
+- **The translations** cannot be read by one reader who knows all 24 languages. What stands in for that:
+  Astra's read above (three areas whole in every language); the test of every file (blanks, plural forms,
+  marks); a scan for letters of a wrong script, straight quotation marks and glued blanks; and a scan for
+  sentences left word for word in English or of an odd length. That last scan showed only words that are the
+  same on purpose ("Email" in Italian, "Code" in French, "Hosting" in German) and three short Asian lines
+  that are right.
+
 ## Astra's read of piece 1c's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Six points; it found no copy of the app that breaks and no number whose plural form is wrong (it compared

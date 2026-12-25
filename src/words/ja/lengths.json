@@ -1,0 +1,5 @@
+{
+  "hours": ["{hours, plural, one {# hour} other {# hours}}", "{hours, plural, other {#時間}}"],
+  "minutes": ["{minutes, plural, one {# minute} other {# minutes}}", "{minutes, plural, other {#分}}"],
+  "both": ["{hours} {minutes}", "{hours}{minutes}"]
+}

@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Facebook ile devam et"],
+  "title": ["Signing in with Facebook", "Facebook ile giriş"],
+  "on": ["You can sign in with Facebook.", "Facebook ile giriş yapabilirsin."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Facebook hesabın bu hesaba bağlı, ama {app} üzerinde Facebook ile giriş şu anda kapalı."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Şifre belirlemek bu hesap için Facebook'u kapatır; aşağıdan tekrar açabilirsin."],
+  "off": ["Also sign in with Facebook", "Facebook ile de giriş yap"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Facebook’ta aynı e-posta adresini kullan. Facebook’tan adını, e-posta adresini ve Facebook hesabının kimlik numarasını alırız."],
+  "switchOff": ["Stop signing in with Facebook", "Facebook ile girişi kapat"],
+  "switchedOn": ["You can now sign in with Facebook.", "Artık Facebook ile giriş yapabilirsin."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "Bu hesap için Facebook ile giriş kapalı."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Tek giriş yolun Facebook, bu yüzden açık kalıyor. Bunun yerine şifre kullanmak için çıkış yap ve giriş sayfasındaki “Şifreni mi unuttun?” bağlantısını kullan."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "Bu Facebook hesabı bu hesaptan farklı bir e-posta adresi kullanıyor, bu yüzden bağlanmadı."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "Bu Facebook hesabı zaten başka bir hesaba giriş için kullanılıyor."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Facebook bu hesap için bize e-posta adresi vermedi, bu yüzden bağlanmadı."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Facebook bağlanamadı. Lütfen tekrar dene."]
+}

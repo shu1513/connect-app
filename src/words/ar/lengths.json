@@ -1,0 +1,5 @@
+{
+  "hours": ["{hours, plural, one {# hour} other {# hours}}", "{hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتان} few {# ساعات} many {# ساعة} other {# ساعة}}"],
+  "minutes": ["{minutes, plural, one {# minute} other {# minutes}}", "{minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتان} few {# دقائق} many {# دقيقة} other {# دقيقة}}"],
+  "both": ["{hours} {minutes}", "{hours} و{minutes}"]
+}

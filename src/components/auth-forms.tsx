@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useId, useState } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import { CopyLink } from "@/components/copy-link";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
@@ -57,13 +57,20 @@ function PasswordField({ label, ...field }: { label: string } & Omit<React.Input
   const id = useId();
   const words = useContext(Said);
   const [shown, setShown] = useState(false);
+  // The room kept for the button is the button's own width: "Show" is short, Hungarian "Megjelenítés" is not.
+  const peek = useRef<HTMLButtonElement>(null);
+  const [room, setRoom] = useState(68);
+  useLayoutEffect(() => {
+    const wide = peek.current?.offsetWidth;
+    if (wide) setRoom(Math.max(68, wide + 4));
+  }, [shown, words.show, words.hide]);
   return (
     <div className="text-sm">
       <label htmlFor={id}>{label}</label>
       <div className="relative">
         {/* Room at the far end for the button, so the last letters are never under it (the left end on a page written from right to left). */}
-        <input id={id} type={shown ? "text" : "password"} className={input} style={{ paddingInlineEnd: 68 }} {...field} />
-        <button type="button" onClick={() => setShown((now) => !now)} aria-label={shown ? words.hidePassword : words.showPassword} className="warm-peek" data-show-password>
+        <input id={id} type={shown ? "text" : "password"} className={input} style={{ paddingInlineEnd: room }} {...field} />
+        <button ref={peek} type="button" onClick={() => setShown((now) => !now)} aria-label={shown ? words.hidePassword : words.showPassword} className="warm-peek" data-show-password>
           {shown ? words.hide : words.show}
         </button>
       </div>

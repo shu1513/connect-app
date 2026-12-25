@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Facebook से जारी रखें"],
+  "title": ["Signing in with Facebook", "Facebook से साइन इन"],
+  "on": ["You can sign in with Facebook.", "Facebook से साइन इन चालू है."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "आपका Facebook अकाउंट इस अकाउंट से जुड़ा है, लेकिन {app} पर Facebook से साइन इन फ़िलहाल बंद है."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "पासवर्ड सेट करने पर इस अकाउंट के लिए Facebook बंद हो जाता है; इसे नीचे फिर से चालू किया जा सकता है."],
+  "off": ["Also sign in with Facebook", "Facebook से भी साइन इन करें"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Facebook पर भी यही ईमेल एड्रेस इस्तेमाल करें. Facebook से हमें आपका नाम, ईमेल एड्रेस और आपके Facebook अकाउंट की आईडी मिलती है."],
+  "switchOff": ["Stop signing in with Facebook", "Facebook से साइन इन बंद करें"],
+  "switchedOn": ["You can now sign in with Facebook.", "अब Facebook से साइन इन चालू है."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "इस अकाउंट के लिए Facebook से साइन इन बंद है."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Facebook आपके साइन इन का अकेला तरीका है, इसलिए यह चालू रहेगा. इसकी जगह पासवर्ड इस्तेमाल करने के लिए साइन आउट करें और साइन इन पेज पर “पासवर्ड याद नहीं?” इस्तेमाल करें."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "उस Facebook अकाउंट का ईमेल एड्रेस इस अकाउंट से अलग है, इसलिए उसे कनेक्ट नहीं किया गया."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "उस Facebook अकाउंट से पहले ही किसी दूसरे अकाउंट में साइन इन होता है."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Facebook ने हमें उस अकाउंट का कोई ईमेल एड्रेस नहीं दिया, इसलिए उसे कनेक्ट नहीं किया गया."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Facebook कनेक्ट नहीं हो पाया. कृपया फिर से कोशिश करें."]
+}

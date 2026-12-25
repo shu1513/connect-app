@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Vielä viimeinen vaihe"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Tervetuloa, {name}. Sähköpostiosoitteesi on vahvistettu."],
+  "lastButton": ["Finish sign-up", "Viimeistele rekisteröityminen"],
+  "termsTitle": ["We have updated our terms", "Olemme päivittäneet ehtomme"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, lue voimassa olevat ehdot ja hyväksy ne, niin voit jatkaa."],
+  "termsButton": ["Accept the updated terms", "Hyväksy päivitetyt ehdot"],
+  "hostTitle": ["We have updated the Host Agreement", "Olemme päivittäneet isäntäsopimuksen"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, lue uusi versio ja hyväksy se, niin voit jatkaa."],
+  "hostButton": ["Accept the new version", "Hyväksy uusi versio"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Painamalla painiketta ”{button}” hyväksyt nämä asiakirjat: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> ja <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "Painamalla painiketta ”{button}” hyväksyt tämän asiakirjan päivitetyn version: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "Painamalla painiketta ”{button}” hyväksyt näiden asiakirjojen päivitetyt versiot: <first>{first}</first> ja <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "Painamalla painiketta ”{button}” hyväksyt näiden asiakirjojen päivitetyt versiot: <first>{first}</first>, <second>{second}</second> ja <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Painamalla painiketta ”{button}” hyväksyt näiden asiakirjojen päivitetyt versiot: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> ja <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Rastita ruutu, niin voit jatkaa."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Asiakirjat muuttuivat, kun tämä sivu oli auki. Lue ne uudelleen."],
+  "notYou": ["Not you?", "Etkö se ole sinä?"]
+}

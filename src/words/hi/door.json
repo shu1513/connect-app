@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "यह एड्रेस {app} ऐप के लिए है."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "{app} ऐप का यह वर्शन बहुत पुराना है. जारी रखने के लिए कृपया ऐप अपडेट करें."],
+  "not_signed_in": ["Please sign in.", "कृपया साइन इन करें."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "कृपया पहले अपना ईमेल एड्रेस कन्फ़र्म करें. हमारे भेजे हुए ईमेल में दिया लिंक खोलें."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "जारी रखने के लिए कृपया मौजूदा शर्तें स्वीकार करें."],
+  "paused": ["Your account is paused.", "आपका अकाउंट पॉज़ है."],
+  "switched_off": ["This is not available in the app right now.", "यह अभी ऐप में उपलब्ध नहीं है."],
+  "not_found": ["Not found.", "नहीं मिला."],
+  "not_valid": ["That could not be used. Please try again.", "इसे इस्तेमाल नहीं किया जा सका. कृपया फिर से कोशिश करें."]
+}

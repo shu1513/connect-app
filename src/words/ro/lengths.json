@@ -1,0 +1,5 @@
+{
+  "hours": ["{hours, plural, one {# hour} other {# hours}}", "{hours, plural, one {# oră} few {# ore} other {# de ore}}"],
+  "minutes": ["{minutes, plural, one {# minute} other {# minutes}}", "{minutes, plural, one {# minut} few {# minute} other {# de minute}}"],
+  "both": ["{hours} {minutes}", "{hours} și {minutes}"]
+}

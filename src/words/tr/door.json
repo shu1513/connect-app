@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Bu adres {app} uygulaması içindir."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "{app} uygulamasının bu sürümü çok eski. Devam etmek için lütfen uygulamayı güncelle."],
+  "not_signed_in": ["Please sign in.", "Lütfen giriş yap."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Lütfen önce e-posta adresini onayla. Sana gönderdiğimiz e-postadaki bağlantıyı aç."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Devam etmek için lütfen güncel koşulları kabul et."],
+  "paused": ["Your account is paused.", "Hesabın duraklatıldı."],
+  "switched_off": ["This is not available in the app right now.", "Bu, şu anda uygulamada kullanılamıyor."],
+  "not_found": ["Not found.", "Bulunamadı."],
+  "not_valid": ["That could not be used. Please try again.", "Bu kullanılamadı. Lütfen tekrar dene."]
+}

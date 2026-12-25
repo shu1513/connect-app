@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "규칙"],
+  "terms": ["Terms", "약관"],
+  "paymentTerms": ["Payment terms", "결제 약관"],
+  "privacy": ["Privacy", "개인정보"],
+  "hostAgreement": ["Host agreement", "호스트 계약"],
+  "copyright": ["Copyright and complaints", "저작권 및 불만 접수"],
+  "identityCheck": ["Identity check", "본인 확인"],
+  "language": ["Language", "언어"],
+  "signOut": ["Sign out", "로그아웃"]
+}
