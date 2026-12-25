@@ -5,7 +5,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { basedInLine as basedInLineIn, buildStatement, COLUMNS, columnTitle, dayOfYearSaid, meaningValues, plainDollars, readYear, sourcesShown, statementCsv as statementCsvIn, type Move, type Source, type Statement, type StatementLine } from "./statement";
+import { basedInLine as basedInLineIn, buildStatement, COLUMNS, columnTitle, dayOfYearSaid, meaningValues, paidRowSaid, plainDollars, readYear, sourcesShown, statementCsv as statementCsvIn, type Move, type Source, type Statement, type StatementLine } from "./statement";
 import { STATEMENT_WORDS } from "./statement-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
@@ -302,6 +302,29 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
     // The same with the marks a test server puts around a waiting sentence.
     const marked = translated(STATEMENT_WORDS, {}, true);
     expect(basedInLineIn(marked, [{ fromCountry: "GB", toCountry: "DE", at: new Date("2026-03-14T10:00:00Z") }], "de")).toBe("‹Based in the United Kingdom until 14 March, in Germany from then.›");
+  });
+
+  it("a sentence made of several pieces is written in ONE language: English for all of it while one piece still waits", () => {
+    const moves = [
+      { fromCountry: "GB", toCountry: "DE", at: new Date("2026-02-14T10:00:00Z") },
+      { fromCountry: "DE", toCountry: "NL", at: new Date("2026-05-14T10:00:00Z") },
+    ];
+    const english = "Based in the United Kingdom until 14 February, in Germany until 14 May, in the Netherlands from then.";
+    // Only the end is translated: never "Based in the United Kingdom until 14 February, in Deutschland bis 14. Mai, …".
+    const half = translated(STATEMENT_WORDS, { basedEnd: [STATEMENT_WORDS.basedEnd, "in {country} bis {day}, danach in {last}."] });
+    expect(basedInLineIn(half, moves, "de")).toBe(english);
+    // Three moves need the middle piece too; two moves do not.
+    const noMiddle = translated(STATEMENT_WORDS, { basedStart: [STATEMENT_WORDS.basedStart, "Bis {day} in {country}, {rest}"], basedEnd: [STATEMENT_WORDS.basedEnd, "bis {day} in {country}, danach in {last}."] });
+    expect(basedInLineIn(noMiddle, moves, "de")).toBe("Bis 14. Februar in Vereinigtes Königreich, bis 14. Mai in Deutschland, danach in Niederlande.");
+    expect(basedInLineIn(noMiddle, [...moves, { fromCountry: "NL", toCountry: "FR", at: new Date("2026-11-30T00:00:00Z") }], "de")).toBe("Based in the United Kingdom until 14 February, in Germany until 14 May, in the Netherlands until 30 November, in France from then.");
+    // All of it waiting on a marked test server: the marks stay.
+    expect(basedInLineIn(translated(STATEMENT_WORDS, {}, true), moves, "de")).toContain("‹");
+
+    // "What customers paid for": the line and the name inside it, the same way.
+    expect(paidRowSaid(GERMAN, "call", "$50.00", "de")).toBe("$50.00 für: Gespräche mit Karte");
+    expect(paidRowSaid(GERMAN, "membership", "$22.00", "de")).toBe("Membership months: $22.00");
+    expect(paidRowSaid(translated(STATEMENT_WORDS, { "paidFor.tip": [STATEMENT_WORDS.paidFor.tip, "Dankeschöns"] }), "tip", "$5.00", "de")).toBe(`${STATEMENT_WORDS.paidFor.tip}: $5.00`);
+    for (const source of ["call", "membership", "contribution", "tip"] as const) expect(paidRowSaid(STATEMENT_WORDS, source, "$1.00", "en")).toBe(`${STATEMENT_WORDS.paidFor[source]}: $1.00`);
   });
 
   it("a day without its year: English as the statement always wrote it, another language its own way", () => {

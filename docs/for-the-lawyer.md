@@ -7277,6 +7277,20 @@ nobody but the founder can see any of it):**
   language. Is a translated "It is not a tax form" enough in each country, or does a
   country expect its own wording or its own form? Which text counts if a host's tax
   adviser reads a translation differently from the English?
+- 31. A host cancels a member's call (piece 3k, 24 December 2026; nothing of it is
+  translated yet). What she is told before the press, about her own pay, is kept in a group
+  of its own (4 sentences): "{name} gets this time back. If {name} has time left when the
+  month ends on {day}, up to {amount} can go back to {name}'s card, and you are not paid
+  for that part." and "{amount} goes back to {name}'s card, and you are not paid for it."
+  (each also with "the member" where a name cannot be said). Nothing is recorded with the
+  press but the cancelling itself. The three questions of point 20 are the same here.
+- 32. Moving a booked call (piece 3p). The person who chooses one of the proposed times
+  presses "Choose this time" under two sentences, kept in a group of their own: "The call
+  moves to {when}." and "Everything else stays the same." They name no amount; the price,
+  the cancelling rule and the hold on the card stay those of the booking. No wording
+  version is recorded with the press. Is "Everything else stays the same" enough, in
+  English and in a translation, where moving the call also moves the last moment for
+  cancelling without a charge?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

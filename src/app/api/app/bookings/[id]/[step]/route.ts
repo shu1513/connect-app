@@ -225,7 +225,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       await (step === "invite" ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: me.id, stretches, zone: typeof given.zone === "string" ? given.zone : "", now, note: typeof given.note === "string" ? given.note : null });
     } catch (error) {
       if (!(error instanceof CalendarError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
-      return refuse("not_valid", error instanceof CalendarError ? error.message : WAITING_WORDS.proposeNotSent);
+      return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", WAITING_WORDS.proposeNotSent);
     }
     return page(step === "invite" ? INVITE_WORDS.sent : words(language, "proposal").sent);
   }

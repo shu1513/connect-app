@@ -148,13 +148,26 @@ export function basedInLine(words: StatementWords, moves: readonly Move[], langu
     const written = sentenceLanguage(words.basedOne, STATEMENT_WORDS.basedOne, language);
     return say(words.basedOne, { from: country(last.fromCountry, written), day: day(last.at, written), to: country(last.toCountry, written) }, language);
   }
-  // Two moves or more, said as a list is: from the last stay back to the first.
-  const end = sentenceLanguage(words.basedEnd, STATEMENT_WORDS.basedEnd, language);
-  let rest = say(words.basedEnd, { country: country(last.fromCountry, end), day: day(last.at, end), last: country(last.toCountry, end) }, language);
-  const middle = sentenceLanguage(words.basedMiddle, STATEMENT_WORDS.basedMiddle, language);
-  for (let at = sorted.length - 2; at >= 1; at--) rest = say(words.basedMiddle, { country: country(sorted[at].fromCountry, middle), day: day(sorted[at].at, middle), rest }, language);
-  const start = sentenceLanguage(words.basedStart, STATEMENT_WORDS.basedStart, language);
-  return say(words.basedStart, { country: country(sorted[0].fromCountry, start), day: day(sorted[0].at, start), rest }, language);
+  // Two moves or more, said as a list is: from the last stay back to the first. Its pieces make ONE sentence, so they
+  // are written in one language: hers only when every piece it needs is translated, else English for all of them.
+  const needed = (sorted.length > 2 ? (["basedStart", "basedMiddle", "basedEnd"] as const) : (["basedStart", "basedEnd"] as const)).map((key) => sentenceLanguage(words[key], STATEMENT_WORDS[key], language));
+  const written = needed.every((one) => one === language) ? language : ENGLISH;
+  // (All of them waiting: her own words object is the English one already, and stays, so a marked test server shows its marks.)
+  const said = written === language || needed.every((one) => one === ENGLISH) ? words : STATEMENT_WORDS;
+  let rest = say(said.basedEnd, { country: country(last.fromCountry, written), day: day(last.at, written), last: country(last.toCountry, written) }, written);
+  for (let at = sorted.length - 2; at >= 1; at--) rest = say(said.basedMiddle, { country: country(sorted[at].fromCountry, written), day: day(sorted[at].at, written), rest }, written);
+  return say(said.basedStart, { country: country(sorted[0].fromCountry, written), day: day(sorted[0].at, written), rest }, written);
+}
+
+/**
+ * One line under "What customers paid for": "Membership months: $22.00". The name of what was paid for stands INSIDE
+ * the line, so both are written in one language: hers only when both are translated, else English for both.
+ */
+export function paidRowSaid(words: StatementWords, source: Source, amount: string, language: Language): string {
+  const both = [sentenceLanguage(words.paidRow, STATEMENT_WORDS.paidRow, language), sentenceLanguage(words.paidFor[source], STATEMENT_WORDS.paidFor[source], language)];
+  const written = both.every((one) => one === language) ? language : ENGLISH;
+  const said = written === language || both.every((one) => one === ENGLISH) ? words : STATEMENT_WORDS;
+  return say(said.paidRow, { what: said.paidFor[source], amount }, written);
 }
 
 /** The columns, in the order the page and the file show them. Each one's title is `columns` of the area "statement", by its key. */

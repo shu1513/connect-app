@@ -16,9 +16,11 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
-// plans/171, part 3: what proposing on a request is refused with is said in English until "Requests for calls" (piece 3o) moves its words.
-function problem(error: unknown): string {
-  if (error instanceof BookingError || error instanceof CalendarError) return error.message;
+// A refusal of proposing is said in her language where its sentence has moved (the areas "proposal-refusals",
+// "host-request-refusals", "id-check-refusals"); the others are their English until their piece.
+// plans/171, part 3: the request's own refusals and the last sentence here, moved with "Requests for calls" (piece 3o).
+function problem(error: unknown, language: Language): string {
+  if (error instanceof BookingError || error instanceof CalendarError) return refusalSaid(error, language);
   console.error("[bookings] action failed", error);
   return "Something went wrong. Nothing was changed. Please try again.";
 }
@@ -102,8 +104,8 @@ export async function proposeTimesNow(sent: { id: string; from: string; zone: st
   try {
     await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date(), note: typeof sent?.note === "string" ? sent.note : null });
   } catch (error) {
-    const refused = problem(error);
-    if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
+    const refused = problem(error, await viewerLanguage());
+    if (error instanceof CalendarError && error.message === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
     return { refused };
   }
   // "Sent. They were told…" in her language (the area "proposal", piece 3p); an invitation's is "Requests for calls"' own (piece 3o).
@@ -121,7 +123,7 @@ export async function proposeTimesAction(formData: FormData) {
     await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date(), note: typeof note === "string" ? note : null });
     notice = invite ? INVITE_WORDS.sent : words(await viewerLanguage(), "proposal").sent;
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, await viewerLanguage());
   }
   redirect(withNotice(origin(formData, id), notice));
 }

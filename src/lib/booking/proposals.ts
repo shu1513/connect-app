@@ -24,7 +24,8 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { moveStarts } from "./move-call";
-import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
+import { hostNoteOf } from "./host-note";
+import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
 import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
@@ -85,7 +86,8 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
   if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(REFUSED.tooManyStretches, { most: PROPOSAL.stretchesAtMost });
   // Her own words with the times (plans/155, rule 23): kept on the proposal, apart from the message, which stays as it is.
   const note = hostNoteOf(input.note);
-  if (note === undefined) throw new CalendarError(HOST_NOTE_WORDS.tooLong);
+  // (In English this is `HOST_NOTE_WORDS.tooLong` of ./host-note.ts, to the letter: a test holds the two together.)
+  if (note === undefined) throw new CalendarError(HOST_REQUEST_REFUSALS.noteTooLong, { max: LIMITS.noteMax });
   const marked: Stretch[] = input.stretches.map((one) => ({ startsAt: momentIn(calendar.timeZone, String(one?.start ?? "")) ?? new Date(NaN), endsAt: momentIn(calendar.timeZone, String(one?.end ?? "")) ?? new Date(NaN) }));
 
   return db.transaction(async (tx) => {

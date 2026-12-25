@@ -9,7 +9,7 @@ import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/payments/access";
-import { basedInLine, COLUMNS, columnTitle, meaningValues, movesInYear, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
+import { basedInLine, COLUMNS, columnTitle, meaningValues, movesInYear, paidRowSaid, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
 import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -137,7 +137,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       <ul className="mt-2 list-disc pl-5 text-sm">
         {sourcesShown(statement).map((source) => (
           <li key={source} data-paid-by={source}>
-            {say(said.paidRow, { what: said.paidFor[source], amount: formatMoney(statement.paidBy[source]) }, language)}
+            {paidRowSaid(said, source, formatMoney(statement.paidBy[source]), language)}
           </li>
         ))}
       </ul>
