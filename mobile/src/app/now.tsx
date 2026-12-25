@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useState } from "react";
 import { AppState, StyleSheet, Switch, View } from "react-native";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
 import { NowRequests } from "@/requests/now-requests";
@@ -20,10 +21,14 @@ import { useColors } from "@/ui/theme";
  * period alive is not this screen's work but the app's (lib/now.tsx): it goes on while the app is
  * at the front, whichever screen is shown. This screen only asks again while it is in front and
  * the app's own "still here" is not already bringing fresh answers.
+ *
+ * The one sentence the screen says by itself, the line that unfolds what "Available now" is, is the area
+ * "available-now" in the reader's language (plans/171, part 3, piece 3q).
  */
 export default function AvailableNowScreen() {
   const colors = useColors();
   const watch = useWatch();
+  const own = useWords("available-now");
   const { read, problem, lapsed, said, working, look, set } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -101,7 +106,7 @@ export default function AvailableNowScreen() {
 
       {/* What it is, and how a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions 11 and 18: she
           carries the loss, and the card fee comes out of her share on every payment): on this screen, one press away. */}
-      <TextLink label={`${aboutOpen ? "▾" : "▸"} What is Available now?`} onPress={() => setAboutOpen(!aboutOpen)} />
+      <TextLink label={`${aboutOpen ? "▾" : "▸"} ${own.about}`} onPress={() => setAboutOpen(!aboutOpen)} />
       {aboutOpen ? (
         <Card>
           <Words>{now.intro}</Words>

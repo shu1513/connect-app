@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AVAILABLE_NOW_WORDS, cannotSaid } from "@/lib/home/available-now-words";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { clockOf, endedInBox, NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
 
@@ -15,7 +16,7 @@ describe("the website's own sentences about \"available now\"", () => {
     // The small "i" beside the slide on the home page (plans/88-available-now-on-home.md).
     expect(NOW_WORDS.about).toBe("What is Available now?");
     // It names the Hosting page's own button.
-    expect(NOW_WORDS.pageHidden).toContain(`"${HOSTING_WORDS.stopHiding}"`);
+    expect(cannotSaid(AVAILABLE_NOW_WORDS, "hidden", "website", "en", HOSTING_WORDS.stopHiding)).toContain(`"${HOSTING_WORDS.stopHiding}"`);
     // Why it went off without her sliding it: one sentence for the website and one for the app, each naming a request left unanswered first.
     expect(NOW_WORDS.lapsed("website")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this tab stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.");
     expect(NOW_WORDS.lapsed("app")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again.");

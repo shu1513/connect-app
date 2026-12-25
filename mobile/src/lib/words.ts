@@ -39,6 +39,7 @@ import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
 import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
+import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -96,6 +97,8 @@ export const APP_AREAS = {
   "id-check": ID_CHECK_WORDS,
   /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** "Available now" as a host reads it (piece 3q): the same. The server sends the sentences of her screens; the app says from here what it says before the server has answered (the name of the "i"). What sliding it on means for her pay and what the switch is refused with are the server's to say (the areas "available-now-terms" and "available-now-refusals"), and are not carried here. */
+  "available-now": AVAILABLE_NOW_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

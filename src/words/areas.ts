@@ -82,6 +82,9 @@ import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
 import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
 import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
+import { AVAILABLE_NOW_WORDS } from "@/lib/home/available-now-words";
+import { AVAILABLE_NOW_TERMS } from "@/lib/booking/available-now-terms";
+import { AVAILABLE_NOW_REFUSALS } from "@/lib/booking/available-now-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -222,6 +225,12 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** "Available now" as a host reads it: the slide in the top bar and on the apps' home screen, what stands behind its "i", why she cannot switch it on yet, and the box of people asking for a call right now (piece 3q). Its name, "Available now", is a host card's word (the area "host-card"). The phone apps say it too. */
+  "available-now": AVAILABLE_NOW_WORDS,
+  /** What a host is told about her pay before she takes a call now, which she agrees to by sliding "Available now" on (piece 3q): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "available-now-terms": AVAILABLE_NOW_TERMS,
+  /** What the server refuses with when a host switches "Available now" on (piece 3q). Only the server says it. */
+  "available-now-refusals": AVAILABLE_NOW_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

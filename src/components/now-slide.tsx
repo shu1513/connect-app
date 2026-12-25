@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
+import { NOW } from "@/lib/booking/now-rules";
 import { NOW_WORDS } from "@/lib/booking/now-words";
+import { introSaid, staleSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
+import { partsOf, say } from "@/lib/home/say";
 import { useNowKeeper, type NowLive } from "./now-keeper";
 import { SlideSwitch } from "./slide-switch";
 import { warm } from "./warm-ui";
@@ -19,14 +22,19 @@ import { warm } from "./warm-ui";
  *
  * `initial`: how things stand, for a host who can switch it on; null for one who cannot yet, and `why` then says
  * the reason and the way out. `payAfter`: a call now is paid for after the call for her (plans/85): she is told.
+ *
+ * `said`: every sentence of the slide and of the box of people asking, in the reader's language (plans/171, part
+ * 3, piece 3q; the area "available-now"). The bar hands it over with each page, and this piece passes it on to the
+ * keeper, which draws the box.
  */
-export function NowSlide(props: { userId: string; greeting: string; payAfter: boolean; initial: NowLive | null; why?: ReactNode }) {
-  const { userId, initial, payAfter } = props;
+export function NowSlide(props: { userId: string; greeting: string; payAfter: boolean; initial: NowLive | null; said: AvailableNowSaid; why?: ReactNode }) {
+  const { userId, initial, payAfter, said } = props;
+  const { now: words, language } = said;
   const keeper = useNowKeeper();
   const { see } = keeper;
   useEffect(() => {
-    see(userId, initial ? { payAfter, initial } : null);
-  }, [see, userId, initial, payAfter]);
+    see(userId, initial ? { payAfter, initial, said } : null);
+  }, [see, userId, initial, payAfter, said]);
 
   const locked = initial === null;
   const known = keeper.who?.userId === userId && keeper.who.hosting && keeper.live ? keeper.live : null;
@@ -40,16 +48,16 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
         <span className="inline-flex items-center gap-1">
           <span className={`inline-flex items-center gap-2 text-sm font-semibold ${locked ? "opacity-50" : ""}`}>
             {on && <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-green-600" />}
-            {NOW_WORDS.title}
+            {said.title}
           </span>
           {locked ? (
             <span className="opacity-40" aria-disabled="true">
-              <SlideSwitch on={false} label={NOW_WORDS.slide} disabled />
+              <SlideSwitch on={false} label={said.title} disabled />
             </span>
           ) : (
-            <SlideSwitch on={on} label={NOW_WORDS.slide} busy={keeper.switching} onChange={keeper.setAvailability} />
+            <SlideSwitch on={on} label={said.title} busy={keeper.switching} onChange={keeper.setAvailability} />
           )}
-          <button type="button" aria-label={NOW_WORDS.about} aria-expanded={open && keeper.aboutAll} aria-controls="about-available-now" onClick={() => (open && keeper.aboutAll ? keeper.setAbout(false) : keeper.setAbout(true, true))} className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
+          <button type="button" aria-label={words.about} aria-expanded={open && keeper.aboutAll} aria-controls="about-available-now" onClick={() => (open && keeper.aboutAll ? keeper.setAbout(false) : keeper.setAbout(true, true))} className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
             <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-current font-serif text-sm font-semibold italic">
               i
             </span>
@@ -57,7 +65,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
           {/* She has put the box aside: the way back to it. */}
           {keeper.aside > 0 && (
             <button type="button" onClick={keeper.reopen} className="min-h-11 rounded-full bg-green-700 px-4 text-sm font-semibold text-white" data-now-reopen>
-              {NOW_WORDS.reopen(keeper.aside)}
+              {say(words.reopen, { count: keeper.aside }, language)}
             </button>
           )}
         </span>
@@ -65,7 +73,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
       {/* Always on the page: a screen reader is told when it goes on or off, also when another place that kept it on is gone. */}
       {!locked && (
         <p role="status" className="sr-only">
-          {on ? NOW_WORDS.onHeading : NOW_WORDS.offHeading}
+          {on ? words.onHeading : words.offHeading}
         </p>
       )}
       {open && (
@@ -75,6 +83,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
               {keeper.problem}
               {keeper.retryBlock && (
                 <button type="button" onClick={keeper.tryBlockAgain} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
+                  {/* plans/171, part 4. */}
                   {NOW_WORDS.blockAgain}
                 </button>
               )}
@@ -82,42 +91,53 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
           )}
           {keeper.stale && (
             <p role="alert" className="mb-3 text-red-700">
-              {NOW_WORDS.stale}
+              {staleSaid(words, language)}
             </p>
           )}
           {!locked && !on && keeper.lapsed && (
             <p role="status" className="mb-3 rounded border border-neutral-400 p-3">
-              {NOW_WORDS.lapsed("website")}
+              {words.lapsedWebsite}
             </p>
           )}
           {/* What it is. That it is on, the green dot and the slide say: no "You are available now" and no line on what
               keeps it on (the founder, 20 December 2026: "it is common sense"; plans/153, part 5). */}
-          <p>{NOW_WORDS.intro}</p>
+          <p>{introSaid(words, NOW.answerMinutes, language)}</p>
           {/* Switched on somewhere else: only that place keeps it going. */}
-          {on && live && !live.mine && <p className="mt-2">{NOW_WORDS.elsewhere("website")}</p>}
+          {on && live && !live.mine && <p className="mt-2">{words.elsewhereWebsite}</p>}
           {/* Why she cannot switch it on yet, and where to go. */}
           {locked && <div className="mt-3">{props.why}</div>}
           {/* A call now that is paid for afterwards (plans/85, decisions 11 and 18): behind the "i", not in the box that
               unfolds by itself as she slides it on (the founder, 20 December 2026: "Shorten it"; plans/153, part 4). */}
           {payAfter && keeper.aboutAll && (
             <div className="mt-3 rounded border border-neutral-400 p-3" data-pay-after-host>
-              <p>{NOW_WORDS.payAfterHost}</p>
-              <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
+              <p>{said.payAfter[0]}</p>
+              <p className="mt-2 opacity-80">{said.payAfter[1]}</p>
             </div>
           )}
           <p className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
             {!on ? (
+              // One sentence, with the link's words marked in it: a translation puts the link where it belongs. (The check
+              // it leads to is English still: plans/171, part 4.)
               <span>
-                <Link href="/connection-test" className="underline underline-offset-2">
-                  Test my connection
-                </Link>{" "}
-                <span className="opacity-70">before you switch it on.</span>
+                {partsOf(words.testFirst).map((part, index) =>
+                  typeof part === "string" ? (
+                    part && (
+                      <span key={index} className="opacity-70">
+                        {part}
+                      </span>
+                    )
+                  ) : (
+                    <Link key={index} href="/connection-test" className="underline underline-offset-2">
+                      {part.text}
+                    </Link>
+                  ),
+                )}
               </span>
             ) : (
               <span />
             )}
             <button type="button" onClick={() => keeper.setAbout(false)} className="min-h-11 underline underline-offset-2">
-              {NOW_WORDS.close}
+              {said.close}
             </button>
           </p>
         </div>

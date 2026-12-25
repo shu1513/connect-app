@@ -10,7 +10,12 @@
  * piece 2j): `CALL_NOW_WORDS` (src/lib/home/call-now-words.ts, the area "call-now") and `NOW_CARD_TERMS_WORDS`
  * (src/lib/home/now-card-terms-words.ts, the area "now-card-terms": what a person agrees to about the card). A
  * function here is handed both in the reader's language (`NowSaid`; `nowSaid` in ./now-said.ts reads them for a
- * language), and says English when it is handed none. The HOST's sentences are still written here, in English.
+ * language), and says English when it is handed none.
+ *
+ * The HOST's sentences are the area "available-now" (src/lib/home/available-now-words.ts, piece 3q), with what she
+ * agrees to by sliding it on in the area "available-now-terms" (./available-now-terms.ts) and what the switch is
+ * refused with in "available-now-refusals" (./available-now-refusals.ts). `NOW_WORDS` below still says them in
+ * English under their old names, and holds the few that are in no area, each with the reason beside it.
  *
  * Plain words only, with nothing of the server in them: the website's live panels run in the
  * browser and read this file too. (So an amount of money is handed in already written, "$40.00".)
@@ -19,7 +24,10 @@ import type { Part } from "./book-words";
 import { NOW, PAY_AFTER } from "./now-rules";
 import { PASSED_OVER } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { AVAILABLE_NOW_TERMS } from "./available-now-terms";
+import { answerWithinCut, AVAILABLE_NOW_WORDS as HOST_NOW, cannotSaid, introSaid, requestsHeadingSaid } from "@/lib/home/available-now-words";
 import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -81,68 +89,54 @@ export function nowButton(said: NowSaid, paid: boolean): string {
 const ENGLISH_WAIT = nowWaitWords(ENGLISH_NOW, "website");
 
 /**
- * In English, in the form the code had before plans/171, piece 2j: a text, or a function that fills one. The
- * host's side is written here itself. The customer's side reads the two words objects, for the screens that are
- * not moved yet and for the check scripts; a moved screen reads `words(language, "call-now")`.
+ * In English, in the form the code had before plans/171, pieces 2j and 3q: a text, or a function that fills one.
+ * Both sides read their words objects, for the screens that are not moved yet and for the check scripts; a moved
+ * screen reads `words(language, "call-now")` or `words(language, "available-now")`.
  * Never listed as an area: it holds functions.
  */
 export const NOW_WORDS = {
-  // --- The host's side ---
-  // plans/171, part 3: a host's screen, moved later.
-  title: "Available now",
+  // --- The host's side: the English of the areas "available-now" and "available-now-terms" (piece 3q) ---
+  // Under the names the code had before, for the check scripts and the tests. A moved screen reads
+  // `words(language, "available-now")`; the slide's name is a host card's word (the area "host-card").
+  title: HOST_CARD_WORDS.availableNow,
   /** What it is, behind the "i": short (the founder, 20 December 2026: "it is still too much text"; plans/153, part 5). */
-  intro: `People on your page can call you right away. You have ${NOW.answerMinutes} minutes to answer.`,
+  intro: introSaid(HOST_NOW, NOW.answerMinutes, "en"),
   /** In place of the switch, for a host who cannot be booked at all yet, or cannot be paid yet. */
-  /** She is paused for missed calls (plans/99-host-misses-calls.md): the box on her home page says why and how to start again. */
-  notTakingCalls: "You are not taking calls at the moment, so you cannot be available now.",
-  notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
-  /** The same place on the home page, for a host who has hidden her page herself (plans/88-available-now-on-home.md): the button's name is the Hosting page's. */
-  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, press "Stop hiding my profile" on the Hosting page.',
-  /** Said to a host who presses the switch while a call of hers is under way: nobody could be offered "Call now" then (plans/61-walk-findings.md). */
-  callUnderWay: "You have a call under way. You can be available now when it is over.",
-  /** In the 10 minutes before something she is taken for (plans/85-call-now-pay-after.md, decision 12). `time`: its start, as "2:00 PM". */
-  bookedSoon: (time: string) => `You have a booked call at ${time}. You can be available now after it.`,
-  noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
-  onHeading: "You are available now",
-  /**
-   * What keeps it on, while this phone's own period runs. Drawn nowhere any more (the founder, 20 December 2026:
-   * "we can remove the box text ... it is common sense"; plans/153-after-a-call-less-to-read.md, part 5). Still sent
-   * to the apps, for a copy that is not updated: it draws the line and will not take an answer without one.
-   */
-  keepOpen: "Keep the app open: leaving it switches this off.",
-  /** The same line while the period that runs was started somewhere else (decision 2): this place only shows it. */
-  elsewhere: (where: Where) =>
-    where === "app"
-      ? "You switched this on somewhere else: in a browser, or on another phone. Only that place keeps it going. This screen shows it, and you can switch it off here."
-      : "You switched this on somewhere else: in another tab, or on your phone. Only that place keeps it going. You can switch it off here.",
+  notTakingCalls: cannotSaid(HOST_NOW, "paused", "website", "en"),
+  notApproved: cannotSaid(HOST_NOW, "notApproved", "website", "en"),
+  noPayout: (where: Where) => cannotSaid(HOST_NOW, "noPayout", where, "en"),
+  onHeading: HOST_NOW.onHeading,
+  /** While the period that runs was started somewhere else (decision 2): this place only shows it. */
+  elsewhere: (where: Where) => (where === "app" ? HOST_NOW.elsewhereApp : HOST_NOW.elsewhereWebsite),
   /** What the slide is called, for a screen reader: it has no words of its own beside it. */
-  slide: "Available now",
-  /** What the small "i" beside the slide in the top bar is called, for a screen reader: it opens the explanation (plans/88-available-now-on-home.md). */
-  about: "What is Available now?",
-  /** Folds the explanation away again. */
-  close: "Close",
-  /** In the explanation, while this tab keeps her on and the server has not answered for a while. */
-  stale: `${APP_NAME} has not heard from this tab for a while. Check your internet connection: you may no longer be shown as available.`,
-  offHeading: "You are not available right now",
+  slide: HOST_CARD_WORDS.availableNow,
+  about: HOST_NOW.about,
+  offHeading: HOST_NOW.offHeading,
+  lapsed: (where: Where) => (where === "app" ? HOST_NOW.lapsedApp : HOST_NOW.lapsedWebsite),
+  requestsHeading: (count: number) => requestsHeadingSaid(HOST_NOW, count, "en"),
+  /** The countdown of one request, as the phone apps were always sent it: the clock ("1:05") stands between the two. */
+  answerWithinBefore: answerWithinCut(HOST_NOW).before,
+  answerWithinAfter: `${answerWithinCut(HOST_NOW).after} `,
+  declined: HOST_NOW.declined,
+  /** For a host who charges, while a call now is paid for after the call (plans/85, decisions 11 and 18): behind the "i" beside the slide. */
+  payAfterHost: AVAILABLE_NOW_TERMS.payAfterHost,
+  payAfterHostFee: AVAILABLE_NOW_TERMS.payAfterHostFee,
+
+  // --- The host's side: what no screen draws any more ---
+  // Each is still sent to the phone apps, whose own check of an answer asks for a text in its place, and none is
+  // drawn by the website or by an app of today (the founder, 19 to 21 December 2026: less to read; plans/153). So
+  // they are in no area, and are not handed out for translating.
+  /** What keeps it on, while this phone's own period runs. */
+  keepOpen: "Keep the app open: leaving it switches this off.",
   offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
-  /**
-   * Said when this place's own period has ended without the host sliding it off here (plans/84-available-now-slide.md,
-   * decision 4): one sentence that names the ways it happens.
-   */
-  lapsed: (where: Where) =>
-    where === "app"
-      ? "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again."
-      : "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this tab stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
-  requestsHeading: (count: number) => `Asking for a call now (${count})`,
-  nobodyYet: "Nobody yet. This page updates by itself.",
   switchOnFirst: "Switch on availability to receive requests.",
-  /** The countdown of one request: the clock ("1:05") stands between the two. */
-  answerWithinBefore: "Answer within ",
-  answerWithinAfter: ". ",
-  timeUp: "Time is up; this request is ending. ",
+  /** Once drawn behind the countdown. */
   acceptHint: "Accepting starts the call and takes you to it.",
-  accept: "Accept and start",
-  decline: "Decline",
+  /** The box that said a request arrived while another screen was in front: the request's own box comes up now (plans/89, decision 15). `words` is drawn, on the apps' home screen. */
+  arrived: { title: "A request for a call now", words: say(HOST_NOW.arrived.words, { minutes: NOW.answerMinutes }, "en"), open: HOST_NOW.arrived.open, later: "Later" },
+
+  // --- The host's side: blocking the person who asks ---
+  // plans/171, part 4. (No screen offers "Decline and block" since 20 December 2026; the step and its words stay for a page or a copy of the app that still does.)
   declineAndBlock: "Decline and block",
   /** Asked before declining and blocking. (The app has no account page with the blocks on it yet.) */
   blockSure: (name: string, where: Where) => `Decline this call and block ${name}? They will not be able to ask you for a call again.${where === "app" ? "" : " You can undo a block on your account page."}`,
@@ -150,30 +144,10 @@ export const NOW_WORDS = {
   blockNo: "No",
   blockFailed: "The call was declined, but the block did not go through.",
   blockAgain: "Try the block again",
-  declined: "Declined. The customer has been told.",
   declinedAndBlocked: "Declined and blocked. They cannot ask you for a call again.",
-  /**
-   * The website's box of people asking (plans/89-available-now-everywhere.md, decision 10): the button in the top
-   * bar that brings it back after it was put aside, and what the tab's title starts with while someone is asking.
-   * (The box's own "Not now" button went on 20 December 2026: plans/153-after-a-call-less-to-read.md.)
-   */
-  reopen: (count: number) => `Call request (${count})`,
-  titleNote: "Call request",
-  /** For the phone app, when a request arrives while another screen is in front. It names nobody. */
-  arrived: { title: "A request for a call now", words: `Someone is asking for a call right now. You have ${NOW.answerMinutes} minutes to answer.`, open: "Show it", later: "Later" },
-  notFound: "Request not found.",
-  wrong: "Something went wrong. Nothing was changed. Please try again.",
 
-  /**
-   * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
-   * 11 and 18): on her "Available now" screen, behind the "i" beside the slide (plans/153, part 4: no longer in
-   * view by itself), so that she can read it before she takes such a call.
-   * Two short sentences (part 5): that she carries the loss and how much at most, and that the fixed card fee is
-   * hers on each payment. When the bank is asked, and which card counts as known, is not said here any more.
-   */
-  payAfterHost: `The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.`,
-  payAfterHostFee: `The fixed card fee comes out of your share for each payment. A long call can be more than one payment.`,
-  /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
+  // plans/171, part 3: the line of one such request in the list "Requests for calls" and on Home, which follows the
+  // customer's name there; it moves with that list (piece 3o). `per15`: "$20.00".
   payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
 
   // --- The customer's side: the English of the areas "call-now" and "now-card-terms" ---

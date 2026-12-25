@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { availableNowSaid } from "@/lib/booking/available-now-said";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { topBarCount } from "@/lib/conversations/read";
+import { cannotSaid } from "@/lib/home/available-now-words";
 import { isAdmin } from "@/lib/payments/access";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { getUser } from "@/lib/session";
 import { HostIdNeeded } from "./host-id-needed";
 import { InvitationPop } from "./invitation-pop";
@@ -116,6 +118,9 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   const menu = unread > 0 ? say(said.menuUnread, { unread }, language) : said.menu;
   // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;
+  // Its words, and those of the box of people asking, in the reader's language (plans/171, part 3, piece 3q): the
+  // slide and the box run in the browser, so the bar hands them over with every page.
+  const now = slide ? availableNowSaid(language) : null;
   return (
     <header data-site-header={bare ? "bare" : user ? "member" : "visitor"} className={warm.header}>
       {/* An invitation to a host's membership pops out once, over whatever page is in front (plans/124). */}
@@ -173,14 +178,22 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
             <SignOutButton label={said.signOut} />
           </p>
         )}
-        {user && slide ? (
+        {user && slide && now ? (
           <NowSlide
             userId={user.id}
             greeting={greeting}
             payAfter={slide.payAfter}
             initial={slide.locked ? null : slide.initial}
+            said={now}
             // She cannot switch it on yet: the slide is drawn greyed, and the explanation says why and where to go.
-            why={slide.locked === "id" ? <HostIdNeeded stand={slide.idStand} line={HOST_ID_WORDS.toUse} next="/" /> : slide.locked === "words" ? <p>{slide.words}</p> : undefined}
+            why={
+              slide.locked === "id" ? (
+                <HostIdNeeded stand={slide.idStand} line="toUse" next="/" />
+              ) : slide.locked === "words" ? (
+                // plans/171, part 3: the name of the Hosting page's button is English until that page moves (pieces 3c to 3e).
+                <p>{cannotSaid(now.now, slide.why, "website", language, HOSTING_WORDS.stopHiding)}</p>
+              ) : undefined
+            }
           />
         ) : (
           <>

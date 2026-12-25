@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { useWords } from "@/lib/language";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
 import { Button, Card, Notice, TextLink, Title, Words } from "@/ui/pieces";
@@ -13,9 +14,18 @@ import { type, useColors } from "@/ui/theme";
  * The slide is the app's one "available now" (lib/now.tsx), the same that the "Available now" screen shows: whether
  * it is on, the words and the reasons are the server's. Keeping it alive is the app's work, whichever screen is in
  * front, so she need not stay on this page; a request that arrives is said in a box that leads to that screen.
+ *
+ * What the row says before the server has answered, and the name of its "i", are the app's own words in the
+ * reader's language (plans/171, part 3, piece 3q): the slide's name is what a host's card says ("host-card"), the
+ * "i" is the area "available-now", "One moment…" and "Try again" are the app's small pieces ("app"), and "Close"
+ * stands where it was first written ("home-calendar").
  */
 export function GreetingWithNow({ greeting }: { greeting: string }) {
   const colors = useColors();
+  const own = useWords("available-now");
+  const title = useWords("host-card").availableNow;
+  const app = useWords("app");
+  const close = useWords("home-calendar").close;
   const { read, problem, lapsed, said, look, set } = useNow();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -59,10 +69,10 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
         <Title>{greeting}</Title>
         <View style={styles.slide}>
           <Text maxFontSizeMultiplier={1.5} style={[styles.label, { color: locked ? colors.soft : colors.text }]}>
-            {now?.title ?? "Available now"}
+            {now?.title ?? title}
           </Text>
-          <Switch accessibilityLabel={now?.slide ?? "Available now"} value={on !== null} disabled={busy || locked} onValueChange={(to) => void turn(to)} trackColor={{ false: colors.edge, true: colors.good }} />
-          <Pressable accessibilityRole="button" accessibilityLabel="What is Available now?" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.about}>
+          <Switch accessibilityLabel={now?.slide ?? title} value={on !== null} disabled={busy || locked} onValueChange={(to) => void turn(to)} trackColor={{ false: colors.edge, true: colors.good }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={own.about} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.about}>
             <View style={[styles.circle, { borderColor: colors.text }]}>
               <Text style={[styles.i, { color: colors.text }]}>i</Text>
             </View>
@@ -72,9 +82,9 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
       {/* Nothing heard from the server (yet): said in the place of the explanation, so the "i" never opens onto nothing. */}
       {open && !now ? (
         <Card tight>
-          <Words soft>{problem ?? "One moment…"}</Words>
-          {problem ? <Button label="Try again" kind="plain" onPress={() => void look()} /> : null}
-          <TextLink label="Close" onPress={() => setOpen(false)} />
+          <Words soft>{problem ?? app.oneMoment}</Words>
+          {problem ? <Button label={app.tryAgain} kind="plain" onPress={() => void look()} /> : null}
+          <TextLink label={close} onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {open && now ? (
@@ -91,7 +101,7 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
             </Words>
           ))}
           {/* An obvious way to close it, as on the website (the founder, 20 December 2026): not only the "i" again. */}
-          <TextLink label="Close" onPress={() => setOpen(false)} />
+          <TextLink label={close} onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {pressedHere && said ? <Notice>{said}</Notice> : null}
