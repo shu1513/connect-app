@@ -3,13 +3,23 @@
  * over the week bars, the rows of the small week, the hours a follower chooses between
  * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2a).
  *
+ * And what a host's screens need besides (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3a; rule 1,
+ * "hours, days and months are written by the date helper, never by hand"): a clock time with its minutes
+ * ("9:00 AM", `clockTimeSaid`), a month's name (`monthSaid`), and a plain day written out
+ * ("Monday, December 21", `plainDaySaid`).
+ *
  * English reads exactly as it was written by hand before there were languages ("Mon", "2 PM"). Every other
  * language is asked of the device's own knowledge of dates ("Mo", "14 Uhr"), so nothing here is translated by
  * anyone. The names that RULES read (which weekday a moment falls on) are not these: they stay English inside.
  *
+ * A name or a time that stands INSIDE a sentence follows that sentence: while the sentence still waits in English
+ * for its translation, what is put into its blanks is English too, so nobody reads "Montag, 09:00 to 17:00".
+ * `sentenceLanguage` says which language that is.
+ *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
 import { ENGLISH, languageOf, type Language } from "./languages";
+import { markedEnglish } from "./translated";
 
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -88,4 +98,99 @@ export function hourSaid(hour: number, language: Language, small = false, own?: 
   } catch {
     return english;
   }
+}
+
+/**
+ * The tag a date is written by: the page's language, or the device's own way of it where the device's language IS
+ * the page's (an Austrian phone that reads German: "de-AT"), as `hourSaid` above does for an hour.
+ */
+function tagFor(language: Language, own: string | null | undefined): string {
+  return own && languageOf(own) === language ? regionTag(own, language) : language;
+}
+
+/**
+ * A time of day with its minutes, from the minutes since midnight (0 to 1439): 540 is "9:00 AM", 1110 "6:30 PM",
+ * 0 "12:00 AM". English reads to the letter as `clockWords` (src/lib/booking/calendar-words.ts and ./hours-draft.ts)
+ * and the apps' `clockRead` have always written it by hand; another language writes it its own way ("18:30").
+ * `own`: as for `hourSaid`. The end of a day ("midnight", 1440) is a word, not a time: `clockSaid` in
+ * ./time-words.ts says it. Nothing for what is no minute of a day.
+ */
+export function clockTimeSaid(minutes: number, language: Language, own?: string | null): string {
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes >= 1440) return "";
+  const hour = Math.floor(minutes / 60);
+  const english = `${hour % 12 === 0 ? 12 : hour % 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+  if (language === ENGLISH) return english;
+  try {
+    return writerOf(tagFor(language, own), "clock", { hour: "numeric", minute: "2-digit" }).format(A_MONDAY - 12 * 3_600_000 + minutes * 60_000);
+  } catch {
+    // A device that does not know the language: English, as everywhere.
+    return english;
+  }
+}
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/**
+ * A month (1 January to 12 December) by its name, short ("Dec") or whole ("December"). English is written here;
+ * another language is asked of the device's knowledge of dates. Nothing for a number that is no month.
+ */
+export function monthSaid(month: number, form: "short" | "long", language: Language): string {
+  const english = (form === "short" ? MONTHS_SHORT : MONTHS_LONG)[month - 1] ?? "";
+  if (language === ENGLISH || english === "") return english;
+  try {
+    return writerOf(language, `month/${form}`, { month: form }).format(Date.UTC(2026, month - 1, 15, 12));
+  } catch {
+    return english;
+  }
+}
+
+/**
+ * The ways a plain day is written out on a host's screens, each as English has always written it:
+ *
+ *   "weekdayLong"       "Monday, December 21"   (her hours, a date with its own hours)
+ *   "weekdayShortYear"  "Sat, Dec 12, 2026"     (a note with a date)
+ *   "short"             "Dec 28"                (a reminder, a last call in this year)
+ *   "shortYear"         "Dec 28, 2025"          (the same in another year; the date line of a note)
+ */
+export type DayForm = "weekdayLong" | "weekdayShortYear" | "short" | "shortYear";
+const DAY_FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
+  weekdayLong: { weekday: "long", month: "long", day: "numeric" },
+  weekdayShortYear: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
+  short: { month: "short", day: "numeric" },
+  shortYear: { month: "short", day: "numeric", year: "numeric" },
+};
+
+/**
+ * A plain day ("2026-12-21", a day with no clock time and no time zone) written out. English is the American
+ * way, whatever the device, exactly as each of these was written before there were languages; another language
+ * writes the day its own way ("Montag, 21. Dezember"), and the device's own way of that language where it has
+ * one (`own`, as for `hourSaid`). The same on the server, in every browser and on every phone. Nothing for what
+ * is no day.
+ */
+export function plainDaySaid(day: string, form: DayForm, language: Language, own?: string | null): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
+  const moment = Date.parse(`${day}T12:00:00Z`);
+  if (Number.isNaN(moment)) return "";
+  const american = () => writerOf("en-US", `day/${form}`, DAY_FORMS[form]).format(moment);
+  if (language === ENGLISH) return american();
+  try {
+    return writerOf(tagFor(language, own), `day/${form}`, DAY_FORMS[form]).format(moment);
+  } catch {
+    return american();
+  }
+}
+
+/**
+ * The language a name, a time or a day INSIDE a sentence is written in: the reader's, once the sentence is
+ * translated; English while it still waits in English, so that a sentence is never half one language and half
+ * another ("Since März", "Montag, 09:00 to 17:00"). The rule a person's average and "Since March" follow since
+ * part 2 (./small-words.ts, ./we-talked.ts).
+ *
+ * `said` is the sentence as it was handed out for the reader (`words(language, area).entry`), `english` the same
+ * entry of the English object. A name that is drawn alone (a column's heading, a row of hours) is not inside a
+ * sentence: it takes the reader's language as it is.
+ */
+export function sentenceLanguage(said: string, english: string, language: Language): Language {
+  return language === ENGLISH || said.includes(markedEnglish(english)) ? ENGLISH : language;
 }

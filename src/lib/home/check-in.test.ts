@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, isPlainDay, mayRemindOn, nameJoin, namesInWords, reminderMark, tidyReminderText } from "./check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, isPlainDay, mayRemindOn, nameJoin, reminderMark, tidyReminderText } from "./check-in";
+import { LIST_WORDS, listSaid } from "./list-words";
 
 describe("the day of a reminder (plans/158)", () => {
   it('"Next week" is seven days on, across the end of a month and of a year', () => {
@@ -75,6 +76,8 @@ describe("the words", () => {
     expect(CHECK_IN_WORDS.bell("Sam Rivera")).toBe("Remind me to check in with Sam Rivera");
   });
   it("several people are named as a list is said (plans/159)", () => {
+    // (`namesInWords` stood here until plans/171, piece 3a: the one list helper says the same English, to the letter.)
+    const namesInWords = (names: string[]) => listSaid(LIST_WORDS, names, "en");
     expect(namesInWords([])).toBe("");
     expect(namesInWords(["Sam"])).toBe("Sam");
     expect(namesInWords(["Sam", "Priya"])).toBe("Sam and Priya");

@@ -10,6 +10,7 @@
  */
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { Refusal } from "@/lib/home/refusal";
 import { payoutAccountRequest } from "./host-account";
 import { accountOf, madeForHerPlaceNow, payWayOf, type MadeFor } from "./pay-way";
 import { connectWayAccountOf, placeOf, type PlaceAccount } from "./place";
@@ -26,8 +27,15 @@ type AccountView = {
   } | null;
 };
 
-/** Payout setup cannot go on, for a reason the host can read. No account was linked to them, and none that was is changed. */
-export class PayoutSetupError extends Error {}
+/**
+ * Payout setup cannot go on, for a reason the host can read. No account was linked to them, and none that was is changed.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class PayoutSetupError<T extends string = string> extends Refusal<T> {}
 
 const NO_PROFILE = "Send your host profile first. Your payout account is opened for the country you say you are based in.";
 /** Said both when Stripe names another country and when it names none: either way the account cannot be used. */

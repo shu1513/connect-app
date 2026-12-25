@@ -24,6 +24,11 @@ describe("a name with an email address in it is never sent to the app", () => {
     expect(named("Write me: hana@example.test", "host")).toEqual({ name: "A host", inWords: "this host", nameless: true });
     expect(named("  ", "customer").nameless).toBe(true);
     expect(named("Cory Customer", "customer")).toEqual({ name: "Cory Customer", inWords: "Cory Customer", nameless: false });
+    // Handed the asker's language, the stand-ins are that language's (plans/171, part 3, piece 3a): nothing of them is
+    // translated yet, so German still reads the English; and a real name is the name in every language.
+    expect(named("cory@example.test", "customer", "de")).toEqual(named("cory@example.test", "customer"));
+    expect(named("hana@example.test", "host", "de")).toEqual(named("hana@example.test", "host", "en"));
+    expect(named("Cory Customer", "customer", "ja")).toEqual({ name: "Cory Customer", inWords: "Cory Customer", nameless: false });
   });
 
   it("the sentences of a conversation made with it read as sentences, and hold no address", () => {

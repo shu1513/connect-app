@@ -48,6 +48,7 @@ import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCallNote, AppCallNotes, AppCheckInSet, AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
 import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 
 type Asker = { id: string; timeZone: string | null; paused: boolean };
 
@@ -64,9 +65,16 @@ export const checkInSet = (checkIn: CheckIn | null | undefined): AppCheckInSet |
  * from this. A name with an email address in it is not shown (part 13b's rule); the person is
  * then called by what they were to the asker.
  */
-export function named(name: string, role: keyof typeof NAMELESS): { name: string; inWords: string; nameless: boolean } {
+export function named(name: string, role: keyof typeof NAMELESS, language: Language = ENGLISH): { name: string; inWords: string; nameless: boolean } {
   const known = shownName(name);
-  return known ? { name: known, inWords: known, nameless: false } : { name: NAMELESS[role].name, inWords: NAMELESS[role].inWords, nameless: true };
+  if (known) return { name: known, inWords: known, nameless: false };
+  // English is the list it always was. An address whose answer is said in the asker's language hands that language
+  // in, and gets the stand-ins in it (plans/171, part 3, piece 3a): "A customer" as a heading, "this customer"
+  // inside a sentence. (At the start of a sentence it is `standIns(language).customer.thisFirst`: nothing makes a
+  // capital letter out of the other form, as `inSentences` below still does for English.)
+  if (language === ENGLISH) return { name: NAMELESS[role].name, inWords: NAMELESS[role].inWords, nameless: true };
+  const who = standIns(language)[role];
+  return { name: who.a, inWords: who.this, nameless: true };
 }
 
 /**

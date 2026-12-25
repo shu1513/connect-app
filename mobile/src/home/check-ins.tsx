@@ -2,7 +2,9 @@ import { router } from "expo-router";
 import { Fragment, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCheckInDue, AppReminder } from "../../../src/lib/app-door/types";
-import { CHECK_IN_WORDS, isBellKind, nameJoin, namesInWords } from "../../../src/lib/home/check-in";
+import { CHECK_IN_WORDS, isBellKind, nameJoin } from "../../../src/lib/home/check-in";
+import { ENGLISH } from "../../../src/lib/home/languages";
+import { LIST_WORDS, listSaid } from "../../../src/lib/home/list-words";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { TextLink } from "@/ui/pieces";
@@ -45,7 +47,8 @@ export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders
       {shown.map((row) => {
         // One person and nothing else to say: the whole line is the touch.
         const one = row.old ? { key: row.old.key, words: row.old.words } : isBellKind(row.reminder) ? { key: row.reminder.people[0].key, words: CHECK_IN_WORDS.due(row.reminder.people[0].name) } : null;
-        const said = one ? one.words : row.reminder!.text || `${CHECK_IN_WORDS.dueLead} ${namesInWords(row.reminder!.people.map((who) => who.name))}`;
+        // plans/171, part 3: a host's screen, moved later. The names are joined by the one list helper, in English like the words before them.
+        const said = one ? one.words : row.reminder!.text || `${CHECK_IN_WORDS.dueLead} ${listSaid(LIST_WORDS, row.reminder!.people.map((who) => who.name), ENGLISH)}`;
         return (
           <View key={row.id} style={[styles.row, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
             {/* The bell her calendar marks a reminder with (the founder, 23 December 2026). Decoration only: a screen reader passes it by. */}

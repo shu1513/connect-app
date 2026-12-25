@@ -30,10 +30,18 @@ import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { say } from "@/lib/home/say";
+import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
 
-/** A problem the person can fix. Its message is safe to show them. */
-export class ProfileError extends Error {}
+/**
+ * A problem the person can fix. Its message is safe to show them.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class ProfileError<T extends string = string> extends Refusal<T> {}
 
 export const ABOUT_MAX = 300;
 export const NAME_MIN = 2;
