@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SHARE_LINK_COPIED_MS, SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSentence } from "@/lib/share-link";
+import { SHARE_LINK_COPIED_MS, SHARE_PLACES, shareOrCopy, shareSentence, type ShareSaid } from "@/lib/share-link";
 
 /** For how long the copy-only button says "Copied". */
 const COPIED_MS = 2000;
@@ -11,9 +11,10 @@ const COPIED_MS = 2000;
  * The "Copy link" of the note about Google inside another app's browser (plans/73-google-in-app-browsers.md,
  * choice F): it only copies. With no address given it copies the address of the page it stands on, read at the
  * moment of the press. When the browser refuses to copy, the address is written out beside the button, to select
- * and copy by hand. It never opens a share menu (plans/74-share-your-link.md, choice G).
+ * and copy by hand. It never opens a share menu (plans/74-share-your-link.md, choice G). Its three texts are the
+ * page's, in the reader's language.
  */
-export function CopyLink({ address, label, notCopied, copied = "Copied" }: { address?: string; label: string; notCopied: string; /** What the button says for two seconds after it copied, in the page's language. */ copied?: string }) {
+export function CopyLink({ address, label, notCopied, copied }: { address?: string; label: string; notCopied: string; /** What the button says for two seconds after it copied, in the page's language. */ copied: string }) {
   // A new object with every press: a second press while "Copied" still shows starts the two seconds again.
   const [state, setState] = useState<{ said: "ready" | "copied" } | { said: "refused"; link: string }>({ said: "ready" });
 
@@ -67,8 +68,12 @@ const MENU_GAP = 8;
  * a share menu, hands the link to that menu (the rule `shareOrCopy`, which was the whole button in
  * plans/74-share-your-link.md). When copying is refused, what could not be copied is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
  * the tip line under the button.
+ *
+ * `said`: everything the button and the menu say, in the reader's language (plans/171, piece 3b). The page that
+ * draws the button asks the server for it (`shareLinkSaid`, src/lib/share-link-said.ts). The sentence that is
+ * copied with the link is not among it: she posts it for other people, and it stays as it is.
  */
-export function ShareLink({ address }: { address: string }) {
+export function ShareLink({ address, said }: { address: string; said: ShareSaid }) {
   const [open, setOpen] = useState(false);
   // Asked at the press that opens the menu, not while the page is drawn: the server cannot know it.
   const [more, setMore] = useState(false);
@@ -140,14 +145,14 @@ export function ShareLink({ address }: { address: string }) {
       // Reached for at once, within the press: some browsers allow copying only then. Not there at all on a page
       // that was not loaded safely (plain http): that is a refusal too.
       await navigator.clipboard.writeText(text);
-      setState(given.place ? { said: "place", words: given.place } : { said: "copied", words: given.copied ?? SHARE_LINK_WORDS.copied });
+      setState(given.place ? { said: "place", words: given.place } : { said: "copied", words: given.copied ?? said.copied });
     } catch {
       setState({ said: "refused", text });
     }
   }
 
   /** A press on a service's line, also with the middle button of a mouse, which opens the link without a "click". */
-  const choose = (said: string | null) => (said ? void copy({ place: said }) : close());
+  const choose = (pasted: string | null) => (pasted ? void copy({ place: pasted }) : close());
 
   async function shareMore() {
     close();
@@ -157,21 +162,21 @@ export function ShareLink({ address }: { address: string }) {
       copy: (link) => navigator.clipboard.writeText(link),
     });
     // Shared, or the phone's menu closed: nothing is said.
-    if (outcome === "copied") setState({ said: "copied", words: SHARE_LINK_WORDS.copied });
+    if (outcome === "copied") setState({ said: "copied", words: said.copied });
     if (outcome === "refused") setState({ said: "refused", text: address });
   }
 
   return (
     <>
       <button ref={button} type="button" onClick={press} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" aria-haspopup="dialog" data-share-link>
-        {SHARE_LINK_WORDS.button}
+        {said.button}
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
       <span role="status" data-share-link-said>
         {(state.said === "copied" || state.said === "place") && state.words}
         {state.said === "refused" && (
           <>
-            {SHARE_LINK_WORDS.notCopied} <span className="select-all break-all">{state.text}</span>
+            {said.notCopied} <span className="select-all break-all">{state.text}</span>
           </>
         )}
       </span>
@@ -182,7 +187,7 @@ export function ShareLink({ address }: { address: string }) {
         createPortal(
           <dialog
             ref={menu}
-            aria-label={SHARE_LINK_WORDS.button}
+            aria-label={said.button}
             onClose={() => setOpen(false)}
             onClick={(event) => {
               if (event.target === event.currentTarget) close();
@@ -192,26 +197,26 @@ export function ShareLink({ address }: { address: string }) {
           >
             <div className="p-1.5">
               <button type="button" onClick={() => void copy()} className={`${MENU_LINE} font-semibold`} data-share-choice="copy">
-                {SHARE_LINK_WORDS.copy}
+                {said.copy}
               </button>
-              {/* The link with the words that say what it is for; the small line is exactly what is copied. */}
-              <button type="button" onClick={() => void copy({ text: shareSentence(address), copied: SHARE_LINK_WORDS.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
-                <span className="font-semibold">{SHARE_LINK_WORDS.copySentence}</span>
+              {/* The link with the words that say what it is for; the small line is exactly what is copied, so it is not said in the reader's language. */}
+              <button type="button" onClick={() => void copy({ text: shareSentence(address), copied: said.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
+                <span className="font-semibold">{said.copySentence}</span>
                 {/* A long address breaks wherever it must: the menu never gets wider than a narrow phone. */}
                 <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address)}</span>
               </button>
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be
                 // stopped as a pop-up. Without "opener" and "referrer", the service learns nothing of this page.
-                <a key={place.key} href={place.opens(address)} target="_blank" rel="noopener noreferrer" onClick={() => choose(place.said)} onAuxClick={(event) => event.button === 1 && choose(place.said)} className={MENU_LINE} data-share-choice={place.key}>
+                <a key={place.key} href={place.opens(address)} target="_blank" rel="noopener noreferrer" onClick={() => choose(said.places[place.key].pasted)} onAuxClick={(event) => event.button === 1 && choose(said.places[place.key].pasted)} className={MENU_LINE} data-share-choice={place.key}>
                   <span className="font-semibold">{place.name}</span>
-                  <span className="text-sm text-[#57534e]">{place.note}</span>
+                  <span className="text-sm text-[#57534e]">{said.places[place.key].note}</span>
                 </a>
               ))}
               {more && (
                 <button type="button" onClick={() => void shareMore()} className={MENU_LINE} data-share-choice="more">
-                  <span className="font-semibold">{SHARE_LINK_WORDS.more}</span>
-                  <span className="text-sm text-[#57534e]">{SHARE_LINK_WORDS.moreNote}</span>
+                  <span className="font-semibold">{said.more}</span>
+                  <span className="text-sm text-[#57534e]">{said.moreNote}</span>
                 </button>
               )}
             </div>

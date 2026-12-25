@@ -158,3 +158,11 @@ export function zoneList(words: typeof ZONE_WORDS, own: string | null): ZoneChoi
 export function zoneName(words: typeof ZONE_WORDS, zone: string, own: string | null): string {
   return zoneList(words, own).find((one) => one.zone === zone)?.name ?? zoneList(words, zone).find((one) => one.zone === zone)?.name ?? zoneCity(zone);
 }
+
+/**
+ * A time zone's plain name for a sentence that names one zone: "Pacific Time (Los Angeles)" for
+ * "America/Los_Angeles", "Central Europe (Paris, Berlin, Madrid, Rome)" for "Europe/Vienna", and the city
+ * ("Kolkata") for a zone the short list has no line for. Never the key itself: a key is what is saved, not what is
+ * said. `words` is the area "zones" in the reader's language (plans/171, part 3, piece 3a).
+ */
+export const zoneSaid = (words: typeof ZONE_WORDS, zone: string): string => zoneName(words, zone, zone);

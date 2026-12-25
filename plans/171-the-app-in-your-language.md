@@ -5,8 +5,10 @@
 plan". **Part 1 is built** (24 December 2026, pull requests 619, 625, 627, 632, 637 and the first round of
 translating): sign-up, sign-in, the password pages, the welcome step, the account page, their emails and the
 same screens in both phone apps exist in all 24 languages, Arabic from the right. Every language is closed;
-the founder opens each with its tick. Parts 2 to 7 are not built. Each part's own plan is in
-`plans/171-the-app-in-your-language/`.
+the founder opens each with its tick. **Part 2 is built** (24 December 2026, pull requests 643 to 655):
+every screen of a customer's way can be said in a language, from the front page to the receipt, but none of
+its about 1,200 new sentences is translated until the founder says "translate". Parts 3 to 7 are not built.
+Each part's own plan is in `plans/171-the-app-in-your-language/`.
 
 ## What the founder asked for
 
@@ -281,9 +283,10 @@ pages and the file of wording rules (both are small, and the wording rules are t
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 2 to 7.** After the account page every screen is still English (Home, search, a host's page,
-  booking, calls, messages, hosting, the top bar and the tabs). What each built part left English on purpose
-  is written in that part's own plan.
+- **Parts 3 to 7**, and the translating of part 2. After the account page every screen still READS English
+  (a customer's screens are ready for a language since part 2 and wait for "translate"; a host's screens,
+  memberships, messages and the rest are not ready yet). What each built part left English on purpose is
+  written in that part's own plan.
 - **Translated legal pages.** They wait for the lawyer: which countries demand them, and which version counts
   when two differ.
 - **A page per language for Google** (`/de/h/maya`). Google reads the website without naming a language, so it

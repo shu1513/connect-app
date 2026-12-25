@@ -20,6 +20,7 @@
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { Refusal } from "@/lib/home/refusal";
 import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, isPlainDay, mayRemindOn, REMINDER, type Reminder, type ReminderPerson, tidyReminderText } from "@/lib/home/check-in";
 import { contactsOf, haveAskedHost, holdForNotes, NoteError, wasCustomerOf } from "./contacts";
 
@@ -94,8 +95,15 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
   });
 }
 
-/** A reminder from her calendar that is refused; its words are for her. */
-export class ReminderError extends Error {}
+/**
+ * A reminder from her calendar that is refused; its words are for her.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class ReminderError<T extends string = string> extends Refusal<T> {}
 
 /**
  * A reminder made on her calendar (plans/159-reminders-on-the-calendar.md): a day, words of her own (or none) and

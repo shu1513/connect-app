@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRefusal, Refusal } from "./refusal";
+import { isRefusal, isRefusalOf, Refusal } from "./refusal";
 
 class BookingError<T extends string = string> extends Refusal<T> {}
 
@@ -42,5 +42,13 @@ describe("a refusal that knows its sentence", () => {
     expect(isRefusal(new BookingError(WORDS.gone), WORDS.gone)).toBe(true);
     expect(isRefusal(new BookingError(WORDS.tooMany, { limit: 1, host: "Maya" }), WORDS.gone)).toBe(false);
     expect(isRefusal(new Error(WORDS.gone), WORDS.gone)).toBe(false);
+    // One of a few, for a place that treats those few alike (plans/171, part 3, piece 3a).
+    expect(isRefusalOf(new BookingError(WORDS.gone), [WORDS.tooMany, WORDS.gone])).toBe(true);
+    expect(isRefusalOf(new BookingError(WORDS.tooMany, { limit: 1, host: "Maya" }), Object.values(WORDS))).toBe(true);
+    expect(isRefusalOf(new BookingError(WORDS.gone), [WORDS.tooMany])).toBe(false);
+    expect(isRefusalOf(new BookingError(WORDS.gone), [])).toBe(false);
+    // A text that only reads the same is not the refusal: an error that is no refusal, and a refusal filled in.
+    expect(isRefusalOf(new Error(WORDS.gone), [WORDS.gone])).toBe(false);
+    expect(isRefusalOf(new BookingError(WORDS.tooMany, { limit: 1, host: "Maya" }), ["You can have 1 open request with Maya."])).toBe(false);
   });
 });

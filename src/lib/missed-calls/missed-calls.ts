@@ -36,11 +36,19 @@ import type { Tx } from "@/lib/payments/operations";
 import { noteHostActive } from "@/lib/profiles/last-active";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { Refusal } from "@/lib/home/refusal";
 import { afterJudgement, AWAY, AWAY_CUSTOMERS, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
 import { awayEmail, founderEmail, MISSED_CALLS_WORDS, pauseEmail, type MissedCall } from "./words";
 
-/** A press that is refused, in words for the person who pressed. */
-export class MissedCallsError extends Error {}
+/**
+ * A press that is refused, in words for the person who pressed.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class MissedCallsError<T extends string = string> extends Refusal<T> {}
 
 type HostProfile = typeof schema.hostProfiles.$inferSelect;
 

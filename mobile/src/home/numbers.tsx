@@ -4,6 +4,7 @@ import type { AppHome, AppInsights } from "../../../src/lib/app-door/types";
 import { InsightsGraph } from "@/hosting/insights-graph";
 import { PostResult } from "@/hosting/post-result";
 import { homeNumbersKind } from "@/lib/insights-rules";
+import { useWords } from "@/lib/language";
 import { Button, Card, Heading, TextLink } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -25,7 +26,8 @@ export function HomeNumbers({ hosting, answer, failed, stale, paused }: { /** He
   const toInsights = () => router.push("/hosting/insights");
   // Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R).
   const shareUrl = hosting?.shareUrl ?? null;
-  const share = shareUrl ? <Button label="Share my link" kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
+  const shareLabel = useWords("share-link").button;
+  const share = shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
   if (kind !== "new" || !answer?.home) {
     const links =
       kind === "old" ? (

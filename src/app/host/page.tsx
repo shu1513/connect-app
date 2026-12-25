@@ -69,6 +69,7 @@ import {
   startPayoutSetup,
 } from "./actions";
 import { ShareLink } from "@/components/copy-link";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { PhotoPart } from "@/components/photo-part";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { SitePage } from "@/components/site-page";
@@ -377,7 +378,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
-                  <ShareLink address={hostPageAddress(profile.handle)} />
+                  <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
                 </>
               )}
             </p>

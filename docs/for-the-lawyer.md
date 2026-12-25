@@ -7236,6 +7236,20 @@ nobody but the founder can see any of it):**
   paid for afterwards ("You pay {price} per 15 minutes…", "You can pay after the call."),
   what a request for more time is refused with, and in the tip box "You pay exactly the
   amount you pick." Must any stay English, or be read by you in each language first?
+- 28. The public page "Become a host" (piece 3b, 24 December 2026; nothing of it is
+  translated yet). The page is what a future host reads BEFORE she applies, and it states
+  what hosting costs and when she is paid: "Get paid to talk with your followers.",
+  "Joining is free and there is no monthly fee.", the fee for hosting of 2% and the payment
+  processing fee, "4.9% plus 30 cents in all", "Collecting your money costs 25 cents each
+  time.", "You can collect the money for the call 24 hours after the call ends.", "a first
+  payout typically takes 7 to 14 days", "Yes, from $1.00 for 15 minutes, in US dollars."
+  Nothing is agreed to by a press on this page (the tick for the Host Agreement comes
+  later, on the form), so these sentences are in no group of their own and would be
+  translated with the rest. Once translated, is the page an advertisement aimed at that
+  language's country, and must its statements about fees and payout times be read by you
+  in each language first? Which text counts if a translation and the Host Agreement
+  (English only) say a fee differently? The card a chat app makes from the page's link and
+  what a search engine reads stay English.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

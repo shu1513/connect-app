@@ -5,6 +5,8 @@
  * the pages' own sentences stay written in the pages, and a test looks for each of these in their
  * source, so that the two cannot drift apart unnoticed.
  */
+import { plainDaySaid } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { timeWords } from "@/lib/membership/rules";
 import { LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, noticeWords } from "./rules";
 
@@ -118,8 +120,8 @@ export function hoursAddedOn(weekdays: readonly number[], membersOnly: boolean):
 /** Hours that overlap hours she already has. The day is named: with several days ticked, she must know which one. */
 export const hoursOverlap = (weekday: number) => `Those hours overlap hours you already have on ${DAYS[weekday - 1]}. Nothing was saved.`;
 /** A day that already has six separate stretches. Named for the same reason. */
-/** "2026-12-21" → "Monday, December 21". */
-export const dayWords = (day: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${day}T12:00:00Z`));
+/** "2026-12-21" → "Monday, December 21", by the one writer of plain days (plans/171, part 3, piece 3a): in the reader's language where one is handed in. */
+export const dayWords = (day: string, language: Language = ENGLISH) => plainDaySaid(day, "weekdayLong", language);
 /** The same two refusals for a date with its own hours (plans/94). */
 export const dayOverlap = (day: string) => `Two of the hours on ${dayWords(day)} overlap. Nothing was saved.`;
 export const dayTooMany = (day: string) => `That is a lot of separate hours for ${dayWords(day)}. Remove some first. Nothing was saved.`;

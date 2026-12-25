@@ -1,6 +1,7 @@
 /**
- * "Share my link" on the website: the words of the button and of its menu, the six services the menu names, and
- * the plain rule behind "More…", with nothing of the browser in it.
+ * "Share my link" on the website: the six services its menu names, what the button and the menu say in the
+ * reader's language, the sentence that is copied with her link, and the plain rule behind "More…", with nothing of
+ * the browser in it.
  *
  * A press opens Connect's own small menu (plans/87-share-menu.md): "Copy link", "Copy link with a sentence",
  * YouTube, Instagram, TikTok, X, Facebook and Linktree, and on a phone "More…", which hands the link to the phone's
@@ -10,47 +11,82 @@
  * The sentence and YouTube are there so that her own channel says where she can be booked
  * (plans/165-found-by-google-and-ai.md, rules 20 to 22): a link from her channel, with words beside it, is what a
  * search engine and an AI reader learn most from.
+ *
+ * The sentences themselves are in src/lib/home/share-link-words.ts (the area "share-link", plans/171, piece 3b),
+ * because the phone apps say the button's words too.
  */
+import { say } from "@/lib/home/say";
+import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 
-export const SHARE_LINK_WORDS = {
-  button: "Share my link",
-  copied: "Link copied. Paste it in your bio.",
-  notCopied: "Could not copy. Your link:",
-  /** The menu's lines that are not a service (plans/87-share-menu.md). */
-  copy: "Copy link",
-  /** The second line (plans/165, rule 21): it copies `shareSentence`, and that sentence stands under it as the line's small text. */
-  copySentence: "Copy link with a sentence",
-  copiedSentence: "Copied. Paste it under a video or in a post.",
-  more: "More…",
-  moreNote: "Messages and other apps",
-} as const;
+export { SHARE_LINK_WORDS };
 
 /**
  * What "Copy link with a sentence" copies (plans/165-found-by-google-and-ai.md, rule 21): her link with the words
  * that say what it is for, to paste under a video or into a post. A bare link tells a reader nothing.
+ *
+ * English, whatever the host reads: it is not said to her, it is what she posts for other people, and the menu
+ * shows it under the line exactly as it is copied.
  */
+// plans/171, part 5.
 export const shareSentence = (link: string) => `Book a one-on-one video call with me: ${link}`;
+
+/** The services that take no link from another website: each has its own sentence about where to paste (`SHARE_LINK_WORDS.pasted`). */
+type Pasting = keyof (typeof SHARE_LINK_WORDS)["pasted"];
 
 /**
  * The six services of the menu, in the order shown (plans/87-share-menu.md, choices C and D; the order of the last
- * five is the founder's, decision 5; YouTube stands before them since plans/165, rule 20).
+ * five is the founder's, decision 5; YouTube stands before them since plans/165, rule 20). `name` is the service's
+ * own name, the same in every language.
  *
- * Only X and Facebook take a link from another website: their address opens "write a post" with the link in it.
- * None of the other four lets a website put a link into a profile. So their lines copy the link (`said` is the
- * sentence that then stands beside the button) and open the service, where the host pastes it herself.
+ * Only X and Facebook take a link from another website: their address opens "write a post" with the link in it
+ * (`copies` is null). None of the other four lets a website put a link into a profile. So their lines copy the link
+ * and open the service, where the host pastes it herself: `copies` names the sentence that then stands beside the
+ * button, and what the press opens, by that service's own name for it.
  */
-export const SHARE_PLACES: readonly { key: string; name: string; note: string; opens: (link: string) => string; said: string | null }[] = [
-  // YouTube's own steps (its help page "Manage your YouTube channel's profile", read 22 December 2026): in YouTube
-  // Studio, Customization, Profile, under Links "Add link", then Publish. Studio opens at her own channel.
-  { key: "youtube", name: "YouTube", note: "Copies my link, then opens YouTube Studio", opens: () => "https://studio.youtube.com/", said: "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish." },
-  // Instagram's website shows the links of a bio but changes them only in its phone app.
-  { key: "instagram", name: "Instagram", note: "Copies my link, then opens Instagram", opens: () => "https://www.instagram.com/accounts/edit/", said: "Link copied. In the Instagram app, open Edit profile, then Links, and paste it." },
-  // TikTok gives the "Website" line only to some accounts; everybody can paste into the bio's text.
-  { key: "tiktok", name: "TikTok", note: "Copies my link, then opens TikTok", opens: () => "https://www.tiktok.com/profile", said: "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio." },
-  { key: "x", name: "X (Twitter)", note: "Write a post with my link", opens: (link) => `https://x.com/intent/post?url=${encodeURIComponent(link)}`, said: null },
-  { key: "facebook", name: "Facebook", note: "Write a post with my link", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, said: null },
-  { key: "linktree", name: "Linktree", note: "Copies my link, then opens Linktree", opens: () => "https://linktr.ee/admin", said: "Link copied. In Linktree, press Add and paste it." },
+export const SHARE_PLACES: readonly { key: string; name: string; opens: (link: string) => string; copies: { pasted: Pasting; opened: string } | null }[] = [
+  // Studio opens at her own channel.
+  { key: "youtube", name: "YouTube", opens: () => "https://studio.youtube.com/", copies: { pasted: "youtube", opened: "YouTube Studio" } },
+  { key: "instagram", name: "Instagram", opens: () => "https://www.instagram.com/accounts/edit/", copies: { pasted: "instagram", opened: "Instagram" } },
+  { key: "tiktok", name: "TikTok", opens: () => "https://www.tiktok.com/profile", copies: { pasted: "tiktok", opened: "TikTok" } },
+  { key: "x", name: "X (Twitter)", opens: (link) => `https://x.com/intent/post?url=${encodeURIComponent(link)}`, copies: null },
+  { key: "facebook", name: "Facebook", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, copies: null },
+  { key: "linktree", name: "Linktree", opens: () => "https://linktr.ee/admin", copies: { pasted: "linktree", opened: "Linktree" } },
 ];
+
+/**
+ * Everything the button and its menu say, as the server hands it to the button in the reader's language (the
+ * button runs in the browser, which holds no translations). `places`, by a service's key: the small line under its
+ * name, and the sentence that stands beside the button after a press, none for a service that takes the link
+ * itself.
+ */
+export type ShareSaid = {
+  button: string;
+  copy: string;
+  copySentence: string;
+  copied: string;
+  copiedSentence: string;
+  notCopied: string;
+  more: string;
+  moreNote: string;
+  places: Readonly<Record<string, { note: string; pasted: string | null }>>;
+};
+
+/** `copyLink`: the menu's first line, "Copy link", which is the sign-in page's word (the area "sign-in"). */
+export function shareSaid(words: typeof SHARE_LINK_WORDS, copyLink: string, language: string): ShareSaid {
+  return {
+    button: words.button,
+    copy: copyLink,
+    copySentence: words.copySentence,
+    copied: words.copied,
+    copiedSentence: words.copiedSentence,
+    notCopied: words.notCopied,
+    more: words.more,
+    moreNote: words.moreNote,
+    places: Object.fromEntries(
+      SHARE_PLACES.map((place) => [place.key, place.copies ? { note: say(words.copiesThenOpens, { place: place.copies.opened }, language), pasted: words.pasted[place.copies.pasted] } : { note: words.writePost, pasted: null }]),
+    ),
+  };
+}
 
 /** For how long "Link copied. Paste it in your bio." stays (choice D). */
 export const SHARE_LINK_COPIED_MS = 4000;

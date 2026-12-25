@@ -5,6 +5,8 @@
  * differently. Who may set one, and saving it, is in src/lib/people/check-ins.ts.
  */
 import { parseDay } from "./calendar";
+import { plainDaySaid } from "./day-names";
+import { ENGLISH, type Language } from "./languages";
 import { dayOf } from "./rules";
 
 /** The two choices behind the bell. */
@@ -23,11 +25,13 @@ export type Reminder = CheckIn & { text: string; people: ReminderPerson[] };
 /** The bell's kind (plans/158): one person and no words. What apps of before plan 159 know a reminder as. */
 export const isBellKind = (reminder: { text: string; people: unknown[] }): boolean => reminder.text === "" && reminder.people.length === 1;
 
-/** What stands before a name in a list of names: nothing before the first, " and " before the last, ", " between. */
+/**
+ * What stands before a name in a list of names: nothing before the first, " and " before the last, ", " between.
+ * English only, for the two screens that still draw each name themselves with this between them; `listParts`
+ * (./list-words.ts) is the same for every language, and the piece that moves those screens takes it (plans/171,
+ * part 3). The names in one text, "Sam, Priya and Leo", are `listSaid` there.
+ */
 export const nameJoin = (index: number, count: number): string => (index === 0 ? "" : index === count - 1 ? " and " : ", ");
-
-/** "Sam", "Sam and Priya", "Sam, Priya and Leo". */
-export const namesInWords = (names: string[]): string => names.map((name, index) => `${nameJoin(index, names.length)}${name}`).join("");
 
 /** The limits of a reminder made on her calendar (plans/159): her words, the people on one, and how many she can have at a time. */
 export const REMINDER = { textMost: 80, peopleMost: 10, most: 50 } as const;
@@ -99,9 +103,12 @@ export function checkInDay(when: CheckInWhen, today: string): string {
   return new Date(Date.UTC(year, month, Math.min(date, lastOfNext))).toISOString().slice(0, 10);
 }
 
-/** A plain day in two words, "Dec 28": the same on the server, in every browser and on every phone. */
-export function checkInDayWords(day: string): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/**
+ * A plain day in two words, "Dec 28": the same on the server, in every browser and on every phone. By the one
+ * writer of plain days (plans/171, part 3, piece 3a): in the reader's language where one is handed in.
+ */
+export function checkInDayWords(day: string, language: Language = ENGLISH): string {
+  return plainDaySaid(day, "short", language);
 }
 
 export const CHECK_IN_WORDS = {

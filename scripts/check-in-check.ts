@@ -39,7 +39,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
-import { CHECK_IN_WORDS, checkInDay, checkInToday, namesInWords, REMINDER } from "../src/lib/home/check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInToday, REMINDER } from "../src/lib/home/check-in";
+import { LIST_WORDS, listSaid } from "../src/lib/home/list-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -237,7 +238,8 @@ async function main() {
     check("the table is touched only by its own file, by the helper's job that tells her phone (part 2) and by the wipe of an account", JSON.stringify(naming("schema.checkIns").concat(naming("s.checkIns"))) === JSON.stringify(["src/lib/notifications/check-in-notices.ts", "src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), naming("checkIns"));
     const linkers = naming("schema.checkInPeople").concat(naming("s.checkInPeople"));
     check("the people on a reminder are touched only by its own file and by the wipe of an account", JSON.stringify(linkers) === JSON.stringify(["src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), linkers);
-    const readers = naming('from "@/lib/people/check-ins"');
+    // A unit test is no reader a person meets: the test of a host's refusals (plans/171, piece 3a) names the file too.
+    const readers = naming('from "@/lib/people/check-ins"').filter((file) => !file.endsWith(".test.ts"));
     check(
       "its file is read by the people page, its actions and the home page's gathering, for the apps by the people list, its steps, the helper's job and the look at her own notification (part 2), and by the row \"Haven't called lately\" (part 3): no admin page, no email",
       JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/api/app/reminders/[step]/route.ts", "src/app/contacts/[id]/page.tsx", "src/app/contacts/actions.ts", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts", "src/lib/people/not-lately.ts"]),
@@ -415,7 +417,7 @@ async function main() {
     const rowWords = async (id: string) => (await textOf(`[data-check-in-due="${id}"]`)).replace(/\s+/g, " ").trim();
     await open(1280, "/", `[data-check-in-due="${sharedId}"]`);
     check("with her words and two people, the row says her words, then the names, then Done", (await rowWords(sharedId)) === `${recipe} ${priya.name}, ${sam.name} ${CHECK_IN_WORDS.done}`, await rowWords(sharedId));
-    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${CHECK_IN_WORDS.dueLead} ${namesInWords([priya.name, sam.name])} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
+    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${CHECK_IN_WORDS.dueLead} ${listSaid(LIST_WORDS, [priya.name, sam.name], "en")} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
     check("with her words and nobody, it says her words, and there is nothing to open", (await rowWords(aloneId)) === `${paper} ${CHECK_IN_WORDS.done}` && (await count(`[data-check-in-due="${aloneId}"] a`)) === 0, await rowWords(aloneId));
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);

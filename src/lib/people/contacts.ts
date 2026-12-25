@@ -9,10 +9,18 @@
 import { and, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendars } from "@/lib/booking/bookings";
+import { Refusal } from "@/lib/home/refusal";
 import { NOTE_MAX, tidyNote } from "./note-rules";
 
-/** A problem the person can understand. Its message is safe to show them. */
-export class NoteError extends Error {}
+/**
+ * A problem the person can understand. Its message is safe to show them.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class NoteError<T extends string = string> extends Refusal<T> {}
 
 /** The stored note is no longer what the page that wants to save was showing. */
 export class NoteChangedError extends NoteError {

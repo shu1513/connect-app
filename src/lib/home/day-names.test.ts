@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hourSaid, regionTag, weekdaySaid } from "./day-names";
+import { clockTimeSaid, type DayForm, hourSaid, monthSaid, plainDaySaid, regionTag, sentenceLanguage, weekdaySaid } from "./day-names";
+import { SMALL_WORDS } from "./small-words";
+import { markedEnglish, shownWaiting } from "./translated";
 
 describe("the names of days and hours where they are drawn (plans/171, piece 2a)", () => {
   it("English reads to the letter as it was written by hand", () => {
@@ -69,5 +71,100 @@ describe("a device's tag, cut down to its language and region", () => {
 
   it("a stranger's long tags do not change what an hour reads", () => {
     for (let n = 0; n < 1000; n++) expect(hourSaid(14, "es", false, `es-MX-u-nu-latn-x-${n}`)).toBe(hourSaid(14, "es", false, "es-MX"));
+  });
+});
+
+describe("a clock time, a month and a plain day, for a host's screens (plans/171, part 3, piece 3a)", () => {
+  /** The days of four years, a leap year among them. */
+  const days: string[] = [];
+  for (let at = Date.UTC(2025, 0, 1); at < Date.UTC(2029, 0, 1); at += 86_400_000) days.push(new Date(at).toISOString().slice(0, 10));
+
+  it("a clock time in English is the time as it was always written by hand, for every minute of a day", () => {
+    // The form the code has had since plans/61: `clockWords` in src/lib/booking/calendar-words.ts and ./hours-draft.ts.
+    const byHand = (minutes: number) => {
+      const hour = Math.floor(minutes / 60);
+      return `${hour % 12 === 0 ? 12 : hour % 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+    };
+    for (let minutes = 0; minutes < 1440; minutes++) expect(clockTimeSaid(minutes, "en"), String(minutes)).toBe(byHand(minutes));
+    expect([0, 540, 725, 1110, 1439].map((minutes) => clockTimeSaid(minutes, "en"))).toEqual(["12:00 AM", "9:00 AM", "12:05 PM", "6:30 PM", "11:59 PM"]);
+    // On the hour it is the hour's own name with ":00" in it: "9 AM" and "9:00 AM" never disagree.
+    for (let hour = 0; hour < 24; hour++) expect(clockTimeSaid(hour * 60, "en").replace(":00", "")).toBe(hourSaid(hour, "en"));
+    // English takes no notice of the device: someone in London reads "6:30 PM" as before.
+    expect(clockTimeSaid(1110, "en", "en-GB")).toBe("6:30 PM");
+  });
+
+  it("another language writes the time its own way, and the device's own way of it where it has one", () => {
+    const at = (minutes: number) => Date.UTC(2026, 0, 5, 0, minutes);
+    const german = new Intl.DateTimeFormat("de", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+    for (const minutes of [0, 540, 725, 1110, 1439]) expect(clockTimeSaid(minutes, "de"), String(minutes)).toBe(german.format(at(minutes)));
+    expect(clockTimeSaid(1110, "de")).toBe("18:30");
+    expect(clockTimeSaid(0, "de")).not.toBe(clockTimeSaid(720, "de"));
+    const mexican = new Intl.DateTimeFormat("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+    expect(clockTimeSaid(1110, "es", "es-MX")).toBe(mexican.format(at(1110)));
+    expect(clockTimeSaid(1110, "es", "es-MX")).not.toBe(clockTimeSaid(1110, "es"));
+    for (const own of ["en-US", "de-DE", null, undefined, "", "es-!!"]) expect(clockTimeSaid(1110, "es", own), String(own)).toBe(clockTimeSaid(1110, "es"));
+  });
+
+  it("what is no minute of a day has no time, in any language: the end of a day is a word, said elsewhere", () => {
+    for (const minutes of [-1, 1440, 1441, 0.5, Number.NaN]) expect([clockTimeSaid(minutes, "en"), clockTimeSaid(minutes, "de")], String(minutes)).toEqual(["", ""]);
+  });
+
+  it("a month in English is its name as the device's American way writes it, for every month", () => {
+    expect(Array.from({ length: 12 }, (_, at) => monthSaid(at + 1, "long", "en"))).toEqual(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]);
+    expect(Array.from({ length: 12 }, (_, at) => monthSaid(at + 1, "short", "en"))).toEqual(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
+    for (const form of ["short", "long"] as const) {
+      const american = new Intl.DateTimeFormat("en-US", { month: form, timeZone: "UTC" });
+      for (let month = 1; month <= 12; month++) expect(monthSaid(month, form, "en"), `${form} ${month}`).toBe(american.format(Date.UTC(2026, month - 1, 15)));
+    }
+    expect([0, 13, 1.5].map((month) => monthSaid(month, "long", "en"))).toEqual(["", "", ""]);
+    expect([0, 13].map((month) => monthSaid(month, "long", "de"))).toEqual(["", ""]);
+  });
+
+  it("another language has its own months, from the device's knowledge of dates", () => {
+    expect([1, 3, 12].map((month) => monthSaid(month, "long", "de"))).toEqual(["Januar", "März", "Dezember"]);
+    expect(monthSaid(12, "long", "fr")).toBe("décembre");
+    expect(monthSaid(12, "long", "ja")).toBe("12月");
+    expect(monthSaid(3, "short", "de")).toBe(new Intl.DateTimeFormat("de", { month: "short", timeZone: "UTC" }).format(Date.UTC(2026, 2, 15)));
+  });
+
+  it("a plain day in English is written to the letter as each of its writers wrote it before, for every day of four years", () => {
+    // Each line is the writer as it stood in the code until piece 3a, word for word.
+    const before: Record<DayForm, (day: string) => string> = {
+      // `dayWords` (src/lib/booking/calendar-words.ts) and `dayLong` (./hours-draft.ts).
+      weekdayLong: (day) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${day}T12:00:00Z`)),
+      // `dayWords` (src/lib/people/note-rules.ts).
+      weekdayShortYear: (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
+      // `checkInDayWords` (./check-in.ts).
+      short: (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+      // `lastCallDayWords` (./not-lately.ts) for a day in another year, and the date line of a note (./note-page.ts).
+      shortYear: (day) => `${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${day.slice(0, 4)}`,
+    };
+    for (const form of Object.keys(before) as DayForm[]) for (const day of days) expect(plainDaySaid(day, form, "en"), `${form} ${day}`).toBe(before[form](day));
+    expect((Object.keys(before) as DayForm[]).map((form) => plainDaySaid("2026-12-21", form, "en"))).toEqual(["Monday, December 21", "Mon, Dec 21, 2026", "Dec 21", "Dec 21, 2026"]);
+    // The American way whatever the device, as before.
+    expect(plainDaySaid("2026-12-21", "short", "en", "en-GB")).toBe("Dec 21");
+  });
+
+  it("another language writes the day its own way; what is no day has no words", () => {
+    expect(plainDaySaid("2026-12-21", "weekdayLong", "de")).toBe("Montag, 21. Dezember");
+    expect(plainDaySaid("2026-12-21", "shortYear", "de")).toBe(new Intl.DateTimeFormat("de", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(Date.UTC(2026, 11, 21, 12)));
+    expect(plainDaySaid("2026-12-21", "short", "ja")).toBe("12月21日");
+    // The device's own way of the language, where the device speaks it; the language's own way where it does not.
+    const austrian = new Intl.DateTimeFormat("de-AT", { timeZone: "UTC", month: "short", day: "numeric" }).format(Date.UTC(2026, 0, 5, 12));
+    expect(plainDaySaid("2026-01-05", "short", "de", "de-AT")).toBe(austrian);
+    expect(plainDaySaid("2026-01-05", "short", "de", "en-US")).toBe(plainDaySaid("2026-01-05", "short", "de"));
+    for (const not of ["", "2026-12", "2026-12-21T09:00", "21 December", "2026-13-01", "2026-02-29", "2026-04-31"]) expect([plainDaySaid(not, "short", "en"), plainDaySaid(not, "weekdayLong", "de")], not).toEqual(["", ""]);
+  });
+
+  it("what stands inside a sentence follows the sentence: English while the sentence waits for its translation", () => {
+    const english = SMALL_WORDS.minutesAgo;
+    // An English reader, always.
+    expect(sentenceLanguage(english, english, "en")).toBe("en");
+    // A German reader whose sentence waits, as it is handed out (its plural marked English), and with the test server's marks.
+    expect(sentenceLanguage(markedEnglish(english), english, "de")).toBe("en");
+    expect(sentenceLanguage(shownWaiting(markedEnglish(english)), english, "de")).toBe("en");
+    expect(sentenceLanguage(SMALL_WORDS.justNow, SMALL_WORDS.justNow, "de")).toBe("en");
+    // Once it is translated, the reader's own.
+    expect(sentenceLanguage("vor {minutes, plural, one {# Minute} other {# Minuten}}", english, "de")).toBe("de");
   });
 });
