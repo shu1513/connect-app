@@ -10,7 +10,10 @@ import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callSaid } from "@/lib/call-page/call-said";
 import { cancelledWords } from "@/lib/call-page/words";
 import type { Language } from "@/lib/home/languages";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { isRefusal } from "@/lib/home/refusal";
 import { readShown } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
@@ -153,14 +156,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "more-time" || step === "more-time-answer") {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuid.test(id)) return refuse("not_found");
+    // More time's two steps say what they refuse with in the asker's language (plans/171, piece 2m).
+    const notFound = () => refuse("not_found", undefined, undefined, asked.language);
+    if (!uuid.test(id)) return notFound();
     const sent = ((await request.json().catch(() => null)) ?? {}) as { minutes?: unknown; shown?: unknown; extensionId?: unknown; accept?: unknown };
     if (step === "more-time") {
       const shown = readShown(sent.shown);
       // Time from a membership's month is a use of the membership. With memberships off for the apps it is not
       // offered in the app, and refused here, so that no copy of the app can reach it (decision 6).
       const membershipsOff = switchesForApps(asked.switches).memberships === "off";
-      if (shown?.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+      if (shown?.paidFrom === "membership" && membershipsOff) return refuse("switched_off", undefined, undefined, asked.language);
       try {
         // Only the call's customer can ask; for anyone else there is no such call. The refusal for a bank dispute
         // comes in the sentence written for the apps (`fromApp`).
@@ -169,23 +174,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
         return answer(body);
       } catch (error) {
         // "It can now be paid from your membership": not said, and not offered, while memberships are off for the apps.
-        if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+        if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off", undefined, undefined, asked.language);
         // Nothing was asked and nothing is held, in the server's own sentence: the way or the price changed, the bank
         // said no, it is too late, a bank dispute. The app shows it and reads where the call stands again.
-        // (With memberships off for the apps, never in a sentence that names a membership.)
-        if (error instanceof ExtendError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", refusalForApp(error.message, membershipsOff));
+        // (With memberships off for the apps, never in a sentence that names a membership: decided by which refusal
+        // it is, never by its words, so that no translation gets past it.)
+        if (error instanceof ExtendError) return isRefusal(error, CALL_WORDS.notFound) ? notFound() : refuse("not_valid", refusalForApp(error, membershipsOff, asked.language), undefined, asked.language);
         console.error(`[more time] asking failed for call ${id}, from the app`, error);
         return notKnown();
       }
     }
     const extensionId = typeof sent.extensionId === "string" ? sent.extensionId : "";
-    if (!uuid.test(extensionId) || typeof sent.accept !== "boolean") return refuse("not_found");
+    if (!uuid.test(extensionId) || typeof sent.accept !== "boolean") return notFound();
     try {
       // The request must be this call's, and only the call's host can answer; for anyone else there is no such request.
       const body: AppMoreTimeAnswered = { answer: await answerExtensionOfCall({ callId: id, extensionId, hostId: me.id, accept: sent.accept }) };
       return answer(body);
     } catch (error) {
-      if (error instanceof ExtendError) return error.message === "Request not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      if (error instanceof ExtendError) return isRefusal(error, BOOKING_REFUSALS.requestNotFound) ? notFound() : refuseWith("not_valid", error, asked.language);
       console.error(`[more time] answering failed for request ${extensionId}, from the app`, error);
       return notKnown();
     }

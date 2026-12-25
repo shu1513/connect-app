@@ -34,7 +34,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppCallLive, AppMoreTime, Refusal } from "../src/lib/app-door/types";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { extensionPriceCents } from "../src/lib/extend/rules";
-import { MORE_TIME_WORDS, shownFor, type MoreTimeChoices } from "../src/lib/extend/words";
+import { asksSaid, choiceSaid, endedSaid, ENGLISH_MORE_TIME as ENGLISH_BAR, MORE_TIME_WORDS, otherRangeSaid, shownFor, smallSaid, waitingSaid, type MoreTimeChoices } from "../src/lib/extend/words";
 import { NOT_ASKED_IN_APP } from "../src/lib/app-door/more-time";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -226,8 +226,8 @@ async function main() {
     const same = (one: unknown, two: unknown) => JSON.stringify(one) === JSON.stringify(two);
     const other = more?.ask?.other;
     if (!other || other.label !== MORE_TIME_WORDS.other || other.fieldLabel !== MORE_TIME_WORDS.otherLabel || other.ask !== MORE_TIME_WORDS.ask) return false;
-    if (other.range !== MORE_TIME_WORDS.otherRange(other.choices[0]?.minutes, other.choices[other.choices.length - 1]?.minutes)) return false;
-    return other.choices.every((choice) => choice.label === MORE_TIME_WORDS.choice(choices, choice.minutes) && same(choice.shown, shownFor(choices, choice.minutes) ?? null)) && (more?.ask?.choices ?? []).every((quick) => same(otherOf(more, quick.minutes), quick));
+    if (other.range !== otherRangeSaid(ENGLISH_BAR, other.choices[0]?.minutes, other.choices[other.choices.length - 1]?.minutes)) return false;
+    return other.choices.every((choice) => choice.label === choiceSaid(ENGLISH_BAR, choices, choice.minutes) && same(choice.shown, shownFor(choices, choice.minutes) ?? null)) && (more?.ask?.choices ?? []).every((quick) => same(otherOf(more, quick.minutes), quick));
   };
   /** A batch of notes as a call screen sends it. */
   const batch = (connectionId: string, notes: Array<[about: "me" | "other", grade: string, seq: number, secondsAgo?: number]>) => ({ connectionId, notes: notes.map(([about, grade, seq, secondsAgo]) => ({ about, grade, seq, seenAt: Date.now() - (secondsAgo ?? 5) * 1000 })) });
@@ -319,7 +319,7 @@ async function main() {
       const id = call.id;
       const { reply, body, more } = await live(id, cust.jar);
       check("where the call stands now also says what there is about more time, and nothing else new", reply.status === 200 && keys(body) === "cancelled,endsAt,moreTime,safetyEnded,serverNow" && keys(more) === "answer,ask,words", `${reply.status} ${keys(body)}`);
-      check("the customer is offered the choices that fit, in the website's words, with nothing to pay", more?.ask?.title === MORE_TIME_WORDS.title && labels(more) === "+5 min | +10 min | +15 min" && more.ask.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.asking) && more.ask.small === MORE_TIME_WORDS.small({ fits: 60, pricePer15Cents: 0 }) && more.words === null && more.answer === null, `${labels(more)} / ${more?.ask?.small}`);
+      check("the customer is offered the choices that fit, in the website's words, with nothing to pay", more?.ask?.title === MORE_TIME_WORDS.title && labels(more) === "+5 min | +10 min | +15 min" && more.ask.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.asking) && more.ask.small === smallSaid(ENGLISH_BAR, { fits: 60, pricePer15Cents: 0 }) && more.words === null && more.answer === null, `${labels(more)} / ${more?.ask?.small}`);
       check("\"Other\": every whole number from 5 to 60 can be typed, each written as a quick choice of that number would be", otherRun(more) === "5-60" && otherAsWritten(more, { fits: 60, pricePer15Cents: 0 }) && more?.ask?.other?.choices.every((choice) => choice.busy === MORE_TIME_WORDS.asking) === true, `${otherRun(more)} / ${more?.ask?.other?.range}`);
       check("no account id travels, and it is not kept on the way", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && String(reply.headers["cache-control"]).includes("no-store"));
       check("the host is told nothing yet", (await live(id, host.jar)).body?.moreTime === null);
@@ -329,10 +329,10 @@ async function main() {
       const [request] = await requestsOf(id);
       check("the customer asks for 10 minutes: the host is asked at once", asked.status === 200 && keys(asked.json) === "state" && (asked.json as { state?: string }).state === "waiting" && request?.minutes === 10 && request.status === "open" && request.priceCents === 0, `${asked.status} ${asked.text.slice(0, 120)}`);
       const waiting = (await live(id, cust.jar)).more;
-      check("the customer reads that the host was asked, and is offered nothing more meanwhile", waiting?.words === MORE_TIME_WORDS.waiting(10, hostName) && waiting.ask === null && waiting.answer === null, `${waiting?.words}`);
+      check("the customer reads that the host was asked, and is offered nothing more meanwhile", waiting?.words === waitingSaid(ENGLISH_BAR, 10, hostName) && waiting.ask === null && waiting.answer === null, `${waiting?.words}`);
       check("a second request while one waits is refused in the server's sentence", refusal(await askAs(id, cust.jar, { minutes: 5, shown: null })) === "not_valid" && sentence(await askAs(id, cust.jar, { minutes: 5, shown: null })) === "You have already asked. Wait for the host's answer.");
       const forHost = (await live(id, host.jar)).more;
-      check("the host is asked, by the customer's name, with both buttons", forHost?.answer?.id === request?.id && forHost.answer.words === MORE_TIME_WORDS.asks(cust.name, 10, 0) && forHost.answer.accept === MORE_TIME_WORDS.accept && forHost.answer.decline === MORE_TIME_WORDS.decline && forHost.ask === null && forHost.words === null, JSON.stringify(forHost));
+      check("the host is asked, by the customer's name, with both buttons", forHost?.answer?.id === request?.id && forHost.answer.words === asksSaid(ENGLISH_BAR, cust.name, 10, 0) && forHost.answer.accept === MORE_TIME_WORDS.accept && forHost.answer.decline === MORE_TIME_WORDS.decline && forHost.ask === null && forHost.words === null, JSON.stringify(forHost));
       const answer = (jar: Jar | undefined, sent: unknown, callId = id) => step(callId, "more-time-answer", jar, sent);
       check("only the call's host can answer: not the customer, a stranger, nobody, or a browser", refusal(await answer(cust.jar, { extensionId: request.id, accept: true })) === "not_found" && refusal(await answer(stranger.jar, { extensionId: request.id, accept: true })) === "not_found" && refusal(await answer(undefined, { extensionId: request.id, accept: true })) === "not_signed_in" && refusal(await asBrowser(`/api/app/calls/${id}/more-time-answer`, { jar: host.jar, body: { extensionId: request.id, accept: true } })) === "not_the_app");
       check("a request named with another call, one that does not exist, and an answer that is none are \"not found\"", refusal(await answer(host.jar, { extensionId: request.id, accept: true }, open.id)) === "not_found" && refusal(await answer(host.jar, { extensionId: randomUUID(), accept: true })) === "not_found" && refusal(await answer(host.jar, { extensionId: request.id, accept: "yes" })) === "not_found" && refusal(await answer(host.jar, {})) === "not_found" && (await requestsOf(id))[0].status === "open");
@@ -356,7 +356,7 @@ async function main() {
       const id = call.id;
       const held = await placeHoldWithSavedCard({ payment: (await ownPaymentOf(id))!, call, customer: payer, paymentMethodId: card.id, now: new Date() });
       const { more } = await live(id, cust.jar);
-      check("the call's own $20.00 is held on a saved card, and the customer is offered each choice with its price", held === "held" && labels(more) === "+5 min $6.67 | +10 min $13.33 | +15 min $20.00" && more?.ask?.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.checkingCard) === true && more.ask.small === MORE_TIME_WORDS.small({ fits: 60, pricePer15Cents: 2000 }), `${held} ${labels(more)}`);
+      check("the call's own $20.00 is held on a saved card, and the customer is offered each choice with its price", held === "held" && labels(more) === "+5 min $6.67 | +10 min $13.33 | +15 min $20.00" && more?.ask?.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.checkingCard) === true && more.ask.small === smallSaid(ENGLISH_BAR, { fits: 60, pricePer15Cents: 2000 }), `${held} ${labels(more)}`);
       // 7 minutes: a number no quick choice has, which a customer types under "Other". It is the one asked for below.
       const seven = extensionPriceCents(2000, 7);
       check("\"Other\": every whole number from 5 to 60 can be typed, each with its price: 7 minutes are $9.33", otherRun(more) === "5-60" && otherAsWritten(more, { fits: 60, pricePer15Cents: 2000 }) && more?.ask?.other?.choices.every((choice) => choice.busy === MORE_TIME_WORDS.checkingCard) === true && seven === 933 && otherOf(more, 7)?.label === "+7 min $9.33", `${otherRun(more)} / ${JSON.stringify(otherOf(more, 7))}`);
@@ -382,9 +382,9 @@ async function main() {
       check("there is no card sheet: the answer carries no secret of Stripe's, only where the request stands", keys(asked.json) === "state" && !/secret|pi_|seti_/.test(asked.text));
       const intent = extra?.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(extra.stripePaymentIntentId) : null;
       check("Stripe holds it as a payment of its own, on the same card", intent?.status === "requires_capture" && intent.amount_capturable === seven && intent.payment_method === card.id, `${intent?.status}`);
-      check("the customer reads that the host was asked", (await live(id, cust.jar)).more?.words === MORE_TIME_WORDS.waiting(7, hostName));
+      check("the customer reads that the host was asked", (await live(id, cust.jar)).more?.words === waitingSaid(ENGLISH_BAR, 7, hostName));
       const forHost = (await live(id, host.jar)).more;
-      check("the host is asked once the money is ready, and reads what it adds", forHost?.answer?.words === MORE_TIME_WORDS.asks(cust.name, 7, seven) && forHost.answer.accept === MORE_TIME_WORDS.accept, JSON.stringify(forHost?.answer));
+      check("the host is asked once the money is ready, and reads what it adds", forHost?.answer?.words === asksSaid(ENGLISH_BAR, cust.name, 7, seven) && forHost.answer.accept === MORE_TIME_WORDS.accept, JSON.stringify(forHost?.answer));
       const accepted = await step(id, "more-time-answer", host.jar, { extensionId: request.id, accept: true });
       const booking = await bookingOf(id);
       check("the host accepts: the call ends 7 minutes later and the booking's total is the two prices added up", (accepted.json as { answer?: string } | null)?.answer === "accepted" && (await callRow(id)).endsAt.getTime() === call.endsAt.getTime() + 7 * MINUTE && booking.totalCents === 2000 + seven, `${accepted.status} ${accepted.text.slice(0, 120)} ${booking.totalCents}`);
@@ -405,7 +405,7 @@ async function main() {
       check("the bank refuses the card: the customer is told in the server's sentence, and the request ends at once", refusal(declined) === "not_valid" && /could not be used for the extra time/.test(sentence(declined)) && failed?.status === "failed", `${declined.status} ${declined.text.slice(0, 200)}`);
       check("nothing is left held for it, and the call ends as booked", failedPayment?.status === "closed_uncharged" && (await callRow(refusedCall.id)).endsAt.getTime() === refusedCall.endsAt.getTime(), `${failedPayment?.status}`);
       const afterwards = (await live(refusedCall.id, second.jar)).more;
-      check("where the call stands says what became of it, and the customer may ask again", afterwards?.words === MORE_TIME_WORDS.ended("failed", hostName) && (afterwards.ask?.choices.length ?? 0) > 0, JSON.stringify(afterwards));
+      check("where the call stands says what became of it, and the customer may ask again", afterwards?.words === endedSaid(ENGLISH_BAR, "failed", hostName) && (afterwards.ask?.choices.length ?? 0) > 0, JSON.stringify(afterwards));
       await setFree(refusedCall.id);
     }
 
@@ -441,7 +441,7 @@ async function main() {
       const choices = await X.addTimeChoices(call);
 
       const { more } = await live(id, member.jar);
-      check("the month covers every choice: each says so, and carries what the app sends back with the press", (choices.membershipCovers ?? 0) >= 15 && labels(more) === "+5 min · from your membership | +10 min · from your membership | +15 min · from your membership" && more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "membership" && choice.busy === MORE_TIME_WORDS.asking) === true && more.ask.small === MORE_TIME_WORDS.small(choices), `${choices.membershipCovers} ${labels(more)}`);
+      check("the month covers every choice: each says so, and carries what the app sends back with the press", (choices.membershipCovers ?? 0) >= 15 && labels(more) === "+5 min · from your membership | +10 min · from your membership | +15 min · from your membership" && more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "membership" && choice.busy === MORE_TIME_WORDS.asking) === true && more.ask.small === smallSaid(ENGLISH_BAR, choices), `${choices.membershipCovers} ${labels(more)}`);
       check("\"Other\" on a member's call: every whole number that fits, from the month where the month covers it and by card with its price above that", otherRun(more) === `5-${choices.fits}` && otherAsWritten(more, choices), `${otherRun(more)} fits ${choices.fits} covers ${choices.membershipCovers}`);
 
       // Memberships off for the apps: time from the month is not offered in the app, and refused by the address.
@@ -467,7 +467,7 @@ async function main() {
         await setSwitches({ appMemberships: "off" });
         const offByCard = await live(id, member.jar);
         check("with memberships off for the apps it is still offered by card, since the server itself puts it on the card, and no word names a membership", (offByCard.more?.ask?.choices.length ?? 0) > 0 && offByCard.more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && !/membership/i.test(JSON.stringify(offByCard.more)), JSON.stringify(offByCard.more));
-        check("and the numbers that can be typed are those by card only, in a sentence that names no membership", otherRun(offByCard.more) === `5-${choices.fits}` && offByCard.more?.ask?.other?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && offByCard.more.ask.other.range === MORE_TIME_WORDS.otherRange(5, choices.fits), `${otherRun(offByCard.more)} / ${offByCard.more?.ask?.other?.range}`);
+        check("and the numbers that can be typed are those by card only, in a sentence that names no membership", otherRun(offByCard.more) === `5-${choices.fits}` && offByCard.more?.ask?.other?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && offByCard.more.ask.other.range === otherRangeSaid(ENGLISH_BAR, 5, choices.fits), `${otherRun(offByCard.more)} / ${offByCard.more?.ask?.other?.range}`);
         // A press that the shared code refuses in a sentence about a membership (here: the card price sent is not the price) is told otherwise.
         const wrongPrice = await askAs(id, member.jar, { minutes: 5, shown: { paidFrom: "card", priceCents: byCard + 1 } });
         check("and a press refused there is told so in words that name no membership, with nothing written", refusal(wrongPrice) === "not_valid" && sentence(wrongPrice) === NOT_ASKED_IN_APP && (await requestsOf(id)).length === 0, `${wrongPrice.status} ${refusal(wrongPrice)}`);
@@ -479,7 +479,7 @@ async function main() {
       // Time from a membership's month is no new payment: a bank dispute does not stop it.
       await whileDisputed(member.id, host.id, async () => {
         const stillOffered = (await live(id, member.jar)).more;
-        check("with an open bank dispute the same member is still offered time from the month", stillOffered?.ask?.choices.length === 3 && stillOffered.ask.choices.every((choice) => choice.shown?.paidFrom === "membership") && stillOffered.ask.small === MORE_TIME_WORDS.small(choices), JSON.stringify(stillOffered?.ask));
+        check("with an open bank dispute the same member is still offered time from the month", stillOffered?.ask?.choices.length === 3 && stillOffered.ask.choices.every((choice) => choice.shown?.paidFrom === "membership") && stillOffered.ask.small === smallSaid(ENGLISH_BAR, choices), JSON.stringify(stillOffered?.ask));
         check("and can type only a number the month covers: none by card", otherRun(stillOffered) === `5-${Math.min(choices.fits, choices.membershipCovers ?? 0)}` && stillOffered?.ask?.other?.choices.every((choice) => choice.shown?.paidFrom === "membership") === true, `${otherRun(stillOffered)} fits ${choices.fits} covers ${choices.membershipCovers}`);
         const asked = await askAs(id, member.jar, choiceOf(stillOffered, 5) ?? { minutes: 5, shown: { paidFrom: "membership" } });
         check("and it goes through: the host is asked at once", asked.status === 200 && (asked.json as { state?: string }).state === "waiting", `${asked.status} ${asked.text.slice(0, 160)}`);
@@ -489,7 +489,7 @@ async function main() {
       check("it is set aside in the month as a payment of its own, with nothing held at Stripe", request?.paidFrom === "membership" && itsPayment?.kind === "member_call" && itsPayment.status === "held" && itsPayment.stripePaymentIntentId === null, `${request?.paidFrom} ${itsPayment?.kind} ${itsPayment?.status}`);
       const declined = await step(id, "more-time-answer", host.jar, { extensionId: request.id, accept: false });
       const told = (await live(id, member.jar)).more;
-      check("the host declines through the app: the member reads so, the call ends as booked, and can ask again", (declined.json as { answer?: string } | null)?.answer === "declined" && told?.words === MORE_TIME_WORDS.ended("declined", hostName) && (await callRow(id)).endsAt.getTime() === call.endsAt.getTime() && (told.ask?.choices.length ?? 0) > 0, `${declined.status} ${told?.words}`);
+      check("the host declines through the app: the member reads so, the call ends as booked, and can ask again", (declined.json as { answer?: string } | null)?.answer === "declined" && told?.words === endedSaid(ENGLISH_BAR, "declined", hostName) && (await callRow(id)).endsAt.getTime() === call.endsAt.getTime() && (told.ask?.choices.length ?? 0) > 0, `${declined.status} ${told?.words}`);
       await setFree(id);
     }
 

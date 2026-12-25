@@ -10,7 +10,7 @@ import { PAY_AFTER } from "@/lib/booking/now-rules";
 import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
-import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
+import { addedSaid, asksSaid, canBeAsked, choiceSaid, endedSaid, shownFor, smallSaid, typedSaid, waitingSaid, type MoreTimeSaid, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { LocalTime } from "@/components/local-time";
@@ -59,6 +59,8 @@ type Props = {
    * and is moved by a later piece.
    */
   before: { loading: string; opens: string; opensIn: string };
+  /** The bar of "more time" in the reader's language: its own words and what more time costs (the areas "more-time" and "more-time-terms"; plans/171, piece 2m). */
+  moreTime: MoreTimeSaid;
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
@@ -100,30 +102,31 @@ function timeOfDay(at: number | string, locale: string | undefined): string {
  * price, and a box for another number of minutes. Its sentences, and how each
  * choice is paid, are the one set the phone app is sent too (src/lib/extend/words.ts).
  */
-function AddTime(props: { fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
+function AddTime(props: { said: MoreTimeSaid; fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
   const [other, setOther] = useState(false);
   const [typed, setTyped] = useState("");
+  const { said } = props;
   const paid = props.pricePer15Cents > 0;
   // (A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.)
   const choices = { fits: props.fits, pricePer15Cents: props.pricePer15Cents, membershipCovers: props.membershipCovers };
   const button = "rounded border border-blue-600 px-3 py-1.5 text-sm font-medium text-blue-600 disabled:opacity-50";
   if (props.fits < MIN_EXTENSION_MINUTES) {
-    return <p className="text-sm opacity-80">{MORE_TIME_WORDS.noRoom}</p>;
+    return <p className="text-sm opacity-80">{said.words.noRoom}</p>;
   }
   const typedMinutes = Number(typed);
   const typedOk = Number.isInteger(typedMinutes) && typedMinutes >= MIN_EXTENSION_MINUTES && typedMinutes <= props.fits && canBeAsked(choices, typedMinutes);
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">{MORE_TIME_WORDS.title}</span>
+        <span className="text-sm font-medium">{said.words.title}</span>
         {choicesThatFit(props.fits).filter((minutes) => canBeAsked(choices, minutes)).map((minutes) => (
           <button key={minutes} type="button" disabled={props.busy} onClick={() => props.onAsk(minutes, shownFor(choices, minutes))} className={button}>
-            {MORE_TIME_WORDS.choice(choices, minutes)}
+            {choiceSaid(said, choices, minutes)}
           </button>
         ))}
         {!other ? (
           <button type="button" disabled={props.busy} onClick={() => setOther(true)} className={button}>
-            {MORE_TIME_WORDS.other}
+            {said.words.other}
           </button>
         ) : (
           <span className="flex items-center gap-2 text-sm">
@@ -135,17 +138,17 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
               step={1}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
-              aria-label={MORE_TIME_WORDS.otherLabel}
+              aria-label={said.words.otherLabel}
               className="w-20 rounded border border-neutral-400 bg-transparent px-2 py-1"
             />
-            <span>minutes{paid && typedOk ? ` (${priceWords(choices, typedMinutes)})` : ""}</span>
+            <span>{typedSaid(said, choices, paid && typedOk ? typedMinutes : null)}</span>
             <button type="button" disabled={props.busy || !typedOk} onClick={() => props.onAsk(typedMinutes, shownFor(choices, typedMinutes))} className={button}>
-              {MORE_TIME_WORDS.ask}
+              {said.words.ask}
             </button>
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs opacity-70">{MORE_TIME_WORDS.small(choices)}</p>
+      <p className="mt-1 text-xs opacity-70">{smallSaid(said, choices)}</p>
     </div>
   );
 }
@@ -244,7 +247,9 @@ export function CallRoom(props: Props) {
   // Whether the keyboard was on that button when the countdown took its place: the countdown then takes the keyboard,
   // so that the way to "Add time" is not lost in the last 2 minutes.
   const clockHadKeys = useRef(false);
-  const [added, setAdded] = useState<string | null>(null);
+  // How many minutes were just added: the bar says so for a moment, in the reader's language (plans/171, piece 2m).
+  const [added, setAdded] = useState<number | null>(null);
+  const moreTime = props.moreTime;
   /** Takes over a later end from the server. The end never moves back. */
   const isPayAfter = Boolean(props.payAfter);
   const followEnd = useCallback((serverEnd: number) => {
@@ -257,7 +262,7 @@ export function CallRoom(props: Props) {
       return;
     }
     if (!(serverEnd > knownEnd.current)) return;
-    setAdded(MORE_TIME_WORDS.added(Math.round((serverEnd - knownEnd.current) / 60_000)));
+    setAdded(Math.round((serverEnd - knownEnd.current) / 60_000));
     knownEnd.current = serverEnd;
     setEndsAt(serverEnd);
   }, [isPayAfter]);
@@ -414,7 +419,7 @@ export function CallRoom(props: Props) {
 
   // "10 minutes added." is news for a moment, not for the rest of the call.
   useEffect(() => {
-    if (!added) return;
+    if (added === null) return;
     const timer = setTimeout(() => setAdded(null), 20_000);
     return () => clearTimeout(timer);
   }, [added]);
@@ -427,9 +432,9 @@ export function CallRoom(props: Props) {
       const response = await fetch(`/api/calls/${props.callId}/extend`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes, shown }) });
       const body = await response.json().catch(() => ({}));
       if (response.ok) setMyRequest(body.extensionId);
-      else setExtendNotice(body.error ?? MORE_TIME_WORDS.couldNot);
+      else setExtendNotice(body.error ?? moreTime.words.couldNot);
     } catch {
-      setExtendNotice(MORE_TIME_WORDS.notReachedAsking);
+      setExtendNotice(moreTime.words.notReachedAsking);
     } finally {
       await refresh();
       setAsking(false);
@@ -442,9 +447,9 @@ export function CallRoom(props: Props) {
     try {
       const response = await fetch(`/api/calls/${props.callId}/extend/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ extensionId, accept }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) setExtendNotice(body.error ?? MORE_TIME_WORDS.didNotWork);
+      if (!response.ok) setExtendNotice(body.error ?? moreTime.words.didNotWork);
     } catch {
-      setExtendNotice(MORE_TIME_WORDS.notReachedAnswering);
+      setExtendNotice(moreTime.words.notReachedAnswering);
     } finally {
       await refresh();
       setAnswering(false);
@@ -686,36 +691,36 @@ export function CallRoom(props: Props) {
   const canAsk = props.role === "customer" && now >= startsAt && secondsLeft <= ASK_OPENS_SECONDS && secondsLeft > ASK_CLOSES_SECONDS && !request && live?.addTime;
   const addTimePanel = (
     <>
-      {added && <p className="mt-2 text-sm font-medium text-green-700">{added}</p>}
+      {added !== null && <p className="mt-2 text-sm font-medium text-green-700">{addedSaid(moreTime, added)}</p>}
       {props.role === "customer" && request && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {request.ready ? MORE_TIME_WORDS.waiting(request.minutes, props.otherName) : MORE_TIME_WORDS.checkingCard}
+          {request.ready ? waitingSaid(moreTime, request.minutes, props.otherName) : moreTime.words.checkingCard}
         </p>
       )}
       {props.role === "customer" && !request && mine && mine.status !== "accepted" && !extendNotice && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {MORE_TIME_WORDS.ended(mine.status, props.otherName)}
+          {endedSaid(moreTime, mine.status, props.otherName)}
         </p>
       )}
       {canAsk && live?.addTime && (
         <div className="mt-2">
-          <AddTime fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
+          <AddTime said={moreTime} fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
         </div>
       )}
-      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking}</p>}
+      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? moreTime.words.checkingCard : moreTime.words.asking}</p>}
       {props.role === "host" && request?.ready && (
         <div className="mt-2 flex flex-wrap items-center gap-3 rounded border border-blue-600 px-3 py-2" role="alert">
-          <span className="font-medium">{MORE_TIME_WORDS.asks(props.otherName, request.minutes, request.priceCents)}</span>
+          <span className="font-medium">{asksSaid(moreTime, props.otherName, request.minutes, request.priceCents)}</span>
           <button
             type="button"
             disabled={answering || secondsLeft <= ACCEPT_CLOSES_SECONDS}
             onClick={() => answer(request.id, true)}
             className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            {MORE_TIME_WORDS.accept}
+            {moreTime.words.accept}
           </button>
           <button type="button" disabled={answering} onClick={() => answer(request.id, false)} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-            {MORE_TIME_WORDS.decline}
+            {moreTime.words.decline}
           </button>
         </div>
       )}
@@ -773,7 +778,7 @@ export function CallRoom(props: Props) {
     return (
       <section className="mt-6">
         {clockLine}
-        {added && <p className="mt-2 text-sm font-medium text-green-700">{added}</p>}
+        {added !== null && <p className="mt-2 text-sm font-medium text-green-700">{addedSaid(moreTime, added)}</p>}
         {notice && (
           <p role="alert" className="mt-2 text-sm text-red-600">
             {notice}
