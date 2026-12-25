@@ -327,12 +327,12 @@ export default async function AccountPage(props: PageProps<"/account">) {
                       </>
                     )}
                     {state === "held" && row.payment.takeAt ? (
-                      <Marked sentence={web.held} marks={when(row.payment.takeAt)} />
+                      <Marked sentence={web.tipHeld} marks={when(row.payment.takeAt)} />
                     ) : state === "taken" ? (
                       row.payment.refundedCents > 0 ? (
                         say(web.paidBack, { amount: moneyText(row.payment.refundedCents) }, language)
                       ) : (
-                        web.paid
+                        web.tipPaid
                       )
                     ) : state === "cancelled" ? (
                       web.cancelled
@@ -341,7 +341,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                     ) : state === "problem" ? (
                       say(web.lookedAt, { app: APP_NAME }, language)
                     ) : (
-                      web.waitingCard
+                      web.tipWaitingCard
                     )}
                   </span>
                 </li>

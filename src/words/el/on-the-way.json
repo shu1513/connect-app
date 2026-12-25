@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "Εγγραφείτε για να κλείσετε κλήση με {host}"],
+  "signIn": ["Sign in to book a call with {host}", "Συνδεθείτε για να κλείσετε κλήση με {host}"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "Σας στείλαμε ένα email. Ανοίξτε τον σύνδεσμό του μέσα σε μία ώρα για να επιβεβαιώσετε τη διεύθυνσή σας."],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "Σας στείλαμε ένα email. Ανοίξτε τον σύνδεσμό του μέσα σε μία ώρα για να συνεχίσετε την κράτηση με {host}."],
+  "toBook": ["Sign up to book this call", "Εγγραφείτε για να κλείσετε αυτή την κλήση"],
+  "signInLink": ["Sign in", "Σύνδεση"]
+}

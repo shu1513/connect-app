@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "这个地址仅供 {app} 应用使用。"],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "这个版本的 {app} 应用太旧了。请更新应用后继续。"],
+  "not_signed_in": ["Please sign in.", "请登录。"],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "请先验证你的邮箱。打开我们发给你的邮件中的链接。"],
+  "welcome_needed": ["Please accept the current terms to carry on.", "请接受当前条款后继续。"],
+  "paused": ["Your account is paused.", "你的账号已被暂停。"],
+  "switched_off": ["This is not available in the app right now.", "这项功能目前在应用中不可用。"],
+  "not_found": ["Not found.", "未找到。"],
+  "not_valid": ["That could not be used. Please try again.", "该内容无法使用。请重试。"]
+}

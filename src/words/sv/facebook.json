@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Fortsätt med Facebook"],
+  "title": ["Signing in with Facebook", "Inloggning med Facebook"],
+  "on": ["You can sign in with Facebook.", "Du kan logga in med Facebook."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Ditt Facebook-konto är anslutet till det här kontot, men inloggning med Facebook är avstängd på {app} just nu."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Om du väljer ett lösenord stängs Facebook av för det här kontot; du kan slå på det igen nedan."],
+  "off": ["Also sign in with Facebook", "Logga även in med Facebook"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Använd samma e-postadress hos Facebook. Vi får ditt namn, din e-postadress och ditt konto-id från Facebook."],
+  "switchOff": ["Stop signing in with Facebook", "Sluta logga in med Facebook"],
+  "switchedOn": ["You can now sign in with Facebook.", "Nu kan du logga in med Facebook."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "Inloggning med Facebook är avstängd för det här kontot."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Facebook är ditt enda sätt att logga in, så det förblir påslaget. Om du vill använda ett lösenord i stället loggar du ut och använder ”Glömt lösenordet?” på inloggningssidan."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "Det Facebook-kontot har en annan e-postadress än det här kontot, så det anslöts inte."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "Det Facebook-kontot används redan för att logga in på ett annat konto."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Facebook gav oss ingen e-postadress för det kontot, så det anslöts inte."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Det gick inte att ansluta Facebook. Försök igen."]
+}

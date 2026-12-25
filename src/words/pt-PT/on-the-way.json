@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "Regista-te para marcares uma chamada com {host}"],
+  "signIn": ["Sign in to book a call with {host}", "Inicia sessão para marcares uma chamada com {host}"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "Enviámos-te um email. Abre o link do email no prazo de uma hora para confirmares o teu endereço."],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "Enviámos-te um email. Abre o link do email no prazo de uma hora para continuares a marcação com {host}."],
+  "toBook": ["Sign up to book this call", "Regista-te para marcares esta chamada"],
+  "signInLink": ["Sign in", "Iniciar sessão"]
+}

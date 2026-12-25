@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Szabályok"],
+  "terms": ["Terms", "Feltételek"],
+  "paymentTerms": ["Payment terms", "Fizetési feltételek"],
+  "privacy": ["Privacy", "Adatvédelem"],
+  "hostAgreement": ["Host agreement", "Házigazdai megállapodás"],
+  "copyright": ["Copyright and complaints", "Szerzői jog és panaszok"],
+  "identityCheck": ["Identity check", "Személyazonosság-ellenőrzés"],
+  "language": ["Language", "Nyelv"],
+  "signOut": ["Sign out", "Kijelentkezés"]
+}

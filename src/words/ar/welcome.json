@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "خطوة أخيرة"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "مرحبًا {name}. تم تأكيد عنوان بريدك الإلكتروني."],
+  "lastButton": ["Finish sign-up", "إكمال إنشاء الحساب"],
+  "termsTitle": ["We have updated our terms", "لقد حدّثنا شروطنا"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "مرحبًا {name}، يُرجى قراءة الشروط الحالية والموافقة عليها للمتابعة."],
+  "termsButton": ["Accept the updated terms", "الموافقة على الشروط المحدّثة"],
+  "hostTitle": ["We have updated the Host Agreement", "لقد حدّثنا اتفاقية المضيف"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "مرحبًا {name}، يُرجى قراءة النسخة الجديدة والموافقة عليها للمتابعة."],
+  "hostButton": ["Accept the new version", "الموافقة على النسخة الجديدة"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "بالضغط على «{button}» فإنك توافق على هذه المستندات: <first>{first}</first>، <second>{second}</second>، <third>{third}</third> و <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "بالضغط على «{button}» فإنك توافق على النسخة المحدّثة من هذا المستند: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "بالضغط على «{button}» فإنك توافق على النسخة المحدّثة من هذين المستندين: <first>{first}</first> و <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "بالضغط على «{button}» فإنك توافق على النسخة المحدّثة من هذه المستندات: <first>{first}</first>، <second>{second}</second> و <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "بالضغط على «{button}» فإنك توافق على النسخة المحدّثة من هذه المستندات: <first>{first}</first>، <second>{second}</second>، <third>{third}</third> و <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "يُرجى وضع علامة في المربع للمتابعة."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "تغيّرت المستندات أثناء فتح هذه الصفحة. يُرجى قراءتها مرة أخرى."],
+  "notYou": ["Not you?", "لست أنت؟"]
+}

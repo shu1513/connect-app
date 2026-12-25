@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Kurallar"],
+  "terms": ["Terms", "Koşullar"],
+  "paymentTerms": ["Payment terms", "Ödeme koşulları"],
+  "privacy": ["Privacy", "Gizlilik"],
+  "hostAgreement": ["Host agreement", "Host sözleşmesi"],
+  "copyright": ["Copyright and complaints", "Telif hakkı ve şikâyetler"],
+  "identityCheck": ["Identity check", "Kimlik doğrulama"],
+  "language": ["Language", "Dil"],
+  "signOut": ["Sign out", "Çıkış yap"]
+}

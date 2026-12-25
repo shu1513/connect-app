@@ -1,0 +1,17 @@
+{
+  "button": ["Continue with Facebook", "Facebook으로 계속하기"],
+  "title": ["Signing in with Facebook", "Facebook 로그인"],
+  "on": ["You can sign in with Facebook.", "Facebook으로 로그인할 수 있어요."],
+  "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Facebook 계정이 이 계정에 연결되어 있지만, 지금은 {app}에서 Facebook 로그인이 꺼져 있어요."],
+  "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "비밀번호를 설정하면 이 계정의 Facebook 로그인이 꺼져요. 아래에서 다시 켤 수 있어요."],
+  "off": ["Also sign in with Facebook", "Facebook으로도 로그인하기"],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Facebook에서도 같은 이메일 주소를 사용하세요. Facebook에서 이름, 이메일 주소, 계정 번호를 받아요."],
+  "switchOff": ["Stop signing in with Facebook", "Facebook 로그인 끄기"],
+  "switchedOn": ["You can now sign in with Facebook.", "이제 Facebook으로 로그인할 수 있어요."],
+  "switchedOff": ["Signing in with Facebook is switched off for this account.", "이 계정의 Facebook 로그인이 꺼졌어요."],
+  "needsPassword": ["Facebook is your only way to sign in, so it stays on. To use a password instead, sign out and use \"Forgot password\" on the sign-in page.", "Facebook이 유일한 로그인 방법이라 켜진 상태로 유지돼요. 대신 비밀번호를 쓰려면 로그아웃한 다음 로그인 페이지에서 ‘비밀번호를 잊으셨나요?’를 누르세요."],
+  "otherEmail": ["That Facebook account uses a different email address from this account, so it was not connected.", "그 Facebook 계정은 이 계정과 다른 이메일 주소를 쓰고 있어서 연결되지 않았어요."],
+  "otherAccount": ["That Facebook account already signs in to another account.", "그 Facebook 계정은 이미 다른 계정의 로그인에 쓰이고 있어요."],
+  "noEmail": ["Facebook gave us no email address for that account, so it was not connected.", "Facebook에서 그 계정의 이메일 주소를 받지 못해 연결되지 않았어요."],
+  "notWorked": ["Connecting Facebook did not work. Please try again.", "Facebook 연결에 실패했어요. 다시 시도해 주세요."]
+}

@@ -47,6 +47,12 @@ export const ACCOUNT_WEB_WORDS = {
   cancelled: "Cancelled; nothing was charged.",
   cancelling: "Being cancelled.",
   lookedAt: "Being looked at by {app}.",
+  // A tip's own three lines. In English they read as a contribution's do (`held`, `paid`, `waitingCard` above); they are
+  // sentences of their own because "held" and "paid" take the gender of what they are said of in many languages, and a
+  // tip and a contribution differ there (French: "un pourboire", "une contribution").
+  tipHeld: "Held on your card; taken on <when></when>. You can cancel until then.",
+  tipPaid: "Paid.",
+  tipWaitingCard: "Waiting for your card.",
 
   hostingTitle: "Hosting",
   hostingLink: "Your host profile, payouts and calendar",

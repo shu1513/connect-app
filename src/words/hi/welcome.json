@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "एक आखिरी स्टेप"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "स्वागत है, {name}. आपका ईमेल एड्रेस कन्फ़र्म हो गया है."],
+  "lastButton": ["Finish sign-up", "साइन अप पूरा करें"],
+  "termsTitle": ["We have updated our terms", "हमने अपनी शर्तें अपडेट की हैं"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, जारी रखने के लिए कृपया मौजूदा शर्तें पढ़ें और उन्हें स्वीकार करें."],
+  "termsButton": ["Accept the updated terms", "अपडेट की गई शर्तें स्वीकार करें"],
+  "hostTitle": ["We have updated the Host Agreement", "हमने होस्ट एग्रीमेंट अपडेट किया है"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, जारी रखने के लिए कृपया नया वर्शन पढ़ें और उसे स्वीकार करें."],
+  "hostButton": ["Accept the new version", "नया वर्शन स्वीकार करें"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "“{button}” दबाने का मतलब है कि आप इन दस्तावेज़ों से सहमत हैं: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> और <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "“{button}” दबाने का मतलब है कि आप इस दस्तावेज़ के नए वर्शन से सहमत हैं: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "“{button}” दबाने का मतलब है कि आप इन दस्तावेज़ों के नए वर्शन से सहमत हैं: <first>{first}</first> और <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "“{button}” दबाने का मतलब है कि आप इन दस्तावेज़ों के नए वर्शन से सहमत हैं: <first>{first}</first>, <second>{second}</second> और <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "“{button}” दबाने का मतलब है कि आप इन दस्तावेज़ों के नए वर्शन से सहमत हैं: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> और <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "जारी रखने के लिए कृपया बॉक्स पर टिक करें."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "इस पेज के खुले रहने के दौरान दस्तावेज़ बदल गए. कृपया उन्हें फिर से पढ़ें."],
+  "notYou": ["Not you?", "यह आप नहीं हैं?"]
+}

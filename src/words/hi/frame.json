@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "नियम"],
+  "terms": ["Terms", "शर्तें"],
+  "paymentTerms": ["Payment terms", "पेमेंट की शर्तें"],
+  "privacy": ["Privacy", "प्राइवेसी"],
+  "hostAgreement": ["Host agreement", "होस्ट एग्रीमेंट"],
+  "copyright": ["Copyright and complaints", "कॉपीराइट और शिकायतें"],
+  "identityCheck": ["Identity check", "पहचान की जाँच"],
+  "language": ["Language", "भाषा"],
+  "signOut": ["Sign out", "साइन आउट करें"]
+}

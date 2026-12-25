@@ -1,8 +1,12 @@
 # Plan 171: the app in your language
 
-**Status:** a plan only, written on 23 December 2026 by Fable, from the code on `main` after pull request 603.
-Nothing is built. Each part gets its own short plan on the day it is built, read against the code of that day.
-Astra read it the same day ("ready with changes"); its points are worked in, see "Astra's read of this plan".
+**Status:** being built, part by part. The plan was written on 23 December 2026 by Fable, from the code on
+`main` after pull request 603; Astra read it the same day ("ready with changes"), see "Astra's read of this
+plan". **Part 1 is built** (24 December 2026, pull requests 619, 625, 627, 632, 637 and the first round of
+translating): sign-up, sign-in, the password pages, the welcome step, the account page, their emails and the
+same screens in both phone apps exist in all 24 languages, Arabic from the right. Every language is closed;
+the founder opens each with its tick. Parts 2 to 7 are not built. Each part's own plan is in
+`plans/171-the-app-in-your-language/`.
 
 ## What the founder asked for
 
@@ -277,7 +281,9 @@ pages and the file of wording rules (both are small, and the wording rules are t
 
 ## What is not built, and why (kept up to date)
 
-- **Everything**, so far: this is a plan.
+- **Parts 2 to 7.** After the account page every screen is still English (Home, search, a host's page,
+  booking, calls, messages, hosting, the top bar and the tabs). What each built part left English on purpose
+  is written in that part's own plan.
 - **Translated legal pages.** They wait for the lawyer: which countries demand them, and which version counts
   when two differ.
 - **A page per language for Google** (`/de/h/maya`). Google reads the website without naming a language, so it

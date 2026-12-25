@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "規範"],
+  "terms": ["Terms", "條款"],
+  "paymentTerms": ["Payment terms", "付款條款"],
+  "privacy": ["Privacy", "隱私權"],
+  "hostAgreement": ["Host agreement", "主持人協議"],
+  "copyright": ["Copyright and complaints", "版權與申訴"],
+  "identityCheck": ["Identity check", "身分驗證"],
+  "language": ["Language", "語言"],
+  "signOut": ["Sign out", "登出"]
+}

@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "Ez a cím a {app} alkalmazáshoz tartozik."],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "A {app} alkalmazásnak ez a verziója túl régi. Kérjük, a folytatáshoz frissítsd az alkalmazást."],
+  "not_signed_in": ["Please sign in.", "Kérjük, jelentkezz be."],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "Kérjük, előbb erősítsd meg az e-mail-címedet. Nyisd meg a linket az e-mailben, amelyet küldtünk."],
+  "welcome_needed": ["Please accept the current terms to carry on.", "Kérjük, a folytatáshoz fogadd el az aktuális feltételeket."],
+  "paused": ["Your account is paused.", "A fiókod szünetel."],
+  "switched_off": ["This is not available in the app right now.", "Ez jelenleg nem érhető el az alkalmazásban."],
+  "not_found": ["Not found.", "Nem található."],
+  "not_valid": ["That could not be used. Please try again.", "Ezt nem lehetett felhasználni. Kérjük, próbáld újra."]
+}

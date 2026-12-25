@@ -1,0 +1,19 @@
+{
+  "lastTitle": ["One last step", "Poslední krok"],
+  "lastIntro": ["Welcome, {name}. Your email address is confirmed.", "Vítejte, {name}. Vaše e-mailová adresa je potvrzená."],
+  "lastButton": ["Finish sign-up", "Dokončit registraci"],
+  "termsTitle": ["We have updated our terms", "Aktualizovali jsme naše podmínky"],
+  "termsIntro": ["{name}, please read the current terms and accept them to carry on.", "{name}, přečtěte si prosím aktuální podmínky a pro pokračování je přijměte."],
+  "termsButton": ["Accept the updated terms", "Přijmout aktualizované podmínky"],
+  "hostTitle": ["We have updated the Host Agreement", "Aktualizovali jsme smlouvu pro hostitele"],
+  "hostIntro": ["{name}, please read the new version and accept it to carry on.", "{name}, přečtěte si prosím nové znění a pro pokračování ho přijměte."],
+  "hostButton": ["Accept the new version", "Přijmout nové znění"],
+  "agreeFour": ["By pressing \"{button}\" you agree to the <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Stisknutím tlačítka „{button}“ souhlasíte s těmito dokumenty: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> a <fourth>{fourth}</fourth>."],
+  "updatedOne": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>.", "Stisknutím tlačítka „{button}“ souhlasíte s novým zněním tohoto dokumentu: <first>{first}</first>."],
+  "updatedTwo": ["By pressing \"{button}\" you agree to the updated <first>{first}</first> and the <second>{second}</second>.", "Stisknutím tlačítka „{button}“ souhlasíte s novým zněním těchto dokumentů: <first>{first}</first> a <second>{second}</second>."],
+  "updatedThree": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.", "Stisknutím tlačítka „{button}“ souhlasíte s novým zněním těchto dokumentů: <first>{first}</first>, <second>{second}</second> a <third>{third}</third>."],
+  "updatedFour": ["By pressing \"{button}\" you agree to the updated <first>{first}</first>, the <second>{second}</second>, the <third>{third}</third> and the <fourth>{fourth}</fourth>.", "Stisknutím tlačítka „{button}“ souhlasíte s novým zněním těchto dokumentů: <first>{first}</first>, <second>{second}</second>, <third>{third}</third> a <fourth>{fourth}</fourth>."],
+  "boxes": ["Please tick the box to continue.", "Pro pokračování prosím zaškrtněte políčko."],
+  "changed": ["The documents changed while this page was open. Please read them again.", "Dokumenty se změnily, zatímco byla tato stránka otevřená. Přečtěte si je prosím znovu."],
+  "notYou": ["Not you?", "Nejste to vy?"]
+}

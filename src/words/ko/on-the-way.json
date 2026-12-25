@@ -1,0 +1,8 @@
+{
+  "signUp": ["Sign up to book a call with {host}", "가입하고 {host} 님과 통화를 예약하세요"],
+  "signIn": ["Sign in to book a call with {host}", "로그인하고 {host} 님과 통화를 예약하세요"],
+  "checkEmail": ["We have sent you an email. Open the link in it within one hour to confirm your address.", "이메일을 보내 드렸어요. 1시간 안에 이메일의 링크를 열어 주소를 인증하세요."],
+  "checkEmailBooking": ["We have sent you an email. Open the link in it within one hour to continue booking with {host}.", "이메일을 보내 드렸어요. 1시간 안에 이메일의 링크를 열어 {host} 님과의 통화 예약을 계속하세요."],
+  "toBook": ["Sign up to book this call", "가입하고 이 통화 예약하기"],
+  "signInLink": ["Sign in", "로그인"]
+}

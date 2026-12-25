@@ -1,0 +1,11 @@
+{
+  "not_the_app": ["This address is for the {app} app.", "このアドレスは{app}のアプリ用です。"],
+  "update_needed": ["This version of the {app} app is too old. Please update the app to carry on.", "{app}のアプリのバージョンが古すぎます。続けるにはアプリをアップデートしてください。"],
+  "not_signed_in": ["Please sign in.", "ログインしてください。"],
+  "confirm_email": ["Please confirm your email address first. Open the link in the email we sent you.", "まずメールアドレスを確認してください。お送りしたメールのリンクを開いてください。"],
+  "welcome_needed": ["Please accept the current terms to carry on.", "続けるには、現在の規約に同意してください。"],
+  "paused": ["Your account is paused.", "アカウントは一時停止中です。"],
+  "switched_off": ["This is not available in the app right now.", "現在、アプリではご利用いただけません。"],
+  "not_found": ["Not found.", "見つかりません。"],
+  "not_valid": ["That could not be used. Please try again.", "使用できませんでした。もう一度お試しください。"]
+}

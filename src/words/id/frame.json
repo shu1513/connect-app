@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Aturan"],
+  "terms": ["Terms", "Ketentuan"],
+  "paymentTerms": ["Payment terms", "Ketentuan pembayaran"],
+  "privacy": ["Privacy", "Privasi"],
+  "hostAgreement": ["Host agreement", "Perjanjian host"],
+  "copyright": ["Copyright and complaints", "Hak cipta dan keluhan"],
+  "identityCheck": ["Identity check", "Pemeriksaan identitas"],
+  "language": ["Language", "Bahasa"],
+  "signOut": ["Sign out", "Keluar"]
+}

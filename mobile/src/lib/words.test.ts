@@ -3,6 +3,7 @@ import path from "path";
 import { BUNDLED } from "./bundled-words";
 import { APP_AREAS, wordsIn, type AppArea } from "./words";
 import { APP_WORDS } from "../../../src/lib/home/app-words";
+import { LANGUAGES } from "../../../src/lib/home/languages";
 import { partsOf } from "../../../src/lib/home/say";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
 
@@ -52,9 +53,18 @@ describe("the app's own sentences in a language", () => {
   });
 
   it("a language the app carries nothing for, or an unknown one, is English", () => {
-    expect(wordsIn("ja", "app")).toEqual(APP_WORDS);
-    expect(wordsIn("ar", "app")).toEqual(APP_WORDS);
+    expect(wordsIn("bg", "app")).toEqual(APP_WORDS);
     expect(wordsIn("nothing", "sign-in")).toEqual(SIGN_IN_WORDS);
+  });
+
+  it("since the first round of translating, the app carries all its areas in each of the 24 languages", () => {
+    const others = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
+    expect(Object.keys(BUNDLED).sort()).toEqual([...others].sort());
+    for (const code of others) {
+      expect(Object.keys(BUNDLED[code]).sort()).toEqual([...areas].sort());
+      expect(wordsIn(code, "app").back).not.toBe(APP_WORDS.back);
+      expect(wordsIn(code, "sign-in").signIn).not.toBe(SIGN_IN_WORDS.signIn);
+    }
   });
 
   it("the sentences a screen draws with a link inside keep their mark in every language the app carries", () => {

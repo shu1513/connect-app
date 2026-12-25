@@ -1,0 +1,11 @@
+{
+  "rules": ["Rules", "Pravidla"],
+  "terms": ["Terms", "Podmínky"],
+  "paymentTerms": ["Payment terms", "Platební podmínky"],
+  "privacy": ["Privacy", "Soukromí"],
+  "hostAgreement": ["Host agreement", "Smlouva pro hostitele"],
+  "copyright": ["Copyright and complaints", "Autorská práva a stížnosti"],
+  "identityCheck": ["Identity check", "Ověření totožnosti"],
+  "language": ["Language", "Jazyk"],
+  "signOut": ["Sign out", "Odhlásit se"]
+}
