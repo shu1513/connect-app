@@ -20,22 +20,24 @@ import {
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { APP_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
+import { usePageLanguage } from "@/components/page-language";
+import { leftEndsSaid, type RoomWords } from "@/lib/home/room-words";
+import { say } from "@/lib/home/say";
 import { largeSpace, nearestCorner, nextCorner, smallPictures, START_CORNER, type Corner } from "@/lib/call-page/stage-rules";
 
 /** A finger or a mouse that moved less than this many pixels pressed; it did not drag. */
 const DRAG_FROM = 6;
 /** The row of buttons under the pictures goes out of sight this long after the mouse last moved, or after a touch brought it. */
 const BAR_MS = 4_000;
-/** The row's buttons carry pictures without words: which name belongs to which. */
-const BAR_NAMES: [string, string][] = [
-  ['.lk-button[data-lk-source="microphone"]', ROOM_WORDS.barMicrophone],
-  ['.lk-button[data-lk-source="camera"]', ROOM_WORDS.barCamera],
-  ['.lk-button-group:has([data-lk-source="microphone"]) .lk-button-menu', ROOM_WORDS.barChooseMicrophone],
-  ['.lk-button-group:has([data-lk-source="camera"]) .lk-button-menu', ROOM_WORDS.barChooseCamera],
-  ['.lk-button[data-lk-source="screen_share"]', ROOM_WORDS.barShare],
-  [".lk-chat-toggle", ROOM_WORDS.barChat],
-  [".lk-disconnect-button", ROOM_WORDS.barLeave],
+/** The row's buttons carry pictures without words: which name (a sentence of the area "room") belongs to which. */
+const BAR_NAMES: [string, "microphone" | "camera" | "chooseMicrophone" | "chooseCamera" | "shareScreen" | "chat" | "leave"][] = [
+  ['.lk-button[data-lk-source="microphone"]', "microphone"],
+  ['.lk-button[data-lk-source="camera"]', "camera"],
+  ['.lk-button-group:has([data-lk-source="microphone"]) .lk-button-menu', "chooseMicrophone"],
+  ['.lk-button-group:has([data-lk-source="camera"]) .lk-button-menu', "chooseCamera"],
+  ['.lk-button[data-lk-source="screen_share"]', "shareScreen"],
+  [".lk-chat-toggle", "chat"],
+  [".lk-disconnect-button", "leave"],
 ];
 
 /** Whether a picture is taller than wide (a phone held upright). A camera that is off has no shape yet: wide. */
@@ -66,11 +68,14 @@ function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
  */
 export function CallStage({
   otherName,
+  words,
   onEndNow,
   hangsUp,
   endsIn,
 }: {
   otherName: string;
+  /** The room's sentences in the reader's language (the area "room"; plans/171, piece 2l). */
+  words: RoomWords;
   /** "End call now, for both": the call's page does it. */
   onEndNow: () => void;
   /**
@@ -81,6 +86,7 @@ export function CallStage({
   /** The call's own countdown is running: the seconds until its end. The line about someone who left never names a later moment. */
   endsIn?: number | null;
 }) {
+  const language = usePageLanguage();
   // "Chat open or closed" lives where the kit's own chat button looks for it.
   const layout = useCreateLayoutContext();
   const [chatOpen, setChatOpen] = useState(false);
@@ -249,7 +255,7 @@ export function CallStage({
   useEffect(() => {
     for (const [which, said] of BAR_NAMES) {
       // (In a call now the red button hangs up, and says so.)
-      const name = hangsUp && which === ".lk-disconnect-button" ? ROOM_WORDS.endCall : said;
+      const name = hangsUp && which === ".lk-disconnect-button" ? words.endCall : words[said];
       for (const button of inner.current?.querySelectorAll(`.lk-control-bar ${which}`) ?? []) {
         if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
         if (button.getAttribute("title") !== name) button.setAttribute("title", name);
@@ -345,13 +351,19 @@ export function CallStage({
               </>
             ) : (
               <p className="call-stage-says" role="status">
-                {large === "reconnecting" ? APP_ROOM_WORDS.reconnecting : large === "left" ? (hangsUp ? APP_ROOM_WORDS.leftEnds(otherName, Math.max(0, Math.min(hangsUp - goneFor, Math.floor(endsIn ?? Infinity)))) : APP_ROOM_WORDS.left(otherName)) : APP_ROOM_WORDS.notJoined(otherName)}
+                {large === "reconnecting"
+                  ? words.reconnecting
+                  : large === "left"
+                    ? hangsUp
+                      ? leftEndsSaid(words, otherName, Math.max(0, Math.min(hangsUp - goneFor, Math.floor(endsIn ?? Infinity))), language)
+                      : say(words.left, { name: otherName }, language)
+                    : say(words.notJoined, { name: otherName }, language)}
               </p>
             )}
 
             {isScreenShareEnabled ? (
               <p className="call-stage-note" role="status">
-                {ROOM_WORDS.youShare}
+                {words.youShare}
               </p>
             ) : null}
 
@@ -385,16 +397,16 @@ export function CallStage({
                 >
                   <ParticipantTile trackRef={mine} className="call-stage-small" data-tall={isTall(mine) ? "" : undefined} />
                   <div className="call-stage-tools">
-                    <button ref={firstTool} type="button" aria-label={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} title={big ? ROOM_WORDS.smaller : ROOM_WORDS.bigger} onClick={() => setBig(!big)}>
+                    <button ref={firstTool} type="button" aria-label={big ? words.smaller : words.bigger} title={big ? words.smaller : words.bigger} onClick={() => setBig(!big)}>
                       <Sign d={big ? SIGN.smaller : SIGN.bigger} />
                     </button>
-                    <button type="button" aria-label={ROOM_WORDS.moveCorner} title={ROOM_WORDS.moveCorner} onClick={() => setCorner(nextCorner(corner))}>
+                    <button type="button" aria-label={words.moveCorner} title={words.moveCorner} onClick={() => setCorner(nextCorner(corner))}>
                       <Sign d={SIGN.move} />
                     </button>
                     <button
                       type="button"
-                      aria-label={`${ROOM_WORDS.hideMine}. ${ROOM_WORDS.stillSeesYou(otherName)}`}
-                      title={`${ROOM_WORDS.hideMine}. ${ROOM_WORDS.stillSeesYou(otherName)}`}
+                      aria-label={say(words.hideMine, { name: otherName }, language)}
+                      title={say(words.hideMine, { name: otherName }, language)}
                       onClick={() => {
                         setHidden(true);
                         setToolsOpen(false);
@@ -412,8 +424,8 @@ export function CallStage({
                   ref={showButton}
                   type="button"
                   className="call-stage-show"
-                  aria-label={ROOM_WORDS.showMine}
-                  title={ROOM_WORDS.showMine}
+                  aria-label={words.showMine}
+                  title={words.showMine}
                   onClick={() => {
                     setHidden(false);
                     focusOn.current = "tools";
@@ -443,7 +455,7 @@ export function CallStage({
                   void room.disconnect();
                 }}
               >
-                {ROOM_WORDS.stepOut}
+                {words.stepOut}
               </button>
               <button
                 type="button"
@@ -453,7 +465,7 @@ export function CallStage({
                   onEndNow();
                 }}
               >
-                {ROOM_WORDS.endForBoth}
+                {words.endForBoth}
               </button>
             </div>
           ) : null}

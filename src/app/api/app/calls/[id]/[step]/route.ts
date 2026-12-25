@@ -129,18 +129,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     // holding the person's own line: an account paused or closed in this very moment gets no pass either.)
     const pass = await enterCall({ id: me.id, name: me.name, paused: false }, id);
     if ("refused" in pass) {
-      const { why, message } = pass.refused;
-      if (why === "not_found") return refuse("not_found");
-      if (why === "paused") return refuse("paused");
-      if (why === "signed_out") return refuse("not_signed_in");
-      if (why === "switched_off") return refuse("switched_off", message);
+      // What the join check refuses with is said in the asker's language (plans/171, piece 2l): the door's own
+      // sentence for its own codes, and the join check's sentence by its name (the area "room-refusals").
+      const { why, refusal } = pass.refused;
+      if (why === "not_found") return refuse("not_found", undefined, undefined, asked.language);
+      if (why === "paused") return refuse("paused", undefined, undefined, asked.language);
+      if (why === "signed_out") return refuse("not_signed_in", undefined, undefined, asked.language);
+      if (why === "switched_off") return refuseWith("switched_off", refusal, asked.language);
       // A face check is asked first (plans/62-stand-in-hosts.md, part 4, decision 35): the sentence, and the page of
       // the website where it is done, which the app opens in the phone's browser. A copy of the app from before
       // this shows the sentence alone.
-      if (why === "face_check") return refuse("not_valid", message, faceCheckPage(id.toLowerCase()));
+      // plans/171, part 4: the face check, moved later. (Its sentence is in no refusal area yet: it is said in English.)
+      if (why === "face_check") return refuseWith("not_valid", refusal, asked.language, faceCheckPage(id.toLowerCase()));
       // The video service could not be asked: nothing was decided, so nothing is refused.
       if (why === "failed") return notKnown();
-      return refuse("not_valid", message);
+      return refuseWith("not_valid", refusal, asked.language);
     }
     // The app hands its camera and microphone only to a video service at "wss://host" or "wss://host:port", with
     // nothing after it (mobile/src/lib/room-rules.ts, isPass). A LIVEKIT_URL of another shape would be answered

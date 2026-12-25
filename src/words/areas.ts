@@ -61,6 +61,8 @@ import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 import { TIP_WORDS } from "@/lib/contributions/tip-words";
 import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
 import { TIP_REFUSALS } from "@/lib/contributions/tip-refusals";
+import { ROOM_WORDS } from "@/lib/home/room-words";
+import { ROOM_REFUSALS } from "@/lib/video/refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -153,6 +155,10 @@ export const AREAS = {
   "tip-terms": TIP_TERMS_WORDS,
   /** What the server refuses a tip with: an amount too small or too large, a call a tip cannot be given for (piece 2p). Only the server says it, and only to the website. */
   "tip-refusals": TIP_REFUSALS,
+  /** The waiting room and the call room, for a call's customer and its host alike: the check before entering, the clock, the stage and its buttons, the chat, leaving, and when a call that is paid for afterwards ends (piece 2l). The phone apps say it too. */
+  room: ROOM_WORDS,
+  /** What the server refuses with when someone asks to enter a call's room (piece 2l). Only the server says it. */
+  "room-refusals": ROOM_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

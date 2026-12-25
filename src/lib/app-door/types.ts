@@ -1640,6 +1640,11 @@ export type AppRoom = {
     check: string;
     join: string;
     joining: string;
+    /**
+     * These three, and `payAfter.running`: the words before the clock ("Starts in"), for a copy of the app that
+     * puts the two together itself. English in every language. A copy since plans/171, piece 2l, says the whole
+     * clock line from its own list (the area "room") and does not read them.
+     */
     startsIn: string;
     timeLeft: string;
     endsIn: string;

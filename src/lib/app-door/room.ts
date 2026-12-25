@@ -1,8 +1,11 @@
 /**
  * The call room for the phone app (plans/45-phone-apps/09-the-call.md): what its screen needs
  * before anyone enters, from the same gathering as the call's page (src/lib/call-page/gather.ts),
- * in the room's own sentences (src/lib/call-page/room-words.ts). The entry pass itself comes from
+ * in the room's own sentences (the area "room", src/lib/home/room-words.ts). The entry pass itself comes from
  * the one join check (src/lib/video/enter.ts).
+ *
+ * The sentences are said in the asker's language (plans/171-the-app-in-your-language/02-a-customers-way.md,
+ * piece 2l), for a customer and for a host alike: both sit in the same room.
  *
  * The answer is built field by field. No account id travels, and nothing about the other person
  * beyond the name this person already knows them by.
@@ -11,12 +14,17 @@ import "server-only";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
-import { APP_ROOM_WORDS, PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
+import { roomSaid } from "@/lib/call-page/room-said";
+import { OLD_APP_CLOCK, PAY_AFTER_COUNTDOWN_SECONDS } from "@/lib/call-page/room-words";
 import { aboutTitle } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { COUNTDOWN_SECONDS, WATCH_SECONDS } from "@/lib/extend/rules";
+import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { CONFIRM_EVERY_MS, NOTES_PER_BATCH, SEND_EVERY_MS } from "@/lib/quality/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
+import { words } from "@/words/areas";
 import { payAfterLineFor } from "./pay-after-line";
 import type { AppRoom } from "./types";
 import { PAY_AFTER } from "@/lib/booking/now-rules";
@@ -26,12 +34,18 @@ const ASK_EVERY_SECONDS = 2;
 /** A call that is paid for afterwards: how often the screen asks for all of the call, since its end can move at any time (the website's call screen asks as often). */
 const PAY_AFTER_ASK_SECONDS = 15;
 
-/** Null for anyone who is not one of the call's two people, whether or not the call exists. Only ever reads. */
-export async function roomFor(person: { id: string }, callId: string, now: Date): Promise<AppRoom | null> {
+/** Null for anyone who is not one of the call's two people, whether or not the call exists. Only ever reads. `language`: the asker's. */
+export async function roomFor(person: { id: string }, callId: string, now: Date, language: Language = ENGLISH): Promise<AppRoom | null> {
   const page = await gatherCallPage(person.id, callId, now, { sync: false });
   if (!page) return null;
   const { call, role } = page;
-  const other = page.otherName ?? (role === "host" ? "The customer" : "The host");
+  const said = roomSaid(language);
+  const R = said.room;
+  // A sentence stands once: what the call's page says too is read from its area ("call", piece 2k), the small
+  // pieces every screen has from the apps' own ("app"), and "Close" from where it was first written ("home-calendar").
+  const callWords = words(language, "call");
+  const appWords = words(language, "app");
+  const other = page.otherName ?? (role === "host" ? callWords.customerFirst : R.theHost);
   // A call now that is paid for afterwards (plans/85-call-now-pay-after.md): no fixed length, a 2-minute countdown,
   // and under the clock when the call ends and why, as it stands at this moment.
   const payAfter =
@@ -39,10 +53,10 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
       ? {
           askSeconds: PAY_AFTER_ASK_SECONDS,
           goneSeconds: PAY_AFTER.goneSeconds,
-          running: PAY_AFTER_ROOM_WORDS.running,
+          running: OLD_APP_CLOCK.running,
           first:
             !call.cancelledAt && !call.safetyEndedAt && now < call.endsAt
-              ? payAfterLineFor({ about: await payAfterLive(call, now), role, other, endsAt: call.endsAt.toISOString(), per15: page.pricePer15, perMinute: page.payAfter.perMinute })
+              ? payAfterLineFor({ about: await payAfterLive(call, now), role, other, endsAt: call.endsAt.toISOString(), per15: page.pricePer15, perMinute: page.payAfter.perMinute }, said)
               : null,
         }
       : null;
@@ -57,6 +71,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
     // The same rule as going in (src/lib/video/enter.ts): also not while the two may no longer act, so that "Join" is
     // never offered for a room nobody can enter (plans/45-phone-apps/09a, decision 6).
     ready: page.state === "room" && roomState(call, now) !== "closed" && (await mayStillAct(call.hostId, call.customerId)),
+    // plans/171, part 3: a host's screen, moved later.
     about: role === "host" && page.about?.text ? { title: aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     watchSeconds: WATCH_SECONDS,
     askEverySeconds: ASK_EVERY_SECONDS,
@@ -65,64 +80,67 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
     // The pace the website's call screen keeps (src/app/calls/[id]/quality-notes.tsx), from the same numbers.
     quality: { confirmEverySeconds: CONFIRM_EVERY_MS / 1000, sendEverySeconds: SEND_EVERY_MS / 1000, perBatch: NOTES_PER_BATCH },
     words: {
-      check: ROOM_WORDS.check,
-      join: ROOM_WORDS.join,
-      joining: ROOM_WORDS.joining,
-      startsIn: ROOM_WORDS.startsIn,
-      timeLeft: ROOM_WORDS.timeLeft,
-      endsIn: ROOM_WORDS.endsIn,
-      ended: ROOM_WORDS.ended,
-      results: ROOM_WORDS.results,
-      oneMoment: ROOM_WORDS.oneMoment,
-      disconnected: ROOM_WORDS.disconnected,
-      takenOver: APP_ROOM_WORDS.takenOver,
-      takenOverSmall: ROOM_WORDS.takenOverSmall,
-      useThisPhone: APP_ROOM_WORDS.useThisPhone,
-      endNow: ROOM_WORDS.endNow,
+      check: R.check,
+      join: R.join,
+      joining: R.joining,
+      // The words before the clock, for a copy of the app that still puts the two together itself: English halves
+      // in every language (see `OLD_APP_CLOCK`). A newer copy says the whole clock line from its own list.
+      startsIn: OLD_APP_CLOCK.startsIn,
+      timeLeft: OLD_APP_CLOCK.timeLeft,
+      endsIn: OLD_APP_CLOCK.endsIn,
+      ended: callWords.ended,
+      results: R.results,
+      oneMoment: appWords.oneMoment,
+      disconnected: R.disconnected,
+      takenOver: R.takenOverPhone,
+      takenOverSmall: R.takenOverSmall,
+      useThisPhone: R.useThisPhone,
+      // plans/171, piece 2n. ("End call now", its question and its two answers: the next five.)
+      endNow: END_WORDS.button,
       // What the press costs this person, by their role on this call (plans/51-end-call-now.md, decision 18).
       endNowSure: END_WORDS.sure(endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid })),
       endNowSureEarly: END_WORDS.sure(endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid, beforeStart: true })),
-      endNowYes: ROOM_WORDS.endNowYes,
-      endNowNo: ROOM_WORDS.endNowNo,
-      ending: ROOM_WORDS.ending,
-      endFailed: ROOM_WORDS.endFailed,
-      tryAgain: ROOM_WORDS.tryAgain,
-      notJoined: APP_ROOM_WORDS.notJoined(other),
+      endNowYes: END_WORDS.yes,
+      endNowNo: END_WORDS.no,
+      ending: R.ending,
+      endFailed: R.endFailed,
+      tryAgain: appWords.tryAgain,
+      notJoined: say(R.notJoined, { name: other }, language),
       // (In a call now, leaving ends the call 30 seconds later: said also to an app that cannot count them down.)
-      left: payAfter ? APP_ROOM_WORDS.leftEndsSoon(other, PAY_AFTER.goneSeconds) : APP_ROOM_WORDS.left(other),
-      otherCameraOff: APP_ROOM_WORDS.otherCameraOff(other),
-      sharing: APP_ROOM_WORDS.sharing(other),
-      reconnecting: APP_ROOM_WORDS.reconnecting,
-      joinAgain: APP_ROOM_WORDS.joinAgain,
-      cameraWhy: APP_ROOM_WORDS.cameraWhy(other),
-      microphoneWhy: APP_ROOM_WORDS.microphoneWhy(other),
-      cameraRefused: APP_ROOM_WORDS.cameraRefused,
-      microphoneRefused: APP_ROOM_WORDS.microphoneRefused,
-      microphoneNeeded: ROOM_WORDS.microphoneNeeded,
-      openSettings: APP_ROOM_WORDS.openSettings,
-      allow: APP_ROOM_WORDS.allow,
-      cameraOn: APP_ROOM_WORDS.cameraOn,
-      cameraOff: APP_ROOM_WORDS.cameraOff,
-      microphoneOn: APP_ROOM_WORDS.microphoneOn,
-      microphoneOff: APP_ROOM_WORDS.microphoneOff,
-      turnCamera: APP_ROOM_WORDS.turnCamera,
-      loudspeaker: APP_ROOM_WORDS.loudspeaker,
-      earpiece: APP_ROOM_WORDS.earpiece,
-      leave: APP_ROOM_WORDS.leave,
-      youLeft: payAfter ? APP_ROOM_WORDS.youLeftEnds(PAY_AFTER.goneSeconds) : APP_ROOM_WORDS.left_,
-      backToCall: APP_ROOM_WORDS.backToCall,
-      timeAdded: APP_ROOM_WORDS.timeAdded,
-      noticeTitle: APP_ROOM_WORDS.noticeTitle,
-      noticeText: APP_ROOM_WORDS.noticeText,
-      noticeWhy: APP_ROOM_WORDS.noticeWhy,
-      chat: APP_ROOM_WORDS.chat,
-      chatNew: APP_ROOM_WORDS.chatNew,
-      chatEmpty: APP_ROOM_WORDS.chatEmpty,
-      chatWrite: APP_ROOM_WORDS.chatWrite,
-      chatSend: APP_ROOM_WORDS.chatSend,
-      chatClose: APP_ROOM_WORDS.chatClose,
-      chatYou: APP_ROOM_WORDS.chatYou,
-      chatNotSent: APP_ROOM_WORDS.chatNotSent,
+      left: payAfter ? say(R.leftEndsSoon, { name: other, seconds: PAY_AFTER.goneSeconds }, language) : say(R.left, { name: other }, language),
+      otherCameraOff: say(R.otherCameraOff, { name: other }, language),
+      sharing: say(R.sharing, { name: other }, language),
+      reconnecting: R.reconnecting,
+      joinAgain: R.joinAgain,
+      cameraWhy: say(R.cameraWhy, { app: APP_NAME, name: other }, language),
+      microphoneWhy: say(R.microphoneWhy, { app: APP_NAME, name: other }, language),
+      cameraRefused: R.cameraRefused,
+      microphoneRefused: R.microphoneRefused,
+      microphoneNeeded: R.microphoneNeeded,
+      openSettings: R.openSettings,
+      allow: R.allow,
+      cameraOn: R.cameraOn,
+      cameraOff: R.cameraOff,
+      microphoneOn: R.microphoneOn,
+      microphoneOff: R.microphoneOff,
+      turnCamera: R.turnCamera,
+      loudspeaker: R.loudspeaker,
+      earpiece: R.earpiece,
+      leave: R.leave,
+      youLeft: payAfter ? say(R.youLeftEnds, { seconds: PAY_AFTER.goneSeconds }, language) : R.youLeft,
+      backToCall: R.backToCall,
+      timeAdded: R.timeAdded,
+      noticeTitle: say(R.noticeTitle, { app: APP_NAME }, language),
+      noticeText: R.noticeText,
+      noticeWhy: say(R.noticeWhy, { app: APP_NAME }, language),
+      chat: R.chat,
+      chatNew: R.chatNew,
+      chatEmpty: R.chatEmpty,
+      chatWrite: R.chatWrite,
+      chatSend: R.chatSend,
+      chatClose: words(language, "home-calendar").close,
+      chatYou: R.chatYou,
+      chatNotSent: R.chatNotSent,
     },
   };
 }

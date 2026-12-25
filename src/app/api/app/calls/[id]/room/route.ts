@@ -11,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const room = await roomFor(asked.person!, id, new Date());
-  return room ? answer(room) : refuse("not_found");
+  // The room's sentences travel with this answer: in the asker's language (plans/171, piece 2l).
+  const room = await roomFor(asked.person!, id, new Date(), asked.language);
+  return room ? answer(room) : refuse("not_found", undefined, undefined, asked.language);
 }

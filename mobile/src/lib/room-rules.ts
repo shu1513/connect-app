@@ -3,6 +3,8 @@
  * (plans/45-phone-apps/09-the-call.md): checking the server's answers before a screen reads them,
  * and the clock line. Plain logic with no phone in it, so it can be tested on its own.
  */
+import type { Language } from "../../../src/lib/home/languages";
+import { clockLineSaid, leftEndsSaid, type ClockKind, type RoomWords } from "../../../src/lib/home/room-words";
 import type { AppBlocked, AppCallLive, AppConnectionPass, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 import { isRating } from "./results-rules";
@@ -179,14 +181,14 @@ export function roomPayAfter(room: AppRoom): { askSeconds: number; running: stri
 
 /**
  * In a call now, while the other person is out of it: the seconds until the call is over run down (plans/151,
- * part 4). The server ends the call; this only says when. The website's twin is `leftEnds` in
- * src/lib/call-page/room-words.ts.
+ * part 4). The server ends the call; this only says when. The sentence is the website's own (`leftEndsSaid`,
+ * src/lib/home/room-words.ts), from the app's own list in the language in effect (`said`; plans/171, piece 2l).
  */
-export function leftEndsLine(other: string, goneSeconds: number, goneFor: number, endsIn: number | null = null): string {
+export function leftEndsLine(said: { words: Pick<RoomWords, "leftEnds" | "leftGone">; language: Language }, other: string, goneSeconds: number, goneFor: number, endsIn: number | null = null): string {
   // (`endsIn`: the call's own countdown is running. The line never names a later moment than the call's end.)
   const seconds = Math.max(0, Math.min(Math.ceil(goneSeconds - goneFor), Math.floor(endsIn ?? Infinity)));
   // At zero only that they left: the server ends the call, and the screen never promises what it cannot do itself.
-  return seconds > 0 ? `${other} is disconnected from the call. The room ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} is disconnected from the call.`;
+  return leftEndsSaid(said.words, other, seconds, said.language);
 }
 
 /** A sentence that holds times of day as moments (`{ clock }`), written out; null when it is not whole. `when` writes a moment as a time of day. */
@@ -273,20 +275,25 @@ export function notTheMoment(at: { ready: boolean; opensAt: number; now: number;
 
 /**
  * The clock line of a call, by the server's clock: until the start, the time left, and in the
- * last stretch the countdown (`last`, drawn large). `running` ("This call has run for"): a call that is paid for
- * afterwards has no time left to show, because none is fixed; outside the countdown its clock counts up.
+ * last stretch the countdown (`last`, drawn large). `running`: a call that is paid for afterwards has no time left
+ * to show, because none is fixed; outside the countdown its clock counts up ("This call has run for 12:34").
+ * `words`: the app's own list (the area "room"), in the language in effect.
  */
 export function clockLine(
-  words: { startsIn: string; timeLeft: string; endsIn: string },
-  at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number; running?: string | null; reasonKnown?: boolean },
+  words: Pick<RoomWords, ClockKind>,
+  at: { now: number; startsAt: number; endsAt: number; countdownSeconds: number; running?: boolean; reasonKnown?: boolean },
+  language: Language,
 ): { text: string; last: boolean } {
-  if (at.now < at.startsAt) return { text: `${words.startsIn} ${clockWords((at.startsAt - at.now) / 1000)}`, last: false };
+  // One whole sentence, "Time left 12:34", from the app's own list (the area "room"; plans/171, piece 2l): a
+  // language can then put the clock where it belongs.
+  const line = (kind: ClockKind, seconds: number) => clockLineSaid(words, kind, clockWords(seconds), language);
+  if (at.now < at.startsAt) return { text: line("startsIn", (at.startsAt - at.now) / 1000), last: false };
   const left = Math.max(0, (at.endsAt - at.now) / 1000);
   // A call that counts up never counts down without the reason beside it (plans/85, decision 7): while the server
   // has not said why the call ends (its answers are late, say), the clock goes on counting up.
   const last = left <= at.countdownSeconds && !(at.running && at.reasonKnown === false);
-  if (at.running && !last) return { text: `${at.running} ${clockWords((at.now - at.startsAt) / 1000)}`, last: false };
-  return { text: `${last ? words.endsIn : words.timeLeft} ${clockWords(left)}`, last };
+  if (at.running && !last) return { text: line("running", (at.now - at.startsAt) / 1000), last: false };
+  return { text: line(last ? "endsIn" : "timeLeft", left), last };
 }
 
 /** Where the report form is opened from: exactly one of a call, a request, or a host's page. */
@@ -316,15 +323,16 @@ export const PICTURE_SIDE = 16;
 const PICTURE_GAP = 12;
 
 /**
- * These few sentences are the app's own. The call screen's other sentences are sent by the server, and the app
- * refuses a call when one it expects is missing (`isRoom`): a new name in that list would lock a newer app out of
- * every call on an older server.
+ * A few sentences of the call screen are the app's own: the clock line, the name of the button that shows the
+ * clock, the red button's two choices, and the small buttons on one's own picture. The app says them from its own
+ * list (the area "room", src/lib/home/room-words.ts; `useWords("room")`), in the language in effect. The call
+ * screen's other sentences are sent by the server, and the app refuses a call when one it expects is missing
+ * (`isRoom`): a new name in that list would lock a newer app out of every call on an older server.
  */
 /**
- * During the call the clock is out of sight until the countdown (plans/114-clock-out-of-sight.md): the name of the
- * small button that shows it, and for how long. The app's own, like the picture's words below.
+ * During the call the clock is out of sight until the countdown (plans/114-clock-out-of-sight.md): a small button
+ * shows it, for this long.
  */
-export const CLOCK_WORDS = { show: "Show the time" };
 export const CLOCK_LOOK_SECONDS = 6;
 
 /**
@@ -332,31 +340,6 @@ export const CLOCK_LOOK_SECONDS = 6;
  * two faces (plans/115-call-buttons-out-of-sight.md). A touch on the screen brings them for this long.
  */
 export const CONTROLS_SECONDS = 5;
-
-/**
- * One red button (plans/116-one-red-button.md): a touch on it brings two choices above it, and a touch anywhere else
- * sends them away. The second one keeps the name the agreements and the booking words use ("End call now").
- */
-export const LEAVE_WORDS = {
-  stepOut: "Step out. You can come back.",
-  endForBoth: "End call now, for both.",
-  stay: "Stay in the call",
-  /** A call now is hung up like a phone call (plans/151, part 4): the red button, and the same on the camera check for someone who has not entered. */
-  endCall: "End call",
-  /** On the camera check it stands beside "Join call": the phone asks first (the founder, 20 December 2026). Inside the call the red button stays one press. */
-  endSure: { title: "End this call for both of you?", yes: "End call", no: "Keep call" },
-};
-
-export const PICTURE_WORDS = {
-  choices: "Choices for my picture",
-  bigger: "Bigger",
-  smaller: "Smaller",
-  moveCorner: "Move to another corner",
-  hideMine: "Hide my picture",
-  stillSeesYou: (other: string) => `${other} still sees you.`,
-  showMine: "Show my picture",
-  closeChoices: "Close the choices for my picture",
-};
 
 /** What one's own picture has to keep clear of: the band at the top, the buttons at the bottom, the open chat. */
 export type PictureSpace = { /** The call screen's own size. */ width: number; height: number; /** How far down the band at the top reaches. */ top: number; /** How high the bar of buttons at the bottom is. */ bar: number; chatOpen: boolean };
