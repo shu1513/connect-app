@@ -2,25 +2,28 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 import type { AppFollowing, AppNumberChoice } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, whereNext } from "@/lib/api-rules";
+import { say } from "../../../src/lib/home/say";
+import { ask, unreachable } from "@/lib/api";
+import { whereNext } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
+import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { choicesBody, hourWords, isFollowing, type EmailChoice } from "@/lib/people-rules";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { AvailableNow, WeekBars } from "@/ui/week-bars";
 
-const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
-
-/** One of the two hours of an email choice: what is chosen now, and the server's list (with its "any time") on demand. */
-function HourChooser({ label, change, hours, anyTime, value, open, onToggle, onPick, disabled }: { label: string; change: string; hours: readonly AppNumberChoice[]; anyTime: string; value: number | null; open: boolean; onToggle: () => void; onPick: (value: number | null) => void; disabled: boolean }) {
+/**
+ * One of the two hours of an email choice: what is chosen now, and the server's list (with its "any time") on demand.
+ * `line`: the line's own sentence, with a blank for the hour ("only between: {hour}"). `change` and `close`: the
+ * words of the link under it. All three are the screen's own, in the language in effect (plans/171, piece 2f).
+ */
+function HourChooser({ line, change, close, hours, anyTime, value, open, onToggle, onPick, disabled }: { line: string; change: string; close: string; hours: readonly AppNumberChoice[]; anyTime: string; value: number | null; open: boolean; onToggle: () => void; onPick: (value: number | null) => void; disabled: boolean }) {
+  const language = useLanguage();
   return (
     <>
-      <Words>
-        {label}: {hourWords(hours, value, anyTime)}
-      </Words>
-      {disabled ? null : <TextLink label={open ? "Close the list" : change} onPress={onToggle} />}
+      <Words>{say(line, { hour: hourWords(hours, value, anyTime) }, language)}</Words>
+      {disabled ? null : <TextLink label={open ? close : change} onPress={onToggle} />}
       {open && !disabled ? (
         <>
           <Tick label={anyTime} checked={value === null} onChange={() => onPick(null)} />
@@ -41,13 +44,18 @@ function HourChooser({ label, change, hours, anyTime, value, open, onToggle, onP
  * title, and "Unfollow" only for a host whose page cannot be opened: for everyone else it is on
  * her page (the founder, 20 December 2026).
  *
- * Who is on the list, who is available, and every sentence are the server's. A host is named back
+ * Who is on the list, who is available, and nearly every sentence are the server's, in the language the app asked
+ * in. The screen's own few (the two lines of hours, what a step that got no answer says, a name for a screen
+ * reader) are the areas "following" and "notify" (plans/171, piece 2f). A host is named back
  * to the server by the mark the list sent for her, so one whose page is hidden can be taken off
  * the list too. The list is asked for again when the screen comes to the front, when the app
  * comes back, and every minute while it is in front. No diary, no project, no tip.
  */
 export default function FollowingScreen() {
   const { refresh: askOpening } = useOpening();
+  const language = useLanguage();
+  const own = useWords("following");
+  const notify = useWords("notify");
   const [page, setPage] = useState<AppFollowing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -79,7 +87,7 @@ export default function FollowingScreen() {
       void askOpening();
     } else {
       // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
   }, [askOpening]);
 
@@ -143,7 +151,7 @@ export default function FollowingScreen() {
       if (!refused) forget();
       if (refused && answer.code !== "not_valid") void askOpening();
       await read();
-      if (still()) setSaid(refused ? answer.message : NOT_KNOWN);
+      if (still()) setSaid(refused ? answer.message : wordsNow("following").notKnown);
     }
     working.current = false;
     setBusy(null);
@@ -167,7 +175,7 @@ export default function FollowingScreen() {
       void askOpening();
     } else {
       await read();
-      if (still()) setSaid(answer.ok ? (typeof answer.data.words === "string" ? answer.data.words : null) : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+      if (still()) setSaid(answer.ok ? (typeof answer.data.words === "string" ? answer.data.words : null) : answer.code === "unreachable" ? wordsNow("following").notKnown : answer.message);
     }
     working.current = false;
     setBusy(null);
@@ -190,7 +198,7 @@ export default function FollowingScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Hosts I follow"}</Title>
+      <Title>{page?.title ?? own.title}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
@@ -245,8 +253,8 @@ export default function FollowingScreen() {
                       <Text style={{ fontWeight: "700" }}>{host.emails.title}</Text>
                     </Words>
                     <Tick label={form.online} checked={choice.tellOnline} onChange={(tellOnline) => (off ? undefined : change({ tellOnline }))} />
-                    <HourChooser label={form.between} change="Change the first hour" hours={form.hours} anyTime={form.anyTime} value={choice.from} open={open === `${host.key}:from`} onToggle={() => toggle("from")} onPick={(from) => (change({ from }), setOpen(null))} disabled={off} />
-                    <HourChooser label={form.and} change="Change the second hour" hours={form.hours} anyTime={form.anyTime} value={choice.to} open={open === `${host.key}:to`} onToggle={() => toggle("to")} onPick={(to) => (change({ to }), setOpen(null))} disabled={off} />
+                    <HourChooser line={own.hourFrom} change={own.changeFrom} close={own.closeList} hours={form.hours} anyTime={form.anyTime} value={choice.from} open={open === `${host.key}:from`} onToggle={() => toggle("from")} onPick={(from) => (change({ from }), setOpen(null))} disabled={off} />
+                    <HourChooser line={own.hourTo} change={own.changeTo} close={own.closeList} hours={form.hours} anyTime={form.anyTime} value={choice.to} open={open === `${host.key}:to`} onToggle={() => toggle("to")} onPick={(to) => (change({ to }), setOpen(null))} disabled={off} />
                     <Button label={form.save} kind="plain" busy={busy === `choices:${host.key}`} disabled={off} onPress={() => void step(host.key, "choices", choicesBody(choice))} />
                   </>
                 ) : null}
@@ -262,7 +270,7 @@ export default function FollowingScreen() {
               {page.waiting.hosts.map((host) => (
                 <View key={host.handle} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 20 }}>
                   <TextLink label={host.name} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle } })} />
-                  <QuietLink label={page.waiting!.stop} says={`${page.waiting!.stop}: ${host.name}`} busy={busy === `wait:${host.handle}`} disabled={off} onPress={() => void stopWaiting(host.handle)} />
+                  <QuietLink label={page.waiting!.stop} says={say(notify.stopFor, { name: host.name }, language)} busy={busy === `wait:${host.handle}`} disabled={off} onPress={() => void stopWaiting(host.handle)} />
                 </View>
               ))}
             </Card>

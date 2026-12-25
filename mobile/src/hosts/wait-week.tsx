@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import { blockPulled, blocksOf, blockTimes, dayShort, dayWhole, hourName, markOf, WAIT_WEEK, WAIT_WORDS, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch, type WaitBlock } from "../../../src/lib/home/wait-hours";
-import { useLanguage } from "@/lib/language";
+import { notifyHourSaid } from "../../../src/lib/home/notify-words";
+import { blockPulled, blocksOf, blockTimes, dayShort, dayWhole, hourName, markOf, WAIT_WEEK, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch, type WaitBlock } from "../../../src/lib/home/wait-hours";
+import { phoneLanguages, useLanguage, useWords } from "@/lib/language";
 import { TextLink } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -97,8 +98,11 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  */
 export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; marks: Set<number>; onChange: (marks: number[]) => void; onHold: (held: boolean) => void }) {
   const colors = useColors();
-  // The names of the days and hours follow the language in effect (plans/171, piece 2a).
+  // The names of the days and hours follow the language in effect (plans/171, piece 2a). Where that is the phone's own
+  // language, an hour is written the phone's own way, as a time to book is ("2 p.m." on a Mexican phone; piece 2f).
   const language = useLanguage();
+  const own = phoneLanguages().split(",")[0] || null;
+  const said = useWords("notify");
   // Hours of his that lie early or late open the whole day, and it stays open until he asks for fewer hours: taking such an hour away must not fold the week up under his finger.
   const [whole, setWhole] = useState(() => wholeDayNeeded(marks));
   /** The edge that is being pulled: its block as it stood, and where it is now. */
@@ -170,7 +174,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
         <View style={[styles.hour, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {hours.map((hour, index) => (
             <Text key={hour} allowFontScaling={false} numberOfLines={1} style={[styles.hourWords, { top: index * ROW + 2, color: colors.soft }]}>
-              {hourName(hour, language)}
+              {hourName(hour, language, own)}
             </Text>
           ))}
         </View>
@@ -185,7 +189,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
               {/* The blocks, drawn only: the taps go to the hours over them. While an edge is pulled its block is drawn as pulled. */}
               {blocks.map((block) => (
                 <View key={block.from} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.block, { top: place(shown(block)).top + 1, height: place(shown(block)).height - 1 }]}>
-                  {blockTimes(shown(block), language).map((time, index) => (
+                  {blockTimes(shown(block), language, own).map((time, index) => (
                     <Text key={index} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.blockWords}>
                       {time}
                     </Text>
@@ -197,7 +201,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
                   key={hour}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: marks.has(markOf(weekday, hour)) }}
-                  accessibilityLabel={`${dayWhole(weekday, language)} ${hourName(hour, language)}`}
+                  accessibilityLabel={notifyHourSaid(said, dayWhole(weekday, language), hourName(hour, language, own), language)}
                   onPress={() => pressed(weekday, hour)}
                   style={[styles.press, { top: index * ROW }]}
                 />
@@ -218,7 +222,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
           );
         })}
       </View>
-      {needed ? null : <TextLink label={whole ? WAIT_WORDS.fewerHours : WAIT_WORDS.wholeDay} onPress={() => (held.current ? undefined : setWhole(!whole))} />}
+      {needed ? null : <TextLink label={whole ? said.fewerHours : said.wholeDay} onPress={() => (held.current ? undefined : setWhole(!whole))} />}
     </View>
   );
 }

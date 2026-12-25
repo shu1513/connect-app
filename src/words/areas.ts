@@ -19,10 +19,14 @@ import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { DOOR_WORDS } from "@/lib/app-door/door-words";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
+import { FOLLOWING_WEB_WORDS } from "@/lib/follows/following-web-words";
+import { FOLLOW_REFUSALS } from "@/lib/follows/refusal-words";
+import { FOLLOWING_WORDS } from "@/lib/home/following-words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { HOST_WORDS } from "@/lib/home/host-words";
 import type { Language } from "@/lib/home/languages";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
+import { NOTIFY_WORDS } from "@/lib/home/notify-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { OPEN_TIMES_WORDS } from "@/lib/home/open-times-words";
 import { PAYMENT_LINE_WORDS } from "@/lib/home/payment-line";
@@ -31,6 +35,7 @@ import { SMALL_WORDS } from "@/lib/home/small-words";
 import { WELCOME_WORDS } from "@/lib/home/welcome-words";
 import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
+import { WAIT_REFUSALS } from "@/lib/waits/refusal-words";
 import { wordsIn } from "@/lib/words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { SEARCH_WORDS } from "@/lib/home/search-words";
@@ -78,6 +83,16 @@ export const AREAS = {
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times, wherever it is drawn (piece 2e). The phone apps say it too. */
   "open-times": OPEN_TIMES_WORDS,
+  /** The list "Hosts I follow" and a follower's choices (piece 2f). The phone apps say it too. */
+  following: FOLLOWING_WORDS,
+  /** What only the website's Following page says: the tick for a host's diary, the sentence about each kind of email (piece 2f). */
+  "following-web": FOLLOWING_WEB_WORDS,
+  /** What the server refuses with when someone follows a host or saves a choice of emails (piece 2f). Only the server says it. */
+  "following-refusals": FOLLOW_REFUSALS,
+  /** "Notify me when a time opens": the small week and its list (piece 2f). The phone apps say it too. */
+  notify: NOTIFY_WORDS,
+  /** What the server refuses with when someone saves hours for "Notify me" (piece 2f). Only the server says it. */
+  "notify-refusals": WAIT_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

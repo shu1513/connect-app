@@ -13,14 +13,13 @@
  * making the marks of the asker's own list again, as it is at that moment, and comparing. So a
  * step can only ever reach someone on the asker's own list.
  */
-import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import "server-only";
 import { lengthWords } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
-import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
+import { EMAILS, FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
 import { weeksOf } from "@/lib/follows/week";
 import { type WeekDay, weekFor } from "@/lib/follows/week-rules";
 import { CalendarError } from "@/lib/booking/calendar";
@@ -31,13 +30,16 @@ import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
 import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
+import { appEmailNoteSaid, emailsAboutSaid, hourLabels, hourNames, plainSaid } from "@/lib/home/following-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { paidWords, rowWords } from "@/lib/home/we-talked";
 import { notesWith } from "@/lib/people/call-notes";
 import { paidTo } from "@/lib/people/paid";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
-import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS, standingWord } from "@/lib/people/people-words";
+import { CONTACTS_WORDS, membershipStanding, NAMELESS, standingWord } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/profiles/photo";
 import { mayActWith } from "@/lib/safety/may-act";
 import { memberRowsByPerson, shownName } from "./host-membership";
@@ -45,6 +47,7 @@ import { datedNotesPart } from "./dated-notes";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCallNote, AppCallNotes, AppCheckInSet, AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
+import { words } from "@/words/areas";
 
 type Asker = { id: string; timeZone: string | null; paused: boolean };
 
@@ -222,8 +225,14 @@ export async function openInvitationByMark(hostId: string, customerId: string, m
  *
  * The part about emails is only there while such emails are on for the whole site. The choice
  * about diary posts is in the website's reading and is never copied from it.
+ *
+ * `language`: the asker's (`AppRequest.language`): every sentence of the list is said in it (plans/171, piece 2f).
+ * `own`: what the phone calls its own language ("es-MX"), when it said so: where that is the asker's language, the
+ * hours to choose from are written the phone's own way. The days of the week bars are the home page's (piece 2c).
  */
-export async function followingFor(person: Asker, switches: AppSwitches, now: Date, said: string | null = null): Promise<AppFollowing> {
+export async function followingFor(person: Asker, switches: AppSwitches, now: Date, said: string | null = null, language: Language = ENGLISH, own: string | null = null): Promise<AppFollowing> {
+  const list = words(language, "following");
+  const notify = words(language, "notify");
   const followed = await followedHosts(person.id, now);
   const may = await mayActWith(
     person.id,
@@ -239,7 +248,9 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
       .map((host) => {
         const acts = may.has(host.hostId);
         const nextCall = acts ? host.nextCall : null;
-        return { ...named(host.name, "host"), key: followedKey(person.id, host.hostId), host, available: switches.availableNow && host.available && Boolean(host.handle) && acts, nextCall, nextCallAt: nextCall?.startsAt ?? null };
+        // A name with an email address in it is not shown: she is "A host", in the asker's language.
+        const known = shownName(host.name);
+        return { name: known ?? list.namelessHost, known, key: followedKey(person.id, host.hostId), host, available: switches.availableNow && host.available && Boolean(host.handle) && acts, nextCall, nextCallAt: nextCall?.startsAt ?? null };
       })
       // By mark first: the ordering after it keeps this order wherever it finds two hosts equal.
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
@@ -252,39 +263,38 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
     now,
   ).catch(() => new Map<string, WeekDay[]>());
   return {
-    title: FOLLOWING_WORDS.title,
+    title: list.title,
     // No paragraph under the title any more (the founder, 20 December 2026). An app from before still reads the part: it is sent empty.
     intro: "",
-    none: followed.length === 0 ? { words: FOLLOWING_WORDS.none, find: FOLLOWING_WORDS.findHost } : null,
+    none: followed.length === 0 ? { words: list.none, find: list.findHost } : null,
     said,
     refreshSeconds: FOLLOW.refreshSeconds,
-    labels: { available: FOLLOWING_WORDS.available, callNow: FOLLOWING_WORDS.callNow, unfollow: FOLLOWING_WORDS.unfollow, contacts: FOLLOWING_WORDS.toContacts },
-    waiting: waiting.length > 0 ? { title: WAIT_WORDS.listTitle, stop: WAIT_WORDS.stop, hosts: waiting.map((host) => ({ handle: host.handle, name: host.displayName })) } : null,
+    labels: { available: list.available, callNow: list.callNow, unfollow: list.unfollow, contacts: list.toContacts },
+    waiting: waiting.length > 0 ? { title: notify.listTitle, stop: notify.stop, hosts: waiting.map((host) => ({ handle: host.handle, name: host.displayName })) } : null,
     emails:
       emailsOn && followed.length > 0
         ? {
-            note: appEmailNote(person.timeZone),
-            // Their own switch for these emails is off: said, and the choices for each host stay there to change.
-            accountOff: accountOn ? null : `${FOLLOWING_WORDS.accountOff}${FOLLOWING_WORDS.accountOffAfter}`,
-            online: FOLLOWING_WORDS.whenAvailable,
-            between: FOLLOWING_WORDS.onlyBetween,
-            and: FOLLOWING_WORDS.and,
-            anyTime: FOLLOWING_WORDS.anyTime,
-            save: FOLLOWING_WORDS.save,
-            // plans/171, part 2: this screen is moved by a later piece. (Then: `hourNames(language)`.)
-            hours: HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label })),
+            note: appEmailNoteSaid(list, person.timeZone, EMAILS, language),
+            // Their own switch for these emails is off: said, and the choices for each host stay there to change. (The app draws it plainly.)
+            accountOff: accountOn ? null : plainSaid(list.accountOff),
+            online: list.whenAvailable,
+            // Read by a copy of the app from before plans/171, piece 2f, which writes each hour after a label of its own. A newer one says the two lines itself.
+            ...hourLabels(list),
+            anyTime: list.anyTime,
+            save: list.save,
+            hours: hourNames(language, own).map(({ hour, label }) => ({ value: hour * 60, words: label })),
           }
         : null,
-    hosts: hosts.map(({ key, host, name, inWords, available, nextCall }) => ({
+    hosts: hosts.map(({ key, host, name, known, available, nextCall }) => ({
       key,
       name,
       handle: host.handle,
       available,
-      notTaking: host.handle ? null : FOLLOWING_WORDS.notTaking,
+      notTaking: host.handle ? null : list.notTaking,
       week: available ? null : weekFor(weeks.get(host.hostId)),
-      nextCall: nextCall ? { id: nextCall.id, words: [`${FOLLOWING_WORDS.nextCall} `, { time: nextCall.startsAt.toISOString() }, "."], label: FOLLOWING_WORDS.goToCall } : null,
+      nextCall: nextCall ? { id: nextCall.id, words: sentenceParts(list.nextCall, {}, { when: nextCall.startsAt.toISOString() }, language), label: list.goToCall } : null,
       // The tick and the hours for "available now", and nothing else of the line.
-      emails: emailsOn ? { title: FOLLOWING_WORDS.emailsAbout(inWords), tellOnline: host.tellOnline, from: host.hoursFrom, to: host.hoursTo } : null,
+      emails: emailsOn ? { title: emailsAboutSaid(list, known, language), tellOnline: host.tellOnline, from: host.hoursFrom, to: host.hoursTo } : null,
     })),
   };
 }
@@ -305,10 +315,10 @@ export type ChoicesGiven = { tellOnline?: boolean; hours?: { from: number; to: n
  * leaves nothing to save and is refused, and sent beside a real choice it is simply not read. So
  * the choice a person made on the website is never touched from the app.
  *
- * `problem`: why it cannot be used, in the sentence to show; null where the door's plain "that
- * could not be used" is the answer.
+ * `problem`: why it cannot be used, in the sentence to show, in the asker's `language`; null where the door's
+ * plain "that could not be used" is the answer.
  */
-export function readChoices(sent: unknown): { given: ChoicesGiven } | { problem: string | null } {
+export function readChoices(sent: unknown, language: Language = ENGLISH): { given: ChoicesGiven } | { problem: string | null } {
   const from = (sent !== null && typeof sent === "object" ? sent : {}) as { tellOnline?: unknown; hours?: unknown };
   if (from.tellOnline !== undefined && typeof from.tellOnline !== "boolean") return { problem: null };
   let hours: { from: number; to: number } | null | undefined;
@@ -318,7 +328,7 @@ export function readChoices(sent: unknown): { given: ChoicesGiven } | { problem:
     const { from: start, to: end } = from.hours as { from?: unknown; to?: unknown };
     const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 1440 && n % 60 === 0;
     // Two different full hours, as the website's form allows.
-    if (!whole(start) || !whole(end) || start === end) return { problem: FOLLOWING_WORDS.hoursWrong };
+    if (!whole(start) || !whole(end) || start === end) return { problem: words(language, "following-refusals").hoursWrong };
     hours = { from: start, to: end };
   }
   if (from.tellOnline === undefined && hours === undefined) return { problem: null };

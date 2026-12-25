@@ -220,6 +220,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         length={waitLength}
         saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
         link={said.notify}
+        said={{ notify: words(language, "notify"), zones: calendar.zones }}
         back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
         signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/h/${profile.handle}#wait`)}`}
       />

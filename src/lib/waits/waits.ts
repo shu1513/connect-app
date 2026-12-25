@@ -21,7 +21,7 @@ import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { LIMITS, takenUntil } from "@/lib/booking/rules";
 import { isCalendarZone, openStarts, type Interval } from "@/lib/booking/slots";
 import { APP_NAME } from "@/lib/home/app-name";
-import { WAIT_HOURS, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { WAIT_HOURS } from "@/lib/home/wait-hours";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
 import { appUrl, tell } from "@/lib/messages/messages";
 import { queueConnectWrote, queueNotice } from "@/lib/notifications/phone-notices";
@@ -35,6 +35,7 @@ import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, NO_ADDRESS_YET, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage } from "./rules";
 import { Refusal } from "@/lib/home/refusal";
+import { WAIT_REFUSALS } from "./refusal-words";
 
 const MINUTE = 60_000;
 const waits = schema.timeWaits;
@@ -153,20 +154,20 @@ export async function waitOf(customerId: string, hostId: string): Promise<TimeWa
  */
 export async function saveWait(input: { customerId: string; handle: string; marks: number[]; timeZone: string; lengthMinutes: number; now: Date; waitId?: string | null }): Promise<boolean> {
   const { customerId, now } = input;
-  if ((await switches()).timeWaitsOff) throw new WaitError(WAIT_WORDS.notNow);
-  if (!isCalendarZone(input.timeZone)) throw new WaitError(WAIT_WORDS.notNow);
+  if ((await switches()).timeWaitsOff) throw new WaitError(WAIT_REFUSALS.notNow);
+  if (!isCalendarZone(input.timeZone)) throw new WaitError(WAIT_REFUSALS.notNow);
   // Her page as this person may open it: open to everyone, or hidden and he is her member or invited (profiles/host-page.ts, `hostProfileFor`).
   const profile = (await publicProfile(input.handle)) ?? (await hostForMemberByHandle(customerId, input.handle));
-  if (!profile || profile.userId === customerId) throw new WaitError(WAIT_WORDS.notNow);
+  if (!profile || profile.userId === customerId) throw new WaitError(WAIT_REFUSALS.notNow);
   const hostId = profile.userId;
   // A block either way looks like a page that takes no calls: the same refusal as for anything else.
-  if (!(await mayStillAct(customerId, hostId))) throw new WaitError(WAIT_WORDS.notNow);
+  if (!(await mayStillAct(customerId, hostId))) throw new WaitError(WAIT_REFUSALS.notNow);
   const host = await hostLookOf(hostId, now);
   const member = await memberBookingView(customerId, hostId, now);
   const offer = host.offer ?? member?.offer ?? (await offerOf(hostId));
-  if (!offer) throw new WaitError(WAIT_WORDS.notNow);
+  if (!offer) throw new WaitError(WAIT_REFUSALS.notNow);
   const lengthMinutes = lengthFor(input.lengthMinutes, offer.lengths);
-  if (!lengthMinutes) throw new WaitError(WAIT_WORDS.notNow);
+  if (!lengthMinutes) throw new WaitError(WAIT_REFUSALS.notNow);
   const wait = { customerId, hostId, hours: input.marks, timeZone: input.timeZone, lengthMinutes };
   const knownStarts = ((await openFor(wait, host, now)) ?? []).map((time) => time.start);
   const lookedUntil = new Date(calendarEnd(now, offer.timeZone, offer.horizonWeeks));
@@ -176,13 +177,13 @@ export async function saveWait(input: { customerId: string; handle: string; mark
     // Both accounts are held, always in the same order: one save at a time for one person, so the limit holds, and
     // an account that is being closed at this moment (closing removes its waits) is closed before this looks.
     const people = await tx.select({ id: schema.user.id, closedAt: schema.user.closedAt }).from(schema.user).where(inArray(schema.user.id, [customerId, hostId])).orderBy(asc(schema.user.id)).for("update");
-    if (people.length !== 2 || people.some((person) => person.closedAt)) throw new WaitError(WAIT_WORDS.notNow);
+    if (people.length !== 2 || people.some((person) => person.closedAt)) throw new WaitError(WAIT_REFUSALS.notNow);
     if (input.waitId) {
       const kept = await tx.update(waits).set(changed).where(and(eq(waits.id, input.waitId), eq(waits.customerId, customerId), eq(waits.hostId, hostId))).returning({ id: waits.id });
       return kept.length > 0;
     }
     const mine = await tx.select({ hostId: waits.hostId }).from(waits).where(eq(waits.customerId, customerId));
-    if (!mine.some((row) => row.hostId === hostId) && mine.length >= WAIT_HOURS.perPerson) throw new WaitError(WAIT_WORDS.tooMany);
+    if (!mine.some((row) => row.hostId === hostId) && mine.length >= WAIT_HOURS.perPerson) throw new WaitError(WAIT_REFUSALS.tooMany, { limit: WAIT_HOURS.perPerson });
     await tx.insert(waits).values({ ...wait, knownStarts, lookedUntil, createdAt: now, updatedAt: now }).onConflictDoUpdate({ target: [waits.customerId, waits.hostId], set: changed });
     return true;
   });
