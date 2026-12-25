@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHostingDone, AppPostDone, AppPosts } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
+import { useWords } from "@/lib/language";
 import { firstWords } from "@/lib/post-rules";
 import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -12,9 +13,6 @@ import { ResultLine } from "./result-line";
 import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
 import { WritePost } from "./write-post";
-
-/** Said when a press got no answer that can be read. */
-const NOT_KNOWN = "We could not confirm that. Pull down to see how things stand.";
 
 /**
  * "New from Anna" on a host's page (plans/144-text-posts-by-hosts.md, part 4): her videos and her short text posts
@@ -25,6 +23,8 @@ const NOT_KNOWN = "We could not confirm that. Pull down to see how things stand.
  */
 export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts; host: { name: string; photoId: string | null }; /** Something changed: the page is read again. */ onChanged: () => Promise<void> | void; /** "Show more": the page is read again down to ten posts further. */ onMore: (next: string) => Promise<void> | void }) {
   const colors = useColors();
+  /** Said when a press got no answer that can be read. */
+  const notKnown = useWords("feed").notKnown;
   const [playing, setPlaying] = useState<string | null>(null);
   // The player stops when another screen comes over this one (the report screen): a covered player would go on sounding.
   useFocusEffect(useCallback(() => () => setPlaying(null), []));
@@ -43,7 +43,7 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
     setSaid(null);
     const answer = await ask<AppHostingDone | AppPostDone>(path, { body });
     // An answer that never came, or cannot be read, is "not known": the step may have been done. A refusal is the server's own sentence.
-    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : notKnown) : answer.code === "unreachable" ? notKnown : answer.message;
     await onChanged();
     // A deleted post is no longer in the list: its sentence stands on top.
     setSaid({ id: deleted ? null : id, words });
@@ -95,7 +95,7 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
             <PostTop name={host.name} photoId={host.photoId} iso={"text" in one ? one.text.publishedAt : one.video.publishedAt} network={"text" in one ? undefined : one.video.network} menu={posts.menu} actions={busy ? [] : actionsFor(one)} soft={onlyShe} />
             {"text" in one ? <TextCard post={one.text} soft={onlyShe} /> : <VideoCard video={one.video} playing={playing === one.video.id} onPlay={() => setPlaying(one.video.id)} plain />}
             {"text" in one && one.text.waiting ? <Words>{posts.waiting}</Words> : null}
-            {"text" in one && one.text.takenDown !== null ? <Words>{`${posts.takenDown}${one.text.takenDown} ${posts.onlyYou}`}</Words> : null}
+            {"text" in one && one.text.takenDown !== null ? <Words>{`${one.text.takenDownSaid ?? `${posts.takenDown}${one.text.takenDown}`} ${posts.onlyYou}`}</Words> : null}
             {!("text" in one) && one.video.hidden ? <Words>{posts.hiddenNote}</Words> : null}
             {/* How the post did, for her alone (plans/161-post-results.md, part 4): "320 views · 32 opened your page (10%) · 3 requests". */}
             {posts.results?.[id] ? <ResultLine line={posts.results[id]} /> : null}

@@ -15,12 +15,18 @@ import { personPage } from "@/lib/home/we-talked";
 import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/customers";
 import { chartFrom, customerOrder, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
+import { graphTitleSaid, showAllSaid } from "@/lib/home/insights-words";
+import { viewerLanguage } from "@/lib/language";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { RESULT_WORDS } from "@/lib/posts/words";
+import { words } from "@/words/areas";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { requireUser } from "@/lib/session";
 import { visitLinesFor } from "@/lib/visits/line";
 
-export const metadata: Metadata = { title: RESULT_WORDS.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "insights").title };
+}
 
 // A request or a follower can arrive at any moment: always built fresh.
 export const dynamic = "force-dynamic";
@@ -40,11 +46,14 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
+  // Everything the page says is said in her language (plans/171, piece 3u).
+  const said = insightsSaid(await viewerLanguage());
+  const insights = said.words;
   const [{ days, fromPosts, fromNow, totals, members, tips, prices, posts, most, handle }, spans, customers] = await Promise.all([
-    postResultsFor(user.id, zone, now),
+    postResultsFor(user.id, zone, now, said),
     followSpansOf(user.id, chartFrom(now)),
     // Without her customers the page is still her page.
-    insightsCustomersFor(user.id, zone, now).catch((error) => {
+    insightsCustomersFor(user.id, zone, now, said).catch((error) => {
       console.error(`[insights] her customers could not be read; the page goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
       return [] as InsightsCustomer[];
     }),
@@ -66,28 +75,29 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
     );
   const hasGraph = drawn || days.some((day) => day.requests > 0);
   // The visits to her page: for a host whose page is open to everyone, as "Share my link" is.
-  const visits = handle ? await visitLinesFor(user.id, now) : null;
+  const visits = handle ? await visitLinesFor(user.id, now, {}, said) : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {/* plans/171, part 3: the way back and the sentence without a graph are her followers' own words, moved by their piece (3t). */}
           {FOLLOWERS_WORDS.toHome}
         </Link>
       </p>
-      <h1 className={`${warm.title} mt-4`}>{RESULT_WORDS.title}</h1>
+      <h1 className={`${warm.title} mt-4`}>{insights.title}</h1>
 
       {/* What she talked and earned, and her members, are said with or without a graph (part 6). */}
       {(hasGraph || totals.length > 0 || members.length > 0) && (
         <>
-          <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
-          <InsightsTotals totals={totals} members={members} tips={tips} />
+          <h2 className="mt-6 text-sm font-bold">{graphTitleSaid(RESULTS.chartDays, said)}</h2>
+          <InsightsTotals totals={totals} members={members} tips={tips} said={said} />
         </>
       )}
       {/* With neither a line nor a bar there is no graph: only the sentence. */}
       {hasGraph ? (
         <div className="mt-3">
-          <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} prices={prices} followersHref="/host/followers" />
+          <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} prices={prices} followersHref="/host/followers" said={said} />
         </div>
       ) : (
         <p className="mt-6 text-sm" data-no-followers>
@@ -110,24 +120,25 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
 
       {/* Her customers of these 30 days (part 7), the one she earned the most from first. Not there with none. */}
       <InsightsCustomers
-        rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, photoId: one.photoId, member: one.member, earned: one.earned, talked: one.talked, calls: one.calls }))}
+        rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, photoId: one.photoId, member: one.member, earned: one.earnedSaid, talked: one.talkedSaid, calls: one.calls }))}
         byTime={customerOrder(customers, "time").map((one) => customers.indexOf(one))}
         shown={RESULTS.customersShown}
-        words={{ title: RESULT_WORDS.customers.title, byEarned: RESULT_WORDS.customers.byEarned, byTime: RESULT_WORDS.customers.byTime, member: RESULT_WORDS.customers.member, earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked, showAll: RESULT_WORDS.customers.showAll(customers.length) }}
+        // plans/171, part 4: "Member" is a membership's word, and stays English until that part.
+        words={{ title: insights.customers.title, byEarned: insights.customers.byEarned, byTime: insights.customers.byTime, member: RESULT_WORDS.member, showAll: showAllSaid(customers.length, said) }}
       />
 
       {/* The two orders, only while a post of these 30 days has a request: otherwise there is nothing to choose. */}
       {most && (
         <p className="mt-10 mb-2" data-result-orders>
           <span className={TWO_WORD_BAR.bar}>
-            {order(RESULT_WORDS.orderMost, "/host/insights", !newest, false)}
-            {order(RESULT_WORDS.orderNewest, "/host/insights?order=newest", newest, true)}
+            {order(insights.orderMost, "/host/insights", !newest, false)}
+            {order(insights.orderNewest, "/host/insights?order=newest", newest, true)}
           </span>
         </p>
       )}
       {listed.length === 0 ? (
         <p className="mt-8 text-sm" data-no-posts>
-          {RESULT_WORDS.none}
+          {insights.none}
         </p>
       ) : (
         <ul className={`${most ? "mt-2" : "mt-10"} space-y-4 text-sm`}>

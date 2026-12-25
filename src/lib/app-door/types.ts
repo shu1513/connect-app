@@ -1880,7 +1880,19 @@ export type AppFeedMore = { cards: Array<AppFeedCard | AppFeedTextCard> };
  * them (`TEXT_POSTS_FROM` in rules.ts). `takenDown` (the founder's few words) and `waiting` (hidden by reports until
  * the founder has looked) are only ever set for her own post on her own page.
  */
-export type AppTextPost = { id: string; words: string; publishedAt: string; takenDown: string | null; waiting: boolean };
+export type AppTextPost = {
+  id: string;
+  words: string;
+  publishedAt: string;
+  takenDown: string | null;
+  waiting: boolean;
+  /**
+   * On a post the founder took down: the whole sentence, "Removed by Creator Blvd: advertising another service", in
+   * the asker's language (plans/171, piece 3u). A server from before it sends none, and a copy of the app from
+   * before it writes `AppPosts.takenDown` and then the founder's words.
+   */
+  takenDownSaid?: string | null;
+};
 /** A text post as a card of the home feed. Never a suggested host's: a suggestion shows her newest video. */
 export type AppFeedTextCard = { text: AppTextPost; host: AppFeedCard["host"] };
 /**
@@ -3170,7 +3182,23 @@ export type AppInsights = {
     title: string;
     orders: { earned: string; time: string };
     words: { earned: string; talked: string };
-    rows: Array<{ key: string | null; name: string; /** The picture she is handed for this person, or null (the app then shows their initials). Left out by a server from before the pictures. */ photoId?: string | null; member: string | null; earned: string | null; talked: string | null; calls: string | null }>;
+    rows: Array<{
+      key: string | null;
+      name: string;
+      /** The picture she is handed for this person, or null (the app then shows their initials). Left out by a server from before the pictures. */
+      photoId?: string | null;
+      member: string | null;
+      earned: string | null;
+      talked: string | null;
+      calls: string | null;
+      /**
+       * "$312.40 earned" and "4 hours 15 minutes talked" as sentences in the asker's language, the amount to stand
+       * out (plans/171, piece 3u). A server from before it sends none; a copy of the app from before it writes
+       * `earned` and `talked` and then the two English words of `words`.
+       */
+      earnedSaid?: AppPart[] | null;
+      talkedSaid?: AppPart[] | null;
+    }>;
     byTime: number[];
     shown: number;
     showAll: string | null;
@@ -3206,8 +3234,12 @@ export type AppInsightsGraph = {
    * it. (Her members only while memberships are on for the apps.) With this line and neither a follower nor a
    * request on any day, the days draw nothing: the title and the line stand alone. A part with nothing to say
    * is not in the list, and an empty list means no line. Left out by a server from before part 6.
+   *
+   * `said`: the part as one sentence in the asker's language, its amount to stand out (plans/171, piece 3u). A
+   * server from before it sends none; a copy of the app from before it writes `amount` and then `word`, which stay
+   * English.
    */
-  totals?: Array<{ amount: string; word: string }>;
+  totals?: Array<{ amount: string; word: string; said?: AppPart[] }>;
   /**
    * The small "i" at the end of that line: `label` is what a screen reader calls it; a press shows `lines` in a
    * box under the graph's title ("Earned: $897.75 received in these 30 days, tips included, after fees."). Null with nothing to explain; left out by a server from before it.

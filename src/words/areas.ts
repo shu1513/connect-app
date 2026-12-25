@@ -100,6 +100,10 @@ import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
+import { FEED_WORDS } from "@/lib/home/feed-words";
+import { INSIGHTS_WORDS } from "@/lib/home/insights-words";
+import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
+import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -280,6 +284,14 @@ export const AREAS = {
   "fewer-hours-terms": FEWER_HOURS_TERMS,
   /** What a look at that step is refused with (piece 3n). Only the server says it. */
   "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
+  /** A host's page "Insights": the graph of her last 30 days with what she talked and earned, the people she talked with, her posts with how each did, the numbers under a post on her own page, and the lines about visits to her page (piece 3u). What names her members or tips waits for part 4. The phone apps carry it for the screen's title while nothing has arrived; the server says the rest. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts on the home page, "New from my hosts", and what stands on every post: when it was written, the "…" at its top right (piece 3u). "Available now", "Call now", "Show more" and "Report" are other areas' sentences. The phone apps carry it for what they say by themselves. */
+  feed: FEED_WORDS,
+  /** A host's short text posts: the line she writes in, the count beside "Post", "Delete" with its box, and what her own posts say to her (piece 3u). Text posts are switched off; the sentences are ready for when they are not. The phone apps carry it for the count, which they make as she types. */
+  posts: TEXT_POST_WORDS,
+  /** Why a text post was not posted, and the line in the place of her writing line once posting is stopped for her (piece 3u). Only the server says it. */
+  "posts-refusals": POST_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

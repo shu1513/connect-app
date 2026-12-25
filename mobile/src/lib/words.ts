@@ -46,6 +46,9 @@ import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
+import { INSIGHTS_WORDS } from "../../../src/lib/home/insights-words";
+import { FEED_WORDS } from "../../../src/lib/home/feed-words";
+import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -117,6 +120,12 @@ export const APP_AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,
+  /** "Insights" (piece 3u): the same. The server sends the screen's sentences; the app says from here the screen's name while nothing has arrived. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts and the top line of every post (piece 3u): the same. The app says from here when a post was written ("Just now", "Yesterday"), what a screen reader says for the "…", and that a press got no answer. */
+  feed: FEED_WORDS,
+  /** A host's short text posts (piece 3u): the same. The app says from here the count beside "Post", which it makes as she types, and that "Post" got no answer. */
+  posts: TEXT_POST_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

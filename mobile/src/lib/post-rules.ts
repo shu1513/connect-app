@@ -4,6 +4,7 @@
  * player may lead, and how the home feed grows.
  */
 import type { AppFeed, AppFeedCard, AppFeedMore, AppFeedTextCard, AppPosts, AppTextPost, AppVideo, AppVideos, AppVideosSlide, AppWriteBox } from "../../../src/lib/app-door/types";
+import { countSaidOf, POSTS_ENGLISH, type PostsSaid } from "../../../src/lib/home/text-post-words";
 
 /** A card of the feed: a host's video, or one of her short text posts (plans/144-text-posts-by-hosts.md, part 4). */
 export type AnyCard = AppFeedCard | AppFeedTextCard;
@@ -70,7 +71,7 @@ export function isVideos(value: unknown): value is AppVideos {
  * else. `takenDown` and `waiting` are only ever set on her own page.
  */
 export function isTextPost(value: unknown): value is AppTextPost {
-  return isThing(value) && isId(value.id) && isText(value.words) && value.words.length <= 4000 && isMoment(value.publishedAt) && isTextOrNull(value.takenDown) && typeof value.waiting === "boolean";
+  return isThing(value) && isId(value.id) && isText(value.words) && value.words.length <= 4000 && isMoment(value.publishedAt) && isTextOrNull(value.takenDown) && typeof value.waiting === "boolean" && (value.takenDownSaid === undefined || isTextOrNull(value.takenDownSaid));
 }
 
 const isCardHost = (host: unknown): boolean => isThing(host) && isHandle(host.handle) && isText(host.name) && isTextOrNull(host.photoId) && isText(host.price);
@@ -164,27 +165,22 @@ export function postLength(typed: string): number {
   return /[^\p{Cf}\s]/u.test(words) ? Array.from(words).length : 0;
 }
 
-/** The count beside "Post": nothing while nothing is written, then "482 left" (red near the end), then "3 over". */
-export function postCount(typed: string, box: Pick<AppWriteBox, "max" | "redFrom" | "left" | "over">): { words: string; red: boolean } | null {
-  const has = postLength(typed);
-  if (has <= 0) return null;
-  const left = box.max - has;
-  return left < 0 ? { words: `${-left} ${box.over}`, red: true } : { words: `${left} ${box.left}`, red: left <= box.redFrom };
+/**
+ * The count beside "Post": nothing while nothing is written, then "482 left" (red near the end), then "3 over".
+ * Each is one whole sentence of the app's own, in the reader's language (`said`; English when left out): the count
+ * changes as she types, so the app writes it. The server's two words `left` and `over` are for copies of the app
+ * from before piece 3u of plans/171, which put the number in front of them.
+ */
+export function postCount(typed: string, box: Pick<AppWriteBox, "max" | "redFrom">, said: PostsSaid = POSTS_ENGLISH): { words: string; red: boolean } | null {
+  return countSaidOf(postLength(typed), box.max, box.redFrom, said);
 }
 
 /**
  * When a post was written, in friendly words, as the website says it: "Just now", whole minutes, whole hours up to
  * a day, "Yesterday" for the day before today by the phone's own calendar. Null from the day before yesterday on:
- * the day itself is then written.
+ * the day itself is then written. The website's own writer, so the two cannot drift apart.
  */
-export function friendlyTime(then: Date, now: Date): string | null {
-  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
-  if (minutes < 24 * 60) return Math.floor(minutes / 60) === 1 ? "1 hour ago" : `${Math.floor(minutes / 60)} hours ago`;
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  return then.getFullYear() === yesterday.getFullYear() && then.getMonth() === yesterday.getMonth() && then.getDate() === yesterday.getDate() ? "Yesterday" : null;
-}
+export { friendlyTime } from "../../../src/lib/home/feed-words";
 
 /** The slide under a confirmed account. */
 export const isVideosSlide = (value: unknown): value is AppVideosSlide => isThing(value) && isText(value.label) && typeof value.on === "boolean" && isText(value.words) && isTextOrNull(value.failing);

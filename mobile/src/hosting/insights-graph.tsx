@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppInsightsGraph } from "../../../src/lib/app-door/types";
-import { BAR, barParts, endSide, GRAPH, graphBoxes, graphPoints } from "@/lib/insights-rules";
+import { numberSaid } from "../../../src/lib/home/insights-words";
+import { BAR, barParts, endSide, GRAPH, graphBoxes, graphPoints, sentenceOf, sentenceWords } from "@/lib/insights-rules";
+import { useLanguage } from "@/lib/language";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -20,6 +22,7 @@ import { type, useColors } from "@/ui/theme";
  */
 export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph; onFollowers: () => void }) {
   const colors = useColors();
+  const language = useLanguage();
   // How wide the drawing is on this phone: known once it has a place on the screen.
   const [width, setWidth] = useState(0);
   const days = graph.days;
@@ -33,7 +36,8 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
     return (
       // (The numbers inside the drawing keep their size: their room is measured. The sentences under the graph say them at the phone's text size.)
       <Text allowFontScaling={false} style={[styles.number, { color: colors.soft }, end === "first" ? styles.atLeft : styles.atRight, over ? { top: ROOM + at.y - 20 } : { top: ROOM + at.y + 6 }]}>
-        {((end === "first" ? first : last).followers ?? 0).toLocaleString("en-US")}
+        {/* A number drawn alone: written the reader's way. */}
+        {numberSaid((end === "first" ? first : last).followers ?? 0, language)}
       </Text>
     );
   };
@@ -50,15 +54,27 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
         // the line breaks.
         <View style={styles.under}>
           <View style={styles.row}>
-            {totals.map((one, at) => (
-              <View key={at} accessible accessibilityLabel={`${one.amount} ${one.word}`} style={styles.part}>
-                <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
-                <Text style={[styles.words, { color: colors.text }]}>
-                  <Text style={styles.bold}>{one.amount}</Text>
-                  {` ${one.word}`}
-                </Text>
-              </View>
-            ))}
+            {totals.map((one, at) => {
+              // The part as one sentence in her language, its amount standing out wherever that language puts it.
+              // A server from before piece 3u of plans/171 sends the amount and its word alone: written one after the other, as before.
+              const parts = sentenceOf(one.said) ?? [{ bold: one.amount }, ` ${one.word}`];
+              return (
+                <View key={at} accessible accessibilityLabel={sentenceWords(parts)} style={styles.part}>
+                  <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
+                  <Text style={[styles.words, { color: colors.text }]}>
+                    {parts.map((part, index) =>
+                      typeof part === "string" ? (
+                        part
+                      ) : (
+                        <Text key={index} style={styles.bold}>
+                          {part.bold}
+                        </Text>
+                      ),
+                    )}
+                  </Text>
+                </View>
+              );
+            })}
             {about ? (
               <Pressable accessibilityRole="button" accessibilityLabel={about.label} onPress={() => askAt(graph.title, about.lines.join("\n\n"))} hitSlop={14} style={styles.about}>
                 <View style={[styles.aboutMark, { borderColor: colors.soft }]}>

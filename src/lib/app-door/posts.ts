@@ -8,27 +8,33 @@ import "server-only";
 import { failingSources } from "@/lib/posts/jobs";
 import { FEED, isPostNetwork, pagePosts, type After } from "@/lib/posts/rules";
 import { TEXT_POSTS } from "@/lib/posts/text-rules";
-import type { TextPostShown } from "@/lib/posts/text";
+import { stoppedSaid, type TextPostShown } from "@/lib/posts/text";
 import { feedCards, feedFor, homeFeedCards, homeFeedFor, NETWORK_NAMES, slidesOf, type FeedCard, type HomeCard, type PostShown } from "@/lib/posts/views";
-import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
-import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
+import { idNeededSaid } from "@/lib/safety/identity-said";
 import type { HostIdStand } from "@/lib/safety/identity-rules";
 import { switches as siteSwitches } from "@/lib/safety/switches";
-import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { AccountsSaid } from "@/lib/profiles/accounts-said";
+import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, isLanguage, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
+import { boxEmptySaid, takenDownSaid, TEXT_POST_WORDS, type PostsSaid } from "@/lib/home/text-post-words";
 import { VIDEO_WORDS, type VideoWords } from "@/lib/posts/video-words";
+import { words } from "@/words/areas";
 import type { AppFeed, AppFeedCard, AppFeedTextCard, AppPosts, AppTextPost, AppVideo, AppVideos, AppVideosSlide, AppWriteBox } from "./types";
 
 /** How many of a host's videos her page shows before "Show more". */
 const SHOWN_FIRST = 6;
 
 /**
- * A video's sentences in the asker's language (the area "videos"; plans/171, piece 3e). A host's page hands them in;
- * English where they are left out, which the home feed does until its own piece (3u) of that plan.
+ * A video's sentences in the asker's language (the area "videos"; plans/171, piece 3e). A host's page and the home
+ * feed hand them in; English where they are left out.
  */
 type VideosIn = { words: VideoWords; language: string };
 const ENGLISH_VIDEOS: VideosIn = { words: VIDEO_WORDS, language: "en" };
+const videosIn = (language: Language): VideosIn => ({ words: words(language, "videos"), language });
+/** A text post's own sentences in that language (the area "posts"; piece 3u). */
+const postsIn = (language: Language): PostsSaid => ({ words: words(language, "posts"), language });
+const languageOf = (said: VideosIn): Language => (isLanguage(said.language) ? said.language : ENGLISH);
 
 const video = (post: { id: string; networkName: string; words: string; publishedIso: string; hidden: boolean; address: string; player: string }, said: VideosIn = ENGLISH_VIDEOS): AppVideo => ({
   id: post.id,
@@ -63,10 +69,18 @@ export function videosFor(hostName: string, videos: PostShown[], viewer: { own: 
 }
 
 const hostOf = (one: HomeCard): AppFeedCard["host"] => ({ handle: one.host.handle, name: one.host.name, photoId: one.host.photoId, price: one.host.price });
-const card = (one: FeedCard): AppFeedCard => ({ suggested: one.suggested ? POST_WORDS.suggested : null, video: video(one.post), host: hostOf(one) });
-const textPost = (post: { id: string; words: string; publishedIso: string; takenDown: string | null; waiting: boolean }): AppTextPost => ({ id: post.id, words: post.words, publishedAt: post.publishedIso, takenDown: post.takenDown, waiting: post.waiting });
+const card = (one: FeedCard, language: Language): AppFeedCard => ({ suggested: one.suggested ? words(language, "feed").suggested : null, video: video(one.post, videosIn(language)), host: hostOf(one) });
+/** `takenDownSaid`: the whole sentence on a post the founder took down, with the founder's few words in it as they were written. */
+const textPost = (post: { id: string; words: string; publishedIso: string; takenDown: string | null; waiting: boolean }, language: Language): AppTextPost => ({
+  id: post.id,
+  words: post.words,
+  publishedAt: post.publishedIso,
+  takenDown: post.takenDown,
+  waiting: post.waiting,
+  takenDownSaid: post.takenDown === null ? null : takenDownSaid(APP_NAME, post.takenDown, postsIn(language)),
+});
 /** A card of either kind (plans/144-text-posts-by-hosts.md, part 4): only for a copy of the app that knows text posts. */
-const anyCard = (one: HomeCard): AppFeedCard | AppFeedTextCard => ("text" in one.post ? { text: textPost(one.post), host: hostOf(one) } : card(one as FeedCard));
+const anyCard = (one: HomeCard, language: Language): AppFeedCard | AppFeedTextCard => ("text" in one.post ? { text: textPost(one.post, language), host: hostOf(one) } : card(one as FeedCard, language));
 
 /**
  * The home feed. `available`: the account ids of the followed hosts who are available now, as the home page worked
@@ -74,52 +88,59 @@ const anyCard = (one: HomeCard): AppFeedCard | AppFeedTextCard => ("text" in one
  *
  * `texts`: this copy of the app knows text posts (`knowsTextPosts`). It is then handed the website's feed, with the
  * followed hosts' text posts among the videos; any other copy is handed the videos alone, exactly as before part 4.
+ *
+ * `language`: the asker's (plans/171, piece 3u). "Report" and "Show more" are a video's words (the area "videos"),
+ * "Call now" is the area "call-now"'s: a sentence stands once.
  */
-export async function feedForApp(personId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[], texts = false): Promise<AppFeed | null> {
+export async function feedForApp(personId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[], texts = false, language: Language = ENGLISH): Promise<AppFeed | null> {
   const feed = texts ? await homeFeedFor(personId, now, available, suggested) : await feedFor(personId, now, available, suggested);
   if (feed.cards.length === 0) return null;
+  const [said, videos] = [words(language, "feed"), words(language, "videos")];
   return {
-    title: feed.cards.every((one) => one.suggested) ? POST_WORDS.feedTitleSuggested : POST_WORDS.feedTitle,
-    note: POST_WORDS.feedCookies,
-    cards: feed.cards.map(anyCard),
+    title: feed.cards.every((one) => one.suggested) ? said.titleSuggested : said.title,
+    note: said.cookies,
+    cards: feed.cards.map((one) => anyCard(one, language)),
     rest: feed.rest,
     atATime: FEED.page,
     hosts: feed.hosts.map((host) => host.handle),
     suggestedHosts: feed.hosts.filter((host) => host.suggested).map((host) => host.handle),
     available: feed.hosts.filter((host) => available.has(host.id)).map((host) => host.handle),
-    report: POST_WORDS.report,
-    callNow: POST_WORDS.feedCallNow,
-    book: POST_WORDS.feedBook,
-    loading: POST_WORDS.feedLoading,
-    end: POST_WORDS.feedEnd,
-    more: POST_WORDS.feedMore,
-    ...(texts ? { videoHosts: feed.hosts.filter((host) => host.videos).map((host) => host.handle), menu: TEXT_WORDS.menu } : {}),
+    report: videos.report,
+    callNow: words(language, "call-now").callNow,
+    book: said.book,
+    loading: said.loading,
+    end: said.end,
+    more: videos.more,
+    ...(texts ? { videoHosts: feed.hosts.filter((host) => host.videos).map((host) => host.handle), menu: said.menu } : {}),
   };
 }
 
 /** The next cards of the feed, by the numbers the home answer gave. Each is looked up afresh for this person. Text posts only for a copy that knows them. */
-export async function moreFeedForApp(personId: string, ids: readonly string[], now: Date, texts = false): Promise<Array<AppFeedCard | AppFeedTextCard>> {
-  return texts ? (await homeFeedCards(personId, ids, now)).map(anyCard) : (await feedCards(personId, ids, now)).map(card);
+export async function moreFeedForApp(personId: string, ids: readonly string[], now: Date, texts = false, language: Language = ENGLISH): Promise<Array<AppFeedCard | AppFeedTextCard>> {
+  return texts ? (await homeFeedCards(personId, ids, now)).map((one) => anyCard(one, language)) : (await feedCards(personId, ids, now)).map((one) => card(one, language));
 }
 
 /**
  * The line a host writes a post in. `stand`: how she stands with the ID check and whether two of her posts were
  * taken down (her own page, where a closed line says why); null where the line is only ever shown open (Home).
+ * `language`: the asker's (English when left out).
  */
-export function writeBoxFor(host: { name: string; photoId: string | null }, stand: { idStand: HostIdStand; stopped: boolean } | null, see: string | null): AppWriteBox {
+export function writeBoxFor(host: { name: string; photoId: string | null }, stand: { idStand: HostIdStand; stopped: boolean } | null, see: string | null, language: Language = ENGLISH): AppWriteBox {
+  const said = postsIn(language);
   return {
     name: host.name,
     photoId: host.photoId,
-    ask: TEXT_WORDS.boxEmpty(host.name.trim().split(/\s+/)[0] ?? host.name),
-    post: TEXT_WORDS.post,
+    ask: boxEmptySaid(host.name, said),
+    post: said.words.post,
     max: TEXT_POSTS.wordsMax,
     redFrom: TEXT_POSTS.countRedFrom,
-    // The app writes the number before the word: "482 left", "3 over".
-    left: TEXT_WORDS.left(0).replace(/^0 /, ""),
-    over: TEXT_WORDS.over(0).replace(/^0 /, ""),
-    closed: stand?.stopped ? `${TEXT_WORDS.stopped} ${SUPPORT_EMAIL}` : null,
-    idNeeded: stand ? hostIdNeededWords(stand.idStand, HOST_ID_WORDS.toUse) : null,
-    see: see ? { label: TEXT_WORDS.seePost, handle: see } : null,
+    // For a copy of the app from before piece 3u of plans/171, which writes the number and then one of these two
+    // English words: "482 left", "3 over". A copy of today says the whole sentence itself, in its own language.
+    left: say(TEXT_POST_WORDS.left, { count: 0 }, ENGLISH).replace(/^0 /, ""),
+    over: say(TEXT_POST_WORDS.over, { count: 0 }, ENGLISH).replace(/^0 /, ""),
+    closed: stand?.stopped ? stoppedSaid(language) : null,
+    idNeeded: stand ? idNeededSaid(stand.idStand, "toUse", language) : null,
+    see: see ? { label: said.words.seePost, handle: see } : null,
   };
 }
 
@@ -132,14 +153,16 @@ export function postsFor(host: { name: string; photoId: string | null }, videos:
   const listed = pagePosts(
     [
       ...videos.map((one) => ({ id: one.id, at: one.publishedAt, card: { video: video({ ...one, publishedIso: one.publishedAt.toISOString() }, said) } })),
-      ...texts.posts.map((post) => ({ id: post.id, at: post.createdAt, card: { text: textPost({ ...post, publishedIso: post.createdAt.toISOString() }) } })),
+      ...texts.posts.map((post) => ({ id: post.id, at: post.createdAt, card: { text: textPost({ ...post, publishedIso: post.createdAt.toISOString() }, languageOf(said)) } })),
     ],
     after,
   );
   if (listed.shown.length === 0 && !texts.box) return null;
   const networks = [...new Set(listed.shown.flatMap((post) => ("video" in post.card ? [post.card.video.network] : [])))];
-  // Her videos' sentences are in the asker's language (plans/171, piece 3e); a text post's own are English until their piece (3u).
+  // Her videos' sentences are in the asker's language (plans/171, piece 3e), and so are a text post's own (piece 3u).
   const own = said.words;
+  const language = languageOf(said);
+  const text = postsIn(language).words;
   return {
     title: say(own.title, { name: host.name }, said.language),
     note: networks.length > 0 ? networks.map((network) => say(own.cookies, { network }, said.language)).join(" ") : null,
@@ -148,15 +171,17 @@ export function postsFor(host: { name: string; photoId: string | null }, videos:
     next: listed.next,
     own: viewer.own,
     report: viewer.signedIn && !viewer.own ? own.report : null,
-    menu: TEXT_WORDS.menu,
+    menu: words(language, "feed").menu,
     hide: own.hide,
     showAgain: own.showAgain,
     hiddenNote: own.hiddenNote,
-    waiting: TEXT_WORDS.waiting,
-    takenDown: TEXT_WORDS.takenDown,
-    onlyYou: TEXT_WORDS.onlyYou,
-    remove: viewer.own ? { label: TEXT_WORDS.remove, title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo } : null,
-    write: viewer.own && texts.box ? writeBoxFor(host, texts.box, null) : null,
+    waiting: text.waiting,
+    // What a copy of the app from before piece 3u writes before the founder's few words, in English. A copy of
+    // today shows each post's own whole sentence (`takenDownSaid`).
+    takenDown: say(TEXT_POST_WORDS.takenDown, { app: APP_NAME, note: "" }, ENGLISH),
+    onlyYou: text.onlyYou,
+    remove: viewer.own ? { label: text.remove, title: text.removeTitle, words: text.removeWords, yes: text.remove, no: text.removeNo } : null,
+    write: viewer.own && texts.box ? writeBoxFor(host, texts.box, null, language) : null,
   };
 }
 

@@ -8,6 +8,10 @@
  */
 import { getIPFromHeader } from "@better-auth/core/utils/ip";
 import { markFor } from "@/lib/app-door/mark";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { INSIGHTS_ENGLISH, INSIGHTS_WORDS, type InsightsSaid } from "@/lib/home/insights-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -105,9 +109,25 @@ export function visitMark(day: string, hostId: string, address: string, browser:
   return markFor("page-visit", day, hostId, address, browser);
 }
 
-const some = (count: number, one: string, many: string): string => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+// plans/171, part 4. (The words of a membership stay English until their part of the plan.)
+const newMembers = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "new member" : "new members"}`;
 
 export type VisitNumbers = { visits: number; requests: number; members: number };
+
+/**
+ * "December 10", inside the small line. No writer of days among the shared ones (src/lib/home/day-names.ts) writes
+ * a month in full without its weekday, so this line has its own small one: English the American way, another
+ * language its own way.
+ */
+function longDay(day: Date, language: Language): string {
+  const written = (tag: string) => new Intl.DateTimeFormat(tag, { month: "long", day: "numeric", timeZone: "UTC" }).format(day);
+  if (language === ENGLISH) return written("en-US");
+  try {
+    return written(language);
+  } catch {
+    return written("en-US");
+  }
+}
 
 /**
  * The lines a host reads under "Share my link": the last 7 days, the 7 days before, and the small line.
@@ -116,13 +136,17 @@ export type VisitNumbers = { visits: number; requests: number; members: number }
  * (choice K). In the first 14 days there is no second line (`before` is null), and the small line says since when
  * visits are counted (choice L). With `membersNamed` false no members are named at all: that is the phone apps'
  * line while their own memberships switch is off (choice K, part 2).
+ *
+ * `said`: the area "insights" in the reader's language (English when left out).
  */
-export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null; membersNamed?: boolean }): string[] {
+export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null; membersNamed?: boolean }, said: InsightsSaid = INSIGHTS_ENGLISH): string[] {
   const { last, before, since } = input;
+  const words = said.words.visits;
   const members = input.membersNamed !== false && (input.offersMembership || last.members > 0 || (before?.members ?? 0) > 0);
-  const rest = (numbers: VisitNumbers) => ` · ${some(numbers.requests, "call request", "call requests")}${members ? ` · ${some(numbers.members, "new member", "new members")}` : ""}`;
-  const lines = [`Last 7 days: ${some(last.visits, "visit", "visits")} to your page${rest(last)}`];
-  if (before) lines.push(`The 7 days before: ${some(before.visits, "visit", "visits")}${rest(before)}`);
-  lines.push(since ? `Visits are an estimate. Counted since ${since.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}.` : "Visits are an estimate.");
+  const withMembers = (line: string, numbers: VisitNumbers) => (members ? `${line} · ${newMembers(numbers.members)}` : line);
+  const lines = [withMembers(say(words.last, { days: VISITS.periodDays, visits: last.visits, requests: last.requests }, said.language), last)];
+  if (before) lines.push(withMembers(say(words.before, { days: VISITS.periodDays, visits: before.visits, requests: before.requests }, said.language), before));
+  // The day stands inside the sentence, so it follows it: English while the sentence still waits.
+  lines.push(since ? say(words.estimateSince, { day: longDay(since, sentenceLanguage(words.estimateSince, INSIGHTS_WORDS.visits.estimateSince, said.language)) }, said.language) : words.estimate);
   return lines;
 }

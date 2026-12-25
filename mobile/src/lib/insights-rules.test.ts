@@ -1,4 +1,4 @@
-import { BAR, barHeight, barParts, endSide, GRAPH, graphBoxes, graphPoints, homeNumbersKind, isInsights } from "./insights-rules";
+import { BAR, barHeight, barParts, endSide, GRAPH, graphBoxes, graphPoints, homeNumbersKind, isInsights, sentenceOf, sentenceWords } from "./insights-rules";
 
 const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `Dec ${at + 1}`, followers }));
 const insights = {
@@ -117,6 +117,17 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     for (const totals of [[talked, earned], [earned], []]) expect(isInsights({ ...whole, graph: { ...graph, totals } })).toBe(true);
     expect(isInsights({ ...whole, graph })).toBe(true);
     for (const totals of [null, "9 hours", [null], [{ amount: "", word: "talked" }], [{ amount: "$412.50" }], [{ amount: 41250, word: "earned" }]]) expect(isInsights({ ...whole, graph: { ...graph, totals } })).toBe(false);
+  });
+  it("a part of that line as one sentence (plans/171, piece 3u): drawn in the order its language puts it; without one, the amount and its word as before", () => {
+    // A server of today sends the sentence with each part; the answer is taken with it and without it.
+    expect(isInsights({ ...whole, graph: { ...graph, totals: [{ amount: "$412.50", word: "earned", said: ["Verdient: ", { bold: "$412.50" }] }] } })).toBe(true);
+    expect(sentenceOf([{ bold: "9 hours 30 minutes" }, " talked"])).toEqual([{ bold: "9 hours 30 minutes" }, " talked"]);
+    // A made-up German puts the word first: the app draws it as it came.
+    expect(sentenceOf(["Verdient: ", { bold: "$412.50" }])).toEqual(["Verdient: ", { bold: "$412.50" }]);
+    expect(sentenceWords(["Verdient: ", { bold: "$412.50" }])).toBe("Verdient: $412.50");
+    expect(sentenceWords([{ bold: "9 hours 30 minutes" }, " talked"])).toBe("9 hours 30 minutes talked");
+    // None sent (a server from before), or something the screen cannot draw: the screen falls back to the amount and its word.
+    for (const none of [undefined, null, [], "9 hours", [{ time: "2026-12-01T10:00:00.000Z" }], [5]]) expect(sentenceOf(none)).toBeNull();
   });
   it("takes the \"i\" at the end of that line: its name and its lines, null, or left out", () => {
     const about = { label: "About these numbers", lines: ["Talked: 30 minutes in your calls."] };

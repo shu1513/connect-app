@@ -2,11 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SeenPosts } from "./seen-posts";
-import { TextCard, VideoCard } from "./video-posts";
+import { TextCard, VideoCard, type VideoSaid } from "./video-posts";
 import { warm } from "./warm-ui";
 import { cardsStill } from "@/lib/posts/rules";
-import { POST_WORDS } from "@/lib/posts/words";
 import type { HomeCard } from "@/lib/posts/views";
+
+/**
+ * What the feed says, in the reader's language (the areas "feed" and "videos"; plans/171, piece 3u): the home page
+ * hands it in (`homeFeedSaid`, src/lib/posts/post-said.ts). `card`: what each post's card says.
+ */
+export type HomeFeedSaid = { title: string; titleSuggested: string; suggested: string; cookies: string; loading: string; end: string; more: string; card: VideoSaid };
 
 /** How many cards are asked for at a time. */
 const AT_A_TIME = 10;
@@ -28,14 +33,14 @@ const AT_A_TIME = 10;
  * a button draws the eye from the post, and the words on every post feel too commercial). Her price and the
  * calendar are on her page.
  */
-export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
+export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]>; said: HomeFeedSaid }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
   const [cards, setCards] = useState(props.first);
   const [rest, setRest] = useState(props.rest);
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   const busy = useRef(false);
   const end = useRef<HTMLDivElement | null>(null);
-  const { more } = props;
+  const { more, said } = props;
 
   const load = useCallback(async () => {
     if (busy.current || rest.length === 0) return;
@@ -78,19 +83,19 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
   return (
     <section className={`${warm.card} mt-6`} aria-labelledby="home-feed-title" data-home-feed>
       <h2 id="home-feed-title" className="text-lg font-bold">
-        {shown.length > 0 && shown.every((card) => card.suggested) ? POST_WORDS.feedTitleSuggested : POST_WORDS.feedTitle}
+        {shown.length > 0 && shown.every((card) => card.suggested) ? said.titleSuggested : said.title}
       </h2>
       {/* The cookie line is said only where a video is in the list. */}
-      {shown.some((card) => !("text" in card.post)) && <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>}
+      {shown.some((card) => !("text" in card.post)) && <p className="text-sm text-[#57534e]">{said.cookies}</p>}
       <ul className="mt-2" aria-busy={state === "loading"}>
         {shown.map(({ post, host, suggested }) => {
           const now = available.has(host.id);
           return (
             <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-kind={"text" in post ? "text" : "video"} data-feed-suggested={suggested ? "" : undefined}>
-              {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
+              {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{said.suggested}</p>}
               {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
               {/* Whether she is available now is taken from the newest answer, not from when the card was made: a green dot after her name. */}
-              {"text" in post ? <TextCard post={post} own={false} report host={{ ...host, available: now }} /> : <VideoCard post={post} own={false} report host={{ ...host, available: now }} />}
+              {"text" in post ? <TextCard post={post} own={false} report host={{ ...host, available: now }} said={said.card} /> : <VideoCard post={post} own={false} report host={{ ...host, available: now }} said={said.card} />}
             </li>
           );
         })}
@@ -99,8 +104,8 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
       <SeenPosts ids={shown.map((card) => card.post.id)} />
       <div ref={end} aria-hidden />
       <p className="text-sm text-[#57534e]" role="status">
-        {state === "loading" && POST_WORDS.feedLoading}
-        {state !== "loading" && rest.length === 0 && cards.length > AT_A_TIME && POST_WORDS.feedEnd}
+        {state === "loading" && said.loading}
+        {state !== "loading" && rest.length === 0 && cards.length > AT_A_TIME && said.end}
       </p>
       {state === "failed" && (
         <button
@@ -112,7 +117,7 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
           className="inline-flex min-h-11 items-center underline underline-offset-2"
           data-feed-more
         >
-          {POST_WORDS.feedMore}
+          {said.more}
         </button>
       )}
     </section>
