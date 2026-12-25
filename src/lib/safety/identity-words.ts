@@ -96,7 +96,8 @@ export const ID_CHECK_EMAILS = {
   // The email to the account that already has the ID, in English (`idHolderEmail` writes it for its receiver).
   holderSubject: say(ENGLISH_SAFETY_EMAIL.terms.idSubject, { app: APP_NAME }, ENGLISH),
   holderEmail: holderLines(ENGLISH_SAFETY_EMAIL),
-  // plans/171, part 5.
+  // The three below in English, for the check script that looks for them. The email itself reads them in the host's
+  // language from the area "booking-email-terms" (src/lib/booking/email-words.ts; a test there holds the two equal).
   /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
   inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
@@ -159,7 +160,7 @@ export const idNeededLineOf = (line: IdNeededLine | IdNeededEnglish): IdNeededLi
  */
 // Her requests, "Available now", her posts and a kept or proposed time ask `idNeededSaid` (./identity-said.ts) with
 // their reader's language. Still read under these names: by the steps that throw one of the four refusals, by her
-// list of requests to name the line it wants, and by the emails (part 5).
+// list of requests to name the line it wants.
 export const HOST_ID_WORDS = {
   toAccept: ID_CHECK_WORDS.needed.toAccept,
   toUse: ID_CHECK_WORDS.needed.toUse,
@@ -168,7 +169,7 @@ export const HOST_ID_WORDS = {
   refusedNow: ID_CHECK_REFUSALS.beforeNow,
   refusedMembership: ID_CHECK_REFUSALS.beforeMembership,
   refusedKeep: ID_CHECK_REFUSALS.beforeKeep,
-  // plans/171, part 5.
+  // In English, for the check script (see ID_CHECK_EMAILS).
   inEmail: ID_CHECK_EMAILS.inEmail,
   inEmailPending: ID_CHECK_EMAILS.inEmailPending,
   inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,

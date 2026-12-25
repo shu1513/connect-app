@@ -7538,6 +7538,95 @@ nobody but the founder can see any of it):**
   mistake. A reason the founder typed is shown as she typed it. The twelve rule titles also
   stand in the rules of the terms: once translated, a reader sees a rule's title in their
   language beside English terms. Is that acceptable until the legal pages are translated?
+- 62. Emails, the app's own messages, phone notifications and calendar entries in the
+  receiver's language (plan 171, part 5). Until now every email was English. They can now
+  be written in the language the person chose, once the founder opens that language and
+  the emails are translated into it; until then a person gets English, the whole email.
+  What is written is kept as written: an email, a message or a calendar entry is not
+  rewritten when the person changes their language later, and the founder's own page of
+  sent emails shows each one in the language it was written in. Notices to the founder
+  stay English. Three questions that hold for every point from 63 to 70: (a) when a
+  notice that sets a deadline, states an amount or says what happens next is sent in a
+  translation, which wording counts, the translation the person received or the English
+  it was translated from? (b) must such a notice also carry the English, or a line that
+  says the English version governs? (c) is it enough that the record keeps the words as
+  sent, in the language sent? Each group below ends in "-terms". The app writes
+  to a person in their language only once the emails' greeting and footer are translated
+  into it, so as long as these questions are open a round of translating leaves the
+  emails out, and every email, message, notification and calendar entry stays English as
+  a whole (no email that is half translated).
+- 63. Emails about bookings (piece 5b), group `booking-email-terms` (31 sentences,
+  `src/lib/booking/email-words.ts`, lines 148 to 214): what is held and not charged, the
+  cut-off by which a card must be confirmed and what happens after it, the cancelling
+  rules as an email states them, a payment that is owed, and the three lines about the ID
+  check a host must pass before she can accept. And about kept, proposed and moved times
+  (piece 5c), group `times-email-terms` (8 sentences,
+  `src/lib/booking/times-email-words.ts`, lines 82 to 98): until when a kept or proposed
+  time stands, what happens to the request and the card when it ends, and that the hold
+  is made again after a move.
+- 64. Emails about memberships (piece 5d), group `membership-email-terms` (112 sentences,
+  `src/lib/membership/email-sentences.ts`, lines 133 to 334): the receipt of a month, a
+  payment that failed and its deadline, a pause and its reason for the member and for
+  the host, an ended membership with the note about cancelling within 14 days, what is
+  paid back and how, an invitation and its end, a stopped and a restored renewal, a lower
+  price, an offer of less or more time and its outcomes, and the reminder before a month
+  ends (the notice of the next payment). The reminder is dropped before sending when
+  what it says is no longer true; that check compares saved facts (amount, minutes,
+  offer, reason), not the words, so it works the same in every language.
+- 65. Emails about refunds (piece 5e), group `refund-email-terms` (24 sentences,
+  `src/lib/refunds/email-sentences.ts`, lines 76 to 127): the host's deadline to answer
+  in each of its forms and the reminder, the answer and where member money goes, the
+  app's own answer, a request that was closed or answered with no, a refund on its way,
+  and member time given back. The emails also carry sentences of `refund-terms` (point
+  49).
+- 66. Emails about bank disputes (piece 5f), group `dispute-email-terms` (27 sentences,
+  `src/lib/disputes/email-words.ts`, lines 107 to 168): for the host, the deadline to
+  choose and what happens without a choice, what is held, what the bank decides, and the
+  take-back after a message and 14 days; for the customer, what they cannot start while
+  the dispute is open, that a membership ends, and what each ending means. And about
+  money owed and taken back (piece 5g), group `takeback-email-terms` (48 sentences,
+  `src/lib/disputes/takeback-email-words.ts`, lines 99 to 195): what is owed or taken,
+  how the amount is worked out, from when it is taken (14 days, 3 days), her way to
+  object and that an email alone stops nothing, what is no longer owed, and a lowered
+  amount. These are the notices the 14 days run from: question (a) matters most here.
+- 67. Emails about money to a host (piece 5h), group `payout-email-terms` (37 sentences,
+  `src/lib/payments/payout-email-words.ts`, lines 81 to 163): why the app sent her
+  earnings by itself (after 90 days, a reminder at 75), what was sent and what was not,
+  the collection charge, when the app tries again, what Stripe pays and in which money,
+  what she must put right at Stripe, and the new top price with the requests it applies
+  to.
+- 68. Emails about contributions and tips (piece 5i, website only), group
+  `contribution-email-terms` (52 sentences,
+  `src/lib/contributions/contribution-email-words.ts`, lines 140 to 225): a monthly
+  contribution agreed, the hold, a failed payment, nothing charged, a refund, a pause, an
+  end. The email that confirms a monthly contribution quotes the box the person ticked.
+  The record keeps the box's version, not the language it was shown in. So the email
+  quotes today's version in the receiver's language at the moment the email is written,
+  and an older version in English, as recorded. Is that the right text to quote, or
+  must the language shown at the tick be recorded too?
+- 69. Emails about safety, pauses, profile decisions and deleting (piece 5j), groups
+  `safety-email-terms` (51 sentences, `src/lib/safety/email-words.ts`, lines 45 to 141)
+  and `profile-email-terms` (23 sentences, `src/lib/profiles/email-words.ts`, lines 58 to
+  81, with the two deleting emails in `src/lib/profiles/delete-words.ts`, lines 281 to
+  308): the outcome of a report, a reminder of the rules, a paused account and what the
+  pause stops, the warning about low ratings, the face check before a host's calls, an
+  ID used for another account, a host who is not taking calls after missed calls, a page
+  approved, declined or suspended, an account taken off, closed or deleted, and what was
+  removed. A reason the founder typed is written as typed; a rule's title is written in
+  the receiver's language beside English rules (as point 61). One gap, left as it is: a
+  person whose deleting takes more than one round has their language removed first, so
+  the last email ("your account is deleted") can be English for someone who read
+  everything else in their language. Is that acceptable?
+- 70. The emails that are switched off (piece 5k): to followers, "Notify me" and a quiet
+  host. They stay off until there is a postal address. Their wording that United States
+  advertising-email law asks for can be translated like the rest: "Advertisement. To stop
+  emails like this: {url}" (`quiet-host-email-terms`,
+  `src/lib/profiles/quiet-host-email-words.ts`, line 33), "Stop telling me about {host}:"
+  (`wait-email-terms`, `src/lib/waits/email-words.ts`, line 45), and the four lines under
+  a follower email (why the person gets it, how to stop it; group `email-frame`,
+  `src/lib/email-frame-words.ts`). The postal address line itself is written unchanged in
+  every language. May the word "Advertisement" and the how-to-stop line be translated for
+  a receiver in the United States who reads another language?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
