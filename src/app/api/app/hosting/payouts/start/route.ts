@@ -1,8 +1,8 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { startPayoutsFor } from "@/lib/app-door/payouts";
 import type { AppHostingPayoutsStart } from "@/lib/app-door/types";
 import { PayoutSetupError } from "@/lib/payments/hosts";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
+import { words } from "@/words/areas";
 
 /**
  * Starts the payout setup at Stripe, or goes on with it, from the phone app
@@ -27,8 +27,9 @@ export async function POST(request: Request) {
     return answer({ url: await startPayoutsFor({ id: me.id, email: me.email, name: me.name }, typeof sent.earlier === "string" ? sent.earlier : null) } satisfies AppHostingPayoutsStart);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    if (error instanceof PayoutSetupError) return refuse("not_valid", error.message);
+    // Said in the asker's language (plans/171, piece 3h).
+    if (error instanceof PayoutSetupError) return refuseWith("not_valid", error, asked.language);
     console.error("[payments] could not start payout setup for the app", error instanceof Error ? error.name : "error");
-    return refuse("not_valid", PAYOUT_WORDS.notStartedNow);
+    return refuse("not_valid", words(asked.language, "payouts").notStartedNow, undefined, asked.language);
   }
 }

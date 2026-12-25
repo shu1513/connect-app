@@ -12,6 +12,7 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { Refusal } from "@/lib/home/refusal";
 import { payoutAccountRequest } from "./host-account";
+import { PAYOUT_REFUSALS } from "./payout-refusals";
 import { accountOf, madeForHerPlaceNow, payWayOf, type MadeFor } from "./pay-way";
 import { connectWayAccountOf, placeOf, type PlaceAccount } from "./place";
 import { stripe } from "./stripe";
@@ -32,16 +33,15 @@ type AccountView = {
  *
  * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
  * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
- * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
- * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text is shown as it is, in English:
+ * its message is that text, to the letter.
  */
 export class PayoutSetupError<T extends string = string> extends Refusal<T> {}
 
-const NO_PROFILE = "Send your host profile first. Your payout account is opened for the country you say you are based in.";
-/** Said both when Stripe names another country and when it names none: either way the account cannot be used. */
-/** She changed her country in the very moment payout setup was opening an account for the country before. */
-const COUNTRY_JUST_CHANGED = "Your country was changed a moment ago. Please press \"Set up payouts\" again.";
-const WRONG_COUNTRY = "We could not confirm that your payout account at Stripe is in the country on your host profile, so payout setup cannot go on. Please write to support.";
+// The sentences stand in the area "payout-refusals" (./payout-refusals.ts; plans/171, piece 3h).
+const NO_PROFILE = PAYOUT_REFUSALS.noProfile;
+const COUNTRY_JUST_CHANGED = PAYOUT_REFUSALS.countryJustChanged;
+const WRONG_COUNTRY = PAYOUT_REFUSALS.wrongCountry;
 
 async function settingsFor(userId: string) {
   await db.insert(schema.hostSettings).values({ userId }).onConflictDoNothing();

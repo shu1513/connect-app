@@ -32,8 +32,10 @@ import { say } from "../../../../src/lib/home/say";
 export default function HostProfileScreen() {
   const { refresh: askOpening } = useOpening();
   // What this screen says by itself about her profile, in the reader's language (plans/171, piece 3d); the rest is the server's.
-  // The tick for the Host Agreement is the server's whole sentence (piece 3c); the card "Change my country" waits for its own piece.
+  // The tick for the Host Agreement is the server's whole sentence (piece 3c); so is nearly all of the card "Change my country" (piece 3h).
   const own = useWords("host-profile");
+  const country = useWords("country");
+  const noPage = useWords("payouts").noPage;
   const listed = useWords("host-card");
   const closeList = useWords("app").closeList;
   const language = useLanguage();
@@ -179,7 +181,7 @@ export default function HostProfileScreen() {
   /** Opens Stripe's own form for a move, if that is what the server gave: only ever an address of Stripe's own. */
   async function openStripe(address: unknown, still: () => boolean) {
     if (!isStripePayoutPage(address) || !still()) return;
-    if (!(await openOutside(address, still))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
+    if (!(await openOutside(address, still))) setSaid(noPage);
   }
 
   /** "Continue at Stripe" (asks for a fresh link: a link works once) and "Cancel the move". */
@@ -239,7 +241,7 @@ export default function HostProfileScreen() {
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
                 {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
                 {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
-                <TextLink label={open === "newCountry" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
+                <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
                   ? countryChange.countries.map((one) => (
                       <Tick
@@ -259,8 +261,9 @@ export default function HostProfileScreen() {
                   kind="plain"
                   disabled={sending || newCountry === ""}
                   onPress={() =>
-                    askAt(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.notes?.[newCountry] ? `${countryChange.notes[newCountry]} ` : ""}${countryChange.hint}`, [
-                      { text: "Not yet", style: "cancel" },
+                    // (Whole sentences, one after the other: the country she picked, what the server says about it, and what the press does.)
+                    askAt(countryChange.sure, [say(country.sureCountry, { country: labelOf(countryChange.countries, newCountry) }, language), ...(countryChange.notes?.[newCountry] ? [countryChange.notes[newCountry]] : []), countryChange.hint].join(" "), [
+                      { text: own.notYet, style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
                     ])
                   }
@@ -276,7 +279,7 @@ export default function HostProfileScreen() {
                   label={move.cancel}
                   onPress={() =>
                     askAt(move.cancel, move.cancelSure, [
-                      { text: "Not yet", style: "cancel" },
+                      { text: own.notYet, style: "cancel" },
                       { text: move.cancel, style: "destructive", onPress: () => void moveStep("move-cancel") },
                     ])
                   }
@@ -284,7 +287,7 @@ export default function HostProfileScreen() {
               </>
             ) : (
               // (A server older than this change says nothing here: the website was the place then, and still is one.)
-              <Words soft>{page.profile?.countryFixed ?? `A wrong country can be changed on the ${APP_NAME} website, until your first request or booking.`}</Words>
+              <Words soft>{page.profile?.countryFixed ?? say(country.onWebsite, { app: APP_NAME }, language)}</Words>
             )}
           </Card>
         </>

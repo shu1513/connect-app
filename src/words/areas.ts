@@ -93,6 +93,12 @@ import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
 import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
 import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
 import { VIDEO_WORDS } from "@/lib/posts/video-words";
+import { COUNTRY_CHANGE_WORDS } from "@/lib/home/country-words";
+import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
+import { FEE_TERMS } from "@/lib/payments/fee-terms";
+import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
+import { COUNTRY_REFUSALS } from "@/lib/profiles/country-refusals";
+import { COUNTRY_TERMS } from "@/lib/profiles/country-terms";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -255,6 +261,18 @@ export const AREAS = {
   intro: INTRO_VIDEO_WORDS,
   /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
   videos: VIDEO_WORDS,
+  /** "Getting paid": where a host's payout account at Stripe stands, on the website's Hosting page and on the apps' payouts screen, with the page Stripe sends her back to (piece 3h). The apps carry it. */
+  payouts: GETTING_PAID_WORDS,
+  /** What setting up a payout account is refused with (piece 3h). Only the server says it. */
+  "payout-refusals": PAYOUT_REFUSALS,
+  /** A host changes the country she is based in, at once or by a move to another country: the form under "Based in", a move while it is under way, and what each step answers with (piece 3h). The apps carry it. */
+  country: COUNTRY_CHANGE_WORDS,
+  /** What a host reads before she changes her country, starts a move or cancels one: what the press does to her payout account and to where her earnings go (piece 3h). She goes ahead on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "country-terms": COUNTRY_TERMS,
+  /** What a change of country and a move are refused with (piece 3h). Only the server says it. */
+  "country-refusals": COUNTRY_REFUSALS,
+  /** The fee wording a host reads: the fee in words behind "Fees and how I am paid", the fee worked out for her price, the six countries' own fee, and the money she is paid in (piece 3h). It states what she is charged and when she is paid, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "fee-terms": FEE_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

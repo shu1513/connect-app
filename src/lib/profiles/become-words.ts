@@ -16,6 +16,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import type { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { sentenceLanguage } from "@/lib/home/day-names";
+import { percentIn } from "@/lib/home/percent";
 import { say } from "@/lib/home/say";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
@@ -190,15 +191,6 @@ export function afterSaid(words: BecomeWords, viewer: BecomeViewer, on: Networks
   if (!on.instagram && !on.tiktok && !on.youtube) return null;
   if (viewer === "visitor") return say(words.after, { app: APP_NAME, networks: networksInside(words, on, words.after, BECOME.after, language) }, language);
   return viewer === "member" ? say(words.afterMember, { networks: networksInside(words, on, words.afterMember, BECOME.afterMember, language) }, language) : null;
-}
-
-/** "4.9", "2": hundredths of a percent as a percentage, without a needless ".0", as the reader's language writes a number ("4,9"). */
-function percentIn(bps: number, language: string): string {
-  try {
-    return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(bps / 100);
-  } catch {
-    return String(bps / 100);
-  }
 }
 
 /** The six questions with their answers, each amount and rate taken from the terms the code charges by. */

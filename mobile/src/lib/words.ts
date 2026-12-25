@@ -42,6 +42,8 @@ import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 import { HOST_PROFILE_WORDS } from "../../../src/lib/home/host-profile-words";
 import { ACCOUNTS_WORDS } from "../../../src/lib/home/accounts-words";
+import { GETTING_PAID_WORDS } from "../../../src/lib/home/getting-paid-words";
+import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -105,6 +107,10 @@ export const APP_AREAS = {
   "host-profile": HOST_PROFILE_WORDS,
   /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
   accounts: ACCOUNTS_WORDS,
+  /** "Getting paid" (piece 3h): the same. The server sends the payouts screen's sentences; the app says the heading while they are on their way and one sentence of its own. */
+  payouts: GETTING_PAID_WORDS,
+  /** A host changes her country (piece 3h): the same. The app says the question's first sentence itself; what she reads before she presses is the server's to say (the area "country-terms"). */
+  country: COUNTRY_CHANGE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 
