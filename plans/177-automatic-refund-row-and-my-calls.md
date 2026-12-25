@@ -12,15 +12,21 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
 
 ## Today
 
-- **An automatic refund.** Sam asks for a refund for a "Connection issue", and "Call connection" clearly shows that
-  Maya's connection was bad. The app answers by itself: the call is not charged (plans/77-bad-connection-refund.md).
-  Maya gets one email and one notification on her phone, and the reason stands on that call's page. Her home page
-  shows nothing. A row "Sam asked for a refund" is there only while a request waits for HER answer.
+- **An automatic refund.** Sam asks for a refund for a "Connection issue", "Call connection" clearly shows that
+  Maya's connection was bad, and nothing else stands in the way (no money of the call taken yet, no block before its
+  end, no member month disputed at a bank). The app answers by itself: the call is not charged
+  (plans/77-bad-connection-refund.md). Maya gets one email, and a notification on her phone if she has them on; the
+  reason stands on that call's page. Her home page shows nothing. A row "Sam asked for a refund" is there only
+  while a request waits for HER answer.
 - **The list of calls.** On the website it is "Past calls", a link at the bottom of Home, for hosts and customers:
   the calls that are over, the newest first, each with its day, the other person, a status such as "Full refund",
   the reader's own rating, and "Details", which opens the call's page. Coming calls are not on it. In the phone apps
   the same place is the tab "Calls", and it already has both: "Coming calls" on top, "Past calls" under them.
-- **The way back.** The link at the top of a call's page reads "← My calls" today and leads to Home.
+- **The two lists do not say the same.** A line in the phone apps also shows the call's length, its charge and
+  "Finished". On the website the founder cut "Finished" and the plain charge on 21 December 2026 (less to read), and
+  the length was never there.
+- **The way back.** The link at the top of a call's page reads "My calls" (before the call) or "← My calls" (after
+  it), and both lead to Home.
 
 ## Part 1: the row "Sam got an automatic refund"
 
@@ -33,11 +39,15 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
 3. **Which calls.** A call Maya hosted whose refund request the app answered by itself. Never a request she answered,
    and never one the founder answered by hand.
 4. **Where it leads.** Pressed whole, it opens that call's page right at the refund notice, where the reason and the
-   record stand. *(The founder's: "leads to the page of this call or its refund status/reason".)*
-5. **When it goes away.** Once Maya has opened that call's page after the decision, whichever way she got there (the
-   row, the link in her email, the notification on her phone, "My calls"), on any of her devices. And 14 days after
-   the decision at the latest, opened or not: that is the time the notice gives her to write to us. There is no "×".
+   record stand. In the phone apps it opens the call's results screen and moves down to the notice. *(The founder's:
+   "leads to the page of this call or its refund status/reason".)*
+5. **When it goes away.** Once the notice has been on Maya's own screen, whichever way she got there (the row, the
+   link in her email, the notification on her phone, "My calls"), on any of her devices. And 14 days after the
+   decision at the latest, seen or not: that is the time the notice gives her to write to us. There is no "×".
    *(Mine; Astra would say 7 days.)*
+   One exception, accepted: a phone app installed before this part cannot tell the server that she looked. If she
+   reads the notice only there, the row stays on her other devices until she opens it on the website or in a new
+   app, or the 14 days are over.
 6. **A member's call reads the same.** When Sam's call was paid with member minutes, nothing was charged and no
    member time is used; the row still says "got an automatic refund". *(Mine.)*
 7. **Nothing new for Sam.** He has the answer and the reason on the call's page, in his email and on his phone
@@ -46,21 +56,26 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
 ## Part 2: "My calls"
 
 8. **The name.** The link on Home and the page's title read "My calls" in place of "Past calls". In the phone apps
-   the tab "Calls" reads "My calls" too. *(The founder's; that the tab follows is mine.)*
+   the tab "Calls" reads "My calls" too. *(The founder's; that the tab follows is mine.)* "My calls" is a sentence the
+   app already has, so nothing new waits for a translation.
 9. **Coming calls on top, on the website too.** The page begins with "Coming calls": every call of the reader's that
    is not over, the soonest first, also one far ahead that Home does not load. Each is drawn as Home draws a coming
    call and opens its own page. Under them stands "Past calls", the list as it is today. With no coming call, that
-   first part is not drawn at all. *(The founder's: "with coming calls on top".)*
-10. **A line of a past call stays as it is.** No length, no plain amount and no refund reason are added to it. The
-    founder cut "Finished" and the plain "Charged $50.00" from these lines on 21 December 2026 to have less to read;
-    all three stand one press away, on the call's page. *(Mine, with Astra; see "What is not built".)*
+   first part is not drawn at all. Each of the two lists has its own pages of 50, and turning a page of one leaves
+   the other where it was. *(The founder's: "with coming calls on top".)*
+10. **A line of a past call stays as it is, on the website and in the apps.** Nothing is added to the website's line
+    and nothing is taken from the apps' line, until the founder says which of the two the other should follow (the
+    last question below). *(Mine, with Astra; see "What is not built".)*
 11. **The way back from a call's page.** The link at its top leads to where she came from. From Home, from an email
-    or from a notification it reads "← Home" and leads Home. From the list it reads "← My calls" and leads back to
-    the list. Today it says "← My calls" and leads Home, which would no longer be true. In the phone apps the
-    system's own "back" already returns to where she came from. *(The founder's wish for a back button; the rule is
-    mine.)*
+    or from a notification it reads "← Home" and leads Home. Opened from the list it reads "← My calls" and leads
+    back to the list. Today it says "My calls" and leads Home, which would no longer be true. The list's own links
+    carry that mark; after a further step on the call's page (she sends a rating, she goes on from the call to its
+    results) the link reads "← Home" again, and her browser's own "back" still returns her to the list. In the phone
+    apps the system's "back" already returns to where she came from. *(The founder's wish for a back button; the
+    rule is mine. Astra would carry the mark through every step; I did not: that is machinery for a link.)*
 12. **What keeps its name.** The fold-out "Past calls (3)" on the page about one person: it lists only past calls
-    with that person. The heading "Past calls" inside the list. The Android notification group "My calls".
+    with that person. The heading "Past calls" inside the list, on the website and in the apps (so an app installed
+    today keeps a true heading). The Android notification group "My calls".
 
 ## How it is built
 
@@ -71,11 +86,15 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
   call she hosted. Newest first, after the rows that wait for her.
 - **Drawing a page never writes.** The moment is set by the browser's own small request a moment after the call's
   page is really on her screen (as today's suggestions are made, `src/components/suggestions-watch.tsx`), and in the
-  apps by a step of the results screen. So a link preview in an email program, or the website loading a page ahead,
-  does not count as "she opened it". Only the call's host can set it, only for a request the app answered by itself,
-  and it is set once.
-- `src/lib/home/refund-row.ts` and the area "refund": one new sentence, "{name} got an automatic refund", with the
-  same stand-in for a name that may not be shown ("This customer").
+  apps by a new step the results screen sends once the app's answer has loaded and the screen is in front (the
+  screen loads the call and its refund apart: one can arrive without the other). So a link preview in an email
+  program, or the website loading a page ahead, does not count as "she saw it". It is set once, only for a request
+  the app answered by itself, and only by the person who is that call's host: the founder looking at somebody's
+  call leaves the row alone. After it is set, Home is read fresh, so her browser's "back" does not show the row
+  again.
+- `src/lib/home/refund-row.ts` and the area "refund": one new sentence, "{name} got an automatic refund". Sam's name
+  is shown exactly as the row "Sam asked for a refund" beside it shows it. This sentence waits in English in the
+  other 23 languages until the founder says "translate".
 - `src/app/page.tsx`, `src/lib/home/gather.ts`: the row on the website.
 - `src/lib/app-door/home.ts`, `types.ts`, `mobile/src/home/refund-rows.tsx`: the rows travel to the apps as a list of
   their own. An app installed before this part gets a list it does not know and shows nothing; it never shows "Sam
@@ -85,9 +104,10 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
 
 **Part 2.**
 - `src/app/calls/page.tsx`: the title, and the coming calls on top from `comingCallRows` (`src/lib/home/list-calls.ts`),
-  which the phone apps already use. Each list has its own pages of 50.
-- The areas "home" (`pastCalls`), "call" and "app" (`placeCalls`): the words. A new English sentence waits in English
-  in the other 23 languages until the founder says "translate".
+  which the phone apps already use. Two page numbers in the web address, each kept when the other changes.
+- The words: the title, the Home link and the apps' tab read the sentence the app has (`myCalls`, area "call").
+  `pastCalls` (area "home") stays "Past calls": it is the heading of the past list, and the server sends it to the
+  apps as that.
 - `src/app/calls/[id]/page.tsx` and `results/page.tsx`: the link at the top, by where she came from (a mark in the
   web address of the links on the list).
 - The check scripts that name "Past calls" or the old link (`home-check`, `journey-check`, `phone-size-check`,
@@ -101,16 +121,32 @@ a new build for both.
 
 ## What is not built, and why (kept up to date)
 
-- **The call's length, its amount and the refund reason on a line of the list** (the founder's first idea, after
-  Uber's "rides"). Not built: the founder cut the plain amount from these lines four days earlier, and all three are
-  on the call's page. Astra adds that the booked length can differ from the time the two were really connected, most
-  of all on a refunded call. It needs only the founder's word to add any of them.
+- **The call's length, its amount and the refund reason on a line of the website's list** (the founder's first idea,
+  after Uber's "rides"). Not built: the founder cut the plain amount from these lines four days earlier, and all
+  three are on the call's page. Astra adds that the booked length can differ from the time the two were really
+  connected, most of all on a refunded call. It needs only the founder's word (the last question below).
 - **An "×" on the row.** Not built: the row leaves by itself once she has looked.
 - **A row for Sam.** Not built: he is told three ways already.
 - **A second place for "calls".** Not built: the list exists; it gets its new name and the coming calls.
+- **The apps' list made like the website's in every detail.** Not built: an app shows "Coming calls" also when there
+  is none, and a past call there opens the call's screen first, not its results. Nobody asked for either to change.
+
+## Astra's check of this plan (GPT-6.3 Astra, high, 25 December 2026)
+
+Ten points; its verdict was "not ready" until three were settled: when the notice counts as seen, the older app, and
+the way back. Taken: the notice counts only once it is on her screen, and the apps need a step of their own for
+that; only the call's host sets the mark; the older-app exception is written down; the apps' row moves down to the
+notice; both page numbers are kept; Home is read fresh after the mark; "Past calls" keeps its sentence, so an
+installed app's heading stays true, and the title uses the sentence "My calls" the app already has; "Today" said too
+little about when the app answers by itself, and too much about the link at the top of a call's page. Not taken:
+carrying the way-back mark through every further step (rule 11 says why); a new rule for the name of a customer who
+closed his account (the row shows a name as the row beside it does); opening a past call's results straight from
+the apps' list, and cutting the apps' lines, which nobody asked for (the second is the last question below).
 
 ## For the founder to say yes or no
 
 1. The row's words: "Sam got an automatic refund · Dec 24 call".
-2. The row leaves when she has opened the call's page, and after 14 days at the latest.
+2. The row leaves once she has seen the notice, and after 14 days at the latest.
 3. The tab in the phone apps reads "My calls" too.
+4. A line of a past call: today the apps show the call's length, its charge and "Finished"; the website shows none of
+   the three. Which should both follow: the short line (my advice, with everything one press away), or the fuller one?
