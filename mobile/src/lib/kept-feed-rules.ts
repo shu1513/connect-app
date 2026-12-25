@@ -68,5 +68,5 @@ export function keptFrom(text: string, now: Date): KeptFeed | null {
   return { v: 1, personId: kept.personId, keptAt: kept.keptAt, firstName: kept.firstName, feed: kept.feed };
 }
 
-/** The greeting over the kept feed, as the home page says it. */
-export const greetingFor = (firstName: string): string => (firstName ? `Hello, ${firstName}` : "Hello");
+/** The greeting over the kept feed, as the home page says it: the website's own function, with the words of the area "home". */
+export { greetingSaid as greetingFor } from "../../../src/lib/home/home-words";

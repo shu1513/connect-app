@@ -387,7 +387,8 @@ export default async function HomePage(props: PageProps<"/">) {
             endsAt={card.call.endsAt.toISOString()}
             open={roomState(card.call, drawn) === "open"}
             notHeld={notHeld}
-            said={said}
+            // Only the sentences the countdown says travel to the browser with it.
+            said={{ checking: said.checking, roomOpen: said.roomOpen, startsIn: said.startsIn, startWas: said.startWas, startsNow: said.startsNow, enterRoom: said.enterRoom, canEnter: said.canEnter, inClock: said.inClock, opensBefore: said.opensBefore, openCall: said.openCall }}
             small={small}
           />
         </section>
@@ -625,7 +626,7 @@ export default async function HomePage(props: PageProps<"/">) {
                     // The row names the time the host cannot do, with its hour (plans/143, rule C3): one sentence with
                     // the moment in it, which the reader's own browser writes.
                     <p>
-                      <Marked sentence={said.cannotDo} marks={{ when: () => <LocalTime iso={choice.askedAt!} /> }} />
+                      <Sentence parts={sentenceParts(said.cannotDo, {}, { when: choice.askedAt }, language)} />
                     </p>
                   ) : (
                     <p>{said.proposed}</p>

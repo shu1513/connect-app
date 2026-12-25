@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
+import { canEnterParts } from "../../../src/lib/home/home-words";
+import { say } from "../../../src/lib/home/say";
 import { photosTogether } from "../../../src/lib/home/we-talked";
 import { countdownWords, lengthOf, localTime, notHeldWords, startLine } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
@@ -25,11 +27,15 @@ import { TwoPhotos } from "./we-talked";
  *
  * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
  * enter it, so the card says who is waiting for what.
+ *
+ * The card's sentences are the website's own, of the area "home", in the language in effect (plans/171, part 2,
+ * piece 2c). The countdown is one sentence, "You can enter <b>in 3 days</b>": its stressed words are the large ones.
  */
 export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next: NonNullable<AppHome["next"]>; serverNow: string; onDue: () => void }) {
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
+  const said = useWords("home");
   const language = useLanguage();
   const drawnAt = Date.parse(serverNow);
   // How much time has passed since the answer came, by a steady counter that does not jump when the phone's clock is changed.
@@ -63,7 +69,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   // The price of the call is not held on the customer's card yet: nobody can enter, so the card says who waits for
   // what, in the website's own words, in place of the countdown and of "The room is open". (Meanwhile the server has
   // the home screen ask again every few seconds, through the answer's own `refreshSeconds`.)
-  const notHeld = next.notPaid && due !== "ended" ? notHeldWords(call.hosting, call.name) : null;
+  const notHeld = next.notPaid && due !== "ended" ? notHeldWords(said, call.hosting, call.name, language) : null;
 
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = call.open && !notHeld && due !== "ended";
@@ -72,25 +78,26 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   return (
     <View style={[styles.card, { backgroundColor: canEnter ? colors.go : call.open ? colors.notice : colors.surface, borderColor: canEnter ? colors.goLine : call.open ? colors.noticeLine : colors.line }]}>
       {/* From the booked start on, by the server's own time, the heading says only that the time has come: the room and the payment are the lines below to say. */}
-      <Text style={[styles.label, { color: canEnter ? colors.goDeep : colors.accentDeep }]}>{drawnAt < startsAt ? "Your call starts soon" : "It is time for your call"}</Text>
+      <Text style={[styles.label, { color: canEnter ? colors.goDeep : colors.accentDeep }]}>{drawnAt < startsAt ? said.startsSoon : said.timeHasCome}</Text>
       <View style={styles.who}>
         {call.about?.ownPhotoId && call.photoId && photosTogether(call.about.callsBefore, call.about.ownPhotoId, call.photoId) ? <TwoPhotos ownPhotoId={call.about.ownPhotoId} photoId={call.photoId} name={call.name} /> : <Photo photoId={call.photoId} name={call.name} />}
         <View style={styles.whoWords}>
           <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
           <Accounts accounts={call.accounts} />
           <Text style={[styles.small, { color: colors.soft }]}>
-            {localTime(call.startsAt)} · {lengthOf(call)}
+            {localTime(call.startsAt)} · {lengthOf(call, said, language)}
           </Text>
           <Text style={[styles.small, { color: colors.soft }]}>
             {call.payment}
-            {(call.sayHosting ?? call.hosting) ? " · I host this call" : ""}
+            {(call.sayHosting ?? call.hosting) ? ` · ${said.hosting}` : ""}
           </Text>
         </View>
       </View>
       {/* A piece of its own for each call: a note that was opened for one call is closed again when another call takes this place. */}
+      {/* plans/171, part 3: what a host is told about her customer, moved later. */}
       {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} link /> : null}
       {due === "ended" ? (
-        <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{said.checking}</Text>
       ) : notHeld ? (
         <View>
           <Text style={[styles.open, { color: colors.text }]}>{notHeld.title}</Text>
@@ -98,27 +105,34 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
         </View>
       ) : call.open ? (
         <View>
-          <Text style={[styles.open, { color: colors.text }]}>The room is open</Text>
-          <Text style={[styles.small, { color: colors.soft }]}>{startLine(small, startsAt, drawnAt, now, language)}</Text>
+          <Text style={[styles.open, { color: colors.text }]}>{said.roomOpen}</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{startLine(said, small, startsAt, drawnAt, now, language)}</Text>
         </View>
       ) : (
         <View>
           {words ? (
             // One line, as on the website (the founder, 7 December 2026: the card was too tall; plans/92-shorter-home-boxes.md).
             <View style={styles.enter}>
-              <Text style={[styles.small, { color: colors.soft }]}>You can enter</Text>
-              <Text accessibilityRole="timer" style={[words.everySecond ? styles.big : styles.mid, { color: colors.text }]}>
-                {words.everySecond ? `in ${words.text}` : words.text}
-              </Text>
+              {canEnterParts(said, words, language).map((part, at) =>
+                typeof part === "string" ? (
+                  <Text key={at} style={[styles.small, { color: colors.soft }]}>
+                    {part.trim()}
+                  </Text>
+                ) : "bold" in part ? (
+                  <Text key={at} accessibilityRole="timer" style={[words.everySecond ? styles.big : styles.mid, { color: colors.text }]}>
+                    {part.bold}
+                  </Text>
+                ) : null,
+              )}
             </View>
           ) : (
-            <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
+            <Text style={[styles.small, { color: colors.soft }]}>{said.checking}</Text>
           )}
-          <Text style={[styles.small, { color: colors.soft }]}>The room opens {earlyMinutes} minutes before the start.</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{say(said.opensBefore, { minutes: earlyMinutes }, language)}</Text>
         </View>
       )}
       {/* The call's own page: the card step, cancelling, and the way into the room. Only the customer can do something about a missing hold, so only theirs is a main button. */}
-      <Button label={notHeld?.button ?? "Open this call"} kind={notHeld?.button ? "main" : "plain"} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} />
+      <Button label={notHeld?.button ?? said.openThisCall} kind={notHeld?.button ? "main" : "plain"} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} />
     </View>
   );
 }

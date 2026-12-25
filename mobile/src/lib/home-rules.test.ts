@@ -1,6 +1,7 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated } from "../../../src/lib/home/translated";
 import { dateLocaleFor, dateLocaleIs, dateLocaleNow } from "./date-locale";
@@ -429,13 +430,13 @@ describe("small words", () => {
     const start = Date.parse("2026-11-30T17:07:00Z");
     const s = 1000;
     // Before the start, by the phone's count from the server's time: a countdown.
-    expect(startLine(SMALL_WORDS, start, start - 120 * s, start - 96 * s, "en")).toBe("The call starts in 1:36.");
+    expect(startLine(HOME_WORDS, SMALL_WORDS, start, start - 120 * s, start - 96 * s, "en")).toBe("The call starts in 1:36.");
     // The phone's count has reached the start, but the answer on the screen was made before it: never "was just now".
-    expect(startLine(SMALL_WORDS, start, start - 120 * s, start, "en")).toBe("The call starts now.");
-    expect(startLine(SMALL_WORDS, start, start - 120 * s, start + 40 * s, "en")).toBe("The call starts now.");
+    expect(startLine(HOME_WORDS, SMALL_WORDS, start, start - 120 * s, start, "en")).toBe("The call starts now.");
+    expect(startLine(HOME_WORDS, SMALL_WORDS, start, start - 120 * s, start + 40 * s, "en")).toBe("The call starts now.");
     // An answer the server made at or after the start: how long ago.
-    expect(startLine(SMALL_WORDS, start, start, start + 20 * s, "en")).toBe("The booked start was just now.");
-    expect(startLine(SMALL_WORDS, start, start + 5 * s, start + 185 * s, "en")).toBe("The booked start was 3 minutes ago.");
+    expect(startLine(HOME_WORDS, SMALL_WORDS, start, start, start + 20 * s, "en")).toBe("The booked start was just now.");
+    expect(startLine(HOME_WORDS, SMALL_WORDS, start, start + 5 * s, start + 185 * s, "en")).toBe("The booked start was 3 minutes ago.");
   });
 
   it("writes a block's time without \"AM\" or \"PM\", as the website's calendar does", () => {
@@ -457,10 +458,28 @@ describe("small words", () => {
       average: [SMALL_WORDS.average, "評価{count, plural, other {#件}}で{average}"],
     });
     const start = Date.parse("2026-11-30T17:07:00Z");
-    expect(startLine(japanese, start, start + 5000, start + 185_000, "ja")).toBe("The booked start was 3分前.");
+    expect(startLine(HOME_WORDS, japanese, start, start + 5000, start + 185_000, "ja")).toBe("The booked start was 3分前.");
     expect(ratingWords(japanese, { average: 4.8, count: 21 }, "", "ja")).toBe("★ 評価21件で4.8");
     // A sentence with no translation yet stays English, with English plurals.
-    expect(startLine(japanese, start, start + 5000, start + 3 * 3600_000 + 65_000, "ja")).toBe("The booked start was 3 hours 1 minute ago.");
+    expect(startLine(HOME_WORDS, japanese, start, start + 5000, start + 3 * 3600_000 + 65_000, "ja")).toBe("The booked start was 3 hours 1 minute ago.");
+  });
+
+  it("says the line under \"The room is open\" in another language's own order too (plans/171, piece 2c)", () => {
+    // Made-up German, where the clock and the time ago stand in other places than in English.
+    const german = translated(HOME_WORDS, {
+      startsIn: [HOME_WORDS.startsIn, "In {clock} beginnt der Anruf."],
+      startWas: [HOME_WORDS.startWas, "{ago} war der gebuchte Beginn."],
+      startsNow: [HOME_WORDS.startsNow, "Der Anruf beginnt jetzt."],
+      minutes: [HOME_WORDS.minutes, "{minutes, plural, one {# Minute} other {# Minuten}}"],
+    });
+    const start = Date.parse("2026-11-30T17:07:00Z");
+    expect(startLine(german, SMALL_WORDS, start, start - 120_000, start - 96_000, "de")).toBe("In 1:36 beginnt der Anruf.");
+    expect(startLine(german, SMALL_WORDS, start, start - 120_000, start, "de")).toBe("Der Anruf beginnt jetzt.");
+    expect(startLine(german, SMALL_WORDS, start, start, start + 20_000, "de")).toBe("just now war der gebuchte Beginn.");
+    // A call's length takes the form its number has in that language.
+    expect(lengthOf({ minutes: 1 }, german, "de")).toBe("1 Minute");
+    expect(lengthOf({ minutes: 30 }, german, "de")).toBe("30 Minuten");
+    expect(lengthOf({ minutes: 30 }, HOME_WORDS, "en")).toBe("30 minutes");
   });
 
   it("writes dates the phone's own way in English and in the phone's own language, and names the language otherwise (plans/171, part 2, rule 7)", () => {

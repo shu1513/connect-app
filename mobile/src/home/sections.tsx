@@ -64,6 +64,7 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
     <>
       {words ? <Notice>{words}</Notice> : null}
       <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
+        {/* plans/171, part 3: a host's screen, moved later. */}
         <Heading>Requests for me</Heading>
         {groups.map((group) => (
           <View key={group.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
@@ -88,6 +89,7 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   if (lines.length === 0) return null;
   return (
     <Card>
+      {/* plans/171, part 4: member time, moved later, the whole box at once. */}
       <Heading>My member time</Heading>
       {lines.map((line, index) => {
         const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
@@ -112,10 +114,14 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
 /** "Hosts I follow": the first few, the available ones first, and the way to the whole list. A host whose page is not open is a name only. */
 export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) {
   const colors = useColors();
+  // The box's own words, of the area "home"; "Available now" is what every card of a host says (plans/171, part 2, piece 2c).
+  const said = useWords("home");
+  const card = useWords("host-card");
+  const language = useLanguage();
   if (followed.total === 0) return null;
   return (
     <Card>
-      <Heading>Hosts I follow</Heading>
+      <Heading>{said.followed}</Heading>
       {followed.hosts.map((host, index) => (
         <View key={host.handle ?? `${host.name}-${index}`} style={[styles.person, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
           <Photo photoId={host.photoId} name={host.name} small />
@@ -130,11 +136,11 @@ export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) 
             )}
           </View>
           {/* At the right: "Available now", or, for one who is not and has a time to book in the next seven days, her week, very small (plans/154). Both lead to her page. */}
-          {host.handle && host.available ? <AvailableNow handle={host.handle} name={host.name} label="Available now" /> : host.handle && host.week ? <WeekBars handle={host.handle} name={host.name} week={host.week} /> : null}
+          {host.handle && host.available ? <AvailableNow handle={host.handle} name={host.name} label={card.availableNow} /> : host.handle && host.week ? <WeekBars handle={host.handle} name={host.name} week={host.week} /> : null}
         </View>
       ))}
       {/* The way to the whole list, there also when every host fits here, as on the website's home page. */}
-      <TextLink label={seeAllWords(followed.total, followed.hosts.length)} onPress={() => router.push("/following")} />
+      <TextLink label={seeAllWords(said, followed.total, followed.hosts.length, language)} onPress={() => router.push("/following")} />
     </Card>
   );
 }

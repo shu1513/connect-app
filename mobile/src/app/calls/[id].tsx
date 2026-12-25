@@ -9,6 +9,7 @@ import { sameId } from "@/lib/book-rules";
 import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf } from "@/lib/call-rules";
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
+import { HOME_WORDS } from "../../../../src/lib/home/home-words";
 import { photosTogether } from "../../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
@@ -551,7 +552,8 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
         <>
           {/* A call now has no booked start: it started when she accepted (plans/151). */}
           <Heading>{page.noLength ? "The call has started" : "The room is open"}</Heading>
-          {page.noLength ? null : <Words soft>{startLine(small, startsAt, drawnAt, now, language)}</Words>}
+          {/* plans/171, part 2: this screen is moved by a later piece; until then the line is said in English, as the heading over it. */}
+          {page.noLength ? null : <Words soft>{startLine(HOME_WORDS, small, startsAt, drawnAt, now, language)}</Words>}
           {/* On to the call's own screen: the camera check, and then the room. Whether one may enter is the server's word there. */}
           <Button label={room.enter} onPress={onEnter} />
         </>

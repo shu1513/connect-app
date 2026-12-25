@@ -136,8 +136,8 @@ export const HOME_WORDS = {
   openRequestTo: "Open: my request to {name}, {when}",
   /** "Finish" in a request's row. */
   finishRequestTo: "Finish: my request to {name}",
-  /** The link of a row that waits for the person's choice: the link's own words, the host, and the row's line. */
-  choiceLink: "{button}: {name}, {line}",
+  /** A step in a row ("Cancel request", "Book it"): the step's own words, the host, and what the row is about. */
+  stepNamed: "{step}: {name}, {about}",
   /** A host's name before what stands at the right of her row: "Maya Chen. Available now". */
   named: "{name}. {label}",
 } as const;
