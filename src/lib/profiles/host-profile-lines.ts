@@ -10,7 +10,8 @@
  * No database and no network.
  */
 import { APP_NAME } from "@/lib/home/app-name";
-import type { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
@@ -35,8 +36,16 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     reason: (reason: string): string => say(said.reason, { reason }, language),
     /** Her own handle, as an address. */
     address: (handle: string): string => say(said.address, { app: APP_NAME, handle }, language),
-    /** `country`: its code; its name is written the reader's way. `fixed`: she can neither change it at once nor start a move. */
-    basedIn: (country: string, fixed: boolean): string => say(fixed ? said.basedInFixed : said.basedIn, { country: countryNameIn(country, language) }, language),
+    /**
+     * `country`: its code. Its name stands INSIDE the sentence, so it follows that sentence: English while the sentence
+     * still waits for its translation. `fixed`: she can neither change it at once nor start a move.
+     */
+    basedIn: (country: string, fixed: boolean): string => {
+      const key = fixed ? "basedInFixed" : "basedIn";
+      return say(said[key], { country: countryNameIn(country, sentenceLanguage(said[key], HOST_PROFILE_WORDS[key], language)) }, language);
+    },
+    /** Her country's name for the apps, which put it into "Based in: …" themselves: in that sentence's language. */
+    basedCountry: (country: string): string => countryNameIn(country, sentenceLanguage(said.basedIn, HOST_PROFILE_WORDS.basedIn, language)),
     about: (max: number): string => say(said.about, { max }, language),
     /** The line the website's list of languages folds behind. */
     languagesChoose: say(said.languagesChoose, { most: MAX_LANGUAGES }, language),

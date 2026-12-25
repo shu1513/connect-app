@@ -19,7 +19,7 @@ import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-wo
 import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { countryChoicesIn, countryNameIn, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -157,7 +157,7 @@ export async function hostingFor(
           // For "Share my link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
-          country: countryNameIn(profile.country, language),
+          country: mine.basedCountry(profile.country),
           countryChange:
             countryWay.is === "at_once"
               ? { open: COUNTRY_WORDS.open, hint: sixOpen && !countryWay.anyWay ? `${COUNTRY_WORDS.hint} ${MOVE_WORDS.payoutsFirstHint}` : COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: signUpCountryNotes(sixOpen && countryWay.anyWay) }

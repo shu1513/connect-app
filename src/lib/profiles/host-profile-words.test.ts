@@ -170,6 +170,12 @@ describe("the same in a made-up language that orders its words another way", () 
   it("fills every blank where that language puts it, and names the country in that language", () => {
     expect(german.basedIn("US", false)).toBe("Vereinigte Staaten ist mein Land");
     expect(german.basedIn("AT", true)).toBe("Österreich ist mein Land (Änderung: an den Support schreiben)");
+    expect(german.basedCountry("US")).toBe("Vereinigte Staaten");
+    // While "Based in" still waits for its translation, the country inside it stays English too (also with a test server's marks).
+    const waiting = hostProfileLines(HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
+    expect([waiting.basedIn("US", false), waiting.basedIn("US", true), waiting.basedCountry("US")]).toEqual(["Based in: United States", "Based in: United States (to change it, write to support)", "United States"]);
+    const marked = hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: `‹${HOST_PROFILE_WORDS.basedIn}›` } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
+    expect(marked.basedIn("US", false)).toBe("‹Based in: United States›");
     expect(german.about(300)).toBe("Höchstens 300 Zeichen über mich");
     expect(german.address("mia_cooks")).toBe(`/h/mia_cooks ist meine Adresse bei ${APP_NAME}`);
     expect(german.reason("Zu laut.")).toBe("„Zu laut.“ ist der Grund");
