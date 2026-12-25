@@ -166,7 +166,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         ) : (
           // A sign-in at TikTok: the line carries the network's own name.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            &quot;Connect your {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
+            &quot;Connect my {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
             when someone signed in, {count} {count === 1 ? "time" : "times"} in the last 24 hours. People are told to try again later; nobody is confirmed wrongly.
           </p>
         ),

@@ -719,6 +719,7 @@
 
   .warm-calls [data-cell="role"]::before {
     content: "· I was the ";
+    text-transform: none;
   }
 
   .warm-calls :is([data-cell="status"], [data-cell="payment"]) {

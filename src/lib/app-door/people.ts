@@ -78,7 +78,7 @@ export function inSentences(text: string, who: { inWords: string; nameless: bool
 }
 
 // ---------------------------------------------------------------------------
-// People you have talked to
+// People I have talked to
 // ---------------------------------------------------------------------------
 
 /**
@@ -208,7 +208,7 @@ export async function openInvitationByMark(hostId: string, customerId: string, m
 }
 
 // ---------------------------------------------------------------------------
-// Hosts you follow
+// Hosts I follow
 // ---------------------------------------------------------------------------
 
 /**

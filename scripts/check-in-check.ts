@@ -596,7 +596,7 @@ async function main() {
     await closeBox();
 
     // The list view.
-    await inPage(`[...document.querySelectorAll('[aria-label="How to show your calls"] button')].find((b) => b.textContent.trim() === "List").click()`);
+    await inPage(`[...document.querySelectorAll('[aria-label="How to show my calls"] button')].find((b) => b.textContent.trim() === "List").click()`);
     const inList = `[data-calendar-reminders="${lastDay}"]`;
     check("in the list the reminder stands under its day, folded: her words are not said", (await until(`document.querySelectorAll(${JSON.stringify(`${inList} [data-calendar-reminder]`)}).length === 1`)) && !(await textOf("[data-calendar-list]")).includes(paper), await textOf(inList));
     await click(`${inList} [data-calendar-reminder]`);

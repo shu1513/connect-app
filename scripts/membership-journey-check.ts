@@ -352,8 +352,8 @@ async function main() {
     await talked(host, alice);
     // Since plans/164-we-talked.md the list is short rows, and the steps are on the page about that one person.
     const contacts = await page(`/contacts/${alice.id}`, host);
-    check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to your membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
-    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to your membership`);
+    check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to my membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
+    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`);
     const invitation = await emailTo(alice.email, "inner circle");
     const invitedRow = await membershipOf(alice, host);
     check("the invitation is sent, with a link to the invitation's own page", invitedReply.found && invitedRow?.status === "invited" && Boolean(invitation?.link.startsWith(`/h/${handle}/membership?invite=${invitedRow.inviteId}`)), `${noticeOf(invitedReply)} ${invitation?.link}`);
@@ -632,7 +632,7 @@ async function main() {
     const erin = await memberOf(host, "Erin");
     const frank = await signUp("Frank");
     await talked(host, frank);
-    await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
+    await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to my membership`);
     const frankOld = (await emailTo(frank.email, "inner circle"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
     const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
@@ -736,7 +736,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n14. The founder's switch is turned off while months are running");
     const moreHours = await hoursSave(host.id, { add: [{ weekday: 3, startMinute: 540, endMinute: 720, membersOnly: false }] });
-    const invitedAgain = await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
+    const invitedAgain = await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to my membership`);
     const frankLink = `/h/${handle}/membership?invite=${(await membershipOf(frank, host))?.inviteId}`;
     const frankDrawn = await page(frankLink, frank);
     check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.said === "saved" && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${moreHours.said} / ${noticeOf(invitedAgain)}`);
@@ -746,7 +746,7 @@ async function main() {
     await db.delete(schema.rateLimit);
     const gail = await signUp("Gail");
     await talked(host, gail);
-    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to your membership`);
+    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to my membership`);
     await setSwitches({ memberships: "off", membershipsHosts: [] });
     const offHost = await page("/host", host);
     check("the host still sees her members and can look after them, and is told nothing new can start", offHost.words.includes("Memberships are not open at the moment.") && offHost.words.includes(alice.name) && formsOf(offHost.text).some((f) => f.buttons.includes("End membership")) && offHost.words.includes("It does not renew while memberships are not open."));

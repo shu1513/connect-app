@@ -955,7 +955,7 @@ async function main() {
         String(hosting.status),
       );
       // (Asked of the page itself: this script switches its own TikTok settings off, so they do not say what the running app shows.)
-      const noneOn = !/<button[^>]*>\s*Connect your (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
+      const noneOn = !/<button[^>]*>\s*Connect my (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
       check(`the page says that connecting is not possible at the moment exactly when it shows no button to connect (here: ${noneOn ? "no button" : "at least one"})`, section.includes("Connecting an account is not possible at the moment") === noneOn);
     }
 

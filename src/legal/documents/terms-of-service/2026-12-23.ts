@@ -1050,7 +1050,7 @@ one has a link that stops them all.
 and press "Notify me", you ask us to tell you when that host has a time open in those hours, by a message on Connect, a
 notification on your phone and, where we send one, an email, and when that host is available
 for a call right away in those hours, on your home page and by a notification on your phone.
-It goes on until you book a call with that host or stop it, on the host's page, on "Hosts you
+It goes on until you book a call with that host or stop it, on the host's page, on "Hosts I
 follow", or with the link in each such email. Being told keeps nothing for you: someone else
 can take the time first, and the price and the rules are those the host's page shows when you
 ask. We may stop these messages at any time.

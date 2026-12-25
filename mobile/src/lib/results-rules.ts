@@ -119,7 +119,7 @@ export function nextStep(value: unknown): { handle: string; title: string; skip:
 }
 
 /** Whether an answer really says that a rating was saved. */
-/** The answer to "invite this customer to your membership": what the server said was done. */
+/** The answer to "invite this customer to my membership": what the server said was done. */
 export function isInvitedAfterCall(data: unknown): data is AppInvitedAfterCall {
   return isThing(data) && said(data.notice);
 }

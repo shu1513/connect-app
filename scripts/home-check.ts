@@ -337,7 +337,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5. Hosts you follow");
+    console.log("\n5. Hosts I follow");
     const online = await host("online", `Online Olga ${RUN}`);
     const blocker = await host("blocker", `Blocking Bea ${RUN}`);
     await goOnline(online.id);

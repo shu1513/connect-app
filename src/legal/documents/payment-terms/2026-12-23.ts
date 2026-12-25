@@ -552,7 +552,7 @@ the amount is first only held on your card. It is taken when you make your first
 that month, or after 72 hours, whichever comes first (sooner if your bank's hold would run out;
 "My account" shows the exact time).
 
-10.4 **How to cancel, and when it takes effect.** You can cancel at any time on "Your
+10.4 **How to cancel, and when it takes effect.** You can cancel at any time on "My
 account", under your memberships.
 
 - **"Cancel"** stops the membership at the end of the month you have paid for. You keep your

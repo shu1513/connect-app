@@ -24,7 +24,7 @@ export const ACCOUNT_WEB_WORDS = {
   membershipPaused: "Paused",
   membershipEnded: "Ended",
 
-  // Projects you support.
+  // Projects I support.
   projectsTitle: "Projects I support",
   projectsLead: "Your contributions to hosts' projects: each payment, cancelling one that is only held, and stopping a monthly one.",
   projectBy: "{project}, by {host}",
@@ -38,7 +38,7 @@ export const ACCOUNT_WEB_WORDS = {
   pausedAccount: "Paused with one of the two accounts; nothing is charged.",
   running: "Running.",
 
-  // Tips you gave.
+  // Tips I gave.
   tipsTitle: "Tips I gave",
   tipsLead: "Your tips to hosts after a call. A tip that is only held can be cancelled on its own page.",
   tipFor: "{amount} for {host}",

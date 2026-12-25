@@ -26,7 +26,7 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
   page: null,
   membership: null,
   manage: null,
-  invite: "Invite Ben to your membership",
+  invite: "Invite Ben to my membership",
   write: "Write to Ben",
   note,
   datedNotes,
@@ -310,7 +310,7 @@ describe("the calendar before an invitation (plans/163)", () => {
     for (const bad of [null, undefined, "150", { week: 150 }, { week: 150, name: "" }, { week: 0, name: "Ben" }, { week: -15, name: "Ben" }, { week: 1.5, name: "Ben" }, { week: Number("x"), name: "Ben" }, { week: 7 * 24 * 60 + 1, name: "Ben" }]) expect(inviteHoursOf(bad)).toBeNull();
   });
   it("is taken with the list of people, and left out by an older server", () => {
-    const one = { key: "k1", name: "Ben", calls: ["2 calls, the last on ", { time: "2026-11-20T18:00:00.000Z" }], page: null, membership: null, manage: null, invite: "Invite Ben to your membership", write: null, note: null, datedNotes: null };
+    const one = { key: "k1", name: "Ben", calls: ["2 calls, the last on ", { time: "2026-11-20T18:00:00.000Z" }], page: null, membership: null, manage: null, invite: "Invite Ben to my membership", write: null, note: null, datedNotes: null };
     const list = (person: object) => ({ title: "People I have talked to", intro: null, none: null, said: null, people: [person] });
     expect(isContacts(list(one))).toBe(true);
     expect(isContacts(list({ ...one, inviteHours: null }))).toBe(true);

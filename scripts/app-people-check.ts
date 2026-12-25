@@ -318,7 +318,7 @@ async function main() {
     check("a mark that is nobody's is not found, for every step", (await Promise.all([press(maya, C, "nobody", "note", { text: "x", shown: null }), press(maya, C, "nobody", "invite"), press(maya, C, "nobody", "take-back", { invitation: "x" }), press(ben, F, "nobody", "unfollow"), press(ben, F, "nobody", "choices", { tellOnline: false })])).every((reply) => refusal(reply) === "not_found"));
 
     // ----------------------------------------------------------------------
-    console.log("\n2. People you have talked to, in both roles");
+    console.log("\n2. People I have talked to, in both roles");
     const mayas = (await contacts(maya)).body;
     const bens = (await contacts(ben)).body;
     const benForMaya = personOn(mayas, ben.name);
@@ -344,7 +344,7 @@ async function main() {
     check("only Maya gets the note box, with its words; Ben gets no note, no invitation and no line about a membership", benForMaya?.note?.title === WAITING_WORDS.noteTitle(ben.name) && benForMaya.note.text === null && benForMaya.note.max === 5000 && benForMaya.note.save === WAITING_WORDS.noteSave && benForMaya.note.notSaved === WAITING_WORDS.noteNotSaved && mayaForBen?.note === null && mayaForBen.invite === null && mayaForBen.membership === null);
     check("someone who was in no call with her that both joined is not on her list", mayas !== null && mayas.people.length === 3 && !mayas.people.some((one) => one.name === jay.name), mayas?.people.map((one) => one.name).join(" | "));
     const emmaForMaya = personOn(mayas, "A customer");
-    check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this customer to your membership" && emmaForMaya.note?.title === "My notes with this customer" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
+    check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this customer to my membership" && emmaForMaya.note?.title === "My notes with this customer" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
     check("she is offered to invite Ben, and reads that Mona is a member of hers", benForMaya?.invite === CONTACTS_WORDS.invite(ben.name) && benForMaya.membership === null && words(personOn(mayas, mona.name)?.membership?.words) === CONTACTS_WORDS.member && personOn(mayas, mona.name)?.invite === null);
     // "Manage membership" (plans/138, part 2): the member's row as her membership screen is sent it, in that person's box only.
     const monasPart = personOn(mayas, mona.name)?.manage ?? null;
@@ -592,7 +592,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6. Hosts you follow");
+    console.log("\n6. Hosts I follow");
     // Olga is available now (free calls, open all week, "Available now" on). Ben has a call with Maya in five hours.
     await db.insert(schema.hostCalendars).values({ userId: olga.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: olga.id, weekday, startMinute: 0, endMinute: 1440 })));
