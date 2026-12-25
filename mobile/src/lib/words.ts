@@ -23,6 +23,7 @@ import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
 import { HOST_CARD_WORDS } from "../../../src/lib/home/host-card-words";
 import { SEARCH_WORDS } from "../../../src/lib/home/search-words";
 import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
+import { BOOKING_WORDS } from "../../../src/lib/home/booking-words";
 import { BUNDLED } from "./bundled-words";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 
@@ -54,6 +55,8 @@ export const APP_AREAS = {
   notify: NOTIFY_WORDS,
   /** The home screen without its calendar: the greeting, the next call, the lists, "Hosts I follow" (piece 2c): the same. */
   home: HOME_WORDS,
+  /** The request box under a chosen time, and the booking screen (piece 2g): the same. What a person agrees to about the card is the server's to say (the area "card-terms"), and is not carried here. */
+  booking: BOOKING_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

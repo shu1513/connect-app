@@ -18,6 +18,8 @@ type Words = {
   button: string;
   idLine: string | null;
   card: { title: string; savedLine: string; change: string; useNew: string; expired: string; full: string; yourCards: string };
+  /** What the form says while it sends, and when a press did not go through, in the reader's language (`formWords` in book-words.ts). */
+  form: { sending: string; unsure: string; wentWrong: string; checkCard: string; cardNotSaved: string; cardNotConfirmed: string; bankNotConfirmed: string };
   termsTitle: string;
   /** What stands under "Card terms" for a card typed now, and for each saved card by its id. */
   termsNew: string;
@@ -55,7 +57,6 @@ type Props = {
 };
 
 const NEW = "new";
-const UNSURE = "Something went wrong, and we could not tell whether your request was sent. Please look at your home page for it before you try again.";
 
 // Stripe's own script is loaded once, and only for someone who types a card.
 let stripeOnce: Promise<Stripe | null> | null = null;
@@ -102,7 +103,7 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
         if (!answer.ok && !answer.unsure) setRequestKey(crypto.randomUUID());
         return answer;
       },
-      () => ({ ok: false as const, message: UNSURE, unsure: true }),
+      () => ({ ok: false as const, message: words.form.unsure, unsure: true }),
     );
   };
   // Asks the server how the request stands once Stripe has the card (the server asks Stripe itself). For a call
@@ -119,7 +120,7 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
       router.refresh();
       return { error: body.ended };
     }
-    return { error: typeof body.error === "string" ? body.error : "Your card could not be confirmed yet. Please try again in a moment." };
+    return { error: typeof body.error === "string" ? body.error : words.form.cardNotConfirmed };
   };
 
   const fields = (
@@ -208,12 +209,12 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
     return (
       // Cards only, and no request exists yet: Stripe's field is drawn for "a card to be saved", and the request's own card step is made at the press.
       <Elements stripe={stripeFor(publishableKey)} options={{ mode: "setup", currency: "usd", allowedPaymentMethodTypes: ["card"] }}>
-        <WithTypedCard send={send} finish={finish} pageAfter={pageAfter} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} />
+        <WithTypedCard send={send} finish={finish} pageAfter={pageAfter} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} form={words.form} />
       </Elements>
     );
   }
   // (Another card is another form: a refusal said about the card before does not stay under the one chosen now.)
-  return <WithNothingTyped key={choice} send={() => send(paid ? choice : null)} finish={finish} pageAfter={pageAfter} again={() => setRequestKey(crypto.randomUUID())} publishableKey={publishableKey} fields={fields} after={after} button={words.button} off={stuck} />;
+  return <WithNothingTyped key={choice} send={() => send(paid ? choice : null)} finish={finish} pageAfter={pageAfter} again={() => setRequestKey(crypto.randomUUID())} publishableKey={publishableKey} fields={fields} after={after} button={words.button} off={stuck} form={words.form} />;
 }
 
 type Answer = Awaited<ReturnType<typeof makeNowRequest>>;
@@ -222,7 +223,7 @@ type PageAfter = (bookingId: string, reachedHost: boolean) => string;
 /** Whether the server said that the request reached the host (a booked request's answer carries it; a call now's does not). */
 const reached = (answer: object) => "sent" in answer && answer.sent === true;
 
-function Send({ busy, error, button, off }: { busy: boolean; error: string | null; button: string; off?: boolean }) {
+function Send({ busy, error, button, off, sending }: { busy: boolean; error: string | null; button: string; off?: boolean; sending: string }) {
   return (
     <>
       {error && (
@@ -231,7 +232,7 @@ function Send({ busy, error, button, off }: { busy: boolean; error: string | nul
         </p>
       )}
       <button type="submit" disabled={busy || off} className={`${warm.button} mt-4 w-full disabled:opacity-50`} data-request-send>
-        {busy ? "One moment…" : button}
+        {busy ? sending : button}
       </button>
     </>
   );
@@ -241,7 +242,7 @@ function Send({ busy, error, button, off }: { busy: boolean; error: string | nul
  * A saved card, or a free call: one step. For a call now the bank is asked about the saved card at that press
  * (plans/151, part 5), and may want the person to approve it: its own window then opens here, by Stripe's script.
  */
-function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fields, after, button, off }: { send: () => Promise<Answer>; finish: Finish; pageAfter: PageAfter; again: () => void; publishableKey: string | null; fields: React.ReactNode; after: React.ReactNode; button: string; off: boolean }) {
+function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fields, after, button, off, form }: { send: () => Promise<Answer>; finish: Finish; pageAfter: PageAfter; again: () => void; publishableKey: string | null; fields: React.ReactNode; after: React.ReactNode; button: string; off: boolean; form: Words["form"] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -265,13 +266,13 @@ function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fiel
       // with this card again or with another.
       if (!stripe || approved?.error) {
         again();
-        return stop(approved?.error?.message ?? "Your bank did not confirm this card. Please try again, or choose another card.");
+        return stop(approved?.error?.message ?? form.bankNotConfirmed);
       }
       const done = await finish(answer.bookingId);
       if ("error" in done) return stop(done.error);
       router.push(done.to);
     } catch {
-      stop("Something went wrong on the way. Please try again.");
+      stop(form.wentWrong);
     }
   }
 
@@ -279,13 +280,13 @@ function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fiel
     <form onSubmit={onSubmit}>
       {fields}
       {after}
-      <Send busy={busy} error={error} button={button} off={off} />
+      <Send busy={busy} error={error} button={button} off={off} sending={form.sending} />
     </form>
   );
 }
 
 /** A card typed now: checked by Stripe's field, then the request is made, then the card is saved for it. */
-function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLine }: { send: (savedCardId: null) => Promise<Answer>; finish: Finish; pageAfter: PageAfter; fields: React.ReactNode; after: React.ReactNode; button: string; savedLine: string }) {
+function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLine, form }: { send: (savedCardId: null) => Promise<Answer>; finish: Finish; pageAfter: PageAfter; fields: React.ReactNode; after: React.ReactNode; button: string; savedLine: string; form: Words["form"] }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -304,7 +305,7 @@ function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLi
     try {
       // First the card as typed: a missing digit is said by Stripe's field itself, before anything is made.
       const typedWell = await elements.submit();
-      if (typedWell.error) return stop(typedWell.error.message ?? "Please check your card details.");
+      if (typedWell.error) return stop(typedWell.error.message ?? form.checkCard);
       const answer = await send(null);
       if (!answer.ok) return stop(answer.message);
       const page = `/bookings/${answer.bookingId}`;
@@ -314,7 +315,7 @@ function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLi
       const before = await stripe.retrieveSetupIntent(answer.clientSecret);
       if (before.setupIntent?.status !== "succeeded") {
         const saved = await stripe.confirmSetup({ elements, clientSecret: answer.clientSecret, confirmParams: { return_url: `${window.location.origin}${page}` }, redirect: "if_required" });
-        if (saved.error) return stop(saved.error.message ?? "Your card could not be saved. Please try another card.");
+        if (saved.error) return stop(saved.error.message ?? form.cardNotSaved);
       }
       // Whatever the browser thinks happened, the server asks Stripe for the truth, and only then sends the request.
       const done = await finish(answer.bookingId);
@@ -322,7 +323,7 @@ function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLi
       router.push(done.to);
     } catch {
       // Stripe could not be reached, say: the button comes back, and a second press finds what the first one made.
-      stop("Something went wrong on the way. Please try again.");
+      stop(form.wentWrong);
     }
   }
 
@@ -338,7 +339,7 @@ function WithTypedCard({ send, finish, pageAfter, fields, after, button, savedLi
         {savedLine}
       </p>
       {after}
-      <Send busy={busy} error={error} button={button} off={!stripe} />
+      <Send busy={busy} error={error} button={button} off={!stripe} sending={form.sending} />
     </form>
   );
 }

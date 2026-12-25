@@ -4,7 +4,8 @@ import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { partOfferLine } from "@/lib/membership/part-words";
-import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, CONFIRM_ID_FIRST, pointsInView } from "@/lib/booking/book-words";
+import { bookSaid } from "@/lib/booking/book-said";
+import { bookPoints, cardTermsMore, cardWords, confirmIdWordsSaid, formWords, keptOwnTakenSaid, pointsInView, tooSoonKeptWhySaid, tooSoonWhySaid } from "@/lib/booking/book-words";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
@@ -12,6 +13,7 @@ import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { getSignedIn } from "@/lib/session";
+import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 
@@ -23,23 +25,28 @@ import { words } from "@/words/areas";
  *
  * `asked`: the time, as the address names it (a start and a length, or the id of a kept time). `here`: this page's
  * address with that time, to come back to after logging in or the identity check.
+ *
+ * Every sentence is said in the reader's language (plans/171, piece 2g): the box's own (the area "booking") and
+ * what the press agrees to about the card (the area "card-terms"). What stays English is named where it stands.
  */
 export async function RequestBox({ profile, asked, here, now, sentTo }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** With the person's member time and the rest by card (plans/169). */ part?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
+  const language = await viewerLanguage();
+  const said = bookSaid(language);
+  const { book } = said;
   if (!person || person.closed || !person.emailVerified || !person.welcomed) {
     // Looking needs no account; asking does. The way in leads back to this same time, with this box in view
     // (`#request`: the calendar brings it on screen, slot-picker.tsx).
     const signedOut = !person || person.closed || !person.emailVerified;
     const back = encodeURIComponent(`${here}#request`);
-    // What someone who is signed out reads here, in their language (plans/171, piece 2e): the two ways in, which the
-    // sign-up pages say too. The rest of this box is piece 2g of that plan, and English until then.
-    const way = words(await viewerLanguage(), "on-the-way");
+    // The two ways in for someone who is signed out, which the sign-up pages say too (the area "on-the-way").
+    const way = words(language, "on-the-way");
     return (
       <div className={box} data-request-box="sign-in">
         {/* Someone who came by her link is new, most likely: straight to sign-up (plans/147-sign-up-to-book.md). */}
         <Link href={`${signedOut ? "/signup" : "/welcome"}?next=${back}`} className={`${warm.button} ${warm.reserve}`}>
-          {signedOut ? way.toBook : BOOK_WORDS.termsFirst}
+          {signedOut ? way.toBook : book.termsFirst}
         </Link>
         {signedOut && (
           <p className="mt-3 text-sm">
@@ -59,22 +66,22 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
       <div className={box} data-request-box={page.kind} role="status">
         {page.kind === "confirm_id" ? (
           <>
-            <p className="font-semibold">{CONFIRM_ID_FIRST.title}</p>
-            <p className="mt-2 text-sm">{CONFIRM_ID_FIRST.words(page.reason, profile.displayName)}</p>
-            <p className="mt-2 text-sm opacity-70">{CONFIRM_ID_FIRST.small(profile.displayName)}</p>
+            <p className="font-semibold">{book.confirmId.title}</p>
+            <p className="mt-2 text-sm">{confirmIdWordsSaid(said, page.reason, profile.displayName)}</p>
+            <p className="mt-2 text-sm opacity-70">{say(book.confirmId.small, { host: profile.displayName }, language)}</p>
             <p className="mt-4">
               <Link href={`/identity?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
-                {CONFIRM_ID_FIRST.button}
+                {book.confirmId.button}
               </Link>
             </p>
           </>
         ) : page.kind === "own" ? (
-          <p>{BOOK_WORDS.own}</p>
+          <p>{book.own}</p>
         ) : page.kind === "too_soon" ? (
           // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason is said.
-          <p>{page.kept ? BOOK_WORDS.tooSoonKeptWhy : BOOK_WORDS.tooSoonWhy(profile.displayName, page.noticeMinutes)}</p>
+          <p>{page.kept ? tooSoonKeptWhySaid(said) : tooSoonWhySaid(said, profile.displayName, page.noticeMinutes)}</p>
         ) : (
-          <p>{BOOK_WORDS.gone}</p>
+          <p>{book.gone}</p>
         )}
       </div>
     );
@@ -88,36 +95,37 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
   if (page.ownTaken) {
     return (
       <section className={box} data-request-box="own-taken" data-own-taken>
-        <p>{BOOK_WORDS.keptOwnTaken}</p>
+        <p>{keptOwnTakenSaid(said)}</p>
         <p className="mt-2">
           <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {BOOK_WORDS.keptOwnTakenLink}
+            {book.keptOwnTakenLink}
           </Link>
         </p>
       </section>
     );
   }
-  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null });
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null }, said);
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
   const proposed = page.proposalId !== null;
   const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed, askedBefore: page.askedBefore });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
-  const seller = await sellerLine(profile.userId, profile.displayName);
+  const seller = await sellerLine(profile.userId, profile.displayName, said);
   // A time out of a proposal (the founder, 15 December 2026, on the picture of this box: "how about remove all of that
   // and instead of 'Book this call' button, we have 'Choose new time'"): no message to the host (the first request
   // carried one) and no line about the ID (said at the first request). What stays is what the press agrees to: the
   // amount, the card, and the two folds with the full words.
-  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
+  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
   // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen.
   const cards = paid ? await savedCardsOf(person.id, now) : [];
 
   return (
     <section className={box} data-request-box="ok">
       {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
-      {!proposed && <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>}
-      {/* A call with member time (plans/169, rule 1): the two parts, always in view. */}
+      {!proposed && <h3 className="font-semibold">{forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: profile.displayName }, language)}</h3>}
+      {/* A call with member time (plans/169, rule 1): the two parts, always in view. (Member time: English until plans/171, part 4.) */}
       {page.part && (
         <p className="mt-2" data-part-offer>
           {partOfferLine(page.part)}
@@ -140,7 +148,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
           form draws it; these are the points and the seller line that stand in it. */}
       <RequestForm
         details={{
-          title: BOOK_WORDS.fullDetails,
+          title: book.fullDetails,
           points:
             folded.length > 0 || seller ? (
               <>
@@ -172,14 +180,15 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
         publishableKey={paid ? stripePublishableKey() : null}
         sentTo={sentTo}
         words={{
-          note: proposed ? null : BOOK_WORDS.note(profile.displayName),
+          note: proposed ? null : say(book.note, { host: profile.displayName }, language),
           noteMax: LIMITS.noteMax,
           button,
-          idLine: page.idConfirmed && !proposed ? BOOK_WORDS.idLine(profile.displayName) : null,
-          card: CARD_WORDS,
-          termsTitle: BOOK_WORDS.cardTermsTitle,
-          termsNew: cardTermsMore(total, forKept, { button, card: "new" }),
-          termsFor: Object.fromEntries(cards.map((card) => [card.id, cardTermsMore(total, forKept, { button, card: { label: card.label } })])),
+          idLine: page.idConfirmed && !proposed ? say(book.idLine, { host: profile.displayName }, language) : null,
+          card: cardWords(said),
+          form: formWords(said),
+          termsTitle: book.cardTermsTitle,
+          termsNew: cardTermsMore(total, forKept, { button, card: "new" }, said),
+          termsFor: Object.fromEntries(cards.map((card) => [card.id, cardTermsMore(total, forKept, { button, card: { label: card.label } }, said)])),
         }}
       />
     </section>

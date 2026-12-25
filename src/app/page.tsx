@@ -70,6 +70,7 @@ import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import { ENGLISH } from "@/lib/home/languages";
 import { Marked } from "@/components/marked";
 import { Sentence } from "@/components/sentence";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -209,7 +210,15 @@ export default async function HomePage(props: PageProps<"/">) {
   // again in the reader's language: so far the two after the X on a suggested host. None of the sentences of the
   // area "home" travels as a notice. A notice another page's step sent here (a request taken back, a follow) is
   // shown as it came until that page's piece says it again here.
-  const again = saidAgain([[SUGGESTED_WORDS, words(language, "suggested")]], {}, language);
+  // (With the request box's sentences since piece 2g: "Your request was sent." lands here after a request.)
+  const again = saidAgain(
+    [
+      [SUGGESTED_WORDS, words(language, "suggested")],
+      [BOOKING_WORDS, words(language, "booking")],
+    ],
+    {},
+    language,
+  );
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).

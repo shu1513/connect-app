@@ -7158,6 +7158,28 @@ nobody but the founder can see any of it):**
   "Paid." and "Waiting for your card." on the account page. In English they read the
   same as before, word for word; they are separate only because the two words have
   different genders in many languages. Nothing about what is charged, or when, changed.
+- 20. The request box (piece 2g, 24 December 2026; nothing of it is translated yet). The
+  sentences a person agrees to about their card by pressing "Request to book" are now kept
+  in a group of their own: what is held and when, when it is charged, what cancelling
+  costs, "End call now", the day to put a card right, that the card stays in the account,
+  more time during a call, and the 14 days (29 sentences, all of the wording recorded as
+  version "2026-12-i"). A round of translating can leave this group out, and then these
+  sentences stay English beside a translated screen. The founder has not decided whether
+  they may be shown translated before you have read them. Three questions. (a) If they are
+  translated, the database still records the version of the ENGLISH wording. Is that a good
+  record of what a person agreed to in German, or must the record name the language and
+  keep the translated text? (b) If they stay English while the rest of the screen is
+  translated, is the yes good where the person cannot read them (question 1 above)?
+  (c) The sentence 'By pressing "Request to book" you allow …' names the button as the
+  screen shows it, so a translated button name would stand inside an English sentence, and
+  "My cards" inside "You can remove it under My cards" must match that screen's translated
+  name. Any concern with either?
+- 21. Two other sentences of the request box that the law or the app stores turn on. They
+  are NOT in that group and will be translated with the rest of the screen unless you say
+  otherwise: "A live, private one-on-one video call. It is not recorded." (the translators'
+  rule: all four facts stay in every language), and the line about a host who is not a
+  business ("Consumer law about buying from a business may then not apply …"). Must either
+  stay English, or be read by you in each language, before that language is opened?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
