@@ -18,7 +18,7 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
-import { HOME_COUNTRY, type HostCountry } from "./countries";
+import { countryNamesIn, HOME_COUNTRY, type HostCountry } from "./countries";
 
 export const BECOME_PATH = "/become-a-host";
 
@@ -209,22 +209,6 @@ export function becomeAnswers(words: BecomeWords, language: string): { q: string
     { q: badly.q, a: badly.a },
     { q: price.q, a: say(price.a, { price: moneyText(MIN_PRICE_PER_15_CENTS) }, language) },
   ];
-}
-
-/**
- * A country's name for a reader. English reads as the list has always written it; another language is asked of the
- * server's own knowledge of country names, so nobody translates them. (The smallest form of it, for this one line:
- * a helper for country names that every screen shares is not built yet.)
- */
-function countryNamesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
-  if (language === ENGLISH) return [...countries];
-  try {
-    const names = new Intl.DisplayNames(language, { type: "region" });
-    return countries.map((country) => ({ code: country.code, name: names.of(country.code) ?? country.name }));
-  } catch {
-    // A server that does not know the language: English, as everywhere.
-    return [...countries];
-  }
 }
 
 /**

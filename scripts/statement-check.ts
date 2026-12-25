@@ -25,6 +25,8 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const S = await import("../src/lib/payments/statement");
+  // The file's words are an area since plans/171, piece 3j: this check reads the file in English, as before.
+  const { STATEMENT_WORDS } = await import("../src/lib/payments/statement-words");
 
   const people: string[] = [];
   const calls: string[] = [];
@@ -185,9 +187,9 @@ async function main() {
     check("a host's years run from the year her profile was made to this one", years?.first === 2026 && years.last === 2028, JSON.stringify(years));
 
     console.log("\n3. The file");
-    const csv = S.statementCsv(y26).split("\r\n");
+    const csv = S.statementCsv(y26, STATEMENT_WORDS, "en").split("\r\n");
     // Contributions are named because customers paid some; a statement with none does not name them (plans/69, part 1).
-    check("a statement with no contribution money does not name contributions, in its list or in its file", !S.sourcesShown(others).includes("contribution") && !S.statementCsv(others).includes("Contributions") && S.sourcesShown(y26).includes("contribution"));
+    check("a statement with no contribution money does not name contributions, in its list or in its file", !S.sourcesShown(others).includes("contribution") && !S.statementCsv(others, STATEMENT_WORDS, "en").includes("Contributions") && S.sourcesShown(y26).includes("contribution"));
     check("the file made from that statement: March, the year, and what was paid for", csv[4] === "March,50.00,0.00,0.00,2.75,0.00,47.25,47.00,0.00,0.25" && csv[14] === "Year 2026,275.00,25.00,25.00,14.49,0.59,259.92,74.98,0.00,0.50" && csv[17] === '"Calls paid by card",120.00' && csv[19] === '"Contributions to my project",25.00', `${csv[4]} | ${csv[14]} | ${csv[17]}`);
   } finally {
     const owned = (column: "paymentId" | "monthId" | "contributionPaymentId", ids: string[]) => (ids.length ? db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries[column], ids)) : Promise.resolve());

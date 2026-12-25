@@ -72,6 +72,7 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +187,8 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** A host's yearly statement: the page, its table, what each column means, and the words of the file for a spreadsheet (piece 3j). It names memberships, a project's contributions and tips, so only the website says it: the phone apps never carry it. */
+  statement: STATEMENT_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

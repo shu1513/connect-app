@@ -12,6 +12,8 @@
  *
  * Customers can be anywhere. This list is about hosts only.
  */
+import { ENGLISH, type Language } from "@/lib/home/languages";
+
 export const HOST_COUNTRIES = [
   { code: "AT", name: "Austria" },
   { code: "BE", name: "Belgium" },
@@ -84,4 +86,21 @@ export const inSentence = (name: string): string => (/^(United |Netherlands$)/.t
 /** The country's name in English, or the code itself for one that is not in the list (a country taken out later). The six have their names also while they are closed: a host may be there already. */
 export function hostCountryName(code: string): string {
   return EVERY_HOST_COUNTRY.find((country) => country.code === code)?.name ?? code;
+}
+
+/**
+ * A country's name for a reader (plans/171-the-app-in-your-language/03-a-hosts-way.md, pieces 3b and 3j). English
+ * reads as the list has always written it; another language is asked of the server's own knowledge of country
+ * names, so nobody translates them. The one writer for it: "Become a host" lists the countries with it, and the
+ * yearly statement names the countries of a move.
+ */
+export function countryNamesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
+  if (language === ENGLISH) return [...countries];
+  try {
+    const names = new Intl.DisplayNames(language, { type: "region" });
+    return countries.map((country) => ({ code: country.code, name: names.of(country.code) ?? country.name }));
+  } catch {
+    // A server that does not know the language: English, as everywhere.
+    return [...countries];
+  }
 }
