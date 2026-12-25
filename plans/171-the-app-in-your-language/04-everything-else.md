@@ -494,6 +494,11 @@ sentences. The link takes the stand-in as the door already does, said in the lan
 sentence. Small leftovers the readers named are gone too: three unused names, and two line ranges in
 lawyer point 55 that stopped one sentence short.
 
+CodeRabbit read the first of the four (669) and named one small point, not taken: a pause's reason is
+looked up by its text, so a note the founder TYPED that is letter for letter the automatic sentence
+("An identity check gave an age under 18.") would be shown in the reader's language like the automatic
+one. It says the same thing either way; telling the two apart would need a new saved field.
+
 **For the lawyer:** points 55 to 61 of section 116 (`member-book-terms` with `member-time-terms`;
 `host-membership-terms`; `report-terms`; `block-terms` with `block-web-terms`; `face-check-terms`;
 `delete-account-terms` with `delete-account-web-terms`; `paused-account-terms`).
