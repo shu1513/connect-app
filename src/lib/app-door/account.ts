@@ -22,7 +22,6 @@ import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
 import type { SMALL_WORDS } from "@/lib/home/small-words";
 import { yourCalendarOf } from "@/lib/calendar/connections";
-import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
 import { averageText, type ShownAverage } from "@/lib/ratings/rules";
 import { blockedBy } from "@/lib/safety/blocks";
@@ -140,8 +139,9 @@ async function photoOn(person: { id: string; paused: boolean }, host: boolean, l
   const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [], accounts: [] } : part;
   // The way to the photo's screen. Beside a locked photo there is one only while a connected account is listed there:
   // it can still be disconnected (plans/137-disconnect-an-account.md), and that screen is where.
-  const open = person.paused ? null : !part.locked ? PHOTO_WORDS.openOwn : (own.accounts ?? []).length > 0 ? PHOTO_WORDS.openAccounts : null;
-  // The card's name is the website's own heading over the same part, so it is in the asker's language as there
-  // (the part's own sentences move with the photo part, plans/171).
+  const photoWords = words(language, "photo");
+  const open = person.paused ? null : !part.locked ? photoWords.openOwn : (own.accounts ?? []).length > 0 ? photoWords.openAccounts : null;
+  // The card's name is the website's own heading over the same part, so it is in the asker's language as there.
+  // (The part's own sentences are the area "photo", plans/171, piece 3f.)
   return { title: words(language, "account-web").photoTitle, onHosting: null, own, open };
 }

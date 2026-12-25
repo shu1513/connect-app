@@ -5,14 +5,13 @@ import { CustomerVideosSlide } from "@/components/customer-videos-slide";
 import { HostPhoto } from "@/components/host-photo";
 import { db, schema } from "@/db";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
-import { APP_NAME } from "@/lib/home/app-name";
 import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
@@ -60,9 +59,10 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
       .where(eq(schema.socialAccounts.userId, userId)),
   ]);
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt) ?? null;
-  // "Connect my Instagram" and "Unlink", in the reader's language (plans/171, piece 3e). The photo's own sentences
-  // are English until their piece (3f).
+  // "Connect my Instagram" and "Unlink", in the reader's language (plans/171, piece 3e), and the photo's own
+  // sentences (piece 3f).
   const mine = await accountsSaid();
+  const own = await photoPartSaid();
   // Which networks can give a photo right now: Connect's own key for Instagram and for YouTube, TikTok's sign-in.
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
   const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
@@ -94,6 +94,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
             </button>
           </form>
           {/* Their own yes to showing this channel's newest videos to the hosts they book (plans/166, rule 1): off until they switch it on. */}
+          {/* plans/171, part 3: a customer's videos for his host, moved later (piece 3t). */}
           {canShowVideos(social) && (
             <span className="flex w-full items-center gap-3" data-host-videos-slide={saidYes(social) ? "on" : "off"}>
               <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={CUSTOMER_VIDEOS_WORDS.slide} back="account" change={setVideosForHosts} />
@@ -110,21 +111,21 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
     return (
       <>
         <PhotoSaid said={said} />
-        <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
-        {accounts && <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSeesAccounts}</p>}
+        <p className="mt-2 text-sm">{own.locked}</p>
+        {accounts && <p className="mt-2 text-sm opacity-70">{own.photo.whoSeesAccounts}</p>}
         {accounts}
       </>
     );
   return (
     <>
       {/* With an account connected, or one offered to connect, the sentence names the accounts too (plans/132). */}
-      {!host && <p className="mt-2 text-sm opacity-70">{connected.length > 0 || connect.length > 0 ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees}</p>}
+      {!host && <p className="mt-2 text-sm opacity-70">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}
       <PhotoSaid said={said} />
       <div className="mt-3 flex items-center gap-4">
         <HostPhoto photoId={photo?.id ?? null} name={name} />
         {/* No date beside the photo (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
         {photo?.network === "upload" ? null : (
-          <p className="text-sm">{photo ? `From ${isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network} @${photo.sourceNameKey}.` : `You have no photo yet. ${host ? "Your page shows" : "Hosts see"} this letter.`}</p>
+          <p className="text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -134,7 +135,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
             <input type="hidden" name="network" value="instagram" />
             <input type="hidden" name="back" value={back} />
             <button type="submit" className={photo ? smallButton : primaryButton}>
-              {photo?.network === "instagram" ? "Update" : "Use my Instagram photo"}
+              {photo?.network === "instagram" ? own.photo.update : own.use(NETWORKS.instagram.label)}
             </button>
           </form>
         )}
@@ -142,7 +143,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
           <form action={useTikTokPhoto}>
             <input type="hidden" name="back" value={back} />
             <button type="submit" className={photo ? smallButton : primaryButton}>
-              {photo?.network === "tiktok" ? "Update" : "Use my TikTok photo"}
+              {photo?.network === "tiktok" ? own.photo.update : own.use(NETWORKS.tiktok.label)}
             </button>
           </form>
         )}
@@ -151,7 +152,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
             <input type="hidden" name="network" value="youtube" />
             <input type="hidden" name="back" value={back} />
             <button type="submit" className={photo ? smallButton : primaryButton}>
-              {photo?.network === "youtube" ? "Update" : "Use my YouTube photo"}
+              {photo?.network === "youtube" ? own.photo.update : own.use(NETWORKS.youtube.label)}
             </button>
           </form>
         )}
@@ -165,7 +166,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
         {photo && (
           <form action={back === "account" ? removeOnAccount : removeOnHosting}>
             <button type="submit" className="text-sm underline underline-offset-2">
-              Remove
+              {own.remove}
             </button>
           </form>
         )}
@@ -174,11 +175,11 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
       {/* A plain form to an address of its own: a picture does not fit into the app's ordinary forms (plans/35). */}
       <form method="post" action={back === "account" ? "/photo?from=account" : "/photo"} encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
         <label className="block">
-          {photo ? "Upload another picture" : "Upload a picture"} (JPEG, PNG or WebP, up to 10 MB)
+          {photo ? own.photo.uploadAnother : own.photo.uploadFirst}
           <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
         </label>
         <button type="submit" className={`mt-2 ${!photo && !fromInstagram && !fromTikTok && !fromYouTube ? primaryButton : smallButton}`}>
-          Upload a photo
+          {own.photo.upload}
         </button>
       </form>
     </>

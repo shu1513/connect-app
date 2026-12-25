@@ -42,6 +42,7 @@ import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 import { HOST_PROFILE_WORDS } from "../../../src/lib/home/host-profile-words";
 import { ACCOUNTS_WORDS } from "../../../src/lib/home/accounts-words";
+import { PHOTO_PART_WORDS } from "../../../src/lib/home/photo-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -105,6 +106,8 @@ export const APP_AREAS = {
   "host-profile": HOST_PROFILE_WORDS,
   /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
   accounts: ACCOUNTS_WORDS,
+  /** "My photo" (piece 3f): the same. The server sends the photo part's sentences; the app says from here what it says by itself (the title before the server has answered, the question before "Remove", a picture the phone did not hand over). What a person agrees to before the first photo is checked and what a picture is refused with are the server's to say (the areas "photo-terms" and "photo-refusals"), and are not carried here. */
+  photo: PHOTO_PART_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

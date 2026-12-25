@@ -6,10 +6,10 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Platform, Switch, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
-import { ask, askWithFile } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, askWithFile, unreachable } from "@/lib/api";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { useWatch } from "@/lib/here";
+import { useLanguage, useWords } from "@/lib/language";
 import { bytesOf, consentKey, kindOfPicture, pictureForm, saidYes, tikTokStart } from "@/lib/hosting-rules";
 import { useOpening, useStart } from "@/lib/opening";
 import { forgetPhotos } from "@/lib/photos";
@@ -18,15 +18,7 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, QuietLink, Titl
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
-
-/** Said when a step's answer cannot be read, or never came: it may have been done or not. */
-const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
-/** Said when the phone's own picture chooser or camera could not hand a picture over. Nothing was sent. */
-const NO_PICTURE = "The phone did not hand over a picture. Nothing was sent. Please try again.";
-/** Said when the person left this screen (or signed out) while the phone was still getting the picture ready. */
-const LEFT = "You left this screen before the picture was ready. Nothing was sent.";
-const NO_TIKTOK = "TikTok's page could not be opened on this phone. Nothing was changed. Please try again.";
-const NO_CAMERA = `${APP_NAME} may not use the camera on this phone. You can allow it in the phone's settings, or choose a picture you already have.`;
+import { say } from "../../../src/lib/home/say";
 
 /**
  * What a photo screen shows, found in the answer it reads: the photo part (null when this person
@@ -69,9 +61,27 @@ const ASK_AGAIN_TIMES = 30;
  * The server makes its own copy and has it checked before anyone sees it, and says in one
  * sentence what became of the try. Before the first photo is sent, or taken from an account,
  * the app asks once: the server's words on who looks at it, and why.
+ *
+ * The few sentences the app says by itself are in the reader's language (the area "photo"; plans/171, piece 3f).
+ * Four small ones stand in another area already and are read from there: "Not now" (the app's own), "Remove" and
+ * "We could not tell whether that was done. …" ("My cards"), and "Unlink Instagram @anna" for a screen reader
+ * (the accounts').
  */
 export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Unlink" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
   const colors = useColors();
+  const language = useLanguage();
+  const own = useWords("photo");
+  const cards = useWords("cards");
+  const notNow = useWords("app").notNow;
+  const unlinkSays = useWords("accounts").unlinkSays;
+  /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
+  const NOT_KNOWN = cards.app.notKnown;
+  /** Said when the phone's own picture chooser or camera could not hand a picture over. Nothing was sent. */
+  const NO_PICTURE = own.app.noPicture;
+  /** Said when the person left this screen (or signed out) while the phone was still getting the picture ready. */
+  const LEFT = own.app.left;
+  const NO_TIKTOK = own.app.noTikTok;
+  const NO_CAMERA = say(own.app.noCamera, { app: APP_NAME }, language);
   const { refresh: askOpening } = useOpening();
   const me = useStart()?.me ?? null;
   const watch = useWatch();
@@ -94,7 +104,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
       setProblem(null);
       return true;
     }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    setProblem(answer.ok ? unreachable() : answer.message);
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
     return false;
   }, [askOpening, from, pick]);
@@ -137,7 +147,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
       setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : unreachable ? NOT_KNOWN : answer.message);
       return true;
     },
-    [me?.id, read, to],
+    [me?.id, read, to, NOT_KNOWN],
   );
 
   useFocusEffect(
@@ -274,7 +284,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     return (
       <Page>
         <BackLink onBack={onBack} />
-        <Title>My photo</Title>
+        <Title>{own.title}</Title>
         {said ? <Notice>{said}</Notice> : null}
         {page ? <Words>{page.none}</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
@@ -286,9 +296,9 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const youtube = to.youtube ?? null;
   const tiktokTo = to.tiktok ?? null;
   const remove = () =>
-    askAt(photo.title, "Remove your photo?", [
-      { text: "Not now", style: "cancel" },
-      { text: photo.remove ?? "Remove", style: "destructive", onPress: () => void step("remove", photo, false, async () => sent(await ask<AppHostingDone>(to.remove, { body: {} }))) },
+    askAt(photo.title, own.app.removeAsk, [
+      { text: notNow, style: "cancel" },
+      { text: photo.remove ?? cards.remove, style: "destructive", onPress: () => void step("remove", photo, false, async () => sent(await ask<AppHostingDone>(to.remove, { body: {} }))) },
     ]);
 
   // The accounts someone with no host profile has connected, each with "Unlink" (plans/137-disconnect-an-account.md).
@@ -299,7 +309,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const toDisconnect = to.disconnect;
   const disconnect = (one: { id: string; name: string; disconnect: string; ask: string }, address: string) =>
     askAt(one.ask, one.name, [
-      { text: "Not now", style: "cancel" },
+      { text: notNow, style: "cancel" },
       { text: one.disconnect, style: "destructive", onPress: () => void step(`disconnect:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(address, { body: {} }))) },
     ]);
   const connected = photo.accounts ?? [];
@@ -312,7 +322,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
               <View style={{ flex: 1 }}>
                 <Words>{one.name}</Words>
               </View>
-              <QuietLink label={one.disconnect} says={`${one.disconnect} ${one.name}`} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
+              <QuietLink label={one.disconnect} says={say(unlinkSays, { account: one.name }, language)} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
             </View>
             {/* "Show my newest videos to hosts I book" (plans/166, rules 1 to 3): beside the linked channel, the label and nothing else. */}
             {one.hostVideos ? (

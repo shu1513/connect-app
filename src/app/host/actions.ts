@@ -34,12 +34,13 @@ import { NETWORK_NAMES } from "@/lib/posts/views";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { startInstagramLogin } from "@/lib/profiles/instagram-login";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
-import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
+import { startTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
@@ -409,13 +410,15 @@ export async function usePhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   let notice: string;
+  // Said in the reader's language, and it travels in the address so (plans/171, piece 3f).
+  const language = await viewerLanguage();
   try {
     const network = formData.get("network");
     // (YouTube's button is out of sight while it is switched off; a press that comes anyway starts nothing.)
-    if (network !== "instagram" && !(network === "youtube" && youtubePhotoOn())) throw new ProfileError("Choose one of your confirmed accounts.");
-    notice = photoNotice(await takePhoto({ userId: user.id, network }), network);
+    if (network !== "instagram" && !(network === "youtube" && youtubePhotoOn())) throw new ProfileError(PHOTO_REFUSALS.chooseAccount);
+    notice = photoNotice(await takePhoto({ userId: user.id, network }), network, language);
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   // A photo that passed has no sentence, so the address she is sent to can be the one she is on already (only
   // "#photo" is new). Next then keeps what it has drawn, old photo and all, unless it is told the page changed.
@@ -428,10 +431,12 @@ export async function usePhoto(formData: FormData) {
 export async function removeOwnPhoto() {
   const user = await requireActiveUser();
   let notice: string;
+  const language = await viewerLanguage();
+  const said = words(language, "photo");
   try {
-    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? "Your photo was removed." : "You have no photo to remove.";
+    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? said.removed : said.noneToRemove;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   redirect(photoAddress("/host", notice));
 }
@@ -468,15 +473,16 @@ export async function useTikTokPhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   const settings = tiktokSettings();
-  // plans/171, part 3: a step on her photo, moved later (piece 3f).
-  if (!settings) redirect(photoAddress(page, TIKTOK_OFF));
+  // Said in the reader's language (plans/171, piece 3f). "Connecting with TikTok is not switched on yet." is the accounts' sentence.
+  const language = await viewerLanguage();
+  if (!settings) redirect(photoAddress(page, await notSwitchedOn("tiktok")));
   let login: Awaited<ReturnType<typeof startTikTokPhoto>>;
   try {
     login = await startTikTokPhoto({ userId: user.id, now: new Date(), settings });
   } catch (error) {
-    redirect(photoAddress(page, problem(error)));
+    redirect(photoAddress(page, problemSaid(error, language)));
   }
-  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok")));
+  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok", language)));
   let noteKept = true;
   try {
     const jar = await cookies();
@@ -494,7 +500,7 @@ export async function useTikTokPhoto(formData: FormData) {
     noteKept = false;
     await giveUpTikTokPhoto({ userId: user.id, tryId: login.tryId, now: new Date() }).catch(() => undefined);
   }
-  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok")));
+  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok", language)));
   redirect(login.url);
 }
 

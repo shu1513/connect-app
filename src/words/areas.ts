@@ -93,6 +93,9 @@ import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
 import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
 import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
 import { VIDEO_WORDS } from "@/lib/posts/video-words";
+import { PHOTO_PART_WORDS } from "@/lib/home/photo-words";
+import { PHOTO_TERMS } from "@/lib/profiles/photo-terms";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -255,6 +258,12 @@ export const AREAS = {
   intro: INTRO_VIDEO_WORDS,
   /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
   videos: VIDEO_WORDS,
+  /** "My photo": the photo part on the Hosting page and the Account page, a host's and anyone else's, the apps' photo screen, and the one sentence a try for a photo answers with (piece 3f). The heading "My photo" on the website's two pages is the Account page's word (the area "account-web"). The phone apps say it too. */
+  photo: PHOTO_PART_WORDS,
+  /** What a person agrees to before their first photo is checked: the question that names the three companies their picture is sent to, and "I agree" (piece 3f). Only the phone apps ask it. An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "photo-terms": PHOTO_TERMS,
+  /** What the server refuses a step on a photo with, and the reasons a file is no picture we can use, which a try keeps in English and its sentence looks up (piece 3f). A project's diary pictures are refused with the same reasons. Only the server says it. */
+  "photo-refusals": PHOTO_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

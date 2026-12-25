@@ -37,7 +37,7 @@ import { startLine, startReadings, withoutStretches } from "@/lib/home/hosting-f
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -234,8 +234,7 @@ export async function hostingFor(
 
 /**
  * A person's photo part for the app's Account screen: their accounts are read here. `host`: whether they have a host profile.
- * `language`: the asker's (plans/171, piece 3e): "Unlink" beside a connected account and its question are said in it;
- * the photo's own sentences say English until their piece (3f).
+ * `language`: the asker's (plans/171, pieces 3e and 3f): every sentence of the part is said in it.
  */
 export async function photoPartFor(userId: string, host: boolean, language: Language = ENGLISH): Promise<AppHostingPhoto> {
   return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)), host, language);
@@ -253,6 +252,9 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
   const { photo, locked } = await ownPhotoState(userId);
   // "Unlink" and "Unlink Instagram?" beside a connected account, in the asker's language (plans/171, piece 3e).
   const mine = host ? null : await accountsSaid(language);
+  // The photo's own sentences, in the asker's language (plans/171, piece 3f).
+  const own = await photoPartSaid(language);
+  const said = own.photo;
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt);
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
   const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
@@ -260,31 +262,34 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
   const fromTikTok = Boolean(tiktok?.providerAccountId);
   const fromYouTube = can.youtube && YOUTUBE_CHANNEL.test(confirmed("youtube")?.providerAccountId ?? "");
   const label = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
-  const button = (network: string, words: string) => (photo?.network === network ? PHOTO_WORDS.update : words);
+  const button = (network: string) => (photo?.network === network ? said.update : own.use(label(network)));
   // Said to someone with no host profile while a sign-in is set up and they have connected none of those accounts.
   // (Whether they have connected one, not whether its picture can be taken just now: with an account connected the
   // sentence would be untrue.)
   const connectedAny = ["instagram", "tiktok", "youtube"].some((network) => confirmed(network));
   const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !connectedAny;
   return {
-    title: PHOTO_WORDS.title,
-    locked: locked ? PHOTO_WORDS.locked : null,
+    title: said.title,
+    locked: locked ? own.locked : null,
     // No sentence above the photo in the apps: none for a host (the founder, 15 December 2026) and none for anyone
     // else (the founder, 16 December 2026). An account is connected on the website only, and the website still says
     // there who sees it (plans/132). The key stays because the apps look for it.
     intro: "",
     id: locked ? null : (photo?.id ?? null),
-    from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [] : [`From ${label(photo.network)} @${photo.sourceNameKey}.`],
-    consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
-    upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
-    instagram: !locked && fromInstagram ? button("instagram", PHOTO_WORDS.useInstagram) : null,
-    youtube: !locked && fromYouTube ? button("youtube", PHOTO_WORDS.useYouTube) : null,
-    tiktok: !locked && fromTikTok ? button("tiktok", PHOTO_WORDS.useTikTok) : null,
-    remove: !locked && photo ? PHOTO_WORDS.remove : null,
+    from: !photo ? [host ? said.none : said.noneForHosts] : photo.network === "upload" ? [] : [own.from(label(photo.network), String(photo.sourceNameKey))],
+    // What a person agrees to before the first photo is checked: an area of its own (plans/171, part 3, rule 3). The
+    // other answer is the apps' own "Not now".
+    consent: { title: own.terms.title, words: own.terms.consent, agree: own.terms.agree, no: own.notNow },
+    upload: locked ? null : { label: photo ? said.uploadAnother : said.uploadFirst, fromPictures: said.fromPictures, fromCamera: said.fromCamera },
+    instagram: !locked && fromInstagram ? button("instagram") : null,
+    youtube: !locked && fromYouTube ? button("youtube") : null,
+    tiktok: !locked && fromTikTok ? button("tiktok") : null,
+    // "Remove" is the word of "My cards" (a sentence stands once).
+    remove: !locked && photo ? own.remove : null,
     after: null,
     // (The line about TikTok is sent whenever a TikTok account is connected, as it always was: an app from before
     // the TikTok button knows no other way. An app that draws the button leaves the line out.)
-    elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
+    elsewhere: locked ? [] : [...(tiktok ? [host ? own.tiktokOnWebsite : own.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [own.connectOnWebsite] : [])],
     // The accounts someone with no host profile has connected, each with "Unlink", as on the website's Account
     // page (plans/137-disconnect-an-account.md). Also beside a locked photo: an account can still be taken away then.
     accounts: !mine
@@ -338,6 +343,7 @@ async function accountsPart(userId: string, socials: SocialAccount[], now: Date,
  * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
 /** A person's slide "Show my newest videos to hosts I book" for one linked account (plans/166, rules 1 to 4), or null where there is none. */
+// plans/171, part 3: a customer's videos for his host, moved later (piece 3t).
 function hostVideosSlide(social: SocialAccount): AppHostVideosSlide | null {
   return canShowVideos(social) ? { label: CUSTOMER_VIDEOS_WORDS.slide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
 }
