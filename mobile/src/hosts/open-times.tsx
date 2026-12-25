@@ -4,7 +4,9 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDime
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
 import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
+import { dateLocaleNow } from "@/lib/date-locale";
 import { phoneZone } from "@/lib/home-rules";
+import { useDateLocale, useWords } from "@/lib/language";
 import { weekStartOf } from "@/lib/host-rules";
 import { Button, TextLink } from "@/ui/pieces";
 import { ZoneList } from "@/ui/zone-list";
@@ -24,13 +26,13 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * The numbers in the calendar are the Gregorian calendar's. So are the names of its days and months, also where the
  * phone's language would count by another calendar (Persian, for one): the day pressed is the day named.
  */
-const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
+const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(dateLocaleNow(), { ...parts, calendar: "gregory", timeZone: "UTC" });
 const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
 const monthName = (month: string) => named(`${month}-15`, { month: "long", year: "numeric" });
 /** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
 const weekdayName = (weekday: number) => named(`2026-11-${15 + weekday}`, { weekday: "short" });
 /** A time of day in the zone the days are grouped by, so a time and the day it stands under always agree. With `which`, also which clock ("PST"). */
-const timeName = (iso: string, zone: string, which = false) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: zone, ...(which ? { timeZoneName: "short" as const } : {}) });
+const timeName = (iso: string, zone: string, which = false) => new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZone: zone, ...(which ? { timeZoneName: "short" as const } : {}) });
 
 /**
  * The open times as a month calendar (plans/70-open-times-calendar.md, part 3): the days with open
@@ -64,6 +66,10 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  */
 export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first, onZone, onPick }: { /** With `under`: told each time a time is pressed, also the one already chosen. */ onPick?: () => void; starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
   const colors = useColors();
+  // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
+  useDateLocale();
+  // The names of the time zones in the language in effect (plans/171, piece 2a).
+  const zoneWords = useWords("zones");
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
@@ -155,13 +161,13 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
       {onZone ? (
         <>
           {/* The line is the way to the list: a visitor who will be elsewhere on the day looks at the times as they are there. */}
-          <TextLink label={`Time zone: ${zoneName(zone, phone)}`} name={`Time zone: ${zoneName(zone, phone)}. ${choosing ? "Close the list" : "Change"}`} onPress={() => setChoosing(!choosing)} />
-          {choosing ? <ZoneList common={zoneList(phone)} value={zone} onPick={(next) => (setChoosing(false), onZone(next))} /> : null}
+          <TextLink label={`Time zone: ${zoneName(zoneWords, zone, phone)}`} name={`Time zone: ${zoneName(zoneWords, zone, phone)}. ${choosing ? "Close the list" : "Change"}`} onPress={() => setChoosing(!choosing)} />
+          {choosing ? <ZoneList common={zoneList(zoneWords, phone)} value={zone} onPick={(next) => (setChoosing(false), onZone(next))} /> : null}
           {isMarked.size > 0 && markedLabel ? <Text style={[styles.small, { color: colors.soft }]}>★ {markedLabel}</Text> : null}
         </>
       ) : (
         <Text style={[styles.small, { color: colors.soft }]}>
-          Time zone: {zoneName(zone, phone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
+          Time zone: {zoneName(zoneWords, zone, phone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
         </Text>
       )}
       <View>

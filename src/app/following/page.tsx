@@ -18,6 +18,7 @@ import { stopWaitAction } from "@/app/h/[handle]/wait-actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import { waitsOf } from "@/lib/waits/waits";
 
+// plans/171, part 2: this screen is moved by a later piece. (Then: `hourNames(language)`.)
 const HOURS = HOUR_NAMES;
 
 export const metadata: Metadata = { title: FOLLOWING_WORDS.title };

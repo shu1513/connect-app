@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
 import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
@@ -46,7 +48,8 @@ export function HostCard({ host, short = false, available = false }: { host: Sea
         {/* A host nobody has rated yet has only her price here (the founder, 15 December 2026). */}
         {host.rating && (
           <>
-            <Rating shown={host.rating} /> ·{" "}
+            {/* plans/171, part 2: this screen is moved by a later piece. */}
+            <Rating shown={host.rating} words={SMALL_WORDS} language={ENGLISH} /> ·{" "}
           </>
         )}
         {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}

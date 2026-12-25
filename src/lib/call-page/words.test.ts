@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, dayWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
   const step = { pricePer15: "$20.00", bookedPrice: "$40.00", cancelRule: "You can cancel for free until the call starts." };
@@ -19,12 +20,12 @@ describe("the confirm-and-pay step, where a card is typed in by hand", () => {
 
 describe("approving the hold with the saved card, in place of typing a card again (plans/65-approve-with-the-saved-card.md)", () => {
   it("names the card by its brand and last 4 digits, and by nothing else", () => {
-    expect(cardName("visa", "4242")).toBe("Visa ending 4242");
-    expect(cardName("amex", "0005")).toBe("American Express ending 0005");
-    expect(cardName("mastercard", "4444")).toBe("Mastercard ending 4444");
+    expect(cardName(SMALL_WORDS, "visa", "4242", "en")).toBe("Visa ending 4242");
+    expect(cardName(SMALL_WORDS, "amex", "0005", "en")).toBe("American Express ending 0005");
+    expect(cardName(SMALL_WORDS, "mastercard", "4444", "en")).toBe("Mastercard ending 4444");
     // A brand Stripe names that this list does not know, or does not name at all.
-    expect(cardName("cartes_bancaires", "1001")).toBe("Card ending 1001");
-    expect(cardName("unknown", "1001")).toBe("Card ending 1001");
+    expect(cardName(SMALL_WORDS, "cartes_bancaires", "1001", "en")).toBe("Card ending 1001");
+    expect(cardName(SMALL_WORDS, "unknown", "1001", "en")).toBe("Card ending 1001");
   });
 
   it("says which card, with one button to approve and the way to the card form", () => {
@@ -82,8 +83,10 @@ describe("what a host is told before she cancels a member's call (plans/130)", (
   it("the day is the host's own day, not the server's", () => {
     // 03:30 UTC on 15 January is still the evening of 14 January in Los Angeles.
     const end = new Date("2027-01-15T03:30:00Z");
-    expect(dayWords(end, "America/Los_Angeles")).toBe("Thursday, January 14");
-    expect(dayWords(end, "Europe/London")).toBe("Friday, January 15");
+    expect(dayWords(end, "America/Los_Angeles", "en")).toBe("Thursday, January 14");
+    expect(dayWords(end, "Europe/London", "en")).toBe("Friday, January 15");
+    // Another language writes the day its own way (plans/171, part 2, rule 7).
+    expect(dayWords(end, "America/Los_Angeles", "de")).toBe("Donnerstag, 14. Januar");
   });
 });
 

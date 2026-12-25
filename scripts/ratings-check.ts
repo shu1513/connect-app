@@ -31,6 +31,7 @@ async function main() {
   const R = await import("../src/lib/ratings/ratings");
   const { RatingError } = R;
   const { averageText } = await import("../src/lib/ratings/rules");
+  const { SMALL_WORDS } = await import("../src/lib/home/small-words");
   const { searchHosts } = await import("../src/lib/profiles/search");
   const P = await import("../src/lib/people/contacts");
   const { NoteError } = P;
@@ -111,8 +112,8 @@ async function main() {
     const error = await work.then(() => null).catch((e) => e);
     return error instanceof RatingError && error.message.includes(words) ? true : (console.log(`       got: ${error?.message ?? "no error"}`), false);
   };
-  const hostAverage = async (id: string, at = now) => averageText(await R.averageFor(id, "host", at));
-  const customerAverage = async (id: string, at = now) => averageText(await R.averageFor(id, "customer", at));
+  const hostAverage = async (id: string, at = now) => averageText(SMALL_WORDS, await R.averageFor(id, "host", at), "en");
+  const customerAverage = async (id: string, at = now) => averageText(SMALL_WORDS, await R.averageFor(id, "customer", at), "en");
 
   try {
     // ----------------------------------------------------------------------
@@ -265,7 +266,7 @@ async function main() {
 
       // Nine people's ratings of Kai now count (five of 5 stars, three of 1 star, and the regular's 5, whose call ended last): eight are shown.
       const many = await R.averagesFor([kai.id, one.id, hana.id], "host", nextWeek);
-      check("several people's averages come from one question to the database, each right", averageText(many.get(kai.id) ?? null) === "3.5 from 8 ratings" && many.get(one.id) === null && many.get(hana.id) === null);
+      check("several people's averages come from one question to the database, each right", averageText(SMALL_WORDS, many.get(kai.id) ?? null, "en") === "3.5 from 8 ratings" && many.get(one.id) === null && many.get(hana.id) === null);
     }
 
     // ----------------------------------------------------------------------

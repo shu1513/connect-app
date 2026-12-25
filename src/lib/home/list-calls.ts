@@ -13,6 +13,7 @@ import type { Call, Payment } from "@/db/schema";
 import { roomState } from "@/lib/calls";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedFrom, scheduledFrom, unsettled } from "@/lib/home/earned";
+import type { Language } from "@/lib/home/languages";
 import { paymentLine, paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, notOver } from "@/lib/home/rules";
 import { formatMoney } from "@/lib/payments/access";
@@ -20,9 +21,7 @@ import { currentSplit } from "@/lib/payments/actions";
 import { feeTermsOnCard } from "@/lib/payments/pay-way";
 import { reviewChargeLimitCents, splitCharge } from "@/lib/payments/pricing";
 import { openPhotosOf } from "@/lib/profiles/photo";
-
-/** In place of the minutes of a call now that is still running and has no length. */
-export const NO_LENGTH = "No fixed length";
+import { words } from "@/words/areas";
 
 /** What describing a call needs to know besides the call itself. */
 export type ListingContext = {
@@ -36,6 +35,8 @@ export type ListingContext = {
   aboutOf: Awaited<ReturnType<typeof customerDetailsFor>>;
   /** The other person's name, as this person knows them. */
   otherOf: (call: Call) => string;
+  /** The language the row's own words are said in: the money line, and what stands in place of a length. */
+  language: Language;
 };
 
 /**
@@ -53,7 +54,7 @@ function bookedShare(payment: Payment, call: Call): number {
 
 /** Each call as a page draws it: the words and numbers only, never a whole record (plans/43, decision 18). */
 export function listedCall(call: Call, context: ListingContext): ListedCall {
-  const { userId, drawn, aboutOf } = context;
+  const { userId, drawn, aboutOf, language } = context;
   const hosting = call.hostId === userId;
   // Over: stopped, cancelled (a late cancellation is charged at once, and that is the host's to see), or past its booked end.
   const finished = Boolean(call.safetyEndedAt) || Boolean(call.cancelledAt) || call.endsAt.getTime() <= drawn.getTime();
@@ -79,7 +80,7 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
     // A call now that is paid for afterwards has no length while it runs: its end is only where its present part
     // ends, 15 or 75 minutes in, then hour by hour (plans/152, part 3). Once it is over, its end is its real end.
-    ...(call.payAfter && !finished ? { noLength: NO_LENGTH } : {}),
+    ...(call.payAfter && !finished ? { noLength: words(language, "small").noLength } : {}),
     name: context.otherOf(call),
     // The host's photo for a call this person booked; the customer's for a call they host that is not over, when they are handed one.
     photoId: call.customerId === userId ? (context.photos.get(call.hostId) ?? null) : finished ? null : (aboutOf.get(call.id)?.photoId ?? null),
@@ -88,7 +89,7 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     hosting,
     open: roomState(call, drawn) === "open",
     finished,
-    payment: paymentLine(paid),
+    payment: paymentLine(words(language, "payment-line"), paid, language),
     ...(earned ? { earned: { text: formatMoney(earned.cents), cents: earned.cents, soFar: earned.soFar } } : {}),
     ...(parts && unsettled(parts) ? { moneyOpen: true } : {}),
     ...(scheduledCents > 0 ? { scheduled: { cents: scheduledCents } } : {}),
@@ -99,7 +100,7 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
 }
 
 /** This person's calls, whichever they are, each described as above. Asks only for what these calls need. */
-export async function listCalls(userId: string, calls: Call[], now: Date): Promise<ListedCall[]> {
+export async function listCalls(userId: string, calls: Call[], now: Date, language: Language): Promise<ListedCall[]> {
   if (calls.length === 0) return [];
   // Only the names of the people this person has calls with.
   const otherIds = [...new Set(calls.map((c) => (c.hostId === userId ? c.customerId : c.hostId)))];
@@ -124,7 +125,8 @@ export async function listCalls(userId: string, calls: Call[], now: Date): Promi
     photos,
     aboutOf,
     // A host is only ever named by the name on her page, never by her account name.
-    otherOf: (call) => (call.hostId === userId ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? "Unknown",
+    otherOf: (call) => (call.hostId === userId ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? words(language, "small").unknown,
+    language,
   };
   return calls.map((call) => listedCall(call, context));
 }

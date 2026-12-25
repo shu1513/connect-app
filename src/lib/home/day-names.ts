@@ -1,0 +1,60 @@
+/**
+ * The names of the days of the week and of the hours of a day, where they are DRAWN for a person: the letters
+ * over the week bars, the rows of the small week, the hours a follower chooses between
+ * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2a).
+ *
+ * English reads exactly as it was written by hand before there were languages ("Mon", "2 PM"). Every other
+ * language is asked of the device's own knowledge of dates ("Mo", "14 Uhr"), so nothing here is translated by
+ * anyone. The names that RULES read (which weekday a moment falls on) are not these: they stay English inside.
+ *
+ * In this folder, importing nothing outside it, because the phone app reads it too.
+ */
+import { ENGLISH, type Language } from "./languages";
+
+const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** Monday 5 January 2026, at noon on the world's clock: the days after it are the days of one week. */
+const A_MONDAY = Date.UTC(2026, 0, 5, 12);
+const A_DAY = 86_400_000;
+
+/** One writer for each language and form, made once: making one is what takes the time, and a week has 168 hours. */
+const WRITERS = new Map<string, Intl.DateTimeFormat>();
+function writerOf(language: Language, form: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${language}/${form}`;
+  let writer = WRITERS.get(key);
+  if (!writer) WRITERS.set(key, (writer = new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" })));
+  return writer;
+}
+
+/**
+ * A day of the week (1 Monday to 7 Sunday) by its name: one letter ("M"), short ("Mon") or whole ("Monday").
+ * Nothing for a number that is no weekday.
+ */
+export function weekdaySaid(weekday: number, form: "letter" | "short" | "long", language: Language): string {
+  const english = (form === "letter" ? LETTERS : form === "short" ? SHORT : LONG)[weekday - 1] ?? "";
+  if (language === ENGLISH || english === "") return english;
+  try {
+    return writerOf(language, form, { weekday: form === "letter" ? "narrow" : form }).format(A_MONDAY + (weekday - 1) * A_DAY);
+  } catch {
+    // A device that does not know the language: English, as everywhere.
+    return english;
+  }
+}
+
+/**
+ * An hour of the day (0 to 23) by its name: "12 AM", "1 AM", … "11 PM"; with `small`, "12 am" … "11 pm", as the
+ * list a follower chooses from has always written it. Another language writes its own way ("14 Uhr", "14 h").
+ */
+export function hourSaid(hour: number, language: Language, small = false): string {
+  const twelve = hour % 12 === 0 ? 12 : hour % 12;
+  const half = hour < 12 ? "AM" : "PM";
+  const english = `${twelve} ${small ? half.toLowerCase() : half}`;
+  if (language === ENGLISH) return english;
+  try {
+    return writerOf(language, "hour", { hour: "numeric" }).format(A_MONDAY + (hour - 12) * 3_600_000);
+  } catch {
+    return english;
+  }
+}

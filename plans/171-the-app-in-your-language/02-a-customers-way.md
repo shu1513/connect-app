@@ -125,4 +125,64 @@ The shared database is not touched.
 
 ## As built
 
-(Each piece adds its section here.)
+### Piece 2a: what the others stand on (25 December 2026)
+
+No screen is finished by this piece, and nothing is translated. It built the tools the fifteen pieces after
+it use.
+
+**A refusal that knows its sentence.** `Refusal` (`src/lib/home/refusal.ts`) carries the English sentence
+and the values of its blanks; its text is that sentence in English, as before, for logs and checks. The six
+kinds of refusal on a customer's way (booking, more time, following, "Notify me", stars, money) are now such
+refusals. `refusalSaid` and `textSaid` (`src/words/said.ts`) say one in the reader's language when its
+sentence stands in a words object; the apps' door has `refuseWith` for it. The roughly 200 places that throw
+one still hand over a finished text: each later piece moves the ones of its own screens.
+
+**Marks for sentences that wait.** A test server started with `WORDS_MARKED=1` (and a test build of the
+apps with `EXPO_PUBLIC_WORDS_MARKED=1`) shows a sentence that has no translation as "‹Home›" to a reader
+of another language. Never on the live site: the switch is ignored there. This is how each later piece is
+looked at: plain English outside the marks means "not moved yet".
+
+**A sentence in parts.** `sentenceParts` (`src/lib/home/sentence-parts.ts`) cuts one whole sentence with
+marks ("<b>…</b>", "<start></start>") into the parts the website's and the apps' `Sentence` already draw,
+so a translator can move the bold words and the moment.
+
+**Small shared words, three new areas and one sentence more:**
+
+- `small` (14 sentences; the apps say it too): "in 3 days", "5 hours ago", "just now", "No fixed length",
+  "Unknown", "4.8 from 21 ratings", "New", "Visa ending 4242".
+- `payment-line` (18 sentences; the server only): the money line of a call in a list. What was glued from up
+  to five pieces is now whole sentences, put in a row by one list sentence.
+- `zones` (35 sentences; the apps say it too): the three group titles, the 24 names, the words of the list.
+- `lengths` gained "2 days" (one new sentence; none of the translated ones was changed).
+
+**Day and hour names that are drawn** ("Mon", "2 PM") come from the device's own knowledge of dates in every
+language but English (`src/lib/home/day-names.ts`); nobody translates them. The names that rules read stay
+English inside.
+
+**Dates and clock times follow the language in effect**, on the website (six more parts) and now in the
+apps too (`mobile/src/lib/date-locale.ts`, `useDateLocale`): Lena, with German chosen on an English phone,
+reads "Dezember 2026", "Freitag, 25. Dezember" and "06:00" on a host's page. English reads as before.
+
+**What stays English in this piece, on purpose:**
+
+- Every sentence of the three new areas and "2 days", in all 24 languages, until the founder says
+  "translate". On a test server they show with the marks.
+- Most screens that use the small words still ask for them in English, with a comment naming why: their
+  own piece moves the screen and hands the reader's language through (Home 2b and 2c, a host's page and
+  booking 2e to 2g, the call 2k, the host's screens part 3). Already in the reader's language: the account
+  page, the apps' Account screen, and every app screen this piece touched.
+- Three sentences that write a raw time-zone key ("America/Los Angeles") keep doing so: using the list's
+  name there would change the English a person reads. Their own pieces decide.
+- The photo part of the account page (plans/35) is a part 4 screen.
+
+**Seen but not changed here:** the month calendar on a host's page starts its week on Sunday in every
+language; German readers expect Monday. Noted for piece 2e. In the apps, the phone's own date chooser stays
+in the phone's language (the phone draws it).
+
+**Checked:** 205 test files with 3,068 tests on the website, 43 suites with 623 tests in the apps; types and
+lint on both; the full build; the apps' export for both phones; `scripts/language-check.ts` and
+`scripts/ratings-check.ts` on the private database, both "All checks passed". Looked at with the marks on:
+the website in German (sign-up way, account page, a host's page), and the iPhone simulator and the Android
+test phone (Account, the time-zone list, a host's page) in German on an English phone, then in English.
+
+No new point for the lawyer in this piece.

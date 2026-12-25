@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { warm } from "@/components/warm-ui";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { formatDuration } from "@/lib/format";
+import { ENGLISH } from "@/lib/home/languages";
 import { agoWords, countdownWords } from "@/lib/home/rules";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 
 /**
  * The countdown on the home page's "Your next call" (plans/36): how long until the room of this
@@ -23,6 +25,9 @@ import { agoWords, countdownWords } from "@/lib/home/rules";
  *
  * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
  * enter it, so the card says who is waiting for what (`notHeld`).
+ *
+ * plans/171, part 2: this screen is moved by a later piece. Until then the shared words for "in 3 days" and
+ * "5 minutes ago" are said in English here (`SMALL_WORDS`, `ENGLISH`), like the card's own sentences around them.
  *
  * Where it stands in the card (the founder, 7 December 2026: the card was too tall): on a wide screen it is the
  * card's right-hand column, beside the person; on a narrow one it is under the person, the words and the button
@@ -105,7 +110,7 @@ export function Countdown(props: {
       <div className={side} data-countdown="open">
         <div className="min-w-0">
           <p className="text-lg font-bold">The room is open</p>
-          <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
+          <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(SMALL_WORDS, -untilStart, ENGLISH)}.` : "The call starts now."}</p>
         </div>
         <p>
           <Link href={href} className={warm.button} data-enter="open">
@@ -115,7 +120,7 @@ export function Countdown(props: {
       </div>
     );
   }
-  const words = countdownWords((opensAt - now) / 1000);
+  const words = countdownWords(SMALL_WORDS, (opensAt - now) / 1000, ENGLISH);
   return (
     <div className={side} data-countdown={words ? "waiting" : "checking"}>
       <div className="min-w-0">

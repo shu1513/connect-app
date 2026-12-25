@@ -56,8 +56,8 @@ describe("the marks of a week", () => {
   });
 
   it("names hours and days, and orders a week from its first day", () => {
-    expect([0, 1, 11, 12, 13, 23].map(hourName)).toEqual(["12 AM", "1 AM", "11 AM", "12 PM", "1 PM", "11 PM"]);
-    expect(dayShort(1)).toBe("Mon");
+    expect([0, 1, 11, 12, 13, 23].map((hour) => hourName(hour, "en"))).toEqual(["12 AM", "1 AM", "11 AM", "12 PM", "1 PM", "11 PM"]);
+    expect(dayShort(1, "en")).toBe("Mon");
     expect(weekdaysFrom(0)).toEqual([7, 1, 2, 3, 4, 5, 6]);
     expect(weekdaysFrom(1)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
@@ -167,10 +167,10 @@ describe("the small week as blocks (plans/150)", () => {
   });
 
   it("names a block by its two times, midnight included, and a block of one hour by its beginning", () => {
-    expect(blockTimes({ from: 14, to: 17 })).toEqual(["2 PM", "5 PM"]);
-    expect(blockTimes({ from: 22, to: 24 })).toEqual(["10 PM", "12 AM"]);
-    expect(blockTimes({ from: 0, to: 12 })).toEqual(["12 AM", "12 PM"]);
-    expect(blockTimes({ from: 23, to: 24 })).toEqual(["11 PM"]);
+    expect(blockTimes({ from: 14, to: 17 }, "en")).toEqual(["2 PM", "5 PM"]);
+    expect(blockTimes({ from: 22, to: 24 }, "en")).toEqual(["10 PM", "12 AM"]);
+    expect(blockTimes({ from: 0, to: 12 }, "en")).toEqual(["12 AM", "12 PM"]);
+    expect(blockTimes({ from: 23, to: 24 }, "en")).toEqual(["11 PM"]);
   });
 });
 

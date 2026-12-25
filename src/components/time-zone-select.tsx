@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { zoneChoices, zoneCity } from "@/lib/time-zones";
+import { type ZONE_WORDS, zoneChoices, zoneCity } from "@/lib/time-zones";
 
 const never = () => () => {};
 /** The browser's own time zone; empty if the browser will not say. */
@@ -22,8 +22,10 @@ const SHORT = "short";
  * the common zones under plain names, with the person's own zone chosen. "More time zones…" turns it
  * into the full list of `zones`, every name the server accepts, which reads "Choose a time zone…"
  * until one is picked. When nothing is saved yet, it starts on the browser's own time zone.
+ *
+ * `words` is the area "zones" as the page says it to its reader: the names of the short list, and the list's own lines.
  */
-export function TimeZoneSelect({ zones, saved }: { zones: string[]; saved: string | null }) {
+export function TimeZoneSelect({ zones, saved, words }: { zones: string[]; saved: string | null; words: typeof ZONE_WORDS }) {
   const guess = useSyncExternalStore(never, browserZone, () => "");
   /**
    * False until the page's script runs. "More time zones…" only works with the script (it swaps the list), so
@@ -37,7 +39,7 @@ export function TimeZoneSelect({ zones, saved }: { zones: string[]; saved: strin
   /** Which list is shown. "opened" is the full list before anything was picked from it. */
   const [list, setList] = useState<"short" | "opened" | "full">("short");
 
-  const { first, groups } = zoneChoices(own);
+  const { first, groups } = zoneChoices(words, own);
   const offered = [...(first ? [first.zone] : []), ...groups.flatMap((group) => group.choices.map((choice) => choice.zone))];
   /** A zone picked from the full list keeps a line in the short one, so going back does not lose it. */
   const far = picked && !offered.includes(picked) ? picked : null;
@@ -71,15 +73,15 @@ export function TimeZoneSelect({ zones, saved }: { zones: string[]; saved: strin
             </optgroup>
           ))}
           <option value={MORE} disabled={!scripted}>
-            More time zones…
+            {words.more}
           </option>
         </>
       ) : (
         <>
           <option value="" disabled>
-            Choose a time zone…
+            {words.choose}
           </option>
-          <option value={SHORT}>Back to the short list</option>
+          <option value={SHORT}>{words.backToShort}</option>
           {zones.map((zone) => (
             <option key={zone} value={zone}>
               {zone.replace(/_/g, " ")}

@@ -4,6 +4,9 @@
  * falls on. (How calls are laid out in days is in calendar.ts, plans/43.) No database, and
  * nothing that only a browser or only a server has.
  */
+import type { Language } from "./languages";
+import { say } from "./say";
+import type { SMALL_WORDS } from "./small-words";
 import type { LatestNote } from "./we-talked";
 
 export const HOME = {
@@ -70,35 +73,34 @@ export function nextCall<T extends CallMoments>(calls: T[], now: Date): T | null
   );
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /**
- * What the countdown says for the seconds that are left until the room opens.
+ * What the countdown says for the seconds that are left until the room opens, in the reader's language
+ * (`words` is the area "small" as said to them).
  *
  * - a day or more: "in 3 days", and for the one day before that "in 1 day 4 hours";
  * - an hour or more: "in 5 hours 12 minutes";
- * - under an hour: minutes and seconds, "12:34", which the browser moves every second;
+ * - under an hour: minutes and seconds, "12:34", which the browser moves every second (digits in every language);
  * - nothing left: null. The page then asks the server; it never decides by itself that a room is open.
  */
-export function countdownWords(secondsLeft: number): { text: string; everySecond: boolean } | null {
+export function countdownWords(words: typeof SMALL_WORDS, secondsLeft: number, language: Language): { text: string; everySecond: boolean } | null {
   const s = Math.floor(secondsLeft);
   if (s <= 0) return null;
   if (s < 3600) return { text: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, everySecond: true };
   const days = Math.floor(s / 86_400);
   const hours = Math.floor((s % 86_400) / 3600);
   const minutes = Math.floor((s % 3600) / 60);
-  if (days >= 2) return { text: `in ${plural(days, "day")}`, everySecond: false };
-  if (days === 1) return { text: hours > 0 ? `in 1 day ${plural(hours, "hour")}` : "in 1 day", everySecond: false };
-  return { text: minutes > 0 ? `in ${plural(hours, "hour")} ${plural(minutes, "minute")}` : `in ${plural(hours, "hour")}`, everySecond: false };
+  if (days >= 2) return { text: say(words.inDays, { days }, language), everySecond: false };
+  if (days === 1) return { text: hours > 0 ? say(words.inDaysHours, { days, hours }, language) : say(words.inDays, { days }, language), everySecond: false };
+  return { text: minutes > 0 ? say(words.inHoursMinutes, { hours, minutes }, language) : say(words.inHours, { hours }, language), everySecond: false };
 }
 
 /** How long ago the booked start of a running call was: "just now", "12 minutes ago", "5 hours 59 minutes ago". */
-export function agoWords(secondsAgo: number): string {
+export function agoWords(words: typeof SMALL_WORDS, secondsAgo: number, language: Language): string {
   const minutes = Math.floor(secondsAgo / 60);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${plural(minutes, "minute")} ago`;
+  if (minutes < 1) return words.justNow;
+  if (minutes < 60) return say(words.minutesAgo, { minutes }, language);
   const hours = Math.floor(minutes / 60);
-  return minutes % 60 > 0 ? `${plural(hours, "hour")} ${plural(minutes % 60, "minute")} ago` : `${plural(hours, "hour")} ago`;
+  return minutes % 60 > 0 ? say(words.hoursMinutesAgo, { hours, minutes: minutes % 60 }, language) : say(words.hoursAgo, { hours }, language);
 }
 
 /** The calendar day of a moment in a time zone, as "2026-11-27". */

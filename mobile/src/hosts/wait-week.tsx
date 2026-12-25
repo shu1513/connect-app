@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { blockPulled, blocksOf, blockTimes, dayShort, dayWhole, hourName, markOf, WAIT_WEEK, WAIT_WORDS, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch, type WaitBlock } from "../../../src/lib/home/wait-hours";
+import { useLanguage } from "@/lib/language";
 import { TextLink } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -96,6 +97,8 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  */
 export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; marks: Set<number>; onChange: (marks: number[]) => void; onHold: (held: boolean) => void }) {
   const colors = useColors();
+  // The names of the days and hours follow the language in effect (plans/171, piece 2a).
+  const language = useLanguage();
   // Hours of his that lie early or late open the whole day, and it stays open until he asks for fewer hours: taking such an hour away must not fold the week up under his finger.
   const [whole, setWhole] = useState(() => wholeDayNeeded(marks));
   /** The edge that is being pulled: its block as it stood, and where it is now. */
@@ -159,7 +162,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
         <View style={styles.hour} />
         {days.map((weekday) => (
           <Text key={weekday} allowFontScaling={false} style={[styles.day, { color: colors.text }]}>
-            {dayShort(weekday)}
+            {dayShort(weekday, language)}
           </Text>
         ))}
       </View>
@@ -167,7 +170,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
         <View style={[styles.hour, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {hours.map((hour, index) => (
             <Text key={hour} allowFontScaling={false} numberOfLines={1} style={[styles.hourWords, { top: index * ROW + 2, color: colors.soft }]}>
-              {hourName(hour)}
+              {hourName(hour, language)}
             </Text>
           ))}
         </View>
@@ -182,7 +185,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
               {/* The blocks, drawn only: the taps go to the hours over them. While an edge is pulled its block is drawn as pulled. */}
               {blocks.map((block) => (
                 <View key={block.from} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.block, { top: place(shown(block)).top + 1, height: place(shown(block)).height - 1 }]}>
-                  {blockTimes(shown(block)).map((time, index) => (
+                  {blockTimes(shown(block), language).map((time, index) => (
                     <Text key={index} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.blockWords}>
                       {time}
                     </Text>
@@ -194,7 +197,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
                   key={hour}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: marks.has(markOf(weekday, hour)) }}
-                  accessibilityLabel={`${dayWhole(weekday)} ${hourName(hour)}`}
+                  accessibilityLabel={`${dayWhole(weekday, language)} ${hourName(hour, language)}`}
                   onPress={() => pressed(weekday, hour)}
                   style={[styles.press, { top: index * ROW }]}
                 />

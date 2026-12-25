@@ -8,67 +8,123 @@
 /** One line of a list of time zones: the zone that is saved when it is chosen, and the words shown for it. */
 export type ZoneChoice = { zone: string; name: string };
 
-type ZoneLine = { zone: string; name: string; also?: readonly string[] };
+/**
+ * The names the short list shows, and the few words of the list itself: sentences only, so that they can be said
+ * in a person's language (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2a). Which zone a name
+ * stands for is in `ZONE_GROUPS` below; a zone's own key ("America/New_York") is what is saved, and is never said.
+ */
+export const ZONE_WORDS = {
+  groups: {
+    northAmerica: "United States and Canada",
+    europe: "Europe",
+    asiaPacific: "Asia and Pacific",
+  },
+  names: {
+    newYork: "Eastern Time (New York, Toronto)",
+    chicago: "Central Time (Chicago)",
+    denver: "Mountain Time (Denver)",
+    phoenix: "Arizona (Phoenix)",
+    losAngeles: "Pacific Time (Los Angeles)",
+    anchorage: "Alaska (Anchorage)",
+    honolulu: "Hawaii (Honolulu)",
+    halifax: "Atlantic Time (Halifax)",
+    stJohns: "Newfoundland (St. John's)",
+    winnipeg: "Manitoba (Winnipeg)",
+    regina: "Saskatchewan (Regina)",
+    edmonton: "Alberta (Edmonton)",
+    vancouver: "British Columbia (Vancouver)",
+    london: "Western Europe (London, Dublin, Lisbon)",
+    paris: "Central Europe (Paris, Berlin, Madrid, Rome)",
+    athens: "Eastern Europe (Athens, Helsinki, Bucharest)",
+    singapore: "Singapore, Hong Kong",
+    tokyo: "Japan (Tokyo)",
+    sydney: "Australia (Sydney, Melbourne)",
+    brisbane: "Australia (Brisbane)",
+    adelaide: "Australia (Adelaide)",
+    darwin: "Australia (Darwin)",
+    perth: "Australia (Perth)",
+    auckland: "New Zealand (Auckland)",
+  },
+  /** The last line of the website's short list: it opens the list of every zone. */
+  more: "More time zones…",
+  /** The first line of that long list, until a zone is picked from it. */
+  choose: "Choose a time zone…",
+  backToShort: "Back to the short list",
+  /** The same way to every zone in the phone apps, where it opens a search. */
+  moreInApp: "More time zones",
+  closeSearch: "Close the search",
+  find: "Find your time zone",
+  findExample: "A city, for example London",
+  noneFound: "No time zone with that name. Try the nearest large city.",
+} as const;
+
+type ZoneLine = { zone: string; name: keyof typeof ZONE_WORDS.names; also?: readonly string[] };
 
 /**
  * The short list a person chooses a time zone from (plans/96-short-time-zone-list.md): the clocks
  * of the countries a host can be based in, under plain names, in place of every zone in the world.
  *
- * `zone` is what is saved when the line is chosen. `also` are the main zones of those countries
+ * `zone` is what is saved when the line is chosen. `name` is which of the names above the line shows, and `title`
+ * which of the three headings its group has. `also` are the main zones of those countries
  * that keep exactly the same clock, all year: Jonas in Vienna sees "Central Europe" as chosen, and
  * his own "Europe/Vienna" stays what is saved (`zoneChoices`). A place that does not change its
  * clocks in summer while its neighbours do has a line of its own (Arizona, four provinces of Canada,
  * Brisbane, Darwin). Which zones Connect accepts is not decided here: `timeZones` above.
  */
-export const ZONE_GROUPS: readonly { title: string; lines: readonly ZoneLine[] }[] = [
+export const ZONE_GROUPS: readonly { title: keyof typeof ZONE_WORDS.groups; lines: readonly ZoneLine[] }[] = [
   {
-    title: "United States and Canada",
+    title: "northAmerica",
     lines: [
-      { zone: "America/New_York", name: "Eastern Time (New York, Toronto)", also: ["America/Toronto", "America/Detroit", "America/Indiana/Indianapolis", "America/Indianapolis"] },
-      { zone: "America/Chicago", name: "Central Time (Chicago)" },
-      { zone: "America/Denver", name: "Mountain Time (Denver)", also: ["America/Boise"] },
-      { zone: "America/Phoenix", name: "Arizona (Phoenix)" },
-      { zone: "America/Los_Angeles", name: "Pacific Time (Los Angeles)" },
-      { zone: "America/Anchorage", name: "Alaska (Anchorage)", also: ["America/Juneau"] },
-      { zone: "Pacific/Honolulu", name: "Hawaii (Honolulu)" },
-      { zone: "America/Halifax", name: "Atlantic Time (Halifax)", also: ["America/Moncton"] },
-      { zone: "America/St_Johns", name: "Newfoundland (St. John's)" },
+      { zone: "America/New_York", name: "newYork", also: ["America/Toronto", "America/Detroit", "America/Indiana/Indianapolis", "America/Indianapolis"] },
+      { zone: "America/Chicago", name: "chicago" },
+      { zone: "America/Denver", name: "denver", also: ["America/Boise"] },
+      { zone: "America/Phoenix", name: "phoenix" },
+      { zone: "America/Los_Angeles", name: "losAngeles" },
+      { zone: "America/Anchorage", name: "anchorage", also: ["America/Juneau"] },
+      { zone: "Pacific/Honolulu", name: "honolulu" },
+      { zone: "America/Halifax", name: "halifax", also: ["America/Moncton"] },
+      { zone: "America/St_Johns", name: "stJohns" },
       // Manitoba, Alberta and British Columbia stopped changing their clocks in 2026 (zone data 2026f), so they no
       // longer keep a United States clock all year. Each has its own line, and none stands under another: a
       // machine with older zone data still gives them their old clocks.
-      { zone: "America/Winnipeg", name: "Manitoba (Winnipeg)" },
-      { zone: "America/Regina", name: "Saskatchewan (Regina)" },
-      { zone: "America/Edmonton", name: "Alberta (Edmonton)" },
-      { zone: "America/Vancouver", name: "British Columbia (Vancouver)" },
+      { zone: "America/Winnipeg", name: "winnipeg" },
+      { zone: "America/Regina", name: "regina" },
+      { zone: "America/Edmonton", name: "edmonton" },
+      { zone: "America/Vancouver", name: "vancouver" },
     ],
   },
   {
-    title: "Europe",
+    title: "europe",
     lines: [
-      { zone: "Europe/London", name: "Western Europe (London, Dublin, Lisbon)", also: ["Europe/Dublin", "Europe/Lisbon", "Atlantic/Madeira", "Atlantic/Canary"] },
+      { zone: "Europe/London", name: "london", also: ["Europe/Dublin", "Europe/Lisbon", "Atlantic/Madeira", "Atlantic/Canary"] },
       {
         zone: "Europe/Paris",
-        name: "Central Europe (Paris, Berlin, Madrid, Rome)",
+        name: "paris",
         // The own zones of the other twenty host countries on this clock.
         also: ["Europe/Amsterdam", "Europe/Berlin", "Europe/Bratislava", "Europe/Brussels", "Europe/Budapest", "Europe/Copenhagen", "Europe/Gibraltar", "Europe/Ljubljana", "Europe/Luxembourg", "Europe/Madrid", "Europe/Malta", "Europe/Oslo", "Europe/Prague", "Europe/Rome", "Europe/Stockholm", "Europe/Vaduz", "Europe/Vienna", "Europe/Warsaw", "Europe/Zagreb", "Europe/Zurich"],
       },
-      { zone: "Europe/Athens", name: "Eastern Europe (Athens, Helsinki, Bucharest)", also: ["Asia/Nicosia", "Europe/Bucharest", "Europe/Helsinki", "Europe/Riga", "Europe/Sofia", "Europe/Tallinn", "Europe/Vilnius"] },
+      { zone: "Europe/Athens", name: "athens", also: ["Asia/Nicosia", "Europe/Bucharest", "Europe/Helsinki", "Europe/Riga", "Europe/Sofia", "Europe/Tallinn", "Europe/Vilnius"] },
     ],
   },
   {
-    title: "Asia and Pacific",
+    title: "asiaPacific",
     lines: [
-      { zone: "Asia/Singapore", name: "Singapore, Hong Kong", also: ["Asia/Hong_Kong"] },
-      { zone: "Asia/Tokyo", name: "Japan (Tokyo)" },
-      { zone: "Australia/Sydney", name: "Australia (Sydney, Melbourne)", also: ["Australia/Melbourne", "Australia/Hobart"] },
-      { zone: "Australia/Brisbane", name: "Australia (Brisbane)" },
-      { zone: "Australia/Adelaide", name: "Australia (Adelaide)" },
-      { zone: "Australia/Darwin", name: "Australia (Darwin)" },
-      { zone: "Australia/Perth", name: "Australia (Perth)" },
-      { zone: "Pacific/Auckland", name: "New Zealand (Auckland)" },
+      { zone: "Asia/Singapore", name: "singapore", also: ["Asia/Hong_Kong"] },
+      { zone: "Asia/Tokyo", name: "tokyo" },
+      { zone: "Australia/Sydney", name: "sydney", also: ["Australia/Melbourne", "Australia/Hobart"] },
+      { zone: "Australia/Brisbane", name: "brisbane" },
+      { zone: "Australia/Adelaide", name: "adelaide" },
+      { zone: "Australia/Darwin", name: "darwin" },
+      { zone: "Australia/Perth", name: "perth" },
+      { zone: "Pacific/Auckland", name: "auckland" },
     ],
   },
 ];
+
+/** The three groups with their headings and names as said to one reader (`words` is the area "zones" in their language). */
+export function zoneGroups(words: typeof ZONE_WORDS): { title: string; lines: { zone: string; name: string; also?: readonly string[] }[] }[] {
+  return ZONE_GROUPS.map(({ title, lines }) => ({ title: words.groups[title], lines: lines.map((line) => ({ ...line, name: words.names[line.name] })) }));
+}
 
 /** A zone by its city, for one that has no line of its own: "Asia/Kolkata" is "Kolkata". */
 export const zoneCity = (zone: string): string => zone.slice(zone.lastIndexOf("/") + 1).replace(/_/g, " ");
@@ -79,9 +135,9 @@ export const zoneCity = (zone: string): string => zone.slice(zone.lastIndexOf("/
  * them. `first` is their zone by its city when no line stands for it (Priya in Mumbai: "Kolkata"),
  * otherwise null.
  */
-export function zoneChoices(own: string | null): { first: ZoneChoice | null; groups: { title: string; choices: ZoneChoice[] }[] } {
+export function zoneChoices(words: typeof ZONE_WORDS, own: string | null): { first: ZoneChoice | null; groups: { title: string; choices: ZoneChoice[] }[] } {
   let found = false;
-  const groups = ZONE_GROUPS.map(({ title, lines }) => ({
+  const groups = zoneGroups(words).map(({ title, lines }) => ({
     title,
     choices: lines.map(({ zone, name, also }) => {
       const theirs = own !== null && (zone === own || Boolean(also?.includes(own)));
@@ -93,12 +149,12 @@ export function zoneChoices(own: string | null): { first: ZoneChoice | null; gro
 }
 
 /** The same short list as one list from top to bottom, as the phone apps are sent it. */
-export function zoneList(own: string | null): ZoneChoice[] {
-  const { first, groups } = zoneChoices(own);
+export function zoneList(words: typeof ZONE_WORDS, own: string | null): ZoneChoice[] {
+  const { first, groups } = zoneChoices(words, own);
   return [...(first ? [first] : []), ...groups.flatMap((group) => group.choices)];
 }
 
 /** The plain name of a zone for one person: its line's name, or its city where no line stands for it. */
-export function zoneName(zone: string, own: string | null): string {
-  return zoneList(own).find((one) => one.zone === zone)?.name ?? zoneList(zone).find((one) => one.zone === zone)?.name ?? zoneCity(zone);
+export function zoneName(words: typeof ZONE_WORDS, zone: string, own: string | null): string {
+  return zoneList(words, own).find((one) => one.zone === zone)?.name ?? zoneList(words, zone).find((one) => one.zone === zone)?.name ?? zoneCity(zone);
 }

@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { offerOf, openTimes } from "@/lib/booking/bookings";
 import { firstLength } from "@/lib/booking/rules";
 import { type WeekDay, weekOf } from "./week-rules";
+import { ENGLISH } from "@/lib/home/languages";
 
 /** The bars look seven days ahead: two weeks of her hours cover them in any time zone, however far ahead she takes bookings. */
 const WEEKS_READ = 2;
@@ -29,7 +30,8 @@ export async function weeksOf(viewerId: string, hostIds: string[], timeZone: str
         const offer = await offerOf(hostId);
         const length = offer ? firstLength(offer.lengths) : null;
         if (!offer || !offer.canTakePaid || length === null) return null;
-        return weekOf(await openTimes({ ...offer, horizonWeeks: Math.min(offer.horizonWeeks, WEEKS_READ) }, length, now), timeZone, now);
+        // plans/171, part 2: this screen is moved by a later piece.
+        return weekOf(await openTimes({ ...offer, horizonWeeks: Math.min(offer.horizonWeeks, WEEKS_READ) }, length, now), timeZone, now, ENGLISH);
       }),
     );
     some.forEach((hostId, at) => found[at] && weeks.set(hostId, found[at]));

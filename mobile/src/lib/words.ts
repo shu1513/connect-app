@@ -12,8 +12,10 @@ import { APP_WORDS } from "../../../src/lib/home/app-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
+import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated, type Translations } from "../../../src/lib/home/translated";
 import { WELCOME_WORDS } from "../../../src/lib/home/welcome-words";
+import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
 import { BUNDLED } from "./bundled-words";
 
 /** The areas the app says itself, by the name of their translation file. */
@@ -23,7 +25,11 @@ export const APP_AREAS = {
   frame: FRAME_WORDS,
   "on-the-way": WAY_WORDS,
   "sign-in": SIGN_IN_WORDS,
+  /** The countdown, "ago", a person's average (plans/171, piece 2a): no translation yet, so nothing of it is bundled. */
+  small: SMALL_WORDS,
   welcome: WELCOME_WORDS,
+  /** The names of the time zones, and the words of the list they are chosen from (piece 2a): the same. */
+  zones: ZONE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

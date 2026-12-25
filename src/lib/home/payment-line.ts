@@ -1,31 +1,67 @@
 import type { Payment } from "@/db/schema";
+import type { Language } from "./languages";
 import { moneyText } from "./money";
+import { say } from "./say";
 
 /**
- * What a list of calls says about a call's money. Whether the call is free or still unpaid is read
- * from its own payment; what is held and what was charged are added up over every payment of the
- * call, each on its own (the call's own payment can end uncharged while added time was charged).
+ * The sentences of the money line of a call, each one whole (plans/171-the-app-in-your-language/02-a-customers-way.md,
+ * piece 2a). An amount is written "$50.00" in every language. Where a call has several things to say (what was
+ * charged, what is still held, that it needs review), each is a sentence of its own and `list` puts them in a row.
+ */
+export const PAYMENT_LINE_WORDS = {
+  free: "Free",
+  /** A call now that is paid for after the call, whose card payment did not go through. */
+  notPaid: "{amount} not paid: the card payment did not go through",
+  paidAfter: "Paid for after the call",
+  /** Nothing is paid before a call: its price is held on the card, and charged after it. So "not held yet", never "not paid yet". */
+  notHeldYet: "{price}, not held yet",
+  /** A call with member time and the rest by card: the member's part is set aside, the card's part is not held yet. */
+  asideNotHeldYet: "{aside} of membership time set aside, {price} not held yet",
+  paidFromMembership: "Paid from the membership: {amount}",
+  charged: "Charged {amount}",
+  /** On a member's call the card paid only for time added to it: the words say that it is the card they speak of. */
+  chargedByCard: "Charged {amount} by card",
+  refundedInFull: "Refunded in full",
+  cardRefundedInFull: "Card charge refunded in full",
+  notCharged: "Not charged",
+  notChargedByCard: "Not charged by card",
+  setAside: "{amount} of membership time set aside",
+  held: "{amount} held",
+  heldOnCard: "{amount} held on the card",
+  /** Never the first in a row: it follows what is held. */
+  needsReview: "needs review",
+  nothingFromMembership: "Nothing used from the membership",
+  /** Two things in a row: "Charged $40.00, $10.00 held". With more, `before` is the row so far. */
+  list: "{before}, {next}",
+} as const;
+
+/**
+ * What a list of calls says about a call's money, in the reader's language (`words` is the area "payment-line" as
+ * said to them). Whether the call is free or still unpaid is read from its own payment; what is held and what was
+ * charged are added up over every payment of the call, each on its own (the call's own payment can end uncharged
+ * while added time was charged).
  *
  * When nothing of what the card was charged is left (plans/75-easier-to-use.md, choice L), the line does not say
  * "Charged $0.00": it says "Refunded in full" when the card was really charged something and all of it was given
  * back, and "Not charged" otherwise. That goes by every card payment of the call together: a call whose own
  * payment was given back while time added during it was charged still says what was charged.
  */
-export function paymentLine(all: Payment[]): string {
+export function paymentLine(words: typeof PAYMENT_LINE_WORDS, all: Payment[], language: Language): string {
   const own = all.find((p) => p.extensionId === null);
-  if (!own) return "Free";
+  if (!own) return words.free;
   // A call now that is paid for after the call (plans/85-call-now-pay-after.md): nothing is asked for before it.
   // While none of its parts is held or charged, the line says that it is paid afterwards, or what is owed for it
   // when a card payment did not go through. Later, what is held and charged is added up as for every call.
   if (own.payAfter) {
     const owed = all.filter((p) => p.status === "awaiting_payment" && p.unpaidAt !== null);
-    if (owed.length > 0) return `${moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0))} not paid: the card payment did not go through`;
-    if (all.every((p) => p.status === "awaiting_payment")) return "Paid for after the call";
+    if (owed.length > 0) return say(words.notPaid, { amount: moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0)) }, language);
+    if (all.every((p) => p.status === "awaiting_payment")) return words.paidAfter;
     // Nothing is paid before a call: its price is held on the card, and charged after it. So "not held yet", never "not paid yet".
   } else if (own.status === "awaiting_payment") {
     // (A call with member time and the rest by card, plans/169: the member's part is set aside since the host's yes.)
     const aside = all.filter((p) => p.kind === "member_call" && p.status === "held");
-    return `${aside.length > 0 ? `${moneyText(aside.reduce((sum, p) => sum + p.bookedCents, 0))} of membership time set aside, ` : ""}${moneyText(own.bookedCents)}${aside.length > 0 ? " not held yet" : ", not held yet"}`;
+    const price = moneyText(own.bookedCents);
+    return aside.length > 0 ? say(words.asideNotHeldYet, { aside: moneyText(aside.reduce((sum, p) => sum + p.bookedCents, 0)), price }, language) : say(words.notHeldYet, { price }, language);
   }
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
@@ -37,20 +73,22 @@ export function paymentLine(all: Payment[]): string {
   const booked = (some: Payment[]) => moneyText(some.reduce((sum, p) => sum + p.bookedCents, 0));
   const fromMonth = (p: Payment) => p.kind === "member_call";
   const byCard = (p: Payment) => p.kind !== "member_call";
-  if (charged.some(fromMonth)) parts.push(`Paid from the membership: ${paid(charged.filter(fromMonth))}`);
+  if (charged.some(fromMonth)) parts.push(say(words.paidFromMembership, { amount: paid(charged.filter(fromMonth)) }, language));
   if (charged.some(byCard)) {
     const cards = charged.filter(byCard);
     const left = cards.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0);
     const taken = cards.some((p) => (p.chargedCents ?? 0) > 0);
     // On a member's call the card paid only for time added to it: the words say that it is the card they speak of.
-    if (left !== 0) parts.push(`Charged ${paid(cards)}${fromMembership ? " by card" : ""}`);
-    else if (taken) parts.push(fromMembership ? "Card charge refunded in full" : "Refunded in full");
-    else parts.push(fromMembership ? "Not charged by card" : "Not charged");
+    if (left !== 0) parts.push(say(fromMembership ? words.chargedByCard : words.charged, { amount: paid(cards) }, language));
+    else if (taken) parts.push(fromMembership ? words.cardRefundedInFull : words.refundedInFull);
+    else parts.push(fromMembership ? words.notChargedByCard : words.notCharged);
   }
-  if (held.some(fromMonth)) parts.push(`${booked(held.filter(fromMonth))} of membership time set aside`);
-  if (held.some(byCard)) parts.push(`${booked(held.filter(byCard))} held${fromMembership ? " on the card" : ""}`);
-  if (held.some((p) => p.needsReview)) parts.push("needs review");
-  return parts.length > 0 ? parts.join(", ") : fromMembership ? "Nothing used from the membership" : "Not charged";
+  if (held.some(fromMonth)) parts.push(say(words.setAside, { amount: booked(held.filter(fromMonth)) }, language));
+  if (held.some(byCard)) parts.push(say(fromMembership ? words.heldOnCard : words.held, { amount: booked(held.filter(byCard)) }, language));
+  if (held.some((p) => p.needsReview)) parts.push(words.needsReview);
+  if (parts.length === 0) return fromMembership ? words.nothingFromMembership : words.notCharged;
+  // One thing after the other, in the reader's own way of writing a row.
+  return parts.reduce((before, next) => say(words.list, { before, next }, language));
 }
 
 /** The price of the call is not held on the customer's card yet: its page asks for that before anyone can enter. */

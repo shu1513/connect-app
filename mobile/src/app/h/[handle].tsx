@@ -10,6 +10,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { WAY_WORDS, chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { isHostPage, nowPayAfter } from "@/lib/host-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
@@ -66,6 +67,9 @@ const PAUSED_HERE = "Your account is paused. You can look at this page, but you 
 
 function OneHostPage({ handle, first, next }: { handle: string; first: { start: string; minutes: number } | null; next: NextCall | null }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
   // A paused person may look, and is refused when they follow or ask: that is said at the top of the page (plans/61-walk-findings.md).
@@ -395,7 +399,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
                 </Text>
               </Pressable>
             ))}
-            {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "")}</Text> : null}
+            {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(small, page.rating, "", language)}</Text> : null}
             {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
             {page.together ? <WeTalkedLines talked={page.together} name={null} /> : null}
           </View>

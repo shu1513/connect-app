@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
 import { photosTogether } from "../../../src/lib/home/we-talked";
 import { countdownWords, lengthOf, localTime, notHeldWords, startLine } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { Button } from "@/ui/pieces";
@@ -27,6 +28,9 @@ import { TwoPhotos } from "./we-talked";
  */
 export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next: NonNullable<AppHome["next"]>; serverNow: string; onDue: () => void }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   const drawnAt = Date.parse(serverNow);
   // How much time has passed since the answer came, by a steady counter that does not jump when the phone's clock is changed.
   // It is kept together with the answer it was counted from: when a newer answer comes, the time counted on the
@@ -63,7 +67,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
 
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = call.open && !notHeld && due !== "ended";
-  const words = countdownWords((opensAt - now) / 1000);
+  const words = countdownWords(small, (opensAt - now) / 1000, language);
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);
   return (
     <View style={[styles.card, { backgroundColor: canEnter ? colors.go : call.open ? colors.notice : colors.surface, borderColor: canEnter ? colors.goLine : call.open ? colors.noticeLine : colors.line }]}>
@@ -95,7 +99,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
       ) : call.open ? (
         <View>
           <Text style={[styles.open, { color: colors.text }]}>The room is open</Text>
-          <Text style={[styles.small, { color: colors.soft }]}>{startLine(startsAt, drawnAt, now)}</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{startLine(small, startsAt, drawnAt, now, language)}</Text>
         </View>
       ) : (
         <View>

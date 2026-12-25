@@ -5,6 +5,7 @@ import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, 
 import { CalendarBox } from "@/components/calendar-box";
 import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
+import { useDateLocale } from "@/components/page-language";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
 import { weekStart } from "./week-start";
 import { dayAfter, dayOf } from "@/lib/home/rules";
@@ -172,6 +173,8 @@ export function CallsCalendar({
   /** Which answer `notice` belongs to: another one for every answer. */
   noticeKey: string | null;
 }) {
+  // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
+  const locale = useDateLocale();
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -326,9 +329,9 @@ export function CallsCalendar({
   // The line over the calendar (plans/95): what the calls she hosts in these days earned and are still to bring, and
   // everything she has earned as a host. Nothing to say for someone who hosts none of them and never earned anything.
   const line = totalWords(hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents);
-  const dayName = (one: string, long = false) => plain(one).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
+  const dayName = (one: string, long = false) => plain(one).toLocaleDateString(locale, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
   // Made once for all the blocks: a week can hold hundreds.
-  const hourAndMinute = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: zone });
+  const hourAndMinute = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
   const clock = (iso: string) =>
     hourAndMinute
       .formatToParts(new Date(iso))
@@ -351,13 +354,13 @@ export function CallsCalendar({
       </span>
     );
   };
-  const months = [...new Set([days[0], days[days.length - 1]].map((one) => plain(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  const months = [...new Set([days[0], days[days.length - 1]].map((one) => plain(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
   // The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing.
-  const dates = `${plain(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+  const dates = `${plain(days[0]).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
   const look = (call: ListedCall) => (call.finished ? "bg-[#e7e5e4] text-[#44403c]" : call.hosting ? "bg-[#fed7aa] text-[#7c2d12]" : "bg-[#99f6e4] text-[#134e4a]");
   const said = (call: ListedCall) =>
     [
-      `${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${new Date(call.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`,
+      `${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${new Date(call.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`,
       call.noLength ?? `${call.minutes} minutes`,
       call.name,
       call.hosting ? "you host" : "you booked",
@@ -606,7 +609,7 @@ export function CallsCalendar({
                 <div className="relative" style={{ height }} aria-hidden>
                   {Array.from({ length: hours.to - hours.from }, (_, index) => (
                     <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * hourPixels }}>
-                      {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                      {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                     </span>
                   ))}
                 </div>
@@ -635,7 +638,7 @@ export function CallsCalendar({
                             type="button"
                             aria-haspopup="dialog"
                             // The day it starts on, also for the part of it that is drawn in the day after.
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
                             onClick={press(`ask:${ask.startsAt}`)}
                             data-calendar-ask={ask.count}
                             data-ask-at={ask.startsAt}
@@ -654,7 +657,7 @@ export function CallsCalendar({
                             key={`kept-${time.id}-${one}`}
                             type="button"
                             aria-haspopup="dialog"
-                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
+                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
                             onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
@@ -671,7 +674,7 @@ export function CallsCalendar({
                           <button
                             key={`own-${ask.id}-${one}`}
                             type="button"
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
                             aria-haspopup="dialog"
                             onClick={press(ask.id)}
                             data-calendar-own={ask.id}
@@ -715,7 +718,7 @@ export function CallsCalendar({
                               // The part of a call that began the day before: which day and when it began, "Wed 10:15 PM Ben".
                               // (With a plain space before "PM": Safari and Firefox write one there at which a line cannot end.)
                               <>
-                                {plain(dayOf(new Date(call.startsAt), zone)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })} {hourAndMinute.format(new Date(call.startsAt)).replace(/[\u202f\u00a0]/g, " ")} {firstName(call.name)}
+                                {plain(dayOf(new Date(call.startsAt), zone)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" })} {hourAndMinute.format(new Date(call.startsAt)).replace(/[\u202f\u00a0]/g, " ")} {firstName(call.name)}
                               </>
                             ),
                           )}
@@ -817,12 +820,13 @@ function rowsInOrder(calls: ListedCall[], asks: OwnAsk[]): Array<{ at: string; c
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands, and the link to its page. */
 function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
+  const locale = useDateLocale();
   return (
     <li className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-ask={ask.id}>
       <div className="min-w-0 flex-1 text-sm">
         <p className="text-base font-bold">
           {timeOnly ? (
-            <time dateTime={ask.startsAt}>{new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
+            <time dateTime={ask.startsAt}>{new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
           ) : (
             <LocalTime iso={ask.startsAt} />
           )}{" "}

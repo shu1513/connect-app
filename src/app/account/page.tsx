@@ -88,6 +88,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const language = await viewerLanguage();
   const said = words(language, "account");
   const web = words(language, "account-web");
+  // What many pages say alike: a person's average, and the names of the time zones (plans/171, piece 2a).
+  const small = words(language, "small");
+  const zones = words(language, "zones");
   const facebookSaid = words(language, "facebook");
   const signIn = words(language, "sign-in");
   // Some sentences reach this page as finished English: a notice that travelled in the address ("Unblocked. …"), the
@@ -161,7 +164,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
           </label>
           <label className="block text-sm">
             {said.zone}
-            <TimeZoneSelect zones={timeZones()} saved={user.timeZone} />
+            <TimeZoneSelect zones={timeZones()} saved={user.timeZone} words={zones} />
           </label>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
             {said.save}
@@ -192,11 +195,11 @@ export default async function AccountPage(props: PageProps<"/account">) {
         <p className="mt-1 text-sm opacity-70">{said.ratings}</p>
         {hostProfile && (
           <p className="mt-2 text-sm">
-            {said.asHost} <Rating shown={asHost} newText={said.notEnough} />
+            {said.asHost} <Rating shown={asHost} newText={said.notEnough} words={small} language={language} />
           </p>
         )}
         <p className="mt-1 text-sm">
-          {said.asCustomer} <Rating shown={asCustomer} newText={said.notEnough} />
+          {said.asCustomer} <Rating shown={asCustomer} newText={said.notEnough} words={small} language={language} />
         </p>
       </section>
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { RATING, averageText, callIsOver, changeDeadline, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
 
 const endsAt = new Date("2026-11-10T20:00:00Z");
@@ -104,9 +105,9 @@ describe("what an average may show", () => {
     expect(shownAverage(from("a5", "b5", "c4", "d5", "e4"))).toEqual({ average: 4.6, count: 5 });
   });
   it("is written out plainly", () => {
-    expect(averageText(null)).toBe("New");
-    expect(averageText({ average: 5, count: 3 })).toBe("5.0 from 3 ratings");
-    expect(averageText({ average: 4.7, count: 21 })).toBe("4.7 from 21 ratings");
+    expect(averageText(SMALL_WORDS, null, "en")).toBe("New");
+    expect(averageText(SMALL_WORDS, { average: 5, count: 3 }, "en")).toBe("5.0 from 3 ratings");
+    expect(averageText(SMALL_WORDS, { average: 4.7, count: 21 }, "en")).toBe("4.7 from 21 ratings");
   });
 });
 

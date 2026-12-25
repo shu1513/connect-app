@@ -15,6 +15,8 @@ import { hostNotesAbout } from "@/lib/people/contacts";
 import { accountsForHost, photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { averageText } from "@/lib/ratings/rules";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { identityState, verifiedAmong } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { block } from "@/lib/safety/blocks";
@@ -315,7 +317,8 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
       id: booking.id,
       customerName,
       /** "4.9 from 12 ratings", or "New". */
-      customerRating: averageText(ratings.get(booking.customerId) ?? null),
+      // plans/171, part 2: this screen is moved by a later piece. (Its box reads the word "New" out of this text.)
+      customerRating: averageText(SMALL_WORDS, ratings.get(booking.customerId) ?? null, ENGLISH),
       /** The same as numbers, or null when there are too few ratings: the phone app writes it its own way. */
       rating: ratings.get(booking.customerId) ?? null,
       /** Only a yes or no leaves the server: never the ID or the name on it. */

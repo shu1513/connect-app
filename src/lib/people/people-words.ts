@@ -8,6 +8,8 @@
  * have stays written in the website's own page, where the app's door cannot read it.
  */
 import { EMAILS } from "@/lib/follows/rules";
+import { hourSaid } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 export const CONTACTS_WORDS = {
   title: "People you have talked to",
@@ -132,8 +134,13 @@ export const FOLLOWERS_WORDS = {
   toHome: "← Home",
 } as const;
 
-/** The 24 hours a follower can choose between, by name: "12 am", "1 am", up to "11 pm". */
-export const HOUR_NAMES = Array.from({ length: 24 }, (_, hour) => ({ hour, label: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
+/**
+ * The 24 hours a follower can choose between, by name: "12 am", "1 am", up to "11 pm"; in another language as that
+ * language writes an hour (src/lib/home/day-names.ts).
+ */
+export const hourNames = (language: Language) => Array.from({ length: 24 }, (_, hour) => ({ hour, label: hourSaid(hour, language, true) }));
+/** The same in English, for the pages that are not said in a person's language yet. */
+export const HOUR_NAMES = hourNames(ENGLISH);
 
 /** "The hours are in your own time zone (America/New York)." The zone is left out for someone who never chose one. */
 export const ownZoneWords = (timeZone: string | null) => `The hours are in your own time zone${timeZone ? ` (${timeZone.replace(/_/g, " ")})` : ""}.`;

@@ -5,6 +5,7 @@ import type { AppExploreHost, AppFoundHost, AppHeading, AppSearch } from "../../
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { ratingWords } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { isSearch } from "@/lib/host-rules";
 import { BackLink, Button, Field, Heading, Notice, Page, Title, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -183,6 +184,9 @@ function Row({ host, first }: { host: AppFoundHost; first: boolean }) {
 /** A host after "Search" was pressed: everything the search says about her. */
 function Card({ host }: { host: AppFoundHost }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   return (
     <Pressable
       accessibilityRole="link"
@@ -199,7 +203,7 @@ function Card({ host }: { host: AppFoundHost }) {
         </View>
       </View>
       <Text style={[styles.small, { color: colors.text }]}>
-        {host.rating ? `${ratingWords(host.rating, "")} · ` : ""}
+        {host.rating ? `${ratingWords(small, host.rating, "", language)} · ` : ""}
         {host.price}
       </Text>
       {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
@@ -216,11 +220,14 @@ function Card({ host }: { host: AppFoundHost }) {
 /** A host to explore: the short form of the card, with "Available now" on it when that is so (plans/75, choice Z). */
 function ShortCard({ host, available }: { host: AppExploreHost; available: string }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   return (
     <Pressable
       accessibilityRole="link"
       // Read out whole, as it is seen: who she is, whether she is available now, her rating and her price.
-      accessibilityLabel={[labelOf(host), host.availableNow ? available : null, ratingWords(host.rating, ""), host.price].filter(Boolean).join(", ")}
+      accessibilityLabel={[labelOf(host), host.availableNow ? available : null, ratingWords(small, host.rating, "", language), host.price].filter(Boolean).join(", ")}
       onPress={() => open(host)}
       style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
     >
@@ -238,7 +245,7 @@ function ShortCard({ host, available }: { host: AppExploreHost; available: strin
         </Text>
       ) : null}
       <Text style={[styles.small, { color: colors.text }]}>
-        {host.rating ? `${ratingWords(host.rating, "")} · ` : ""}
+        {host.rating ? `${ratingWords(small, host.rating, "", language)} · ` : ""}
         {host.price}
       </Text>
     </Pressable>

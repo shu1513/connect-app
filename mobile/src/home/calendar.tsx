@@ -8,7 +8,9 @@ import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
+import { dateLocaleNow } from "@/lib/date-locale";
 import { calendarView, clockAlone, datesOf, dayName, firstNameOf, lengthOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
+import { useDateLocale } from "@/lib/language";
 import { Button, Notice } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
@@ -52,9 +54,9 @@ const linesOf = (room: number) => {
   return { numberOfLines: linesIn(room, lineHeight), lineHeight };
 };
 /** A plain day's short name alone: "Wed". */
-const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(dateLocaleNow(), { weekday: "short", timeZone: "UTC" });
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
-const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit" });
 /** The same for a block's words, with a plain space before "PM": an iPhone writes a space there at which a line cannot end, and a narrow block then broke the time as "2:00 P / M". */
 const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
 
@@ -158,6 +160,8 @@ export function Calendar({
   refused: (answer: Answer<unknown>) => boolean;
 }) {
   const colors = useColors();
+  // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
+  const locale = useDateLocale();
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
   /** "Remove" on a note is on its way; and what the server said about the last one, or about the last answer given in a requested time's box. */
@@ -494,7 +498,7 @@ export function Calendar({
               {Array.from({ length: hours.to - hours.from }, (_, index) =>
                 index === 0 ? null : (
                   <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * hourPixels - 8, color: colors.soft }]}>
-                    {new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                    {new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                   </Text>
                 ),
               )}

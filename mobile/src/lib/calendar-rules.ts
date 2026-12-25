@@ -9,6 +9,7 @@
  */
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppKeepCard, AppNumberChoice, AppProposeWeek } from "../../../src/lib/app-door/types";
 import type { SavedHours } from "../../../src/lib/home/hours-draft";
+import { ENGLISH, type Language } from "../../../src/lib/home/languages";
 import { moneyText } from "../../../src/lib/home/money";
 import { isZoneChoices } from "./where-rules";
 
@@ -181,24 +182,35 @@ export function dayWithClock(day: Date, time: Date): Date {
   return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), time.getUTCHours(), time.getUTCMinutes()));
 }
 
-/** "18:05" for a person to read, as every other time in the app is written: "6:05 PM". (What is sent stays "18:05".) */
-export function clockRead(clock: string): string {
+/**
+ * "18:05" for a person to read, as every other time in the app is written: "6:05 PM". (What is sent stays "18:05".)
+ * English is written by hand, as it always was; another language writes the time its own way ("18:05").
+ */
+export function clockRead(clock: string, language: Language): string {
   const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
   if (!match) return clock;
   const hour = Number(match[1]);
-  return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+  const english = `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+  if (language === ENGLISH) return english;
+  try {
+    return new Intl.DateTimeFormat(language, { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(new Date(Date.UTC(2020, 0, 1, hour, Number(match[2]))));
+  } catch {
+    return english;
+  }
 }
 
+/** A day as the field writes it, "Sat, Dec 12, 2026": the American way in English, as before, and each other language's own way. */
+const dayWriter = (language: Language) => new Intl.DateTimeFormat(language === ENGLISH ? "en-US" : language, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
 /** A plain day ("2026-12-12") in words, "Sat, Dec 12, 2026"; nothing for what is no day. For the field of a note's day. */
-export function dayRead(day: string): string {
+export function dayRead(day: string, language: Language): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(`${day}T12:00`));
+  return dayWriter(language).format(stampDate(`${day}T12:00`));
 }
 /** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 9:00 AM". */
-export function stampWords(stamp: string): string {
+export function stampWords(stamp: string, language: Language): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp)) return "";
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(stamp));
-  return `${day}, ${clockRead(stamp.slice(11))}`;
+  return `${dayWriter(language).format(stampDate(stamp))}, ${clockRead(stamp.slice(11), language)}`;
 }
 
 // ---------------------------------------------------------------------------

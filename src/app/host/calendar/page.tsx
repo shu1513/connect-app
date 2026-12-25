@@ -17,7 +17,7 @@ import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kep
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
-import { timeZones } from "@/lib/time-zones";
+import { timeZones, ZONE_WORDS } from "@/lib/time-zones";
 import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
@@ -185,7 +185,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         <form action={saveChoices} className="mt-3 max-w-md space-y-4 text-sm">
           <label className="block">
             Calendar time zone
-            <TimeZoneSelect zones={timeZones()} saved={calendar.timeZone} />
+            {/* plans/171, part 2: this screen is moved by a later piece. */}
+            <TimeZoneSelect zones={timeZones()} saved={calendar.timeZone} words={ZONE_WORDS} />
           </label>
           {/* (The key: when her saved lengths change the rows are drawn afresh, shortest first; after a refused save, or a save of something else on this page, what she typed stays.) */}
           <CallLengthsField key={lengths.join(",")} saved={lengths} pricePer15Cents={ownPrice} className={field} />

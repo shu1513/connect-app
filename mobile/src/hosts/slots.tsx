@@ -3,6 +3,7 @@ import { zoneName } from "../../../src/lib/home/zone-list";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dayName, phoneZone, timeOnly } from "@/lib/home-rules";
 import { byDay } from "@/lib/host-rules";
+import { useDateLocale, useWords } from "@/lib/language";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -19,6 +20,10 @@ import { type, useColors } from "@/ui/theme";
  */
 export function Slots({ starts, marked, markedLabel, onChoose }: { starts: string[]; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
   const colors = useColors();
+  // Clock times here follow the language in effect (plans/171, part 2, rule 7).
+  const locale = useDateLocale();
+  // The names of the time zones in the language in effect (plans/171, piece 2a).
+  const zoneWords = useWords("zones");
   const [daysShown, setDaysShown] = useState(4);
   const zone = phoneZone();
   const days = byDay(starts, zone);
@@ -26,11 +31,11 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
   return (
     <View style={styles.all}>
       <Text style={[styles.small, { color: colors.soft }]}>
-        Time zone: {zoneName(zone, zone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
+        Time zone: {zoneName(zoneWords, zone, zone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </Text>
       {days.slice(0, daysShown).map(({ day, starts: times }) => {
         // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
-        const plain = times.map((iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+        const plain = times.map((iso) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }));
         const twice = new Set(plain).size < plain.length;
         const label = (iso: string, index: number) => (twice ? timeOnly(iso) : plain[index]);
         return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useDateLocale } from "@/components/page-language";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { daysInView, segmentsOf } from "@/lib/home/calendar";
 import { dayOf } from "@/lib/home/rules";
@@ -27,6 +28,8 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * then its place is kept, so nothing jumps.
  */
 export function SlotStrip({ start, ends, taken }: { start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
+  // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
+  const locale = useDateLocale();
   const zone = useSyncExternalStore(
     subscribe,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -57,8 +60,8 @@ export function SlotStrip({ start, ends, taken }: { start: string; /** When each
   const fromHour = Math.min(SLOT_STRIP.fromHour, ...everything.map((part) => Math.floor(part.from / 60)));
   const toHour = Math.max(SLOT_STRIP.toHour, ...everything.map((part) => Math.ceil(part.to / 60)));
   const y = (minute: number) => ((minute - fromHour * 60) / ((toHour - fromHour) * 60)) * SLOT_STRIP.height;
-  const hourName = (hour: number) => new Date(2020, 0, 1, hour % 24).toLocaleTimeString(undefined, { hour: "numeric" });
-  const dayName = (day: string, long = false) => plain(day).toLocaleDateString(undefined, { ...(long ? { month: "short", day: "numeric" } : { weekday: "narrow" }), timeZone: "UTC" });
+  const hourName = (hour: number) => new Date(2020, 0, 1, hour % 24).toLocaleTimeString(locale, { hour: "numeric" });
+  const dayName = (day: string, long = false) => plain(day).toLocaleDateString(locale, { ...(long ? { month: "short", day: "numeric" } : { weekday: "narrow" }), timeZone: "UTC" });
   const said = `The week of this time in your calendar, ${dayName(days[0], true)} to ${dayName(days[6], true)}. ${inWeek === 0 ? "Nothing else is booked that week." : inWeek === 1 ? "One other time is taken that week." : `${inWeek} other times are taken that week.`}${atOnce ? " Part of the time asked for is already taken." : ""}`;
 
   return (

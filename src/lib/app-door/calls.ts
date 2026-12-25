@@ -17,6 +17,7 @@ import { APP_ROOM_WORDS } from "@/lib/call-page/room-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
+import { ENGLISH } from "@/lib/home/languages";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { refundStatusOf } from "@/lib/refunds/requests";
 import { payOpensAt } from "@/lib/payments/rules";
@@ -184,11 +185,13 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
 export async function callsFor(person: { id: string }, kind: "coming" | "past", page: number, now: Date): Promise<AppCalls> {
   if (kind === "coming") {
     const { calls, later } = await comingCallRows(person.id, page, now);
-    const listed = await listCalls(person.id, calls, now);
+    // plans/171, part 2: this screen is moved by a later piece.
+    const listed = await listCalls(person.id, calls, now, ENGLISH);
     return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call, bothSides(listed), person.id), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
   }
   const { calls, older } = await pastCallRows(person.id, page, now);
-  const listed = await listCalls(person.id, calls, now);
+  // plans/171, part 2: this screen is moved by a later piece.
+  const listed = await listCalls(person.id, calls, now, ENGLISH);
   const cancelled = new Set(calls.filter((call) => call.cancelledAt).map((call) => call.id));
   // A refund request's short status stands in the place of "Finished" (the founder, 24 December 2026), as on the website's list.
   const refundOf = await refundStatusOf(calls.map((call) => call.id));

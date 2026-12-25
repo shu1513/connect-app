@@ -23,8 +23,11 @@ import { FRAME_WORDS } from "@/lib/home/frame-words";
 import type { Language } from "@/lib/home/languages";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
+import { PAYMENT_LINE_WORDS } from "@/lib/home/payment-line";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { WELCOME_WORDS } from "@/lib/home/welcome-words";
+import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
 import { wordsIn } from "@/lib/words";
 
@@ -41,16 +44,22 @@ export const AREAS = {
   facebook: FACEBOOK_WORDS,
   /** The foot of every page. */
   frame: FRAME_WORDS,
-  /** "45 minutes", "1 hour 30 minutes". */
+  /** "45 minutes", "1 hour 30 minutes", "2 days". */
   lengths: LENGTH_WORDS,
   /** Someone who chose a time on a host's page and is not signed in. */
   "on-the-way": WAY_WORDS,
+  /** The money line of a call in a list: "Charged $40.00, $10.00 held". Only the server says it. */
+  "payment-line": PAYMENT_LINE_WORDS,
   /** Sign up, sign in, forgot and new password, "check your email". */
   "sign-in": SIGN_IN_WORDS,
   /** The three emails of signing up and signing in. */
   "sign-in-emails": SIGN_IN_EMAILS,
+  /** Small things many screens say alike: the countdown, "ago", a person's average, a card's name. The phone apps say them too. */
+  small: SMALL_WORDS,
   /** The last step of signing up, and "we have updated our terms". */
   welcome: WELCOME_WORDS,
+  /** The names of the time zones, and the words of the list they are chosen from. The phone apps say them too. */
+  zones: ZONE_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

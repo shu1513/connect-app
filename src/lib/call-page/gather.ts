@@ -14,6 +14,7 @@ import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
+import { ENGLISH } from "@/lib/home/languages";
 import type { LatestNote, Talked } from "@/lib/home/we-talked";
 import { latestOf, newestCallNotes } from "@/lib/people/call-notes";
 import { hostNoteAbout, talkedBefore } from "@/lib/people/contacts";
@@ -231,7 +232,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   if (role === "host" && payment?.kind === "member_call" && payment.monthId !== null && payment.status === "held" && !memberFrozen) {
     const until = await bookableUntil(payment.monthId, now);
     const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
-    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null })) : null };
+    // plans/171, part 2: this screen is moved by a later piece.
+    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null }), ENGLISH) : null };
   }
   const calendar = await calendarOnPage(await calendarEntryOf(call, role, otherName, now), call.id, userId);
   return {

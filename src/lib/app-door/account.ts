@@ -20,6 +20,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH, ownNameOf, type Language } from "@/lib/home/languages";
 import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
+import type { SMALL_WORDS } from "@/lib/home/small-words";
 import { yourCalendarOf } from "@/lib/calendar/connections";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
@@ -33,7 +34,7 @@ import { hasProfile, photoPartFor } from "./hosting";
 import type { AppAccount, AppHostingPhoto } from "./types";
 
 /** One average as the website writes it out: "★ 4.8 from 21 ratings", or that there are not enough ratings yet. Never one particular rating. */
-const ratingLine = (lead: string, shown: ShownAverage | null, notEnough: string) => `${lead} ${shown ? `★ ${averageText(shown)}` : notEnough}`;
+const ratingLine = (lead: string, shown: ShownAverage | null, notEnough: string, small: typeof SMALL_WORDS, language: Language) => `${lead} ${shown ? `★ ${averageText(small, shown, language)}` : notEnough}`;
 
 export async function accountFor(
   person: { id: string; name: string; email: string; timeZone: string | null; paused: boolean },
@@ -43,8 +44,10 @@ export async function accountFor(
 ): Promise<AppAccount> {
   const { language } = asked;
   // The account page's own sentences in the asker's language (plans/171, piece 1c). What other parts of the app
-  // also say (the photo part, a person's average, the names of the time zones) moves with those parts.
+  // also say (the photo part) moves with those parts; a person's average and the names of the time zones are
+  // said in the asker's language since piece 2a.
   const said = words(language, "account");
+  const small = words(language, "small");
   // The calendar's line and buttons reach here as finished English, from code the website shares: each is said
   // again in the asker's language when it is, to the letter, one of the account page's own sentences.
   const again = saidAgain([[ACCOUNT_WORDS, said]], { app: APP_NAME, supportEmail: SUPPORT_EMAIL }, language);
@@ -67,13 +70,13 @@ export async function accountFor(
       title: said.detailsTitle,
       email: emailWords(person.email, SUPPORT_EMAIL, said, language),
       name: { label: said.name, value: person.name, min: ACCOUNT_LIMITS.nameMin, max: ACCOUNT_LIMITS.nameMax },
-      zone: { label: said.zone, saved: person.timeZone, zones: timeZones(), common: zoneList(person.timeZone) },
+      zone: { label: said.zone, saved: person.timeZone, zones: timeZones(), common: zoneList(words(language, "zones"), person.timeZone) },
       save: said.save,
     },
     // A host has here what her Hosting screens have (the founder, 15 December 2026); anyone else has their own photo.
     photo: await photoOn(person, host, language),
     // The host's line only for someone with a host profile (plans/61-walk-findings.md).
-    ratings: { title: said.ratingsTitle, words: said.ratings, lines: [...(host ? [ratingLine(said.asHost, asHost, said.notEnough)] : []), ratingLine(said.asCustomer, asCustomer, said.notEnough)] },
+    ratings: { title: said.ratingsTitle, words: said.ratings, lines: [...(host ? [ratingLine(said.asHost, asHost, said.notEnough, small, language)] : []), ratingLine(said.asCustomer, asCustomer, said.notEnough, small, language)] },
     identity: {
       title: said.idTitle,
       confirmed: identity.passed,
