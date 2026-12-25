@@ -125,6 +125,7 @@ async function main() {
   const [{ name: connected }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
   if (connected !== database) throw new Error(`Connected to "${connected}", not to "${database}".`);
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}.`);
+  if (HOST && (await send(`/h/${HOST}`)) !== 200) throw new Error(`There is no host's page at /h/${HOST}.`);
   mkdirSync(OUT, { recursive: true });
 
   const [switches] = (await db.execute(sql`select open_languages as open from site_switches where id = 1`)) as unknown as { open: string }[];
@@ -134,6 +135,9 @@ async function main() {
   const made: string[] = [];
   const profile = mkdtempSync(join(tmpdir(), "language-walk-"));
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: "ignore" });
+  // A Chrome that is not there must end the walk with a plain sentence, not as an error nobody caught.
+  const chromeFault: { error?: Error } = {};
+  chrome.on("error", (error) => (chromeFault.error = error));
   /** page at width → kind → how many English has. */
   const english = new Map<string, Found>();
   const faults: string[] = [];
@@ -141,17 +145,26 @@ async function main() {
   // A stop from outside (Ctrl-C, a time limit) ends the walk at its next step like a fault does, so that nothing is
   // still being written while what the run made is removed.
   let stopped: string = "";
-  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => (stopped = signal));
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (stopped = signal));
   const going = () => {
     if (stopped) throw new Error(`Stopped (${stopped}).`);
   };
   const walk = async () => {
+    // The website must read this same database, or its people would be made where this tool cannot remove them:
+    // closing every language here, then opening them, must show on its sign-in page.
+    const first = ASKED[0];
+    const cameIn = async () => (await (await fetch(`${BASE}/login`, { headers: { "accept-language": first } })).text()).match(/<html[^>]*\blang="([^"]+)"/)?.[1];
+    await db.execute(sql`update site_switches set open_languages = '' where id = 1`);
+    const closed = await cameIn();
     await db.execute(sql`update site_switches set open_languages = ${ASKED.join(",")} where id = 1`);
+    const opened = await cameIn();
+    if (closed !== ENGLISH || opened !== first) throw new Error(`The website at ${BASE} does not read the database "${database}": its sign-in page came in "${closed}" with every language closed and in "${opened}" with "${first}" open.`);
     let target: { webSocketDebuggerUrl: string } | null = null;
     for (let i = 0; i < 50 && !target; i++) {
       target = await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })
         .then((reply) => reply.json() as Promise<{ webSocketDebuggerUrl: string }>)
         .catch(() => null);
+      if (chromeFault.error) throw new Error(`Chrome did not start (${CHROME}): ${chromeFault.error.message}`);
       if (!target) await pause(200);
     }
     if (!target) throw new Error("Chrome did not start.");
@@ -161,17 +174,26 @@ async function main() {
       socket.onerror = reject;
     });
     let sent = 0;
-    const waiting = new Map<number, (value: Record<string, unknown>) => void>();
+    const waiting = new Map<number, { answer: (value: Record<string, unknown>) => void; fail: (error: Error) => void }>();
     socket.onmessage = (event) => {
       const message = JSON.parse(String(event.data)) as { id?: number; result?: Record<string, unknown> };
-      if (message.id !== undefined) waiting.get(message.id)?.(message.result ?? {});
+      if (message.id !== undefined) waiting.get(message.id)?.answer(message.result ?? {});
+    };
+    // A Chrome that stops answers nothing more: what still waits for it ends, so that the walk reaches its clean-up.
+    socket.onclose = () => {
+      for (const one of waiting.values()) one.fail(new Error("Chrome stopped."));
+      waiting.clear();
     };
     const chromeDo = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<Record<string, unknown>>((resolve) => {
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        if (socket.readyState !== WebSocket.OPEN) return reject(new Error("Chrome stopped."));
         const id = ++sent;
-        waiting.set(id, (value) => {
-          waiting.delete(id);
-          resolve(value);
+        waiting.set(id, {
+          answer: (value) => {
+            waiting.delete(id);
+            resolve(value);
+          },
+          fail: reject,
         });
         socket.send(JSON.stringify({ id, method, params }));
       });
