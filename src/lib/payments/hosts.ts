@@ -83,6 +83,8 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
   const settings = await settingsFor(user.id);
   if (settings.stripeAccountId) {
     if ((await accountCountry(settings.stripeAccountId)) !== country) throw new PayoutSetupError(WRONG_COUNTRY);
+    // She is working on her payout setup at this moment: the helper asks Stripe about her often again (plans/175).
+    await db.update(schema.hostSettings).set({ payoutSetupAt: new Date() }).where(and(eq(schema.hostSettings.userId, user.id), eq(schema.hostSettings.stripeAccountId, settings.stripeAccountId)));
     return settings.stripeAccountId;
   }
 
@@ -108,7 +110,8 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
     if (profile?.country !== country) return [];
     return tx
       .update(schema.hostSettings)
-      .set({ stripeAccountId: account.id, updatedAt: new Date() })
+      // (A new account has never been found ready, and her setup begins now: plans/175.)
+      .set({ stripeAccountId: account.id, payoutSetupAt: new Date(), payoutsReadyFirstAt: null, updatedAt: new Date() })
       .where(and(eq(schema.hostSettings.userId, user.id), isNull(schema.hostSettings.stripeAccountId)))
       .returning({ id: schema.hostSettings.stripeAccountId });
   });
@@ -173,19 +176,29 @@ export async function payoutSetupLink(accountId: string, urls: { returnUrl: stri
  * every day, before "Collect earnings" and before a refund could take it back. This function
  * makes that setting when it is not made yet; such a host is never ready without it.
  */
-export async function refreshPayoutsReady(userId: string): Promise<boolean> {
+export async function refreshPayoutsReady(userId: string, options: { firstReady?: (tx: ReadyStep, accountId: string) => Promise<void> } = {}): Promise<boolean> {
   const settings = await settingsFor(userId);
   if (!settings.stripeAccountId) return false;
-  const ready = await payoutsReadyNow(userId, settings.stripeAccountId, { set: true });
+  const accountId = settings.stripeAccountId;
+  const ready = await payoutsReadyNow(userId, accountId, { set: true });
   // Written only while that account is still hers: Stripe's answer about an account she has left meanwhile
   // (a change of country, profiles/country-change.ts) says nothing about her, and she is not ready then.
-  const written = await db
-    .update(schema.hostSettings)
-    .set({ payoutsReady: ready, payoutsCheckedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(schema.hostSettings.userId, userId), eq(schema.hostSettings.stripeAccountId, settings.stripeAccountId)))
-    .returning({ userId: schema.hostSettings.userId });
+  const stillHers = and(eq(schema.hostSettings.userId, userId), eq(schema.hostSettings.stripeAccountId, accountId));
+  const now = new Date();
+  const written = await db.transaction(async (tx) => {
+    // The first time this account is found ready is marked, once (plans/175). Whoever finds it first marks it: a
+    // screen of hers (she reads it there, and nothing more is done) or the helper, whose `firstReady` writes her one
+    // email in this same step. Two looks at the same moment: the second waits here and finds the mark made.
+    const first = ready ? await tx.update(schema.hostSettings).set({ payoutsReadyFirstAt: now }).where(and(stillHers, isNull(schema.hostSettings.payoutsReadyFirstAt))).returning({ userId: schema.hostSettings.userId }) : [];
+    const rows = await tx.update(schema.hostSettings).set({ payoutsReady: ready, payoutsCheckedAt: now, updatedAt: now }).where(stillHers).returning({ userId: schema.hostSettings.userId });
+    if (first.length > 0) await options.firstReady?.(tx, accountId);
+    return rows;
+  });
   return written.length > 0 && ready;
 }
+
+/** The database step in which an account is marked as first found ready: what `firstReady` writes into. */
+export type ReadyStep = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * The asking half of `refreshPayoutsReady`: what Stripe says at this moment about this payout
