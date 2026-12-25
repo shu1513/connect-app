@@ -89,9 +89,10 @@ layout of every page. The rest looks the same in all 24 languages: English.
 **The walk** (`scripts/language-walk.ts`). Per language it opens 14 pages at 390 and at 1280 pixels:
 signed out the front page, sign-up, sign-in, forgot password, "Language" and a host's page; as a new
 person the welcome step, Home, account, "Language", past calls, Following, messages and the host's
-page. All 24 languages take about a quarter of an hour. English is walked first and is the measure.
-The tool was tried on a page with a button, a heading and a link made too narrow on purpose: it named
-all three.
+page. All 24 languages take about a quarter of an hour. English is walked first and is the measure,
+place by place: a place is reported when English does not have it at the same spot of the same page.
+The tool was tried on a page with a box, a button and a block button made too narrow on purpose: it
+named all three.
 
 **Its first report, 25 December 2026, all 24 languages: nothing is cut, nothing runs out of its
 button, no page is wider than the screen.** That judges the 294 translated sentences (sign-up, sign-in,
@@ -112,6 +113,20 @@ five (`locales_config.xml`, and the build keeps those languages' resources). The
 group `phone-questions`; a translated one reaches an iPhone only while it was made from today's English
 sentence. Lawyer point 71 (`docs/for-the-lawyer.md`, section 116).
 
+**Astra's read (GPT-6.3 Astra, 25 December 2026): twelve points, ten taken.** The tool only walks a
+website on this computer; the shared guard `scripts/local-only.ts` refuses a database address that
+names its host in "?host=" (the driver would follow that one); a stop from outside ends the walk at
+its next step, so nothing is still being written while its people are removed; the database is put
+back before Chrome's folder is removed; only the people this run made are removed (by their emails,
+with their sign-in codes); a box that holds its words only inside what it holds is measured too;
+English is the measure place by place, not by count; a page that sends the person elsewhere or comes
+in another language stops the walk, and so does a sign-up or welcome step that did not finish. In the
+app settings the folder of translations is read only when a build names languages, and the two
+questions go under "ios", since Expo hands a line outside it to an Android phone too. Not taken: two
+walks at once (one run at a time, said in the tool's head) and the emptied sign-up count (a check
+database only, said there too). The walk over all 24 languages was run again after the fixes: nothing
+is cut, no notes.
+
 **What part 6 left for the walk.** The website at a phone's width in Arabic: looked at, right. A live
 call in Arabic: not looked at. The test call here has no held payment, so its page refuses the call;
 a real one needs Stripe's test side and a second person. The rest of part 6's list (Safari, the apps'
@@ -125,7 +140,10 @@ cannot have that price).
 
 1. Say "translate": until then that language shows the 294 translated sentences and English for the
    rest.
-2. Someone who reads the language looks at the walk's pictures (open question: who checks).
+2. The translations are checked by the AI (the founder's answer, 25 December 2026: "I imagine I will
+   use you (the AI) to do it"): a second read of every sentence against its English, and a look at
+   the walk's pictures. No native reader is planned. The wording a person agrees to is the one place
+   where a native speaker or the lawyer is still the safer last check (point 4).
 3. The emails: a person is written to in their language only when the group `email-frame` is
    translated too (part 5). A round that leaves the emails out leaves it out.
 4. The legal pages and the wording a person agrees to stay English until the lawyer answers (open

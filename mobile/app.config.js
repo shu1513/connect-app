@@ -8,7 +8,8 @@
  *   - the phone's own settings list the app's languages (English and the named ones), and a choice made there
  *     reaches the app as the phone's language;
  *   - an iPhone asks its two questions (camera, microphone) in a language whose translation exists in
- *     src/words/<language>/phone-questions.json. Where there is none yet, the phone asks in English.
+ *     src/words/<language>/phone-questions.json. Where there is none yet, the phone asks in English. (Android
+ *     asks in its own words and gets none of ours.)
  *
  * The list is the founder's: a language belongs in it once he has opened it (the ticks on his admin page). A copy
  * of the app carries its list for good, so it is named when the version is built, not before.
@@ -45,9 +46,11 @@ function englishQuestions(config) {
  * `config` with the languages added. `known`: the app's languages. `read`: a language's translations of the two
  * questions. A translation counts only while it was made from today's English sentence, as everywhere in the app.
  */
-function withLanguages(config, asked, known = knownLanguages(), read = readQuestions) {
+function withLanguages(config, asked, known, read = readQuestions) {
+  // Before anything is read: a build with no list must not depend on the folder of translations.
   if (asked.length === 0) return config;
-  const unknown = asked.filter((language) => !known.includes(language));
+  const has = known ?? knownLanguages();
+  const unknown = asked.filter((language) => !has.includes(language));
   if (unknown.length > 0) throw new Error(`APP_LANGUAGES names a language the app does not have: ${unknown.join(", ")}.`);
   const languages = [...new Set(asked)];
   const english = englishQuestions(config);
@@ -60,7 +63,7 @@ function withLanguages(config, asked, known = knownLanguages(), read = readQuest
       const pair = translated?.[key];
       if (Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && inEnglish(pair[0]) === english[key]) strings[name] = inEnglish(pair[1]);
     }
-    if (Object.keys(strings).length > 0) locales[language] = strings;
+    if (Object.keys(strings).length > 0) locales[language] = { ios: strings };
   }
   const supportedLocales = ["en", ...languages];
   let named = false;

@@ -8,13 +8,15 @@
  *   - "out": words run out of their button or link;
  *   - "lines": a button, or a link drawn as a box, whose words need more lines than in English.
  *
- * English is walked first and is the measure: only what a language has MORE of than English, on the same page at the
- * same width, is reported. "wider", "cut" and "out" are faults (the tool ends with 1); "lines" is a note to look at.
+ * English is walked first and is the measure: a place is reported only when English does not have it at the same
+ * spot of the same page at the same width (for "lines": when English needs fewer lines there). "wider", "cut" and
+ * "out" are faults (the tool ends with 1); "lines" is a note to look at.
  *
  * It makes one person per language, signs them up as the form does, and removes them again. The founder's list of
  * open languages is opened for the run and put back as it was. So it only runs against a database on this computer
- * whose name ends in "_check", with the website running on the same database. It needs Google Chrome
- * (CHROME=/path/to/chrome otherwise). All 24 languages take about half an hour: about 30 pages each, twice.
+ * whose name ends in "_check", with the website running on this computer on the same database, and one run at a
+ * time. It empties the login tool's count of sign-ups (rate_limit) as it goes. It needs Google Chrome
+ * (CHROME=/path/to/chrome otherwise). All 24 languages take about a quarter of an hour.
  *
  * Usage: DATABASE_URL=…/something_check npx tsx scripts/language-walk.ts --app=http://localhost:3000 --out=/a/folder
  *          [--languages=de,fi,ar]   (default: all 24)
@@ -30,7 +32,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { desc, eq, inArray, like, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { ENGLISH, LANGUAGES } from "../src/lib/home/languages";
 import { requireLocalDatabase } from "./local-only";
 
@@ -54,21 +56,24 @@ const WIDTHS = [
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Jar = Map<string, string>;
-type Found = { wider: boolean; cut: string[]; out: string[]; lines: string[] };
+/** A place on a page: `at` is its spot in the page's build (the same in every language), `rows` its lines of words. */
+type Place = { at: string; words: string; rows: number };
+type Found = { wider: boolean; cut: Place[]; out: Place[]; lines: Place[] };
 const KINDS = ["cut", "out", "lines"] as const;
 
 /** Runs inside the page. Words are shortened to 60 letters: enough to find the place. */
 const MEASURE = `(() => {
   const shown = (el) => { const box = el.getBoundingClientRect(); const look = getComputedStyle(el); return box.width > 2 && box.height > 2 && look.visibility !== "hidden" && look.display !== "none" && Number(look.opacity) > 0; };
   const words = (el) => (el.innerText || el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 60);
-  const ownWords = (el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() !== "");
+  const spot = (el) => { const parts = []; for (let at = el; at && at !== document.body; at = at.parentElement) parts.unshift(at.tagName.toLowerCase() + ":" + ([...at.parentElement.children].indexOf(at) + 1)); return parts.join(">"); };
+  const hides = (way) => way === "hidden" || way === "clip";
   const cut = [], out = [], lines = [];
+  // Any box that hides what runs over its edge and holds words, its own or inside what it holds.
   for (const el of document.querySelectorAll("body *")) {
-    if (!ownWords(el) || !shown(el) || el.closest("nextjs-portal, svg, select, option, script, style")) continue;
     const look = getComputedStyle(el);
-    const onPurpose = look.webkitLineClamp && look.webkitLineClamp !== "none";
-    const hides = (way) => way === "hidden" || way === "clip";
-    if (!onPurpose && ((hides(look.overflowX) && el.scrollWidth > el.clientWidth + 1) || (hides(look.overflowY) && el.scrollHeight > el.clientHeight + 1))) cut.push(words(el));
+    if (!hides(look.overflowX) && !hides(look.overflowY)) continue;
+    if ((look.webkitLineClamp && look.webkitLineClamp !== "none") || !shown(el) || el.closest("nextjs-portal, svg, select, option, script, style") || !words(el)) continue;
+    if ((hides(look.overflowX) && el.scrollWidth > el.clientWidth + 1) || (hides(look.overflowY) && el.scrollHeight > el.clientHeight + 1)) cut.push({ at: spot(el), words: words(el), rows: 0 });
   }
   for (const el of document.querySelectorAll("button, a, [role='button'], summary")) {
     if (!shown(el) || el.closest("nextjs-portal")) continue;
@@ -83,14 +88,14 @@ const MEASURE = `(() => {
       range.selectNodeContents(node);
       for (const rect of range.getClientRects()) if (rect.width > 0 && rect.height > 0) rects.push(rect);
     }
-    if (rects.some((rect) => rect.left < box.left - 1 || rect.right > box.right + 1 || rect.top < box.top - 1 || rect.bottom > box.bottom + 1)) out.push(said);
+    if (rects.some((rect) => rect.left < box.left - 1 || rect.right > box.right + 1 || rect.top < box.top - 1 || rect.bottom > box.bottom + 1)) out.push({ at: spot(el), words: said, rows: 0 });
     rects.sort((a, b) => a.top - b.top);
     let rows = 0, floor = -Infinity;
     for (const rect of rects) if (rect.top >= floor - 2) { rows += 1; floor = rect.bottom; } else floor = Math.max(floor, rect.bottom);
     // A link inside a sentence breaks where the sentence does: only a button, or a link drawn as a box, is counted.
-    if (rows >= 2 && getComputedStyle(el).display !== "inline") lines.push(said);
+    if (rows >= 2 && getComputedStyle(el).display !== "inline") lines.push({ at: spot(el), words: said, rows });
   }
-  return { wider: document.documentElement.scrollWidth > window.innerWidth + 1, cut, out, lines };
+  return { wider: document.documentElement.scrollWidth > window.innerWidth + 1, cut, out, lines, language: document.documentElement.lang, path: location.pathname };
 })()`;
 
 async function send(path: string, options: { body?: unknown; jar?: Jar; language?: string } = {}) {
@@ -110,6 +115,8 @@ async function send(path: string, options: { body?: unknown; jar?: Jar; language
 async function main() {
   requireLocalDatabase();
   if (!BASE || !OUT) throw new Error("Needs --app= and --out=.");
+  // The people are made through the website: one anywhere else would write them where this tool cannot remove them.
+  if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(BASE)) throw new Error("Only a website on this computer: --app=http://localhost:<port>.");
   const unknown = ASKED.filter((code) => !KNOWN.includes(code) || code === ENGLISH);
   if (unknown.length > 0) throw new Error(`Not one of the 24 languages: ${unknown.join(", ")}.`);
   const database = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1);
@@ -120,18 +127,24 @@ async function main() {
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}.`);
   mkdirSync(OUT, { recursive: true });
 
-  const [{ open: openBefore }] = (await db.execute(sql`select open_languages as open from site_switches where id = 1`)) as unknown as { open: string }[];
-  const mark = `langwalk-${RUN}-`;
+  const [switches] = (await db.execute(sql`select open_languages as open from site_switches where id = 1`)) as unknown as { open: string }[];
+  if (!switches) throw new Error("This database has no row of switches (site_switches) yet.");
+  const openBefore = switches.open;
+  /** The emails of the people this run made: only these are removed. */
+  const made: string[] = [];
   const profile = mkdtempSync(join(tmpdir(), "language-walk-"));
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "about:blank"], { stdio: "ignore" });
   /** page at width → kind → how many English has. */
   const english = new Map<string, Found>();
   const faults: string[] = [];
   const notes: string[] = [];
-  // A stop from outside (Ctrl-C, a time limit) ends the walk like a fault does, so that what it made is still removed.
-  const stopped = new Promise<never>((_, reject) => {
-    for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => reject(new Error(`Stopped (${signal}).`)));
-  });
+  // A stop from outside (Ctrl-C, a time limit) ends the walk at its next step like a fault does, so that nothing is
+  // still being written while what the run made is removed.
+  let stopped: string = "";
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => (stopped = signal));
+  const going = () => {
+    if (stopped) throw new Error(`Stopped (${stopped}).`);
+  };
   const walk = async () => {
     await db.execute(sql`update site_switches set open_languages = ${ASKED.join(",")} where id = 1`);
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -169,6 +182,7 @@ async function main() {
     const open = async (path: string) => {
       await chromeDo("Page.navigate", { url: `${BASE}${path}` });
       for (let i = 0; i < 160; i++) {
+        going();
         await pause(250);
         if (await inPage<boolean>(`document.readyState === "complete" && Boolean(document.querySelector("main, form, h1"))`)) {
           await inPage(`(() => { const style = document.createElement("style"); style.textContent = "nextjs-portal { display: none !important; }"; document.head.append(style); })()`);
@@ -190,7 +204,10 @@ async function main() {
     const look = async (language: string, path: string, who: "out" | "in", width: (typeof WIDTHS)[number]) => {
       await chromeDo("Emulation.setDeviceMetricsOverride", { width: width.width, height: width.height, deviceScaleFactor: 1, mobile: width.mobile });
       await open(path);
-      const found = await inPage<Found>(MEASURE);
+      const found = await inPage<Found & { language: string; path: string }>(MEASURE);
+      // A page that sent the person elsewhere, or came in another language, would be measured as a clean page.
+      if (found.path !== path) throw new Error(`${path} landed on ${found.path} (${language}, signed ${who}).`);
+      if (found.language !== language) throw new Error(`${path} came in "${found.language}", not in "${language}".`);
       const key = `${who} ${path} ${width.name}`;
       const where = `${language}  ${width.name}  ${who === "in" ? "signed in" : "signed out"}  ${path}`;
       if (language === ENGLISH) {
@@ -200,10 +217,10 @@ async function main() {
         const measure = english.get(key);
         if (found.wider && !measure?.wider) faults.push(`${where}: wider than the screen`);
         for (const kind of KINDS) {
-          const more = found[kind].length - (measure?.[kind].length ?? 0);
-          if (more <= 0) continue;
-          // Only the count is held against English; all of the language's places are named, since their words differ.
-          (kind === "lines" ? notes : faults).push(`${where}: ${kind} +${more}: ${found[kind].map((one) => `"${one}"`).join(", ")}`);
+          const inEnglish = new Map((measure?.[kind] ?? []).map((one) => [one.at, one.rows]));
+          const more = found[kind].filter((one) => !inEnglish.has(one.at) || one.rows > (inEnglish.get(one.at) ?? 0));
+          if (more.length === 0) continue;
+          (kind === "lines" ? notes : faults).push(`${where}: ${kind}: ${more.map((one) => `"${one.words}"`).join(", ")}`);
         }
       }
       if (PICTURES) {
@@ -221,11 +238,14 @@ async function main() {
       for (const path of SIGNED_OUT) for (const width of WIDTHS) await look(language, path, "out", width);
 
       // A person of this language: signed up as the form does, the emailed link opened, the welcome step pressed.
-      const email = `${mark}${language.toLowerCase()}@example.test`;
+      going();
+      const email = `langwalk-${RUN}-${language.toLowerCase()}@example.test`;
       const jar: Jar = new Map();
+      made.push(email);
       // The login tool counts sign-ups from one place and refuses the eleventh: its count is emptied before each.
       await db.delete(schema.rateLimit);
-      await send("/api/auth/sign-up/email", { body: { name: "Maya Lopez", email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" }, language });
+      const signedUp = await send("/api/auth/sign-up/email", { body: { name: "Maya Lopez", email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" }, language });
+      if (signedUp !== 200) throw new Error(`Sign-up answered ${signedUp} for ${email}.`);
       let mail: { body: string } | undefined;
       for (let i = 0; i < 25 && !mail; i++) {
         mail = (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, email)).orderBy(desc(schema.emailOutbox.createdAt)))[0];
@@ -241,26 +261,32 @@ async function main() {
         await pause(250);
         if (!(await inPage<string>("location.pathname")).startsWith("/welcome")) break;
       }
+      if ((await inPage<string>("location.pathname")).startsWith("/welcome")) throw new Error(`The welcome step did not finish for ${email}.`);
       for (const path of [...SIGNED_IN, ...(HOST ? [`/h/${HOST}`] : [])]) for (const width of WIDTHS) await look(language, path, "in", width);
     }
     socket.close();
   };
   try {
-    await Promise.race([walk(), stopped]);
+    await walk();
   } finally {
     chrome.kill();
-    await pause(300);
-    rmSync(profile, { recursive: true, force: true });
     await db.execute(sql`update site_switches set open_languages = ${openBefore} where id = 1`);
-    const ids = (await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `${mark}%`))).map((row) => row.id);
+    const ids = made.length > 0 ? (await db.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.email, made))).map((row) => row.id) : [];
     if (ids.length > 0) {
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
       await db.delete(schema.session).where(inArray(schema.session.userId, ids));
       await db.delete(schema.account).where(inArray(schema.account.userId, ids));
+      await db.delete(schema.verification).where(inArray(schema.verification.identifier, made));
       await db.delete(schema.user).where(inArray(schema.user.id, ids));
     }
-    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `${mark}%`));
+    if (made.length > 0) await db.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, made));
     console.log(`removed ${ids.length} made-up people; the list of open languages is "${openBefore}" again`);
+    await pause(300);
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {
+      // Chrome's own folder in the temporary folder may stay; nothing of the app is in it.
+    }
   }
 
   console.log(`\n${notes.length} to look at (more lines than in English):`);

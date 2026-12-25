@@ -58,6 +58,7 @@ describe("the app's languages in the phone apps' settings", () => {
           ? { camera: [PHONE_QUESTION_WORDS.camera, 7] }
           : null;
     const config = settingsWith.withLanguages(settings(), ["de", "ar", "ja"], undefined, read);
-    expect(config.locales).toEqual({ de: { NSCameraUsageDescription: `${APP_NAME} nutzt die Kamera.` } });
+    // Under "ios": Expo hands a line outside it to an Android phone too.
+    expect(config.locales).toEqual({ de: { ios: { NSCameraUsageDescription: `${APP_NAME} nutzt die Kamera.` } } });
   });
 });
