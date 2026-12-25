@@ -70,6 +70,8 @@ function Opened() {
   const kept = useKeptFeed();
   const language = useLanguage();
   const words = useWords("app");
+  // The greeting over the feed the phone kept is the home screen's own (plans/171, part 2, piece 2c).
+  const homeWords = useWords("home");
   const openingWords = say(words.opening, { app: APP_NAME }, language);
   const store = storeWords(PLATFORM, words);
   if (opening.kind === "ready") {
@@ -159,7 +161,7 @@ function Opened() {
   }
   if (opening.kind === "asking" && kept) {
     return (
-      <Page title={greetingFor(kept.firstName)}>
+      <Page title={greetingFor(homeWords, kept.firstName, language)}>
         <Words soft>{openingWords}</Words>
         <KeptFeedCards feed={kept.feed} />
       </Page>

@@ -21,7 +21,7 @@ import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
-import { HOME_LIST_WORDS } from "@/lib/home/words";
+import { HOME_WORDS } from "@/lib/home/home-words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -311,7 +311,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // has no "Open". The screen shows it only when "Open" led there; otherwise it leads on as before.
     opened:
       mine && waiting && booking.source !== "now"
-        ? { pending: HOME_LIST_WORDS.pending, cancel: { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(otherName || REQUEST_WORDS.nobody), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } }
+        ? // plans/171, part 2: this screen is moved by piece 2i; until then "Pending" is the home page's word, in English.
+          { pending: HOME_WORDS.pending, cancel: { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(otherName || REQUEST_WORDS.nobody), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } }
         : null,
     notice,
   };

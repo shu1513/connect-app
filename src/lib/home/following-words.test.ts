@@ -128,7 +128,7 @@ describe('the list "Hosts I follow", as the website and the apps say it (plans/1
     for (const key of ["title", "none", "findHost", "available", "notTaking", "nextCall", "goToCall", "whenAvailable", "anyTime", "save", "unfollow", "unfollowHint", "accountOff", "switchOn", "toContacts"]) expect(page, key).toContain(`said.${key}`);
     for (const used of ["emailsAboutSaid(said,", "hoursRow(said)", "ownZoneSaid(said,", "hourNames(language,"]) expect(page, used).toContain(used);
     // "Available now" at the right of a row is one piece for this page and the home page: this page hands it its reader's words.
-    expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain("label = FOLLOWING_WORDS.available");
+    expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain('label ?? words(language, "host-card").availableNow');
     const actions = readFileSync("src/app/following/actions.ts", "utf8");
     for (const used of ['words(language, "following").choicesSaved', 'words(language, "following-refusals").hoursWrong', 'words(language, "following").wentWrong', 'words(language, "following").askedOnline', "refusalSaid(error, language)"]) expect(actions, used).toContain(used);
     // No English is written into either file any more.

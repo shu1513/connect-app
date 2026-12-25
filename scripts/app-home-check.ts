@@ -916,7 +916,7 @@ async function main() {
         const apart = top?.setAside ?? [];
         check(
           "and that time is sent as a row of its own too: the host's name, \" set aside \", its moment, \" just for you\", and the host's page to book it on; times she proposed are not among these",
-          apart.length === 1 && apart[0].id === keptOpen.id && apart[0].name === hostB.displayName && apart[0].before === " set aside " && apart[0].at === keptOpen.startsAt.toISOString() && apart[0].after === " just for you" && apart[0].handle === hostB.handle && keys(apart[0]) === "after,at,before,handle,id,name",
+          apart.length === 1 && apart[0].id === keptOpen.id && apart[0].name === hostB.displayName && apart[0].before === " set aside " && apart[0].at === keptOpen.startsAt.toISOString() && apart[0].after === " just for you" && apart[0].handle === hostB.handle && keys(apart[0]) === "after,at,before,handle,id,name,said",
           JSON.stringify(apart),
         );
         // Rule A: the move is on its call, for the one who has to choose, whichever of the two that is.

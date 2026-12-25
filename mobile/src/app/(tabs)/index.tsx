@@ -34,10 +34,7 @@ import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
-/** Said over the feed the phone kept, while the new one is on its way. */
-const KEPT_WAIT = "One moment…";
-
-/** Said when the press of "Take calls again" got no answer that can be read. */
+/** Said when the press of "Take calls again" got no answer that can be read. plans/171, part 3: a host's screen, moved later. */
 const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you are taking calls.";
 
 /**
@@ -60,6 +57,8 @@ export default function HomePlace() {
   // The pause notice is one of the app's own, said in the language the server answers in (plans/171).
   const pausedLanguage = useLanguage();
   const pausedSaid = useWords("app");
+  // The home screen's own words, of the area "home" (plans/171, part 2, piece 2c): the greeting and "My calendar".
+  const homeSaid = useWords("home");
   const me = start?.me;
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
@@ -129,8 +128,9 @@ export default function HomePlace() {
     if (problem) return <Problem words={problem} onRetry={() => (void reload(), void numbers.read())} />;
     if (!kept) return <Loading />;
     return (
-      <Page title={greetingFor(kept.firstName)}>
-        <Words soft>{KEPT_WAIT}</Words>
+      <Page title={greetingFor(homeSaid, kept.firstName, pausedLanguage)}>
+        {/* Said over the feed the phone kept, while the new one is on its way: "One moment…", as the app says it while it opens. */}
+        <Words soft>{pausedSaid.oneMoment}</Words>
         <KeptFeedCards feed={kept.feed} />
       </Page>
     );
@@ -141,7 +141,7 @@ export default function HomePlace() {
   // ("Today" and today's own date are the same days.)
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
-  const greeting = greetingFor(home.firstName);
+  const greeting = greetingFor(homeSaid, home.firstName, pausedLanguage);
   // The times hosts set aside for him, as rows of their own. Null with a server from before them: they stay among his requests.
   const setAside = setAsideOf(home.setAside);
   // The host's slide for calls right away stands beside the greeting (plans/88-available-now-on-home.md). Not shown while
@@ -198,7 +198,7 @@ export default function HomePlace() {
       <YourRequests requests={home.ownRequests} apart={setAside} onChanged={reload} refused={refused} />
       {home.calendar.shown ? (
         <Card>
-          <Heading>My calendar</Heading>
+          <Heading>{homeSaid.calendar}</Heading>
           <Calendar
             calls={home.calls}
             asks={home.calendar.asks}

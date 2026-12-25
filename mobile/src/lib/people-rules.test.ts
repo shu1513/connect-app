@@ -1,4 +1,5 @@
 import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
+import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { callNotesOf, choicesBody, hourWords, inviteHoursOf, isCallNotes, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
@@ -233,8 +234,8 @@ describe("hosts you follow, in the app", () => {
     expect(hourWords(hours, 540, "any time")).toBe("9 am");
     expect(hourWords(hours, 0, "any time")).toBe("12 am");
     expect(hourWords(hours, null, "any time")).toBe("any time");
-    expect(seeAllWords(7, 5)).toBe("See all 7");
-    expect(seeAllWords(3, 3)).toBe("See all");
+    expect(seeAllWords(HOME_WORDS, 7, 5, "en")).toBe("See all 7");
+    expect(seeAllWords(HOME_WORDS, 3, 3, "en")).toBe("See all");
   });
 });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HOME_WORDS } from "./home-words";
 import { SMALL_WORDS } from "./small-words";
 import { agoWords, callsBeforeWords, countdownWords, dayAfter, dayOf, nextCall, notHeldWords, notOver, urgent } from "./rules";
 
@@ -142,14 +143,14 @@ describe("the words for the calls a host has had with a customer before", () => 
 
 describe("the card of a call whose price is not held on the customer's card yet", () => {
   it("tells the host who she waits for, and gives her no button of its own: she can only wait", () => {
-    expect(notHeldWords(true, "Ivy")).toEqual({ title: "Waiting for Ivy to confirm their card", small: "Nobody can enter until the price of the call is held on their card.", button: null });
+    expect(notHeldWords(HOME_WORDS, true, "Ivy", "en")).toEqual({ title: "Waiting for Ivy to confirm their card", small: "Nobody can enter until the price of the call is held on their card.", button: null });
   });
 
   it("tells the customer that it is their card, and leads them to the card step", () => {
-    expect(notHeldWords(false, "Hana")).toEqual({ title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm my card" });
+    expect(notHeldWords(HOME_WORDS, false, "Hana", "en")).toEqual({ title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm my card" });
   });
 
   it("never speaks of paying: nothing is paid before a call", () => {
-    for (const hosting of [true, false]) expect(Object.values(notHeldWords(hosting, "Ivy")).join(" ")).not.toMatch(/\bpa(y|id|yment)/i);
+    for (const hosting of [true, false]) expect(Object.values(notHeldWords(HOME_WORDS, hosting, "Ivy", "en")).join(" ")).not.toMatch(/\bpa(y|id|yment)/i);
   });
 });

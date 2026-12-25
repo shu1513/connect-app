@@ -8,16 +8,27 @@ import { shape, type, useColors } from "@/ui/theme";
  * bold and the small arrow of a row that is pressed whole; not orange, yellow or green, which are requests,
  * reminders and "available now". The server says the words, and which of them begin the sentence (`lead`); with
  * none, or one the sentence does not begin with, nothing is bold.
+ *
+ * `pieces`, in place of the two: the sentence in parts, plain words and words in bold, wherever in the sentence a
+ * language puts them (the row of a time a host set aside: plans/171, part 2, piece 2c).
  */
-export function WaitingRow({ words, lead, onPress }: { words: string; lead?: string | null; onPress: () => void }) {
+export function WaitingRow({ words = "", lead, pieces, onPress }: { words?: string; lead?: string | null; pieces?: (string | { bold: string })[]; onPress: () => void }) {
   const colors = useColors();
   const bold = lead && words.startsWith(lead) ? lead : "";
+  const parts = pieces ?? [...(bold ? [{ bold }] : []), words.slice(bold.length)];
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={words} onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.surface, borderColor: colors.line }]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={parts.map((part) => (typeof part === "string" ? part : part.bold)).join("")} onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.surface, borderColor: colors.line }]}>
       <Ionicons name="calendar-outline" size={20} color={colors.accent} importantForAccessibility="no" accessibilityElementsHidden />
       <Text style={[styles.text, { color: colors.text }]}>
-        {bold ? <Text style={styles.bold}>{bold}</Text> : null}
-        {words.slice(bold.length)}
+        {parts.map((part, at) =>
+          typeof part === "string" ? (
+            part
+          ) : (
+            <Text key={at} style={styles.bold}>
+              {part.bold}
+            </Text>
+          ),
+        )}
       </Text>
       <Ionicons name="chevron-forward" size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
     </Pressable>

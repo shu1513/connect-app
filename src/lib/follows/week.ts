@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { offerOf, openTimes } from "@/lib/booking/bookings";
 import { firstLength } from "@/lib/booking/rules";
 import { type WeekDay, weekOf } from "./week-rules";
-import { ENGLISH } from "@/lib/home/languages";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 /** The bars look seven days ahead: two weeks of her hours cover them in any time zone, however far ahead she takes bookings. */
 const WEEKS_READ = 2;
@@ -13,8 +13,12 @@ const WEEKS_READ = 2;
  * The week of each of these hosts for this viewer, as her own page would open for him: the times of the call length
  * her page opens with (`firstLength`), so the day he presses is a day the calendar he lands on offers. A host and a
  * viewer of whom one has blocked the other have no week: her page offers him no times either. Asked five at a time.
+ *
+ * `language`: the reader's, for the days' letters and short names (plans/171, part 2, piece 2c: the home page
+ * hands it over). Without it they are English: the Following page and its door answer (piece 2f) do not hand one
+ * over yet.
  */
-export async function weeksOf(viewerId: string, hostIds: string[], timeZone: string, now: Date): Promise<Map<string, WeekDay[]>> {
+export async function weeksOf(viewerId: string, hostIds: string[], timeZone: string, now: Date, language: Language = ENGLISH): Promise<Map<string, WeekDay[]>> {
   const weeks = new Map<string, WeekDay[]>();
   if (hostIds.length === 0) return weeks;
   const blocks = await db
@@ -30,8 +34,7 @@ export async function weeksOf(viewerId: string, hostIds: string[], timeZone: str
         const offer = await offerOf(hostId);
         const length = offer ? firstLength(offer.lengths) : null;
         if (!offer || !offer.canTakePaid || length === null) return null;
-        // plans/171, part 2: this screen is moved by a later piece.
-        return weekOf(await openTimes({ ...offer, horizonWeeks: Math.min(offer.horizonWeeks, WEEKS_READ) }, length, now), timeZone, now, ENGLISH);
+        return weekOf(await openTimes({ ...offer, horizonWeeks: Math.min(offer.horizonWeeks, WEEKS_READ) }, length, now), timeZone, now, language);
       }),
     );
     some.forEach((hostId, at) => found[at] && weeks.set(hostId, found[at]));

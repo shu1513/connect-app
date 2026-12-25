@@ -1,4 +1,4 @@
-import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppUpcomingCall, AppWaitingChoice } from "../../../src/lib/app-door/types";
+import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppPart, AppUpcomingCall, AppWaitingChoice } from "../../../src/lib/app-door/types";
 import { chooseTimeOf } from "./proposal-rules";
 
 /** What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it. */
@@ -86,8 +86,22 @@ export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"
  * The rows of what waits for the person's own choice (plans/142), as the server sent them: only the whole ones, and
  * none from a server from before that plan. A time a host keeps is opened by her page's handle, so one without is left out.
  */
-/** One row of "… set aside … just for you": a time a host keeps for this person, and the way to its booking screen. */
-export type SetAsideRow = { id: string; handle: string; name: string; before: string; at: string; after: string };
+/**
+ * One row of "… set aside … just for you": a time a host keeps for this person, and the way to its booking screen.
+ * `said`: the whole sentence in parts, in the order the person's language puts them (plans/171, part 2, piece 2c);
+ * a server from before that piece sends none.
+ */
+export type SetAsideRow = { id: string; handle: string; name: string; before: string; at: string; after: string; said?: AppPart[] };
+
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isMoment(value.time)));
+
+/**
+ * The row's sentence in parts: the server's own, or, from a server that sends none, her name in bold, `before`, the
+ * moment, `after`, which is the English order.
+ */
+export function setAsideParts(row: SetAsideRow): AppPart[] {
+  return row.said ?? [{ bold: row.name }, row.before, { time: row.at }, row.after];
+}
 
 /**
  * The times hosts set aside for this person, as the server sent them (the founder, 24 December 2026): the rows that
@@ -96,7 +110,7 @@ export type SetAsideRow = { id: string; handle: string; name: string; before: st
  */
 export function setAsideOf(value: unknown): SetAsideRow[] | null {
   if (!Array.isArray(value)) return null;
-  return value.filter((one): one is SetAsideRow => isThing(one) && isText(one.id) && isText(one.handle) && isText(one.name) && typeof one.before === "string" && isMoment(one.at) && typeof one.after === "string");
+  return value.filter((one): one is SetAsideRow => isThing(one) && isText(one.id) && isText(one.handle) && isText(one.name) && typeof one.before === "string" && isMoment(one.at) && typeof one.after === "string" && (one.said === undefined || (Array.isArray(one.said) && one.said.length > 0 && one.said.every(isPart))));
 }
 
 /**

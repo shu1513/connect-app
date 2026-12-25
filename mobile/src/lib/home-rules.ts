@@ -9,8 +9,10 @@
  */
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
-import type { Language } from "../../../src/lib/home/languages";
+import { HOME_WORDS, minutesSaid, type HomeWords } from "../../../src/lib/home/home-words";
+import { ENGLISH, type Language } from "../../../src/lib/home/languages";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
+import { say } from "../../../src/lib/home/say";
 import { averageSaid, type SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { dateLocaleNow } from "./date-locale";
 import { isHeading } from "./host-rules";
@@ -46,9 +48,12 @@ const isCents = (value: unknown): boolean => typeof value === "number" && Number
 /**
  * A call's length as a row says it: its minutes, or the server's own words for a call now that is still running
  * and has no length (plans/152, part 3; a server from before it sends none, and the minutes stand).
+ *
+ * `words`: the area "home" in the language in effect (plans/171, part 2, piece 2c). Without them the minutes are
+ * said in English: the calendar's rows (piece 2d) do not hand them over yet.
  */
-export function lengthOf(call: Pick<AppCall, "minutes" | "noLength">): string {
-  return typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : `${call.minutes} minutes`;
+export function lengthOf(call: Pick<AppCall, "minutes" | "noLength">, words: Pick<HomeWords, "minutes"> = HOME_WORDS, language: Language = ENGLISH): string {
+  return typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : minutesSaid(words, call.minutes, language);
 }
 
 function isCall(value: unknown): value is AppCall {
@@ -364,11 +369,13 @@ export function clockWords(totalSeconds: number): string {
  * from there. "The booked start was …" is said only once the server's own time has reached the
  * start: the phone's count alone is not believed for it. In between it says that the call starts
  * now, and the screen asks the server again.
+ *
+ * `said`: the three sentences, of the area "home"; `words`: the small words for "3 minutes ago".
  */
-export function startLine(words: typeof SMALL_WORDS, startsAt: number, serverNow: number, now: number, language: Language): string {
+export function startLine(said: Pick<HomeWords, "startsIn" | "startWas" | "startsNow">, words: typeof SMALL_WORDS, startsAt: number, serverNow: number, now: number, language: Language): string {
   const untilStart = (startsAt - now) / 1000;
-  if (untilStart > 0) return `The call starts in ${clockWords(untilStart)}.`;
-  return serverNow >= startsAt ? `The booked start was ${agoWords(words, -untilStart, language)}.` : "The call starts now.";
+  if (untilStart > 0) return say(said.startsIn, { clock: clockWords(untilStart) }, language);
+  return serverNow >= startsAt ? say(said.startWas, { ago: agoWords(words, -untilStart, language) }, language) : said.startsNow;
 }
 
 // The website's own words for a countdown, for "how long ago", and for the calls before: read as they are.

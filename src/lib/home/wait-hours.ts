@@ -244,10 +244,7 @@ export function weekdaysFrom(weekStart: number): number[] {
  * one of her page's own sentences since piece 2e: `HOST_WORDS.notify`, ./host-words.ts.)
  */
 export const WAIT_WORDS = {
-  /** The row on top of his home page while a host he marked hours for is available now, inside them (plans/160). It leads to her page. */
-  availableNow: (name: string) => `${name} is available now`,
-  /** What the row's "×" is called for a screen reader. The row comes back when she switches on again. */
-  hideAvailableNow: (name: string) => `Hide "${name} is available now"`,
+  // (The row "… is available now" on a customer's home page, and its "×": the area "home", plans/171, piece 2c.)
   /**
    * For the host: on her home page, the way to her hours, where the numbers stand (plans/162: the number is people).
    * "… for a time with you" since 24 December 2026 (the founder's choice among three; before: "… for an opening").

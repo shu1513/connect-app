@@ -1,5 +1,5 @@
 import type { AppBooking } from "../../../src/lib/app-door/types";
-import { choicesBesides, choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, setAsideOf, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+import { choicesBesides, choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, setAsideOf, setAsideParts, upcomingOf, waitsGone, waitsOf } from "./request-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
@@ -137,6 +137,18 @@ describe("what the server sends for the two boxes of the home screen", () => {
     expect(setAsideOf(undefined)).toBeNull();
     // A row that is not whole is left out: no host's page to book on, no moment, no name.
     expect(setAsideOf([{ ...row, handle: "" }, { ...row, at: "soon" }, { ...row, name: 5 }, null, row])).toEqual([row]);
+  });
+
+  it("draws a set-aside row from the server's own parts, and from name, before, moment, after where it sends none (plans/171, piece 2c)", () => {
+    const row = { id: CALL, handle: "noor", name: "Noor Haddad", before: " set aside ", at: "2026-12-27T16:00:00.000Z", after: " just for you" };
+    // A server from before the parts: the English order.
+    expect(setAsideParts(row)).toEqual([{ bold: "Noor Haddad" }, " set aside ", { time: "2026-12-27T16:00:00.000Z" }, " just for you"]);
+    // The server's parts, in a language that puts the moment first: drawn as they are.
+    const said = [{ time: "2026-12-27T16:00:00.000Z" }, " hat ", { bold: "Noor Haddad" }, " nur für dich freigehalten"];
+    expect(setAsideOf([{ ...row, said }])).toEqual([{ ...row, said }]);
+    expect(setAsideParts({ ...row, said })).toEqual(said);
+    // Parts that are not a sentence: the row is not whole, and the time keeps its row among the requests.
+    expect(setAsideOf([{ ...row, said: [] }, { ...row, said: "soon" }, { ...row, said: [{ time: "soon" }] }, { ...row, said: [5] }])).toEqual([]);
   });
 
   it("leaves among the requests every kept time that has no row of its own near the top", () => {

@@ -603,8 +603,11 @@ export type AppHome = {
    * sentence is `name`, `before`, the moment `at` in the phone's own time, `after`. The same times are still among
    * `ownRequests.choices` (kind "kept"), for an app built before that day; an app of today draws each time it finds
    * here only here. A server from before sends none.
+   *
+   * `said` (plans/171, part 2, piece 2c): the same sentence whole, in parts, in the order the reader's language puts
+   * them: her name in bold, and the moment for the phone to write. An app that knows it draws the row from it.
    */
-  setAside?: Array<{ id: string; handle: string; name: string; before: string; at: string; after: string }>;
+  setAside?: Array<{ id: string; handle: string; name: string; before: string; at: string; after: string; said?: AppPart[] }>;
   /**
    * Requests waiting for this person's answer as a host. Since plans/143-home-rows-say-what-they-are.md (rule B):
    * `groups`, the first few times asked for exactly as her list of requests has them (`AppRequests`), each request
