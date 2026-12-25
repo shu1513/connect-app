@@ -138,15 +138,16 @@ export function nextBookedParts(said: AfterCallSaid, name: string, at: Date): Pa
 
 /**
  * The same sentence cut for the phone apps, which write the moment themselves, as a link: what stands before it
- * (with no space at its end: the app puts one), and what stands after it, which English has nothing of.
+ * and what stands after it (English has nothing after it), each with the spaces the sentence itself has there, so
+ * that a language that writes no space beside the moment gets none.
  */
 export function nextBookedCut(said: AfterCallSaid, name: string): { before: string; after: string } {
   const sentence: string = said.after.nextBooked;
   const mark = "<when></when>";
   const at = sentence.indexOf(mark);
   const filled = (text: string) => say(text, { name }, said.language);
-  if (at < 0) return { before: filled(sentence).trimEnd(), after: "" };
-  return { before: filled(sentence.slice(0, at)).trimEnd(), after: filled(sentence.slice(at + mark.length)).trimStart() };
+  if (at < 0) return { before: `${filled(sentence).trimEnd()} `, after: "" };
+  return { before: filled(sentence.slice(0, at)), after: filled(sentence.slice(at + mark.length)) };
 }
 
 // --- How the call ended ---

@@ -9,7 +9,9 @@ import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { liveAndCallFor } from "@/lib/call-page/live";
 import { roomSaid } from "@/lib/call-page/room-said";
 import { perMinuteCents } from "@/lib/booking/now-rules";
+import { refused } from "@/lib/booking/refused";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { refusalSaid } from "@/words/said";
 import { formatMoney } from "@/lib/payments/access";
 import { words } from "@/words/areas";
 
@@ -38,7 +40,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
     const other = (await otherNameOf(call, role)) ?? (role === "host" ? words(asked.language, "call").customerFirst : words(asked.language, "room").theHost);
     // Added time paid by card is a new payment: a customer who cannot start one is not offered it (plans/47, decision 9),
     // in the sentence written for the apps. Only asked for a call that has a price, while its customer can ask.
-    const stopped = role === "customer" && live.addTime && live.addTime.pricePer15Cents > 0 ? await whyNoNewPayment(db, me.id, { forApp: true }) : null;
+    const stoppedText = role === "customer" && live.addTime && live.addTime.pricePer15Cents > 0 ? await whyNoNewPayment(db, me.id, { forApp: true }) : null;
+    // (Said in the asker's language: the sentence stands in the area "booking-refusals".)
+    const stopped = stoppedText === null ? null : refusalSaid(refused.stopped(stoppedText), asked.language);
     // The bar of "more time", in the asker's language (plans/171, piece 2m).
     moreTime = moreTimeFor({ role, other, live, membershipsOff: switchesForApps(asked.switches).memberships === "off", stopped, said: moreTimeSaid(asked.language) });
   }

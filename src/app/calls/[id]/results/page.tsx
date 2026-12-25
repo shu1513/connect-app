@@ -38,6 +38,7 @@ import { callSaid } from "@/lib/call-page/call-said";
 import { receiptSaid } from "@/lib/call-page/receipt-said";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS, type ReceiptSaid } from "@/lib/call-page/results-words";
 import { callTitle } from "@/lib/call-page/words";
+import { CALL_WORDS } from "@/lib/home/call-words";
 import { hasBlocked } from "@/lib/follows/follows";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
@@ -184,7 +185,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {callWords.myCalls}
+          ← {role === "admin" ? CALL_WORDS.myCalls : callWords.myCalls}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>

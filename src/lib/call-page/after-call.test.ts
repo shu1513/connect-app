@@ -187,7 +187,7 @@ describe('the page after a call (the area "after-call")', () => {
     expect([AFTER_CALL_WORDS.nextTab, AFTER_CALL_WORDS.nextSkip, AFTER_CALL_WORDS.title, AFTER_CALL_WORDS.more, AFTER_CALL_WORDS.payOwed]).toEqual(["Next call", "Skip", "Call summary", "More", "Pay what I owe for this call"]);
     // The call he already has with her: the moment ends the sentence in English.
     expect(nextBookedParts(E, "Maya", at)).toEqual(["My next call with Maya is on ", { time: at.toISOString() }]);
-    expect(nextBookedCut(E, "Maya")).toEqual({ before: "My next call with Maya is on", after: "" });
+    expect(nextBookedCut(E, "Maya")).toEqual({ before: "My next call with Maya is on ", after: "" });
   });
 
   it('a call ended with "End call now": who ended it, when, and then the rule its charge follows', () => {
@@ -269,7 +269,7 @@ describe('the page after a call (the area "after-call")', () => {
     expect(emailWhenOnlineSmallSaid(german)).toBe("Höchstens alle 20 Stunden.");
     // The moment stands in the middle: the page writes it there, and the phone apps are sent both halves.
     expect(nextBookedParts(german, "Maya", at)).toEqual(["Am ", { time: at.toISOString() }, " spreche ich wieder mit Maya"]);
-    expect(nextBookedCut(german, "Maya")).toEqual({ before: "Am", after: "spreche ich wieder mit Maya" });
+    expect(nextBookedCut(german, "Maya")).toEqual({ before: "Am ", after: " spreche ich wieder mit Maya" });
     expect(endedNowParts(german, { name: "Maya" }, at, "Nur deine Zeit wird berechnet.")).toEqual(["Am ", { time: at.toISOString() }, " hat Maya mit „Jetzt beenden“ aufgelegt. – Nur deine Zeit wird berechnet."]);
     expect(cancelledParts(german, { cancelledAt: at, cancelledBy: "admin", cancelledLate: true })).toEqual(["Nach der kostenlosen Frist, am ", { time: at.toISOString() }, `, von ${APP_NAME} abgesagt.`]);
     const call = { startsAt: new Date("2026-11-20T17:00:00.000Z"), endsAt: new Date("2026-11-20T17:30:00.000Z") };

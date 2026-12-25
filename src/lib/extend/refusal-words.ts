@@ -20,7 +20,6 @@
  */
 export const MORE_TIME_REFUSALS = {
   // What stops time being added right now, whoever asks.
-  callEnded: "This call has ended.",
   /** A call that is paid for afterwards has no end to move (plans/85-call-now-pay-after.md, decision 16). */
   goesOn: "This call goes on by itself, so there is no time to add.",
   /** One of the two is paused, closed or blocked, the money for the call is not held, or the host cannot be paid. It says no more than that. */

@@ -46,6 +46,8 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { Refusal } from "@/lib/home/refusal";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
+import { stoppedSentence } from "@/lib/disputes/stopped-words";
+import { ROOM_REFUSALS } from "@/lib/video/refusal-words";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -86,7 +88,8 @@ function isSecondOpenRequest(error: unknown): boolean {
 async function whyNot(reader: Reader, call: Call, now: Date): Promise<ExtendError | null> {
   // ("This call was cancelled." stands once, among what a call's own steps are refused with.)
   if (call.cancelledAt) return new ExtendError(CALL_REFUSALS.wasCancelled);
-  if (call.safetyEndedAt || call.closedAt || now >= call.endsAt) return new ExtendError(SAYS.callEnded);
+  // ("This call has ended." stands once too, among what entering a call's room is refused with.)
+  if (call.safetyEndedAt || call.closedAt || now >= call.endsAt) return new ExtendError(ROOM_REFUSALS.ended);
   // A call that is paid for afterwards goes on by itself (plans/85-call-now-pay-after.md, decision 16).
   if (call.payAfter) return new ExtendError(SAYS.goesOn);
   const [people] = await reader
@@ -375,9 +378,12 @@ export async function askForMoreTime(
       // Added time paid by card is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
       // Time taken from a membership they have is not.
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
-      // plans/171, part 4: the sentences of a bank dispute, moved later. Until then this refusal is said in English.
+      // (Its three sentences stand in the area "booking-refusals": the refusal is told which one it is, so that it is said in the reader's language.)
       const stopped = cardId !== null ? await whyNoNewPayment(tx, input.customerId, { forApp: input.fromApp === true }) : null;
-      if (stopped) throw new ExtendError(stopped);
+      if (stopped) {
+        const known = stoppedSentence(stopped);
+        throw known ? new ExtendError(known.sentence, known.values) : new ExtendError(stopped);
+      }
 
       if (own?.kind === "member_call") {
         // Decided again with the month locked. If it is no longer what the screen showed (or what the card was looked up for), nothing is written.

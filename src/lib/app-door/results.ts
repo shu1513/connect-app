@@ -11,7 +11,7 @@
  */
 import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { bookedParts, byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, recordForTwoSaid, starsSaid } from "@/lib/call-page/after-call";
+import { bookedParts, byHandSaid, cancelledParts, ENGLISH_AFTER_CALL, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, recordForTwoSaid, starsSaid } from "@/lib/call-page/after-call";
 import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { hasEndedScreen } from "@/lib/call-page/ended";
@@ -199,7 +199,12 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // Never offered any more: "Next call with …" comes before this screen (the founder, 21 December 2026). The part stays, for apps from before it.
     bookAgain: null,
     ...(next === undefined ? {} : { next }),
-    coming: results.nextBooked ? { words: coming.before, ...(coming.after ? { after: coming.after } : {}), at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id } : null,
+    // `words` is what an app from before plans/171 draws, followed by a space and the moment: the sentence's beginning
+    // in the asker's language where the moment ends the sentence, in English where it does not (so that such an app
+    // never shows half a sentence, and never nothing). `parts` is the whole sentence for an app that knows it.
+    coming: results.nextBooked
+      ? { words: coming.after.trim() === "" && coming.before.trim() !== "" ? coming.before.trimEnd() : nextBookedCut(ENGLISH_AFTER_CALL, otherName).before.trimEnd(), parts: coming, at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id }
+      : null,
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).

@@ -344,12 +344,12 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {/* The call he already has with her: said over the stars, in place of her calendar before them (plans/157, part 3). */}
       {coming ? (
         <Words>
-          <Text style={styles.bold}>{coming.words}</Text>{" "}
+          {/* The sentence's two halves with their own spaces, from a server that sends them (plans/171, piece 2n). */}
+          <Text style={styles.bold}>{coming.parts ? coming.parts.before : `${coming.words} `}</Text>
           <Text accessibilityRole="link" style={styles.underlined} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: coming.call } })}>
             {localTime(coming.at)}
           </Text>
-          {/* What the sentence says after the moment, in a language that puts words there (plans/171, piece 2n). */}
-          {coming.after ? <Text style={styles.bold}> {coming.after}</Text> : null}
+          {coming.parts?.after ? <Text style={styles.bold}>{coming.parts.after}</Text> : null}
         </Words>
       ) : null}
 

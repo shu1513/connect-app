@@ -134,7 +134,7 @@ export const RESULTS_WORDS = {
   nextTitle: (hostName: string) => nextTitleSaid(ENGLISH_AFTER_CALL, hostName),
   nextTab: AFTER_CALL_WORDS.nextTab,
   /** Over the stars, for a customer who already has a call booked with her; the day and time follow, as a link to that call. */
-  nextBooked: (name: string) => nextBookedCut(ENGLISH_AFTER_CALL, name).before,
+  nextBooked: (name: string) => nextBookedCut(ENGLISH_AFTER_CALL, name).before.trimEnd(),
   nextSkip: AFTER_CALL_WORDS.nextSkip,
   /** Said on the call's page once a request made on that screen has reached her. */
   nextSent: (hostName: string) => nextSentSaid(ENGLISH_AFTER_CALL, hostName),

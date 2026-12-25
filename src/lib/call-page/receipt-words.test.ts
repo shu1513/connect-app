@@ -176,6 +176,8 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
         cancelled: "The call was cancelled.",
         noPayment: "The call ended without a payment.",
         holdRanOut: "The hold ran out before a charge could be made.",
+        holdEnded: "The hold ended at Stripe before a charge was made.",
+        holdReleased: "The hold was released.",
         noDecision: "No decision was made in time, so the hold was released.",
         notFinal: "The call's record was not final in time, so the hold was released.",
         nothingOwed: "Nothing was owed for this call.",
@@ -195,8 +197,8 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
   });
 
   it("a stored reason of a closed payment is one that the code writes down, to the letter", () => {
-    const written = ["src/lib/payments/cancel.ts", "src/lib/payments/jobs.ts", "src/lib/payments/pay-after.ts", "src/lib/payments/actions.ts", "src/lib/extend/extend.ts", "src/app/admin/actions.ts"].map((file) => readFileSync(join(process.cwd(), file), "utf8")).join("\n");
-    for (const [name, sentence] of Object.entries(RECEIPT_WORDS.closed)) expect(written.includes(`note: ${JSON.stringify(sentence)}`), name).toBe(true);
+    const written = ["src/lib/payments/cancel.ts", "src/lib/payments/hold.ts", "src/lib/payments/jobs.ts", "src/lib/payments/pay-after.ts", "src/lib/payments/actions.ts", "src/lib/extend/extend.ts", "src/app/admin/actions.ts"].map((file) => readFileSync(join(process.cwd(), file), "utf8")).join("\n");
+    for (const [name, sentence] of Object.entries(RECEIPT_WORDS.closed)) expect(written.includes(`note: ${JSON.stringify(sentence)}`) || written.includes(`, ${JSON.stringify(sentence)}, tx`) || written.includes(`?? ${JSON.stringify(sentence)}`), name).toBe(true);
   });
 });
 

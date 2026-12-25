@@ -360,7 +360,7 @@ async function main() {
         const withOne = (await asked(cust.jar)).json as AppResults;
         const herWithOne = (await asked(host.jar)).json as AppResults;
         await db.delete(schema.calls).where(eq(schema.calls.id, booked.id));
-        check('with a call booked with her, "Next call with …" is not first, and the answer says when that call is; the host is told nothing of it', withOne.next === null && JSON.stringify(withOne.coming) === JSON.stringify({ words: RESULTS_WORDS.nextBooked(hostName), at: later.toISOString(), call: booked.id }) && herWithOne.coming === null, JSON.stringify(withOne.coming));
+        check('with a call booked with her, "Next call with …" is not first, and the answer says when that call is; the host is told nothing of it', withOne.next === null && JSON.stringify(withOne.coming) === JSON.stringify({ words: RESULTS_WORDS.nextBooked(hostName), parts: { before: `${RESULTS_WORDS.nextBooked(hostName)} `, after: "" }, at: later.toISOString(), call: booked.id }) && herWithOne.coming === null, JSON.stringify(withOne.coming));
         check("once it is gone, her calendar is first again", JSON.stringify(((await asked(cust.jar)).json as AppResults).next) === JSON.stringify(his.next));
       }
       check('it took place, so "Report" and "Block" are the screen of three choices, for both', body?.afterEnd?.label === END_WORDS.reportOrBlock(hostName) && body.report === null && body.block === null && hers.body?.afterEnd?.label === END_WORDS.reportOrBlock(cust.name) && hers.body.report === null && hers.body.block === null && (await asApp(`/api/app/calls/${fin.id}/ended`, { jar: cust.jar })).status === 200);

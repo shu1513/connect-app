@@ -721,8 +721,8 @@ now, for both.", and the second ends the call. It is in the lawyer's file (point
 whole list of sentences is handed to the website's room for either role, so a host's page carries the
 customer's sentences without showing them; `app-calls-check` now looks for the held line itself.
 
-**Checked:** 229 test files with 3,350 tests on the website, 43 suites with 636 tests in the apps; types
-and lint; the translating tool still runs (1,196 sentences wait in each language). On the private database:
+**Checked:** 230 test files with 3,358 tests on the website, 43 suites with 636 tests in the apps; types
+and lint; the translating tool still runs (1,197 sentences wait in each language). On the private database:
 `app-room-check`, `app-during-check`, `app-results-check`, `ratings-check`, `membership-more-time-check`,
 `pay-after-check`, `language-check` and `app-calls-check` pass. Not run: `end-now-check` (it needs the
 test accounts file, which is never linked here), `extend-check` (it needs the seed) and `tip-check` (it
@@ -732,3 +732,47 @@ page after a call with its stars, "Details" and receipt, and the thank-you box; 
 and the Android test phone the call's page, the waiting room, the call room, "This call is now open on
 another device.", the red button's choices, a real "End call now", the screen after it and the results
 with "Details" open. Every moved sentence stood between the marks.
+
+**Astra's reads (GPT-6.3 Astra, high; two reads, one for the room, more time and "End call now", one for
+everything after a call).** They compared about a million forms of the screens' and the door's answers
+with the English before, and what older apps are sent: no difference in today's English beyond the one
+named below; nothing about what is charged, held, refunded or recorded changed, no consent or wording
+version, and nothing of a tip reaches the apps. Taken:
+
+1. "My next call with Maya is on [the day]" in the apps: a language that puts the day first or in the
+   middle would have shown an older app half a sentence, or hidden the line. The old field now always
+   holds a whole beginning (in English where the language cannot end on the day), and a new field carries
+   the whole sentence with the translator's own spaces.
+2. Two reasons the payment code can store for "nothing was charged" were not in the receipt's list ("The
+   hold ended at Stripe before a charge was made." and "The hold was released."). Added; what is stored is
+   unchanged.
+3. "This call has ended." stood in two areas of refusals, which makes the lookup unsure once the two are
+   translated differently. It stands in `room-refusals`.
+4. A customer with a bank dispute who asks for more time was refused in English although the three
+   sentences were moved in piece 2h. The refusal now knows which sentence it is, on the website and in the
+   apps.
+5. The founder's own view of someone else's call had its way back ("My calls") in his chosen language.
+   English, as the rest of his view.
+
+Not taken, and why:
+
+- *"Up to 1,200 more minutes are taken from your membership time…" has a comma now.* Wanted: every
+  counted sentence writes a thousand that way since part 1.
+- *A host's line about a tip she received ("My share: $9.41.", "$9.41 was sent to you.") is in the area
+  `tip`, so it is translated with the customer's.* It is one line, said whole in one language, and it moved
+  with the function that says the customer's. Her money rows inside a call's receipt follow in part 3.
+- *The Android notice during a call ("In a call on Creator Blvd", "Touch to go back to the call.") follows
+  the room's language.* It is shown on the person's own phone while they are in that room; it is the
+  room's, not one of the notifications part 5 moves.
+- *A person who changes their language on another device in the middle of a call* keeps the buttons'
+  earlier names until the call ends. Rare; the clock and the picture's choices follow at once.
+- *The browser tab's name on the founder's view, and sentences that repeat inside two longer sentences*
+  ("That is known for certain a few minutes after its booked end."): each is translated where it stands.
+  "Refunded" stands twice in `receipt` on purpose: once as a state, once as the label of an amount, which
+  many languages say differently.
+
+**The second read of this pull request (Claude's own).** CodeRabbit is at its limit. I read every place
+the five pieces met, the four joins line by line, and the changes after Astra's reads; the faults I found
+are the ones settled under "Where the pieces met".
+
+For the lawyer: `docs/for-the-lawyer.md`, section 116, points 24 to 27.

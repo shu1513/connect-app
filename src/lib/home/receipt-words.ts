@@ -107,13 +107,15 @@ export const RECEIPT_WORDS = {
   /**
    * Why nothing was charged, as the step that closed the payment wrote it down. The database keeps the English
    * sentence; the receipt looks it up here and says it in the reader's language, and shows a sentence it does not
-   * find as it was stored. Written by src/lib/payments/cancel.ts, jobs.ts, pay-after.ts, actions.ts,
+   * find as it was stored. Written by src/lib/payments/cancel.ts, hold.ts, jobs.ts, pay-after.ts, actions.ts,
    * src/lib/extend/extend.ts and src/app/admin/actions.ts: a test holds each of these to what is written there.
    */
   closed: {
     cancelled: "The call was cancelled.",
     noPayment: "The call ended without a payment.",
     holdRanOut: "The hold ran out before a charge could be made.",
+    holdEnded: "The hold ended at Stripe before a charge was made.",
+    holdReleased: "The hold was released.",
     noDecision: "No decision was made in time, so the hold was released.",
     notFinal: "The call's record was not final in time, so the hold was released.",
     nothingOwed: "Nothing was owed for this call.",
