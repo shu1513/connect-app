@@ -37,6 +37,7 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +91,8 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
+  "kept-time": KEPT_TIME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

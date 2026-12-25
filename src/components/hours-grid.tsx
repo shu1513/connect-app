@@ -1073,7 +1073,7 @@ function MemberStep({
                   {member.less && (
                     <label className="flex min-h-11 flex-wrap items-center gap-2">
                       <input type="radio" name={name} value="less" disabled={pending} checked={pick.choice === "less"} onChange={() => onPick(member.membershipId, { ...pick, choice: "less" })} /> {member.less.label}
-                      <select value={pick.minutes} disabled={pending} aria-label="The smaller time to offer" className="rounded border border-neutral-400 bg-transparent px-2 py-1" onChange={(event) => onPick(member.membershipId, { choice: "less", minutes: Number(event.target.value) })}>
+                      <select value={pick.minutes} disabled={pending} aria-label={member.less.named} className="rounded border border-neutral-400 bg-transparent px-2 py-1" onChange={(event) => onPick(member.membershipId, { choice: "less", minutes: Number(event.target.value) })}>
                         {member.less.choices.map((choice) => (
                           <option key={choice.value} value={choice.value}>
                             {choice.words}

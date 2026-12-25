@@ -1,5 +1,5 @@
 import { addOffFor, changeHoursFor, keepCardForApp, keepTimeFor, removeKeptFor, removeOffFor, saveChoicesFor, saveSetFor } from "@/lib/app-door/calendar";
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile } from "@/lib/app-door/hosting";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCalendarDone, AppKeepCard } from "@/lib/app-door/types";
@@ -24,6 +24,9 @@ import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
  * For a host whose account is not paused. A step that was done answers with the sentence the
  * website shows after it; a refusal is the shared function's own sentence. A cut in hours that
  * touches members is answered with the step to show first (`ask`), and nothing is saved by that.
+ *
+ * The steps of "A time for one person" and the step for her members answer in the asker's language, and a refusal
+ * that knows its sentence is said in it (plans/171, part 3, piece 3n).
  */
 export async function POST(request: Request, context: { params: Promise<{ step: string }> }) {
   const asked = await appRequest(request, "active");
@@ -39,13 +42,13 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "choices") return done(await saveChoicesFor(me, sent));
     if (step === "off") return done(await addOffFor(me, sent, new Date()));
     if (step === "off-remove") return done(await removeOffFor(me, sent));
-    if (step === "kept") return done(await keepTimeFor(me, sent, new Date()));
-    if (step === "kept-remove") return done(await removeKeptFor(me, sent, new Date()));
-    if (step === "kept-about") return answer((await keepCardForApp(me, sent, new Date())) satisfies AppKeepCard);
-    if (step === "set") return answer((await saveSetFor(me, switchesForApps(asked.switches).memberships, sent, new Date())) satisfies AppCalendarDone);
-    return answer((await changeHoursFor(me, switchesForApps(asked.switches).memberships, sent, new Date())) satisfies AppCalendarDone);
+    if (step === "kept") return done(await keepTimeFor(me, sent, new Date(), asked.language));
+    if (step === "kept-remove") return done(await removeKeptFor(me, sent, new Date(), asked.language));
+    if (step === "kept-about") return answer((await keepCardForApp(me, sent, new Date(), asked.language)) satisfies AppKeepCard);
+    if (step === "set") return answer((await saveSetFor(me, switchesForApps(asked.switches).memberships, sent, new Date(), asked.language)) satisfies AppCalendarDone);
+    return answer((await changeHoursFor(me, switchesForApps(asked.switches).memberships, sent, new Date(), asked.language)) satisfies AppCalendarDone);
   } catch (error) {
-    if (error instanceof CalendarError) return refuse("not_valid", error.message);
+    if (error instanceof CalendarError) return refuseWith("not_valid", error, asked.language);
     console.error("[app calendar] a step failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", CALENDAR_WORDS.wentWrongApp);
   }

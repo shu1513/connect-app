@@ -112,14 +112,16 @@ describe("a host's calendar, as the website and the app both say it", () => {
 
   it("the step for a cut in hours: the website's page and the app are sent the same finished words", () => {
     // One function makes them (`cutAnswer`), from these words; the page's calendar and the app's door both call it.
+    // (Since plans/171, piece 3n it reads them in the reader's language, from the areas "fewer-hours" (`step`) and "fewer-hours-terms" (`terms`).)
     const answer = readFileSync("src/lib/booking/cut-answer.ts", "utf8");
-    for (const key of ["title", "heading", "allFit", "notAllFit", "noMembers", "keep", "less", "lessTail", "pauseNow", "pauseLater", "openPayment", "after", "save", "cancel"]) expect(answer, key).toContain(`CUT_WORDS.${key}`);
+    for (const key of ["title", "heading", "allFit", "notAllFit", "noMembers", "keep", "pauseNow", "pauseLater", "save", "cancel"]) expect(answer, key).toContain(`step.${key}`);
+    for (const key of ["lessTime", "openPayment", "after"]) expect(answer, key).toContain(`terms.${key}`);
     expect(Object.keys(CUT_WORDS).sort()).toEqual(["after", "allFit", "cancel", "heading", "keep", "less", "lessTail", "noMembers", "notAllFit", "notShorter", "nothingForMembers", "openPayment", "pauseLater", "pauseNow", "save", "savePlain", "title"]);
     // A whole set saved in one step: the page and the app's door both call the one helper that words it.
-    expect(answer).toContain("cutAnswer(hostId, cutSetChange(");
-    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask)");
-    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswerForSet(person.id, set, answer.ask)");
-    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswer(person.id, cutChange(removed, change.add), cut)");
+    expect(answer).toContain("cutAnswer(hostId, cutSetChangeSaid(");
+    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask, await viewerLanguage())");
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswerForSet(person.id, set, answer.ask, language)");
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswer(person.id, cutChangeSaid(cutSaidIn(language), removed, change.add), cut, language)");
     expect(CUT_WORDS.title).toBe("Fewer hours: what happens to my members");
     expect(CUT_WORDS.save).toBe("Save the new hours and these choices");
     expect(CUT_WORDS.cancel).toBe("Do not change anything");

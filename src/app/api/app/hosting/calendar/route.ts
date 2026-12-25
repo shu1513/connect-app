@@ -17,5 +17,5 @@ export async function GET(request: Request) {
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   if (!(await hasProfile(me.id))) return refuse("not_found");
-  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date()));
+  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date(), asked.language));
 }
