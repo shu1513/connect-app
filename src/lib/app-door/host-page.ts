@@ -28,7 +28,7 @@ import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengt
 import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
-import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
+import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { resultLinesOf } from "@/lib/posts/result-counting";
 import { postsFor, videosFor } from "./posts";
 import { readAfter } from "@/lib/posts/rules";
@@ -37,6 +37,10 @@ import { mayInApp } from "./rules";
 import { switches as siteSwitches } from "@/lib/safety/switches";
 import { waitOf } from "@/lib/waits/waits";
 import type { AppHostPage, AppPosts, AppSearch, AppSwitches } from "./types";
+import { cardPrice } from "@/lib/home/host-card-words";
+import type { Language } from "@/lib/home/languages";
+import { moreSaid, tooShortSaid } from "@/lib/home/search-words";
+import { words } from "@/words/areas";
 
 /**
  * For how long the app may go on saying "available now" without asking again. A host is available
@@ -55,8 +59,12 @@ const NOW_FRESH_SECONDS = 90;
  * `signedInId`: who is signed in, also someone with "18 and terms" still to do or with new terms to accept. The
  * typed search treats such a person as a guest, as it always did. The list does not: nobody asked for these
  * hosts by name, so a block and one's own page are left out for everyone the gate knows.
+ *
+ * `language`: the asker's (plans/171, part 2, piece 2b): every sentence of the answer is said in it.
  */
-export async function searchFor(viewer: { id: string } | null, q: unknown, switches: Pick<AppSwitches, "availableNow">, signedInId: string | null): Promise<AppSearch> {
+export async function searchFor(viewer: { id: string } | null, q: unknown, switches: Pick<AppSwitches, "availableNow">, signedInId: string | null, language: Language): Promise<AppSearch> {
+  const said = words(language, "search");
+  const card = words(language, "host-card");
   const typed = typeof q === "string" ? q.slice(0, 200) : "";
   const searched = searchTerms(typed) !== null;
   const results = searched ? await searchHosts(typed, viewer?.id ?? null, new Date()) : [];
@@ -64,7 +72,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
   return {
     typed,
     searched,
-    hint: typed !== "" && !searched ? `Type at least ${SEARCH.min} letters or numbers.` : searched && results.length === 0 ? "Nobody found. Check the spelling, or try their handle or social media name." : null,
+    hint: typed !== "" && !searched ? tooShortSaid(said, SEARCH.min, language) : searched && results.length === 0 ? said.nobody : null,
     hosts: results.map((host) => ({
       handle: host.handle,
       name: host.displayName,
@@ -72,26 +80,26 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
       // For the short rows while someone types: what the typed words found leads (heading.ts, typedHeading).
       matched: typedHeading(host.displayName, host.socials, typed),
       about: host.about,
-      price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
+      price: cardPrice(card, host.pricePer15Cents, language),
       languages: languageNames(host.languages),
       socials: host.socials.map((social) => ({ label: social.label, name: social.name })),
       rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
       photoId: host.photoId,
     })),
-    more: results.length === SEARCH.results ? `Showing the ${SEARCH.results} best matches. Type more to narrow it down.` : null,
+    more: results.length === SEARCH.results ? moreSaid(said, SEARCH.results, language) : null,
     // Only an answer to "nothing typed" has this part at all: a typed search answers exactly what it always did.
     ...(typed === ""
       ? {
           explore:
             explore.length > 0
               ? {
-                  title: EXPLORE_TITLE,
-                  available: "Available now",
+                  title: said.exploreTitle,
+                  available: card.availableNow,
                   hosts: explore.map((host) => ({
                     handle: host.handle,
                     name: host.displayName,
                     heading: hostHeading(host.displayName, host.socials[0]),
-                    price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
+                    price: cardPrice(card, host.pricePer15Cents, language),
                     rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
                     photoId: host.photoId,
                     availableNow: host.availableNow,

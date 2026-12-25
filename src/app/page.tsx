@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { LanguageLink } from "@/components/language-link";
 import { SearchBox } from "@/components/search-box";
 import { AvailableNowLink, WeekBars } from "@/components/week-bars";
 import { hostsToExplore } from "@/lib/profiles/search";
-import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
+import { SEARCH } from "@/lib/profiles/search-rules";
 import { CallPhoto } from "@/components/call-row";
 import { CallsCalendar } from "@/components/calls-calendar";
 import { HomeNumbers, readHomeNumbers } from "@/components/home-numbers";
@@ -15,7 +17,7 @@ import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
-import { LEGAL_LINKS, SitePage } from "@/components/site-page";
+import { anyLanguageOpen, LEGAL_LINKS, SitePage } from "@/components/site-page";
 import { SuggestedHosts } from "@/components/suggested-hosts";
 import { MakeSuggestions } from "@/components/suggestions-watch";
 import { RowLink } from "@/components/row-link";
@@ -64,14 +66,28 @@ import { hideAvailableNowAction } from "./h/[handle]/wait-actions";
 import { openConversationAction } from "./conversations/actions";
 import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
+import { ENGLISH } from "@/lib/home/languages";
+import { saidAgain } from "@/lib/home/said-again";
+import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
  * hosts to look at (plans/75-easier-to-use.md, part 7): worked out anew each time, and nothing at all, not even the
  * heading, when no host fits.
+ *
+ * Every sentence of it is said in the reader's language (plans/171-the-app-in-your-language/02-a-customers-way.md,
+ * piece 2b). Its foot has the small link "Language" under the rule of every other page's foot: only while there
+ * is something to choose.
  */
 async function FrontPage() {
   const focus = warm.focus;
+  const language = await viewerLanguage();
+  const said = words(language, "front");
+  const frame = words(language, "frame");
+  const search = words(language, "search");
+  const languageChoice = language !== ENGLISH || (await anyLanguageOpen());
   // While the founder has stopped new requests, nobody is put forward as "Available now": a call asked for would be refused.
   const explore = await hostsToExplore(null, new Date(), { availableNow: !(await switches()).requestsOff });
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
@@ -85,12 +101,12 @@ async function FrontPage() {
         <Link href="/" className={`inline-flex min-h-11 items-center text-[length:clamp(15px,4.8vw,22px)] font-extrabold whitespace-nowrap ${focus}`}>
           {APP_NAME}
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-2.5 text-[15px] sm:gap-5">
+        <nav aria-label={frame.mainNav} className="flex flex-wrap items-center gap-2.5 text-[15px] sm:gap-5">
           <Link href="/login" className={`inline-flex min-h-11 min-w-11 items-center text-[#44403c] hover:underline ${focus}`}>
-            Sign in
+            {words(language, "sign-in").signIn}
           </Link>
           <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-3 py-2.5 font-semibold whitespace-nowrap text-white hover:bg-[#44403c] sm:px-[18px] ${focus}`}>
-            Create an account
+            {frame.createAccount}
           </Link>
         </nav>
       </header>
@@ -100,31 +116,30 @@ async function FrontPage() {
           <div className="size-16 rounded-full border-4 border-[#fffbf7] bg-[#fdba74]" />
           <div className="-ml-4 size-16 rounded-full border-4 border-[#fffbf7] bg-[#c2410c]" />
         </div>
-        <h1 className="text-[36px] leading-[1.1] font-extrabold tracking-[-0.02em] sm:text-[52px]">Go from following to talking.</h1>
+        <h1 className="text-[36px] leading-[1.1] font-extrabold tracking-[-0.02em] sm:text-[52px]">{said.title}</h1>
         <p className="mx-auto mt-5 max-w-[560px] text-[19px] leading-[1.6] text-[#57534e]">
-          A private video call, just the two of you. You choose who, when and for how long.
+          {said.lead}
         </p>
 
         <SearchBox
           min={SEARCH.min}
           max={SEARCH.max}
-          label="Who would you like to talk to?"
-          placeholder="Name or @handle"
+          said={{ label: said.searchLabel, placeholder: said.searchPlaceholder, button: search.button }}
           className="mx-auto mt-9 max-w-[560px]"
           inputClassName={focus}
           describedBy="front-search-hint"
         />
         {/* Not drawn any more (the founder, 21 December 2026: less to read): the grey words in the box say it. A screen reader still hears it. */}
-        <p id="front-search-hint" className="sr-only">Type a name or their @handle from Instagram, TikTok or YouTube.</p>
+        <p id="front-search-hint" className="sr-only">{said.searchHint}</p>
         {explore.length > 0 && (
           <section className="mt-10 text-left" aria-labelledby="hosts-to-explore" data-hosts-to-explore>
             <h2 id="hosts-to-explore" className="text-lg font-bold">
-              {EXPLORE_TITLE}
+              {search.exploreTitle}
             </h2>
             {/* Two across on a computer, one under the other on a phone (choice Z). */}
             <ul className="mt-3 grid gap-4 sm:grid-cols-2">
               {explore.map((host) => (
-                <HostCard key={host.handle} host={host} short available={host.availableNow} />
+                <HostCard key={host.handle} host={host} short available={host.availableNow} language={language} />
               ))}
             </ul>
           </section>
@@ -134,15 +149,21 @@ async function FrontPage() {
             <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />
             <path d="M9 12l2 2 4-4" />
           </svg>
-          <span>Every host confirms their ID before a call. Nothing is charged when you ask.</span>
+          <span>{said.idLine}</span>
         </p>
       </main>
 
       <footer className="mx-auto flex max-w-[1040px] flex-wrap justify-center gap-x-5 px-6 pt-6 pb-12 text-sm text-[#57534e]">
-        <Link href={BECOME_PATH} className={`${footerLink} font-semibold text-[#9a3412]`}>Become a host</Link>
+        <Link href={BECOME_PATH} className={`${footerLink} font-semibold text-[#9a3412]`}>{said.becomeHost}</Link>
         {LEGAL_LINKS.map((link) => (
-          <Link key={link.href} href={link.href} className={footerLink}>{link.words}</Link>
+          <Link key={link.href} href={link.href} className={footerLink}>{frame[link.key]}</Link>
         ))}
+        {/* (It reads the page's own address in the browser, as in the foot of every other page: src/components/site-page.tsx.) */}
+        {languageChoice && (
+          <Suspense fallback={null}>
+            <LanguageLink label={frame.language} className={footerLink} />
+          </Suspense>
+        )}
       </footer>
     </div>
   );
@@ -171,7 +192,15 @@ export default async function HomePage(props: PageProps<"/">) {
   if (!(await getSignedIn())) return <FrontPage />;
   const user = await requireUser();
   const query = await props.searchParams;
-  const notice = readNotice("/", query);
+  // The reader's language (plans/171, part 2). So far for the search box's own words and "Suggested hosts" (piece 2b);
+  // the page's other sentences are moved by pieces 2c and 2d.
+  const language = await viewerLanguage();
+  const search = words(language, "search");
+  // A notice travels in the address as finished English. Where it is one of this page's own sentences it is said
+  // again in the reader's language: so far the two after the X on a suggested host; any other is shown as it came.
+  const again = saidAgain([[SUGGESTED_WORDS, words(language, "suggested")]], {}, language);
+  const carried = readNotice("/", query);
+  const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
   const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
   // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
@@ -436,7 +465,8 @@ export default async function HomePage(props: PageProps<"/">) {
       {!next && followed.length === 0 && ownAsks.length === 0 && toAnswer.length === 0 && requestChoices.length === 0 && (
         <section className={`${warm.card} mt-6`} data-welcome>
           {noCall && <p className="text-[#57534e]">{noCall}</p>}
-          <SearchBox min={SEARCH.min} max={SEARCH.max} label="Find a host by name, handle or social media name" className={noCall ? "mt-4" : ""} />
+          {/* plans/171, part 2: what a screen reader says for the box here is the home page's own sentence, moved by piece 2c. */}
+          <SearchBox min={SEARCH.min} max={SEARCH.max} said={{ label: "Find a host by name, handle or social media name", placeholder: search.placeholder, button: search.button }} className={noCall ? "mt-4" : ""} />
         </section>
       )}
 
@@ -794,7 +824,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* Today's suggestions are made by the browser's own request, a moment after the page is there; drawing the page never writes. */}
       {/* Not while a call asked for right now waits either: making them reloads the page (see the note at the top). They are made on the next look. */}
       {suggested && !suggested.made && !nowWaits && <MakeSuggestions key={suggested.day} />}
-      {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} />}
+      {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} language={language} />}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-sm">
         <Link href="/calls" className={plainLink}>

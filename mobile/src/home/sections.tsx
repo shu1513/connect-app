@@ -2,6 +2,9 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
+import { cardLanguages } from "../../../src/lib/home/host-card-words";
+import { sentenceParts } from "../../../src/lib/home/sentence-parts";
+import { hideSaid, showMoreSaid } from "../../../src/lib/home/suggested-words";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { requestGroupsOf } from "@/lib/book-rules";
@@ -146,6 +149,9 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
+  // The row's own sentences and what every card of a host says, in the same language (piece 2b).
+  const said = useWords("suggested");
+  const card = useWords("host-card");
   const language = useLanguage();
   const view = usePageView();
   const box = useRef<ComponentRef<typeof View>>(null);
@@ -177,17 +183,18 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
           {host.rating ? `${ratingWords(small, host.rating, "", language)} · ` : ""}
           {host.price}
         </Text>
-        {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>Languages: {host.languages.join(", ")}</Text> : null}
+        {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{cardLanguages(card, host.languages, language)}</Text> : null}
         {host.availableNow ? (
           <View style={styles.availableLine}>
             <View style={styles.dot} />
-            <Text style={[styles.small, styles.bold, { color: colors.text }]}>Available now</Text>
+            <Text style={[styles.small, styles.bold, { color: colors.text }]}>{card.availableNow}</Text>
           </View>
         ) : host.nextOpen ? (
-          <Text style={[styles.small, { color: colors.text }]}>Next open time: {localTime(host.nextOpen)}</Text>
+          // One sentence with the moment in it, which the phone writes in its own time zone.
+          <Text style={[styles.small, { color: colors.text }]}>{sentenceParts(said.nextOpen, {}, { when: host.nextOpen }, language).map((part) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : part.bold)).join("")}</Text>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${host.name} from my suggestions`} onPress={() => onHide(host)} style={styles.hide} hitSlop={4}>
+      <Pressable accessibilityRole="button" accessibilityLabel={hideSaid(said, host.name, language)} onPress={() => onHide(host)} style={styles.hide} hitSlop={4}>
         <Text style={[styles.x, { color: colors.soft }]}>×</Text>
       </Pressable>
     </View>
@@ -202,6 +209,9 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
  */
 export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: NonNullable<AppHome["suggested"]>; onChanged: () => void; refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  // The row's own sentences in the language in effect (plans/171, part 2, piece 2b); the text under "Why these hosts?" and each price are the server's.
+  const said = useWords("suggested");
+  const language = useLanguage();
   const [more, setMore] = useState(false);
   const [why, setWhy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -261,7 +271,7 @@ export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: N
   const hide = async (host: AppSuggestedHost) => {
     const done = await ask("/api/app/suggestions/hide", { body: { handle: host.handle } });
     if (refused(done)) return;
-    setNotice(done.ok ? "Hidden. You will not be suggested this host again. You can still find them with the search." : done.code === "unreachable" ? done.message : "Something went wrong. Nothing was changed. Please try again.");
+    setNotice(done.ok ? said.hidden : done.code === "unreachable" ? done.message : said.notHidden);
     if (done.ok) changed.current();
   };
   /** Her page is opened from the row: that is told to the server (it need not wait for the answer), and the page is shown. */
@@ -273,15 +283,15 @@ export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: N
   const rest = suggested.hosts.slice(suggested.shownFirst);
   return (
     <Card>
-      <Heading>Suggested hosts</Heading>
+      <Heading>{said.title}</Heading>
       {notice ? <Words soft>{notice}</Words> : null}
       {first.map((host, index) => (
         <SuggestedCard key={`${day}:${host.place}`} host={host} first={index === 0} again={again} onSeen={seen} onOpen={open} onHide={(one) => void hide(one)} />
       ))}
-      {rest.length > 0 && !more ? <Button label={`Show ${rest.length} more`} kind="plain" onPress={() => setMore(true)} /> : null}
+      {rest.length > 0 && !more ? <Button label={showMoreSaid(said, rest.length, language)} kind="plain" onPress={() => setMore(true)} /> : null}
       {more ? rest.map((host) => <SuggestedCard key={`${day}:${host.place}`} host={host} first={false} again={again} onSeen={seen} onOpen={open} onHide={(one) => void hide(one)} />) : null}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: why }} onPress={() => setWhy(!why)} style={styles.whyHead}>
-        <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{why ? "▾" : "▸"} Why these hosts?</Text>
+        <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{why ? "▾" : "▸"} {said.whyTitle}</Text>
       </Pressable>
       {why ? <Text style={[styles.small, { color: colors.soft }]}>{suggested.why}</Text> : null}
     </Card>

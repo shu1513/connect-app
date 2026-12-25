@@ -34,7 +34,7 @@ import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
-import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
+import { SUGGEST } from "@/lib/suggestions/rules";
 import { visitLinesFor } from "@/lib/visits/line";
 import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
@@ -47,6 +47,9 @@ import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
 import { requestGroups, requestPriceShort } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
+import { cardPrice } from "@/lib/home/host-card-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
 
 /** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
 export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
@@ -77,13 +80,17 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
   };
 }
 
-/** `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it. */
+/**
+ * `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it.
+ * `language`: the asker's (plans/171, part 2). So far only "Suggested hosts" is said in it (piece 2b); the other
+ * sentences of this answer are moved by pieces 2c and 2d.
+ */
 /** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
 const reminderFor =
   (hostId: string) =>
   (one: Reminder): AppReminder => ({ id: one.id, day: one.day, text: one.text, people: one.people.map((who) => ({ key: contactKey(hostId, who.id), name: named(who.name, "customer").name })) });
 
-export async function homeFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, switches: AppSwitches, texts = false): Promise<AppHome> {
+export async function homeFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, switches: AppSwitches, texts = false, language: Language = ENGLISH): Promise<AppHome> {
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
   const writeLine = texts ? await writeLineOnHome(person.id) : null;
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
@@ -294,13 +301,13 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           day: home.suggested.day,
           made: home.suggested.made,
           shownFirst: SUGGEST.shown,
-          why: SUGGEST_WHY,
+          why: words(language, "suggested").why,
           hosts: home.suggested.hosts.map((host) => ({
             place: host.place,
             handle: host.handle,
             name: host.displayName,
             heading: hostHeading(host.displayName, host.firstAccount),
-            price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
+            price: cardPrice(words(language, "host-card"), host.pricePer15Cents, language),
             languages: languageNames(host.languages),
             seen: host.seen,
             rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,

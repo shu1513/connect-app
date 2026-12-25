@@ -221,3 +221,65 @@ further to change.
 642). One moved sentence took the new wording ("Find my time zone"). That change also altered the English of
 26 sentences translated in the first round (account 8, account-web 8, app 6, sign-in 4): they read English
 again in every language until the founder says "translate", as his rule has it.
+
+### Piece 2b: the top bar, the tabs, the front page, search, "Suggested hosts" (24 December 2026)
+
+Kenji, with Japanese set, will read these in Japanese after the next "translate": the website's top bar and
+menu, the names of the five places at the bottom of the phone apps, the visitor's front page, the search page
+and the apps' Search screen with what a search answers, and a host's card in a list ("$25.00 per 15
+minutes", "Available now", "Languages: …") with "Suggested hosts" around it. 43 sentences.
+
+**Where they live.** Four new areas: `front` (7, website only), `search` (9), `host-card` (5), `suggested`
+(9); the apps say the last three too. The top bar's 10 sentences were ADDED to `frame` and the tab names'
+3 to `app`, both translated in the first round: no sentence of theirs was changed, so nothing of the first
+round was lost. A link and the page it leads to say the same word: "Sign in" in the bar is the sign-in
+page's, "Find a host" the search page's name, the "Account" tab the Account screen's title.
+
+**The notice after the X on a suggested host** travels in the web address as English and is said again by
+Home in the reader's language (`saidAgain`, the page's own area).
+
+**The front page's foot has the small "Language" link** under the rule of every other foot: only while a
+language is open or the page is not English. With every language closed, nobody sees a change.
+
+**What stays English on these screens, on purpose:**
+
+- All 43 sentences in every language, until the founder says "translate".
+- "Hello, Sam" in the bar and on Home, and what a screen reader says for Home's search box: Home's own
+  sentences, piece 2c.
+- "Admin" and the founder's pages.
+- The host's "Available now" slide and the ID notice in the bar (part 3); the invitation pop-up (part 4).
+- **The names of the languages a host holds calls in** ("English, German") on her card: 51 names from a
+  fixed list, shown in three places (a card, her page, her Hosting page). They move together, with part 3.
+- "Instagram: @maya" (a brand and a handle), and what a host wrote herself.
+- The price on a post's card in the feed (part 3).
+
+**Left as found: the word "Free calls"** on the card of a host whose price was set to zero before
+19 November 2026. The founder's rule is that a call is never called free. The sentence was there before and
+is moved as it stands; it is his to drop or keep, and no test host has such a price.
+
+**Checked:** 206 test files with 3,086 tests on the website, 43 suites with 623 tests in the apps; types and
+lint; the full build; the apps' export; on the private database `language-check`, `look-around-check`,
+`app-home-check` and `app-hosts-check`, all "All checks passed" (`suggestions-check` skips itself: suggested
+hosts are switched off). Looked at with the marks on: the front page and the search page in German on the
+website, and Home and Search on the iPhone simulator and the Android test phone: every moved sentence stands
+between the marks, "Konto" (translated in the first round) reads German.
+
+No new point for the lawyer in this piece.
+
+**Astra's read of piece 2b (GPT-6.3 Astra, high).** It compared 144 forms of a host's card and of a
+suggestion with the code before and found the English the same, and every old sentence of `frame` and `app`
+untouched. Five points; one taken:
+
+1. *Taken: the apps' Search screen kept what it had found in the old language* after a change of language
+   under Account (the price line, "Showing the 20 best matches"). The screen now starts anew when the
+   language changes.
+2. *Not taken: Home says a booking's failure again with the suggestions' sentence*, because both read
+   "Something went wrong. Nothing was changed. Please try again." The same English means the same thing
+   here, so the reader gets the right sentence. Piece 2c moves Home's notices and gives it its place.
+3. *Not taken: a German visitor's front page has the documents' names in German in its foot and the small
+   "Language" link.* That is the foot of every other page since part 1, on purpose.
+4. *Waits: a notice after the X on a suggested host stays in the old language* in the apps after a change of
+   language. Suggested hosts are switched off.
+5. *Waits: `scripts/language-check.ts` does not ask for these screens in another language.* Nothing of them
+   is translated yet, so there is nothing to compare with; the script grows with the round that translates
+   them. Until then each piece is looked at with the marks.

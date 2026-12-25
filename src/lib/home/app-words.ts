@@ -4,9 +4,9 @@
  * the website's own list (./sign-in-words.ts, ./welcome-words.ts, ./frame-words.ts), so the two say it alike
  * in every language.
  *
- * Moved so far: opening the app, the signed-out screens, the "18 and terms" step, the Account screen, and the
- * small pieces every screen is made of ("Try again", "Back"). The other screens move with their parts of the
- * plan, as the website's pages do.
+ * Moved so far: opening the app, the signed-out screens, the "18 and terms" step, the Account screen, the
+ * small pieces every screen is made of ("Try again", "Back"), and the names of the places at the bottom. The
+ * other screens move with their parts of the plan, as the website's pages do.
  *
  * In this folder, importing nothing, because the phone app reads it (mobile/metro.config.js).
  */
@@ -75,6 +75,14 @@ export const APP_WORDS = {
   hosting: "Hosting",
   hostMembership: "Hosting: my membership",
   version: "App version {version}.",
+
+  // The places at the bottom of the app (plans/171, part 2, piece 2b). "Home" and "Messages" are the top bar's
+  // own words on the website (./frame-words.ts), and "Account" is the screen's name above.
+  /** The place's name, not the button that starts a search. */
+  placeSearch: "Search",
+  placeCalls: "Calls",
+  /** Said on the home screen when the "Messages" place is taken away while the app is open. */
+  messagesOff: "Messages are not available in the app right now.",
 } as const;
 
 export type AppWords = typeof APP_WORDS;

@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { cardLanguages, cardPrice } from "@/lib/home/host-card-words";
+import type { Language } from "@/lib/home/languages";
 import { warm } from "@/components/warm-ui";
-import { formatMoney } from "@/lib/payments/access";
 import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import type { SearchResult } from "@/lib/profiles/search";
+import { words } from "@/words/areas";
 
 /**
  * A host as a card in a list: the search's results, and "Hosts to explore" on the visitor's front page
@@ -15,8 +15,10 @@ import type { SearchResult } from "@/lib/profiles/search";
  *
  * `short` leaves out her languages, the line of her social accounts and her about text, so six cards stay a short
  * scroll (choice Z). `available`: she is available right now, which only the short list says.
+ * `language`: the reader's, for the card's own sentences (plans/171, part 2, piece 2b).
  */
-export function HostCard({ host, short = false, available = false }: { host: SearchResult; short?: boolean; available?: boolean }) {
+export function HostCard({ host, short = false, available = false, language }: { host: SearchResult; short?: boolean; available?: boolean; language: Language }) {
+  const said = words(language, "host-card");
   // Her name is the card's heading and leads to her Connect page; the account she proved first sits below it (the founder, 15 December 2026).
   const heading = hostHeading(host.displayName, host.socials[0]);
   const languages = short ? [] : languageNames(host.languages);
@@ -41,20 +43,19 @@ export function HostCard({ host, short = false, available = false }: { host: Sea
       {available && (
         <p className="mt-1 font-semibold" data-available-now>
           <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-          Available now
+          {said.availableNow}
         </p>
       )}
       <p className="mt-1">
         {/* A host nobody has rated yet has only her price here (the founder, 15 December 2026). */}
         {host.rating && (
           <>
-            {/* plans/171, part 2: this screen is moved by a later piece. */}
-            <Rating shown={host.rating} words={SMALL_WORDS} language={ENGLISH} /> ·{" "}
+            <Rating shown={host.rating} words={words(language, "small")} language={language} /> ·{" "}
           </>
         )}
-        {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}
+        {cardPrice(said, host.pricePer15Cents, language)}
       </p>
-      {languages.length > 0 && <p className="mt-1">{`Languages: ${languages.join(", ")}`}</p>}
+      {languages.length > 0 && <p className="mt-1">{cardLanguages(said, languages, language)}</p>}
       {!short && host.socials.length > 0 && (
         <p className="mt-3 text-[#57534e]" data-socials>
           {host.socials.map((s) => `${s.label}: @${s.name}`).join(" · ")}
