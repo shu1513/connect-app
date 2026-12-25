@@ -14,17 +14,20 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import "server-only";
+import { askTitleSaid, notTakingSaid } from "@/lib/home/host-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { lengthSaid } from "@/lib/home/length-words";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { words } from "@/words/areas";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { lengthWords } from "@/lib/booking/rules";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, memberUnusedBack, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
+import { accountFirstHeading, callWords, hostHeading, lengthChoiceIn, lengthPrice, membershipLinkWords, membershipStateWords, memberUnusedBack, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
@@ -38,9 +41,7 @@ import { switches as siteSwitches } from "@/lib/safety/switches";
 import { waitOf } from "@/lib/waits/waits";
 import type { AppHostPage, AppPosts, AppSearch, AppSwitches } from "./types";
 import { cardPrice } from "@/lib/home/host-card-words";
-import type { Language } from "@/lib/home/languages";
 import { moreSaid, tooShortSaid } from "@/lib/home/search-words";
-import { words } from "@/words/areas";
 
 /**
  * For how long the app may go on saying "available now" without asking again. A host is available
@@ -117,6 +118,12 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
  * `visits`: whether the founder's switch for counting visits to host pages is on, and who is signed in
  * (plans/72-page-visits.md). That is the login itself, not `viewer`: a host with "18 and terms" still to do looks at
  * pages as a guest, and is still the host of her own.
+ *
+ * `language`: the one the app asked in (plans/171, piece 2e). The page's own sentences are said in it: the links
+ * to report and to block, the heading over her calendar and the notes in its place, her call lengths, and the box
+ * of a time she keeps for the viewer. What other pieces of that plan own is English still: "Call now" and its
+ * price, a membership, her posts and her introduction video, the box that asks before a block. So are `price` and
+ * `callWords`, which only a copy of the app from before 14 December 2026 shows.
  */
 export async function hostPageFor(
   viewer: { id: string } | null,
@@ -126,7 +133,12 @@ export async function hostPageFor(
   visits: { counted: boolean; signedInId: string | null },
   /** This copy of the app knows text posts: it is handed `posts`, her videos and text posts in one list. */
   texts = false,
+  language: Language = ENGLISH,
 ): Promise<AppHostPage | null> {
+  const said = words(language, "host-page");
+  const lengths = words(language, "lengths");
+  /** One length as the app writes it: with its price in one line, the length alone, and the price alone. */
+  const lengthLine = (minutes: number, pricePer15Cents: number) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents) });
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
   // person may open is then not opened for them either.
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);
@@ -147,7 +159,7 @@ export async function hostPageFor(
   // from: the first booking of such a month takes the payment. Its times are then not offered here. Asked of the
   // one rule (rules.ts, mayInApp), which the booking's own address asks too.
   const memberCanBook = Boolean(member) && mayInApp(switches.memberships, member!.month.status === "held" ? "book_held" : "book_paid");
-  const closed = notTakingWords(profile.displayName, offer, page.chosen);
+  const closed = notTakingSaid(said, profile.displayName, offer, page.chosen, language);
   // "Tell me when a time opens" (plans/149, part 3), by the rule of the website's page: for the length of the ordinary
   // calendar, or of the member's own when only that one can be booked; never on her own page, nor for someone who blocked her.
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
@@ -190,11 +202,11 @@ export async function hostPageFor(
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.
-    report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
+    report: viewer && viewer.id !== profile.userId && profile.openToAll ? said.report : null,
     // Blocking her from her page, beside the report link (plans/120, decision 29); not once the viewer has blocked her.
     block:
       viewer && viewer.id !== profile.userId && profile.openToAll && !viewerBlocks
-        ? { label: BLOCK_WORDS.label(profile.displayName), sure: END_WORDS.blockWhat(profile.displayName, { memberships }, "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+        ? { label: say(said.block, { name: profile.displayName }, language), sure: END_WORDS.blockWhat(profile.displayName, { memberships }, "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
         : null,
     // A shared link leads to her page on the web: the same address the website's "Share my link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
@@ -213,7 +225,7 @@ export async function hostPageFor(
     confirmId: page.offerIdCheck,
     now: now
       ? {
-          lengths: now.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, now.offer.pricePer15Cents), length: lengthWords(minutes), price: lengthPrice(minutes, now.offer.pricePer15Cents) })),
+          lengths: now.lengths.map((minutes) => lengthLine(minutes, now.offer.pricePer15Cents)),
           answerMinutes: NOW.answerMinutes,
           paid: now.offer.pricePer15Cents > 0,
           freshSeconds: NOW_FRESH_SECONDS,
@@ -226,16 +238,16 @@ export async function hostPageFor(
         }
       : null,
     ask: {
-      title: askTitle(Boolean(member), Boolean(now), profile.displayName),
-      titleNotNow: askTitle(Boolean(member), false, profile.displayName),
+      title: askTitleSaid(said, Boolean(member), Boolean(now), profile.displayName, language),
+      titleNotNow: askTitleSaid(said, Boolean(member), false, profile.displayName, language),
       closed,
       closedMember: closed && memberships && page.unusedBackAt ? memberUnusedBack(page.unusedBackAt) : null,
       // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
       words: null,
-      lengths: !closed && offer ? offer.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, offer.pricePer15Cents), length: lengthWords(minutes), price: lengthPrice(minutes, offer.pricePer15Cents) })) : [],
+      lengths: !closed && offer ? offer.lengths.map((minutes) => lengthLine(minutes, offer.pricePer15Cents)) : [],
       chosen: closed ? null : page.chosen,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
-      noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
+      noTimes: !closed && page.starts.length === 0 ? said.noTimes : null,
       // How close to its start a time can be asked for stood here (plans/101, rule 9). It is no longer said on her page (the founder,
       // 14 December 2026): a time that is too close is not offered, and one that became too close says so when it is pressed.
       askUntil: null,
@@ -243,11 +255,11 @@ export async function hostPageFor(
     kept:
       page.keptForViewer.length > 0
         ? {
-            title: KEPT_WORDS.boxTitle(profile.displayName),
-            words: KEPT_WORDS.boxWords(profile.displayName),
-            book: KEPT_WORDS.book,
+            title: say(said.keptTitle, { host: profile.displayName }, language),
+            words: say(said.keptWords, { host: profile.displayName }, language),
+            book: said.keptBook,
             // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such moment.
-            list: page.keptForViewer.map((kept) => ({ id: kept.id, startsAt: kept.startsAt.toISOString(), length: lengthWords(kept.lengthMinutes), minutes: kept.lengthMinutes, until: kept.expiresAt ? [KEPT_WORDS.boxUntil, { time: kept.expiresAt.toISOString() }, "."] : null })),
+            list: page.keptForViewer.map((kept) => ({ id: kept.id, startsAt: kept.startsAt.toISOString(), length: lengthSaid(lengths, kept.lengthMinutes, language), minutes: kept.lengthMinutes, until: kept.expiresAt ? sentenceParts(said.keptUntil, {}, { until: kept.expiresAt.toISOString() }, language) : null })),
           }
         : null,
     membership:
@@ -274,7 +286,7 @@ export async function hostPageFor(
                   // Then her shortest call with that time and the rest by card (plans/169), by the rule of the website's page.
                   part: memberCanBook && !page.memberChosen && page.part ? { words: partOfferLine(page.part), minutes: page.part.lengthMinutes, starts: page.part.starts.map((start) => start.toISOString()) } : null,
                   canBook: memberCanBook,
-                  lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthWords(minutes), length: lengthWords(minutes), price: null })) : [],
+                  lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthSaid(lengths, minutes, language), length: lengthSaid(lengths, minutes, language), price: null })) : [],
                   chosen: memberCanBook ? page.memberChosen : null,
                   times: memberCanBook ? page.memberTimes.map((time) => ({ startsAt: time.startsAt.toISOString(), membersOnly: time.membersOnly })) : [],
                 }

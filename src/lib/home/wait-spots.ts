@@ -133,6 +133,6 @@ export function dayToShowFor(day: string, columns: 3 | 7, today: string): string
  */
 export function spotWords(day: string, hour: number, people: number, stands: Stands | "add"): string {
   const more = stands === "add" ? SPOT_WORDS.add : stands === "taken" ? SPOT_WORDS.taken : stands === "off" ? SPOT_WORDS.off : stands === "open" ? SPOT_WORDS.open : null;
-  // plans/171, part 2: this screen is moved by a later piece.
+  // plans/171, part 3: a host's screen, moved later.
   return `${dayLong(day)}, ${hourName(hour, ENGLISH)} to ${hourName((hour + 1) % 24, ENGLISH)}. ${SPOT_WORDS.people(people)}.${more ? ` ${more}.` : ""}`;
 }

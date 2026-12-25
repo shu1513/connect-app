@@ -2,11 +2,12 @@ import { useCalendars } from "expo-localization";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppHostPage } from "../../../src/lib/app-door/types";
-import { marksInZone, sameMarks, WAIT_WORDS, weekdaysFrom } from "../../../src/lib/home/wait-hours";
+import { notifyTitleSaid, notifyZoneSaid } from "../../../src/lib/home/notify-words";
+import { marksInZone, sameMarks, weekdaysFrom } from "../../../src/lib/home/wait-hours";
 import { zoneName } from "../../../src/lib/home/zone-list";
 import { ask } from "@/lib/api";
-import { weekStartOf } from "@/lib/host-rules";
-import { useWords } from "@/lib/language";
+import { calendarWeekStart } from "@/lib/host-rules";
+import { phoneLanguages, useLanguage, useWords, wordsNow } from "@/lib/language";
 import { Button, Notice, QuietLink, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WaitWeek } from "./wait-week";
@@ -27,13 +28,20 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
   const colors = useColors();
   // The names of the time zones in the language in effect (plans/171, piece 2a).
   const zoneWords = useWords("zones");
-  const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
+  // The link's own words are her page's (piece 2e); what it opens is said in the language in effect too (piece 2f).
+  const link = useWords("host-page").notify;
+  const said = useWords("notify");
+  const language = useLanguage();
+  // The day the small week starts on, as her month calendar has it (pieces 2e and 2f): in English the phone's own day,
+  // and Sunday when it gives none, as before; in another language that language's custom, unless it is the phone's own
+  // language too.
+  const firstWeekday = calendarWeekStart(language, phoneLanguages(), useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
   const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
   const [busy, setBusy] = useState<"save" | "stop" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  if (onSignUp) return <TextLink label={WAIT_WORDS.link} onPress={onSignUp} />;
+  if (onSignUp) return <TextLink label={link} onPress={onSignUp} />;
 
   const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, zone, edit.at) : []);
   function begin() {
@@ -59,21 +67,21 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
     if (answer.ok) {
       setEdit(null);
       onDone(typeof answer.data.words === "string" ? answer.data.words : null);
-    } else setProblem(answer.message || WAIT_WORDS.wentWrong);
+    } else setProblem(answer.message || wordsNow("notify").wentWrong);
   }
 
   if (!edit) {
     return wait.mine ? (
       <View>
-        <Words>{WAIT_WORDS.saved}</Words>
+        <Words>{said.saved}</Words>
         {problem ? <Notice>{problem}</Notice> : null}
         <View style={styles.row}>
-          <TextLink label={WAIT_WORDS.change} onPress={begin} />
-          <QuietLink label={WAIT_WORDS.stop} busy={busy === "stop"} onPress={() => void send("stop")} />
+          <TextLink label={said.change} onPress={begin} />
+          <QuietLink label={said.stop} busy={busy === "stop"} onPress={() => void send("stop")} />
         </View>
       </View>
     ) : (
-      <TextLink label={WAIT_WORDS.link} onPress={begin} />
+      <TextLink label={link} onPress={begin} />
     );
   }
 
@@ -81,14 +89,14 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
   return (
     <View>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {WAIT_WORDS.title(name)}
+        {notifyTitleSaid(said, name, language)}
       </Text>
-      <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zoneWords, zone, phoneZone)}</Text>
+      <Text style={[styles.zone, { color: colors.soft }]}>{notifyZoneSaid(said, zoneName(zoneWords, zone, phoneZone), language)}</Text>
       {/* Drawn anew for another time zone: a pull that was going on is over, and the marks stand where that clock puts them. */}
       <WaitWeek key={zone} days={days} marks={marks} onChange={change} onHold={onHold} />
       {problem ? <Notice>{problem}</Notice> : null}
-      <Button label={WAIT_WORDS.save} busy={busy === "save"} disabled={marks.size === 0} onPress={() => void send("save")} />
-      <QuietLink label={WAIT_WORDS.cancel} disabled={busy !== null} onPress={() => setEdit(null)} />
+      <Button label={said.save} busy={busy === "save"} disabled={marks.size === 0} onPress={() => void send("save")} />
+      <QuietLink label={said.cancel} disabled={busy !== null} onPress={() => setEdit(null)} />
     </View>
   );
 }

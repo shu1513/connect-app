@@ -32,6 +32,8 @@ import { END_WORDS } from "@/lib/call-page/end-words";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
+// plans/171, part 2: this screen is moved by a later piece. Until then the follow button says English here.
+import { ENGLISH } from "@/lib/home/languages";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -275,11 +277,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
                 </form>
               )}
               <div className="mt-1">
-                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} />
+                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
               </div>
             </>
           ) : (
-            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} />
+            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
           )}
         </section>
       )}

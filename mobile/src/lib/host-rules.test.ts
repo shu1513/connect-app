@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, isHeading, isHostPage, isSearch, nowPayAfter, weekStartOf } from "./host-rules";
+import { byDay, calendarWeekStart, isHeading, isHostPage, isSearch, nowPayAfter, weekStartKnown, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -168,6 +168,36 @@ describe("the day the month calendar's weeks start on, from what the phone says 
   });
   it("is Sunday when the phone gives no answer, or one that is no day", () => {
     for (const none of [undefined, null, 0, 8, 1.5, "2"]) expect(weekStartOf(none)).toBe(0);
+  });
+});
+
+describe("the day the weeks of a host's calendar start on, in the language in effect (plans/171, piece 2e)", () => {
+  it("English is exactly as before: the phone's own day, and Sunday when it gives none", () => {
+    for (const phone of [1, 2, 3, 4, 5, 6, 7, undefined, null, 0, 8, 1.5, "2"]) {
+      expect(calendarWeekStart("en", "en-US", phone)).toBe(weekStartOf(phone));
+      // Also on a phone in another language, with the app in English.
+      expect(calendarWeekStart("en", "de-DE,en-US", phone)).toBe(weekStartOf(phone));
+    }
+  });
+  it("another language follows its own custom on a phone that does not speak it", () => {
+    // German on an American phone whose weeks start on Sunday: Monday.
+    expect(calendarWeekStart("de", "en-US", 1)).toBe(1);
+    // Arabic on a British phone whose weeks start on Monday: Saturday.
+    expect(calendarWeekStart("ar", "en-GB,ar-EG", 2)).toBe(6);
+    // Japanese on a German phone: Sunday.
+    expect(calendarWeekStart("ja", "de-DE", 2)).toBe(0);
+  });
+  it("the phone's own language keeps the phone's own day, which its owner may have chosen", () => {
+    expect(calendarWeekStart("de", "de-AT,en-US", 1)).toBe(0);
+    expect(calendarWeekStart("es", "es-MX", 1)).toBe(0);
+    expect(calendarWeekStart("es", "es-ES", 2)).toBe(1);
+    // It gives no day: the language's custom.
+    expect(calendarWeekStart("de", "de-DE", undefined)).toBe(1);
+  });
+  it("a phone that gives no day is told apart from one that says Sunday", () => {
+    expect(weekStartKnown(1)).toBe(0);
+    expect(weekStartKnown(7)).toBe(6);
+    for (const none of [undefined, null, 0, 8, 1.5, "2"]) expect(weekStartKnown(none)).toBeNull();
   });
 });
 

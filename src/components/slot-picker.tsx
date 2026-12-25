@@ -4,24 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { ViewZone, browserZone, chooseZone, useViewZone } from "@/components/view-zone";
 import { warm } from "@/components/warm-ui";
-import { weekStartFrom } from "@/lib/home/calendar";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
+import { type OpenTimesSaid, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineSaid } from "@/lib/home/open-times-words";
 import { dayOf } from "@/lib/home/rules";
-import { ZONE_WORDS, zoneChoices, zoneName } from "@/lib/home/zone-list";
+import { partsOf, say } from "@/lib/home/say";
+import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
+import { zoneChoices, zoneName } from "@/lib/home/zone-list";
 
-
-/** The first day of the week in the browser's language (0 Sunday, 1 Monday, …); Sunday when the browser cannot say. The home page calendar's rule. */
-function weekStart(): number {
-  try {
-    const locale = new Intl.Locale(navigator.language) as Intl.Locale & { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } };
-    return weekStartFrom(locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay);
-  } catch {
-    return 0;
-  }
-}
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -48,11 +40,17 @@ const weekdayNameIn = (locale: string | undefined) => (weekday: number) => plain
  * host's own page) it is a list, and the visitor can look at the times in another zone
  * (plans/148-time-zone-on-a-host-page.md, `view-zone.tsx`): a time that was chosen stays chosen, on the day it
  * falls on there.
+ *
+ * `said`: the calendar's own words, with the names of the time zones, as the page says them to its reader
+ * (plans/171, piece 2e); a page whose own sentences have not been moved yet hands `OPEN_TIMES_ENGLISH`. The names of
+ * days and months, and the day a week starts on, follow the page's language whatever is handed here.
  */
-export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, zoneChoice = false }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode }; /** A host's own page: the line that names the time zone is a list, and the visitor can pick another zone to look at the times in. */ zoneChoice?: boolean }) {
+export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, zoneChoice = false, said }: { said: OpenTimesSaid; starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode }; /** A host's own page: the line that names the time zone is a list, and the visitor can pick another zone to look at the times in. */ zoneChoice?: boolean }) {
   const zone = useViewZone(zoneChoice);
+  const { language, times: words, zones: zoneWords } = said;
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
+  const pageLanguage = usePageLanguage();
   const named = namedIn(locale);
   const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
   const timeName = timeNameIn(locale);
@@ -120,7 +118,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
   if (!zone)
     return (
       <>
-        <p className="mt-4 text-sm opacity-70">Loading the open times…</p>
+        <p className="mt-4 text-sm opacity-70">{words.loading}</p>
         {box?.node}
       </>
     );
@@ -138,12 +136,14 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
   const isMarked = new Set(marked ?? []);
   // The short list is built around the browser's own zone, which is always on it (by its city where no line stands for it).
   const own = browserZone();
-  // plans/171, part 2: this screen is moved by a later piece.
-  const zoneWords = ZONE_WORDS;
   const zones = zoneChoices(zoneWords, own);
   const offered = [...(zones.first ? [zones.first.zone] : []), ...zones.groups.flatMap((group) => group.choices.map((choice) => choice.zone))];
   const monthName = named(`${shown.month}-15`, { month: "long", year: "numeric" });
-  const firstWeekday = weekStart();
+  // The day a week starts on follows the page's language (plans/171, piece 2e): on an English page the browser's
+  // own way, as before (Sunday when it cannot say); in another language that language's custom (src/lib/home/week-start.ts).
+  const firstWeekday = weekStartFor(pageLanguage, navigator.language, weekInfoOf(navigator.language));
+  // What a star on a time means, in the words of the page that marks the times; null where no time is marked.
+  const starMeans = isMarked.size > 0 && markedLabel ? markedLabel : null;
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
@@ -172,6 +172,12 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
     router.replace(`${hrefBase}&start=${encodeURIComponent(iso)}`, { scroll: false });
   };
 
+  // The line that names the zone as a list to choose from: one sentence, with the list where its mark stands. The
+  // marks are cut first and the blank is filled after, so a label with a mark's letters in it stays the letters it is.
+  const zoneLine = partsOf(starMeans ? words.zoneChoiceMarked : words.zoneChoice);
+  const listAt = zoneLine.findIndex((part) => typeof part !== "string" && part.mark === "zone");
+  const zoneWordsIn = (from: number, to?: number) => zoneLine.slice(from, to).map((part) => (typeof part === "string" ? say(part as string, { mark: starMeans ?? "" }, language) : part.text)).join("");
+
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
 
@@ -188,32 +194,37 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
           // The line is the list itself: a press opens the phone's or the browser's own chooser. A list is as wide as its
           // longest line by nature; where the browser can (`field-sizing`), it is only as wide as the zone it shows,
           // and stands on the line beside "Time zone:". Elsewhere it stands under it, at full width.
-          <label>
-            Time zone:{" "}
-            <select value={zone} onChange={(event) => chooseZone(event.target.value)} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
-              {/* The zone shown always has a line: also one picked before the device's own zone changed, mid-visit. */}
-              {offered.includes(zone) ? null : <option value={zone}>{zoneName(zoneWords, zone, own)}</option>}
-              {zones.first ? <option value={zones.first.zone}>{zones.first.name}</option> : null}
-              {zones.groups.map((group) => (
-                <optgroup key={group.title} label={group.title}>
-                  {group.choices.map((choice) => (
-                    <option key={choice.zone} value={choice.zone}>
-                      {choice.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          // The words up to the list name it (they are its label); what follows it (what a star means) stands after
+          // the label, as it always did.
+          <>
+            <label>
+              {zoneWordsIn(0, listAt === -1 ? undefined : listAt)}
+              {/* A language that puts the list first ("<zone></zone> als Zeitzone") has no words before it for the label to hold: the words after the list name it then. English is as it was. */}
+              <select value={zone} onChange={(event) => chooseZone(event.target.value)} aria-label={listAt !== -1 && zoneWordsIn(0, listAt).trim() === "" ? zoneWordsIn(listAt + 1).trim() || undefined : undefined} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
+                {/* The zone shown always has a line: also one picked before the device's own zone changed, mid-visit. */}
+                {offered.includes(zone) ? null : <option value={zone}>{zoneName(zoneWords, zone, own)}</option>}
+                {zones.first ? <option value={zones.first.zone}>{zones.first.name}</option> : null}
+                {zones.groups.map((group) => (
+                  <optgroup key={group.title} label={group.title}>
+                    {group.choices.map((choice) => (
+                      <option key={choice.zone} value={choice.zone}>
+                        {choice.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            {listAt === -1 ? "" : zoneWordsIn(listAt + 1)}
+          </>
         ) : (
-          `Time zone: ${zoneName(zoneWords, zone, own)}`
+          zoneLineSaid(words, zoneName(zoneWords, zone, own), starMeans, language)
         )}
-        {isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </p>
       <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={warm.monthArrow} aria-label="Previous month" aria-disabled={!earlier} onClick={() => earlier && setLast(showMonth(open, monthBefore(shown.month)))}>
+            <button type="button" className={warm.monthArrow} aria-label={words.previousMonth} aria-disabled={!earlier} onClick={() => earlier && setLast(showMonth(open, monthBefore(shown.month)))}>
               <span aria-hidden>‹</span>
             </button>
             <p className="font-semibold" aria-live="polite">
@@ -221,7 +232,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
             </p>
             {/* Filled while a later month has open days, and off otherwise. Off is said, not switched off: an arrow
                 that was just pressed keeps the keyboard's place when it reaches the last month. */}
-            <button type="button" className={`${warm.monthArrow} ${warm.monthNext}`} aria-label="Next month" aria-disabled={!later} onClick={() => later && setLast(showMonth(open, monthAfter(shown.month)))}>
+            <button type="button" className={`${warm.monthArrow} ${warm.monthNext}`} aria-label={words.nextMonth} aria-disabled={!later} onClick={() => later && setLast(showMonth(open, monthAfter(shown.month)))}>
               <span aria-hidden>›</span>
             </button>
           </div>
@@ -241,7 +252,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                   return (
                     <span key={day} className={`${warm.dayOff}${mark}`}>
                       <span aria-hidden>{Number(day.slice(8))}</span>
-                      <span className="sr-only">{dayName(day)}, no open times</span>
+                      <span className="sr-only">{daySaid(words, dayName(day), 0, false, language)}</span>
                     </span>
                   );
                 }
@@ -251,7 +262,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                     type="button"
                     className={`${warm.day}${mark}`}
                     aria-pressed={day === shown.day}
-                    aria-label={`${dayName(day)}, ${count === 1 ? "1 open time" : `${count} open times`}${day === today ? ", today" : ""}`}
+                    aria-label={daySaid(words, dayName(day), count, day === today, language)}
                     onClick={() => choose(day)}
                   >
                     {Number(day.slice(8))}
@@ -276,7 +287,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                     <h4 className="mb-1 text-xs font-semibold text-[#57534e]">
                       <button type="button" className={`${warm.focus} -my-[14px] flex w-fit items-center pr-2 text-left`} aria-expanded={!folded.includes(part.heading)} data-fold-part={part.heading} onClick={() => setFolded(foldedAfterPress(folded, part.heading!))}>
                         <span aria-hidden className="whitespace-pre">{folded.includes(part.heading) ? "▸ " : "▾ "}</span>
-                        {partHeadingWords(part.heading, part.starts.length, folded.includes(part.heading))}
+                        {partHeadingWords(words, part.heading, part.starts.length, folded.includes(part.heading), language)}
                       </button>
                     </h4>
                   )}
@@ -287,7 +298,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                       return (
                         // A press chooses the time (it turns blue); the button under the times goes on with it. Narrow sides, so three fit in a row on a phone.
                         // ("data-go": where that button will lead for this time, for the check scripts to read.)
-                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${label(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => pick(iso)}>
+                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={timeSaid(words, chosenName, label(iso), star, language)} className={warm.time} onClick={() => pick(iso)}>
                           {label(iso)}
                           {isMarked.has(iso) && (
                             <span title={markedLabel} className="ml-1" aria-hidden>
@@ -303,20 +314,20 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
               ))}
               {/* The one button that goes on, there once a time is chosen (the founder, 14 December 2026). A link, so it also opens in a new tab. */}
               <p className="sr-only" role="status">
-                {chosenTime ? `${label(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
+                {chosenTime ? chosenSaid(words, label(chosenTime), box ? null : goOn, language) : ""}
               </p>
               {box && leftOver && <div ref={boxPlace}><ViewZone value={zone}>{box.node}</ViewZone></div>}
-              {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}><ViewZone value={zone}>{box.node}</ViewZone></div> : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
+              {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}><ViewZone value={zone}>{box.node}</ViewZone></div> : <p className="mt-4 text-sm opacity-70">{words.oneMoment}</p>)}
               {!box && chosenTime && (
                 <p className="mt-4">
-                  <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${label(chosenTime)}`} data-reserve>
+                  <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={goOnSaid(words, goOn, chosenName, label(chosenTime), null, language)} data-reserve>
                     {goOn}
                   </Link>
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm opacity-70">No open times in {named(`${shown.month}-15`, { month: "long" })}.</p>
+            <p className="text-sm opacity-70">{say(words.noneInMonth, { month: named(`${shown.month}-15`, { month: "long" }) }, language)}</p>
           )}
         </div>
       </div>

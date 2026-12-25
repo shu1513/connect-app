@@ -42,7 +42,9 @@ async function main() {
   const { closeAccount } = await import("../src/lib/profiles/closing");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const { unsubscribeTokenFor } = await import("../src/lib/notifications/unsubscribe");
-  const { markAt, markOf, WAIT_HOURS, WAIT_WORDS } = await import("../src/lib/home/wait-hours");
+  const { markAt, markOf, WAIT_HOURS } = await import("../src/lib/home/wait-hours");
+  const { WAIT_REFUSALS } = await import("../src/lib/waits/refusal-words");
+  const { say } = await import("../src/lib/home/say");
   const { NO_ADDRESS_YET, readWaitKey } = await import("../src/lib/waits/rules");
   const W = await import("../src/lib/waits/waits");
   const N = await import("../src/lib/waits/numbers");
@@ -203,7 +205,7 @@ async function main() {
     await db.update(schema.user).set({ pausedAt: now5 }).where(eq(schema.user.id, ivy.id));
     await openHour(maya.id, 7, 9);
     check("Maya has blocked Hal, and Ivy's account is paused: neither is told", (await round(new Date(now5.getTime() + 5 * MINUTE))) === 0 && (await messagesTo(hal.id)).length === 0 && (await messagesTo(ivy.id)).length === 0);
-    check("a blocked person cannot ask at all, and is told nothing of the block", (await refusal(save(hal, maya, [SUN_9], now5))) === WAIT_WORDS.notNow);
+    check("a blocked person cannot ask at all, and is told nothing of the block", (await refusal(save(hal, maya, [SUN_9], now5))) === WAIT_REFUSALS.notNow);
     process.env.TIME_OPENS_EMAILS_ADDRESS = "1 Check Street, Checktown, CA 90000";
     await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, hal.id)));
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ivy.id));
@@ -254,12 +256,12 @@ async function main() {
     const others: string[] = [];
     for (let n = 0; n < WAIT_HOURS.perPerson; n++) others.push((await person(`other${n}`)).id);
     await db.insert(waits).values(others.map((hostId) => ({ customerId: kim.id, hostId, hours: [WED_2], timeZone: LA, lengthMinutes: 30, lookedUntil: at(0) })));
-    check("a twenty-first host is refused", (await refusal(save(kim, maya, [WED_2], at(5 * HOUR)))) === WAIT_WORDS.tooMany);
-    check("nobody can ask about themselves", (await refusal(save(maya, maya, [WED_2], at(5 * HOUR)))) === WAIT_WORDS.notNow);
+    check("a twenty-first host is refused", (await refusal(save(kim, maya, [WED_2], at(5 * HOUR)))) === say(WAIT_REFUSALS.tooMany, { limit: WAIT_HOURS.perPerson }, "en"));
+    check("nobody can ask about themselves", (await refusal(save(maya, maya, [WED_2], at(5 * HOUR)))) === WAIT_REFUSALS.notNow);
     await setSwitches({ timeWaitsOff: true });
     try {
       const jon = await person("jon");
-      check("switched off: nobody can ask", (await refusal(save(jon, maya, [WED_2], at(5 * HOUR)))) === WAIT_WORDS.notNow);
+      check("switched off: nobody can ask", (await refusal(save(jon, maya, [WED_2], at(5 * HOUR)))) === WAIT_REFUSALS.notNow);
       await openHour(maya.id, 7, 9);
       check("switched off: the round tells nobody", (await round(at(30 * HOUR))) === 0);
       await closeHour(maya.id, 7, 9);
@@ -383,7 +385,7 @@ async function main() {
     check("Gus closes his account: his wait is gone", (await waitRow(gus.id, maya.id)) === undefined);
     await closeAccount({ userId: nia.id, by: nia.id });
     check("Nia closes hers: Lee no longer waits for her", (await waitRow(lee.id, nia.id)) === undefined && (await W.waitsOf(lee.id)).length === 0);
-    check("and nobody can ask about a closed host", (await refusal(save(lee, nia, [WED_2], at(8 * DAY)))) === WAIT_WORDS.notNow && (await waitRow(lee.id, nia.id)) === undefined);
+    check("and nobody can ask about a closed host", (await refusal(save(lee, nia, [WED_2], at(8 * DAY)))) === WAIT_REFUSALS.notNow && (await waitRow(lee.id, nia.id)) === undefined);
   } finally {
     // What this run made is removed, so the next run starts clean. (People are left as test data, like the other booking scripts do.)
     if (made.length) {

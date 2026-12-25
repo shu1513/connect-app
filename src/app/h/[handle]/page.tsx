@@ -17,23 +17,25 @@ import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, payAfterPrice } from "@/lib/booking/now-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { BlockButton } from "@/components/block-button";
 import { hasBlocked } from "@/lib/follows/follows";
-import { firstLength, lengthWords } from "@/lib/booking/rules";
+import { firstLength } from "@/lib/booking/rules";
 import { keptTimePath } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { WeTalkedLines } from "@/components/we-talked";
 import { photosTogether } from "@/lib/home/we-talked";
 import { Rating } from "@/components/rating";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { askTitleSaid, notTakingSaid } from "@/lib/home/host-words";
+import { lengthSaid } from "@/lib/home/length-words";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
 import { todayIn } from "@/lib/booking/slots";
-import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
+import { RESERVE, lengthChoiceIn, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
@@ -90,8 +92,8 @@ const loadAsked = cache(async (hostId: string) => {
 export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise<Metadata> {
   const { handle } = await props.params;
   const profile = await loadProfile(handle);
-  // The same title for every page that cannot be shown, so nothing is given away.
-  if (!profile) return { title: "Not found" };
+  // The same title for every page that cannot be shown, so nothing is given away. A person reads it, on the tab: in their language.
+  if (!profile) return { title: words(await viewerLanguage(), "host-page").notFound };
   // Her name first, her confirmed account after it ("Maya (YouTube @mayacooks)"); never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
   const title = previewTitle(profile);
   // The card a chat app makes from her link (plans/71-link-preview.md) is only for a page that is open to everyone:
@@ -134,6 +136,13 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
     notFound();
   }
 
+  // What a visitor reads on her page, in the reader's language (plans/171, piece 2e): the page's own sentences, the
+  // month calendar's, and the small words it shares with other pages. What other pieces of that plan own (the request
+  // under a chosen time, "Call now", following, a membership, her posts) and what only the website says (a project) is English still.
+  const language = await viewerLanguage();
+  const said = words(language, "host-page");
+  const lengths = words(language, "lengths");
+  const calendar = { language, times: words(language, "open-times"), zones: words(language, "zones") };
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/profiles/host-page.ts).
   const viewer = await getUser();
   const query = await props.searchParams;
@@ -210,6 +219,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         name={profile.displayName}
         length={waitLength}
         saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
+        link={said.notify}
+        said={{ notify: words(language, "notify"), zones: calendar.zones }}
         back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
         signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/h/${profile.handle}#wait`)}`}
       />
@@ -254,8 +265,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* A host nobody has rated yet has no line here (the founder, 15 December 2026). */}
           {rating && (
             <p className="text-sm">
-              {/* plans/171, part 2: this screen is moved by a later piece. */}
-              <Rating shown={rating} words={SMALL_WORDS} language={ENGLISH} />
+              <Rating shown={rating} words={words(language, "small")} language={language} />
             </p>
           )}
           {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
@@ -281,22 +291,22 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* A time she keeps for the person looking (plans/56): at the top, each with its own link. Booked there, never from the lists below. */}
       {keptForViewer.length > 0 && (
         <section className={`${warm.card} mt-4 sm:mt-6`} data-kept-times>
-          <h2 className="text-lg font-semibold">{KEPT_WORDS.boxTitle(profile.displayName)}</h2>
-          <p className="mt-1">{KEPT_WORDS.boxWords(profile.displayName)}</p>
+          <h2 className="text-lg font-semibold">{say(said.keptTitle, { host: profile.displayName }, language)}</h2>
+          <p className="mt-1">{say(said.keptWords, { host: profile.displayName }, language)}</p>
           <ul className="mt-3 space-y-2">
             {keptForViewer.map((kept) => (
               <li key={kept.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
-                  <LocalTime iso={kept.startsAt.toISOString()} minutes={kept.lengthMinutes} /> <span className="whitespace-nowrap">({lengthWords(kept.lengthMinutes)})</span>
+                  <LocalTime iso={kept.startsAt.toISOString()} minutes={kept.lengthMinutes} /> <span className="whitespace-nowrap">({lengthSaid(lengths, kept.lengthMinutes, language)})</span>
                 </span>
                 <Link href={keptTimePath(profile.handle, kept.id)} className={warm.button}>
-                  {KEPT_WORDS.book}
+                  {said.keptBook}
                 </Link>
                 {/* A time she proposed in place of a request expires (plans/69, decision 4): until when it is kept. */}
                 {kept.expiresAt && (
                   <span className="w-full text-sm opacity-70" data-kept-until>
-                    {KEPT_WORDS.boxUntil}
-                    <LocalTime iso={kept.expiresAt.toISOString()} />.
+                    {/* One sentence, with the moment where its mark stands: the reader's own browser writes it. */}
+                    {sentenceParts(said.keptUntil, {}, { until: kept.expiresAt.toISOString() }, language).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : part.bold))}
                   </span>
                 )}
               </li>
@@ -312,7 +322,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* Beside it, "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
       {(follow || canMessage) && (
         <div className="mt-4 flex flex-wrap items-center gap-3" data-follow={follow ?? undefined}>
-          {follow && <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />}
+          {follow && <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} language={language} />}
           {canMessage && <WriteTo hostId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} short className={`${warm.secondary} ${warm.quiet}`} />}
         </div>
       )}
@@ -401,6 +411,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 <div className={warm.slots}>
                   <SlotPicker
                     zoneChoice
+                    said={calendar}
                     starts={part.starts.map((start) => start.toISOString())}
                     hrefBase={`/h/${profile.handle}?part=1`}
                     goOn={RESERVE}
@@ -419,13 +430,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           ) : (
             <>
               {/* No sentence here (the founder, 21 December 2026: less to read): the box that books says both points before the booking. */}
-              <CallLengths href={(minutes) => `/h/${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} />
+              <CallLengths href={(minutes) => `/h/${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} language={language} />
               {memberTimes.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
               ) : (
                 <div className={warm.slots}>
                   <SlotPicker
                   zoneChoice
+                    said={calendar}
                     starts={memberTimes.map((time) => time.startsAt.toISOString())}
                     hrefBase={`/h/${profile.handle}/book?as=member&length=${memberChosen}`}
                     goOn={RESERVE}
@@ -450,7 +462,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <section id="call-now" className={`${warm.available} mt-6 scroll-mt-4`}>
           <h2 className="text-lg font-semibold">
             <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-            Available now
+            {said.availableNow}
           </h2>
           {now.payAfter ? (
             // A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 1 and 2): no length, the price by the minute, one button.
@@ -478,11 +490,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <form method="get" action={`/h/${profile.handle}#call-now`} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
               <input type="hidden" name="call" value="now" />
               <label className="block min-w-0 max-w-full">
-                Length
+                {said.nowLength}
                 <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
                   {now.lengths.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {lengthChoice(minutes, now.offer.pricePer15Cents)}
+                      {lengthChoiceIn({ page: said, lengths }, minutes, now.offer.pricePer15Cents, language)}
                     </option>
                   ))}
                 </select>
@@ -502,10 +514,10 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       )}
 
       <section id="ask" className={`${warm.card} mt-6 scroll-mt-4`}>
-        <h2 className="text-lg font-semibold">{askTitle(Boolean(memberView), Boolean(now), profile.displayName)}</h2>
+        <h2 className="text-lg font-semibold">{askTitleSaid(said, Boolean(memberView), Boolean(now), profile.displayName, language)}</h2>
         {!offer || !chosen || !offer.canTakePaid ? (
           <>
-            <p className="mt-2 text-sm opacity-70">{notTakingWords(profile.displayName, offer, chosen)}</p>
+            <p className="mt-2 text-sm opacity-70">{notTakingSaid(said, profile.displayName, offer, chosen, language)}</p>
             {/* A member of hers gets no email about her pause (plans/155, rule 6a): he reads here what happens to his month. */}
             {unusedBackAt && (
               <p className="mt-2 text-sm" data-member-unused-back>
@@ -518,25 +530,26 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             {/* A host who only takes calls from people with a confirmed ID: said here since the price box left the page. */}
             {offer.verifiedOnly && (
               <p className="mt-2" data-verified-only>
-                {profile.displayName} only takes calls from people who have confirmed their ID.
+                {say(said.verifiedOnly, { name: profile.displayName }, language)}
                 {offerIdCheck && (
                   <>
                     {" "}
                     <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/h/${profile.handle}`)}`} className="underline underline-offset-2">
-                      Confirm mine
+                      {said.confirmLink}
                     </Link>
                   </>
                 )}
               </p>
             )}
-            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents)} />
+            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents)} language={language} />
             {starts.length === 0 ? (
-              <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
+              <p className="mt-4 text-sm opacity-70">{said.noTimes}</p>
             ) : (
               <div className={warm.slots}>
                 {/* Asking happens right here, under the chosen time (plans/122-book-on-the-calendar.md): no page of its own. */}
                 <SlotPicker
                   zoneChoice
+                  said={calendar}
                   starts={starts.map((s) => s.toISOString())}
                   hrefBase={`/h/${profile.handle}?length=${chosen}`}
                   goOn={RESERVE}
@@ -587,14 +600,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {viewer && viewer.id !== profile.userId && profile.openToAll && (
         <div className="mt-6 text-sm" data-report-page>
           <Link href={`/report?profile=${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-            {REPORT_WORDS.reportPage}
+            {said.report}
           </Link>
           {/* Blocking her, from her own page (plans/120, decision 29, the founder). Not once the viewer has blocked her.
               (The line is a div: the button is a form, which a paragraph may not hold.) */}
           {!viewerBlocks && (
             <span className="opacity-70" data-block-host>
               <span className="mx-2">·</span>
-              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} other="host" />
+              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} other="host" label={say(said.block, { name: profile.displayName }, language)} />
             </span>
           )}
         </div>

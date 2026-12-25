@@ -9,17 +9,21 @@
  */
 import { DOOR_WORDS } from "../../../src/lib/app-door/door-words";
 import { APP_WORDS } from "../../../src/lib/home/app-words";
+import { FOLLOWING_WORDS } from "../../../src/lib/home/following-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
+import { HOST_WORDS } from "../../../src/lib/home/host-words";
+import { NOTIFY_WORDS } from "../../../src/lib/home/notify-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
+import { OPEN_TIMES_WORDS } from "../../../src/lib/home/open-times-words";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated, type Translations } from "../../../src/lib/home/translated";
 import { WELCOME_WORDS } from "../../../src/lib/home/welcome-words";
 import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
-import { BUNDLED } from "./bundled-words";
 import { HOST_CARD_WORDS } from "../../../src/lib/home/host-card-words";
 import { SEARCH_WORDS } from "../../../src/lib/home/search-words";
 import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
+import { BUNDLED } from "./bundled-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -39,6 +43,14 @@ export const APP_AREAS = {
   search: SEARCH_WORDS,
   /** "Suggested hosts" on the home screen (piece 2b): the same. */
   suggested: SUGGESTED_WORDS,
+  /** A host's page, for someone who looks at it (piece 2e): the same. */
+  "host-page": HOST_WORDS,
+  /** The month calendar of a host's open times (piece 2e): the same. */
+  "open-times": OPEN_TIMES_WORDS,
+  /** The list "Hosts I follow" (piece 2f): the same. */
+  following: FOLLOWING_WORDS,
+  /** "Notify me when a time opens": the small week and its list (piece 2f): the same. */
+  notify: NOTIFY_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

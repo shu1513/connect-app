@@ -156,7 +156,12 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
-  const { appEmailNote, CONTACTS_WORDS, FOLLOWERS_WORDS, FOLLOWING_WORDS, HOUR_NAMES } = await import("../src/lib/people/people-words");
+  const { CONTACTS_WORDS, FOLLOWERS_WORDS } = await import("../src/lib/people/people-words");
+  const { appEmailNoteSaid, emailsAboutSaid, FOLLOWING_WORDS, hourLabels, hourNames, plainSaid } = await import("../src/lib/home/following-words");
+  const { FOLLOW_REFUSALS } = await import("../src/lib/follows/refusal-words");
+  const { EMAILS: EMAIL_NUMBERS } = await import("../src/lib/follows/rules");
+  const { sentenceParts } = await import("../src/lib/home/sentence-parts");
+  const HOUR_NAMES = hourNames("en");
   const { dayInZone } = await import("../src/lib/booking/calendar");
   const { followEmailsOn } = await import("../src/lib/follows/rules");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
@@ -616,7 +621,7 @@ async function main() {
     const mayaShown = hostOn(list, maya.displayName);
     const hildaShown = hostOn(list, hilda.displayName);
     check("Olga is available now, with her page for \"Call now\"", olgaShown?.available === true && olgaShown.handle === olga.handle && olgaShown.notTaking === null && olgaShown.nextCall === null);
-    check("Maya has Ben's next call: the exact moment, and the way to that call", mayaShown?.available === false && mayaShown.handle === maya.handle && mayaShown.nextCall?.id === coming.id && words(mayaShown.nextCall.words) === `${FOLLOWING_WORDS.nextCall} [${nextStart.toISOString()}].` && mayaShown.nextCall.label === FOLLOWING_WORDS.goToCall, JSON.stringify(mayaShown?.nextCall));
+    check("Maya has Ben's next call: the exact moment, and the way to that call", mayaShown?.available === false && mayaShown.handle === maya.handle && mayaShown.nextCall?.id === coming.id && JSON.stringify(mayaShown.nextCall.words) === JSON.stringify(sentenceParts(FOLLOWING_WORDS.nextCall, {}, { when: nextStart.toISOString() }, "en")) && words(mayaShown.nextCall.words) === `My next call: [${nextStart.toISOString()}].` && mayaShown.nextCall.label === FOLLOWING_WORDS.goToCall, JSON.stringify(mayaShown?.nextCall));
     check("a host whose page is hidden is a name only, with the website's sentence, and her page's name is nowhere in the answer", hildaShown?.handle === null && hildaShown.notTaking === FOLLOWING_WORDS.notTaking && hildaShown.available === false && !JSON.stringify(list).includes(hilda.handle));
     const samsList = (await following(sam)).body;
     check("someone who follows nobody reads the website's sentence, with the way to find a host, and no email part", samsList?.none?.words === FOLLOWING_WORDS.none && samsList.none.find === FOLLOWING_WORDS.findHost && samsList.hosts.length === 0 && samsList.emails === null);
@@ -669,7 +674,7 @@ async function main() {
       ["one hour without the other", { from: 540, to: null }],
     ] as const) {
       const wrong = await choose({ tellOnline: true, hours });
-      check(`hours with ${label} are refused in the website's sentence`, refusal(wrong) === "not_valid" && sentence(wrong) === FOLLOWING_WORDS.hoursWrong && (await followOf(ben.id, maya.id)).hoursFrom === null, sentence(wrong));
+      check(`hours with ${label} are refused in the website's sentence`, refusal(wrong) === "not_valid" && sentence(wrong) === FOLLOW_REFUSALS.hoursWrong && (await followOf(ben.id, maya.id)).hoursFrom === null, sentence(wrong));
     }
     if (!emailsOn) {
       const off = await choose({ tellOnline: true, hours: { from: 540, to: 1020 } });
@@ -677,9 +682,9 @@ async function main() {
       check("saving a choice says so, and changes nothing: not the tick, not the hours, not the diary tick he made on the website", refusal(off) === "not_valid" && sentence(off) === "These emails are not available at the moment. Nothing was changed." && line.tellOnline === false && line.hoursFrom === null && line.tellPosts === true, sentence(off));
     } else {
       const part = list?.emails;
-      check("the app's own sentence about how many emails there can be, with the website's two numbers and Ben's time zone", part?.note === appEmailNote("America/New_York") && part.note.includes("no more than once every 20 hours") && part.note.includes("no more than 5 emails") && part.accountOff === null, part?.note);
-      check("the words of the form, and the 24 hours by name", part?.online === FOLLOWING_WORDS.whenAvailable && part.between === FOLLOWING_WORDS.onlyBetween && part.and === FOLLOWING_WORDS.and && part.anyTime === FOLLOWING_WORDS.anyTime && part.save === FOLLOWING_WORDS.save && part.hours.length === 24 && JSON.stringify(part.hours) === JSON.stringify(HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label }))) && part.hours[0].words === "12 am" && part.hours[13].words === "1 pm" && part.hours[23].words === "11 pm");
-      check("each host has the tick and the hours as they stand, and nothing else of the line", keys(mayaShown?.emails) === "from,tellOnline,title,to" && mayaShown?.emails?.title === FOLLOWING_WORDS.emailsAbout(maya.displayName) && mayaShown.emails.tellOnline === false && mayaShown.emails.from === null && hildaShown?.emails != null);
+      check("the app's own sentence about how many emails there can be, with the website's two numbers and Ben's time zone", part?.note === appEmailNoteSaid(FOLLOWING_WORDS, "America/New_York", EMAIL_NUMBERS, "en") && part.note.includes("no more than once every 20 hours") && part.note.includes("no more than 5 emails") && part.accountOff === null, part?.note);
+      check("the words of the form, and the 24 hours by name", part?.online === FOLLOWING_WORDS.whenAvailable && part.between === hourLabels(FOLLOWING_WORDS).between && part.and === hourLabels(FOLLOWING_WORDS).and && part.between === "only between" && part.and === "and" && part.anyTime === FOLLOWING_WORDS.anyTime && part.save === FOLLOWING_WORDS.save && part.hours.length === 24 && JSON.stringify(part.hours) === JSON.stringify(HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label }))) && part.hours[0].words === "12 am" && part.hours[13].words === "1 pm" && part.hours[23].words === "11 pm");
+      check("each host has the tick and the hours as they stand, and nothing else of the line", keys(mayaShown?.emails) === "from,tellOnline,title,to" && mayaShown?.emails?.title === emailsAboutSaid(FOLLOWING_WORDS, maya.displayName, "en") && mayaShown.emails.tellOnline === false && mayaShown.emails.from === null && hildaShown?.emails != null);
       const on = await choose({ tellOnline: true, hours: { from: 540, to: 1020 } });
       const onPage = on.status === 200 ? (on.json as AppFollowing) : null;
       let line = await followOf(ben.id, maya.id);
@@ -695,7 +700,7 @@ async function main() {
       await db.update(schema.user).set({ followEmails: false }).where(eq(schema.user.id, ben.id));
       const ownOff = (await following(ben)).body;
       const stillSaves = await choose({ hours: { from: 600, to: 660 } });
-      check("with his own account's switch off: the website's sentence about it, and each host's choice is still there and can still be changed", ownOff?.emails?.accountOff === `${FOLLOWING_WORDS.accountOff}${FOLLOWING_WORDS.accountOffAfter}` && hostOn(ownOff, maya.displayName)?.emails?.tellOnline === true && stillSaves.status === 200 && (await followOf(ben.id, maya.id)).hoursFrom === 600, ownOff?.emails?.accountOff ?? "none");
+      check("with his own account's switch off: the website's sentence about it, and each host's choice is still there and can still be changed", ownOff?.emails?.accountOff === plainSaid(FOLLOWING_WORDS.accountOff) && hostOn(ownOff, maya.displayName)?.emails?.tellOnline === true && stillSaves.status === 200 && (await followOf(ben.id, maya.id)).hoursFrom === 600, ownOff?.emails?.accountOff ?? "none");
       await db.update(schema.user).set({ followEmails: true }).where(eq(schema.user.id, ben.id));
       // A paused person can switch an email off, not on.
       await setPaused(ben, true);

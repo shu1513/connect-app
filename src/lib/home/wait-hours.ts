@@ -213,16 +213,17 @@ export function sameMarks(one: Iterable<number>, other: Iterable<number>): boole
 /**
  * What a block says, one line under the other: when it begins and when it ends ("2 PM", "5 PM"). A day's column is
  * narrow on a phone, so the two never stand on one line; a block of one hour has room for its beginning only, and
- * the hour it sits in says the rest. (A block that ends at midnight ends at "12 AM".)
+ * the hour it sits in says the rest. (A block that ends at midnight ends at "12 AM".) `own`: as for `hourName`.
  */
-export const blockTimes = (block: WaitBlock, language: Language): string[] => (block.to - block.from === 1 ? [hourName(block.from, language)] : [hourName(block.from, language), hourName(block.to % 24, language)]);
+export const blockTimes = (block: WaitBlock, language: Language, own?: string | null): string[] => (block.to - block.from === 1 ? [hourName(block.from, language, own)] : [hourName(block.from, language, own), hourName(block.to % 24, language, own)]);
 
 /**
  * "12 AM", "1 AM", … "11 PM": an hour of the day as the small week names its rows, in the reader's language
- * (another language writes it its own way, "14 Uhr": ./day-names.ts).
+ * (another language writes it its own way, "14 Uhr": ./day-names.ts). `own`: what the browser or the phone calls
+ * its own language ("es-MX"); where that is the reader's language, the hour is written that device's own way.
  */
-export function hourName(hour: number, language: Language): string {
-  return hourSaid(hour, language);
+export function hourName(hour: number, language: Language, own?: string | null): string {
+  return hourSaid(hour, language, false, own);
 }
 
 /** The short and the whole name of a weekday (1 Monday to 7 Sunday), in the reader's language. */
@@ -235,24 +236,18 @@ export function weekdaysFrom(weekStart: number): number[] {
   return Array.from({ length: 7 }, (_, index) => ((first - 1 + index) % 7) + 1);
 }
 
-/** What the screens say (the founder's rule: no sentence that explains a rule). */
+/**
+ * What two other screens say of "Notify me" (the founder's rule: no sentence that explains a rule): the row on his
+ * home page, and the host's own row. What a customer reads in the small week itself, on his Following page and
+ * after a step is the area "notify" (./notify-words.ts) since plans/171, piece 2f; what the server refuses with is
+ * the area "notify-refusals" (src/lib/waits/refusal-words.ts). (The link itself, "Notify me when a time opens", is
+ * one of her page's own sentences since piece 2e: `HOST_WORDS.notify`, ./host-words.ts.)
+ */
 export const WAIT_WORDS = {
-  link: "Notify me when a time opens",
-  /** Over the small week: what marking hours on it is for (the founder's wording, 19 December 2026). */
-  title: (name: string) => `Notify me when ${name} is available at these times`,
-  save: "Notify me",
-  saved: "You'll be notified when a time opens.",
   /** The row on top of his home page while a host he marked hours for is available now, inside them (plans/160). It leads to her page. */
   availableNow: (name: string) => `${name} is available now`,
   /** What the row's "×" is called for a screen reader. The row comes back when she switches on again. */
   hideAvailableNow: (name: string) => `Hide "${name} is available now"`,
-  change: "Change",
-  stop: "Stop",
-  /** Closes the small week without saving. */
-  cancel: "Cancel",
-  /** Under the small week, which draws 7 AM to 10 PM at first (plans/150). */
-  wholeDay: "Show the whole day",
-  fewerHours: "Show fewer hours",
   /**
    * For the host: on her home page, the way to her hours, where the numbers stand (plans/162: the number is people).
    * "… for a time with you" since 24 December 2026 (the founder's choice among three; before: "… for an opening").
@@ -260,13 +255,4 @@ export const WAIT_WORDS = {
   waiting: (people: number) => `${WAIT_WORDS.waitingPeople(people)} ${people === 1 ? "is" : "are"} waiting for a time with you`,
   /** How that sentence begins: the part the row draws in bold. */
   waitingPeople: (people: number): string => (people === 1 ? "1 person" : `${people} people`),
-  /** On the person's own Following page. */
-  listTitle: "Waiting for a time",
-  /** Said once after saving, stopping, or when something is refused. */
-  nowSaved: "Saved.",
-  nowStopped: "Stopped.",
-  noMarks: "Mark at least one hour.",
-  tooMany: `You are waiting for ${WAIT_HOURS.perPerson} hosts already. Stop one first.`,
-  notNow: "That cannot be saved right now.",
-  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
 } as const;

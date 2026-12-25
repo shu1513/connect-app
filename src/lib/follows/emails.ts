@@ -21,6 +21,7 @@ import { isUnsubscribeToken, unsubscribeHeaders, unsubscribeTokenFor, unsubscrib
 import { projectsOnFor } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { dropWaiting, FollowError, lockFollowers } from "./follows";
+import { FOLLOW_REFUSALS } from "./refusal-words";
 import { EMAILS, followEmailsAddress, followEmailsOn, insideHours } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -325,16 +326,16 @@ export async function followEmailProblem(key: string, at: Date, to?: string): Pr
  */
 export async function saveChoices(input: { followerId: string; hostId: string; tellOnline?: boolean; tellPosts?: boolean; hours?: { from: number; to: number } | null; now: Date }): Promise<void> {
   const { followerId, hostId } = input;
-  if (!followEmailsOn()) throw new FollowError("These emails are not available at the moment. Nothing was changed.");
+  if (!followEmailsOn()) throw new FollowError(FOLLOW_REFUSALS.emailsNotNow);
   await db.transaction(async (tx) => {
     await lockFollowers(tx, [followerId]);
     const [line] = await tx.select().from(schema.follows).where(pair(followerId, hostId));
-    if (!line || line.unfollowedAt) throw new FollowError("You do not follow this host. Nothing was changed.");
+    if (!line || line.unfollowedAt) throw new FollowError(FOLLOW_REFUSALS.notFollowing);
     const online = input.tellOnline ?? line.tellOnline;
     const posts = input.tellPosts ?? line.tellPosts;
     if ((online && !line.tellOnline) || (posts && !line.tellPosts)) {
       const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, followerId));
-      if (!me || me.closedAt || me.pausedAt) throw new FollowError("Your account is paused, so emails can be switched off but not on. Nothing was changed.");
+      if (!me || me.closedAt || me.pausedAt) throw new FollowError(FOLLOW_REFUSALS.pausedOn);
     }
     await tx
       .update(schema.follows)
