@@ -16,7 +16,7 @@ import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { invite } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { hostRefusalSaid, hostSaidIn } from "@/lib/membership/host-said";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
 import { answerRequest, askForRefund, closeRequest, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
@@ -73,12 +73,15 @@ export async function inviteAfterCallAction(formData: FormData) {
   const callId = String(formData.get("callId") ?? "");
   const access = await callForParticipant(callId, user.id);
   if (!access || access.role !== "host") redirect("/");
-  let notice: string = CONTACTS_WORDS.invited;
+  // Said in her language (plans/171, part 4, piece 4d): what the button answers, and a refusal from the sentence it carries.
+  const language = await viewerLanguage();
+  const said = hostSaidIn(language);
+  let notice: string = said.invited;
   try {
     await invite({ hostId: user.id, customerId: access.call.customerId, now: new Date() });
   } catch (error) {
     if (!(error instanceof MembershipError)) console.error("[membership] could not invite after a call", error);
-    notice = error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong;
+    notice = error instanceof MembershipError ? hostRefusalSaid(error, language) : said.wrong;
   }
   redirect(withNotice(`/calls/${callId}/results`, notice));
 }

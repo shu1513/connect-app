@@ -30,7 +30,9 @@ import { MESSAGE_REFUSALS } from "@/lib/conversations/refusal-words";
 import { limitWords, refusalWords } from "@/lib/conversations/words";
 import { HOME_HOST_WORDS, messageToSaid } from "@/lib/home/home-host-words";
 import { translated } from "@/lib/home/translated";
-import { followingFor, inSentences, named, namedInside, readChoices } from "./people";
+import { HOST_MEMBERSHIP_WORDS } from "@/lib/membership/host-sentences";
+import { ENGLISH_HOST, hostSaid } from "@/lib/membership/host-words";
+import { followingFor, inSentences, memberSinceFor, named, namedInside, readChoices } from "./people";
 
 describe("a name with an email address in it is never sent to the app", () => {
   it("a person who saved their address as their name is called by what they are to the reader", () => {
@@ -83,6 +85,24 @@ describe("a name with an email address in it is never sent to the app", () => {
   it("a sentence made with a real name is left exactly as it is, also a name written small", () => {
     const ben = named("ben", "customer");
     expect(inSentences(refusalWords(MESSAGE_REFUSALS, "not_taking", ben.inWords, "en"), ben)).toBe("ben is not taking messages right now.");
+  });
+});
+
+describe("\"Member since\" on the screen about one person", () => {
+  const since = new Date("2026-10-06T10:00:00.000Z");
+
+  it("for a German reader the old field keeps its English label, whatever the German sentence looks like; the whole sentence travels beside it", () => {
+    // A translation that puts the day FIRST, and one with words AFTER the day: an app from before piece 4d writes
+    // `label` and then an English day, so `label` must be "Member since" and never a piece of these.
+    for (const theirs of ["Seit <when></when> Mitglied", "<when></when>: Mitglied geworden", "Mitglied seit dem <when></when> dabei"]) {
+      const german = hostSaid({ ...ENGLISH_HOST, words: translated(HOST_MEMBERSHIP_WORDS, { memberSinceDay: [HOST_MEMBERSHIP_WORDS.memberSinceDay, theirs] }) }, "de");
+      const sent = memberSinceFor(since, german);
+      expect(sent.label).toBe("Member since");
+      expect(sent.at).toBe(since.toISOString());
+      expect(sent.said?.map((part) => (typeof part === "string" ? part : "time" in part ? "<when></when>" : part.bold)).join("")).toBe(theirs);
+    }
+    // In English, as it always was.
+    expect(memberSinceFor(since, hostSaid(ENGLISH_HOST, "en"))).toEqual({ label: "Member since", at: since.toISOString(), said: ["Member since ", { time: since.toISOString() }] });
   });
 });
 

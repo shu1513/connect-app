@@ -1,6 +1,7 @@
 import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange } from "../../../src/lib/app-door/types";
 import { addressFor, readAnswer, UNREACHABLE } from "./api-rules";
-import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, typedFrom } from "./host-membership-rules";
+import { MEMBERSHIP_TOTAL_WORDS, monthTotalWords } from "../../../src/lib/home/membership-total";
+import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalSaidOf, typedFrom } from "./host-membership-rules";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
@@ -212,6 +213,23 @@ describe("what became of a step, as far as the phone can tell", () => {
 });
 
 describe("the form that asks what a change would do", () => {
+  it("the line \"Members pay … a month.\" is said from the two sentences the server sent, in their language (plans/171, piece 4d)", () => {
+    const typed = { typedPrice: "7.50", minutes: 60, timeWords: "1 Stunde", regularPricePer15Cents: 1000 };
+    // A made-up German of both, the blanks in another order.
+    const german = { words: { membersPay: "Im Monat zahlen Mitglieder {amount}.", membersPayRegular: "Dein regulärer Preis für {time} ist {regular}. Im Monat zahlen Mitglieder {amount}." }, language: "de" };
+    const said = totalSaidOf({ ...change, total: german });
+    expect(said).toEqual(german);
+    expect(monthTotalWords(typed, said?.words, said?.language)).toBe("Dein regulärer Preis für 1 Stunde ist $40.00. Im Monat zahlen Mitglieder $30.00.");
+    // The sentence still waits for its translation: English whole, the time too.
+    const waiting = totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "de" } });
+    expect(monthTotalWords(typed, waiting?.words, waiting?.language)).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
+    // An older server sends none, and something that is not two sentences and a known language is not used: English, as before.
+    expect(totalSaidOf(change)).toBeNull();
+    expect(totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month." }, language: "de" } as never })).toBeNull();
+    expect(totalSaidOf({ ...change, total: { ...german, language: "xx" } })).toBeNull();
+    expect(monthTotalWords({ ...typed, timeWords: "1 hour" })).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
+  });
+
   it("starts from the server's values, and knows when they have changed", () => {
     expect(typedFrom(change)).toEqual({ on: true, price: "7.50", minutes: 120 });
     expect(formKey(change)).toBe(formKey({ ...change, button: "Other words" }));
@@ -230,6 +248,21 @@ describe("the form that asks what a change would do", () => {
     expect(timeBeside(choices, 30, -1)).toBe(30);
     // A time the list does not have becomes the list's first.
     expect(timeBeside(choices, 90, 1)).toBe(30);
+  });
+
+  it("says a time in the asker's language where the server sent that beside the English, and in English where not", () => {
+    const german = [{ minutes: 30, words: "30 minutes", said: "30 Minuten" }, { minutes: 60, words: "1 hour", said: "1 Stunde" }, { minutes: 120, words: "2 hours" }];
+    expect(isHostMembership({ ...page, change: { ...change, time: { ...change.time, choices: german } } })).toBe(true);
+    expect(timeChosen(german, 60)).toBe("1 Stunde");
+    expect(timeSaid(german[0])).toBe("30 Minuten");
+    // A server from before plans/171, part 4, and every answer in English, sends the English alone.
+    expect(timeChosen(german, 120)).toBe("2 hours");
+    expect(timeSaid(change.time.choices[0])).toBe("30 minutes");
+    for (const said of [1, "", " ", null]) expect(isHostMembership({ ...page, change: { ...change, time: { ...change.time, choices: [{ minutes: 30, words: "30 minutes", said }] } } } as unknown as AppHostMembership)).toBe(false);
+    // The month's line takes the asker's form into its own sentence once that is translated, and writes English into it while it waits.
+    const input = { typedPrice: "20", minutes: 60, timeWords: timeChosen(german, 60) ?? "", regularPricePer15Cents: 2500 };
+    expect(monthTotalWords(input, { membersPay: "Mitglieder zahlen {amount} im Monat.", membersPayRegular: "Mitglieder zahlen {amount} im Monat. Ihr regulärer Preis für {time} ist {regular}." }, "de")).toBe("Mitglieder zahlen $80.00 im Monat. Ihr regulärer Preis für 1 Stunde ist $100.00.");
+    expect(monthTotalWords(input, MEMBERSHIP_TOTAL_WORDS, "de")).toBe("Members pay $80.00 a month. Your regular price for 1 hour is $100.00.");
   });
 
   it("sends what was typed exactly as it was typed, in an address the app may ask", () => {

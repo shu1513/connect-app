@@ -164,6 +164,10 @@ import { DELETE_ACCOUNT_REFUSALS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WORDS } f
 import { DELETE_ACCOUNT_WEB_TERMS } from "@/lib/profiles/delete-web-terms";
 import { PAUSED_ACCOUNT_TERMS } from "@/lib/safety/paused-words";
 import { EMAIL_CHOICES_WORDS } from "@/lib/notifications/unsubscribe-words";
+import { HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_WORDS } from "@/lib/membership/host-sentences";
+import { HOST_MEMBERSHIP_APP_WORDS } from "@/lib/home/host-membership-app-words";
+import { INSIGHTS_MEMBERS_WORDS } from "@/lib/posts/member-words";
+import { INSIGHTS_WEB_WORDS } from "@/lib/posts/insights-web-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -500,6 +504,20 @@ export const AREAS = {
   "delete-account-refusals": DELETE_ACCOUNT_REFUSALS,
   /** The page of a paused account: that it is paused, what the person can still do, where to write, and why, with the reasons a pause keeps in the database as a person reads them (the app's own pauses, a rule's title, the check under 18) (piece 4i). What is saved stays English; `pauseReasonSaid` looks the sentence up when it is shown. The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the website says it. */
   "paused-account-terms": PAUSED_ACCOUNT_TERMS,
+  /** A host's own membership as she reads it (piece 4d): the "Membership" part of Hosting with her form and her members, the page that shows a change before it is saved, the membership lines on her list of people, and the few lines only the phone app's host screen says. Sent to the apps by the server, filled in; the apps do not carry it. */
+  "host-membership": HOST_MEMBERSHIP_WORDS,
+  /** What a host is told about her membership's money and about what her steps do: what members pay and what that leaves her after our fee, what switching it off or changing it does, what pausing, ending and an offer of less or more time do, the warning before she ends one, and what she is told after each step (piece 4d). She goes ahead on it, so it is an area of its own: a round of translating can leave it out until a lawyer has read it. Only the server says it. */
+  "host-membership-terms": HOST_MEMBERSHIP_TERMS,
+  /** What only the website's pages of a host's membership say: the ways around and the browser tab's title (piece 4d). The door for the phone apps never reads it. */
+  "host-membership-web": HOST_MEMBERSHIP_WEB_WORDS,
+  /** What a host's own membership step is refused with where the step itself refuses (piece 4d). Only the server says it. */
+  "host-membership-refusals": HOST_MEMBERSHIP_REFUSALS,
+  /** What the phone apps' two screens of a host's membership say by themselves: the line under "Not found" on each, and "Less time" and "More time" (piece 4d). The apps carry it. */
+  "host-membership-app": HOST_MEMBERSHIP_APP_WORDS,
+  /** What "Insights" and the lines about visits to her page say about a host's members: "12 members", "$300.00 a month", "3 new members" (piece 4d). Only the server says it. */
+  "insights-members": INSIGHTS_MEMBERS_WORDS,
+  /** What "Insights" says about tips (piece 4d). Only the website's page reads the area: a phone store does not allow an app to name a tip. (The apps' door says this line, in English, only while the founder's switch for tips in the apps is on.) */
+  "insights-web": INSIGHTS_WEB_WORDS,
   /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
   "email-choices": EMAIL_CHOICES_WORDS,
 } as const satisfies Record<string, unknown>;

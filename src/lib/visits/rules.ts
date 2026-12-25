@@ -12,6 +12,7 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { INSIGHTS_ENGLISH, INSIGHTS_WORDS, type InsightsSaid } from "@/lib/home/insights-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
+import { INSIGHTS_MEMBERS_WORDS, type InsightsMembersWords } from "@/lib/posts/member-words";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -109,9 +110,6 @@ export function visitMark(day: string, hostId: string, address: string, browser:
   return markFor("page-visit", day, hostId, address, browser);
 }
 
-// plans/171, part 4. (The words of a membership stay English until their part of the plan.)
-const newMembers = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "new member" : "new members"}`;
-
 export type VisitNumbers = { visits: number; requests: number; members: number };
 
 /**
@@ -137,15 +135,17 @@ function longDay(day: Date, language: Language): string {
  * visits are counted (choice L). With `membersNamed` false no members are named at all: that is the phone apps'
  * line while their own memberships switch is off (choice K, part 2).
  *
- * `said`: the area "insights" in the reader's language (English when left out).
+ * `said`: the area "insights" in the reader's language (English when left out). `withMembers`: the same two lines
+ * with her new members at their end, each a whole sentence of its own (the area "insights-members"; plans/171,
+ * part 4, piece 4d), in the reader's language too.
  */
-export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null; membersNamed?: boolean }, said: InsightsSaid = INSIGHTS_ENGLISH): string[] {
+export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null; membersNamed?: boolean }, said: InsightsSaid = INSIGHTS_ENGLISH, withMembers: Pick<InsightsMembersWords, "visitsLast" | "visitsBefore"> = INSIGHTS_MEMBERS_WORDS): string[] {
   const { last, before, since } = input;
   const words = said.words.visits;
   const members = input.membersNamed !== false && (input.offersMembership || last.members > 0 || (before?.members ?? 0) > 0);
-  const withMembers = (line: string, numbers: VisitNumbers) => (members ? `${line} · ${newMembers(numbers.members)}` : line);
-  const lines = [withMembers(say(words.last, { days: VISITS.periodDays, visits: last.visits, requests: last.requests }, said.language), last)];
-  if (before) lines.push(withMembers(say(words.before, { days: VISITS.periodDays, visits: before.visits, requests: before.requests }, said.language), before));
+  const line = (plain: string, named: string, numbers: VisitNumbers) => say(members ? named : plain, { days: VISITS.periodDays, visits: numbers.visits, requests: numbers.requests, members: numbers.members }, said.language);
+  const lines = [line(words.last, withMembers.visitsLast, last)];
+  if (before) lines.push(line(words.before, withMembers.visitsBefore, before));
   // The day stands inside the sentence, so it follows it: English while the sentence still waits.
   lines.push(since ? say(words.estimateSince, { day: longDay(since, sentenceLanguage(words.estimateSince, INSIGHTS_WORDS.visits.estimateSince, said.language)) }, said.language) : words.estimate);
   return lines;

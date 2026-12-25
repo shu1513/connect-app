@@ -260,8 +260,8 @@ export default async function HostPage(props: PageProps<"/host">) {
     ["profile", said.jump.profile],
     ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", accountsMine.intro.navigation]] : []), ["photo", said.jump.photo]] : []),
     ["paid", said.jump.paid],
-    // plans/171, part 4 (piece 4d). (This word is never in an area the phone apps carry.)
-    ["membership", "Membership"],
+    // The area "host-membership", which the phone apps do not carry (piece 4d).
+    ["membership", words(language, "host-membership").title],
     // The area "project", which only the website reads (piece 4k).
     ...(projectsOn ? [["project", words(language, "project").jump]] : []),
     ["cancelling", said.jump.cancelling],

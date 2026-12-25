@@ -7,6 +7,9 @@ import type { AppCheckInSaved, AppNotLatelyHidden, AppNoteSaved } from "@/lib/ap
 import { CalendarError } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { takeBackInvitation } from "@/lib/membership/join";
+import { hostSaidIn } from "@/lib/membership/host-said";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
+import { membershipRefusedFor } from "@/lib/membership/refused";
 import { MembershipError } from "@/lib/membership/rules";
 import { checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
@@ -14,7 +17,6 @@ import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { reminderSaidIn } from "@/lib/people/reminder-said";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
@@ -72,7 +74,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key, asked.language);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
   const position = switchesForApps(asked.switches).memberships;
-  if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");
+  if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off", undefined, undefined, asked.language);
   const now = new Date();
   const contact = await contactByKey(me.id, key, now);
   if (!contact || !contact.wasMyCustomer) return refuse("not_found");
@@ -141,7 +143,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     else {
       // Only the invitation the button was shown for. One that ran out, was answered, or was replaced by a newer one is not taken back.
       const open = await openInvitationByMark(me.id, contact.userId, (sent as { invitation?: unknown } | null)?.invitation, now);
-      if (!open) return refuse("not_valid", CONTACTS_WORDS.invitationNotOpen);
+      // (The sentence the taking back itself refuses with, src/lib/membership/join.ts: said from the sentence, in the asker's language.)
+      if (!open) return refuseWith("not_valid", new MembershipError(MEMBERSHIP_REFUSALS.invitationAnswered), asked.language);
       // The invitation's own id goes along: the taking back compares it once more with the row locked, so an
       // invitation that replaced this one in the meantime is not the one that ends.
       const { membershipId, inviteId } = open;
@@ -150,11 +153,11 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   } catch (error) {
     // What her hours are refused with (the screen "Invite Sam" saves them first) knows its sentence, and is said in the asker's language.
     if (error instanceof CalendarError) return refuseWith("not_valid", refusedFor(error, asked.language), asked.language);
-    // plans/171, part 4. (What a membership's own rules refuse an invitation with.)
-    const hers = error instanceof MembershipError;
-    if (!hers) console.error("[membership] an invitation step failed for the app", error);
-    return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
+    // What a membership's own rules refuse an invitation with knows its sentence too: said in the asker's language, with a length of time in it written their way.
+    if (error instanceof MembershipError) return refuseWith("not_valid", membershipRefusedFor(error, asked.language), asked.language);
+    console.error("[membership] an invitation step failed for the app", error);
+    return refuse("not_valid", hostSaidIn(asked.language).wrong, undefined, asked.language);
   }
   const write = asked.switches.appConversations && !asked.switches.conversationsOff;
-  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write, asked.language));
+  return answer(await contactsFor(me, position, new Date(), step === "invite" ? hostSaidIn(asked.language).invited : hostSaidIn(asked.language).invitationTakenBack, write, asked.language));
 }

@@ -56,6 +56,17 @@ describe("the website's buttons, which pass nothing of the app's", () => {
   });
 });
 
+describe("a step says what it did in the language it is handed (plans/171, piece 4d)", () => {
+  it("English without one; and, with nothing translated yet, English for a German reader too", async () => {
+    expect(await pauseMember({ membershipId: MEMBERSHIP, hostId: HOST, now, language: "de" })).toBe(HOST_WORDS.pausedAfterMonth);
+    expect(await pauseMember({ membershipId: MEMBERSHIP, hostId: HOST, forApp: true, now, language: "de" })).toBe(HOST_APP_WORDS.pausedAfterMonth);
+    expect(await undoPause({ membershipId: MEMBERSHIP, hostId: HOST, now, language: "en" })).toBe(HOST_WORDS.undone);
+    expect(await endMember({ membershipId: MEMBERSHIP, hostId: HOST, sure: true, forApp: true, now, language: "de" })).toBe(HOST_APP_WORDS.ended);
+    // The refusal of the step itself is thrown as its entry, whatever the language: whoever catches it says it.
+    await expect(endMember({ membershipId: MEMBERSHIP, hostId: HOST, sure: false, now, language: "de" })).rejects.toMatchObject({ sentence: "Nothing was ended. Press \"End membership\" and answer the question first." });
+  });
+});
+
 describe("the phone app's addresses", () => {
   it("\"Pause\" hands the money function what the host was shown, and says only how the record stands", async () => {
     const expected = { monthId: MONTH, effect: "now" as const };

@@ -54,16 +54,26 @@ describe("the list of people, as the website and the app both say it", () => {
 
   it("the website's own files read these sentences from here", () => {
     // The list and the page about one person say their own in the reader's language since plans/171, piece 3t (the
-    // area "people": src/lib/home/people-words.test.ts). What is left here is what a host reads about managing a
-    // membership from that page, which is part 4.
+    // area "people": src/lib/home/people-words.test.ts). What a host reads about a membership from that page is said
+    // in her language too since part 4, piece 4d (the area "host-membership": `hostSaidIn`): the pages read none of
+    // it from the old English object any more, which is kept for the check scripts.
     const contacts = readFileSync("src/app/contacts/page.tsx", "utf8");
     expect(contacts).toContain("standingWord(membershipStanding(");
     const membership = readFileSync("src/app/contacts/membership.tsx", "utf8");
-    for (const key of ["invitedBefore", "invitedAfter", "takeBack", "joining", "member", "memberSince", "pausedMember", "invite("]) expect(membership, key).toContain(`CONTACTS_WORDS.${key}`);
+    for (const piece of ["said.invitedOpen(standing.expiresAt)", "said.takeBackInvitation", "people.joining", "people.member", "said.memberSinceDay(since)", "people.pausedMember", "said.invite(() => props.name)", "said.manage"]) expect(membership, piece).toContain(piece);
     expect(membership).toContain("membershipStanding(props.link, props.canInvite, props.now)");
     const contactActions = readFileSync("src/app/contacts/actions.ts", "utf8");
-    for (const key of ["invited", "takenBack", "wentWrong"]) expect(contactActions, key).toContain(`CONTACTS_WORDS.${key}`);
-    expect(readFileSync("src/app/host/membership.tsx", "utf8")).toContain("CONTACTS_WORDS.seeInvitations");
+    for (const piece of ["hostSaidIn(language).invited", "hostSaidIn(language).invitationTakenBack", 'words(language, "call").wentWrong', "hostRefusalSaid(error, language)"]) expect(contactActions, piece).toContain(piece);
+    expect(readFileSync("src/app/host/membership.tsx", "utf8")).toContain("said.seeInvitations");
+    for (const page of [membership, contactActions, readFileSync("src/app/host/membership.tsx", "utf8")]) expect(page).not.toContain("CONTACTS_WORDS");
+    // The old object says the same English, each entry built on its area's (not a second copy).
+    expect([CONTACTS_WORDS.invitedBefore, CONTACTS_WORDS.invitedAfter]).toEqual(["Invited to your membership. The invitation is open until", "."]);
+    expect([CONTACTS_WORDS.takeBack, CONTACTS_WORDS.memberSince, CONTACTS_WORDS.manage, CONTACTS_WORDS.manageClose]).toEqual(["Take the invitation back", "Member since", "Manage membership", "Close"]);
+    expect(CONTACTS_WORDS.invite("Sam")).toBe("Invite Sam to my membership");
+    expect(CONTACTS_WORDS.invited).toBe("Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.");
+    expect(CONTACTS_WORDS.takenBack).toBe("The invitation was taken back. Its place is free again, and they were told.");
+    expect(CONTACTS_WORDS.wentWrong).toBe("Something went wrong. Nothing was changed. Please try again.");
+    expect(CONTACTS_WORDS.seeInvitations).toBe("See them, or take one back");
   });
 
   it("the sentence for an invitation that is no longer open is the one the taking back itself refuses with", () => {

@@ -7,7 +7,9 @@
  * "feed", "posts", "posts-refusals" and "insights" (src/lib/home/feed-words.ts, src/lib/home/text-post-words.ts,
  * ./post-refusals.ts, src/lib/home/insights-words.ts; piece 3u). The pages and the phone apps' door say them from
  * there in the reader's language. What is kept here is the English under the names it had, word for word and built
- * on those areas (not a second copy), because the check scripts read it; and the few words that wait for part 4.
+ * on those areas (not a second copy), because the check scripts read it. What "Insights" says about her members
+ * and about tips are two small areas of their own ("insights-members", ./member-words.ts; "insights-web",
+ * ./insights-web-words.ts; part 4, piece 4d).
  */
 import { ACCOUNTS_WORDS, type AccountsWords } from "@/lib/home/accounts-words";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -15,11 +17,13 @@ import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { FEED_WORDS, friendlyTime } from "@/lib/home/feed-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
-import { aboutEarnedSaid, aboutTalkedSaid, earnedParts, INSIGHTS_ENGLISH, INSIGHTS_WORDS, talkedParts, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
+import { aboutEarnedSaid, aboutTalkedSaid, earnedParts, INSIGHTS_ENGLISH, INSIGHTS_WORDS, numberSaid, talkedParts, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { countSaidOf, POSTS_ENGLISH, TEXT_POST_WORDS, type PostsSaid } from "@/lib/home/text-post-words";
+import { INSIGHTS_WEB_WORDS, type InsightsWebWords } from "./insights-web-words";
+import { INSIGHTS_MEMBERS_WORDS, type InsightsMembersWords } from "./member-words";
 import { POST_REFUSALS } from "./post-refusals";
 import { TEXT_POSTS } from "./text-rules";
 import { VIDEO_WORDS, type VideoWords } from "./video-words";
@@ -118,21 +122,6 @@ export const TEXT_WORDS = {
 } as const;
 
 /**
- * What is left of the words of "Insights" here: the ones about her members, which wait for part 4 of the plan and
- * stay English until then. Everything else is the area "insights" (src/lib/home/insights-words.ts).
- */
-// plans/171, part 4.
-export const RESULT_WORDS = {
-  /**
-   * After what she talked and earned (the founder's wording, 23 December 2026): "12 members · $300.00 a month". The
-   * members she has right now, and what they pay for a month added up: three members at $100.00 each are "$300.00
-   * a month". Neither part is there for a host without a member.
-   */
-  members: (count: number) => (count === 1 ? "member" : "members"),
-  aMonth: "a month",
-} as const;
-
-/**
  * The count beside "Post": nothing while nothing is written, then how many characters are left ("482 left"), red
  * from 20 left down, and past the end how many are too many ("3 over"). `has` is the length by the server's reading.
  * `said`: the area "posts" in the reader's language (English when left out).
@@ -176,14 +165,37 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
 export type TotalPart = { kind: "talked" | "earned" | "members" | "aMonth"; amount: string; word: string; value: number };
 
 /** The English word after an amount ("talked", "earned"): what is left of the area's sentence without its amount. */
-const wordAfter = (sentence: string): string =>
-  sentenceParts(sentence, { amount: "" }, {}, ENGLISH)
+const wordAfter = (sentence: string, values: Record<string, string | number> = {}): string =>
+  sentenceParts(sentence, { ...values, amount: "" }, {}, ENGLISH)
     .filter((part): part is string => typeof part === "string")
     .join("")
     .trim();
 
 /** "talked" and "earned", for a copy of the phone app from before piece 3u, which writes an amount and then its word. */
 export const AMOUNT_WORDS = { talked: wordAfter(INSIGHTS_WORDS.talked), earned: wordAfter(INSIGHTS_WORDS.earned) } as const;
+
+/**
+ * The words of "Insights" about her members, in English under the names they had, each what is left of its area's
+ * sentence without its amount (the area "insights-members", ./member-words.ts): what a copy of the phone app from
+ * before piece 3u writes after an amount. A screen of today asks `totalSaid` for the part as a sentence.
+ *
+ * After what she talked and earned (the founder's wording, 23 December 2026): "12 members · $300.00 a month". The
+ * members she has right now, and what they pay for a month added up: three members at $100.00 each are "$300.00
+ * a month". Neither part is there for a host without a member.
+ */
+export const RESULT_WORDS = {
+  members: (count: number) => wordAfter(INSIGHTS_MEMBERS_WORDS.members, { count }),
+  aMonth: wordAfter(INSIGHTS_MEMBERS_WORDS.aMonth),
+} as const;
+
+/**
+ * The sentences of "Insights" that are not the area "insights": about her members (the area "insights-members"),
+ * and about tips (the area "insights-web"), each as said to the reader. `tips` is handed in by the website's page
+ * alone. The phone apps' door never reads that area: it says the line that names tips only while the founder's
+ * switch for tips in the apps is on, and then in English, as it always was there. English when nothing is handed in.
+ */
+export type TotalsMore = { members: InsightsMembersWords; tips?: InsightsWebWords };
+const MORE_ENGLISH: TotalsMore = { members: INSIGHTS_MEMBERS_WORDS, tips: INSIGHTS_WEB_WORDS };
 
 /** What she talked, as a part of that line. Null with nothing to say: never "0 minutes talked". */
 export function talkedTotal(seconds: number): TotalPart | null {
@@ -195,11 +207,14 @@ export function talkedTotal(seconds: number): TotalPart | null {
 export const earnedTotal = (cents: number, amount: string): TotalPart => ({ kind: "earned", amount, word: AMOUNT_WORDS.earned, value: cents });
 
 /** One part of the line as a sentence in the reader's language, its amount to stand out: "9 hours 30 minutes talked". */
-export function totalSaid(part: TotalPart, said: InsightsSaid = INSIGHTS_ENGLISH): SentencePart[] {
+export function totalSaid(part: TotalPart, said: InsightsSaid = INSIGHTS_ENGLISH, more: TotalsMore = MORE_ENGLISH): SentencePart[] {
   if (part.kind === "talked") return talkedParts(part.value, said) ?? [];
   if (part.kind === "earned") return earnedParts(part.value, said) ?? [];
-  // plans/171, part 4.
-  return [{ bold: part.amount }, ` ${part.word}`];
+  // "$300.00 a month": the money as it is written everywhere.
+  if (part.kind === "aMonth") return sentenceParts(more.members.aMonth, { amount: part.amount }, {}, said.language);
+  // "12 members": the number stands inside the sentence, so it is written the way of the language that sentence is said in.
+  const written = sentenceLanguage(more.members.members, INSIGHTS_MEMBERS_WORDS.members, said.language);
+  return sentenceParts(more.members.members, { amount: numberSaid(part.value, written), count: part.value }, {}, said.language);
 }
 
 /**
@@ -209,18 +224,24 @@ export function totalSaid(part: TotalPart, said: InsightsSaid = INSIGHTS_ENGLISH
  * the two are not to be added. "tips included" is said only while tips are switched on (in the phone apps: on for
  * the apps; a tip is never named there otherwise). Empty with no part to explain: then there is no "i".
  *
- * `said`: the area "insights" in the reader's language (English when left out). The lines that name her members or
- * tips wait for part 4 of the plan and stay English until then.
+ * `said`: the area "insights" in the reader's language (English when left out). `more`: the lines that name her
+ * members or tips, as said to the reader (`TotalsMore`).
  */
-export function totalsAbout(parts: ReadonlyArray<TotalPart>, days: number, tips: boolean, said: InsightsSaid = INSIGHTS_ENGLISH): string[] {
+export function totalsAbout(parts: ReadonlyArray<TotalPart>, days: number, tips: boolean, said: InsightsSaid = INSIGHTS_ENGLISH, more: TotalsMore = MORE_ENGLISH): string[] {
   const of = (kind: TotalPart["kind"]) => parts.find((one) => one.kind === kind) ?? null;
   const [talked, earned, aMonth, members] = [of("talked"), of("earned"), of("aMonth"), of("members")];
+  const about = more.members;
+  // The time she talked stands INSIDE its sentence, so it follows it: English while the sentence still waits.
+  const talkedWithMembers = (seconds: number): string | null => {
+    const amount = talkSaid(seconds, sentenceLanguage(about.aboutTalked, INSIGHTS_MEMBERS_WORDS.aboutTalked, said.language) === said.language ? said : INSIGHTS_ENGLISH);
+    return amount === null ? null : say(about.aboutTalked, { amount }, said.language);
+  };
+  // The line that names tips: the website's page hands its sentence in; anyone else gets it in English (the apps'
+  // door, which asks for it only while tips are switched on for the apps).
+  const earnedWithTips = (amount: string): string => (more.tips ? say(more.tips.aboutEarnedTips, { amount, days }, said.language) : say(INSIGHTS_WEB_WORDS.aboutEarnedTips, { amount, days }, ENGLISH));
   return [
-    // plans/171, part 4.
-    talked ? (members ? `Talked: ${talked.amount} in your calls, members' calls included.` : aboutTalkedSaid(talked.value, said)) : null,
-    // plans/171, part 4.
-    earned ? (tips ? `Earned: ${earned.amount} received in these ${days} days, tips included, after fees.` : aboutEarnedSaid(earned.value, days, said)) : null,
-    // plans/171, part 4.
-    aMonth && members ? `A month: your ${members.value === 1 ? "member pays" : `${members.amount} members pay`} ${aMonth.amount} each month, before fees.` : null,
+    talked ? (members ? talkedWithMembers(talked.value) : aboutTalkedSaid(talked.value, said)) : null,
+    earned ? (tips ? earnedWithTips(earned.amount) : aboutEarnedSaid(earned.value, days, said)) : null,
+    aMonth && members ? say(about.aboutAMonth, { count: members.value, amount: aMonth.amount }, said.language) : null,
   ].flatMap((one) => one ?? []);
 }

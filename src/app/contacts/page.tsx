@@ -35,7 +35,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const user = await requireUser(oldKey ? `/contacts?${oldKey}=${encodeURIComponent(String(params[oldKey]))}` : "/contacts");
   const language = await viewerLanguage();
   const said = words(language, "people");
-  // plans/171, part 4. What a step about an invitation answered, said here once the person has left her list: English until then.
+  // What a step about an invitation answered, said here once the person has left her list. It arrives said in her language (./actions.ts).
   const notice = readNotice("/contacts", params);
   const now = new Date();
   const contacts = await contactsOf(user.id, now);

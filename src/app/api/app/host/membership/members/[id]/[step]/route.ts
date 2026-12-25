@@ -1,10 +1,12 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { endSureFor, hostMemberFor, hostMembershipFor, pauseFor, pauseSureFor } from "@/lib/app-door/host-membership";
 import { mayInApp, type MembershipStep } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostAsk } from "@/lib/app-door/types";
 import { endMember, pauseMember, takeBackOffer, undoPause, offerLess, offerMore, takeBackMore } from "@/lib/membership/host-steps";
-import { HOST_APP_WORDS } from "@/lib/membership/host-words";
+import { HOST_MEMBERSHIP_REFUSALS } from "@/lib/membership/host-sentences";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
+import { membershipRefusedFor } from "@/lib/membership/refused";
 import { MembershipError, MembershipNotFound } from "@/lib/membership/rules";
 
 /**
@@ -65,25 +67,34 @@ function notKnown(): Response {
  * Every step answers with her membership and her members as they stand afterwards, and a short
  * sentence that says only what the record says. An outcome that is not known is said as exactly
  * that. Who is asking comes from the sign-in.
+ *
+ * Everything is answered in the asker's language (plans/171, part 4, piece 4d): her membership, a question, what a
+ * step did, and a refusal, said from the sentence it carries with a length of time in it written the asker's way
+ * (`membershipRefusedFor`).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/host/membership/members/[id]/[step]">) {
   const { id, step } = await ctx.params;
   const rule = Object.hasOwn(STEPS, step) ? STEPS[step] : null;
   if (!rule) {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : refuse("not_found", undefined, undefined, anyone.language);
   }
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
+  const { language } = asked;
+  /** One of the door's own refusals, in the asker's language. */
+  const no = (code: "not_found" | "switched_off"): Response => refuse(code, undefined, undefined, language);
+  /** A refusal in a sentence of the membership's own, said from the sentence itself. */
+  const notValid = (sentence: string): Response => refuseWith("not_valid", new MembershipError(sentence), language);
   // The apps' switch as the founder's own memberships switch leaves it: off for everyone is "off" here.
   const position = switchesForApps(asked.switches).memberships;
   // THE rule, before anything is read or done.
-  if (!mayInApp(position, rule)) return refuse("switched_off");
+  if (!mayInApp(position, rule)) return no("switched_off");
 
   const now = new Date();
   const member = await hostMemberFor(me.id, id, now);
-  if (!member) return refuse("not_found");
+  if (!member) return no("not_found");
   const membershipId = member.membership.id;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -95,7 +106,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
       // The offer of less time the row showed goes back too (null, or left out: it showed none).
       const shown = typeof sent.month === "string" && sent.month !== "" && effect ? { monthId: sent.month.toLowerCase(), effect, offerId: typeof sent.offer === "string" && sent.offer !== "" ? sent.offer.toLowerCase() : null } : null;
       const stands = pauseFor(member);
-      const question = pauseSureFor(member);
+      const question = pauseSureFor(member, language);
       // A question is answered only by a real "yes" to exactly this month and this effect. Anything else (no answer
       // yet, an answer to a question about another month, a month that has moved on) asks afresh, and nothing is done.
       if (question && stands && !(sent.sure === true && shown?.monthId === stands.month && shown.effect === stands.effect && shown.offerId === stands.offer)) {
@@ -103,48 +114,48 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
         return answer(body);
       }
       // A press that does not say what it was shown is held to nothing, and is refused.
-      if (!shown) return refuse("not_valid", HOST_APP_WORDS.movedOn);
+      if (!shown) return notValid(MEMBERSHIP_REFUSALS.movedOn);
       // The money function compares both once more under its locks, and changes nothing if either differs by then.
-      notice = await pauseMember({ membershipId, hostId: me.id, expected: shown, forApp: true, now });
+      notice = await pauseMember({ membershipId, hostId: me.id, expected: shown, forApp: true, now, language });
     } else if (step === "end") {
       // Only a real "yes" counts. Without one, the question, which names the member; nothing is done.
       if (sent.sure !== true) {
-        const body: AppHostAsk = { ask: endSureFor(member), pause: null };
+        const body: AppHostAsk = { ask: endSureFor(member, language), pause: null };
         return answer(body);
       }
-      notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now });
+      notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now, language });
     } else if (step === "undo-pause") {
       // "Undo" is for the pause the row showed: its moment goes back with the press. A press that names none, or
       // something that is no moment, is held to nothing, and refused.
       const stopped = typeof sent.stopped === "string" && !Number.isNaN(Date.parse(sent.stopped)) ? new Date(sent.stopped) : null;
-      if (stopped === null) return refuse("not_valid", HOST_APP_WORDS.movedOn);
-      notice = await undoPause({ membershipId, hostId: me.id, shownStopAt: stopped, forApp: true, now });
+      if (stopped === null) return notValid(MEMBERSHIP_REFUSALS.movedOn);
+      notice = await undoPause({ membershipId, hostId: me.id, shownStopAt: stopped, forApp: true, now, language });
     } else if (step === "offer-more") {
       // The time is one of the row's list; anything else is refused by the money function in its own sentence.
-      notice = await offerMore({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now });
+      notice = await offerMore({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now, language });
     } else if (step === "offer-less") {
       // The time is one of the row's list; anything else is refused by the money function in its own sentence.
-      notice = await offerLess({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now });
+      notice = await offerLess({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now, language });
     } else if (step === "cancel-more") {
       // "Cancel offer" is for the offer the row showed: a press that names none is held to nothing, and refused.
-      if (typeof sent.offer !== "string" || sent.offer.trim() === "") return refuse("not_valid", HOST_APP_WORDS.movedOn);
-      notice = await takeBackMore({ membershipId, hostId: me.id, offerId: sent.offer, now });
+      if (typeof sent.offer !== "string" || sent.offer.trim() === "") return notValid(MEMBERSHIP_REFUSALS.movedOn);
+      notice = await takeBackMore({ membershipId, hostId: me.id, offerId: sent.offer, now, language });
     } else {
       // Which offer, and which of the two ways, said outright: a missing value is never read as "pause them".
-      if (typeof sent.offer !== "string" || sent.offer.trim() === "" || typeof sent.keep !== "boolean") return refuse("not_valid", HOST_APP_WORDS.chooseHow);
-      notice = await takeBackOffer({ membershipId, hostId: me.id, offerId: sent.offer, keep: sent.keep, forApp: true, now });
+      if (typeof sent.offer !== "string" || sent.offer.trim() === "" || typeof sent.keep !== "boolean") return notValid(HOST_MEMBERSHIP_REFUSALS.chooseHow);
+      notice = await takeBackOffer({ membershipId, hostId: me.id, offerId: sent.offer, keep: sent.keep, forApp: true, now, language });
     }
   } catch (error) {
     // No longer a member's row once the locks were held (an invitation again, or ended meanwhile): as any membership that is not hers to act on.
-    if (error instanceof MembershipNotFound) return refuse("not_found");
+    if (error instanceof MembershipNotFound) return no("not_found");
     // A refusal in the money function's own sentence; anything else means the outcome is not known.
-    if (error instanceof MembershipError) return refuse("not_valid", error.message);
+    if (error instanceof MembershipError) return refuseWith("not_valid", membershipRefusedFor(error, language), language);
     console.error(`[membership] a host's step "${step}" failed for the app (${error instanceof Error ? error.message : "unknown error"})`);
     return notKnown();
   }
   // Done. The answer is her membership as it stands now, in the position the switch has; if it cannot be read at
   // this moment, that is "not known", never "not done".
-  const page = await hostMembershipFor(me, position, new Date(), notice).catch(() => undefined);
+  const page = await hostMembershipFor(me, position, new Date(), notice, language).catch(() => undefined);
   if (page === undefined) return notKnown();
-  return page ? answer(page) : refuse("not_found");
+  return page ? answer(page) : no("not_found");
 }

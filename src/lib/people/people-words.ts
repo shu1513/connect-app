@@ -10,18 +10,21 @@
  * from src/lib/home/following-words.ts (the area "following").
  *
  * The list of her people, the page about one person and "My followers" are said in the reader's language too
- * (plans/171, part 3, piece 3t): their sentences are the area "people" (src/lib/home/people-words.ts). What is
- * left here in English: what she reads about managing a membership on this list, which is part 4; and the two
- * old objects, each entry built on the area's English, for whoever still reads them (the membership steps, the
- * check scripts).
+ * (plans/171, part 3, piece 3t): their sentences are the area "people" (src/lib/home/people-words.ts). So is what
+ * she reads about a membership on this list (part 4, piece 4d: the area "host-membership"). What is left here: the
+ * two old objects, each entry built on its area's English, for whoever still reads them (the check scripts); and
+ * the plain logic that chooses where a person stands.
  */
 import { CALL_WORDS } from "@/lib/home/call-words";
+import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { followersSaid, pastCallsSaid, PEOPLE_WORDS, standingSaid } from "@/lib/home/people-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
+import { HOST_MEMBERSHIP_WORDS } from "@/lib/membership/host-sentences";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
 
 /** The words before a mark of a sentence of the area, in English, as the old objects handed them out: "Also a host:", "2 calls, the last on". */
 const before = (sentence: string, values: Record<string, string | number>, mark: string): string => String(sentenceParts(sentence.replace(new RegExp(`<${mark}>.*</${mark}>`), `<${mark}></${mark}>`), values, { [mark]: "" }, ENGLISH)[0]).trimEnd();
@@ -34,34 +37,37 @@ export const CONTACTS_WORDS = {
   theirPage: PEOPLE_WORDS.theirPage,
   /** The fold-out of a person's calls, with their count: "Past calls (3)" (plans/139, rule 4). Each line: the day, " · ", the length. */
   pastCalls: (calls: number) => pastCallsSaid(PEOPLE_WORDS, calls, ENGLISH),
-  // plans/171, part 4. An invitation to her membership, and what the steps about it answer: English until then.
+  // An invitation to her membership, and what the steps about it answer, are said in the reader's language from
+  // the area "host-membership" (src/lib/membership/host-sentences.ts; plans/171, part 4, piece 4d). These are its
+  // English under the old names, for the check scripts.
   /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
-  invitedBefore: "Invited to your membership. The invitation is open until",
-  invitedAfter: ".",
-  takeBack: "Take the invitation back",
+  invitedBefore: before(HOST_MEMBERSHIP_WORDS.invitedOpen, {}, "when"),
+  invitedAfter: String(sentenceParts(HOST_MEMBERSHIP_WORDS.invitedOpen, {}, { when: "" }, ENGLISH).at(-1)),
+  takeBack: HOST_MEMBERSHIP_WORDS.takeBackInvitation,
   /** Where a person stands with her membership, in a word or two (the founder, 16 December 2026: 'instead of "A member of yours", do just "Member"'; the other two are shortened the same way, plans/139). */
   joining: PEOPLE_WORDS.joining,
   member: PEOPLE_WORDS.member,
   pausedMember: PEOPLE_WORDS.pausedMember,
   /** On the page about one person, in the open: "Member since", and the day follows (plans/164-we-talked.md, rule 17). */
-  memberSince: "Member since",
+  memberSince: before(HOST_MEMBERSHIP_WORDS.memberSinceDay, {}, "when"),
   /** In a person's row on the list, for an invitation that is still open (plans/164, rule 18). */
   invitedShort: PEOPLE_WORDS.invited,
   /** On the page about one person: the way back to the list. */
   backToList: PEOPLE_WORDS.backToList,
   /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
-  manage: "Manage membership",
-  /** The app's words for folding it shut again. */
-  manageClose: "Close",
-  invite: (name: string) => `Invite ${name} to my membership`,
+  manage: HOST_MEMBERSHIP_WORDS.manage,
+  /** The app's words for folding it shut again: "Close", as her home calendar says it (the area "home-calendar"). */
+  manageClose: HOME_CALENDAR_WORDS.close,
+  invite: (name: string) => say(HOST_MEMBERSHIP_WORDS.invite, { name }, ENGLISH),
   /** What the two buttons answer. */
-  invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
-  takenBack: "The invitation was taken back. Its place is free again, and they were told.",
-  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
-  /** For the app, when the invitation a "Take the invitation back" button was shown for is no longer the open one: the sentence the taking back itself refuses with (src/lib/membership/join.ts). */
-  invitationNotOpen: "This invitation was already accepted, or is no longer open.",
+  invited: HOST_MEMBERSHIP_WORDS.invited,
+  takenBack: HOST_MEMBERSHIP_WORDS.invitationTakenBack,
+  // The sentence of a call's page (the area "call"): a sentence stands once.
+  wentWrong: CALL_WORDS.wentWrong,
+  /** For the app, when the invitation a "Take the invitation back" button was shown for is no longer the open one: the sentence the taking back itself refuses with (src/lib/membership/join.ts; the area "membership-refusals"). */
+  invitationNotOpen: MEMBERSHIP_REFUSALS.invitationAnswered,
   /** On a host's membership part of Hosting, beside the count of her open invitations: the way to this list. */
-  seeInvitations: "See them, or take one back",
+  seeInvitations: HOST_MEMBERSHIP_WORDS.seeInvitations,
 } as const;
 
 /**

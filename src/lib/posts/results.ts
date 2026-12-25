@@ -199,8 +199,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
     totals: [talked, earned && earned.cents > 0 ? earnedTotal(earned.cents, moneyText(earned.cents)) : null].flatMap((one) => one ?? []),
     tips,
-    // Never "0 members", never "$0.00 a month".
-    // plans/171, part 4.
+    // Never "0 members", never "$0.00 a month". (`amount` and `word` are the English an old copy of the app writes; a screen of today says each part as a sentence of the area "insights-members".)
     members: [
       members.length > 0 ? ({ kind: "members", amount: members.length.toLocaleString("en-US"), word: RESULT_WORDS.members(members.length), value: members.length } as const) : null,
       members.length > 0 && aMonthCents > 0 ? ({ kind: "aMonth", amount: moneyText(aMonthCents), word: RESULT_WORDS.aMonth, value: aMonthCents } as const) : null,

@@ -13,6 +13,8 @@ import { switchesForApps } from "@/lib/app-door/start";
  * position of the apps' switch (decision 2 as changed): a host must always see whom she takes
  * payments from. What the switch does not allow is left out of the answer, and refused at its own
  * address. Someone with no host profile is "not found".
+ *
+ * Answered in the asker's language (plans/171, part 4, piece 4d).
  */
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
@@ -20,7 +22,7 @@ export async function GET(request: Request) {
   // The apps' switch as the founder's own memberships switch leaves it: off for everyone is "off" here.
   const position = switchesForApps(asked.switches).memberships;
   // THE rule, before anything is read.
-  if (!mayInApp(position, "host_see")) return refuse("switched_off");
-  const page = await hostMembershipFor(asked.person!, position, new Date());
-  return page ? answer(page) : refuse("not_found");
+  if (!mayInApp(position, "host_see")) return refuse("switched_off", undefined, undefined, asked.language);
+  const page = await hostMembershipFor(asked.person!, position, new Date(), null, asked.language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

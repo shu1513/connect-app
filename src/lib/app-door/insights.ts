@@ -29,7 +29,9 @@ import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from
  *
  * `language`: the asker's (plans/171, piece 3u). Every sentence is said in it; a day that stands alone (under the
  * graph, beside a post) is written its way. Her followers' own sentences are the area "people". What names her
- * members waits for part 4 and stays English until then.
+ * members is the area "insights-members" (part 4, piece 4d). The one line that names tips is said here only while
+ * the founder's switch for tips in the apps is on (`switches.tips`: her way to say a tip may be named there), and
+ * then in English, as it always was: this file never reads the area its sentence stands in ("insights-web").
  */
 export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
@@ -51,7 +53,9 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
   // Part 6, the line over the graph. Her members are in it only while the apps show memberships at all.
   const line = [...totals, ...(switches.memberships !== "off" ? members : [])];
   // A tip is named in the apps only while tips are on for them.
-  const about = totalsAbout(line, RESULTS.chartDays, switches.tips, said);
+  // What the line says about her members, in the asker's language.
+  const more = { members: words(language, "insights-members") };
+  const about = totalsAbout(line, RESULTS.chartDays, switches.tips, said, more);
   // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a
   // request; with that line alone, the title and the line are sent, and the days draw nothing.
   const counts = days.map((day) => day.requests);
@@ -67,7 +71,7 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
           // Her members are counted in it only while the apps show memberships at all. `amount` and `word` are what
           // a copy of the app from before piece 3u writes one after the other, in English; `said` is the part as
           // one sentence in the asker's language.
-          totals: line.map((one) => ({ amount: one.amount, word: one.word, said: totalSaid(one, said) })),
+          totals: line.map((one) => ({ amount: one.amount, word: one.word, said: totalSaid(one, said, more) })),
           about: about.length > 0 ? { label: insights.about, lines: about } : null,
           days: days.map((day, index) => ({
             label: insightsDay(day.day, said),

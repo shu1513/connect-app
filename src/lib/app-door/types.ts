@@ -400,7 +400,7 @@ export type AppAsk = { startsAt: string; endsAt: string; count: number };
  * language in effect ("My request: waiting for the host's answer"). Null, or a name the app does not know, or
  * nothing from a server from before it: the app says `words`, the server's English words, after "My request: ".
  */
-export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; standing?: "card" | "waiting" | "keptCard" | null };
+export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; standing?: "card" | "waiting" | "keptCard" | null; /** For a standing without a name (a booking whose month's payment is being taken): the row's whole sentence in the asker's language, and the one a screen reader is told for its block, with blanks for the day, the time and the name (plans/171, part 4, piece 4c). An app that knows them says them in place of `words`. */ line?: string; said?: string };
 
 /**
  * One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end.
@@ -463,7 +463,12 @@ export type AppOwnEnded = { id: string; name: string; startsAt: string; words: s
  * `left`: "45 minutes left". `until`: when the month ends. `book`: the app may offer a booking from it, as the apps'
  * switch for memberships stands (with "use only", not from a month whose money is only held).
  */
-export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null };
+/**
+ * `line`, `bookSaid` (plans/171, part 4, piece 4c): the row's sentence whole, in the asker's language, in parts ("45
+ * minutes" in bold, and the day the month ends for the phone to write), and the word of its link ("Book"). An app
+ * that knows them draws the row from them; `left` stays English for an app built before.
+ */
+export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null; line?: AppPart[]; bookSaid?: string };
 
 /**
  * A request waiting for this host's answer, as the home page lists it. `callsBefore`, `lastCallAt`: how many calls the two
@@ -632,6 +637,8 @@ export type AppHome = {
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[]; groups?: AppRequests["groups"]; all?: string | null };
   /** "My member time": one line for each host. Empty while memberships are off for the apps. */
   memberTime: AppMemberTime[];
+  /** The heading of that box, in the asker's language (plans/171, part 4, piece 4c). Sent with the lines; an app built before it has its own. */
+  memberTimeTitle?: string;
   /** `week` (plans/154): the seven days from today for a host who is not available now and has a time to book in them; null otherwise. A server from before the plan sends none. */
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null; week?: AppWeek | null }> };
   /** Null for a paused person. `made`: whether today's have been made (if not, the app asks for that once the page is up). */
@@ -878,17 +885,27 @@ export type AppHostPage = {
     open: string;
     /** She has invited this viewer: until when the invitation is open. */
     invitedUntil: string | null;
+    /** With `invitedUntil` (plans/171, part 4, piece 4c): the invitation's heading, and the sentence under it in parts, with the moment it is open until for the phone to write. An app that knows it draws the invitation's card from it. */
+    invite?: { title: string; words: AppPart[] };
     /** A membership that is not (or not yet) running, in words. */
     state: { status: "joining" | "unpaid" | "paused"; words: string } | null;
     /** A running membership: the time left, and the times that can be booked with it. */
     member: {
+      /** `left`, `price`: English pieces ("45 minutes left", "$10.00 per 15 minutes") that an app built before plans/171, piece 4c, puts its own English words around. An app since then draws `line`. */
       left: string;
       until: string;
       price: string;
+      /** The time left, until when, and the price, as one whole sentence in the asker's language, in parts: the time in bold, the moment for the phone to write (piece 4c). */
+      line?: AppPart[];
       /** Set while this month's money is only held on the card. */
       held: string | null;
       /** The time left does not cover a call. */
       tooLittle: boolean;
+      /** What the app says then, where no call with the rest by card is offered; that no time is open for the chosen length; what a marked time on the member's calendar is; and what a screen reader is told for "Reserve" there (piece 4c). */
+      tooLittleWords?: string;
+      noTimes?: string;
+      membersOnly?: string;
+      reserveSaid?: string;
       /** Then her shortest call with that time and the rest by card (plans/169): the line that says both parts, and her open times that end inside the paid month. */
       part?: { words: string; minutes: number; starts: string[] } | null;
       /** Whether times can be booked with this month from the app. False where the apps may not take the month's payment and it is only held so far. */
@@ -2557,13 +2574,20 @@ export type AppHostMembership = {
   change: {
     on: { label: string; value: boolean };
     price: { label: string; value: string };
-    time: { label: string; value: number; choices: Array<{ minutes: number; words: string }> };
+    /** `words`: the time in English, whoever asks: an app from before plans/171, piece 4d puts it into its own English sentence. `said`: the same as the asker's language writes it, where that is not the English; an app since then draws it in place of `words`. */
+    time: { label: string; value: number; choices: Array<{ minutes: number; words: string; said?: string }> };
     /**
      * Her regular price for 15 minutes, in cents (null: not known), for the line that says what a month costs a
      * member while she types (plans/123; `monthTotalWords` in src/lib/home/membership-total.ts). An app installed
      * before this does not read it.
      */
     regularPricePer15Cents: number | null;
+    /**
+     * The two sentences of that line as said to the asker (the area "membership-total"), with the asker's language,
+     * for `monthTotalWords` to fill while she types. A server from before plans/171, piece 4d sends none: the app
+     * then says the line in English, as it always did.
+     */
+    total?: { words: { membersPay: string; membersPayRegular: string }; language: string };
     button: string;
     small: string;
   } | null;
@@ -3014,7 +3038,8 @@ export type AppContact = {
    */
   row?: string;
   talked?: { times: number; firstAt: string | null; lastAt: string | null };
-  memberSince?: { label: string; at: string } | null;
+  /** `said`: the whole sentence in parts, its day where the mark stands (plans/171, piece 4d); an app from before it draws `label`, then the day. */
+  memberSince?: { label: string; at: string; said?: AppPart[] } | null;
 };
 
 /**

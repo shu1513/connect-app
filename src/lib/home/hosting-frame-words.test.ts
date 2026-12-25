@@ -137,10 +137,11 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("says nothing about a membership, a project, a contribution, a diary or a tip: the phone apps carry this area", () => {
     const all = sentencesOf(W).map((one) => one.english).join(" ").toLowerCase();
     for (const word of ["member", "project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
-    // The membership's jump link of part 4 stays in the page itself, in English. The project's is said from an area
-    // only the website reads (piece 4k; "Project", src/lib/projects/words.test.ts).
+    // The membership's jump link is said from an area the phone apps do not carry (piece 4d; "Membership",
+    // src/lib/membership/host-said.test.ts). The project's is said from an area only the website reads (piece 4k;
+    // "Project", src/lib/projects/words.test.ts).
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(page).toContain('["membership", "Membership"]');
+    expect(page).toContain('["membership", words(language, "host-membership").title]');
     expect(page).toContain('["project", words(language, "project").jump]');
   });
 

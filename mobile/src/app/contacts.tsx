@@ -8,6 +8,7 @@ import { CustomerVideos } from "@/home/customer-videos";
 import { WeTalkedLines, openPerson } from "@/home/we-talked";
 import { ask, unreachable } from "@/lib/api";
 import { whereNext, type Answer } from "@/lib/api-rules";
+import { plainWords } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
 import { useLanguage, useWords, wordsNow } from "@/lib/language";
@@ -435,9 +436,8 @@ export default function ContactsScreen() {
                 {said && saidAt === one.key ? <Notice>{said}</Notice> : null}
                 {/* For a member, on their own screen: "Member since Oct 6, 2026" in place of "Member". */}
                 {whole && one.memberSince ? (
-                  <Words>
-                    {one.memberSince.label} {dateOnly(one.memberSince.at)}
-                  </Words>
+                  // The whole sentence as the server sends it, its day where the mark stands; a server from before plans/171, piece 4d sends the words before the day only.
+                  <Words>{one.memberSince.said ? plainWords(one.memberSince.said, dateOnly) : `${one.memberSince.label} ${dateOnly(one.memberSince.at)}`}</Words>
                 ) : one.membership ? (
                   <Sentence parts={one.membership.words} />
                 ) : null}

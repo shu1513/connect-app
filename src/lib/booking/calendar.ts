@@ -19,7 +19,7 @@ import { endInvitation } from "@/lib/membership/join";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
 import { cutTouchesSomeone, hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
 import { sql } from "drizzle-orm";
-import { lessTimeProblem, NO_MORE_OFFER } from "@/lib/membership/rules";
+import { lessTimeWhy, NO_MORE_OFFER } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -249,9 +249,9 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
     if (choice.choice === "less") {
       // Only a member whose month has started, and who has no open offer already: one offer at a time.
       if (!member.monthStarted || member.openOfferMinutes !== null) throw new CalendarError(NO.lessOnlyStarted);
-      const problem = lessTimeProblem({ offeredMinutes: choice.minutes ?? 0, minutesNow: member.minutes, shortestCallMinutes });
-      // plans/171, part 4. (What a membership's own rules refuse an offer of less time with: a finished English text.)
-      if (problem) throw new CalendarError(problem);
+      const refused = lessTimeWhy({ offeredMinutes: choice.minutes ?? 0, minutesNow: member.minutes, shortestCallMinutes });
+      // What a membership's own rules refuse an offer of less time with: its own sentence (the area "membership-refusals"), which whoever catches it says in the reader's language (`refusedFor`).
+      if (refused) throw new CalendarError(refused.sentence, refused.values);
       kept += choice.minutes!;
     } else if (choice.choice === "keep") {
       // A member with an open offer who is kept is left with that offer, and counts with its smaller time.

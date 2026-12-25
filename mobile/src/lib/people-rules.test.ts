@@ -146,6 +146,9 @@ describe("short rows, a person's screen and a note for each call (plans/164, par
     expect(isContacts(contacts({ people: [person({ row: "Talked once", talked: { ...talked, times: 1.5 }, memberSince: null })] }))).toBe(false);
     expect(isContacts(contacts({ people: [person({ talked: { ...talked, lastAt: "lately" } })] }))).toBe(false);
     expect(isContacts(contacts({ people: [person({ memberSince: { label: "Member since", at: "lately" } })] }))).toBe(false);
+    // The same line as one whole sentence with the day inside it (plans/171, piece 4d): a sentence in parts, or not taken.
+    expect(isContacts(contacts({ people: [person({ row: "Talked 7 times · Member", talked, memberSince: { label: "Member since", at: "2026-10-06T10:00:00.000Z", said: ["Mitglied seit ", { time: "2026-10-06T10:00:00.000Z" }] } })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ row: "Talked 7 times · Member", talked, memberSince: { label: "Member since", at: "2026-10-06T10:00:00.000Z", said: "Mitglied seit" as never } })] }))).toBe(false);
   });
 
   it("her notes for each call are read whole or not at all", () => {

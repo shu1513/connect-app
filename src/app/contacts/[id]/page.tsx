@@ -17,6 +17,7 @@ import { viewerLanguage } from "@/lib/language";
 import { invitingFor } from "@/lib/membership/access";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
+import { hostSaidIn } from "@/lib/membership/host-said";
 import { readNotice, withNotice } from "@/lib/notice";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { notesWith } from "@/lib/people/call-notes";
@@ -50,7 +51,8 @@ export const dynamic = "force-dynamic";
  * notes' own words (the area "notes"), which the parts that run in the browser were handed by the frame around all
  * pages. A person's name is never translated. The bell says her reminders' words (the area "reminders") and the box
  * "Invite Sam" its own (the area "invite"), each in her language, and "Message" the words of the box "Follow up"
- * (part 4, piece 4e). Still English: her membership and what its steps answer (part 4).
+ * (part 4, piece 4e). So are her membership with this person and what its steps answer (part 4, piece 4d: the
+ * areas "host-membership" and "host-membership-terms").
  */
 export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const { id } = await props.params;
@@ -69,7 +71,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const language = await viewerLanguage();
   const said = words(language, "people");
   const notesTitle = notesWithSaid(words(language, "person"), contact.name, language);
-  // plans/171, part 4. What a step about her membership answered: English until then.
+  // What a step about her membership answered, which arrives said in her language (the actions say it).
   const notice = readNotice(here, params);
   // Where this person stands with her membership, and whether she can invite them. Only her own.
   const inviting = await invitingFor(user.id);
@@ -145,8 +147,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
             {notice}
           </p>
         )}
-        {/* plans/171, part 4. */}
-        <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} />
+        <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} said={hostSaidIn(language)} people={said} />
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
           {/* "Sam paid $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}

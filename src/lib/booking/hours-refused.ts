@@ -16,6 +16,7 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { type LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { Refusal } from "@/lib/home/refusal";
 import type { Values } from "@/lib/home/say";
+import { membershipRefusedFor } from "@/lib/membership/refused";
 import { timeWords } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
 import { HOURS_REFUSALS, type HoursRefusals } from "./hours-refusals";
@@ -32,8 +33,12 @@ export const filled = {
 
 /**
  * A refusal of her hours for its reader: the same refusal, with the day or the length in its blanks written in the
- * reader's language. Any other refusal, and every refusal for an English reader, is handed back as it came. While
- * the sentence still waits for its translation it is said in English, and so is what stands in its blanks.
+ * reader's language. Every refusal for an English reader is handed back as it came. While the sentence still waits
+ * for its translation it is said in English, and so is what stands in its blanks.
+ *
+ * Saving her hours can also be refused by a membership's own rule (an offer of less time to a member, src/lib/
+ * booking/calendar.ts, `saveCut`): a refusal that is none of her hours' goes on to `membershipRefusedFor`, which
+ * does the same for a length in a membership's sentence, and hands every other refusal back as it came.
  *
  * `said`: the areas "hours-refusals" and "lengths" in the reader's language; left out, they are asked for (a test
  * hands in its own).
@@ -41,7 +46,7 @@ export const filled = {
 export function refusedFor(error: Refusal, language: Language, said?: { refusals: HoursRefusals; lengths: typeof LENGTH_WORDS }): Refusal {
   if (language === ENGLISH) return error;
   const name = (Object.keys(HOURS_REFUSALS) as Array<keyof HoursRefusals>).find((one) => HOURS_REFUSALS[one] === error.sentence);
-  if (!name) return error;
+  if (!name) return membershipRefusedFor(error, language);
   const into = sentenceLanguage((said?.refusals ?? words(language, "hours-refusals"))[name], HOURS_REFUSALS[name], language);
   if (into === ENGLISH) return error;
   const { weekdayIs, dateIs, neededMinutes, offeredMinutes } = error.values;

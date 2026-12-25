@@ -48,6 +48,7 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { RateBox } from "@/components/rate-box";
 import { InviteHours } from "@/components/invite-hours";
+import { hostSaidIn } from "@/lib/membership/host-said";
 import { inviteAfterCallAction, refundAction } from "../actions";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
@@ -282,7 +283,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
-      {/* plans/171, part 4. */}
+      {/* In her language (plans/171, part 4, piece 4d: the area "host-membership"). */}
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
@@ -290,19 +291,18 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
               <form action={inviteAfterCallAction}>
                 <input type="hidden" name="callId" value={call.id} />
                 <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                  {CONTACTS_WORDS.invite(otherName)}
+                  {hostSaidIn(language).invite(() => otherName)}
                 </button>
               </form>
             ) : (
               // Her hours have no room for one more member: the same button opens the calendar of her hours first (plans/163).
               <Link href={`/calls/${call.id}/results?hours=1`} scroll={false} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white" data-invite-hours-open>
-                {CONTACTS_WORDS.invite(otherName)}
+                {hostSaidIn(language).invite(() => otherName)}
               </Link>
             )
           ) : (
             <p>
-              {CONTACTS_WORDS.invitedBefore} <LocalTime iso={invite.expiresAt.toISOString()} />
-              {CONTACTS_WORDS.invitedAfter}
+              <Parts parts={hostSaidIn(language).invitedOpen(invite.expiresAt)} />
             </p>
           )}
         </section>

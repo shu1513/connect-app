@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Language } from "@/lib/home/languages";
 import { monthTotalWords, type MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/membership-total";
 
 /**
@@ -11,10 +12,10 @@ import { monthTotalWords, type MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/members
  * says nothing: switching off keeps the price and the time she has, whatever the fields hold.
  *
  * `said`: the line's two sentences as said to the reader (the area "membership-total") with the reader's
- * language, handed in by the page, because this is drawn in the browser; English without.
+ * language, handed in by the page (src/app/host/membership.tsx), because this is drawn in the browser; English
+ * without. `times` are in the reader's language too, as her list says them.
  */
-// plans/171, part 4 (piece 4d): her form (src/app/host/membership.tsx) hands in `said` when it moves.
-export function MonthTotal({ on, price, minutes, times, regularPricePer15Cents, said }: { /** The three fields as the form starts. */ on: boolean; price: string; minutes: number; /** The times the list offers, each in words. */ times: Array<{ minutes: number; words: string }>; regularPricePer15Cents: number | null; said?: { words: typeof MEMBERSHIP_TOTAL_WORDS; language: string } }) {
+export function MonthTotal({ on, price, minutes, times, regularPricePer15Cents, said }: { /** The three fields as the form starts. */ on: boolean; price: string; minutes: number; /** The times the list offers, each in words. */ times: Array<{ minutes: number; words: string }>; regularPricePer15Cents: number | null; said?: { words: typeof MEMBERSHIP_TOTAL_WORDS; language: Language } }) {
   const [typed, setTyped] = useState({ on, price, minutes });
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {

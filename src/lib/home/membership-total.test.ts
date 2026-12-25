@@ -31,6 +31,19 @@ describe("what a month costs a member, said while the host types", () => {
     expect(MEMBERSHIP_TOTAL_WORDS).toEqual({ membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." });
   });
 
+  it("writes the time in the language of the sentence it stands in: English while that sentence waits (piece 4d)", () => {
+    // A made-up German that has the first sentence only: the second still waits, as the words of a language hand it out.
+    const partial = { membersPay: "Mitglieder zahlen {amount} im Monat.", membersPayRegular: MEMBERSHIP_TOTAL_WORDS.membersPayRegular } as unknown as typeof MEMBERSHIP_TOTAL_WORDS;
+    const input = { typedPrice: "40.00", minutes: 60, timeWords: "1 Stunde", regularPricePer15Cents: 1000 };
+    expect(monthTotalWords(input, partial, "de")).toBe("Members pay $160.00 a month. Your regular price for 1 hour is $40.00.");
+    expect(monthTotalWords({ ...input, minutes: 150, timeWords: "2 Stunden 30 Minuten" }, partial, "de")).toBe("Members pay $400.00 a month. Your regular price for 2 hours 30 minutes is $100.00.");
+    // The sentence that is translated keeps the time as the list says it.
+    const whole = { ...partial, membersPayRegular: "Dein regulärer Preis für {time} ist {regular}; Mitglieder zahlen {amount} im Monat." } as unknown as typeof MEMBERSHIP_TOTAL_WORDS;
+    expect(monthTotalWords(input, whole, "de")).toBe("Dein regulärer Preis für 1 Stunde ist $40.00; Mitglieder zahlen $160.00 im Monat.");
+    // And an English reader gets the time as the list says it, as before.
+    expect(monthTotalWords({ ...input, timeWords: "1 hour" }, MEMBERSHIP_TOTAL_WORDS, "en")).toBe("Members pay $160.00 a month. Your regular price for 1 hour is $40.00.");
+  });
+
   it("comes to the amount the server works out for the page that confirms", () => {
     for (const [cents, minutes] of [[2000, 120], [100, 30], [1333, 90], [250000, 6000]] as const) {
       expect(line((cents / 100).toFixed(2), minutes, null)).toBe(`Members pay $${(monthTotalCents(cents, minutes) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} a month.`);

@@ -6,9 +6,11 @@ import type { HoursAnswer } from "@/app/host/calendar/actions";
 import { CalendarError, calendarOf, saveHours, type HoursSet } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
+import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
+import { hostRefusalSaid, hostSaidIn } from "@/lib/membership/host-said";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
@@ -20,7 +22,6 @@ import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
 import { DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -196,10 +197,11 @@ export async function removeDatedNoteAction(formData: FormData) {
 /** Back to the page about the person a form stood on (plans/164-we-talked.md, rule 17). The page decides again whether she may open it. */
 const toPerson = (personId: string): string => (/^[A-Za-z0-9_-]{1,64}$/.test(personId) ? personPage(personId) : "/contacts");
 
-function membershipProblem(error: unknown): string {
-  if (error instanceof MembershipError) return error.message;
+/** What an invitation's step was refused with, in the language of the host who looks: the refusal's own sentence, with a length of time in it written her way. */
+function membershipProblem(error: unknown, language: Language): string {
+  if (error instanceof MembershipError) return hostRefusalSaid(error, language);
   console.error("[membership] an invitation action failed", error);
-  return CONTACTS_WORDS.wentWrong;
+  return words(language, "call").wentWrong;
 }
 
 /**
@@ -208,12 +210,13 @@ function membershipProblem(error: unknown): string {
  */
 export async function inviteAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice: string = CONTACTS_WORDS.invited;
+  const language = await viewerLanguage();
+  let notice: string = hostSaidIn(language).invited;
   const customerId = String(formData.get("customerId") ?? "");
   try {
     await invite({ hostId: user.id, customerId, now: new Date() });
   } catch (error) {
-    notice = membershipProblem(error);
+    notice = membershipProblem(error, language);
   }
   redirect(withNotice(toPerson(customerId), notice));
 }
@@ -221,11 +224,12 @@ export async function inviteAction(formData: FormData) {
 /** The host takes an invitation back, until it is accepted. Only her own: `takeBackInvitation` checks whose it is. */
 export async function takeBackInviteAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice: string = CONTACTS_WORDS.takenBack;
+  const language = await viewerLanguage();
+  let notice: string = hostSaidIn(language).invitationTakenBack;
   try {
     await takeBackInvitation({ hostId: user.id, membershipId: String(formData.get("membershipId") ?? ""), now: new Date() });
   } catch (error) {
-    notice = membershipProblem(error);
+    notice = membershipProblem(error, language);
   }
   redirect(withNotice(toPerson(String(formData.get("person") ?? "")), notice));
 }
@@ -247,8 +251,11 @@ async function calendarRefusalSaid(error: CalendarError): Promise<string> {
  */
 export async function inviteWithHoursAction(target: { customerId?: string; callId?: string }, owner: string, set: HoursSet): Promise<HoursAnswer> {
   const user = await getUser();
-  if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press the button again." };
-  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was saved. Load this page again." };
+  // What this answers is said in her language (plans/171, part 4, piece 4d).
+  const language = await viewerLanguage();
+  const said = hostSaidIn(language);
+  if (!user) return { refused: words(language, "kept-time").signedOut };
+  if (user.id !== owner) return { refused: said.otherAccount };
   if (user.paused) redirect("/paused");
   const given = (target ?? {}) as Record<string, unknown>;
   let customerId = typeof given.customerId === "string" ? given.customerId : null;
@@ -256,7 +263,7 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
     const access = await callForParticipant(given.callId, user.id);
     customerId = access && access.role === "host" ? access.call.customerId : null;
   }
-  if (!customerId) return { refused: CONTACTS_WORDS.wentWrong };
+  if (!customerId) return { refused: said.wrong };
   try {
     await addTimeThenInvite({
       hostId: user.id,
@@ -269,14 +276,14 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
   } catch (error) {
     // Her hours are saved and the invitation was refused (invited too often, say): the box may have no reason to be
     // there any more, so the page she came from says why, as a press on the plain button does.
-    if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : toPerson(customerId), error.message));
+    if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : toPerson(customerId), hostRefusalSaid(error, language)));
     // Her hours were refused: nothing was saved, and the box says why.
     refresh();
     // (In her language: the refusal's own sentence, with a day or a length in it written her way, as on "Available hours".)
     if (error instanceof CalendarError) return { refused: await calendarRefusalSaid(error) };
     console.error("[membership] could not add time and invite", error);
-    return { refused: CONTACTS_WORDS.wentWrong };
+    return { refused: said.wrong };
   }
   refresh();
-  return { saved: CONTACTS_WORDS.invited };
+  return { saved: said.invited };
 }

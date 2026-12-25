@@ -25,7 +25,7 @@ import { words } from "@/words/areas";
 import { messageToSaid } from "@/lib/home/home-host-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { hostSaidIn } from "@/lib/membership/host-said";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { hasBlocked } from "@/lib/follows/follows";
@@ -172,14 +172,15 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? [], language) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
     // and never offered to a paused host (the step would be refused).
-    // plans/171, part 4.
+    // In the asker's language (plans/171, part 4, piece 4d: the area "host-membership"). A customer without a name
+    // is called by the stand-in of the language the button's sentence is said in.
     invite:
       results.invite && mayInApp(switches.memberships, "host_sell")
         ? results.invite.kind === "invited"
-          ? { kind: "invited", words: [`${CONTACTS_WORDS.invitedBefore} `, { time: results.invite.expiresAt.toISOString() }, CONTACTS_WORDS.invitedAfter] }
+          ? { kind: "invited", words: hostSaidIn(language).invitedOpen(results.invite.expiresAt) }
           : person.paused
             ? null
-            : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer").inWords } }
+            : { kind: "invite", button: hostSaidIn(language).invite((inside) => named(otherName, "customer", inside).inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer", language).inWords } }
         : null,
     // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:
