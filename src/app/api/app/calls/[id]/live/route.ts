@@ -5,6 +5,7 @@ import { payAfterLineFor } from "@/lib/app-door/pay-after-line";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCallLive } from "@/lib/app-door/types";
 import { otherNameOf } from "@/lib/call-page/gather";
+import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { liveAndCallFor } from "@/lib/call-page/live";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
@@ -36,7 +37,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
     // Added time paid by card is a new payment: a customer who cannot start one is not offered it (plans/47, decision 9),
     // in the sentence written for the apps. Only asked for a call that has a price, while its customer can ask.
     const stopped = role === "customer" && live.addTime && live.addTime.pricePer15Cents > 0 ? await whyNoNewPayment(db, me.id, { forApp: true }) : null;
-    moreTime = moreTimeFor({ role, other, live, membershipsOff: switchesForApps(asked.switches).memberships === "off", stopped });
+    // The bar of "more time", in the asker's language (plans/171, piece 2m).
+    moreTime = moreTimeFor({ role, other, live, membershipsOff: switchesForApps(asked.switches).memberships === "off", stopped, said: moreTimeSaid(asked.language) });
   }
   const body: AppCallLive = { endsAt: live.endsAt, serverNow: live.serverNow, cancelled: live.cancelled, safetyEnded: live.safetyEnded, moreTime };
   // A call now that is paid for afterwards, while it goes on: what stands under the clock (plans/85-call-now-pay-after.md).

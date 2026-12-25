@@ -12,6 +12,7 @@ import { payAfterLive } from "@/lib/booking/pay-after";
 import { MOVE_WORDS } from "@/lib/booking/proposal-words";
 import { calendarFilePage, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
 import { callSaid } from "@/lib/call-page/call-said";
+import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
@@ -261,6 +262,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           // plans/171, part 2: this screen is moved by a later piece (the room, 2l). Only what it says before the room opens is said in the reader's language (`before`).
           otherName={other?.name ?? (role === "host" ? "The customer" : "The host")}
           before={{ loading: W.loading, opens: W.opens, opensIn: W.opensIn }}
+          // The bar of "more time" during the call, in the reader's language (plans/171, piece 2m).
+          moreTime={moreTimeSaid(language)}
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}

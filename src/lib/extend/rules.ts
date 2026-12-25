@@ -4,7 +4,9 @@
  * cost. No database, no Stripe, so they can be tested directly.
  */
 import { AFTER_CALL_MINUTES, MAX_LENGTH_MINUTES } from "@/lib/booking/rules";
+import { Refusal } from "@/lib/home/refusal";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { MORE_TIME_REFUSALS } from "./refusal-words";
 
 /** The customer can ask from this long before the end. (The founder's: 2 minutes since 28 November 2026, 1 minute 30 before.) */
 export const ASK_OPENS_SECONDS = 120;
@@ -70,12 +72,16 @@ export function choicesThatFit(fits: number): number[] {
   return EXTENSION_CHOICES_MINUTES.filter((minutes) => minutes <= fits);
 }
 
-/** What is wrong with a number of minutes the customer asked for, in words they can read. Null when it is fine. */
-export function minutesProblem(minutes: number, fits: number): string | null {
-  if (!Number.isInteger(minutes)) return "Enter a whole number of minutes.";
-  if (fits < MIN_EXTENSION_MINUTES) return "There is no room to add time to this call.";
-  if (minutes < MIN_EXTENSION_MINUTES) return `The least you can add is ${MIN_EXTENSION_MINUTES} minutes.`;
-  if (minutes > fits) return `You can add up to ${fits} more minutes.`;
+/**
+ * What is wrong with a number of minutes the customer asked for, as a refusal that knows its sentence (the area
+ * "more-time-refusals", ./refusal-words.ts): its message is the sentence in English, and whoever shows it says it
+ * in the reader's language (plans/171, piece 2m). Null when the number is fine.
+ */
+export function minutesProblem(minutes: number, fits: number): Refusal | null {
+  if (!Number.isInteger(minutes)) return new Refusal(MORE_TIME_REFUSALS.wholeNumber);
+  if (fits < MIN_EXTENSION_MINUTES) return new Refusal(MORE_TIME_REFUSALS.noRoom);
+  if (minutes < MIN_EXTENSION_MINUTES) return new Refusal(MORE_TIME_REFUSALS.least, { least: MIN_EXTENSION_MINUTES });
+  if (minutes > fits) return new Refusal(MORE_TIME_REFUSALS.upTo, { fits });
   return null;
 }
 

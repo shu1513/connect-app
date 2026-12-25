@@ -54,6 +54,9 @@ import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { MORE_TIME_WORDS } from "@/lib/extend/more-time-words";
+import { MORE_TIME_TERMS } from "@/lib/extend/more-time-terms";
+import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -132,6 +135,12 @@ export const AREAS = {
   "call-refusals": CALL_REFUSALS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
   "we-talked": WE_TALKED_WORDS,
+  /** More time during a call, in the bar of the call's screen: the customer's choices, where a request stands, the host's question and its two buttons (piece 2m). Only the server says it. */
+  "more-time": MORE_TIME_WORDS,
+  /** What more time costs and how it is paid, which a person agrees to by pressing a button of that bar (piece 2m): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "more-time-terms": MORE_TIME_TERMS,
+  /** What the server refuses with when a customer asks for more time or the host answers (piece 2m). Only the server says it. */
+  "more-time-refusals": MORE_TIME_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

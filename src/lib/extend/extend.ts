@@ -39,18 +39,25 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, minutesProblem, minutesThatFit, tooSmallForCard } from "./rules";
-import { MORE_TIME_WORDS } from "./words";
+import { MORE_TIME_REFUSALS as SAYS } from "./refusal-words";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { CALL_WORDS } from "@/lib/home/call-words";
 import { Refusal } from "@/lib/home/refusal";
+import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 
 type Reader = Pick<typeof db, "select">;
 
-/** A problem the person can understand. Its message is safe to show them. */
+/**
+ * A problem the person can understand. Its message is safe to show them: the sentence in English, as before. It
+ * knows which sentence it is (the area "more-time-refusals", ./refusal-words.ts), so that whoever catches it says
+ * it in the reader's language, and decides by the sentence, never by its English text (plans/171, piece 2m).
+ */
 export class ExtendError<T extends string = string> extends Refusal<T> {}
 
-const NO_LONGER = "Time can no longer be added to this call.";
-const NO_CARD = "Time cannot be added to this call by card, because your membership has no saved card any more. The call ends as booked.";
+const NO_LONGER = SAYS.noLonger;
+const NO_CARD = SAYS.noCard;
 const ENDED = ["declined", "ran_out", "failed"] as const;
 
 function log(message: string, error?: unknown) {
@@ -76,17 +83,18 @@ function isSecondOpenRequest(error: unknown): boolean {
  * What stops time being added to this call right now, whoever asks, or null.
  * Used for asking and for accepting; both check it again with the call locked.
  */
-async function whyNot(reader: Reader, call: Call, now: Date): Promise<string | null> {
-  if (call.cancelledAt) return "This call was cancelled.";
-  if (call.safetyEndedAt || call.closedAt || now >= call.endsAt) return "This call has ended.";
+async function whyNot(reader: Reader, call: Call, now: Date): Promise<ExtendError | null> {
+  // ("This call was cancelled." stands once, among what a call's own steps are refused with.)
+  if (call.cancelledAt) return new ExtendError(CALL_REFUSALS.wasCancelled);
+  if (call.safetyEndedAt || call.closedAt || now >= call.endsAt) return new ExtendError(SAYS.callEnded);
   // A call that is paid for afterwards goes on by itself (plans/85-call-now-pay-after.md, decision 16).
-  if (call.payAfter) return "This call goes on by itself, so there is no time to add.";
+  if (call.payAfter) return new ExtendError(SAYS.goesOn);
   const [people] = await reader
     .select({ out: sql<number>`count(*) filter (where ${schema.user.pausedAt} is not null or ${schema.user.closedAt} is not null)::int` })
     .from(schema.user)
     .where(inArray(schema.user.id, [call.hostId, call.customerId]));
-  if (people.out > 0 || (await isBlockedEitherWay(call.hostId, call.customerId, reader))) return NO_LONGER;
-  if ((await switches(reader)).joiningOff) return `Calls are paused across ${APP_NAME} right now, so time cannot be added.`;
+  if (people.out > 0 || (await isBlockedEitherWay(call.hostId, call.customerId, reader))) return new ExtendError(NO_LONGER);
+  if ((await switches(reader)).joiningOff) return new ExtendError(SAYS.pausedAcross, { app: APP_NAME });
   return null;
 }
 
@@ -169,11 +177,7 @@ const asShown = (way: Way, shown: Way | { paidFrom: "membership" } | undefined):
  */
 export class WayChanged extends ExtendError {
   constructor(readonly way: Way) {
-    super(
-      way.paidFrom === "card"
-        ? "Your membership time no longer covers this. It would be paid by card: " + moneyText(way.priceCents) + ". Nothing was asked yet; press again if you want it."
-        : "This can now be paid from your membership instead of your card. Nothing was asked yet; press again if you want it.",
-    );
+    super(way.paidFrom === "card" ? SAYS.wayToCard : SAYS.wayToMembership, way.paidFrom === "card" ? { price: moneyText(way.priceCents) } : undefined);
   }
 }
 
@@ -292,11 +296,12 @@ export async function askForMoreTime(
 ): Promise<{ extensionId: string; state: "waiting" | "checking" }> {
   const clock = () => input.now ?? new Date();
   const [seen] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.callId));
-  if (!seen || seen.customerId !== input.customerId) throw new ExtendError("Call not found.");
+  // ("Call not found." stands once, among the call page's own words: whoever catches this says it from there.)
+  if (!seen || seen.customerId !== input.customerId) throw new ExtendError(CALL_WORDS.notFound);
 
   // A first look without locks, so an obviously impossible request never reaches Stripe.
   const early = (await whyNot(db, seen, clock())) ?? windowProblem(seen, clock());
-  if (early) throw new ExtendError(early);
+  if (early) throw early;
 
   const paid = seen.pricePer15Cents > 0;
   let cardId: string | null = null;
@@ -309,7 +314,7 @@ export async function askForMoreTime(
     if (own.kind === "member_call") {
       // Booked with a membership. How this request is paid is decided first, before any card is looked for.
       memberCall = true;
-      if (!Number.isInteger(input.minutes)) throw new ExtendError("Enter a whole number of minutes.");
+      if (!Number.isInteger(input.minutes)) throw new ExtendError(SAYS.wholeNumber);
       const member = await membershipForMoreTime(db, seen, clock());
       if (!member || member.locked.membership.customerId !== input.customerId) throw new ExtendError(NO_LONGER);
       const way = wayFor(member, seen, input.minutes);
@@ -324,9 +329,9 @@ export async function askForMoreTime(
     } else {
       cardId = await lookUpCard(own, input.customerId).catch((error) => {
         log(`could not look up the saved card for call ${seen.id}`, error);
-        throw new ExtendError("We could not reach the bank just now. Please try again.");
+        throw new ExtendError(SAYS.bankNotReachedNow);
       });
-      if (!cardId) throw new ExtendError("Time cannot be added to this call, because the card that paid for it was not saved. The call ends as booked.");
+      if (!cardId) throw new ExtendError(SAYS.cardNotSaved);
     }
   }
 
@@ -340,17 +345,17 @@ export async function askForMoreTime(
       // The clock is read after the last lock.
       const now = clock();
       const problem = (await whyNot(tx, call, now)) ?? windowProblem(call, now);
-      if (problem) throw new ExtendError(problem);
+      if (problem) throw problem;
 
       // (Not the member's part of a call paid partly with member time, plans/169: that is the call as it was booked, not a request.)
       const earlier = await tx.select({ status: schema.callExtensions.status }).from(schema.callExtensions).where(and(eq(schema.callExtensions.callId, call.id), ne(schema.callExtensions.kind, MEMBER_PART)));
-      if (earlier.some((e) => e.status === "open")) throw new ExtendError("You have already asked. Wait for the host's answer.");
-      if (earlier.length >= MAX_REQUESTS_PER_CALL) throw new ExtendError("You have asked for more time as often as one call allows.");
+      if (earlier.some((e) => e.status === "open")) throw new ExtendError(SAYS.alreadyAsked);
+      if (earlier.length >= MAX_REQUESTS_PER_CALL) throw new ExtendError(SAYS.askedTooOften);
 
       const wrong = minutesProblem(input.minutes, await minutesFitting(tx, call, now));
-      if (wrong) throw new ExtendError(wrong);
+      if (wrong) throw new ExtendError(wrong.sentence, wrong.values);
       // By card (a card was looked up above only for that), and under the smallest charge there is: the bank would refuse the hold.
-      if (cardId !== null && tooSmallForCard(call.pricePer15Cents, input.minutes)) throw new ExtendError(MORE_TIME_WORDS.tooSmall);
+      if (cardId !== null && tooSmallForCard(call.pricePer15Cents, input.minutes)) throw new ExtendError(SAYS.tooSmall);
 
       const newEndsAt = new Date(call.endsAt.getTime() + input.minutes * 60_000);
       const priceCents = extensionPriceCents(call.pricePer15Cents, input.minutes);
@@ -370,6 +375,7 @@ export async function askForMoreTime(
       // Added time paid by card is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
       // Time taken from a membership they have is not.
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
+      // plans/171, part 4: the sentences of a bank dispute, moved later. Until then this refusal is said in English.
       const stopped = cardId !== null ? await whyNoNewPayment(tx, input.customerId, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new ExtendError(stopped);
 
@@ -461,7 +467,7 @@ export async function askForMoreTime(
       return { extension, payment, call };
     });
   } catch (error) {
-    if (isSecondOpenRequest(error)) throw new ExtendError("You have already asked. Wait for the host's answer.");
+    if (isSecondOpenRequest(error)) throw new ExtendError(SAYS.alreadyAsked);
     throw error;
   }
 
@@ -469,7 +475,7 @@ export async function askForMoreTime(
   if (!payment) return { extensionId: extension.id, state: "waiting" };
 
   // The hold, through the same path as the hold for a booked call. One try.
-  const cardProblem = "Your card could not be used for the extra time (the bank said no, or wants you to approve it, which cannot be done during a call). Nothing was added and nothing is held.";
+  const cardProblem = SAYS.cardNotUsed;
   let held = false;
   try {
     const [customer] = await db.select().from(schema.user).where(eq(schema.user.id, input.customerId));
@@ -484,7 +490,7 @@ export async function askForMoreTime(
     log(`could not place the hold for request ${extension.id}`, error);
     await endExtension(extension.id, "failed", "the hold could not be placed", clock());
     // A refusal by our own rules (the call ended or was stopped meanwhile), or the bank could not be reached.
-    throw new ExtendError(error instanceof MoneyError ? NO_LONGER : "We could not reach the bank in time. Nothing was added and nothing is held. You can try again.");
+    throw new ExtendError(error instanceof MoneyError ? NO_LONGER : SAYS.bankNotReachedInTime);
   }
   if (held) {
     // A membership's card can be retired between the locked check and the hold (the membership ended or was paused in
@@ -498,10 +504,10 @@ export async function askForMoreTime(
   throw new ExtendError(cardProblem);
 }
 
-function windowProblem(call: Call, now: Date): string | null {
+function windowProblem(call: Call, now: Date): ExtendError | null {
   const window = askWindow({ now, endsAt: call.endsAt });
-  if (window === "too_early") return "You can ask for more time in the last 2 minutes of the call.";
-  if (window === "too_late") return "It is too late to add time. The call ends as booked.";
+  if (window === "too_early") return new ExtendError(SAYS.tooEarly);
+  if (window === "too_late") return new ExtendError(SAYS.tooLate);
   return null;
 }
 
@@ -525,8 +531,9 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
     .from(schema.callExtensions)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.callExtensions.callId))
     .where(eq(schema.callExtensions.id, input.extensionId));
-  if (!seen || seen.call.hostId !== input.hostId) throw new ExtendError("Request not found.");
-  const gone = "This request is no longer waiting for an answer.";
+  // ("Request not found." stands once, among what asking a host for a call is refused with.)
+  if (!seen || seen.call.hostId !== input.hostId) throw new ExtendError(BOOKING_REFUSALS.requestNotFound);
+  const gone = SAYS.gone;
 
   if (!input.accept) {
     if (!(await endExtension(seen.extension.id, "declined", "declined by the host", clock()))) throw new ExtendError(gone);
@@ -546,8 +553,8 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
 
       if (extension.status !== "open" || extension.oldEndsAt.getTime() !== call.endsAt.getTime()) throw new ExtendError(gone);
       const problem = await whyNot(tx, call, now);
-      if (problem) throw new ExtendError(problem);
-      if (!canStillAccept({ now, endsAt: call.endsAt })) throw new ExtendError("It is too late to add time. The call ends as booked.");
+      if (problem) throw problem;
+      if (!canStillAccept({ now, endsAt: call.endsAt })) throw new ExtendError(SAYS.tooLate);
 
       if (extension.priceCents > 0) {
         // The money for the extra minutes must be held, last long enough to be charged after the
@@ -557,7 +564,7 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
           payment?.kind === "member_call"
             ? payment.status === "held"
             : payment?.status === "held" && payment.holdExpiresAt !== null && holdCoversCall({ now, holdExpiresAt: payment.holdExpiresAt, callEndsAt: extension.newEndsAt });
-        if (!payment || !held) throw new ExtendError("The payment for the extra time is not in place, so it cannot be accepted.");
+        if (!payment || !held) throw new ExtendError(SAYS.paymentNotInPlace);
         // Nothing else may be under way on it (a release, say). The one exception is the hold itself:
         // when the bank's answer to it was lost but the hold is on record as held (Stripe told us in
         // its own message), the money is there, and the host must not be kept waiting for the helper's check.
@@ -566,7 +573,7 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
           .from(schema.moneyOperations)
           .where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.status, "started"), ne(schema.moneyOperations.kind, "hold")))
           .limit(1);
-        if (inFlight) throw new ExtendError("The payment for the extra time is still being confirmed. Try again in a moment.");
+        if (inFlight) throw new ExtendError(SAYS.paymentBeingConfirmed);
       }
 
       if (!booking) throw new ExtendError(NO_LONGER);
@@ -592,7 +599,7 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
     if (!isOverlap(error)) throw error;
     // Something else was booked for that time a moment ago. This request can never be accepted now.
     await endExtension(seen.extension.id, "failed", "the time no longer fits", clock());
-    throw new ExtendError("That time is no longer free, so it could not be added. The call ends as booked.");
+    throw new ExtendError(SAYS.noLongerFree);
   }
   return "accepted";
 }
@@ -603,7 +610,7 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
  */
 export async function answerExtensionOfCall(input: { callId: string; extensionId: string; hostId: string; accept: boolean; now?: Date }): Promise<"accepted" | "declined"> {
   const [found] = await db.select({ callId: schema.callExtensions.callId }).from(schema.callExtensions).where(eq(schema.callExtensions.id, input.extensionId));
-  if (!found || found.callId !== input.callId) throw new ExtendError("Request not found.");
+  if (!found || found.callId !== input.callId) throw new ExtendError(BOOKING_REFUSALS.requestNotFound);
   return answerExtension({ extensionId: input.extensionId, hostId: input.hostId, accept: input.accept, now: input.now });
 }
 

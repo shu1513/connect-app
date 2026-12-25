@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MORE_TIME_WORDS } from "@/lib/extend/words";
-import { moreTimeFor, NOT_ASKED_IN_APP, refusalForApp } from "./more-time";
+import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
+import { ENGLISH_MORE_TIME, MORE_TIME_TERMS, MORE_TIME_WORDS, smallSaid, type MoreTimeSaid } from "@/lib/extend/words";
+import { Refusal } from "@/lib/home/refusal";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { moreTimeFor, namesMembership, NAMES_A_MEMBERSHIP, NOT_ASKED_IN_APP, refusalForApp } from "./more-time";
 import { APP_NAME } from "../home/app-name";
 
 /** Stands for the sentence the address hands in for a customer who cannot start a new card payment (src/lib/disputes/paying.ts, which needs a database to be read). */
@@ -9,8 +12,9 @@ const STOPPED_IN_APP = `You cannot start anything new that costs money on ${APP_
 const endsAt = "2026-01-01T10:00:00.000Z";
 /** Where a call stands with `left` seconds to go and nothing about more time, unless a test says otherwise. */
 const standing = (left: number, more: Partial<Parameters<typeof moreTimeFor>[0]["live"]> = {}) => ({ endsAt, serverNow: new Date(Date.parse(endsAt) - left * 1000).toISOString(), extension: null, lastExtension: null, addTime: null, ...more });
-const asCustomer = (live: ReturnType<typeof standing>, more: { membershipsOff?: boolean; stopped?: string | null } = {}) => moreTimeFor({ role: "customer", other: "Maya", live, membershipsOff: more.membershipsOff ?? false, stopped: more.stopped ?? null });
-const asHost = (live: ReturnType<typeof standing>) => moreTimeFor({ role: "host", other: "Sam", live, membershipsOff: false, stopped: null });
+const E = ENGLISH_MORE_TIME;
+const asCustomer = (live: ReturnType<typeof standing>, more: { membershipsOff?: boolean; stopped?: string | null; said?: MoreTimeSaid } = {}) => moreTimeFor({ role: "customer", other: "Maya", live, membershipsOff: more.membershipsOff ?? false, stopped: more.stopped ?? null, said: more.said ?? E });
+const asHost = (live: ReturnType<typeof standing>, said: MoreTimeSaid = E) => moreTimeFor({ role: "host", other: "Sam", live, membershipsOff: false, stopped: null, said });
 
 const paid = { fits: 60, pricePer15Cents: 2000 };
 /** A call booked with a membership whose month covers 10 more minutes. */
@@ -28,7 +32,7 @@ describe("more time, as the phone app is told it: the customer", () => {
       { minutes: 10, label: "+10 min $13.33", busy: "Checking your card…", shown: null },
       { minutes: 15, label: "+15 min $20.00", busy: "Checking your card…", shown: null },
     ]);
-    expect(shown?.ask?.small).toBe(MORE_TIME_WORDS.small(paid));
+    expect(shown?.ask?.small).toBe(smallSaid(E, paid));
     expect(shown?.words).toBeNull();
     expect(shown?.answer).toBeNull();
   });
@@ -47,12 +51,12 @@ describe("more time, as the phone app is told it: the customer", () => {
       { minutes: 10, label: "+10 min · from your membership", busy: "Asking…", shown: { paidFrom: "membership" } },
       { minutes: 15, label: "+15 min · $20.00 by card", busy: "Checking your card…", shown: { paidFrom: "card", priceCents: 2000 } },
     ]);
-    expect(shown?.ask?.small).toBe(MORE_TIME_WORDS.small(member));
+    expect(shown?.ask?.small).toBe(smallSaid(E, member));
   });
   it("with memberships off for the apps, is offered a member's call only by card, and only where the server itself puts it on the card", () => {
     const shown = asCustomer(standing(80, { addTime: member }), { membershipsOff: true });
     expect(shown?.ask?.choices).toEqual([{ minutes: 15, label: "+15 min · $20.00 by card", busy: "Checking your card…", shown: { paidFrom: "card", priceCents: 2000 } }]);
-    expect(shown?.ask?.small).toBe(MORE_TIME_WORDS.byCard);
+    expect(shown?.ask?.small).toBe(MORE_TIME_TERMS.byCard);
     expect(JSON.stringify(shown)).not.toMatch(/membership/i);
     // The month covers everything that fits: nothing is offered, and nothing is said.
     expect(asCustomer(standing(80, { addTime: { ...member, membershipCovers: 60 } }), { membershipsOff: true })).toBeNull();
@@ -142,7 +146,7 @@ describe("more time, as the phone app is told it: a number the customer types (\
     const longer = asCustomer(standing(80, { addTime: { ...member, membershipCovers: 30 } }), { membershipsOff: true });
     expect(longer?.ask?.choices).toEqual([]);
     expect(minutesOf(longer?.ask?.other ?? null)).toEqual(run(31, 60));
-    expect(longer?.ask?.small).toBe(MORE_TIME_WORDS.byCard);
+    expect(longer?.ask?.small).toBe(MORE_TIME_TERMS.byCard);
     expect(JSON.stringify(longer)).not.toMatch(/membership/i);
     // A call that was not booked with a membership is as it always is.
     expect(minutesOf(otherOf(paid, { membershipsOff: true }))).toEqual(run(5, 60));
@@ -192,12 +196,61 @@ describe("a refusal of a press, as the phone app is told it", () => {
   const noCard = "Time cannot be added to this call by card, because your membership has no saved card any more. The call ends as booked.";
   const bank = "Your card could not be used for the extra time.";
   it("is the server's own sentence", () => {
-    expect(refusalForApp(noCard, false)).toBe(noCard);
-    expect(refusalForApp(bank, true)).toBe(bank);
+    expect(refusalForApp(new Refusal(MORE_TIME_REFUSALS.noCard), false, "en")).toBe(noCard);
+    expect(refusalForApp(new Refusal(bank), true, "en")).toBe(bank);
   });
   it("names no membership while memberships are off for the apps", () => {
-    expect(refusalForApp(noCard, true)).toBe(NOT_ASKED_IN_APP);
-    expect(refusalForApp("Your membership time no longer covers this. It would be paid by card: $6.67.", true)).toBe(NOT_ASKED_IN_APP);
+    expect(refusalForApp(new Refusal(MORE_TIME_REFUSALS.noCard), true, "en")).toBe(NOT_ASKED_IN_APP);
+    expect(refusalForApp(new Refusal("Your membership time no longer covers this. It would be paid by card: $6.67."), true, "en")).toBe(NOT_ASKED_IN_APP);
     expect(NOT_ASKED_IN_APP).not.toMatch(/membership/i);
+    expect(NOT_ASKED_IN_APP).toBe("That could not be asked. No time was added. Look at the choices again.");
+  });
+  it("decides by which refusal it is, never by the words it is shown in (plans/171, piece 2m)", () => {
+    // The three that name a membership, each with its own values, as the shared code throws them.
+    const three = [new Refusal(MORE_TIME_REFUSALS.noCard), new Refusal(MORE_TIME_REFUSALS.wayToCard, { price: "$6.67" }), new Refusal(MORE_TIME_REFUSALS.wayToMembership)];
+    for (const error of three) {
+      expect(namesMembership(error), error.message).toBe(true);
+      // A German reader: whatever the sentence reads as in German, the neutral one stands in its place.
+      expect(refusalForApp(error, true, "de"), error.message).not.toMatch(/membership|Mitglied/i);
+      expect(refusalForApp(error, false, "de"), error.message).toContain("membership");
+    }
+    // The list holds every sentence of the area whose English names a membership, and nothing else: a new one cannot be forgotten.
+    expect([...NAMES_A_MEMBERSHIP].sort()).toEqual(sentencesOf(MORE_TIME_REFUSALS).map((one) => one.english).filter((english) => /membership/i.test(english)).sort());
+    // Every other refusal of the area is the server's own sentence, also with memberships off.
+    for (const { english } of sentencesOf(MORE_TIME_REFUSALS)) if (!NAMES_A_MEMBERSHIP.includes(english)) expect(namesMembership(new Refusal(english)), english).toBe(false);
+  });
+});
+
+describe("more time, as the phone app is told it in another language (plans/171, piece 2m)", () => {
+  // Made-up Japanese, with the words in another order: the name first, the price before the minutes.
+  const said: MoreTimeSaid = {
+    ...E,
+    words: translated(MORE_TIME_WORDS, {
+      title: [MORE_TIME_WORDS.title, "延長："],
+      waiting: [MORE_TIME_WORDS.waiting, "{host}の返事を待っています（{minutes, plural, other {あと#分}}）。"],
+      accept: [MORE_TIME_WORDS.accept, "はい"],
+      decline: [MORE_TIME_WORDS.decline, "いいえ"],
+    }),
+    terms: translated(MORE_TIME_TERMS, {
+      choice: [MORE_TIME_TERMS.choice, "{price} +{minutes, plural, other {#分}}"],
+      asks: [MORE_TIME_TERMS.asks, "（{price}追加）{customer}が{minutes, plural, other {あと#分}}を希望"],
+    }),
+    language: "ja",
+  };
+  it("the customer reads the choices in it, with the same prices, and what goes back with a press is unchanged", () => {
+    const shown = asCustomer(standing(80, { addTime: paid }), { said });
+    expect(shown?.ask?.title).toBe("延長：");
+    expect(shown?.ask?.choices.map((choice) => choice.label)).toEqual(["$6.67 +5分", "$13.33 +10分", "$20.00 +15分"]);
+    expect(shown?.ask?.choices.map((choice) => choice.minutes)).toEqual([5, 10, 15]);
+    expect(asCustomer(standing(80, { addTime: member }), { said })?.ask?.choices.map((choice) => choice.shown)).toEqual(asCustomer(standing(80, { addTime: member }))?.ask?.choices.map((choice) => choice.shown));
+    expect(asCustomer(standing(60, { extension: { id: "r", minutes: 10, priceCents: 1333, ready: true }, addTime: paid }), { said })?.words).toBe("Mayaの返事を待っています（あと10分）。");
+  });
+  it("the host reads the question in her own language, whatever the customer's is", () => {
+    expect(asHost(standing(60, { extension: { id: "r", minutes: 10, priceCents: 1333, ready: true } }), said)?.answer).toEqual({ id: "r", words: "（$13.33追加）Samがあと10分を希望", accept: "はい", decline: "いいえ" });
+  });
+  it("with memberships off for the apps, which choices are offered is decided by how each is paid, not by its words", () => {
+    const shown = asCustomer(standing(80, { addTime: member }), { membershipsOff: true, said });
+    expect(shown?.ask?.choices.map((choice) => choice.minutes)).toEqual([15]);
+    expect(shown?.ask?.choices.every((choice) => choice.shown?.paidFrom === "card")).toBe(true);
   });
 });
