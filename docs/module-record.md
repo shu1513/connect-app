@@ -24999,4 +24999,8 @@ reads "Home" once, as it always did; the two lists are read one after the other,
 can stand in the wrong list until the next look. Left as found, older than this part: the two checks of
 `journey-check` after a block and a hidden page still look for "Book another call", which no page says any more.
 
+**The second review was mine.** CodeRabbit answered "Review limit reached" on pull request 689, so by the founder's
+rule I read the whole change line by line myself. Nothing to change. Not checked on a phone: the tab's new label in
+the apps ("My calls" is as long as "Messages", which stands in the same bar).
+
 **For the lawyer.** Nothing: no rule changed, and nobody sees a call he could not see before.
