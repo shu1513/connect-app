@@ -32,7 +32,7 @@ import { say } from "../../../../src/lib/home/say";
 export default function HostProfileScreen() {
   const { refresh: askOpening } = useOpening();
   // What this screen says by itself about her profile, in the reader's language (plans/171, piece 3d); the rest is the server's.
-  // The card "Change my country" and the tick for the Host Agreement wait for their own pieces.
+  // The tick for the Host Agreement is the server's whole sentence (piece 3c); the card "Change my country" waits for its own piece.
   const own = useWords("host-profile");
   const listed = useWords("host-card");
   const closeList = useWords("app").closeList;

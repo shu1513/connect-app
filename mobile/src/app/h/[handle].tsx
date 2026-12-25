@@ -70,6 +70,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // What her page itself says, in the language in effect (plans/171, piece 2e), with the two ways in for someone signed
   // out and the app's "Back". A membership's lines on this screen are part 4 of that plan, and English until then.
   const said = useWords("host-page");
+  // "Confirm who I am" is the request box's word (a sentence stands once).
+  const confirmId = useWords("booking").confirmId.button;
   const talked = useWords("we-talked");
   const way = useWords("on-the-way");
   const app = useWords("app");
@@ -533,7 +535,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           <Heading>{askHeading}</Heading>
           {/* Something to know before choosing a time; it stood in the price box. */}
           {page.verifiedOnly ? <Words>{say(said.verifiedOnly, { name: page.name }, language)}</Words> : null}
-          {page.confirmId && signedIn ? <Button label={said.confirmButton} kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {page.confirmId && signedIn ? <Button label={confirmId} kind="plain" onPress={() => router.push("/identity")} /> : null}
           {page.ask.closed ? (
             <>
               <Words soft>{page.ask.closed}</Words>

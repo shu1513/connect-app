@@ -7,11 +7,11 @@ import { say } from "@/lib/home/say";
 import { sentencesOf } from "@/lib/home/translated";
 import { hostPriceProblem, MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
-import { countryChoicesIn, countryNameIn, countryNamesIn } from "./country-names";
-import { hostCountries } from "./countries";
+import { countryChoicesIn, countryNameIn, countryNamesIn, hostCountries } from "./countries";
 import { handleProblem, HANDLE_MAX, HANDLE_MIN } from "./handles";
 import { hostProfileLines, lowestPriceSaid } from "./host-profile-lines";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { HOST_PROFILE_TERMS } from "./host-profile-terms";
 import { COUNTRY_WORDS } from "./hosting-words";
 import { chosenLanguages, MAX_LANGUAGES } from "./languages";
@@ -230,8 +230,9 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
   });
 
   it("saving at all, and the two rules", () => {
-    expect(HOST_PROFILE_REFUSALS.noProfile).toBe("You do not have a host profile yet.");
-    expect(HOST_PROFILE_REFUSALS.accountNotNow).toBe("Your account cannot do this at the moment.");
+    // (These two are shared by every step of the Hosting page and stand once, in the area "hosting-refusals".)
+    expect(HOSTING_REFUSALS.noProfile).toBe("You do not have a host profile yet.");
+    expect(HOSTING_REFUSALS.accountCannot).toBe("Your account cannot do this at the moment.");
     expect(HOST_PROFILE_REFUSALS.somethingMissing).toBe("Something was missing. Nothing was changed. Please try again.");
     expect(HOST_PROFILE_REFUSALS.cancelRuleChoose).toBe("Choose one of the listed cancelling rules.");
   });
@@ -247,7 +248,7 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
   });
 });
 
-describe("a country's name for a reader (one writer, moved out of \"Become a host\")", () => {
+describe("a country's name for a reader (the one writer, src/lib/home/country-names.ts)", () => {
   it("English reads as the list has always written it", () => {
     expect(countryNameIn("US", "en")).toBe("United States");
     expect(countryNameIn("CZ", "en")).toBe("Czechia");

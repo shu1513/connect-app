@@ -1,7 +1,6 @@
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import type { AppAccountDone } from "@/lib/app-door/types";
 import { disconnectOwn } from "@/lib/profiles/disconnect";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { ProfileError } from "@/lib/profiles/profiles";
 import { words } from "@/words/areas";
 
@@ -30,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     if (error instanceof ProfileError) return refuseWith("not_valid", error, asked.language);
     console.error("[app account] disconnecting an account failed", error instanceof Error ? error.name : "error");
-    // plans/171, part 3: the Hosting screen's own sentence, moved with that screen's.
-    return refuse("not_valid", HOSTING_WORDS.wentWrong);
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);
   }
 }

@@ -40,13 +40,13 @@ describe("the Hosting screen's own words (the area \"hosting\")", () => {
     }
     expect(screen).not.toContain("We could not tell");
     expect(screen).not.toContain("address: /h/");
-    for (const piece of ['useWords("hosting")', 'useWords("frame").hosting', 'useWords("following").save', 'useWords("host-page").confirmButton', 'useWords("app").notKnown', "tickSaid(page.form, agreements)", "readSaid(one)"]) expect(screen).toContain(piece);
+    for (const piece of ['useWords("hosting")', 'useWords("frame").hosting', 'useWords("following").save', 'useWords("booking").confirmId.button', 'useWords("hosting").jump.paid', 'useWords("host-profile")', 'useWords("app").notKnown', "tickSaid(page.form, agreements)", "readSaid(one)"]) expect(screen).toContain(piece);
   });
 
   it("the words it reads are the English it has always said", () => {
     const own = wordsIn("en", "hosting");
-    expect([own.requests, own.app.hours, own.app.startPayouts, own.app.payouts, own.app.earnings]).toEqual(["Requests for calls", "Available hours", "Getting paid", "Getting paid: my payout account", "My earnings"]);
-    expect([wordsIn("en", "frame").hosting, wordsIn("en", "following").save, wordsIn("en", "host-page").confirmButton, wordsIn("en", "app").notKnown]).toEqual(["Hosting", "Save", "Confirm who I am", "We could not tell whether that was saved. Look at what the screen shows now."]);
+    expect([own.requests, own.app.hours, own.jump.paid, own.app.payouts, own.app.earnings]).toEqual(["Requests for calls", "Available hours", "Getting paid", "Getting paid: my payout account", "My earnings"]);
+    expect([wordsIn("en", "frame").hosting, wordsIn("en", "following").save, wordsIn("en", "booking").confirmId.button, wordsIn("en", "app").notKnown]).toEqual(["Hosting", "Save", "Confirm who I am", "We could not tell whether that was saved. Look at what the screen shows now."]);
   });
 
   it("an answer with the new fields is whole, and so is one without them", () => {

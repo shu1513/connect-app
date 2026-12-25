@@ -29,13 +29,15 @@ export default function HostingScreen() {
   // "Share my link" in the reader's language (plans/171, piece 3b).
   const shareLabel = useWords("share-link").button;
   // The screen's own rows and headings (piece 3c). Its title is the top bar's word, "Save" the Following screen's,
-  // "Confirm who I am" a host's page's: a sentence stands once. Everything else is the server's.
+  // "Confirm who I am" the request box's, "Getting paid" the website's jump link: a sentence stands once.
+  // Everything else is the server's.
   const language = useLanguage();
   const title = useWords("frame").hosting;
   const own = useWords("hosting").app;
   const requests = useWords("hosting").requests;
+  const gettingPaid = useWords("hosting").jump.paid;
   const save = useWords("following").save;
-  const confirm = useWords("host-page").confirmButton;
+  const confirm = useWords("booking").confirmId.button;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const notKnown = useWords("app").notKnown;
   // The card "My host profile" (piece 3d).
@@ -148,7 +150,7 @@ export default function HostingScreen() {
             </Words>
           ))}
           {start.steps.some((one) => one.where === "identity") ? <Button label={confirm} kind="plain" onPress={() => router.push("/identity")} /> : null}
-          {start.steps.some((one) => one.where === "payouts") ? <Button label={own.startPayouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+          {start.steps.some((one) => one.where === "payouts") ? <Button label={gettingPaid} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
           {start.steps.some((one) => one.where === "calendar") && profile ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
           {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         </Card>

@@ -233,11 +233,11 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
-  /** The frame of "Hosting": the head of the website's page with its links, "Getting started" with its steps, where a profile stands, what applying answers with, and the rows of the apps' Hosting screen (piece 3c). The profile form, the two rules, her accounts and her photo are not in it. The phone apps say it too. */
+  /** The frame of "Hosting": the head of the website's page with its links, "Getting started" with its steps, what applying answers with, and the rows of the apps' Hosting screen (piece 3c). "My host profile" with where a profile stands, the profile form, the two rules, her accounts and her photo are not in it. The phone apps say it too. */
   hosting: HOSTING_FRAME_WORDS,
   /** What a host agrees to and states when she applies or answers the box at the top of her Hosting page: the tick beside the Host Agreement, "business or private", the box for a new version (piece 3c). An area of its own, so that a round of translating can leave it out. Only the server says it. */
   "host-terms": HOST_TERMS,
-  /** What applying to host and that box are refused with (piece 3c). Only the server says it. */
+  /** What applying to host and that box are refused with, and the two refusals every step of the Hosting page shares: no host profile yet, an account that cannot act (piece 3c). Only the server says it. */
   "hosting-refusals": HOSTING_REFUSALS,
   /** "My host profile" on the Hosting page, with "Save rule" and "Who can ask me for a call": where her page stands, "Based in", the profile's form, hiding her page, what each step answers with (piece 3d). The phone apps say it too. */
   "host-profile": HOST_PROFILE_WORDS,

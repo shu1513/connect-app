@@ -2,7 +2,8 @@
  * The words of the Hosting page that the website and the phone app both say
  * (plans/45-phone-apps/14-becoming-a-host.md, section 3 of the code-level plan): the list
  * "Getting started", the box at the top for a host who still owes an answer, "business or
- * private", where a profile stands, and the sentence each step answers with.
+ * private", and the sentence applying answers with. (Where a profile stands, the profile's form and the two rules
+ * are in src/lib/home/host-profile-words.ts since plans/171, piece 3d.)
  *
  * One file, so that the two can never drift apart. Plain words with no database, pinned by a
  * test. Nothing here is about a project, a contribution, a diary or a tip.
@@ -11,11 +12,13 @@
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
 import { HOSTING_FRAME_WORDS, startPlan, withoutStretches, type StartFacts, type StartKey } from "@/lib/home/hosting-frame-words";
+import { FOLLOWING_WORDS } from "@/lib/home/following-words";
 import { partsOf, say } from "@/lib/home/say";
 import { HOST_TERMS, hostBoxSaid } from "./host-terms-words";
 import { ACCOUNT_WORDS as ACCOUNT_PAGE_WORDS } from "@/lib/account/account-words";
 import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
 import { ACCOUNTS_TERMS } from "./accounts-terms";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
 
 /**
  * The frame of the page, "Getting started", applying and what a host agrees to are said in the reader's language
@@ -49,7 +52,8 @@ export const HOSTING_WORDS = {
   appliedLive: FRAME.appliedLive,
   // An English copy (the area "hosting").
   boxSaved: FRAME.boxSaved,
-  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
+  // An English copy of the Following page's word (the area "following"), for the steps of this page that are not moved yet.
+  wentWrong: FOLLOWING_WORDS.wentWrong,
 
   // An English copy (the area "hosting"), as the phone apps say it: without the website's link.
   paused: withoutStretches(FRAME.paused, ["why"]),
@@ -218,6 +222,7 @@ export const ACCOUNT_WORDS = {
   connectInstagram: say(ACCOUNTS_WORDS.connect, { network: "Instagram" }, "en"),
   connectInstagramWords: ACCOUNTS_TERMS.instagram,
   instagramKind: ACCOUNTS_TERMS.instagramKind,
-  // plans/171, part 3: not about her accounts. A step that needs a host profile refuses with it (changing her country and her profile's own steps), moved later with those.
-  needsProfile: "You do not have a host profile yet.",
+  // Not about her accounts: a step that needs a host profile refuses with it (changing her country, starting a
+  // move). An English copy of the sentence every step of the Hosting page shares (the area "hosting-refusals").
+  needsProfile: HOSTING_REFUSALS.noProfile,
 } as const;

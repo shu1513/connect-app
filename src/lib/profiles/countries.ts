@@ -13,7 +13,7 @@
  * Customers can be anywhere. This list is about hosts only.
  */
 import { countryNameSaid } from "@/lib/home/country-names";
-import type { Language } from "@/lib/home/languages";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 export const HOST_COUNTRIES = [
   { code: "AT", name: "Austria" },
@@ -96,4 +96,24 @@ export function hostCountryName(code: string): string {
  */
 export function countryNamesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
   return countries.map((country) => ({ code: country.code, name: countryNameSaid(country.code, country.name, language) }));
+}
+
+/**
+ * One country's name for a reader, by its code: "United States", "Vereinigte Staaten" (the Hosting page's "Based
+ * in", and the door for the phone apps; plans/171, piece 3d). A code that is in no list (a country taken out
+ * later) is shown as the English list would show it.
+ */
+export function countryNameIn(code: string, language: Language): string {
+  const english = hostCountryName(code);
+  // Only what is written as a country's code is asked for: anything else would be named as no country ("Unknown Region").
+  return /^[A-Z]{2}$/.test(code) ? countryNameSaid(code, english, language) : english;
+}
+
+/**
+ * A list of countries to choose from, for a reader: in English as it was given, which is the order of the English
+ * names; in another language in the order of their names there, so that the list can be read down.
+ */
+export function countryChoicesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
+  if (language === ENGLISH) return [...countries];
+  return countryNamesIn(countries, language).sort((a, b) => a.name.localeCompare(b.name, language));
 }

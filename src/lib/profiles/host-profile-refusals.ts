@@ -9,7 +9,9 @@
  * An area of its own: only areas whose names end in "-refusals" are looked in for a refusal's sentence, and the
  * phone apps do not carry them (the server says them).
  *
- * Not here: what applying to host is refused with (the tick, "business or private", the country), and what only
+ * Not here: what applying to host is refused with (the tick, "business or private", the country), and "You do not
+ * have a host profile yet." and "Your account cannot do this at the moment.", which every step of the Hosting page
+ * shares (the area "hosting-refusals", ./hosting-refusals.ts: a sentence stands once); and what only
  * the founder reads on his own pages (a top price of one host's own, a decision on a profile), which stays
  * English where it is thrown.
  *
@@ -44,9 +46,6 @@ export const HOST_PROFILE_REFUSALS = {
   languagesUnknown: "Choose your languages from the list.",
 
   // Saving at all.
-  noProfile: "You do not have a host profile yet.",
-  /** A save that was on its way while her account was closed. */
-  accountNotNow: "Your account cannot do this at the moment.",
   /** A step that came without the plain yes or no, or the value, it needs. */
   somethingMissing: "Something was missing. Nothing was changed. Please try again.",
   cancelRuleChoose: "Choose one of the listed cancelling rules.",

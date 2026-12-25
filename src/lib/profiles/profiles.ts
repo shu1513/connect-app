@@ -12,7 +12,7 @@ import { cleanUpEndedMemberships, endMembershipsOf } from "@/lib/membership/stat
 import { hostPriceProblem, MAX_PRICE_PER_15_CENTS, topPriceOf, topPriceProblem } from "@/lib/payments/pricing";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { identityState } from "@/lib/safety/identity";
-import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, type Shown } from "@/legal/accept";
+import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, STALE_AGREEMENTS, type Shown } from "@/legal/accept";
 import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
@@ -233,12 +233,13 @@ export async function createHostProfile(
       return { live: await approveIfReadyIn(tx, userId) };
     });
   } catch (error) {
-    // (An agreement is refused for one reason only: the form showed another version than the one in effect.)
-    if (error instanceof AgreementError) throw new ProfileError(HOSTING_REFUSALS.documentsChanged);
+    // (An agreement is refused for one reason only: the form showed another version than the one in effect. Its
+    // sentence stands in the area "agreement-refusals", where the identity check reads it too.)
+    if (error instanceof AgreementError) throw new ProfileError(STALE_AGREEMENTS);
     if (!isTaken(error)) throw error;
     const [mine] = await db.select({ id: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
     // Taken, blocked and look-alike handles all get the same answer.
-    throw new ProfileError(mine ? HOSTING_REFUSALS.alreadyHost : HOSTING_REFUSALS.handleTaken);
+    throw new ProfileError(mine ? HOSTING_REFUSALS.alreadyHost : HOST_PROFILE_REFUSALS.handleTaken);
   }
 }
 
@@ -264,9 +265,9 @@ export async function updateHostProfile(
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
     // A save that was on its way while her account was closed changes nothing: otherwise she would find another
     // price when the account is opened again, with no record of the change.
-    if (!person || person.closedAt) throw new ProfileError(HOST_PROFILE_REFUSALS.accountNotNow);
+    if (!person || person.closedAt) throw new ProfileError(HOSTING_REFUSALS.accountCannot);
     const [profile] = await tx.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-    if (!profile) throw new ProfileError(HOST_PROFILE_REFUSALS.noProfile);
+    if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
     // the founder's change of it takes the same two locks.
     const details = { ...checkedDetails(input, topPriceOf(profile)), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
@@ -371,7 +372,7 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
       await tx.update(schema.hostProfiles).set({ sellerKind, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     });
   } catch (error) {
-    if (error instanceof AgreementError) throw new ProfileError(HOSTING_REFUSALS.documentsChanged);
+    if (error instanceof AgreementError) throw new ProfileError(STALE_AGREEMENTS);
     throw error;
   }
 }

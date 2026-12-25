@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { gettingStarted, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { ACCOUNTS_WORDS } from "./accounts-words";
 import { APP_NAME } from "./app-name";
+import { HOST_PROFILE_WORDS } from "./host-profile-words";
 import { HOSTING_FRAME_WORDS, startLine, startPlan, startReadings, withoutStretches, type StartFacts } from "./hosting-frame-words";
 import { partsOf, say } from "./say";
 import { sentencesOf } from "./translated";
@@ -88,14 +90,19 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     expect(HOSTING_WORDS.onWebsite).toBe(`This is done on ${APP_NAME}'s website for now, under "Hosting".`);
     expect(HOSTING_WORDS.payoutsLastKnown).toBe(`This shows what ${APP_NAME} last knew about your payout account.`);
     expect(HOSTING_WORDS.paused).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.");
-    expect([HOSTING_WORDS.approvedHidden, HOSTING_WORDS.approvedPublic, HOSTING_WORDS.suspended]).toEqual(["Your page is ready, but hidden by you. Nobody can find it.", "Your page is public:", "Your profile has been suspended and is not public. Contact support if you think this is a mistake."]);
-    expect([HOSTING_WORDS.appliedLive, HOSTING_WORDS.boxSaved, HOSTING_WORDS.reasonElsewhere, HOSTING_WORDS.applyConnected]).toEqual(["Your host profile is saved.", "Thank you. That is saved.", "The reason is in the email we sent you, and on the website.", "The accounts you have connected and your photo will be shown on your page."]);
+    // (Where a profile stands is the area "host-profile" since the pieces were joined: a sentence stands once.)
+    expect([HOST_PROFILE_WORDS.approvedHidden, HOST_PROFILE_WORDS.approvedPublic, HOST_PROFILE_WORDS.suspended]).toEqual(["Your page is ready, but hidden by you. Nobody can find it.", "Your page is public:", "Your profile has been suspended and is not public. Contact support if you think this is a mistake."]);
+    expect([HOSTING_WORDS.appliedLive, HOSTING_WORDS.boxSaved, HOST_PROFILE_WORDS.reasonElsewhere, HOSTING_WORDS.applyConnected]).toEqual(["Your host profile is saved.", "Thank you. That is saved.", "The reason is in the email we sent you, and on the website.", "The accounts you have connected and your photo will be shown on your page."]);
   });
 
-  it("where a profile stands, and the rows of the apps' screen, to the letter", () => {
-    expect(say(W.reason, { reason: "The handle {x} was misleading." }, "en")).toBe("The reason: The handle {x} was misleading.");
-    expect(say(W.app.profileLine, { name: "Maya", app: APP_NAME, handle: "maya", country: "United States" }, "en")).toBe(`Maya · My ${APP_NAME} address: /h/maya · United States`);
-    expect(W.app).toMatchObject({
+  it("where a profile stands, and the rows of the apps' screen, to the letter: each from the one area it stands in", () => {
+    // The card "My host profile" is the area "host-profile", the card of her accounts the area "accounts", and the
+    // button "Getting paid" under "Getting started" is the jump link's word.
+    const P = HOST_PROFILE_WORDS;
+    const A = ACCOUNTS_WORDS;
+    expect(say(P.reason, { reason: "The handle {x} was misleading." }, "en")).toBe("The reason: The handle {x} was misleading.");
+    expect(say(P.summary, { name: "Maya", app: APP_NAME, handle: "maya", country: "United States" }, "en")).toBe(`Maya · My ${APP_NAME} address: /h/maya · United States`);
+    expect({ startPayouts: W.jump.paid, profileTitle: P.title, changeProfile: P.change, noAccounts: A.noneYet, accounts: A.myAccounts, howToConnect: A.howToConnect, ...W.app }).toMatchObject({
       startPayouts: "Getting paid",
       hours: "Available hours",
       profileTitle: "My host profile",

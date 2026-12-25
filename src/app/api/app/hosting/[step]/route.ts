@@ -8,14 +8,12 @@ import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/ho
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
-import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { countryChanged, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { words } from "@/words/areas";
-
-const NO_PROFILE = "You do not have a host profile yet.";
 
 /**
  * The steps of the Hosting screen (plans/45-phone-apps/14-becoming-a-host.md), on the very
@@ -49,6 +47,8 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   const mine = hostProfileSaidIn(asked.language);
   const mineRefused = (sentence: string) => refuse("not_valid", sentence, undefined, asked.language);
   const refusals = words(asked.language, "host-profile-refusals");
+  // "You do not have a host profile yet.", which every step that needs a profile refuses with (a sentence stands once).
+  const noProfile = () => refuse("not_valid", words(asked.language, "hosting-refusals").noProfile, undefined, asked.language);
   try {
     if (step === "apply" || step === "profile") {
       const fields = profileFieldsFrom(sent, step === "apply", asked.language);
@@ -57,7 +57,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
         const made = await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
-        // Applying and the box answer in the asker's language (plans/171, piece 3c); the other steps wait for their own pieces.
+        // Applying and the box answer in the asker's language (plans/171, piece 3c).
         return done(made.live ? words(asked.language, "hosting").appliedLive : words(asked.language, "hosting").applied);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
@@ -70,7 +70,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "hidden") {
       if (typeof sent.hidden !== "boolean") return mineRefused(refusals.somethingMissing);
       // Only a profile can be hidden: without one the step would change nothing and say that it did.
-      if (!(await hasProfile(me.id))) return mineRefused(refusals.noProfile);
+      if (!(await hasProfile(me.id))) return noProfile();
       await setProfileHidden(me.id, sent.hidden);
       return done(sent.hidden ? mine.said.nowHidden : mine.said.nowShown);
     }
@@ -106,7 +106,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "take-calls-again") {
       // Whose pause it is comes from the sign-in. A pause only Connect can lift is refused in the shared step's own words.
       // Someone with no host profile is told so: the shared step would do nothing and this would say that it did.
-      if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
+      if (!(await hasProfile(me.id))) return noProfile();
       const { membersTold } = await takeCallsAgain({ hostId: me.id, by: "host", now: new Date() });
       // (Her members are not named while memberships are switched off for the apps.)
       return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));

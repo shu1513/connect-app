@@ -12,7 +12,6 @@ import { photoAddress } from "@/lib/profiles/photo-address";
 import { googleSignInConfigured } from "@/lib/auth";
 import { stopFacebookFor } from "@/lib/facebook-sign-in-store";
 import { disconnectOwn } from "@/lib/profiles/disconnect";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { removePhoto } from "@/lib/profiles/photo";
 import { ProfileError } from "@/lib/profiles/profiles";
 import { requireActiveUser, requireUser } from "@/lib/session";
@@ -82,8 +81,8 @@ export async function removeConnected(formData: FormData) {
     notice = await disconnectOwn(user.id, String(formData.get("id") ?? ""), words(language, "accounts"));
   } catch (error) {
     if (!(error instanceof ProfileError)) console.error("[profiles] a connected account could not be removed", error instanceof Error ? error.name : "error");
-    // plans/171, part 3: "Something went wrong" is the Hosting page's own sentence, moved with that page's.
-    notice = error instanceof ProfileError ? refusalSaid(error, language) : HOSTING_WORDS.wentWrong;
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    notice = error instanceof ProfileError ? refusalSaid(error, language) : words(language, "following").wentWrong;
   }
   // With nothing to say, the address is the one the person is on already: the page is told that it changed. (Always:
   // an address with the same sentence as last time is one the person has been on, too.)

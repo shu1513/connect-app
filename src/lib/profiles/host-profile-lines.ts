@@ -14,7 +14,7 @@ import type { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
-import { countryNameIn } from "./country-names";
+import { countryNameIn } from "./countries";
 import type { HOST_PROFILE_TERMS } from "./host-profile-terms";
 import { MAX_LANGUAGES } from "./languages";
 

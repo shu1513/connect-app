@@ -14,6 +14,7 @@ import { agreementPieces } from "@/lib/home/welcome-words";
 import { refusalAreas, refusalSaid } from "@/words/said";
 import { HOST_TERMS, hostBoxSaid, hostTickSaid, type HostTerms } from "./host-terms-words";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 import { hostBoxWords, HOSTING_WORDS } from "./hosting-words";
 import { ProfileError } from "./profiles";
 
@@ -91,17 +92,19 @@ describe("what applying and the box are refused with (the area \"hosting-refusal
   it("each sentence, to the letter", () => {
     expect(HOSTING_REFUSALS).toEqual({
       tickFirst: "Please tick the box to accept the Host Agreement.",
-      documentsChanged: "These documents have changed since this page was opened. Please read them again.",
       sellerKind: "Please say whether you offer calls as a business or as a private person.",
       country: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
       payoutsElsewhere: "You started setting up a payout account for the United States, so you cannot apply from another country here. Please write to support.",
       alreadyHost: "You already have a host profile.",
-      handleTaken: "That handle is not available.",
       accountCannot: "Your account cannot do this at the moment.",
       noProfile: "You do not have a host profile yet.",
     });
-    // The one reason an agreement is refused for (src/legal/accept.ts).
-    expect(HOSTING_REFUSALS.documentsChanged).toBe(STALE_AGREEMENTS);
+    // The one reason an agreement is refused for (src/legal/accept.ts) and a handle that is taken stand once, in the
+    // areas "agreement-refusals" and "host-profile-refusals": applying throws them from there.
+    expect(STALE_AGREEMENTS).toBe("These documents have changed since this page was opened. Please read them again.");
+    expect(HOST_PROFILE_REFUSALS.handleTaken).toBe("That handle is not available.");
+    expect(HOSTING_REFUSALS).not.toHaveProperty("documentsChanged");
+    expect(HOSTING_REFUSALS).not.toHaveProperty("handleTaken");
   });
 
   it("thrown from its entry, a refusal keeps its English message and knows its sentence; the area is one the refusals are looked for in", () => {

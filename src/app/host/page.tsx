@@ -14,12 +14,12 @@ import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { COUNTRY_WORDS, earlierAccountWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay } from "@/lib/profiles/hosting-words";
+import { COUNTRY_WORDS, earlierAccountWords, MOVE_WORDS, moveSwitched, moveUnderWay } from "@/lib/profiles/hosting-words";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { startReadings } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
@@ -31,7 +31,6 @@ import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
-import { countryChoicesIn } from "@/lib/profiles/country-names";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
@@ -95,7 +94,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const query = await props.searchParams;
   // The frame of the page, "Getting started" and applying are said in the reader's language (plans/171, piece 3c).
-  // The profile form, her accounts, her photo, getting paid and the two rules wait for their own pieces.
+  // Her photo, getting paid, changing her country and her earnings wait for their own pieces.
   const language = await viewerLanguage();
   const said = words(language, "hosting");
   // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).

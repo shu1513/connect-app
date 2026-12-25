@@ -1,7 +1,6 @@
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import type { AppHostingDone } from "@/lib/app-door/types";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isPostNetwork } from "@/lib/posts/rules";
@@ -55,7 +54,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     if (error instanceof ProfileError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step on an account failed", error instanceof Error ? error.message : error);
-    // plans/171, part 3: the Hosting screen's own sentence, moved with that screen's.
-    return refuse("not_valid", HOSTING_WORDS.wentWrong);
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);
   }
 }

@@ -19,8 +19,7 @@ import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-wo
 import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { hostCountries, hostCountryName } from "@/lib/profiles/countries";
-import { countryChoicesIn, countryNameIn } from "@/lib/profiles/country-names";
+import { countryChoicesIn, countryNameIn, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -47,7 +46,6 @@ import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { identityState } from "@/lib/safety/identity";
-import { APP_NAME } from "@/lib/home/app-name";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { videoSlidesFor } from "./posts";

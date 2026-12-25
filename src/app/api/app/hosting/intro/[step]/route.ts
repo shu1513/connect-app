@@ -2,7 +2,6 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
 import { introOutcomeSaid } from "@/lib/intro/words";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { words } from "@/words/areas";
 
 /**
@@ -34,7 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     return outcome === "saved" ? answer({ said } satisfies AppHostingDone) : refuse("not_valid", said, undefined, asked.language);
   } catch (error) {
     console.error("[app hosting] a step on the intro video failed", error instanceof Error ? error.message : error);
-    // plans/171, part 3: the Hosting screen's own sentence, moved with that screen's.
-    return refuse("not_valid", HOSTING_WORDS.wentWrong);
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);
   }
 }

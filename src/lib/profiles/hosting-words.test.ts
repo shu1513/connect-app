@@ -126,12 +126,12 @@ describe("a host's social media accounts, as the website and the app both say th
   it("tell a host with a personal Instagram account how to switch, under the button", () => {
     expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
     expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{mine.terms.instagramKind}");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{accountsMine.terms.instagramKind}");
   });
 
   it("the website's section has the three buttons and no form for a name", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{mine.accounts.none}"]) expect(page).toContain(piece);
+    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{accountsMine.accounts.none}"]) expect(page).toContain(piece);
     for (const piece of ["addSocial", "socialReady", 'name="name"', "codeExpiresAt"]) expect(page).not.toContain(piece);
   });
 

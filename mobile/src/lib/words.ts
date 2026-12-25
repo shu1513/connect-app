@@ -101,7 +101,7 @@ export const APP_AREAS = {
   "propose-form": PROPOSE_FORM_WORDS,
   /** The Hosting screen's own rows and headings, and "Getting started" (piece 3c): the same. The server sends most of it with the screen; what a host agrees to when she applies and what a step is refused with are the server's to say (the areas "host-terms" and "hosting-refusals"), and are not carried here. */
   hosting: HOSTING_FRAME_WORDS,
-  /** "My host profile" on the two Hosting screens: the form's own labels, "Based in", the question before applying (piece 3d): the same. What she agrees to by saving a rule or a price, and what a step is refused with, are the server's to say (the areas "host-profile-terms" and "host-profile-refusals"), and are not carried here. */
+  /** "My host profile" on the two Hosting screens: the card's heading and its line, the form's own labels, "Based in", the question before applying (piece 3d): the same. What she agrees to by saving a rule or a price, and what a step is refused with, are the server's to say (the areas "host-profile-terms" and "host-profile-refusals"), and are not carried here. */
   "host-profile": HOST_PROFILE_WORDS,
   /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
   accounts: ACCOUNTS_WORDS,

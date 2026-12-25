@@ -1,15 +1,15 @@
 /**
  * The frame of "Hosting", as the website's page and the phone apps' screen say it (the area "hosting",
  * plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3c): the head of the page with its links, the list
- * "Getting started", where a profile stands, what applying answers with, and the rows of the apps' screen that
- * lead to its other screens.
+ * "Getting started", what applying answers with, and the rows of the apps' screen that lead to its other screens.
  *
  * Not here: the title "Hosting" (the top bar's word, ./frame-words.ts); "Save" and "Something went wrong. …" (the
- * Following page's words, ./following-words.ts); "Confirm who I am" (a host's page, ./host-words.ts); what a host
- * AGREES to when she applies, the tick and the seller question (the area "host-terms", which only the server
- * says); the profile form, the two rules, her accounts and her photo, which move with their own pieces. The jump
- * links "Membership" and "Project" are never in this area: the phone apps carry it, and the stores do not allow
- * those words there.
+ * Following page's words, ./following-words.ts); "Confirm who I am" (the request box's word, ./booking-words.ts);
+ * what a host AGREES to when she applies, the tick and the seller question (the area "host-terms", which only the
+ * server says); "My host profile" with where a profile stands, its form and the two rules (the area
+ * "host-profile", ./host-profile-words.ts); her accounts (the area "accounts", ./accounts-words.ts); her photo,
+ * which moves with its own piece. The jump links "Membership" and "Project" are never in this area: the phone
+ * apps carry it, and the stores do not allow those words there.
  *
  * Sentences only. In this folder, importing only from it, because the phone app reads it too.
  */
@@ -108,35 +108,17 @@ export const HOSTING_FRAME_WORDS = {
   appliedLive: "Your host profile is saved.",
   boxSaved: "Thank you. That is saved.",
 
-  // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
-  // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
-  declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
-  suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
-  approvedHidden: "Your page is ready, but hidden by you. Nobody can find it.",
-  /** Her page's address follows, as a link. */
-  approvedPublic: "Your page is public:",
-  /** On the website. `{reason}`: what a person at the company typed when the profile was declined or suspended. */
-  reason: "The reason: {reason}",
-  /** In the phone apps, in place of that reason (plans/45-phone-apps/14-becoming-a-host.md, decision 6a). */
-  reasonElsewhere: "The reason is in the email we sent you, and on the website.",
-
-  /** What only the phone apps' Hosting screen says: its headings, and the rows that lead to its other screens. */
+  /**
+   * What only the phone apps' Hosting screen says: the rows that lead to its other screens. (The button under
+   * "Getting started" for the payouts step is the jump link's word above, "Getting paid": a sentence stands once.
+   * The card "My host profile" is the area "host-profile", the card of her accounts the area "accounts".)
+   */
   app: {
-    /** The button under "Getting started" for the payouts step. */
-    startPayouts: "Getting paid",
     /** The button under "Getting started" for the calendar step, and the row further down. */
     hours: "Available hours",
-    profileTitle: "My host profile",
-    /** Under where her profile stands: her name, her address here, her country. */
-    profileLine: "{name} · My {app} address: /h/{handle} · {country}",
-    changeProfile: "Change my profile",
     apply: "Apply to host",
     /** Opens the website's page "Become a host". */
     aboutHosting: "About hosting",
-    noAccounts: "None yet.",
-    accounts: "My accounts",
-    howToConnect: "How to connect an account",
     aboutPhoto: "About my photo",
     changePhoto: "Change or remove my photo",
     choosePhoto: "Choose a photo",
