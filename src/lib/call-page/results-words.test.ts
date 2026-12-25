@@ -112,7 +112,7 @@ describe("a charge that is still to be taken", () => {
     expect(words.headline).toBe("$40.00 is held on the customer's card. The charge is worked out after the call.");
     // The customer reads it about his own card (plans/61).
     expect(receiptWords({ ...input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held), role: "customer" }).headline).toBe("$40.00 is held on your card. The charge is worked out after the call.");
-    expect(words.toBe).toEqual({ label: "To be charged", amount: "$13.33", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is taken from the card before then."] });
+    expect(words.toBe).toEqual(["To be charged: ", { bold: "$13.33" }, ", on ", { time: takeAt.toISOString() }, ". Nothing is taken from the card before then."]);
     expect(words.rows).toEqual([]);
   });
 
@@ -125,7 +125,7 @@ describe("a charge that is still to be taken", () => {
   it("a member's time: used from the membership, and what is not used comes back", () => {
     const words = receiptWords(input({ memberCall: true, waiting: { cents: 0, takeAt, decided: false, askedFor: false } }, { ...held, kind: "member_call" }));
     expect(words.title).toBe("Paid from the membership");
-    expect(words.toBe).toEqual({ label: "To be used from the membership", amount: "nothing", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is used before then, and what is not used comes back."] });
+    expect(words.toBe).toEqual(["To be used from the membership: ", { bold: "nothing" }, ", on ", { time: takeAt.toISOString() }, ". Nothing is used before then, and what is not used comes back."]);
   });
 
   it("money that waits because the customer reported that someone else took the call: each reads it in their own words (plan 62)", () => {

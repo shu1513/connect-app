@@ -14,10 +14,12 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherNextCall } from "@/lib/call-page/next-call";
+import { receiptSaid } from "@/lib/call-page/receipt-said";
 import { gatherResults } from "@/lib/call-page/results";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS, callTitle, youAreWords } from "@/lib/call-page/words";
-import { ENGLISH } from "@/lib/home/languages";
+import { callTitle, youAreWords } from "@/lib/call-page/words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
@@ -45,9 +47,10 @@ function callNotesOf(calls: CallNote[], callId: string) {
 /**
  * The results of one call, for one of its two people; null for anyone else, whether or not the
  * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
- * names a membership only while memberships are (what blocking ends).
+ * names a membership only while memberships are (what blocking ends). `language`: the asker's, for the receipts,
+ * the line about the money and the call's title (plans/171, piece 2o); an address that hands none gets English.
  */
-export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}): Promise<AppResults | null> {
+export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}, language: Language = ENGLISH): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
   const results = await gatherResults(person.id, callId, now, { founder: false });
   if (!results || results.role === "admin") return null;
@@ -65,18 +68,21 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
           ? { wait: true }
           : null;
 
+  // The receipt's sentences in the asker's language.
+  const said = receiptSaid(language);
   const forTwo = RESULTS_WORDS.recordForTwo(result, results.receipts.some((receipt) => receiptSaysTogether(receipt.payment)), true);
   const receipts: AppReceipt[] = results.receipts.map((receipt) => {
     // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
-    const words = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } });
+    const written = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } }, said);
     return {
-      title: words.title,
-      headline: words.headline,
-      toBe: words.toBe ? [`${words.toBe.label}: `, { bold: words.toBe.amount }, ...words.toBe.after] : null,
-      small: [words.amountLater, words.closedNote].flatMap((line) => (line ? [line] : [])),
-      rows: words.rows,
-      warnings: words.warnings,
-      givenBack: words.refunds.map((line) => line.words),
+      title: written.title,
+      headline: written.headline,
+      // One sentence in parts: the amount stressed, the moment for the phone to write.
+      toBe: written.toBe,
+      small: [written.amountLater, written.closedNote].flatMap((line) => (line ? [line] : [])),
+      rows: written.rows,
+      warnings: written.warnings,
+      givenBack: written.refunds.map((line) => line.words),
     };
   });
   // "Report" and "Block" are the screen of three choices for a call that has it. A cancelled call has none (nor has
@@ -93,7 +99,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     payments: results.receipts
       .filter((receipt) => receipt.ordinary)
       .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
-  });
+  }, said);
   const other = role === "host" ? "customer" : "host";
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = gone ? false : await hasBlocked(person.id, otherId);
@@ -102,8 +108,9 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     id: call.id,
     role,
     title: RESULTS_WORDS.title,
-    // plans/171, part 2: this screen is moved by a later piece.
-    who: callTitle(CALL_WORDS, otherName, ENGLISH),
+    // ("Call with Maya" stands in the area "call", as the title of the call's page: read from there.)
+    who: callTitle(words(language, "call"), otherName, language),
+    // (No screen of the apps draws this one after a call; they only ask that it is there. So it is no sentence of an area.)
     roleWords: youAreWords(role),
     booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.

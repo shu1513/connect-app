@@ -57,6 +57,7 @@ import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
 import { MORE_TIME_WORDS } from "@/lib/extend/more-time-words";
 import { MORE_TIME_TERMS } from "@/lib/extend/more-time-terms";
 import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
+import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -141,6 +142,8 @@ export const AREAS = {
   "more-time-terms": MORE_TIME_TERMS,
   /** What the server refuses with when a customer asks for more time or the host answers (piece 2m). Only the server says it. */
   "more-time-refusals": MORE_TIME_REFUSALS,
+  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
+  receipt: RECEIPT_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
