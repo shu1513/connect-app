@@ -210,3 +210,14 @@ points; seven were taken, one waits.
 8. *Waits:* the hour names of the small week ("14") and a host's time field ("14:00") do not follow a
    phone's region the way the booking times do ("2:00 p.m." on a Mexican phone in Spanish). The hour is
    right; only the form differs. For the piece that moves those screens (2f).
+
+**The second read of pull request 643 (Claude's own).** CodeRabbit skipped the change again (over 100 files,
+and its answer says the subscription is cancelled), so I read the whole change myself, line by line, after
+Astra: the time-zone list and its names, the card's name, the list of calls, the average, "2 days" (it says
+what the old helper said, also for 0), the apps' date writers, the week bars and the small week. Nothing
+further to change.
+
+**Merged with main on the way.** Main had changed many headings and buttons to "My" and "I" (pull request
+642). One moved sentence took the new wording ("Find my time zone"). That change also altered the English of
+26 sentences translated in the first round (account 8, account-web 8, app 6, sign-in 4): they read English
+again in every language until the founder says "translate", as his rule has it.
