@@ -4,8 +4,8 @@
  * piece 5a). Never the language of whoever pressed: almost every email is written for another person, or by the
  * always-on helper, which has no viewer at all.
  *
- * It is the person's kept language while the founder has it open, and English otherwise (`languageToWriteIn`,
- * ./language-kept.ts). Where the code reads the receiver's time zone for the text, it reads `language` in the same
+ * It is the person's kept language while the founder has it open AND the emails are translated into it
+ * (`writtenIn`, ./written-in.ts), and English otherwise (`languageToWriteIn`, ./language-kept.ts). Where the code reads the receiver's time zone for the text, it reads `language` in the same
  * read and asks here.
  *
  * The founder's list of open languages is read at most once for each look-up made here: make ONE look-up for a
@@ -31,6 +31,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ENGLISH, isLanguage, type Language } from "./home/languages";
 import { languageToWriteIn } from "./language-kept";
+import { writtenIn } from "./written-in";
 import { switches } from "./safety/switches";
 
 type Reader = Pick<typeof db, "select">;
@@ -49,7 +50,7 @@ export type ReceiverLanguages = {
  * connection while holding the first (src/lib/safety/switches.ts says why). A round of the helper that asks
  * outside its steps leaves it out.
  */
-export function receiverLanguages(reader: Reader = db): ReceiverLanguages {
+export function receiverLanguages(reader: Reader = db, written: (language: Language) => boolean = writtenIn): ReceiverLanguages {
   let open: Promise<readonly string[]> | null = null;
   /** The founder's list, read the first time it is needed and kept for this look-up. A read that failed is asked again. */
   const openOnce = (): Promise<readonly string[]> => {
@@ -65,7 +66,8 @@ export function receiverLanguages(reader: Reader = db): ReceiverLanguages {
   const of = async (kept: { language: string | null } | null | undefined): Promise<Language> => {
     // Nothing kept, or English: English whatever is open, so the founder's list is not read for them.
     if (!isLanguage(kept?.language) || kept.language === ENGLISH) return ENGLISH;
-    return languageToWriteIn(kept, await openOnce());
+    const language = languageToWriteIn(kept, await openOnce());
+    return language !== ENGLISH && written(language) ? language : ENGLISH;
   };
   const ofId = async (userId: string): Promise<Language> => {
     const [kept] = await reader.select({ language: schema.user.language }).from(schema.user).where(eq(schema.user.id, userId));

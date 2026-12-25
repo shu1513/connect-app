@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Nothing may be read through the database itself: every read goes through the step that is handed in.
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 // The notices on a phone are another file's: only that one is asked for, and to whom, is looked at here.
 const notices: Array<Record<string, unknown>> = [];
 vi.mock("@/lib/notifications/phone-notices", () => ({ queueNotice: async (_tx: unknown, notice: Record<string, unknown>) => void notices.push(notice) }));

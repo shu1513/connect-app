@@ -45,6 +45,8 @@ const fake = vi.hoisted(() => {
 });
 
 vi.mock("@/db", async () => ({ db: fake.db, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/lib/safety/switches", () => ({
   switches: async () => {
     fake.open.read++;

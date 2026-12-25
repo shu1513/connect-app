@@ -8,6 +8,8 @@ const written: Array<{ table: string; values: Record<string, unknown> }> = [];
 const rows: { people: Array<Record<string, unknown>>; profile: Array<Record<string, unknown>>; founders: Array<Record<string, unknown>> } = { people: [], profile: [], founders: [] };
 
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 // The founder's list of open languages, with the reader it was asked through.
 const switches = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ switches: (reader: unknown) => switches(reader) }));

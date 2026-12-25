@@ -6,6 +6,9 @@ vi.mock("@/db", async () => ({ db: { select: () => ({ from: () => ({ where: () =
 // The founder's list of open languages, with the reader it was asked through.
 const switches = vi.fn();
 vi.mock("./safety/switches", () => ({ switches: (reader: unknown) => switches(reader) }));
+// Which languages the emails are translated into (./written-in.ts): all of them, but where a test says otherwise.
+const written = vi.fn((language: string) => language !== "xx");
+vi.mock("./written-in", () => ({ writtenIn: (language: string) => written(language) }));
 
 import { db } from "@/db";
 import { receiverLanguages } from "./receiver-language";
@@ -26,6 +29,15 @@ describe("the language to write in for the person who receives something", () =>
     expect(await languages.of({ language: null })).toBe("en");
     expect(await languages.of(null)).toBe("en");
     expect(await languages.of(undefined)).toBe("en");
+  });
+
+  it("an open language whose emails are not translated yet: English, whole, until a round of translating has filled them", async () => {
+    written.mockImplementation((language: string) => language === "ja");
+    const languages = receiverLanguages();
+    expect(await languages.of({ language: "de" })).toBe("en");
+    expect(await languages.of({ language: "ja" })).toBe("ja");
+    expect(await languages.ofId("u1")).toBe("en");
+    written.mockImplementation((language: string) => language !== "xx");
   });
 
   it("every language is closed (as today): everybody is written to in English", async () => {
