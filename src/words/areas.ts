@@ -187,6 +187,7 @@ import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-wo
 import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words";
 import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
 import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
+import { BOOKING_EMAIL, BOOKING_EMAIL_TERMS } from "@/lib/booking/email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -609,6 +610,10 @@ export const AREAS = {
   "takeback-email": TAKEBACK_EMAIL,
   /** What those messages tell a host about her money and her rights: what she owes and how it is worked out, what is taken from her Stripe balance and from when, until when she can object and what that does, what is not owed any more, and what a person at the app does next (part 5, piece 5g). She relies on these, so they are an area of their own that a round of translating can leave out until a lawyer has read them. Only the server says it. */
   "takeback-email-terms": TAKEBACK_EMAIL_TERMS,
+  /** The emails about bookings, requests and reminders (part 5, piece 5b): their subjects and the sentences that say what happened, for each step of a booking, the helper's email about new requests, the reminders before a call and before a request runs out, and the two short emails that carry a calendar file. Each is written in the language of the person who receives it. A request that ended without a call keeps these words as a message on the customer's Messages page. Only the server says it. */
+  "booking-email": BOOKING_EMAIL,
+  /** What those emails tell a person about money, a deadline, a cancelling rule or their rights (piece 5b): what is held or charged and when, that a hold is not a charge, what goes back to a membership or a card, until when a card can be confirmed and what happens if it is not, what is owed after a call paid for afterwards, until when a host can answer, and that she must pass the identity check before she can accept. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "booking-email-terms": BOOKING_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

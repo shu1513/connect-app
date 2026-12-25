@@ -86,6 +86,13 @@ export const TIME_TAKEN = "the host is no longer available at that time";
 export const NOT_ANSWERED = "not answered in time";
 
 /**
+ * Written on a request its host declined herself: her own "no" to that time. Named here, beside the other reasons a
+ * request keeps, so that the emails can decide by the reason's name without reading the file of the steps (which
+ * reads the emails' file): ./bookings.ts hands it on under the same name.
+ */
+export const DECLINED_BY_HOST = "declined by the host";
+
+/**
  * Written on a request that was waiting when its host was paused for being away
  * (plans/155-away-pause-invitation-and-note.md, rule 5). A reason of its own, so that she can later invite
  * these people (rule 13): a request that ended because her page was suspended or her account closed has

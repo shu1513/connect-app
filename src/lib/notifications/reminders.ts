@@ -3,14 +3,20 @@
  * to both people, and to a host whose request is about to run out. Each is
  * written once per call, person and moment, and only inside its window, so
  * a helper that was down does not send a pile of stale reminders later.
+ *
+ * Each is written in the language of the person it goes to (plans/171, part 5, piece 5b): the helper has no
+ * viewer. The sentences are the areas "booking-email" and "booking-email-terms" (src/lib/booking/email-words.ts).
  */
 import { queueNotice } from "./phone-notices";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { whenFor, zoneFor } from "@/lib/booking/emails";
+import { bookingEmailFor, YOUR_CUSTOMER, YOUR_HOST } from "@/lib/booking/email-said";
+import { zoneFor } from "@/lib/booking/emails";
 import { movedKeyPart } from "@/lib/booking/rules";
 import { queueEmail } from "@/lib/email";
+import type { NameIn } from "@/lib/home/person-words";
 import { formatMoney } from "@/lib/payments/access";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { dueReminders, hourReminderSubject, reminderExpiresAt } from "./reminder-rules";
 import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "./unsubscribe";
 import { ownPaymentOn } from "@/lib/payments/own";
@@ -50,6 +56,9 @@ export async function writeCallReminders(now: Date): Promise<number> {
   // Most passes find every due reminder already written. One read says which, instead of a
   // conflicting insert (and the reads before it) for each one, on every pass of the helper.
   const alreadyWritten = await existingKeys(due.flatMap(({ call, kinds }) => [call.hostId, call.customerId].flatMap((userId) => kinds.map((kind) => keyFor(call.id, userId, kind)))));
+  // One look-up of receivers' languages for this round: each person's row is read with its language, and asked
+  // about before the step that writes their email is opened.
+  const languages = receiverLanguages();
   let written = 0;
   for (const { call, payment, kinds } of due) {
     const missing = (userId: string) => kinds.filter((kind) => !alreadyWritten.has(keyFor(call.id, userId, kind)));
@@ -60,29 +69,34 @@ export async function writeCallReminders(now: Date): Promise<number> {
       if (!found.reminderEmails || found.closedAt || found.pausedAt || missing(found.id).length === 0) continue;
       const person = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
       const other = people.find((p) => p.id !== person.id);
-      const otherName = person.id === call.customerId ? (profile?.displayName ?? other?.name ?? "your host") : (other?.name ?? "your customer");
+      // The other person's name, or, where there is none, a stand-in said in the language of the sentence it stands in.
+      const otherName: NameIn = person.id === call.customerId ? (profile?.displayName ?? other?.name ?? YOUR_HOST) : (other?.name ?? YOUR_CUSTOMER);
       const minutes = Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / MINUTE);
       const link = `${appUrl()}/calls/${call.id}`;
+      // This person's own language and time zone.
+      const language = await languages.of(person);
+      const P = bookingEmailFor(person, language);
       const paidNote =
         // Only for a call paid by card: a member's call uses the membership's time, and nothing more is charged for it.
-        payment?.kind === "card" && person.id === call.customerId
-          ? ` You pay for the time ${otherName} is in the call during the booked time (up to ${formatMoney(payment.bookedCents)}), including time they spend waiting for you inside it; the 5 minutes before the start are not counted.`
-          : "";
+        payment?.kind === "card" && person.id === call.customerId ? [P.term("paidNote", (inside) => ({ name: inside.name(otherName), amount: formatMoney(payment.bookedCents) }))] : [];
       for (const kind of missing(person.id)) {
-        const when = whenFor(person, call.startsAt);
         // The hour-before reminder has the call's time in its subject, not "In an hour" (the founder, 16 December
         // 2026): it is written any time between 60 and 30 minutes before the start, so "an hour" could be wrong.
         const subject =
-          kind === "open" ? `Your room is open: call with ${otherName}` : kind === "hour" ? hourReminderSubject(otherName, call.startsAt, now, zoneFor(person)) : `Tomorrow: your call with ${otherName}`;
+          kind === "open"
+            ? P.say("openSubject", (inside) => ({ name: inside.name(otherName) }))
+            : kind === "hour"
+              ? hourReminderSubject(otherName, call.startsAt, now, zoneFor(person), P)
+              : P.say("tomorrowSubject", (inside) => ({ name: inside.name(otherName) }));
         const lead =
           kind === "open"
-            ? `The room for your ${minutes}-minute call with ${otherName} is open now. The call starts at ${when}.`
-            : `A reminder: your ${minutes}-minute call with ${otherName} is at ${when}.`;
+            ? P.say("openLead", (inside) => ({ minutes, name: inside.name(otherName), when: inside.when(call.startsAt) }))
+            : P.say("reminderLead", (inside) => ({ minutes, name: inside.name(otherName), when: inside.when(call.startsAt) }));
         await db.transaction(async (tx) => {
           const told = await queueEmail(tx, {
             to: person.email,
             subject,
-            text: [`Hi ${person.name},`, "", lead + paidNote, "", `Join here: ${link}`, "", reminderFooter(person)].join("\n"),
+            text: [P.frame.hi(person.name), "", P.together(lead, ...paidNote), "", P.say("joinHere", () => ({ link })), "", reminderFooter(person, language)].join("\n"),
             key: keyFor(call.id, person.id, kind),
             // A late reminder would be wrong: each is dropped once its moment has passed.
             expiresAt: reminderExpiresAt(kind, call.startsAt),
@@ -106,23 +120,28 @@ export async function writeRequestReminders(now: Date): Promise<number> {
     .innerJoin(schema.user, eq(schema.user.id, schema.bookings.hostId))
     .where(and(eq(schema.bookings.stage, "waiting"), lte(schema.bookings.respondBy, new Date(now.getTime() + 2 * HOUR)), gt(schema.bookings.respondBy, new Date(now.getTime() + HOUR))));
   const alreadyWritten = await existingKeys(soon.map(({ booking }) => `expiring:${booking.id}`));
+  // One look-up of receivers' languages for this round: each host's row was read with its language.
+  const languages = receiverLanguages();
   let written = 0;
   for (const { booking, host: found } of soon) {
     if (alreadyWritten.has(`expiring:${booking.id}`)) continue;
     if (!found.reminderEmails || found.closedAt || found.pausedAt) continue;
     const host = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
+    // Her own language and time zone, asked before the step that writes is opened.
+    const language = await languages.of(host);
+    const H = bookingEmailFor(host, language);
     await db.transaction(async (tx) => {
       const told = await queueEmail(tx, {
         to: host.email,
-        subject: "A request for a call runs out soon",
+        subject: H.say("expiringSubject"),
         text: [
-          `Hi ${host.name},`,
+          H.frame.hi(host.name),
           "",
-          `A request for a ${booking.lengthMinutes}-minute call on ${whenFor(host, booking.startsAt)} needs your answer by ${whenFor(host, booking.respondBy!)}. If you do not answer by then, it ends by itself.`,
+          H.term("expiring", (inside) => ({ minutes: booking.lengthMinutes, when: inside.when(booking.startsAt), by: inside.when(booking.respondBy!) })),
           "",
           `${appUrl()}/host/requests`,
           "",
-          reminderFooter(host),
+          reminderFooter(host, language),
         ].join("\n"),
         key: `expiring:${booking.id}`,
         expiresAt: booking.respondBy!,

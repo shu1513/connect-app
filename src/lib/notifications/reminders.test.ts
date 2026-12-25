@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Nothing is read from the database here: the subject's time is written by the file `whenFor` lives beside, which opens it.
+vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+
+import { BOOKING_EMAIL } from "@/lib/booking/email-words";
+import { translated } from "@/lib/home/translated";
+import { momentWritten } from "@/lib/moment-written";
 import { dueReminders, hourReminderSubject, reminderCutFromEmail, reminderExpiresAt } from "./reminder-rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
@@ -66,6 +73,29 @@ describe("the subject of the hour-before reminder", () => {
   it("leaves the day word out for a call just after midnight", () => {
     // 12:15 AM in New York, written at 11:30 PM the evening before.
     expect(hourReminderSubject("Maya Lopez", at("2026-12-20T05:15:00Z"), at("2026-12-20T04:30:00Z"), "America/New_York")).toBe("You have a call with Maya Lopez at 12:15 AM EST");
+  });
+
+  // plans/171, part 5, piece 5b: the subject is written in the receiver's language. With "today" and without are
+  // two sentences; the time, and a stand-in for a missing name, follow the sentence they stand in.
+  const GERMAN = {
+    words: translated(BOOKING_EMAIL, { hourSubjectToday: [BOOKING_EMAIL.hourSubjectToday, "Heute um {time} hast du einen Anruf mit {name}"], hourSubject: [BOOKING_EMAIL.hourSubject, "Um {time} hast du einen Anruf mit {name}"] }),
+    language: "de" as const,
+  };
+  const yourHost = (inside: string) => (inside === "de" ? "deine Gastgeberin" : "your host");
+  it("for a German receiver: the German sentence, with the time written the German way where the translator put it", () => {
+    const time = momentWritten({ timeZone: "America/New_York" }, "de", at("2026-12-19T19:00:00Z"), { day: "none" });
+    expect(time).toContain("14:00");
+    expect(hourReminderSubject("Maya Lopez", at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York", GERMAN)).toBe(`Heute um ${time} hast du einen Anruf mit Maya Lopez`);
+    const night = momentWritten({ timeZone: "America/New_York" }, "de", at("2026-12-20T05:15:00Z"), { day: "none" });
+    expect(hourReminderSubject("Maya Lopez", at("2026-12-20T05:15:00Z"), at("2026-12-20T04:30:00Z"), "America/New_York", GERMAN)).toBe(`Um ${night} hast du einen Anruf mit Maya Lopez`);
+    expect(hourReminderSubject(yourHost, at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York", GERMAN)).toBe(`Heute um ${time} hast du einen Anruf mit deine Gastgeberin`);
+  });
+  it("a subject that still waits for its translation is English whole: the time and the stand-in too", () => {
+    const half = { words: translated(BOOKING_EMAIL, { hourSubject: [BOOKING_EMAIL.hourSubject, "Um {time} hast du einen Anruf mit {name}"] }), language: "de" as const };
+    expect(hourReminderSubject(yourHost, at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York", half)).toBe("You have a call with your host today at 2:00 PM EST");
+    // English, named or not: to the letter what it was.
+    expect(hourReminderSubject(yourHost, at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York")).toBe("You have a call with your host today at 2:00 PM EST");
+    expect(hourReminderSubject("Maya Lopez", at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York", { words: BOOKING_EMAIL, language: "en" })).toBe("You have a call with Maya Lopez today at 2:00 PM EST");
   });
 });
 

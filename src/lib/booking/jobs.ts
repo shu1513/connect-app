@@ -26,12 +26,14 @@ import { CallMovedError, MayNotActError, OutcomeUnknownError } from "@/lib/payme
 import { closeUnansweredMoves } from "./move-call";
 import { payOpensAt } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { canBePaidNow } from "@/lib/payments/hosts";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { endUnanswered, endUnfinishedCardSteps, lockCalendars, endInstantRequestsOfAbsentHosts } from "./bookings";
-import { queueBookingEmails, whenFor } from "./emails";
+import { bookingEmailFor } from "./email-said";
+import { queueBookingEmails } from "./emails";
 import { endLeftCalls, payAfterChecks } from "./pay-after";
 import { CARD_KEPT_FOR_THE_CALL, CARD_REMINDER, CARD_REMOVED_AFTER_END_MS, cardReminderDue, movedKeyPart } from "./rules";
 
@@ -106,16 +108,20 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
       // the way to the check (plans/82-id-check-before-the-first-call.md).
       const idStand = hostIdStand(await identityState(hostId, tx));
       const idLink = `${base}/identity?next=${encodeURIComponent("/host/requests")}`;
-      const idLines = idStand === "passed" ? [] : idStand === "no_tries" ? ["", HOST_ID_WORDS.inEmailNoTries] : ["", idStand === "pending" ? HOST_ID_WORDS.inEmailPending : HOST_ID_WORDS.inEmail, idLink];
+      // Written in HER language: the helper has no viewer (plans/171, part 5, piece 5b). Asked through this step,
+      // which read her row with its language; the sentences are the areas "booking-email" and "booking-email-terms".
+      const H = bookingEmailFor(host, await receiverLanguages(tx).of(host));
+      const idLines = idStand === "passed" ? [] : idStand === "no_tries" ? ["", H.term("idNoTries", () => ({ tries: IDENTITY_TRIES }))] : ["", idStand === "pending" ? H.term("idPending") : H.term("idNeeded"), idLink];
       const told = await queueEmail(tx, {
         to: host.email,
-        subject: fresh.length === 1 ? "You have a new call request" : `You have ${fresh.length} new call requests`,
+        // (One request or several: the number chooses the form, in each language its own way.)
+        subject: H.say("requestsSubject", () => ({ count: fresh.length })),
         text: [
-          `Hi ${host.name},`,
+          H.frame.hi(host.name),
           "",
-          fresh.length === 1 ? "Someone has asked you for a call." : `${fresh.length} people have asked you for a call.`,
-          soonest ? `The first one needs your answer by ${whenFor(host, soonest)}. A request you do not answer in time ends by itself.` : "",
-          "Several people may ask for the same time. You choose who you take.",
+          H.say("requestsAsked", () => ({ count: fresh.length })),
+          soonest ? H.term("requestsFirstBy", (inside) => ({ when: inside.when(soonest) })) : "",
+          H.say("requestsChoose"),
           "",
           `${base}/host/requests`,
           ...idLines,
