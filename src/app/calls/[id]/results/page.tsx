@@ -21,6 +21,8 @@ import { owedPaymentOf } from "@/lib/payments/owing";
 import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
 import { cardPaidCents } from "@/lib/contributions/tip-rules";
+import { tipSaid } from "@/lib/contributions/tip-said";
+import { viewerLanguage } from "@/lib/language";
 import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
@@ -86,6 +88,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // A tip (plans/44): the box that asks the customer, when the rule says so, and the tip of this call for whoever may
   // see it. Asked of its own function, which reads everything itself. Only read: showing the box writes nothing.
   const tips = await tipAfterCall({ viewerId: user.id, role, call, now });
+  // The tip's words in the reader's language (plans/171, piece 2p): an area only the website reads.
+  const tipWords = tipSaid(await viewerLanguage());
   const who = (identity: string | null) =>
     identity === call.hostId
       ? `${nameOf.get(identity) ?? "Host"} (host)`
@@ -212,11 +216,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           fewer, `whyNoTip`). Somebody who has not rated gets a small link in its place, which opens the same box.
           Never beside the project's box (plans/44, decision 3): asked of the box this page really drew, should the
           project end between the two reads. */}
-      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
+      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} said={tipWords} />}
       {tips.ask && !ask && rating?.mine == null && query.tip !== "1" && (
         <p className="mt-2 text-sm" data-tip-link>
           <Link href={`/calls/${call.id}/results?tip=1`} scroll={false} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-            {RESULTS_WORDS.tipLink}
+            {tipWords.tip.link}
           </Link>
         </p>
       )}
@@ -301,7 +305,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
-      {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
+      {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} said={tipWords} />}
 
       {/* (No "Book another call with …" here any more: her calendar came before this page, as "Next call with …". The founder, 21 December 2026.) */}
 

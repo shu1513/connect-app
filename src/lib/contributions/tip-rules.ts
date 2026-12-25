@@ -6,12 +6,38 @@
  * made once does. What is its own: who may be asked and when, the amounts, and the fee. The
  * customer pays the tip they pick; what the card payment costs comes out of it, and the host gets
  * the rest (plans/117-tip-fee-out-of-the-tip.md; until 11 December 2026 the fee was added on top).
+ *
+ * The sentences these functions say are written in three words objects beside this file (plans/171, piece 2p):
+ * ./tip-words.ts (the box and the line of a tip), ./tip-terms-words.ts (what a person agrees to before the card
+ * step) and ./tip-refusals.ts (what a tip is refused with). A function that says one takes the reader's words
+ * (`said`); without them it says English, as the tip's own pages still do (part 4 of that plan).
  */
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { ContributionError, readSum } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { TIP_REFUSALS } from "./tip-refusals";
+import { TIP_TERMS_WORDS } from "./tip-terms-words";
+import { TIP_WORDS } from "./tip-words";
+
+/**
+ * The words of the tip box and of a tip's line in one reader's language (the area "tip"). Two sentences stand
+ * once, elsewhere: `goOn`, the box's button "Continue", which the sign-in pages already say (the area "sign-in");
+ * and `feeOut`, the sentence about the payment fee in the line of a held tip, which is one of the terms the
+ * person agreed to (the area "tip-terms").
+ */
+export type TipSaid = { tip: typeof TIP_WORDS; feeOut: (typeof TIP_TERMS_WORDS)["feeOut"]; goOn: string; language: string };
+
+/** The same in English: for the tip's own pages, which are not moved yet (plans/171, part 4), and for logs and checks. */
+export const ENGLISH_TIP: TipSaid = { tip: TIP_WORDS, feeOut: TIP_TERMS_WORDS.feeOut, goOn: SIGN_IN_WORDS.goOn, language: "en" };
+
+/** What a person agrees to before the card step of a tip, in one reader's language (the area "tip-terms"). */
+export type TipTermsSaid = { terms: typeof TIP_TERMS_WORDS; language: string };
+
+export const ENGLISH_TIP_TERMS: TipTermsSaid = { terms: TIP_TERMS_WORDS, language: "en" };
 
 export const TIP = {
   /** The smallest tip: $2.00. */
@@ -107,7 +133,8 @@ export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("e
  * tip, which gets no box: "You are sending Hana a thank-you of $150.00." (The founder's words: "a gratitude of"
  * from 11 December 2026, "a thank-you of" since 23 December 2026, with the box that invites.)
  */
-export const sureWords = (tipCents: number, hostName: string): string | null => (tipCents >= TIP.sureFromCents ? `You are sending ${hostName} a thank-you of ${withCommas(tipCents)}.` : null);
+export const sureWords = (tipCents: number, hostName: string, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP): string | null =>
+  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: hostName, amount: withCommas(tipCents) }, said.language) : null;
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
@@ -115,11 +142,11 @@ export const sureWords = (tipCents: number, hostName: string): string | null => 
  * largest tip is $500. The refusals say "amount", not "tip", as the box that invites does (23 December 2026).
  */
 export function readTip(typed: string): number {
-  const largest = MAX_TIP_CENTS;
-  const tooLarge = `The largest amount is $${largest / 100}.`;
+  // Each refusal knows its sentence (./tip-refusals.ts), so that a page can say it in the reader's language.
+  const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: `$${MAX_TIP_CENTS / 100}` });
   const tip = readSum(typed, tooLarge);
-  if (tip < TIP.minCents) throw new ContributionError("The smallest amount is $2.");
-  if (tip > largest) throw new ContributionError(tooLarge);
+  if (tip < TIP.minCents) throw new ContributionError(TIP_REFUSALS.smallest, { amount: `$${TIP.minCents / 100}` });
+  if (tip > MAX_TIP_CENTS) throw tooLarge();
   return tip;
 }
 
@@ -177,15 +204,18 @@ export function whyNoTip(facts: TipFacts): "not_the_customer" | "call" | "troubl
 export const mayTip = (facts: TipFacts): boolean => whyNoTip(facts) === null;
 
 /** Said for everything about the call and the two people that stands in the way: from here they all look the same. */
-export const NO_TIP = "A tip cannot be given for this call at the moment.";
-export const TIPS_OFF = "Tips are not open at the moment.";
-export const TIP_THERE = 'There is already a tip for this call. You find it on "My account", under "Tips I gave".';
+export const NO_TIP = TIP_REFUSALS.noTip;
+export const TIPS_OFF = TIP_REFUSALS.tipsOff;
+export const TIP_THERE = TIP_REFUSALS.tipThere;
 
-/** Why a tip is refused, in words for the customer. The page before paying and the start of a tip say the same. */
+/**
+ * Why a tip is refused, in words for the customer. The page before paying and the start of a tip say the same.
+ * Each is a sentence of ./tip-refusals.ts without a blank, so a `ContributionError` made from it knows its sentence.
+ */
 export function refusal(why: NonNullable<ReturnType<typeof whyNoTip>>): string {
   if (why === "tip_there") return TIP_THERE;
   if (why === "off") return TIPS_OFF;
-  if (why === "paused") return "Your account is paused, so you cannot give a tip at the moment.";
+  if (why === "paused") return TIP_REFUSALS.paused;
   return NO_TIP;
 }
 
@@ -200,6 +230,9 @@ export function callDay(person: { timeZone: string | null }, startsAt: Date): st
  * Change a sentence, change the version. The sentences name the app, so a new name for the app is a new
  * version too ("2026-12-10": plans/109-the-apps-name-in-one-place.md). "2026-12-11": the fee comes out of the tip
  * (plans/117-tip-fee-out-of-the-tip.md).
+ *
+ * The sentences themselves are written in ./tip-terms-words.ts (the area "tip-terms"; plans/171, piece 2p). They
+ * moved there letter for letter, so the version did not change.
  */
 export const TIP_WORDING_VERSION = "2026-12-11";
 
@@ -212,21 +245,25 @@ export const TIP_WORDING_VERSION = "2026-12-11";
 export const usualTerms = (terms: FeeTerms | undefined): boolean => terms === undefined || terms === TIP_FEE_TERMS;
 
 /** What the box and the summary say about the fee of a tip, after the amount. */
-export const feeWords = (terms: FeeTerms | undefined): string =>
-  usualTerms(terms) ? `${APP_NAME} keeps nothing of your tip.` : "The payment fee is Stripe's price in the host's country for a card from another country.";
+export const feeWords = (terms: FeeTerms | undefined, said: TipTermsSaid = ENGLISH_TIP_TERMS): string =>
+  usualTerms(terms) ? say(said.terms.keepsNothing, { app: APP_NAME }, said.language) : said.terms.stripePrice;
 
 const money = moneyText;
-const cents = (amount: number) => (amount < 100 ? `${amount} cents` : money(amount));
 
-export function tipSentences(input: { tipCents: number; hostName: string; callOn: string; terms?: FeeTerms }): string[] {
+/** `said`: the reader's words. Without them English, as the summary page still says it (plans/171, part 4). */
+export function tipSentences(input: { tipCents: number; hostName: string; callOn: string; terms?: FeeTerms }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string[] {
   // `tipCents` is the tip as the customer gives it: what they pay.
   const { tipCents, hostName, callOn, terms } = input;
+  const { terms: words, language } = said;
+  // A fee under a dollar is written in cents: "45 cents".
+  const cents = (amount: number) => (amount < 100 ? say(words.cents, { cents: amount }, language) : money(amount));
   return [
-    `You pay ${money(tipCents)}, once: a tip for your call with ${hostName} on ${callOn}.`,
-    `A payment fee of ${cents(feeFor(tipCents, terms))} comes out of it, and ${hostName} receives ${money(reachesHost(tipCents, terms))}. ${feeWords(terms)}`,
-    `The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.`,
-    `A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.`,
-    `A tip is a thank-you for a call that has taken place. It does not buy another call or any promised reward, and it is not a donation to a charity.`,
-    `Once money has been taken, giving it back is ${hostName}'s decision.`,
+    say(words.pay, { amount: money(tipCents), host: hostName, day: callOn }, language),
+    // Two sentences of one paragraph: the fee and what the host receives, then what the fee is.
+    say(words.row, { before: say(words.feeOut, { fee: cents(feeFor(tipCents, terms)), host: hostName, reaches: money(reachesHost(tipCents, terms)) }, language), next: feeWords(terms, said) }, language),
+    words.held,
+    words.bank,
+    words.whatItIs,
+    say(words.givingBack, { host: hostName }, language),
   ];
 }

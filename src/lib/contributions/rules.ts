@@ -3,8 +3,16 @@
  * plans/25). No database, no Stripe: every function here is tested on its own.
  */
 
-/** A contribution was refused for a reason a person can read. Nothing was changed. */
-export class ContributionError extends Error {}
+import { Refusal } from "@/lib/home/refusal";
+
+/**
+ * A contribution was refused for a reason a person can read. Nothing was changed.
+ *
+ * A refusal that can know its sentence (plans/171, part 2, rule 3): one made from an entry of a words object and
+ * the values of its blanks can be said in the reader's language by the page that catches it. One made from a
+ * finished text, as most still are, is shown as it is, in English.
+ */
+export class ContributionError<T extends string = string> extends Refusal<T> {}
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -50,12 +58,13 @@ export function readAmount(typed: string): number {
  * Reads any sum of money typed in dollars and cents ("25", "25.5", "$1,000.00"), in cents: a
  * refund's amount, for example, which can be less than the smallest contribution.
  */
-export function readSum(typed: string, tooLarge = "That amount is too large."): number {
+export function readSum(typed: string, tooLarge: string | (() => ContributionError) = "That amount is too large."): number {
   const text = typed.trim().replace(/^\$\s*/, "");
   // Either plain digits, or digits grouped in threes with commas; then, if any, one or two digits of cents.
   if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(text)) throw new ContributionError("Please type an amount in dollars, like 25 or 25.50.");
   const [dollars, cents = ""] = text.replace(/,/g, "").split(".");
-  if (dollars.length > 7) throw new ContributionError(tooLarge);
+  // (`tooLarge` as a function: the caller's own refusal, which knows its sentence.)
+  if (dollars.length > 7) throw typeof tooLarge === "string" ? new ContributionError(tooLarge) : tooLarge();
   return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
 }
 
