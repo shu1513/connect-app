@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { daysInView, segmentsOf } from "@/lib/home/calendar";
+import { REQUEST_PAGE_WORDS, type RequestPageWords } from "@/lib/home/request-words";
 import { dayOf } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
 import { weekStart } from "./week-start";
 
 const subscribe = () => () => {};
@@ -26,10 +28,14 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * language), and a bar sits where the clock shows it, as on the big calendar, whose rules place it
  * (`segmentsOf`). The server knows none of that, so the picture is drawn once the page runs in the browser; until
  * then its place is kept, so nothing jumps.
+ *
+ * `words`: what a screen reader says for the picture, in the reader's language (plans/171, piece 2i; the area
+ * "request"). A page that hands none says it in English: the host's list of requests, until part 3 of that plan.
  */
-export function SlotStrip({ start, ends, taken }: { start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
+export function SlotStrip({ start, ends, taken, words }: { start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[]; words?: Pick<RequestPageWords, "week" | "weekTaken"> }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
+  const pageLanguage = usePageLanguage();
   const zone = useSyncExternalStore(
     subscribe,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -62,7 +68,7 @@ export function SlotStrip({ start, ends, taken }: { start: string; /** When each
   const y = (minute: number) => ((minute - fromHour * 60) / ((toHour - fromHour) * 60)) * SLOT_STRIP.height;
   const hourName = (hour: number) => new Date(2020, 0, 1, hour % 24).toLocaleTimeString(locale, { hour: "numeric" });
   const dayName = (day: string, long = false) => plain(day).toLocaleDateString(locale, { ...(long ? { month: "short", day: "numeric" } : { weekday: "narrow" }), timeZone: "UTC" });
-  const said = `The week of this time in your calendar, ${dayName(days[0], true)} to ${dayName(days[6], true)}. ${inWeek === 0 ? "Nothing else is booked that week." : inWeek === 1 ? "One other time is taken that week." : `${inWeek} other times are taken that week.`}${atOnce ? " Part of the time asked for is already taken." : ""}`;
+  const said = say((words ?? REQUEST_PAGE_WORDS)[atOnce ? "weekTaken" : "week"], { from: dayName(days[0], true), to: dayName(days[6], true), count: inWeek }, words ? pageLanguage : "en");
 
   return (
     <div role="img" aria-label={said} data-slot-strip={start}>

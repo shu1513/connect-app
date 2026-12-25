@@ -4,15 +4,16 @@ import { CardField } from "@stripe/stripe-react-native";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppCardStep } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { say } from "../../../../src/lib/home/say";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { isBooking, isCardStep, sameId } from "@/lib/book-rules";
 import { isNewestCardField, newCardField, readyForCardField, saveTypedCard, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan, localTime } from "@/lib/home-rules";
 import { sayOnHome } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
-import { wordsNow } from "@/lib/language";
+import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { onwardFromRequest, openedOf, type Onward } from "@/lib/request-rules";
 import { blocksSent } from "@/lib/requests-fresh";
 import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -39,6 +40,9 @@ import { markStraightIn, takeAskedHere } from "@/lib/straight-in";
  * Stripe; only the server's answer moves the request on. The same question is asked whenever this screen comes to
  * the front at the card step, so a card saved while the app was away (a bank's approval, the app closed
  * meanwhile) is noticed.
+ *
+ * What the screen says is the server's, in the asker's language, and its own few words (plans/171, piece 2i): the
+ * areas "request", "booking" (the words it shares with the request box before it) and "app".
  */
 export default function RequestScreen() {
   const { id: given, open } = useLocalSearchParams<{ id?: string | string[]; open?: string | string[] }>();
@@ -50,6 +54,10 @@ export default function RequestScreen() {
 
 function OneRequest({ id, opened }: { id: string; opened: boolean }) {
   const colors = useColors();
+  const language = useLanguage();
+  const own = useWords("request");
+  const book = useWords("booking");
+  const app = useWords("app");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppBooking | null>(null);
@@ -109,7 +117,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
         stage.current = answer.data.stage;
         setPage(answer.data);
         // Anyone this screen is not for is sent on (plans/141): only while it is still the one in front, and once.
-        // ("Your request was sent." is said in the language in effect: plans/171, piece 2g. The rest of this screen is piece 2i.)
+        // ("Your request was sent." is said in the language in effect: plans/171, piece 2g.)
         const onward = onwardFromRequest(answer.data, opened, wordsNow("booking"));
         if (onward.to !== "stay" && inFront.current() && !sentOn.current) {
           sentOn.current = true;
@@ -137,7 +145,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
         void askOpening();
       } else {
         setGone(false);
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
       return null;
     },
@@ -284,7 +292,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
     const after = await asked("/card-saved");
     if (after?.card) {
       // No sheet: refused in the server's sentence, an answer that could not be used, or the person had left (nothing to say).
-      if (outcome === null) setSaid(!step.ok ? { words: step.message, stage: after.stage } : !usable ? { words: UNREACHABLE, stage: after.stage } : null);
+      if (outcome === null) setSaid(!step.ok ? { words: step.message, stage: after.stage } : !usable ? { words: unreachable(), stage: after.stage } : null);
       else setSaid({ words: outcome === "given_up" ? words.givenUp : outcome === "failed" ? (stripeSays ?? words.notSaved) : words.notConfirmed, stage: after.stage });
     }
     // The sheet finished, and the request is not sent as far as the app knows: the card may be saved all the same.
@@ -352,9 +360,9 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no request here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={own.app.notFound}>
+        <Words soft>{own.app.notYours}</Words>
+        <Button label={app.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -371,7 +379,10 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
   const saying = said && said.stage === page.stage ? said.words : null;
   const noLength = typeof page.noLength === "string" && page.noLength !== "" ? page.noLength : null;
   const when = noLength ? localTime(page.startsAt) : localSpan(page.startsAt, page.minutes);
-  const length = noLength ?? `${page.minutes} minutes`;
+  // The length after the time, in brackets: "(30 minutes)", as the request box before it writes it; "(no fixed length)" for a call now that is paid for afterwards.
+  const length = noLength ? own.noLengthInBrackets : say(book.minutesInBrackets, { minutes: page.minutes }, language);
+  // What a screen reader says for a row with a word only it hears, or for a step with what it is about.
+  const labelled = (label: string, words: string) => say(own.app.labelled, { label, words }, language);
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -380,7 +391,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
       </Text>
       {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
       {hostHandle && page.hostCard ? (
-        <Pressable accessibilityRole="link" accessibilityLabel={`${page.hostCard.name}: open their page`} onPress={() => router.push(`/h/${hostHandle}`)} style={styles.hostRow}>
+        <Pressable accessibilityRole="link" accessibilityLabel={say(own.app.openTheirPage, { name: page.hostCard.name }, language)} onPress={() => router.push(`/h/${hostHandle}`)} style={styles.hostRow}>
           <Photo photoId={page.hostCard.photoId} name={page.hostCard.name} small />
           <Text maxFontSizeMultiplier={1.5} style={[styles.hostName, { color: colors.text }]}>
             {page.hostCard.name}
@@ -405,13 +416,13 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
       <Card>
         {/* A date and a price without the words "When" and "Price" (the founder, 14 December 2026; plans/120).
             A screen reader still hears them: each row is read as one piece, with its word first. */}
-        <View accessible accessibilityLabel={`When: ${when} (${length})`}>
+        <View accessible accessibilityLabel={labelled(book.when, `${when} ${length}`)}>
           <Words>
-            {/* A call now that is paid for after the call has no length: the server's words stand in its place (plans/85-call-now-pay-after.md). */}
-            <Text style={styles.bold}>{when}</Text> ({length})
+            {/* A call now that is paid for after the call has no length: "(no fixed length)" stands in its place (plans/85-call-now-pay-after.md). */}
+            <Text style={styles.bold}>{when}</Text> {length}
           </Words>
         </View>
-        <View accessible accessibilityLabel={`${page.price.label}: ${page.price.words}`}>
+        <View accessible accessibilityLabel={labelled(page.price.label, page.price.words)}>
           <Words>
             <Text style={styles.bold}>{page.price.words}</Text>
           </Words>
@@ -424,7 +435,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
           <Words>
             <Text style={styles.bold}>{waiting.pending}</Text>
           </Words>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${waiting.cancel.label}: ${page.title}`} accessibilityState={{ disabled: busy !== null, busy: busy === "cancel" }} disabled={busy !== null} onPress={() => cancel(waiting.cancel)} style={styles.cancel} hitSlop={4}>
+          <Pressable accessibilityRole="button" accessibilityLabel={labelled(waiting.cancel.label, page.title)} accessibilityState={{ disabled: busy !== null, busy: busy === "cancel" }} disabled={busy !== null} onPress={() => cancel(waiting.cancel)} style={styles.cancel} hitSlop={4}>
             <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{waiting.cancel.label}</Text>
           </Pressable>
         </View>

@@ -23,8 +23,10 @@ import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { requestSaid } from "@/lib/booking/request-said";
 import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
-import { HOME_WORDS } from "@/lib/home/home-words";
+import { cancelQuestion } from "@/lib/home/request-words";
+import { words } from "@/words/areas";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -129,8 +131,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
           savedLine: cards.savedLine,
           termsTitle: book.cardTermsTitle,
           termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }, said),
-          // (The request's own words: English until plans/171, piece 2i.)
-          notSaved: REQUEST_WORDS.cardNotSaved,
+          // (The request's own words, plans/171, piece 2i.)
+          notSaved: words(language, "request").cardNotSaved,
         }
       : null,
     // (Not for a time out of a proposal: it was said at the first request. The founder, 15 December 2026.)
@@ -207,12 +209,20 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
  * One request, for the customer who made it or the host it was sent to; null for anyone else, and
  * for a host who was never sent it (one still at the card step, a member's booking that never
  * became a call). What only one of the two may see is filled only for that one.
+ *
+ * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language. What stays
+ * English for them says why at its place: the wait of a call asked for right now (piece 2j), choosing out of
+ * proposed times (part 3), a member's booking, "Report" and "Block" (part 4).
  */
-export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}): Promise<AppBooking | null> {
-  const found = await gatherRequest(person.id, bookingId, now);
+export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}, language: Language = ENGLISH): Promise<AppBooking | null> {
+  // (The one sentence made while gathering is the customer's: a time that has become too close, at the card step.)
+  const found = await gatherRequest(person.id, bookingId, now, { book: bookSaid(language), thisHost: words(language, "request").thisHost });
   if (!found) return null;
   const { booking, role } = found;
   const mine = role === "customer";
+  // plans/171, part 3: a host's screen, moved later. Her whole view of the request stays English until then.
+  const said = requestSaid(mine ? language : ENGLISH);
+  const { request } = said;
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
   const withheld = await detailsWithheld(person, booking);
@@ -246,7 +256,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   return {
     id: booking.id,
     role,
-    title: withheld ? REQUEST_WORDS.titleNoName : requestTitle(booking, role, found.otherName),
+    title: withheld ? request.titleNoName : requestTitle(booking, role, found.otherName, said),
     hostHandle: withheld ? null : found.hostHandle,
     hostCard: mine && !withheld && found.hostHandle && otherName ? { name: otherName, photoId: found.hostPhotoId } : null,
     stage: booking.stage,
@@ -254,42 +264,43 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // the app may not take the card: then the one line says that the request was never sent.
     // A booking of a kept time that ended at its card step was not left unanswered (the host had said yes by keeping
     // the time): it "was not booked", with the reason under it.
-    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : tooSoon ? tooSoon : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : mine && booking.stage === "card" && !atCard && !found.keptOver ? REQUEST_WORDS.cardStillNeeded : stageWords({ ...booking, keptOver: found.keptOver, keptProposed: found.keptProposed }, role),
-    reason: withheld ? null : endedWords(booking, role),
+    stageWords: withheld ? request.noLongerAvailable : tooLate ? request.cardTooLate : tooSoon ? tooSoon : mine && booking.keptTimeId && booking.stage === "ran_out" ? request.keptNotBooked : mine && booking.stage === "card" && !atCard && !found.keptOver ? request.cardStillNeeded : stageWords({ ...booking, keptOver: found.keptOver, keptProposed: found.keptProposed }, role, said),
+    reason: withheld ? null : endedWords(booking, role, said),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,
     // A call now that is paid for after the call has no length (plans/85): said in place of the minutes.
-    ...(booking.payAfter ? { noLength: REQUEST_WORDS.noLength } : {}),
-    price: requestPrice(booking, role),
-    hearBy: waiting && booking.respondBy ? { label: REQUEST_WORDS.hearBy(role), at: booking.respondBy.toISOString() } : null,
+    ...(booking.payAfter ? { noLength: request.noLength } : {}),
+    price: requestPrice(booking, role, said),
+    hearBy: waiting && booking.respondBy ? { label: mine ? request.hearBy : request.host.answerBy, at: booking.respondBy.toISOString() } : null,
     card: atCard
       ? {
-          title: REQUEST_WORDS.cardTitle,
+          title: request.cardTitle,
           // No sentence under "My card" (plans/120, decision 22). The field stays, empty, for an app built before.
           words: "",
           // For a time the host kept, saving the card books the call: nothing is sent for an answer.
-          button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,
+          button: booking.keptTimeId ? request.keptCardButton : request.cardButton,
           // The app said "Enter your card by 5:10 PM. After that this unsent request ends by itself."; the founder took the
           // line off on 14 December 2026 (plans/120, decision 24). The field stays, empty, for an app built before.
           deadline: [],
           publishableKey: stripePublishableKey(),
-          givenUp: REQUEST_WORDS.cardGivenUp,
-          notSaved: REQUEST_WORDS.cardNotSaved,
-          notConfirmed: REQUEST_WORDS.cardNotConfirmed,
-          checkAgain: REQUEST_WORDS.cardCheckAgain,
+          givenUp: request.cardGivenUp,
+          notSaved: request.cardNotSaved,
+          notConfirmed: request.cardNotConfirmed,
+          checkAgain: request.cardCheckAgain,
           // Her confirmed account stood at the card step too (plans/62, decision 28); the founder took it off on 14 December 2026
           // (plans/120, decision 19). An app built before shows nothing for null.
           heading: null,
         }
       : null,
+    // (plans/171, part 2: the wait of a call asked for right now is moved by piece 2j.)
     countdown: asking
       ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
       : null,
     // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
     // No paragraph under a request that waits (plans/120, decision 26, the founder): the page before said it. The part stays for apps built before.
     waitingWords: null,
-    takeBack: mine && waiting ? REQUEST_WORDS.takeBack : null,
-    takeBackSure: mine && waiting ? { words: REQUEST_WORDS.takeBackSure, yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
+    takeBack: mine && waiting ? request.takeBack : null,
+    takeBackSure: mine && waiting ? { words: request.takeBackSure, yes: request.takeBackYes, no: request.takeBackNo } : null,
     host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),
     // Either of the two can report the other once the request was sent, or became a call: the test of "Block"
     // below, since a report also blocks. Not from a request that ran out at its card step: it never reached the host.
@@ -297,6 +308,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // the founder): both are on the host's own page. Only while that page can be opened by everyone: with her page
     // hidden or her details withheld, the request stays the one place to report or block her. The host keeps both, and
     // so does a customer once there is a call. (The block step itself still answers, for an app built before.)
+    // (plans/171, part 4: "Report" and "Block", moved later.)
     report: mayBlockThrough(booking) && !onHerPage ? REPORT_WORDS.reportPerson(otherName || REQUEST_WORDS.nobody) : null,
     // As on the website's page: either of the two can block the other once the request was sent. (Also while the
     // details are withheld: the step itself works whoever the other person is, and the label then names nobody.)
@@ -321,6 +333,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     // His request was answered with other times (plans/131): the way to choose one, while that is open.
+    // (plans/171, part 3: "Propose another time", moved later. The app shows none of these words: it leads on to the screen where a time is chosen.)
     ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now) } : {}),
     // A request that waits for a later time, opened by "Open" on the home screen (plans/143-home-rows-say-what-they-are.md,
     // rule C1): "Pending", and "Cancel request" with the home screen's own question, which names the host and says that
@@ -328,8 +341,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // has no "Open". The screen shows it only when "Open" led there; otherwise it leads on as before.
     opened:
       mine && waiting && booking.source !== "now"
-        ? // plans/171, part 2: this screen is moved by piece 2i; until then "Pending" is the home page's word, in English.
-          { pending: HOME_WORDS.pending, cancel: { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(otherName || REQUEST_WORDS.nobody), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } }
+        ? // "Pending" is the home page's word for a request that waits: the row that led here says it too.
+          { pending: words(language, "home").pending, cancel: cancelQuestion(request, otherName, language) }
         : null,
     notice,
   };
