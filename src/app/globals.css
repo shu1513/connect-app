@@ -34,30 +34,36 @@ body {
   display: none;
 }
 
-/* The stage of a call (plans/113-call-screen-other-person-large.md): the other person fills the video box,
+/* The stage of a call (plans/113-call-screen-other-person-large.md): the other person fills it,
    one's own picture is small in a corner. The box around it is the video toolkit's (dark, whatever the page's look). */
 .call-stage {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
   container-type: size;
+  /* (The soft copy behind an upright picture reaches past the edge, so that its blur has no pale rim.) */
+  overflow: hidden;
   /* What stands on the stage is ordered among itself only: on a phone the open chat covers all of it. */
   isolation: isolate;
 }
 
+/* Edge to edge, with no frame (plans/174-full-window-call.md). */
 .call-stage-large {
   position: absolute !important;
-  inset: 0.5rem;
+  inset: 0;
+  border-radius: 0;
+}
+.call-stage-large .lk-participant-placeholder {
+  border-radius: 0;
 }
 
 .call-stage-says {
   position: absolute;
-  inset: 0.5rem;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  border-radius: var(--lk-border-radius);
   background: var(--lk-bg2);
   text-align: center;
   font-size: 1.125rem;
@@ -84,7 +90,9 @@ body {
   z-index: 3;
   display: flex;
   gap: 0.5rem;
-  margin: 1rem;
+  /* (Clear of a phone's notch when it is held sideways.) */
+  margin: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+  transition: bottom 0.2s ease-in-out;
   /* Never wider than the stage: two pictures side by side on a narrow screen become smaller instead. */
   max-width: calc(100% - 2rem);
   cursor: grab;
@@ -119,7 +127,8 @@ body {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
-  max-height: calc(100cqh - 2rem);
+  /* (Room for its own margins, and for the row of buttons it stands above while that row is in sight.) */
+  max-height: calc(100cqh - 5.75rem - env(safe-area-inset-bottom));
   width: clamp(96px, 20cqw, 240px);
   aspect-ratio: 16 / 9;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), var(--lk-box-shadow);
@@ -272,4 +281,189 @@ body {
   width: 2rem;
   height: 2rem;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* ---- The call takes the whole window (plans/174-full-window-call.md) ----
+   For as long as someone is in the call, its box lies over the whole page: the other person edge to edge, one's own
+   picture small in a corner, and nothing else until the mouse moves or the screen is touched. The page behind it (the
+   title, the links, the time) is not there for a mouse, a keyboard or a screen reader, and does not scroll. */
+.call-full {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  color: #ededed;
+}
+main:has(> .call-full) > :not(.call-full) {
+  visibility: hidden;
+}
+body:has(.call-full) {
+  overflow: hidden;
+}
+
+/* The other person's camera fills the stage, cut at the edges where its shape differs (a shared screen is never cut:
+   the toolkit shows it whole). Three class names, so that this wins over the toolkit's rule for an upright picture. */
+.call-stage .call-stage-face .lk-participant-media-video {
+  object-fit: cover;
+  background-color: #000;
+}
+/* No name on the face one is talking to. (While their camera is off the dark box keeps it, and a muted microphone keeps its sign.) */
+.call-stage-face:not([data-lk-video-muted="true"]) .lk-participant-name,
+.call-stage-face:not([data-lk-video-muted="true"]) .lk-participant-metadata-item:not(:has(.lk-track-muted-indicator-microphone)) {
+  display: none;
+}
+/* An upright picture on a stage that is wider than tall: cut to fill, only the part from the eyes to the chin would be
+   left. It is shown whole, and a soft copy of it fills the sides, so that there is still no black frame.
+   (`video.` in the name: the toolkit gives every picture its own rule for an upright one, and this must win over it.) */
+.call-stage video.call-stage-soft {
+  display: none;
+}
+@container (min-aspect-ratio: 1/1) {
+  .call-stage video.call-stage-soft {
+    position: absolute;
+    top: -10%;
+    left: -10%;
+    display: block;
+    width: 120%;
+    max-width: none;
+    height: 120%;
+    object-fit: cover;
+    filter: blur(30px) brightness(0.8);
+  }
+  .call-stage .call-stage-face[data-soft] {
+    background: transparent;
+  }
+  .call-stage .call-stage-face[data-soft] .lk-participant-media-video {
+    object-fit: contain;
+    background-color: transparent;
+  }
+}
+
+/* The row of buttons lies over the bottom of the picture and keeps no room of its own. */
+.call-full .lk-video-conference-inner > .lk-control-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  max-height: none;
+  padding: 2rem max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  border-top: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+}
+/* While the row is in sight, pictures in a bottom corner stand above it. (The same three reasons the row is in sight for.) */
+.lk-video-conference-inner:is([data-bar="on"], :has(> .lk-control-bar :focus-visible), :has(> .lk-control-bar .lk-chat-toggle:not([data-lk-unread-msgs="0"]))) .call-stage-pictures[data-corner^="bottom"] {
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+}
+/* The clock's button stands at the top left: pictures in that corner stand under it. */
+.call-stage-pictures[data-corner="top-left"] {
+  top: 2.75rem;
+}
+/* On a phone the open chat covers the picture. The row of buttons stays under it for as long as it is open, on a dark
+   strip of its own: the way to close the chat, and the red button. */
+@media (max-width: 600px) {
+  /* (Over the picture, and under the row of buttons with the menus that open above it: the red button's two choices,
+     the lists of cameras and microphones.) */
+  .call-full .lk-chat {
+    bottom: calc(var(--lk-control-bar-height) + env(safe-area-inset-bottom));
+    z-index: 1;
+  }
+  /* While "add time" or a request for more time lies over the top of the chat, the list of lines begins under it:
+     the first lines can still be scrolled into view. (About the height of that box.) */
+  .call-full:has(.call-over > .call-over-box:last-child:not(:empty)) .lk-chat-messages {
+    max-height: calc(100% - 9.5rem);
+  }
+  /* The clock's button too stays for as long as the chat is open: the picture, which brings it, is covered. */
+  .call-full:has(.lk-video-conference-inner[data-chat="open"]) .call-over-clock > div > button {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .call-full .lk-video-conference-inner[data-chat="open"] > .lk-control-bar {
+    min-height: calc(var(--lk-control-bar-height) + env(safe-area-inset-bottom));
+    padding-top: 0.75rem;
+    background: var(--lk-bg);
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+
+/* What must be seen during a call lies over the top left of the picture (plans/114-clock-out-of-sight.md): the
+   countdown of the last 2 minutes and "add time" by themselves, on a dark box; the clock on a press of its small
+   button. Over the open chat too: someone who is typing still sees the time run out, and a request for more time. */
+.call-over {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: min(30rem, calc(100% - 1.5rem));
+  /* A mouse or a finger on the empty part of it reaches the picture underneath. */
+  pointer-events: none;
+}
+/* A phone held sideways has little height: wider, so that the choices stand in one row. */
+@media (max-height: 500px) {
+  .call-over {
+    max-width: min(40rem, calc(100% - 1.5rem));
+  }
+}
+/* The toolkit's notice about the connection, and "You are sharing your screen", stand at the top in the middle:
+   whatever lies over the top left stands under them for as long as one of them is there. */
+.call-full:has(.lk-toast, .call-stage-note) .call-over {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
+}
+.call-over-box,
+.call-over-clock:has(p) {
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  background: rgba(10, 10, 10, 0.82);
+  pointer-events: auto;
+}
+.call-over-box:empty {
+  display: none;
+}
+/* Over the open chat of a phone nothing shows through: the chat's own title would stand behind the countdown. */
+@media (max-width: 600px) {
+  .call-full:has(.lk-video-conference-inner[data-chat="open"]) :is(.call-over-box, .call-over-clock:has(p)) {
+    background: #0a0a0a;
+  }
+}
+.call-over-box > :first-child {
+  margin-top: 0;
+}
+/* The host's box with a request for more time had a frame of its own on the page: the dark box is its frame here. */
+.call-over-box > [role="alert"].border {
+  padding: 0;
+  border: 0;
+}
+.call-over button,
+.call-over input {
+  pointer-events: auto;
+}
+/* On the dark box the page's own reds, greens and blues are too dark to read: one step lighter. */
+.call-over .text-red-600 {
+  color: #f87171;
+}
+.call-over .text-green-700 {
+  color: #4ade80;
+}
+.call-over .text-blue-600 {
+  color: #93c5fd;
+}
+.call-over .border-blue-600 {
+  border-color: #60a5fa;
+}
+.call-over-clock > div > button {
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: opacity 0.2s ease-in-out;
+}
+/* The clock's button comes and goes with the row of buttons (the row also stays while the keyboard is on it and while
+   a chat line was not read). It stays under a mouse, while the keyboard is on it, and beside a sentence that stays in view. */
+.call-full:has(.lk-video-conference-inner[data-bar="off"]):not(:has(.lk-control-bar :focus-visible)):not(:has(.lk-control-bar .lk-chat-toggle:not([data-lk-unread-msgs="0"]))) .call-over-clock[data-call-clock="hidden"]:not(:has(p)) > div > button:not(:focus-visible):not(:hover) {
+  opacity: 0;
+  pointer-events: none;
 }

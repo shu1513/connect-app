@@ -15,6 +15,7 @@ import {
   useRoomContext,
   useRemoteParticipants,
   useTracks,
+  VideoTrack,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
@@ -128,6 +129,9 @@ export function CallStage({
       setGoneFor(0);
     };
   }, [counting]);
+
+  // The other person's camera picture, when it is upright and arriving: the one that gets soft sides on a wide screen.
+  const softSides = theirs && isTrackReference(theirs) && !theirs.publication.isMuted && isTall(theirs) ? theirs : undefined;
 
   const facts = { otherHere: Boolean(other), otherShares: Boolean(theirScreen), hidden };
   const large = largeSpace({ ...facts, reconnecting: connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting, otherSeen: seen });
@@ -316,6 +320,7 @@ export function CallStage({
           ref={inner}
           className="lk-video-conference-inner"
           data-bar={barOn || !other || !canPlayAudio || leaveAt ? "on" : "off"}
+          data-chat={chatOpen ? "open" : undefined}
           onClickCapture={redButton}
           onPointerDownCapture={(event) => {
             lastWasTouch.current = event.pointerType !== "mouse";
@@ -331,7 +336,13 @@ export function CallStage({
             {large === "screen" && theirScreen ? (
               <ParticipantTile trackRef={theirScreen} className="call-stage-large" />
             ) : large === "person" && theirs ? (
-              <ParticipantTile trackRef={theirs} className="call-stage-large" />
+              <>
+                {/* An upright picture on a wide screen is shown whole, and a soft copy of it fills the sides
+                    (plans/174-full-window-call.md): cut to fill, only the part from the eyes to the chin would be left.
+                    The style sheet shows the copy only while the stage is wider than tall. Beside the tile, not in it. */}
+                {softSides ? <VideoTrack trackRef={softSides} className="call-stage-soft" aria-hidden="true" /> : null}
+                <ParticipantTile trackRef={theirs} className="call-stage-large call-stage-face" data-soft={softSides ? "" : undefined} />
+              </>
             ) : (
               <p className="call-stage-says" role="status">
                 {large === "reconnecting" ? APP_ROOM_WORDS.reconnecting : large === "left" ? (hangsUp ? APP_ROOM_WORDS.leftEnds(otherName, Math.max(0, Math.min(hangsUp - goneFor, Math.floor(endsIn ?? Infinity)))) : APP_ROOM_WORDS.left(otherName)) : APP_ROOM_WORDS.notJoined(otherName)}
