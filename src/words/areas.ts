@@ -72,6 +72,8 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
+import { HOURS_GRID_WEB_WORDS } from "@/lib/booking/hours-grid-web-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +188,10 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** The calendar a host paints her available hours on: its blocks and boxes, what a screen reader hears of a block, her hours as plain lines, the people who wait for a time in an hour, and the row about them on her home page (piece 3m). The phone apps say it too. */
+  "hours-grid": HOURS_GRID_WORDS,
+  /** What only the website's calendar of hours says about members: what "Members only" hours are booked with, and a label of the step for her members (piece 3m). The phone apps do not carry it. */
+  "hours-grid-web": HOURS_GRID_WEB_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

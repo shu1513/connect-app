@@ -150,13 +150,15 @@ export function monthSaid(month: number, form: "short" | "long", language: Langu
  *
  *   "weekdayLong"       "Monday, December 21"   (her hours, a date with its own hours)
  *   "weekdayShortYear"  "Sat, Dec 12, 2026"     (a note with a date)
+ *   "weekdayShort"      "Sat, Dec 19"           (a time marked on the apps' "Propose another time", beside "Remove")
  *   "short"             "Dec 28"                (a reminder, a last call in this year)
  *   "shortYear"         "Dec 28, 2025"          (the same in another year; the date line of a note)
  */
-export type DayForm = "weekdayLong" | "weekdayShortYear" | "short" | "shortYear";
+export type DayForm = "weekdayLong" | "weekdayShortYear" | "weekdayShort" | "short" | "shortYear";
 const DAY_FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
   weekdayLong: { weekday: "long", month: "long", day: "numeric" },
   weekdayShortYear: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
+  weekdayShort: { weekday: "short", month: "short", day: "numeric" },
   short: { month: "short", day: "numeric" },
   shortYear: { month: "short", day: "numeric", year: "numeric" },
 };

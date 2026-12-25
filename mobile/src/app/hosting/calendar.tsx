@@ -4,8 +4,9 @@ import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
+import { useWords } from "@/lib/language";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
+import { isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
 import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
@@ -285,9 +286,12 @@ export default function HostCalendarScreen() {
   // (When the screen could not be read again after a step, what she painted is still held: leaving asks then too.)
   const painted = page !== null ? isChanged(savedHours, draft) : held?.changed === true;
   // Someone who cannot see "Save changes" and "Cancel" appear is told that something is not saved: no sentence stands on the screen for it (the founder, 22 December 2026). Said here, once for what she painted: the step for her members takes the calendar off the screen and brings it back.
+  // (The calendar's own two sentences, in the language in effect: plans/171, part 3, piece 3m.)
+  const gridWords = useWords("hours-grid");
+  const notSaved = gridWords.unsaved;
   useEffect(() => {
-    if (painted) AccessibilityInfo.announceForAccessibility(GRID_WORDS.unsaved);
-  }, [painted]);
+    if (painted) AccessibilityInfo.announceForAccessibility(notSaved);
+  }, [painted, notSaved]);
   const [holding, setHolding] = useState(false);
   /** She painted something: the sentence about the last step no longer describes what she sees. */
   const paint = (next: Draft) => {
@@ -298,7 +302,7 @@ export default function HostCalendarScreen() {
   // Leaving with hours that are not saved asks first: the link back, the phone's own way back, and a swipe.
   // ("Leave" drops what she painted and then goes where she was going: this router only lets a screen go once nothing is held back.)
   usePreventRemove(painted, ({ repeat }) =>
-    askAt(GRID_WORDS.unsaved, GRID_WORDS.leaveAsk, [
+    askAt(notSaved, gridWords.leaveAsk, [
       { text: "Stay", style: "cancel" },
       {
         text: "Leave",

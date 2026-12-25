@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, backToUsual, edgeDragged, blocksOn, blockWords, clockField, clockWords, dayLong, type Draft, everyWords, isChanged, lastOwnDay, minutesOfField, onlyWords, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay } from "./hours-draft";
+import { applyChange, backToUsual, edgeDragged, blocksOn, clockField, clockWords, dayLong, type Draft, isChanged, lastOwnDay, minutesOfField, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay } from "./hours-draft";
+import { blockWords, everyWords, onlyWords } from "./hours-grid-words";
 
 // Anna: 9 to noon every Monday, and 2 to 5 PM every Wednesday. Monday, December 21, 2026 is a Monday.
 const MONDAY = "00000000-0000-4000-8000-000000000001";

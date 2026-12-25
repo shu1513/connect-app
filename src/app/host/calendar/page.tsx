@@ -21,6 +21,7 @@ import { timeZones, ZONE_WORDS } from "@/lib/time-zones";
 import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
+import { hoursGridSaid } from "@/lib/hours-grid-said";
 
 export const metadata: Metadata = { title: "Available hours" };
 
@@ -72,6 +73,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {!anyHours && <p className="mt-4 text-sm">You have no hours yet, so nobody can book you.</p>}
       <HoursGrid
+        // What the calendar says, in the reader's language (plans/171, part 3, piece 3m).
+        said={await hoursGridSaid(calendar.timeZone)}
         owner={user.id}
         timeZone={calendar.timeZone}
         today={today}

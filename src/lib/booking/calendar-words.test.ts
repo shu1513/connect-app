@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GRID_WORDS } from "@/lib/home/hours-draft";
+import { CARDS_WORDS } from "@/lib/home/cards-words";
+import { gridZoneWords, HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
+import { NOTIFY_WORDS } from "@/lib/home/notify-words";
+import { HOURS_GRID_WEB_WORDS } from "./hours-grid-web-words";
 import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayOverlap, dayTooMany, dayWords, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
@@ -8,7 +11,8 @@ const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'"
 
 describe("a host's calendar, as the website and the app both say it", () => {
   // The page, and the words of the calendar she paints her hours on, which the page's calendar says from that file (plans/94).
-  const page = `${read("src/app/host/calendar/page.tsx")} ${read("src/lib/home/hours-draft.ts")}`;
+  // (Those words are the areas "hours-grid" and "hours-grid-web" since plans/171, part 3, piece 3m.)
+  const page = `${read("src/app/host/calendar/page.tsx")} ${read("src/lib/home/hours-draft.ts")} ${read("src/lib/home/hours-grid-words.ts")} ${read("src/lib/booking/hours-grid-web-words.ts")}`;
   const grid = read("src/components/hours-grid.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
@@ -36,9 +40,9 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(door).toContain("hoursAddedOn(");
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle].every((one) => one.length > 10)).toBe(true);
     // The calendar she paints on says the same words as the app's list where both say a thing.
-    expect([GRID_WORDS.membersOnly, GRID_WORDS.membersHint, GRID_WORDS.midnight, GRID_WORDS.add, GRID_WORDS.changeTitle, GRID_WORDS.day, GRID_WORDS.from, GRID_WORDS.to, GRID_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
+    expect([HOURS_GRID_WORDS.membersOnly, HOURS_GRID_WEB_WORDS.membersHint, HOURS_GRID_WORDS.midnight, HOURS_GRID_WORDS.add, HOURS_GRID_WORDS.changeTitle, HOURS_GRID_WORDS.day, HOURS_GRID_WORDS.from, HOURS_GRID_WORDS.to, CARDS_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
     // The two buttons under the calendar name what they do, and no sentence stands beside them (plans/162, the founder, 22 December 2026).
-    expect([GRID_WORDS.save, GRID_WORDS.undo]).toEqual(["Save changes", "Cancel"]);
+    expect([HOURS_GRID_WORDS.save, NOTIFY_WORDS.cancel]).toEqual(["Save changes", "Cancel"]);
   });
 
   it("the forms' answers, to the letter", () => {
@@ -100,7 +104,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
   it("the sentences the page writes around a value: the pieces are in its source", () => {
     expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
     for (const piece of ["Times are in your calendar's time zone (", "{noticeChoice(minutes)}", "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
-    expect(GRID_WORDS.zone("America/New_York")).toBe("Times are in your calendar's time zone (America/New York).");
+    expect(gridZoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York).");
     expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 6:30 PM to midnight");
     expect(hoursLine({ weekday: 1, startMinute: 0, endMinute: 725 })).toBe("Monday, 12:00 AM to 12:05 PM");
     expect(clockText(65)).toBe("01:05");

@@ -9,10 +9,10 @@
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
 import { addDays, minuteOfDay } from "./calendar";
-import { dayLong, HOURS_GRID, weekdayOfDay } from "./hours-draft";
+import { HOURS_GRID, weekdayOfDay } from "./hours-draft";
+import { GRID_ENGLISH, type GridSaid, spotSaid } from "./hours-grid-words";
 import { dayOf } from "./rules";
-import { hourName, markOf } from "./wait-hours";
-import { ENGLISH } from "./languages";
+import { markOf } from "./wait-hours";
 
 /** A stretch inside one calendar day, in minutes of that day on her clock (as `segmentsOf` gives them). */
 export type DayPart = { day: string; from: number; to: number };
@@ -21,18 +21,8 @@ export type WaitSpot = { day: string; hour: number };
 /** What already stands in an hour: why its number is not one to press. */
 export type Stands = "taken" | "off" | "open" | null;
 
-/** The words of the numbers, for the website and the phone apps alike. */
-export const SPOT_WORDS = {
-  /** In the calendar's key, beside a sample number. */
-  key: "Waiting",
-  /** In the calendar's key, beside the grey of what she is taken for: the word the "Keep a time" calendar on the same page has. */
-  keyTaken: "Busy",
-  people: (people: number) => (people === 1 ? "1 person waiting" : `${people} people waiting`),
-  add: "Add hours",
-  taken: "Busy",
-  off: "Time off",
-  open: "Open",
-} as const;
+// (The words of the numbers, "Waiting" and "Busy" in the calendar's key and what a number says aloud, are in the
+// area "hours-grid": ./hours-grid-words.ts, plans/171, part 3, piece 3m.)
 
 export const spotKey = (day: string, hour: number): string => `${day}:${hour}`;
 
@@ -129,10 +119,9 @@ export function dayToShowFor(day: string, columns: 3 | 7, today: string): string
 
 /**
  * What an hour's number says aloud: its date, the hour, how many people, and what can be done there or what stands
- * there already. "Tuesday, December 29, 2 PM to 3 PM. 3 people waiting. Add hours."
+ * there already. "Tuesday, December 29, 2 PM to 3 PM. 3 people waiting. Add hours." One whole sentence for each
+ * thing that can stand there (./hours-grid-words.ts), in the reader's language where `said` is handed in.
  */
-export function spotWords(day: string, hour: number, people: number, stands: Stands | "add"): string {
-  const more = stands === "add" ? SPOT_WORDS.add : stands === "taken" ? SPOT_WORDS.taken : stands === "off" ? SPOT_WORDS.off : stands === "open" ? SPOT_WORDS.open : null;
-  // plans/171, part 3: a host's screen, moved later.
-  return `${dayLong(day)}, ${hourName(hour, ENGLISH)} to ${hourName((hour + 1) % 24, ENGLISH)}. ${SPOT_WORDS.people(people)}.${more ? ` ${more}.` : ""}`;
+export function spotWords(day: string, hour: number, people: number, stands: Stands | "add", said: GridSaid = GRID_ENGLISH): string {
+  return spotSaid(day, hour, people, stands, said);
 }

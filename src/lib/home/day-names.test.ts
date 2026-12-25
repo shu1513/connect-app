@@ -134,13 +134,15 @@ describe("a clock time, a month and a plain day, for a host's screens (plans/171
       weekdayLong: (day) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${day}T12:00:00Z`)),
       // `dayWords` (src/lib/people/note-rules.ts).
       weekdayShortYear: (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
+      // `dayShort` of the apps' "Propose another time" (mobile/src/hosting/mark-times.tsx), until piece 3m.
+      weekdayShort: (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }),
       // `checkInDayWords` (./check-in.ts).
       short: (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
       // `lastCallDayWords` (./not-lately.ts) for a day in another year, and the date line of a note (./note-page.ts).
       shortYear: (day) => `${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${day.slice(0, 4)}`,
     };
     for (const form of Object.keys(before) as DayForm[]) for (const day of days) expect(plainDaySaid(day, form, "en"), `${form} ${day}`).toBe(before[form](day));
-    expect((Object.keys(before) as DayForm[]).map((form) => plainDaySaid("2026-12-21", form, "en"))).toEqual(["Monday, December 21", "Mon, Dec 21, 2026", "Dec 21", "Dec 21, 2026"]);
+    expect((Object.keys(before) as DayForm[]).map((form) => plainDaySaid("2026-12-21", form, "en"))).toEqual(["Monday, December 21", "Mon, Dec 21, 2026", "Mon, Dec 21", "Dec 21", "Dec 21, 2026"]);
     // The American way whatever the device, as before.
     expect(plainDaySaid("2026-12-21", "short", "en", "en-GB")).toBe("Dec 21");
   });

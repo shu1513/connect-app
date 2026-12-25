@@ -2,9 +2,12 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppProposeTimes } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
-import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
+import { clockTimeSaid } from "../../../src/lib/home/day-names";
+import { dayLineWords, type GridSaid } from "../../../src/lib/home/hours-grid-words";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
+import { ownTagNow } from "@/lib/date-locale";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { noteToSend } from "@/lib/proposal-rules";
 import { Button, Field, Notice, TextLink, useKeepInSight, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -22,8 +25,9 @@ const SHUT = "rgba(120,113,108,0.22)";
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
-const dayName = (day: string) => plainDay(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
-const monthsOf = (days: string[]) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+/** (`locale`: how the language in effect writes a date, `useDateLocale`: the phone's own way in English and in the phone's own language.) */
+const dayName = (day: string, locale: string | undefined) => plainDay(day).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+const monthsOf = (days: string[], locale: string | undefined) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 const spans = (all: AppProposeTimes["open"]) => all.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 
 /** What goes to the server: the clock the times were marked on, and each time as it would be typed. */
@@ -49,10 +53,21 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  *
  * `note`: the field for a host's own words with the times, simply there (no link to unfold), as in the box of
  * "Decline". `onDirty`: told whether something is marked or typed that leaving the screen would lose.
+ *
+ * What the calendar itself says (its arrows, "Show the whole day", the line of a marked time, its days and hours)
+ * is in the language in effect (plans/171, part 3, piece 3m). The sentences the server sends with it (`times.words`)
+ * are the form's own: plans/171, part 3, piece 3p.
  */
 export function MarkTimes({ times, busy, disabled, refused = null, note, onSend, onDirty }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; note?: { label: string; max: number } | null; onSend: (sent: MarkedSent) => void; onDirty?: (dirty: boolean) => void }) {
   const [noteText, setNoteText] = useState("");
   const colors = useColors();
+  const language = useLanguage();
+  const locale = useDateLocale();
+  const own = ownTagNow();
+  const calendarWords = useWords("home-calendar");
+  const notifyWords = useWords("notify");
+  /** What the line of a marked time is filled with (src/lib/home/hours-grid-words.ts). */
+  const gridSaid: GridSaid = { words: useWords("hours-grid"), time: useWords("time"), language, own };
   const { timeZone, today, minutes, words } = times;
   const limits = useMemo(() => markLimits(times.earliest, times.latest, timeZone, minutes), [times.earliest, times.latest, timeZone, minutes]);
   const [marked, setMarked] = useState<Marked[]>([]);
@@ -113,22 +128,22 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
   const noBefore = firstDay <= today;
   const noAfter = addDays(firstDay, 3) > limits.latestDay;
   // Short enough for one line beside "Remove" on a phone: "Sat, Dec 19, 7:00 PM to 8:00 PM". A screen reader is read the whole day.
-  const lineOf = (one: Marked) => `${dayShort(one.day)}, ${clockWords(one.from)} to ${clockWords(one.to)}`;
-  const longLineOf = (one: Marked) => `${dayLong(one.day)}, ${clockWords(one.from)} to ${clockWords(one.to)}`;
+  const lineOf = (one: Marked) => dayLineWords({ day: one.day, short: true }, { startMinute: one.from, endMinute: one.to }, gridSaid);
+  const longLineOf = (one: Marked) => dayLineWords({ day: one.day }, { startMinute: one.from, endMinute: one.to }, gridSaid);
 
   return (
     <View style={styles.all}>
       <View style={styles.top}>
         <View style={styles.when}>
-          <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days)}</Text>
+          <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days, locale)}</Text>
           {/* The clock the calendar runs on, by its plain name ("Pacific Time (Los Angeles)"); from a server before that name, the zone's own. */}
           <Text style={[styles.tiny, { color: colors.soft }]}>{typeof words.zone === "string" && words.zone !== "" ? words.zone : timeZone.replace(/_/g, " ")}</Text>
         </View>
         <View style={styles.moves}>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days before" accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeBefore} accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days after" accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeAfter} accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
         </View>
@@ -147,7 +162,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
           {days.map((one) => (
             <View key={one} style={[styles.head, { borderBottomColor: colors.edge }, canPut(one) ? null : styles.faint]}>
               <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headWords, { color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
-                {dayName(one)}
+                {dayName(one, locale)}
               </Text>
             </View>
           ))}
@@ -157,7 +172,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
             {Array.from({ length: toHour - fromHour }, (_, index) =>
               index === 0 ? null : (
                 <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * HOUR - 8, color: colors.soft }]}>
-                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </Text>
               ),
             )}
@@ -194,7 +209,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
                   return where ? (
                     <View key={`mark${part.from}`} pointerEvents="none" style={[styles.block, where, { backgroundColor: MARK.fill, opacity: 0.88 }]}>
                       <Text allowFontScaling={false} style={styles.markWords}>
-                        {clockWords(part.from)}
+                        {clockTimeSaid(part.from, language, own)}
                       </Text>
                     </View>
                   ) : null;
@@ -204,7 +219,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
         </View>
       </View>
 
-      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      <TextLink label={whole ? notifyWords.fewerHours : notifyWords.wholeDay} onPress={() => setWhole(!whole)} />
       <View style={styles.list}>
         {marked.length === 0 ? <Words soft>{words.noExtra}</Words> : null}
         {marked.map((one) => (
@@ -240,12 +255,6 @@ function Key({ fill, words }: { fill: string; words: string }) {
       <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
     </View>
   );
-}
-
-/** "Sat, Dec 19" for the day "2026-12-19". */
-function dayShort(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 const styles = StyleSheet.create({
