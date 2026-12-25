@@ -2872,8 +2872,14 @@ export type AppEarnings = {
     rulesFold?: string;
     ready: AppPart[];
     why: AppPart[] | null;
-    collect: { id: string; words: string; button: string; no: string; notKnown: string } | null;
-    waiting: { words: AppPart[]; lines: AppEarningsLine[] } | null;
+    /**
+     * `sure` and `yes`: the question the app asks once more after a press, and its "yes" (plans/171, piece 3i:
+     * the server says them, in the asker's language). A server from before sends neither: the app then asks
+     * with the button's own name alone.
+     */
+    collect: { id: string; words: string; button: string; no: string; notKnown: string; sure?: string; yes?: string } | null;
+    /** `fold`: the name of the button a long list is folded behind, shut and open. A server from before sends none: the list then stands open. */
+    waiting: { words: AppPart[]; lines: AppEarningsLine[]; fold?: { show: string; hide: string } } | null;
     last: AppPart[] | null;
     owed: AppOwedList | null;
     disputes: AppDisputeList | null;

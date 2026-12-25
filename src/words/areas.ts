@@ -93,6 +93,9 @@ import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
 import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
 import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
 import { VIDEO_WORDS } from "@/lib/posts/video-words";
+import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
+import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
+import { EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -255,6 +258,14 @@ export const AREAS = {
   intro: INTRO_VIDEO_WORDS,
   /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
   videos: VIDEO_WORDS,
+  /** "My earnings": the box on the Hosting page and the apps' screen, with what is ready, the lines of what is not ready yet, and the head of her last collection (piece 3i). Its heading is the area "hosting"'s. Only the server says it; the apps are sent each sentence filled in. */
+  earnings: EARNINGS_BOX_WORDS,
+  /** What only the website's earnings box says: a tip's line and a contribution's, and the two among what the ready amount is made of (piece 3i). The phone apps count such money in under "other earnings", so they never carry this area and no file of their door reads it. */
+  "earnings-web": EARNINGS_WEB_WORDS,
+  /** What states when and how a host is paid, what waits and why, what "Collect earnings" does and costs, and what her last collection did (piece 3i). She relies on it, and accepts the collection charge by pressing, so it is an area of its own that a round of translating can leave out. Only the server says it. */
+  "earnings-terms": EARNINGS_TERMS,
+  /** What the server refuses a press of "Collect earnings" with (piece 3i). Only the server says it. */
+  "earnings-refusals": EARNINGS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

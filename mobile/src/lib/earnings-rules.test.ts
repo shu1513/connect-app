@@ -96,13 +96,27 @@ describe("a host's earnings in the app", () => {
 });
 
 describe("a long list of what is not ready yet", () => {
+  // The button's two names come from the server, in her language (plans/171, piece 3i): its English is held in the server's own tests.
+  const FOLD = { show: "Show all 30 lines", hide: "Hide the list" };
+
   it("is shown at once up to six lines, and folded behind one button from seven", () => {
-    expect([0, 1, 6].map(waitingFolds)).toEqual([false, false, false]);
-    expect([7, 30].map(waitingFolds)).toEqual([true, true]);
+    expect([0, 1, 6].map((lines) => waitingFolds(lines, FOLD))).toEqual([false, false, false]);
+    expect([7, 30].map((lines) => waitingFolds(lines, FOLD))).toEqual([true, true]);
+    // A server from before sends no names for the button: the list stands open, however long.
+    expect([6, 7, 30].map((lines) => waitingFolds(lines, undefined))).toEqual([false, false, false]);
   });
 
   it("the button says how many lines it opens, and then that it hides them", () => {
-    expect(waitingFoldLabel(false, 30)).toBe("Show all 30 lines");
-    expect(waitingFoldLabel(true, 30)).toBe("Hide the list");
+    expect(waitingFoldLabel(false, FOLD)).toBe("Show all 30 lines");
+    expect(waitingFoldLabel(true, FOLD)).toBe("Hide the list");
+  });
+
+  it("the question asked once more, its \"yes\" and the button's names are taken when they are whole, and an answer without them is whole too", () => {
+    const whole = box();
+    expect(isEarnings(earnings({ box: box({ collect: { ...whole.collect!, sure: "Are you sure?", yes: "Yes: Collect earnings" }, waiting: { ...whole.waiting!, fold: FOLD } }) }))).toBe(true);
+    expect(isEarnings(earnings())).toBe(true);
+    expect(isEarnings({ ...earnings(), box: { ...whole, collect: { ...whole.collect!, sure: 3 } } })).toBe(false);
+    expect(isEarnings({ ...earnings(), box: { ...whole, collect: { ...whole.collect!, yes: null } } })).toBe(false);
+    for (const fold of [null, "Show", {}, { show: "Show all 30 lines" }, { show: "", hide: "Hide the list" }, { show: "Show all 30 lines", hide: 1 }]) expect(isEarnings({ ...earnings(), box: { ...whole, waiting: { ...whole.waiting!, fold } } })).toBe(false);
   });
 });
