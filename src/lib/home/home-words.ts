@@ -189,10 +189,11 @@ export function aroundWhen(sentence: string): { before: string; after: string } 
  * "Jordan Lee set aside Dec 29, 4:00 PM just for you" as the phone apps are sent it: the whole sentence in parts
  * (`said`: her name in bold, the moment for the phone to write), in whatever order the reader's language puts
  * them. `before` and `after` are what an app built on the row's first day knows: it writes her name, `before`, the
- * moment, `after`, which is the English order.
+ * moment, `after`, always in that order. That is the English order, so the two stay the English halves in every
+ * language: cut from a sentence that puts her name elsewhere, they would read broken in such an app.
  */
 export function setAsideSaid(words: Pick<HomeWords, "setAside">, name: string, at: string, language: string): { before: string; after: string; said: SentencePart[] } {
-  return { ...aroundWhen(words.setAside), said: sentenceParts(words.setAside, { name }, { when: at }, language) };
+  return { ...aroundWhen(HOME_WORDS.setAside), said: sentenceParts(words.setAside, { name }, { when: at }, language) };
 }
 
 /** The way to the whole list of followed hosts: "See all", or "See all 7" when not every host is shown. */
