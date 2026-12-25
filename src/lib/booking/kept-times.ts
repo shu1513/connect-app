@@ -26,7 +26,7 @@ import { KEPT_TIME_REFUSALS, lengthGoneOf } from "./kept-refusals";
 import { keptCardSaid } from "./kept-said";
 import { KEPT_WORDS } from "./kept-words";
 import { cardStaysInAccount, isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
-import { WAITING_WORDS } from "./waiting-words";
+import { INVITE_REFUSALS } from "./invite-refusals";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -204,8 +204,8 @@ export async function proposeTime(input: { hostId: string; bookingId: string; st
  */
 export async function proposeAsTyped(input: { hostId: string; bookingId: string; start: string; zone: string; now: Date }): Promise<KeptTime> {
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, input.hostId));
-  // plans/171, part 3: a host's screen, moved later. ("Requests for calls": its words are another piece's, src/lib/booking/waiting-words.ts.)
-  if (calendar && calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
+  // (A refusal of her list of requests: the area "invite-refusals".)
+  if (calendar && calendar.timeZone !== input.zone) throw new CalendarError(INVITE_REFUSALS.zoneChanged);
   return proposeTime({ bookingId: input.bookingId, hostId: input.hostId, startsAt: calendar ? momentIn(calendar.timeZone, input.start) : null, now: input.now });
 }
 

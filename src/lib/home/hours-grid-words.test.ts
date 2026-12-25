@@ -20,7 +20,7 @@ import {
   tooManyWords,
   waitingRowParts,
 } from "./hours-grid-words";
-import { applyChange, GRID_WORDS, type SavedHours, startDraft } from "./hours-draft";
+import { applyChange, type SavedHours, startDraft } from "./hours-draft";
 import { HOURS_WORDS, hoursLineSaid } from "./hours-words";
 import { LIST_WORDS } from "./list-words";
 import { NOTIFY_WORDS } from "./notify-words";
@@ -185,7 +185,8 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect([HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.offTitle]).toEqual(["Add hours", "Change these hours", "Day", "From", "To", 'To end at midnight, enter 00:00 as the "to" time.', "Members only", "Time off"]);
     expect(new Set(here).size).toBe(here.length);
     // ("Show the whole day" and "Show fewer hours" are read from the area "notify" by every screen now.)
-    expect(GRID_WORDS).toEqual({ saving: "Saving…" });
+    // "Saving…" is read from the area "sign-in" by the calendar and by the box and the screen "Invite Sam": the old name for it is gone.
+    expect(SIGN_IN_WORDS.saving).toBe("Saving…");
     // Counted things have the two forms a language needs, never "=1".
     for (const sentence of here) expect(sentence, sentence).not.toMatch(/=\d/);
   });

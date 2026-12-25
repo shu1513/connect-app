@@ -21,10 +21,9 @@ import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { proposalSaid } from "@/lib/booking/proposal-said";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
 import { slotStripSaid } from "@/lib/home/home-calendar-words";
-import { requestLineSaid } from "@/lib/home/host-requests-words";
+import { requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -91,8 +90,7 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * first few times asked for; a time several people asked for counts as one.
  *
  * Every sentence is said in the language of the host who looks (plans/171, part 3, piece 3o). What stays English
- * says why at its place: a call now with no length (her side of "Available now", piece 3q), a price with member
- * time in it (part 4), and her folded notes (piece 3t).
+ * says why at its place: a price with member time in it (part 4), and her folded notes (piece 3t).
  */
 export async function RequestList(props: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home"; times?: number }) {
   const boxes = await requestBoxes(props);
@@ -173,8 +171,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   const small = words(language, "small");
   /** After the person's name: how long a call and its price. */
   const about = (booking: Waiting[number]["booking"]): string => {
-    // plans/171, part 3: a call now with no length is her side of "Available now", moved later (piece 3q).
-    if (booking.payAfter) return NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents));
+    if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), language);
     const parts = partsOfBooking(booking);
     // plans/171, part 4. (A price with member time in it: "10 min member time + $6.67".)
     if (parts) return requestLineSaid(said.own, booking.lengthMinutes, partPrice(parts), language);

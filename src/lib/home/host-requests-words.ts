@@ -8,7 +8,8 @@
  * one are under the object.
  *
  * Not here, because each stands once, in the area that had it first: "Accept" and "Decline" (the area
- * "more-time"), "Cancel" ("notify"), "Not now" ("app"), "Propose another time" ("move-call"), "Save" ("account"),
+ * "more-time"), "Requests for calls" alone, the name of the browser's tab ("hosting", whose link to this list it
+ * is), "Cancel" ("notify"), "Not now" ("app"), "Propose another time" ("move-call"), "Save" ("account"),
  * "Saved." ("notify"), "← Hosting" (the statement's own area, on the website only), "Available now" ("host-card"),
  * "30 minutes" alone ("home"), "My notes with Sam" ("person"). Nor the question before she accepts, which she
  * agrees to with a press (the area "host-request-terms", src/lib/booking/host-request-terms.ts), nor what a step
@@ -21,9 +22,7 @@ import { sentenceParts, type SentencePart } from "./sentence-parts";
 
 export const HOST_REQUESTS_WORDS = {
   // --- The list
-  /** The name of the browser's tab. */
-  tab: "Requests for calls",
-  /** The heading: how many requests wait for her. */
+  /** The heading: how many requests wait for her. (The name of the browser's tab, "Requests for calls" alone, is the Hosting page's link to this list: the area "hosting".) */
   title: "Requests for calls ({count})",
   empty: "Nothing is waiting for your answer.",
   /** Beside a time several people asked for. */
@@ -34,6 +33,8 @@ export const HOST_REQUESTS_WORDS = {
   line: "{minutes, plural, one {# minute} other {# minutes}}, {price}",
   /** The same for a request with nothing to pay. */
   lineFree: "{minutes, plural, one {# minute} other {# minutes}}, free",
+  /** The same for a call asked for right now that has no length and is paid for afterwards (plans/85-call-now-pay-after.md): what each quarter of an hour costs. `per15`: "$20.00". On this list and on Home. */
+  lineNoLength: "no fixed length, {per15} per 15 minutes",
   /** Until when she can answer. */
   answerBy: "Answer by <when></when>",
   /**
@@ -104,6 +105,11 @@ export function requestsTitleSaid(words: Pick<HostRequestsWords, "title">, count
  */
 export function requestLineSaid(words: Pick<HostRequestsWords, "line" | "lineFree">, minutes: number, price: string | null, language: string): string {
   return price === null ? say(words.lineFree, { minutes }, language) : say(words.line, { minutes, price }, language);
+}
+
+/** "no fixed length, $20.00 per 15 minutes" after the name of a person who asks for a call right now that has no length. `per15`: the amount as it is written. */
+export function requestNoLengthSaid(words: Pick<HostRequestsWords, "lineNoLength">, per15: string, language: string): string {
+  return say(words.lineNoLength, { per15 }, language);
 }
 
 /**

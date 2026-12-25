@@ -21,6 +21,7 @@ import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payments/steps";
 import { inviteFor } from "@/lib/app-door/people";
 import { CalendarError } from "@/lib/booking/calendar";
+import { refusedFor } from "@/lib/booking/hours-refused";
 import { MembershipError } from "@/lib/membership/rules";
 import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
@@ -234,7 +235,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       const body: AppInvitedAfterCall = { notice: CONTACTS_WORDS.invited };
       return answer(body);
     } catch (error) {
-      const hers = error instanceof MembershipError || error instanceof CalendarError;
+      // What her hours are refused with (the screen "Invite Sam" saves them first) knows its sentence, and is said in the asker's language.
+      if (error instanceof CalendarError) return refuseWith("not_valid", refusedFor(error, asked.language), asked.language);
+      // plans/171, part 4. (What a membership's own rules refuse an invitation with.)
+      const hers = error instanceof MembershipError;
       if (!hers) console.error("[membership] could not invite after a call, for the app", error);
       return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
     }

@@ -28,6 +28,7 @@ import { AVAILABLE_NOW_TERMS } from "./available-now-terms";
 import { answerWithinCut, AVAILABLE_NOW_WORDS as HOST_NOW, cannotSaid, introSaid, requestsHeadingSaid } from "@/lib/home/available-now-words";
 import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
+import { HOST_REQUESTS_WORDS, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -117,7 +118,7 @@ export const NOW_WORDS = {
   /** The countdown of one request, as the phone apps were always sent it: the clock ("1:05") stands between the two. */
   answerWithinBefore: answerWithinCut(HOST_NOW).before,
   answerWithinAfter: `${answerWithinCut(HOST_NOW).after} `,
-  declined: HOST_NOW.declined,
+  declined: HOST_REQUESTS_WORDS.declined,
   /** For a host who charges, while a call now is paid for after the call (plans/85, decisions 11 and 18): behind the "i" beside the slide. */
   payAfterHost: AVAILABLE_NOW_TERMS.payAfterHost,
   payAfterHostFee: AVAILABLE_NOW_TERMS.payAfterHostFee,
@@ -146,9 +147,9 @@ export const NOW_WORDS = {
   blockAgain: "Try the block again",
   declinedAndBlocked: "Declined and blocked. They cannot ask you for a call again.",
 
-  // plans/171, part 3: the line of one such request in the list "Requests for calls" and on Home, which follows the
-  // customer's name there; it moves with that list (piece 3o). `per15`: "$20.00".
-  payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
+  // The line of one such request in the list "Requests for calls" and on Home, which follows the customer's name
+  // there: that list's own sentence (the area "host-requests"), in English. `per15`: "$20.00".
+  payAfterRequest: (per15: string) => requestNoLengthSaid(HOST_REQUESTS_WORDS, per15, "en"),
 
   // --- The customer's side: the English of the areas "call-now" and "now-card-terms" ---
   /** The one button under "Available now" on her page, where such a call is offered. */

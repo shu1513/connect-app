@@ -16,10 +16,9 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
-// A refusal of proposing or inviting is said in her language where its sentence has moved (the areas
-// "proposal-refusals", "invite-refusals", "host-request-refusals", "id-check-refusals"); the others are their
-// English until their piece.
-// plans/171, part 3: what a kept time's rules refuse a proposal with (`KEPT_WORDS`), moved with "Keep a time" (piece 3n).
+// A refusal of proposing or inviting is said in her language: each knows its sentence (the areas
+// "proposal-refusals", "invite-refusals", "host-request-refusals", "id-check-refusals", and what a kept time's
+// rules refuse a proposal with, "kept-time-refusals").
 function problem(error: unknown, language: Language): string {
   if (error instanceof BookingError || error instanceof CalendarError) return refusalSaid(error, language);
   console.error("[bookings] action failed", error);

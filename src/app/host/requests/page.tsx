@@ -15,7 +15,8 @@ import { EarlierRequests } from "./earlier-requests";
 import { RequestList } from "./request-list";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words(await viewerLanguage(), "host-requests").tab };
+  // ("Requests for calls" stands once: it is the Hosting page's link to this list, the area "hosting".)
+  return { title: words(await viewerLanguage(), "hosting").requests };
 }
 
 /**

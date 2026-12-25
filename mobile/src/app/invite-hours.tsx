@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppContacts, AppInviteHours, AppResults } from "../../../src/lib/app-door/types";
-import { GRID_WORDS, isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
+import { isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
 import { missingInWeek } from "../../../src/lib/home/invite-hours";
 import { inviteLineSaid, inviteSendSaid, inviteTitleSaid } from "../../../src/lib/home/invite-words";
 import { HoursGrid } from "@/hosting/hours-grid";
@@ -28,7 +28,7 @@ import { BackLink, Button, Loading, Notice, Page, Problem, Title } from "@/ui/pi
  * hours are read again: they may be saved though nobody was invited.
  *
  * The screen's own lines are in the language in effect (plans/171, part 3, piece 3o; the area "invite", with "Stay"
- * and "Leave" from the areas that wrote them first). The calendar's own words are the calendar's.
+ * "Leave" and "Saving…" from the areas that wrote them first). The calendar's own words are the calendar's.
  */
 export default function InviteHoursScreen() {
   const { refresh: askOpening } = useOpening();
@@ -36,6 +36,7 @@ export default function InviteHoursScreen() {
   const time = useWords("time");
   const stay = useWords("propose-form").unsentStay;
   const { leave } = useWords("room");
+  const { saving } = useWords("sign-in");
   const language = useLanguage();
   const params = useLocalSearchParams<{ key?: string | string[]; call?: string | string[] }>();
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -162,8 +163,8 @@ export default function InviteHoursScreen() {
       still={holding}
       said={said}
       // The one button saves and invites: always in sight at the bottom, and pressed only once she has added enough.
-      // plans/171, part 3: "Saving…" is the calendar's own word, moved with "Available hours" (piece 3m).
-      foot={<Button label={busy ? GRID_WORDS.saving : inviteSendSaid(own, asked.name, language)} busy={busy} disabled={busy || sent || page.paused !== null || missing > 0} onPress={() => void send()} />}
+      // ("Saving…" is read where the calendar of her hours reads it: the area "sign-in".)
+      foot={<Button label={busy ? saving : inviteSendSaid(own, asked.name, language)} busy={busy} disabled={busy || sent || page.paused !== null || missing > 0} onPress={() => void send()} />}
     >
       <BackLink onBack={back} />
       <Title>{inviteTitleSaid(own, asked.name, language)}</Title>

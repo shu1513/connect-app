@@ -80,7 +80,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
     const body: AppNowAnswered = {
       callId: done.kind === "accepted" ? done.callId : null,
       // (What is said after a block is English: plans/171, part 4.)
-      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : words(language, "available-now").declined,
+      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : words(language, "host-requests").declined,
       blockAgain: done.kind === "block_failed" ? given.id : null,
       now: panel,
     };

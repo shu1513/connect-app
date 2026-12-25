@@ -21,7 +21,7 @@ import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { busyOf, DECLINED_BY_HOST, endForProposal, keptOpenAt, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
 import { whenFor } from "./emails";
-import { KEPT_WORDS } from "./kept-words";
+import { KEPT_TIME_REFUSALS, lengthGoneOf } from "./kept-refusals";
 import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { moveStarts } from "./move-call";
 import { hostNoteOf } from "./host-note";
@@ -79,9 +79,9 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
         .from(schema.bookings)
         .where(and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, hostId)))
     : [];
-  if (!seen) throw new CalendarError(invite ? INVITE_REFUSALS.notInvitable : KEPT_WORDS.proposeNotWaiting);
+  if (!seen) throw new CalendarError(invite ? INVITE_REFUSALS.notInvitable : KEPT_TIME_REFUSALS.proposeNotWaiting);
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
-  if (!calendar) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+  if (!calendar) throw new CalendarError(KEPT_TIME_REFUSALS.cannotBeBooked);
   if (calendar.timeZone !== input.zone) throw new CalendarError(INVITE_REFUSALS.zoneChanged);
   if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(REFUSED.tooManyStretches, { most: PROPOSAL.stretchesAtMost });
   // Her own words with the times (plans/155, rule 23): kept on the proposal, apart from the message, which stays as it is.
@@ -102,24 +102,27 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
       const open = await tx.$count(schema.timeProposals, and(eq(schema.timeProposals.hostId, hostId), eq(schema.timeProposals.invitation, true), proposalOpenAt(now)));
       if (open >= INVITE.openAtMost) throw new CalendarError(INVITE_REFUSALS.tooMany, { most: INVITE.openAtMost });
     } else {
-      if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
-      if (request.source === "now") throw new CalendarError(KEPT_WORDS.proposeNotNow);
+      if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotWaiting);
+      if (request.source === "now") throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotNow);
     }
     const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
-    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_WORDS.proposeNotActive);
-    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_WORDS.proposeNoLonger);
+    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotActive);
+    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNoLonger);
     const offer = await offerOf(hostId, tx);
-    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_TIME_REFUSALS.cannotBeBooked);
     // Her calendar as it is now, under the lock: the extra times were read on the clock her screen showed.
     if (offer.timeZone !== input.zone) throw new CalendarError(INVITE_REFUSALS.zoneChanged);
-    if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
+    if (!offer.lengths.includes(request.lengthMinutes)) {
+      const gone = lengthGoneOf(request.lengthMinutes);
+      throw new CalendarError(gone.sentence, gone.values);
+    }
     // The person books a proposed time with no second yes from her, as a kept time: only after the identity check (plans/82).
     if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
 
     const extra = tidyStretches(marked, { lengthMinutes: request.lengthMinutes, earliest: earliestProposedStart(now), latest: latestFor(offer, now) });
 
     // (An invitation ends nothing: its request has ended, and stays as it is.)
-    if (!invite && !(await endForProposal(tx, { bookingId: request.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+    if (!invite && !(await endForProposal(tx, { bookingId: request.id, hostId, now }))) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotWaiting);
     const expiresAt = proposalAnswerBy({ now });
     const [proposal] = await tx.insert(schema.timeProposals).values({ hostId, customerId: request.customerId, proposedBy: "host", bookingId: request.id, lengthMinutes: request.lengthMinutes, expiresAt, invitation: invite, note, createdAt: now }).returning();
     if (extra.length > 0) await tx.insert(schema.timeProposalStretches).values(extra.map((one) => ({ proposalId: proposal.id, startsAt: one.startsAt, endsAt: one.endsAt })));

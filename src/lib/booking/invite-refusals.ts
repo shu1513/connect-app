@@ -11,8 +11,8 @@
  *
  * Not here, because each stands once: what proposing is refused with for the times themselves (the area
  * "proposal-refusals"), her note that is too long (the area "host-request-refusals"), the ID check (the area
- * "id-check-refusals"). What a kept time's own sentences refuse a proposal with ("This request is no longer
- * waiting for an answer. …") moves with a kept time (piece 3n).
+ * "id-check-refusals"), what a kept time's own sentences refuse a proposal with ("This request is no longer
+ * waiting for an answer. …": the area "kept-time-refusals").
  *
  * Sentences only. Imports nothing.
  */

@@ -20,8 +20,8 @@ import { AVAILABLE_NOW_REFUSALS } from "./available-now-refusals";
 import { BookingError } from "./refused";
 
 /**
- * Everything the slide and the box of people asking say, for this reader. "Available now", "Close" and "Decline"
- * are read from the areas that had them first: a sentence stands once.
+ * Everything the slide and the box of people asking say, for this reader. "Available now", "Close", "Decline" and
+ * the comma between names are read from the areas that had them first: a sentence stands once.
  */
 export function availableNowSaid(language: Language): AvailableNowSaid {
   const terms = words(language, "available-now-terms");
@@ -30,6 +30,7 @@ export function availableNowSaid(language: Language): AvailableNowSaid {
     title: words(language, "host-card").availableNow,
     close: words(language, "home-calendar").close,
     decline: words(language, "more-time").decline,
+    comma: words(language, "lists").middle,
     payAfter: [terms.payAfterHost, terms.payAfterHostFee],
     language,
   };

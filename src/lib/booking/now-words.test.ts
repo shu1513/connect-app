@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AVAILABLE_NOW_WORDS, cannotSaid } from "@/lib/home/available-now-words";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { HOST_REQUESTS_WORDS, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { clockOf, endedInBox, NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
 
 /** A sentence in parts, written out as plain words. */
@@ -45,6 +46,8 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(payAfterPrice("$20.00", "$1.33", "host")).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
     expect(NOW_WORDS.payAfterRequest("$20.00")).toBe("no fixed length, $20.00 per 15 minutes");
+    // It stands once, in the list it is a line of (the area "host-requests"): the old name says that sentence in English.
+    expect(NOW_WORDS.payAfterRequest("$20.00")).toBe(requestNoLengthSaid(HOST_REQUESTS_WORDS, "$20.00", "en"));
   });
 
   it("the points before asking say that nothing is held, when the bank is asked, and what a no means", () => {

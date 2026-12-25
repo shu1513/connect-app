@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { answerWithinCut, answerWithinSaid, asCustomerParts, AVAILABLE_NOW_WORDS, cannotSaid, introSaid, notReachedSaid, requestsHeadingSaid, staleSaid, tabTitleSaid } from "./available-now-words";
+import { answerWithinCut, answerWithinSaid, asCustomerParts, AVAILABLE_NOW_WORDS, cannotSaid, introSaid, namesRowSaid, notReachedSaid, requestsHeadingSaid, staleSaid, stopHidingInside, tabTitleSaid } from "./available-now-words";
+import { HOST_PROFILE_WORDS } from "./host-profile-words";
+import { HOST_REQUESTS_WORDS, requestLineSaid } from "./host-requests-words";
+import { LIST_WORDS } from "./list-words";
 import { say } from "./say";
 import { sentencesOf, translated } from "./translated";
 
@@ -33,6 +36,11 @@ describe("a host's Available now, in English", () => {
     expect(cannotSaid(W, "paused", "app", "en")).toBe(cannotSaid(W, "paused", "website", "en"));
     expect(cannotSaid(W, "notApproved", "app", "en")).toBe("To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).");
     expect(cannotSaid(W, "hidden", "website", "en", "Stop hiding my profile")).toBe('Your page is hidden, so nobody can ask you for a call. To be available now, press "Stop hiding my profile" on the Hosting page.');
+    // The button's name inside that sentence follows the sentence: English while it waits for its translation, the Hosting page's own word once it is translated.
+    const theirs = { stopHiding: "Mein Profil wieder zeigen" } as unknown as typeof HOST_PROFILE_WORDS;
+    expect(stopHidingInside(W, theirs, "de")).toBe("Stop hiding my profile");
+    expect(stopHidingInside({ pageHidden: "Drücke auf der Hosting-Seite „{button}“: deine Seite ist verborgen." } as unknown as typeof W, theirs, "de")).toBe("Mein Profil wieder zeigen");
+    expect(stopHidingInside(W, HOST_PROFILE_WORDS, "en")).toBe(HOST_PROFILE_WORDS.stopHiding);
     expect(cannotSaid(W, "noPayout", "website", "en")).toBe("Finish your payout setup on the Hosting page first.");
     expect(cannotSaid(W, "noPayout", "app", "en")).toBe("Finish your payout setup before you can be available now.");
   });
@@ -40,12 +48,16 @@ describe("a host's Available now, in English", () => {
   it("the people asking: the heading, the countdown, the buttons", () => {
     expect(requestsHeadingSaid(W, 2, "en")).toBe("Asking for a call now (2)");
     expect(say(W.askingNames, { count: 2, names: "Sam, Priya" }, "en")).toBe("Asking for a call now (2): Sam, Priya");
+    // The names in a row, by the comma of a list (the area "lists"), as they always read; a language that sets the rest first is followed.
+    expect([namesRowSaid(LIST_WORDS.middle, [], "en"), namesRowSaid(LIST_WORDS.middle, ["Sam"], "en"), namesRowSaid(LIST_WORDS.middle, ["Sam", "Priya"], "en"), namesRowSaid(LIST_WORDS.middle, ["Sam", "Priya", "Leo {x}"], "en")]).toEqual(["", "Sam", "Sam, Priya", "Sam, Priya, Leo {x}"]);
+    expect(namesRowSaid("{rest}、{first}", ["Sam", "Priya", "Leo"], "ja")).toBe("Leo、Priya、Sam");
     expect(W.nobodyYet).toBe("Nobody yet. This page updates by itself.");
     expect(answerWithinSaid(W, "1:05", "en")).toBe("Answer within 1:05.");
     expect(answerWithinSaid(W, null, "en")).toBe("Time is up; this request is ending.");
     // As the phone apps are sent it: what stands before the clock, and what stands after it.
     expect(answerWithinCut(W)).toEqual({ before: "Answer within ", after: "." });
-    expect([W.accept, W.declined]).toEqual(["Accept and start", "Declined. The customer has been told."]);
+    // ("Declined. The customer has been told." after the apps' "Decline" is the list of requests' own sentence: it stands once.)
+    expect([W.accept, HOST_REQUESTS_WORDS.declined]).toEqual(["Accept and start", "Declined. The customer has been told."]);
     expect(say(W.reopen, { count: 1 }, "en")).toBe("Call request (1)");
     expect(tabTitleSaid(W, 2, "Home — Creator Blvd", "en")).toBe("(2) Call request · Home — Creator Blvd");
     expect(say(W.arrived.words, { minutes: 2 }, "en")).toBe("Someone is asking for a call right now. You have 2 minutes to answer.");
@@ -54,7 +66,11 @@ describe("a host's Available now, in English", () => {
 
   it("one person asking: the name with the length, and the line about them as a customer", () => {
     expect(say(W.nameAndLength, { name: "Sam", minutes: 15 }, "en")).toBe("Sam — 15 minutes, free");
-    expect(say(W.lengthLine, { minutes: 15 }, "en")).toBe("15 minutes, free");
+    // (The same line without the name, for the apps, is the list of requests' own: it stands once.)
+    expect(requestLineSaid(HOST_REQUESTS_WORDS, 15, null, "en")).toBe("15 minutes, free");
+    expect(W).not.toHaveProperty("lengthLine");
+    expect(W).not.toHaveProperty("declined");
+    expect(HOST_REQUESTS_WORDS.declined).toBe("Declined. The customer has been told.");
     expect(asCustomerParts(W, "New", false, "en")).toEqual(["As a customer: New"]);
     expect(asCustomerParts(W, "★ 4.9 from 12 ratings", true, "en")).toEqual(["As a customer: ★ 4.9 from 12 ratings", { good: " · ID confirmed" }]);
     expect(plain(asCustomerParts(W, "New", true, "en"))).toBe("As a customer: New · ID confirmed");
@@ -70,7 +86,8 @@ describe("a host's Available now, in English", () => {
 
   it("holds sentences only, and nothing the phone apps may not show", () => {
     const all = sentencesOf(W);
-    expect(all.length).toBe(32);
+    // (32 as the piece was built; two of them are the list of requests' own since the pieces were joined, and are read from there.)
+    expect(all.length).toBe(30);
     for (const { english } of all) expect(english).not.toMatch(/project|contribut|diary|\btips?\b|member/i);
     // A counted thing is written with "one" and "other", never "=1".
     for (const { english } of all) expect(english).not.toMatch(/=\d/);

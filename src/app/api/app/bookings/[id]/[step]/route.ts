@@ -9,7 +9,6 @@ import { gatherRequest } from "@/lib/booking/request-page";
 import { CalendarError } from "@/lib/booking/calendar";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
 import { bookSaid } from "@/lib/booking/book-said";
 import { requestSaid } from "@/lib/booking/request-said";
@@ -78,9 +77,9 @@ const FOR_EITHER = ["block"];
  * The customer's steps answer in the asker's language (plans/171, piece 2i): the request's own sentences, and what
  * booking refuses with as it arrives. So do the host's steps (part 3, pieces 3k, 3p and 3o): the request's page as
  * she reads it, what her answer, her proposal and her invitation are refused with, the sentence that says it was
- * sent, and what is said about her note. What a kept time's rules refuse a proposal with stays English until its
- * own piece of part 3 ("Keep a time", 3n), a member's booking and "Block" until part 4; the door's own sentences
- * ("not found") follow the asker.
+ * sent, what a kept time's rules refuse a proposal with (the area "kept-time-refusals"), and what is said about her
+ * note. A member's booking and "Block" stay English until part 4; the door's own sentences ("not found") follow
+ * the asker.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/bookings/[id]/[step]">) {
   const { id, step } = await ctx.params;
@@ -196,8 +195,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   if (step === "propose-week") {
     // Her own calendar, for her eye: never for the customer of the request (the roles were told apart above).
     const week = await proposeWeekFor(me.id, booking, now, found.otherName ?? "them", language);
-    // plans/171, part 3: what a kept time's rules say, moved later with "Keep a time" (piece 3n).
-    return week ? answer(week) : refuse("not_valid", booking.source === "now" ? KEPT_WORDS.proposeNotNow : KEPT_WORDS.proposeNotWaiting);
+    // (What a kept time's rules say: the area "kept-time-refusals".)
+    const refusals = words(language, "kept-time-refusals");
+    return week ? answer(week) : refuse("not_valid", booking.source === "now" ? refusals.proposeNotNow : refusals.proposeNotWaiting);
   }
 
   if (step === "propose") {
@@ -209,7 +209,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       await proposeAsTyped({ bookingId: id, hostId: me.id, start: typeof given.start === "string" ? given.start : "", zone: typeof given.zone === "string" ? given.zone : "", now });
     } catch (error) {
       if (!(error instanceof CalendarError)) console.error('[bookings] the step "propose" failed for the app', error);
-      // (The refusals of a kept time are English until their own piece, 3n: `refuseWith` says each as far as it has moved.)
+      // (A kept time's own refusals are the area "kept-time-refusals"; `refuseWith` says each in her language.)
       return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", hers.wentWrong);
     }
     return page(hers.own.proposed);

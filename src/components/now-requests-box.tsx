@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
-import { answerWithinSaid, asCustomerParts, requestsHeadingSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
+import { answerWithinSaid, asCustomerParts, namesRowSaid, requestsHeadingSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
 import { say } from "@/lib/home/say";
 import { AboutCustomer } from "./about-customer";
 import { CustomerAccounts } from "./customer-accounts";
@@ -98,7 +98,7 @@ export function NowRequestsBox(props: { said: AvailableNowSaid | null; open: boo
           </h2>
           {/* Said once to a screen reader when someone asks, with the names; the countdown below is not read out every second. */}
           <p role="status" className="sr-only">
-            {say(said.now.askingNames, { count: requests.length, names: requests.map((request) => request.customerName).join(", ") }, said.language)}
+            {say(said.now.askingNames, { count: requests.length, names: namesRowSaid(said.comma, requests.map((request) => request.customerName), said.language) }, said.language)}
           </p>
           {props.problem && (
             <p role="alert" className="mt-3 rounded border border-red-600 p-3 text-sm">

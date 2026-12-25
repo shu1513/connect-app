@@ -16,16 +16,15 @@ import { db, schema } from "@/db";
 import { offerOf, waitingForHost, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { acceptSureParts } from "@/lib/booking/host-request-terms";
 import { hostRequestsSaid, type HostRequestsSaid } from "@/lib/booking/host-requests-said";
+import { keptChosenLengthSaid, keptStartSaid } from "@/lib/booking/kept-said";
 import { keepWeekFor } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { INVITE, PROPOSAL } from "@/lib/booking/proposal-rules";
 import { proposalSaid } from "@/lib/booking/proposal-said";
 import { invitableFor } from "@/lib/booking/proposals";
-import { LIMITS, lengthWords } from "@/lib/booking/rules";
+import { LIMITS, PROPOSAL_HOURS } from "@/lib/booking/rules";
 import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aroundWhen } from "@/lib/home/home-words";
-import { requestLineSaid, requestsTitleSaid } from "@/lib/home/host-requests-words";
+import { requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "@/lib/home/host-requests-words";
 import { inviteHintSaid, inviteTitleSaid } from "@/lib/home/invite-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
@@ -33,6 +32,7 @@ import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { idNeededSaid } from "@/lib/safety/identity-said";
+import { words } from "@/words/areas";
 import { keepWeekForApp } from "./calendar";
 import { proposedByHost, requestTimesFor } from "./proposals";
 import type { AppAnswer, AppEarlierOne, AppIdNeeded, AppNoteField, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
@@ -68,10 +68,12 @@ function priceOf(booking: { totalCents: number; partMonthId?: string | null; mem
   return booking.totalCents > 0 ? formatMoney(booking.totalCents) : null;
 }
 
+/** What a host is told in the one-time form before she proposes: "Their request for this time ends at once, …" (the area "kept-time"). */
+const proposeHintSaid = (language: Language): string => say(words(language, "kept-time").proposeHint, { hours: PROPOSAL_HOURS }, language);
+
 /** After the name of the person who asks: "30 minutes, $40.00", or the line of a call now that has no length (plans/85). */
 function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid): string {
-  // plans/171, part 3: a call now with no length is her side of "Available now", moved later (piece 3q).
-  if (booking.payAfter) return NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents));
+  if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), said.language);
   return requestLineSaid(said.own, booking.lengthMinutes, priceOf(booking), said.language);
 }
 
@@ -96,8 +98,8 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     yes: said.accept,
     no: said.notNow,
     elsewhere: instant ? said.own.nowElsewhere : null,
-    // plans/171, part 3: the field's label and the hint of the one-time form are the words of "Keep a time", moved later (piece 3n).
-    propose: !instant && zone && !idNeeded ? { label: said.propose, start: KEPT_WORDS.start(zone), zone, send: said.own.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
+    // (The field's label and the hint of the one-time form are the words of "A time for one person": the area "kept-time".)
+    propose: !instant && zone && !idNeeded ? { label: said.propose, start: keptStartSaid(language, zone), zone, send: said.own.proposeSend, hint: proposeHintSaid(language) } : null,
     // Her own words with a "no" or with times she proposes (plans/155, rules 23 and 29): not for a call asked for right now.
     note: instant ? null : noteField(said),
     // "Decline" asks first, in a box that holds the field for her own words (the founder, 21 December 2026).
@@ -139,16 +141,17 @@ export async function proposeWeekFor(hostId: string, booking: { id: string; cust
       asked: asked.before,
       askedAfter: asked.after,
       invite,
-      // plans/171, part 3: the one-time form's label and hint are the words of "Keep a time", moved later (piece 3n); so are `lengthWords` and `askedKey` below.
-      one: invite ? null : { start: KEPT_WORDS.start(zone), zone, send: said.own.proposeSend, hint: KEPT_WORDS.proposeHint },
+      // (The one-time form's label and hint are the words of "A time for one person", the area "kept-time"; so are `lengthWords` and `askedKey` below.)
+      one: invite ? null : { start: keptStartSaid(language, zone), zone, send: said.own.proposeSend, hint: proposeHintSaid(language) },
       note: { label: said.own.noteBox, max: LIMITS.noteMax },
     },
     week: keepWeekForApp(zone, dayOf(now, zone), keepWeek),
     minutes: booking.lengthMinutes,
-    lengthWords: lengthWords(booking.lengthMinutes),
+    // The length as the line under the calendar takes it ("Monday, December 21, 3:00 PM, for 30 minutes."), which the app says from the area "kept-time".
+    lengthWords: keptChosenLengthSaid(language, booking.lengthMinutes),
     askedFor: booking.startsAt.toISOString(),
     asked: waiting.map((one) => ({ startsAt: one.booking.startsAt.toISOString(), endsAt: one.booking.endsAt.toISOString() })),
-    askedKey: KEPT_WORDS.keyAsked,
+    askedKey: words(language, "kept-time").keyAsked,
   };
 }
 
@@ -247,8 +250,8 @@ export async function earlierFor(hostId: string, now: Date, language: Language =
       lastCallAt: them.lastCallAt ? them.lastCallAt.toISOString() : null,
       note: noteField(said),
       // The form is the one of "Propose another time", with every time that works: the app draws the calendar it is sent for this request.
-      // plans/171, part 3: the field's label is the words of "Keep a time", moved later (piece 3n).
-      invite: hostCan && offer.lengths.includes(booking.lengthMinutes) ? { label: said.invite.button, start: KEPT_WORDS.start(zone), zone, send: say(send, { name: customerName }, language), hint: inviteHintSaid(said.invite, PROPOSAL.answerHours, language) } : null,
+      // (The field's label is the word of "A time for one person": the area "kept-time".)
+      invite: hostCan && offer.lengths.includes(booking.lengthMinutes) ? { label: said.invite.button, start: keptStartSaid(language, zone), zone, send: say(send, { name: customerName }, language), hint: inviteHintSaid(said.invite, PROPOSAL.answerHours, language) } : null,
     };
   });
   return { title: said.invite.listTitle, rows };

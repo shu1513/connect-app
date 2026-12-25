@@ -100,7 +100,7 @@ describe("what the website's slide is handed", () => {
   it("in English: its own area, and the three words that stand elsewhere", () => {
     const said = availableNowSaid("en");
     expect(said.now).toBe(AVAILABLE_NOW_WORDS);
-    expect([said.title, said.close, said.decline]).toEqual(["Available now", "Close", "Decline"]);
+    expect([said.title, said.close, said.decline, said.comma]).toEqual(["Available now", "Close", "Decline", "{first}, {rest}"]);
     expect([said.title, said.close]).toEqual([HOST_CARD_WORDS.availableNow, HOME_CALENDAR_WORDS.close]);
     expect(said.payAfter).toEqual([AVAILABLE_NOW_TERMS.payAfterHost, AVAILABLE_NOW_TERMS.payAfterHostFee]);
     expect(said.language).toBe("en");

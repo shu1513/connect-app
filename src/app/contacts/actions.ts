@@ -4,6 +4,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { HoursAnswer } from "@/app/host/calendar/actions";
 import { CalendarError, calendarOf, saveHours, type HoursSet } from "@/lib/booking/calendar";
+import { refusedFor } from "@/lib/booking/hours-refused";
 import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
 import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
@@ -21,6 +22,8 @@ import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { refusalSaid } from "@/words/said";
 
 /** What the notes page is answered when it saves (src/components/note-page.tsx). `stop`: saving again from this page cannot help. */
 export type NoteSaved = { ok: true; stored: string | null } | { ok: false; error: string; stop: boolean };
@@ -208,6 +211,12 @@ export async function takeBackInviteAction(formData: FormData) {
   redirect(withNotice(toPerson(String(formData.get("person") ?? "")), notice));
 }
 
+/** What saving her hours, or inviting with too little time left for her members, was refused with, in the language of the host who looks. */
+async function calendarRefusalSaid(error: CalendarError): Promise<string> {
+  const language = await viewerLanguage();
+  return refusalSaid(refusedFor(error, language), language);
+}
+
 /**
  * "Save and invite Sam" in the box "Invite Sam" (plans/163-add-time-then-invite.md): what she painted on the calendar
  * of her hours is saved, and the person is invited. Answered as Save on that calendar is, on the spot: the page is
@@ -244,7 +253,8 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
     if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : toPerson(customerId), error.message));
     // Her hours were refused: nothing was saved, and the box says why.
     refresh();
-    if (error instanceof CalendarError) return { refused: error.message };
+    // (In her language: the refusal's own sentence, with a day or a length in it written her way, as on "Available hours".)
+    if (error instanceof CalendarError) return { refused: await calendarRefusalSaid(error) };
     console.error("[membership] could not add time and invite", error);
     return { refused: CONTACTS_WORDS.wentWrong };
   }

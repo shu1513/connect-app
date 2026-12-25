@@ -3,7 +3,7 @@ import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { AREAS, type Area } from "@/words/areas";
 import { APP_NAME } from "./app-name";
-import { callsBeforeParts, HOST_REQUESTS_WORDS, hostWroteSaid, requestLineSaid, requestsTitleSaid } from "./host-requests-words";
+import { callsBeforeParts, HOST_REQUESTS_WORDS, hostWroteSaid, requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "./host-requests-words";
 import { callsBeforeWords } from "./rules";
 import { say } from "./say";
 import { sentenceParts } from "./sentence-parts";
@@ -16,6 +16,7 @@ const DAY = "2026-11-16T18:00:00.000Z";
 const GERMAN = translated(HOST_REQUESTS_WORDS, {
   title: [W.title, "({count}) Anfragen für Gespräche"],
   line: [W.line, "{price} für {minutes, plural, one {# Minute} other {# Minuten}}"],
+  lineNoLength: [W.lineNoLength, "{per15} je 15 Minuten, ohne feste Länge"],
   named: [W.named, "{about}: <b>{name}</b>"],
   answerBy: [W.answerBy, "<when></when> ist die Frist"],
   callsBefore: [W.callsBefore, "Zuletzt am <when></when>, {calls, plural, one {# Gespräch bisher} other {# Gespräche bisher}}"],
@@ -25,13 +26,13 @@ const GERMAN = translated(HOST_REQUESTS_WORDS, {
 describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () => {
   it("each sentence reads in English as the list said it before", () => {
     expect(HOST_REQUESTS_WORDS).toEqual({
-      tab: "Requests for calls",
       title: "Requests for calls ({count})",
       empty: "Nothing is waiting for your answer.",
       many: "{people, plural, one {# person asked for this time. Choose one.} other {# people asked for this time. Choose one.}}",
       named: "<b>{name}</b>, {about}",
       line: "{minutes, plural, one {# minute} other {# minutes}}, {price}",
       lineFree: "{minutes, plural, one {# minute} other {# minutes}}, free",
+      lineNoLength: "no fixed length, {per15} per 15 minutes",
       answerBy: "Answer by <when></when>",
       taken: "You are no longer free at this time.",
       nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
@@ -66,6 +67,9 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
     expect(requestLineSaid(W, 10, "10 min member time + $3.33", "en")).toBe("10 minutes, 10 min member time + $3.33");
     // A request with nothing to pay has a sentence of its own: nothing looks at a word to know which one it is.
     expect(requestLineSaid(W, 30, null, "en")).toBe("30 minutes, free");
+    // A call asked for right now that has no length (plans/85): the line this list and Home said before, now a sentence of the list's own.
+    expect(requestNoLengthSaid(W, "$20.00", "en")).toBe("no fixed length, $20.00 per 15 minutes");
+    expect(requestNoLengthSaid(GERMAN, "$20.00", "de")).toBe("$20.00 je 15 Minuten, ohne feste Länge");
     expect(say(W.declineSure, { name: "Sam Reed" }, "en")).toBe("Decline Sam Reed's request?");
     expect(say(W.proposeNotSent, { app: APP_NAME }, "en")).toBe(`${APP_NAME} could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.`);
     expect(hostWroteSaid(W, "Hanna", "I was away.", "en")).toBe("Hanna wrote: “I was away.”");

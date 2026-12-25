@@ -11,11 +11,9 @@
  *
  * - The messages to the person (a message under "Messages" and an email with the same words), in English until
  *   part 5: they are written once, into another person's messages, by a step that does not know who reads.
- * - The same sentences in English under their old names, built on the two areas. Other screens that are not
- *   moved yet still read them from here ("Propose another time": src/lib/booking/proposals.ts,
- *   src/lib/app-door/requests.ts, src/app/api/app/bookings/[id]/[step]/route.ts), and so do the check scripts
- *   that hold this English to the letter (scripts/kept-time-check.ts and its neighbours). A refusal thrown from
- *   one of these entries is the very sentence of the area, so it is said in the reader's language all the same.
+ * - The same sentences in English under their old names, built on the two areas, for the check scripts that
+ *   hold this English to the letter (scripts/kept-time-check.ts and its neighbours). No screen reads them any
+ *   more: "Propose another time" and its door read the areas themselves since the pieces were joined.
  */
 import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { cardLineSaid, KEPT_TIME_WORDS, keptLineSaid, personLineSaid, startSaid } from "@/lib/home/kept-time-words";

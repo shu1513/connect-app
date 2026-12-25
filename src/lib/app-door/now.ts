@@ -21,11 +21,11 @@ import { goneSaid, NOW_WORDS, nowButton, nowPoints, payAfterCardTermsMore, payAf
 import { newRequestKey, PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsForNow } from "@/lib/booking/saved-cards";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { words } from "@/words/areas";
 import { answerWithinCut, cannotSaid, introSaid, requestsHeadingSaid } from "@/lib/home/available-now-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { minutesSaid } from "@/lib/home/home-words";
+import { requestLineSaid } from "@/lib/home/host-requests-words";
 import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -45,13 +45,15 @@ const NOW_REFRESH_SECONDS = 3;
  * `language`: the asker's (plans/171, part 3, piece 3q). Every sentence her screens draw is said in it: the
  * slide's and the box's own (the area "available-now"), what sliding it on means for her pay (the area
  * "available-now-terms"), the slide's name (a host card's word), "Decline" (the area "more-time") and the line
- * about the identity check (the area "id-check"). English still, each named where it stands: what no screen draws
- * any more, the words of blocking (part 4), and a customer's "Rating: New" (the list of requests' word, piece 3o).
+ * about the identity check (the area "id-check"), and a customer's "Rating: New" (the list of requests' word, the
+ * area "host-requests"). English still, each named where it stands: what no screen draws any more, and the words
+ * of blocking (part 4).
  */
 export async function nowFor(host: { id: string }, place: string | null, now: Date, language: Language = ENGLISH): Promise<AppNow> {
   const said = words(language, "available-now");
   const title = words(language, "host-card").availableNow;
   const terms = words(language, "available-now-terms");
+  const requests = words(language, "host-requests");
   // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
@@ -91,10 +93,11 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         accounts: request.accounts.map((one) => ({ ...one, url: null })),
         // A call that is paid for afterwards has no line: only the caller, as in the website's box (the founder, 19
         // December 2026: nothing to read while it rings). Empty, not left out: an installed app checks for a text.
-        line: request.payAfter ? "" : say(said.lengthLine, { minutes: request.lengthMinutes }, language),
+        // (The line is the one of the list "Requests for calls" for a request with nothing to pay: the area "host-requests".)
+        line: request.payAfter ? "" : requestLineSaid(requests, request.lengthMinutes, null, language),
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
-        // plans/171, part 3: the word of the list "Requests for calls", moved by piece 3o.
-        ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
+        // (The word of the list "Requests for calls": the area "host-requests".)
+        ratingWords: request.rating ? null : requests.ratingNew,
         idConfirmed: request.idConfirmed,
         note: request.about,
         respondBy: request.respondBy,

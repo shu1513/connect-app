@@ -9,6 +9,10 @@
  *  - "Close" (the area "home-calendar") and "Decline" (the area "more-time");
  *  - "One moment…" and "Try again" in the phone apps (the area "app");
  *  - "My notes with Sam" (the area "person");
+ *  - "15 minutes, free" after a name the apps draw themselves, "Declined. The customer has been told." and
+ *    "Rating: New": the words of the list "Requests for calls" (the area "host-requests");
+ *  - "Stop hiding my profile", the Hosting page's button, inside the hidden-page sentence (the area "host-profile");
+ *  - the comma between the names of the people asking (the area "lists");
  *  - the line for a host who has not passed the identity check (the area "id-check").
  * Nor what switching it on means for her pay, which she agrees to by sliding it on: an area of its own
  * (src/lib/booking/available-now-terms.ts). Nor what the server refuses the switch with
@@ -68,8 +72,7 @@ export const AVAILABLE_NOW_WORDS = {
   nobodyYet: "Nobody yet. This page updates by itself.",
   /** One person asking a host who does not charge, in the website's box: the name, then the length. */
   nameAndLength: "{name} — {minutes, plural, one {# minute} other {# minutes}}, free",
-  /** The same line in the phone apps, which draw the name themselves. */
-  lengthLine: "{minutes, plural, one {# minute} other {# minutes}}, free",
+  // (The same line in the phone apps, which draw the name themselves, is the line of the list "Requests for calls": the area "host-requests".)
   /** How other hosts rated the person. `{rating}`: "New", or a star and "4.9 from 12 ratings" (the area "small"). */
   asCustomer: "As a customer: {rating}",
   /** The same for someone whose identity is confirmed. "<good>…</good>": drawn in green. */
@@ -78,8 +81,7 @@ export const AVAILABLE_NOW_WORDS = {
   answerWithin: "Answer within {clock}.",
   timeUp: "Time is up; this request is ending.",
   accept: "Accept and start",
-  /** In the phone apps, after "Decline". */
-  declined: "Declined. The customer has been told.",
+  // (In the phone apps, after "Decline": "Declined. The customer has been told.", which the list "Requests for calls" says too: the area "host-requests".)
   /** The button in the top bar that brings the box back after it was put aside (plans/89-available-now-everywhere.md, decision 10). */
   reopen: "Call request ({count})",
   /** The tab's title while someone is asking, for a tab she is not looking at. `{title}`: the page's own title. */
@@ -109,6 +111,8 @@ export type AvailableNowSaid = {
   close: string;
   /** "Decline" (the area "more-time"). */
   decline: string;
+  /** "{first}, {rest}": how one name is set before the others in a row of names (the area "lists", its sentence for the middle of a list). */
+  comma: string;
   /** What switching it on means for her pay while a call now is paid for afterwards: two paragraphs (the area "available-now-terms"). */
   payAfter: readonly [string, string];
   language: string;
@@ -140,6 +144,15 @@ export function cannotSaid(words: Pick<AvailableNowWords, "notTakingCalls" | "no
  */
 export const stopHidingInside = (words: Pick<AvailableNowWords, "pageHidden">, profile: Pick<typeof HOST_PROFILE_WORDS, "stopHiding">, language: string): string =>
   sentenceLanguage(words.pageHidden, AVAILABLE_NOW_WORDS.pageHidden, language as Language) === language ? profile.stopHiding : HOST_PROFILE_WORDS.stopHiding;
+
+/**
+ * "Sam, Priya, Leo": the names of the people asking, in a row, for the line a screen reader hears. Only the comma
+ * of a list, with no "and" before the last, as it always read; `comma` is that sentence of the area "lists" in
+ * the reader's language. A name is put in as the letters it is.
+ */
+export function namesRowSaid(comma: string, names: readonly string[], language: string): string {
+  return names.length === 0 ? "" : names.reduceRight((rest, first) => say(comma, { first, rest }, language));
+}
 
 /** "Asking for a call now (2)" */
 export function requestsHeadingSaid(words: Pick<AvailableNowWords, "requestsHeading">, count: number, language: string): string {

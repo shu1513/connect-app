@@ -13,7 +13,7 @@ import { appChoices } from "./choices";
 import { feedForApp, writeBoxFor } from "./posts";
 import { writeLineOnHome } from "@/lib/posts/text";
 import type { ListedCall } from "@/components/call-row";
-import { NOW_WORDS } from "@/lib/booking/now-words";
+import { requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
@@ -271,7 +271,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           callsBefore: aboutListed.get(booking.id)?.callsBefore ?? 0,
           lastCallAt: aboutListed.get(booking.id)?.lastCallAt?.toISOString() ?? null,
           // A request without a length (plans/85): the 15 minutes and their price above are only the call's first part.
-          ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
+          ...(booking.payAfter ? { line: requestNoLengthSaid(words(language, "host-requests"), formatMoney(booking.pricePer15Cents), language) } : {}),
         })),
     },
     // "My member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking
