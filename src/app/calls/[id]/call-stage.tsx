@@ -144,6 +144,9 @@ export function CallStage({
   const small = smallPictures(facts);
 
   // --- Moving the small pictures: dragged with a mouse or a finger, they settle in the nearest corner. ---
+  // (The stage is a picture, not a text: it does not turn in a language written from the right, so its corners are the
+  // screen's own "left" and "right" and a drag is measured from the stage's left edge in every language.
+  // Plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2; the style sheet keeps the stage laid out from the left.)
   const stage = useRef<HTMLDivElement>(null);
   const pictures = useRef<HTMLDivElement>(null);
   // What a press holds is kept here, not in what the screen was last drawn from: a quick finger can let go before the
@@ -304,6 +307,7 @@ export function CallStage({
     // A call now is hung up like a phone call: one press, for both.
     if (hangsUp) return onEndNow();
     if (leaveAt) return setLeaveAt(null);
+    // (Measured from the red button itself, which stands where it stands in every language: the row of buttons does not turn.)
     const box = event.currentTarget.getBoundingClientRect();
     const at = button.getBoundingClientRect();
     setLeaveAt({ right: Math.max(8, box.right - at.right), bottom: box.bottom - at.top + 8 });

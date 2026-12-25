@@ -160,7 +160,7 @@ export default async function BecomeAHostPage() {
           <ol className="mt-8 space-y-12 sm:space-y-16">
             {said.steps.map((step, index) => (
               <li key={step.title} className="grid items-center gap-6 sm:grid-cols-2 sm:gap-10">
-                <div className={`text-center sm:text-left ${index % 2 === 1 ? "sm:order-2" : ""}`}>
+                <div className={`text-center sm:text-start ${index % 2 === 1 ? "sm:order-2" : ""}`}>
                   <p className="mx-auto flex size-9 items-center justify-center rounded-full bg-[#ffedd5] text-base font-bold text-[#9a3412] sm:mx-0">{index + 1}</p>
                   <h3 className="mt-3 text-[22px] font-bold">{step.title}</h3>
                   <p className="mt-2 text-[17px] leading-[1.6] text-[#57534e]">{step.text}</p>
@@ -175,7 +175,7 @@ export default async function BecomeAHostPage() {
           <h2 id="who-can-host" className="text-center text-[26px] font-extrabold sm:text-[32px]">
             {said.who}
           </h2>
-          <ul className="mt-6 list-disc space-y-2 pl-6 text-[17px] leading-[1.6] text-[#44403c]">
+          <ul className="mt-6 list-disc space-y-2 ps-6 text-[17px] leading-[1.6] text-[#44403c]">
             <li>{whoCreator(said, networks, language)}</li>
             {canConnect && networks.instagram && <li className="list-none text-sm text-[#57534e]">{said.instagramKind}</li>}
             <li>{said.whoAdult}</li>

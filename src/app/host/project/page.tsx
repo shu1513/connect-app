@@ -123,11 +123,11 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
                 <form action={startProjectAction} className="mt-3 max-w-md space-y-3">
                   <label className="block text-sm">
                     {said.name}
-                    <input name="name" type="text" required minLength={PROJECT.nameMin} maxLength={PROJECT.nameMax} className={field} />
+                    <input dir="auto" name="name" type="text" required minLength={PROJECT.nameMin} maxLength={PROJECT.nameMax} className={field} />
                   </label>
                   <label className="block text-sm">
                     {about}
-                    <textarea name="description" rows={4} maxLength={PROJECT.descriptionMax} className={field} />
+                    <textarea dir="auto" name="description" rows={4} maxLength={PROJECT.descriptionMax} className={field} />
                   </label>
                   <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                     {said.startButton}
@@ -161,11 +161,11 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
                   <input type="hidden" name="projectId" value={running.id} />
                   <label className="block text-sm">
                     {said.name}
-                    <input name="name" type="text" defaultValue={running.name} required minLength={PROJECT.nameMin} maxLength={PROJECT.nameMax} className={field} />
+                    <input dir="auto" name="name" type="text" defaultValue={running.name} required minLength={PROJECT.nameMin} maxLength={PROJECT.nameMax} className={field} />
                   </label>
                   <label className="block text-sm">
                     {about}
-                    <textarea name="description" rows={4} maxLength={PROJECT.descriptionMax} defaultValue={running.description} className={field} />
+                    <textarea dir="auto" name="description" rows={4} maxLength={PROJECT.descriptionMax} defaultValue={running.description} className={field} />
                   </label>
                   <button type="submit" className={smallButton}>
                     {save}
@@ -275,7 +275,7 @@ async function ContributionsPart({ hostId, project, earlierId, canChange, mine }
                 <legend>{said.onceLegend}</legend>
                 <div className="mt-1 flex gap-2">
                   {boxes(project.suggestedOnce).map((value, index) => (
-                    <input key={index} name="once" type="text" inputMode="decimal" maxLength={12} defaultValue={value} aria-label={say(said.amountOnce, { place: index + 1 }, language)} className={amountBox} />
+                    <input dir="ltr" key={index} name="once" type="text" inputMode="decimal" maxLength={12} defaultValue={value} aria-label={say(said.amountOnce, { place: index + 1 }, language)} className={amountBox} />
                   ))}
                 </div>
               </fieldset>
@@ -283,7 +283,7 @@ async function ContributionsPart({ hostId, project, earlierId, canChange, mine }
                 <legend>{said.monthlyLegend}</legend>
                 <div className="mt-1 flex gap-2">
                   {boxes(project.suggestedMonthly).map((value, index) => (
-                    <input key={index} name="monthly" type="text" inputMode="decimal" maxLength={12} defaultValue={value} aria-label={say(said.amountMonthly, { place: index + 1 }, language)} className={amountBox} />
+                    <input dir="ltr" key={index} name="monthly" type="text" inputMode="decimal" maxLength={12} defaultValue={value} aria-label={say(said.amountMonthly, { place: index + 1 }, language)} className={amountBox} />
                   ))}
                 </div>
               </fieldset>
@@ -381,8 +381,9 @@ async function ContributionsPart({ hostId, project, earlierId, canChange, mine }
                                 {/* Made when this page was drawn: the same press, sent twice, is one refund. */}
                                 <input type="hidden" name="request" value={randomUUID()} />
                                 <label>
-                                  {tip.giveBack}
-                                  <input name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className={`${amountBox} ml-2`} />
+                                  {/* The gap stands on the words: the field is from the left in every language, so its own "start" is always its left. */}
+                                  <span className="me-2">{tip.giveBack}</span>
+                                  <input dir="ltr" name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className={amountBox} />
                                 </label>
                                 <button type="submit" className={smallButton}>
                                   {tip.refund}
@@ -417,7 +418,7 @@ function PostList({ posts, page, earlierId, canChange, mine }: { posts: ProjectP
           <p className="opacity-70">
             <LocalTime iso={post.createdAt.toISOString()} />
           </p>
-          <p className="mt-1">{firstLines(post.text, 200)}</p>
+          <p dir="auto" className="mt-1">{firstLines(post.text, 200)}</p>
           {post.hiddenAt && (
             <p className="mt-1 text-amber-700">
               {hiddenLine(post.hiddenNote, said, language)}

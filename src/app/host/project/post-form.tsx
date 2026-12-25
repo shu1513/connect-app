@@ -50,12 +50,13 @@ export function PostForm(props: {
       {props.closed && <p className="rounded border border-neutral-400 p-3 text-sm">{props.closed}</p>}
       <label className="block text-sm">
         {props.said.text}
-        <textarea name="text" rows={props.rows} required maxLength={props.textMax} defaultValue={state.text} readOnly={Boolean(props.closed)} className={field} />
+        <textarea dir="auto" name="text" rows={props.rows} required maxLength={props.textMax} defaultValue={state.text} readOnly={Boolean(props.closed)} className={field} />
       </label>
       <fieldset className="text-sm">
         <legend>{props.said.links}</legend>
         {Array.from({ length: props.linksMax }, (_, index) => (
           <input
+            dir="ltr"
             key={index}
             name="link"
             type="text"

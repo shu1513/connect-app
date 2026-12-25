@@ -72,13 +72,13 @@ export default async function ReportPage(props: PageProps<"/report">) {
         {rules.after}
       </p>
       {video && (
-        <p className="mt-2 text-sm" data-report-video>
+        <p dir="auto" className="mt-2 text-sm" data-report-video>
           {video.hostName}: {video.post.words}
         </p>
       )}
       {textPost && (
         // Her words as plain words, with their line breaks, never as a link.
-        <p className="mt-2 text-sm break-words whitespace-pre-line" data-report-text-post>
+        <p dir="auto" className="mt-2 text-sm break-words whitespace-pre-line" data-report-text-post>
           {textPost.hostName}: {textPost.words}
         </p>
       )}
@@ -105,7 +105,7 @@ export default async function ReportPage(props: PageProps<"/report">) {
         </label>
         <label className="block">
           {own.more}
-          <textarea name="text" rows={5} maxLength={REPORT_TEXT_MAX} className={field} />
+          <textarea dir="auto" name="text" rows={5} maxLength={REPORT_TEXT_MAX} className={field} />
         </label>
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
           {own.send}

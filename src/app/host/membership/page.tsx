@@ -78,7 +78,7 @@ export default async function MembershipChangePage(props: PageProps<"/host/membe
         <p className="mt-4 text-sm">{said.nothingToSave}</p>
       ) : (
         <>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+          <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
             {(page.what === "switch_off" ? said.offPoints(page) : said.changePoints(page)).map((point, at) => (
               <li key={at}>
                 <Parts parts={point} />

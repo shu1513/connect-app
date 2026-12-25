@@ -130,7 +130,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                     <label className="mt-2 flex min-h-11 items-center gap-2">
                       <input type="checkbox" name="online" defaultChecked={host.tellOnline} /> {said.whenAvailable}
                     </label>
-                    <p className="flex flex-wrap items-center gap-2 pl-6">
+                    <p className="flex flex-wrap items-center gap-2 ps-6">
                       {/* One sentence, "only between [hour] and [hour]": each list stands where the sentence has its mark, with the words before it as its label. */}
                       {row.lists.map(({ list, words: before }) => {
                         const saved = list === "from" ? host.hoursFrom : host.hoursTo;

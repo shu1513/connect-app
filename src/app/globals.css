@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* A look that holds only on a page read from the right (Arabic; plans/171-the-app-in-your-language/
+   06-arabic-from-the-right.md): `rtl:…`. Tailwind's own form also holds inside a block that is marked as read from
+   the left on such a page (the founder's pages, a legal text, a graph), where a turned arrow would point the wrong
+   way. This one leaves those blocks out. */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *):not(:where([dir="ltr"], [dir="ltr"] *)));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -15,6 +21,13 @@
     --background: #0a0a0a;
     --foreground: #ededed;
   }
+}
+
+/* A day or a time the browser writes is ordered by its own first letter, wherever it stands (plans/171, part 6):
+   an Arabic day inside a sentence that still waits in English would otherwise show its year before its month, and
+   an English one on an Arabic page its comma at the wrong end. */
+time {
+  unicode-bidi: plaintext;
 }
 
 body {
@@ -57,6 +70,19 @@ body {
   border-radius: 0;
 }
 
+/* The stage does not turn in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md,
+   rule 2): it is a picture, not a text. The pictures, their corners ("left" and "right" below are the screen's own
+   sides), the small buttons on one's own picture and the row of buttons under it stand where they stand for
+   everyone. Only a sentence on it is laid out the way it is read. The chat beside it and the box over it turn. */
+.lk-video-conference-inner {
+  direction: ltr;
+}
+[dir="rtl"] .call-stage-says,
+[dir="rtl"] .call-stage-note,
+[dir="rtl"] .call-leave-choices {
+  direction: rtl;
+}
+
 .call-stage-says {
   position: absolute;
   inset: 0;
@@ -90,7 +116,7 @@ body {
   z-index: 3;
   display: flex;
   gap: 0.5rem;
-  /* (Clear of a phone's notch when it is held sideways.) */
+  /* (Clear of a phone's notch when it is held sideways. The notch is on the screen's own side: it does not turn.) */
   margin: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
   transition: bottom 0.2s ease-in-out;
   /* Never wider than the stage: two pictures side by side on a narrow screen become smaller instead. */
@@ -263,7 +289,7 @@ body {
 }
 .call-leave-choices > button {
   padding: 0.75rem 1rem;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .call-leave-choices > button:hover,
@@ -322,6 +348,7 @@ body:has(.call-full) {
   .call-stage video.call-stage-soft {
     position: absolute;
     top: -10%;
+    /* (The middle: a tenth over each side. It does not turn.) */
     left: -10%;
     display: block;
     width: 120%;
@@ -347,6 +374,7 @@ body:has(.call-full) {
   left: 0;
   z-index: 5;
   max-height: none;
+  /* (Both sides alike, each clear of the notch on its own side: nothing to turn.) */
   padding: 2rem max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   border-top: 0;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
@@ -357,6 +385,13 @@ body:has(.call-full) {
 }
 /* The clock's button stands at the top left: pictures in that corner stand under it. */
 .call-stage-pictures[data-corner="top-left"] {
+  top: 2.75rem;
+}
+/* (Read from the right, the clock's button stands at the top right: there the pictures of that corner stand under it.) */
+[dir="rtl"] .call-stage-pictures[data-corner="top-left"] {
+  top: 0;
+}
+[dir="rtl"] .call-stage-pictures[data-corner="top-right"] {
   top: 2.75rem;
 }
 /* On a phone the open chat covers the picture. The row of buttons stays under it for as long as it is open, on a dark
@@ -402,6 +437,11 @@ body:has(.call-full) {
   max-width: min(30rem, calc(100% - 1.5rem));
   /* A mouse or a finger on the empty part of it reaches the picture underneath. */
   pointer-events: none;
+}
+/* Where reading starts: at the top right in a language written from the right. */
+[dir="rtl"] .call-over {
+  right: max(0.75rem, env(safe-area-inset-right));
+  left: auto;
 }
 /* A phone held sideways has little height: wider, so that the choices stand in one row. */
 @media (max-height: 500px) {

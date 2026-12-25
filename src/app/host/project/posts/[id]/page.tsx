@@ -136,7 +136,7 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
         <button type="submit" className="underline underline-offset-2">
           {said.remove}
         </button>
-        <span className="ml-2 opacity-70">{say(terms.removeMeans, { app: APP_NAME }, language)}</span>
+        <span className="ms-2 opacity-70">{say(terms.removeMeans, { app: APP_NAME }, language)}</span>
       </form>
     </SitePage>
   );

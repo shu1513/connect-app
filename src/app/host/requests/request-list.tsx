@@ -188,7 +188,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           <p className="font-medium">
             <LocalTime iso={start} />
             {/* Not where a call of hers has that time: then none of them can be chosen (plans/135). */}
-            {rows.length > 1 && !rows.some(({ booking }) => timeTaken.has(booking.id)) && <span className="ml-2 text-sm font-normal opacity-70">{say(said.own.many, { people: rows.length }, language)}</span>}
+            {rows.length > 1 && !rows.some(({ booking }) => timeTaken.has(booking.id)) && <span className="ms-2 text-sm font-normal opacity-70">{say(said.own.many, { people: rows.length }, language)}</span>}
           </p>
           <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
@@ -216,7 +216,12 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       <CallsBefore said={said} calls={them.callsBefore} lastCallAt={them.lastCallAt} />
                     </p>
                   )}
-                  {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
+                  {/* (What a person typed is ordered by its own first letter and stays on the row's side: plans/171, part 6, rule 7.) */}
+                  {them.words && (
+                    <p className="opacity-80">
+                      <bdi>&ldquo;{them.words}&rdquo;</bdi>
+                    </p>
+                  )}
                   {/* Her folded notes ("My notes with …") say their heading in her language themselves (the area "person"). */}
                   {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
                   {booking.respondBy && (
@@ -295,7 +300,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           </div>
           {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
           {weekKnown && (
-            <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+            <div className="hidden w-56 shrink-0 border-s border-[#e7e5e4] ps-4 md:block">
               <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} said={slotStripSaid(language, words(language, "home-calendar"))} />
             </div>
           )}

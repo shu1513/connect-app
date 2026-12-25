@@ -18,7 +18,9 @@ export const metadata: Metadata = { title: `Back to ${APP_NAME}`, robots: { inde
 export default function CalendarDonePage() {
   return (
     <div className={`${warm.root} ${warm.page}`}>
-      <main className="mx-auto w-full max-w-xl px-4 py-12">
+      {/* This page says its few sentences in English only, so it says so and is laid out from the left in every language
+          (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). */}
+      <main dir="ltr" lang="en" className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">Thank you</h1>
         <p className="mt-4 text-sm">{`Return to the ${APP_NAME} app. You can close this page.`}</p>
         <p className="mt-6 text-sm">

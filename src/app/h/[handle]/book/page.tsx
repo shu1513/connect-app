@@ -185,7 +185,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <h2 className="font-semibold">{member.pointsTitle}</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+        <ul className="mt-2 list-disc space-y-1 ps-5">
           {member.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
             <li key={at}>
               <Sentence parts={point} />

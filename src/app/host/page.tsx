@@ -275,11 +275,11 @@ export default async function HostPage(props: PageProps<"/host">) {
         <Link href="/host/requests" className="underline underline-offset-2">
           {said.requests}
         </Link>
-        <Link href="/host/calendar" className="ml-4 underline underline-offset-2">
+        <Link href="/host/calendar" className="ms-4 underline underline-offset-2">
           {said.hours}
         </Link>
         {/* The link's words are this page's; the page of the connection check reads them for its own name too (plans/171, part 4, piece 4j). */}
-        <Link href="/connection-test" className="ml-4 underline underline-offset-2">
+        <Link href="/connection-test" className="ms-4 underline underline-offset-2">
           {said.testConnection}
         </Link>
       </p>
@@ -377,21 +377,21 @@ export default async function HostPage(props: PageProps<"/host">) {
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 {mine.said.nameApply}
-                <input name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
+                <input dir="auto" name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
                 {mine.said.handle}
-                <input name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
+                <input dir="ltr" name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
                 <span className="mt-1 block opacity-70">{mine.said.handleHint}</span>
               </label>
               <label className="block text-sm">
                 {mine.about(ABOUT_MAX)}
-                <textarea name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
+                <textarea dir="auto" name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
               </label>
               <LanguagePicker chosen={[]} summary={mine.languagesChoose} legend={mine.said.languages} />
               <label className="block text-sm">
                 {mine.priceLabel}
-                <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
+                <input dir="ltr" name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
                 {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
                 <span className="mt-1 block opacity-70" data-fee-example>
                   {fees.example(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}
@@ -536,11 +536,11 @@ export default async function HostPage(props: PageProps<"/host">) {
             <form action={saveProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 {mine.said.name}
-                <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
+                <input dir="auto" name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
                 {mine.about(ABOUT_MAX)}
-                <textarea name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
+                <textarea dir="auto" name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
               </label>
               <p className="text-sm" data-host-languages={savedLanguages.length}>
                 {/* The ticks below say which are saved. */}
@@ -551,7 +551,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 {mine.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
+                <input dir="ltr" name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>
@@ -741,7 +741,7 @@ export default async function HostPage(props: PageProps<"/host">) {
             <form action={saveIntro} className="mt-3 text-sm" data-intro-form>
               <label className="block">
                 {accountsMine.intro.linkLabel}
-                <input type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
+                <input dir="ltr" type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
               </label>
               <p className="mt-1 opacity-70">{accountsMine.intro.linkHint}</p>
               <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">

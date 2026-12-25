@@ -249,7 +249,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <span className="relative inline-flex shrink-0">
           <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
           {together?.ownPhotoId && photosTogether(together.times, together.ownPhotoId, profile.photoId) && (
-            <span className="absolute -right-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
+            <span className="absolute -end-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
               <HostPhoto photoId={together.ownPhotoId} name="" small />
             </span>
           )}
@@ -327,7 +327,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
-      {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
+      {profile.about && <p dir="auto" className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
 
 
       {/* "Follow" after her own words and her accounts (the founder, 14 December 2026). */}
@@ -343,7 +343,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <section className={`${warm.card} mt-6`} data-project-box>
           <h2 className="text-lg font-semibold">{project.name}</h2>
           <p className="mt-1 text-sm opacity-70">{say(projectWords.workingOn, { host: profile.displayName }, language)}</p>
-          <p className="mt-2">{firstLines(latestPost ? latestPost.text : project.description, 200)}</p>
+          <p dir="auto" className="mt-2">{firstLines(latestPost ? latestPost.text : project.description, 200)}</p>
           <p className="mt-3">
             <Link href={`/h/${profile.handle}/project`} className={warm.secondary}>
               {projectWords.read}
@@ -476,7 +476,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {now && (
         <section id="call-now" className={`${warm.available} mt-6 scroll-mt-4`}>
           <h2 className="text-lg font-semibold">
-            <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+            <span aria-hidden className="me-2 inline-block h-3 w-3 rounded-full bg-green-600" />
             {said.availableNow}
           </h2>
           {now.payAfter ? (

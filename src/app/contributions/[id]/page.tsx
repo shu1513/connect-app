@@ -175,7 +175,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
                     <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                       {waiting.number === 1 ? said.shared.toCardStep : said.shared.payNow}
                     </button>
-                    <span className="ml-2 opacity-70">{said.shared.nextStepCard}</span>
+                    <span className="ms-2 opacity-70">{said.shared.nextStepCard}</span>
                   </form>
                   <PaymentCheck contributionId={contribution.id} paymentId={waiting.id} said={paymentCheckSaid(said)} />
                 </>
@@ -255,7 +255,7 @@ function PaymentLine({ row, contributionId, monthly, hostName, said }: { row: Pa
           <button type="submit" className={smallButton}>
             {said.own.cancelNothing}
           </button>
-          {monthly && <span className="ml-2 opacity-70">{said.terms.skipsOnly}</span>}
+          {monthly && <span className="ms-2 opacity-70">{said.terms.skipsOnly}</span>}
         </form>
       )}
       {state === "cancelling" && <PaymentCheck contributionId={contributionId} paymentId={payment.id} said={paymentCheckSaid(said)} />}

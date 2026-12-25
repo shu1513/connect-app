@@ -83,7 +83,12 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
                       <CallsBefore said={said} calls={them.callsBefore} lastCallAt={them.lastCallAt} />
                     </p>
                   )}
-                  {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
+                  {/* (What a person typed is ordered by its own first letter and stays on the row's side: plans/171, part 6, rule 7.) */}
+                  {them.words && (
+                    <p className="opacity-80">
+                      <bdi>&ldquo;{them.words}&rdquo;</bdi>
+                    </p>
+                  )}
                   <p className="opacity-70">
                     <TimedSentence sentence={said.invite.askedFor} at={booking.startsAt} language={language} />
                   </p>

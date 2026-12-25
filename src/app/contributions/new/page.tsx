@@ -115,7 +115,7 @@ export default async function NewContributionPage(props: PageProps<"/contributio
           <p className="text-base">
             <strong>{strongAmount({ kind, amountCents }, said)}</strong>
           </p>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-3 list-disc space-y-2 ps-5">
             {summarySentences({ kind, amountCents, hostName, projectName: project.name }, terms).map((sentence) => (
               <li key={sentence}>{sentence}</li>
             ))}

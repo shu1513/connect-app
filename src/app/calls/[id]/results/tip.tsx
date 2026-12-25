@@ -54,12 +54,12 @@ export function TipAsk({ callId, hostName, callCents, said }: { callId: string; 
         </ul>
         <label className="mt-2 block">
           {words.other}
-          <input type="text" name="other" inputMode="decimal" maxLength={12} placeholder="7.00" className="mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
+          <input dir="ltr" type="text" name="other" inputMode="decimal" maxLength={12} placeholder="7.00" className="mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
         </label>
         <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
           {words.goOn}
         </button>
-        <span className="ml-2 opacity-70">{words.nextPage}</span>
+        <span className="ms-2 opacity-70">{words.nextPage}</span>
       </form>
     </section>
   );
@@ -122,7 +122,7 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
           <button type="submit" className={smallButton}>
             {steps.letGo}
           </button>
-          <span className="ml-2 opacity-70">{steps.letGoNote}</span>
+          <span className="ms-2 opacity-70">{steps.letGoNote}</span>
         </form>
       )}
       {role === "host" && state === "taken" && share && !sent && row.refundableCents > 0 && !disputed && (
@@ -131,8 +131,9 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
           {/* Made when this page was drawn: the same press, sent twice, is one refund. */}
           <input type="hidden" name="request" value={randomUUID()} />
           <label>
-            {steps.giveBack}
-            <input name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className="ml-2 w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
+            {/* The gap stands on the words: the field is from the left in every language, so its own "start" is always its left. */}
+            <span className="me-2">{steps.giveBack}</span>
+            <input dir="ltr" name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className="w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
           </label>
           <button type="submit" className={smallButton}>
             {steps.refund}

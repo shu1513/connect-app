@@ -78,15 +78,15 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
       ) : (
         <div className="mt-6 overflow-x-auto" data-calls="earlier">
           {/* Under 640 pixels wide the styles draw each row as a small card (warm-ui.css); each call is on the page once (plans/75, part 3). */}
-          <table className={`${warm.calls} w-full text-left text-sm`}>
+          <table className={`${warm.calls} w-full text-start text-sm`}>
             <thead className="border-b border-neutral-400">
               <tr>
-                <th className="py-2 pr-4 font-medium">{W.headStarted}</th>
-                <th className="py-2 pr-4 font-medium">{W.headWith}</th>
-                {bothSides ? <th className="py-2 pr-4 font-medium">{W.headRole}</th> : null}
-                {anyStatus ? <th className="py-2 pr-4 font-medium">{W.headStatus}</th> : null}
-                {anyMoney ? <th className="py-2 pr-4 font-medium">{W.headPayment}</th> : null}
-                <th className="py-2 pr-4 font-medium">{W.headRating}</th>
+                <th className="py-2 pe-4 font-medium">{W.headStarted}</th>
+                <th className="py-2 pe-4 font-medium">{W.headWith}</th>
+                {bothSides ? <th className="py-2 pe-4 font-medium">{W.headRole}</th> : null}
+                {anyStatus ? <th className="py-2 pe-4 font-medium">{W.headStatus}</th> : null}
+                {anyMoney ? <th className="py-2 pe-4 font-medium">{W.headPayment}</th> : null}
+                <th className="py-2 pe-4 font-medium">{W.headRating}</th>
                 <th className="py-2 font-medium"></th>
               </tr>
             </thead>
@@ -95,14 +95,14 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                 const rating = ratingOf.get(call.id);
                 return (
                 <tr key={call.id} className="border-b border-neutral-300/40" data-call={call.id}>
-                  <td className="py-2 pr-4" data-cell="when">
+                  <td className="py-2 pe-4" data-cell="when">
                     <LocalTime iso={call.startsAt.toISOString()} year />
                   </td>
-                  <td className="py-2 pr-4" data-cell="with">{rowOf.get(call.id)?.name ?? words(language, "small").unknown}</td>
-                  {bothSides ? <td className="py-2 pr-4" data-cell="role">{call.hostId === user.id ? W.roleHost : W.roleCustomer}</td> : null}
-                  {anyStatus ? <td className="py-2 pr-4" data-cell="status" data-refund-status={refundOf.has(call.id) && !call.cancelledAt ? "" : undefined}>{statusOf(call)}</td> : null}
-                  {anyMoney ? <td className="py-2 pr-4" data-cell="payment">{moneyOf(call) || null}</td> : null}
-                  <td className="pr-4 whitespace-nowrap" data-cell="rating" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
+                  <td className="py-2 pe-4" data-cell="with">{rowOf.get(call.id)?.name ?? words(language, "small").unknown}</td>
+                  {bothSides ? <td className="py-2 pe-4" data-cell="role">{call.hostId === user.id ? W.roleHost : W.roleCustomer}</td> : null}
+                  {anyStatus ? <td className="py-2 pe-4" data-cell="status" data-refund-status={refundOf.has(call.id) && !call.cancelledAt ? "" : undefined}>{statusOf(call)}</td> : null}
+                  {anyMoney ? <td className="py-2 pe-4" data-cell="payment">{moneyOf(call) || null}</td> : null}
+                  <td className="pe-4 whitespace-nowrap" data-cell="rating" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
                     {rating === "open" ? (
                       <Link href={`/calls/${call.id}/results`} className={plainLink}>
                         {W.rate}

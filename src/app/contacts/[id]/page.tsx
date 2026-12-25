@@ -118,7 +118,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
           <span className="relative inline-flex shrink-0">
             <HostPhoto photoId={photoId} name={contact.name} big />
             {together && ownPhotoId && (
-              <span className="absolute -right-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
+              <span className="absolute -end-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
                 <HostPhoto photoId={ownPhotoId} name="" small />
               </span>
             )}

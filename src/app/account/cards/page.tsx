@@ -67,7 +67,7 @@ export default async function YourCardsPage(props: PageProps<"/account/cards">) 
                     </form>
                   )
                 )}
-                <form action={removeCardAction} className="ml-auto">
+                <form action={removeCardAction} className="ms-auto">
                   <input type="hidden" name="cardId" value={card.id} />
                   <button type="submit" className="min-h-11 text-sm underline underline-offset-2" aria-label={say(said.removeNamed, { card: card.label }, language)}>
                     {said.remove}
