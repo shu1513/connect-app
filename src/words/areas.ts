@@ -186,6 +186,7 @@ import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences"
 import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
 import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words";
 import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
+import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -604,6 +605,10 @@ export const AREAS = {
   "dispute-email": DISPUTE_EMAIL,
   /** What those messages tell a person about their money and their rights: until when a host may choose and what happens if she does not, what is held back while a dispute is open, what its customer cannot start meanwhile, how the bank decided and what that means for the money (piece 5f). An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the server says it. */
   "dispute-email-terms": DISPUTE_EMAIL_TERMS,
+  /** What a host is told, in a message from the app and by email, about money she owes back and money that was taken back: what happened (a dispute was lost, a refund was given, Stripe has taken the money, a refund failed after all), why a message comes again, and the subject lines that only say such a thing (part 5, piece 5g). Written in the language of the host who receives it. Only the server says it; the phone apps never carry it, and no file of their door reads it. */
+  "takeback-email": TAKEBACK_EMAIL,
+  /** What those messages tell a host about her money and her rights: what she owes and how it is worked out, what is taken from her Stripe balance and from when, until when she can object and what that does, what is not owed any more, and what a person at the app does next (part 5, piece 5g). She relies on these, so they are an area of their own that a round of translating can leave out until a lawyer has read them. Only the server says it. */
+  "takeback-email-terms": TAKEBACK_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

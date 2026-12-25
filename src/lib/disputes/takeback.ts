@@ -50,6 +50,7 @@ import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, Money
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
 import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
 import { debtMayNotify, queueConnectWrote } from "@/lib/notifications/phone-notices";
@@ -59,42 +60,29 @@ import { OWED_REFUSALS } from "./refusal-words";
 import type { Thing } from "./said-parts";
 import { outcomeOf } from "./status";
 import { againstBank, ownAmountToTake, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, takenWhileObjected, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
+import { takebackSaidIn } from "./takeback-said";
 import {
-  answeredWords,
-  cancelledWords,
   contributionRefundFailedWordsForFounder,
-  handCountedWords,
   handHeldWordsForFounder,
-  handTwiceWords,
-  leftoverWords,
-  loweredWords,
+  handTwiceWordsForFounder,
+  leftoverWordsForFounder,
   noRoomWordsForFounder,
   notDeliveredWords,
-  noticeAgainWords,
-  objectedWords,
   objectedWordsForFounder,
   objectionInTimeWordsForFounder,
-  owedWords,
   owedWordsForFounder,
-  refundCancelledWords,
-  refundFellAwayWords,
   refundFellAwayWordsForFounder,
   refundNeverArrivedWordsForFounder,
   refundStoppedWordsForFounder,
-  refundOwedWords,
   refundOwedWordsForFounder,
   refundRefusedWords,
-  refundTakenWords,
   refundTotalsWordsForFounder,
-  refundWaitingWords,
   refundWaitingWordsForFounder,
   refusedWords,
-  settledWords,
-  shareRestoredWords,
-  takenAtOnceWords,
   takenAtOnceWordsForFounder,
-  takenWords,
   type DebtFacts,
+  type HostDebtFacts,
+  type HostTakebackWords,
 } from "./takeback-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
@@ -200,7 +188,13 @@ const within = (only?: Only): SQL | undefined => (only ? or(inArray(debts.disput
 // Telling people
 // ---------------------------------------------------------------------------
 
-/** The people of a take-back and the words' facts for each reader. Null when the money or the people are gone. */
+/**
+ * The people of a take-back and the words' facts for each reader. Null when the money or the people are gone.
+ *
+ * The founder's facts are written out in English, for that founder's time zone. The host's are not written out: what
+ * the payment is called and the day go to her words as the code knows them, and are written in the language of the
+ * sentence each stands in (plans/171, piece 5g; ./takeback-words.ts).
+ */
 async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" | "basis"> & { byHandCents?: number; paymentId?: string }, cause: Cause) {
   const about = await aboutOwner(tx, isRefund(cause) ? await ownerOfShare(tx, cause.paymentId) : ownerOf(cause));
   if (!about) return null;
@@ -223,8 +217,7 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
     ? await tx.select({ sellerCountry: schema.payments.sellerCountry, chargedCents: schema.payments.chargedCents, arrived: schema.payments.hostArrivedAmount, currency: schema.payments.hostCurrency }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId))
     : [];
   const inOwn = paid?.sellerCountry && paid.chargedCents && paid.arrived && paid.currency ? ` (about ${ownMoneyText({ amount: inOwnMoney(debt.amountCents, { chargedCents: paid.chargedCents, arrivedAmount: paid.arrived }), currency: paid.currency })})` : "";
-  const facts = (role: "host" | "founder", person: { timeZone: string | null }): DebtFacts => ({
-    what: about.what(role, person, names),
+  const amounts = {
     amount: formatMoney(debt.amountCents) + inOwn,
     sent: formatMoney(reallySent),
     afterRefunds: reallySent > sent ? { took: formatMoney(reallySent - sent), left: formatMoney(sent) } : null,
@@ -232,7 +225,6 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
     // Less than that part, and why: no more is owed than the bank took back, or no more is left of the transfer.
     capped: assessed >= part ? null : assessed >= Math.max(0, (basis.disputedCents ?? 0) - (basis.sameDisputeCents ?? 0)) ? "bank" : "transfer",
     byHand: byHand > 0 ? { assessed: formatMoney(assessed), taken: formatMoney(byHand) } : null,
-    dueOn: debt.dueAt ? whenFor(person, debt.dueAt) : null,
     hostName: people.hostName,
     customerName: people.customer.name,
     supportEmail: SUPPORT_EMAIL,
@@ -242,13 +234,16 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
             refunded: formatMoney(cause.amountCents),
             shareBefore: formatMoney(cause.shareBeforeCents ?? 0),
             shareAfter: formatMoney(cause.shareAfterCents ?? 0),
-            reason: cause.reason?.trim() || `${APP_NAME} decided it in the host's place.`,
+            // As it was typed. None typed: her words have a sentence for that ("… decided it in the host's place.").
+            reason: cause.reason?.trim() || null,
             cutShort: assessed < cause.hostOwesCents,
           },
         }
       : {}),
-  });
-  return { people, facts };
+  } satisfies Omit<DebtFacts, "what" | "dueOn">;
+  const hostFacts: HostDebtFacts = { ...amounts, what: about.thing, dueOn: debt.dueAt };
+  const founderFacts = (founder: { timeZone: string | null }): DebtFacts => ({ ...amounts, what: about.what("founder", founder, names), dueOn: debt.dueAt ? whenFor(founder, debt.dueAt) : null });
+  return { people, hostFacts, founderFacts };
 }
 
 /** The messages of a take-back that also reach her phones: the notice (first, and sent again) and the answer to her objection. */
@@ -257,13 +252,18 @@ const ON_PHONES = /^(owed|waiting|answered)(:|$)/;
 /**
  * One message to the host (in the app and by email, as a pair) under a key of this take-back. Gives back the email's
  * own number, for the two messages whose sending starts a count of days (the notice, the answer to an objection).
+ *
+ * It is written in HER language, whoever caused it (the always-on helper, or a press of the founder), and for the
+ * time zone saved on her account (plans/171, piece 5g). `words` picks the message from her words (`said`).
  */
-async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, words: (facts: DebtFacts) => { subject: string; text: string }): Promise<string | null> {
+async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, words: (said: HostTakebackWords, facts: HostDebtFacts) => { subject: string; text: string }): Promise<string | null> {
   const telling = await tellingFor(tx, debt, cause);
   if (!telling) return null;
-  const told = words(telling.facts("host", telling.people.host));
+  // Her language is read inside this step, by her id: the row of her that is at hand here (./record.ts) carries her time zone only.
+  const language = await receiverLanguages(tx).ofId(telling.people.host.id);
+  const told = words(takebackSaidIn(language, telling.people.host), telling.hostFacts);
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
-  const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause) });
+  const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause), language });
   // Her phones too, for the notice itself and for our answer to her objection: only for a take-back the apps show, and
   // for a membership month's money only while memberships are fully on for the apps (plan 45, part 12, decision 2a).
   if (written && ON_PHONES.test(what) && (await debtMayNotify(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
@@ -272,12 +272,12 @@ async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, word
   return email?.id ?? null;
 }
 
-/** One email to each admin. What the founder is told names both people, so it is not on the Messages page. */
+/** One email to each admin, in English. What the founder is told names both people, so it is not on the Messages page. */
 async function tellFounders(tx: Tx, debt: HostDebt, cause: Cause, what: string, words: (facts: DebtFacts) => { subject: string; text: string }, ownPage = false): Promise<number> {
   const telling = await tellingFor(tx, debt, cause);
   if (!telling) return 0;
   for (const founder of telling.people.founders) {
-    const told = words(telling.facts("founder", founder));
+    const told = words(telling.founderFacts(founder));
     await queueEmail(tx, { to: founder.email, key: `takeback:${debt.id}:${what}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${isRefund(cause) || ownPage ? "The take-back's page" : "The dispute's page"} (admin login):\n${appUrl()}${isRefund(cause) || ownPage ? `${debtPath(debt.id)}?as=founder` : pathOf(debt, cause)}\n` });
   }
   return telling.people.founders.length;
@@ -526,7 +526,7 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
       .onConflictDoNothing()
       .returning();
     if (!debt || amountCents === 0) return false;
-    const noticeEmailId = await tellHost(tx, debt, dispute, "owed", owedWords);
+    const noticeEmailId = await tellHost(tx, debt, dispute, "owed", (said, facts) => said.owedWords(facts));
     await tx.update(debts).set({ noticeEmailId }).where(eq(debts.id, debt.id));
     await tellFounders(tx, debt, dispute, "owed", owedWordsForFounder);
     return false;
@@ -652,7 +652,7 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
       .set({ hostNetAmount: sql`greatest(0, coalesce(${schema.payments.hostNetAmount}, 0) - ${reversal.amount})`, updatedAt: at })
       .where(eq(schema.payments.id, paymentId));
     await addLedgerEntry(tx, { paymentId, kind: "host_takeback", amountCents, stripeRef: reversal.id, note: `Taken back out of the host's own Stripe account after a lost bank dispute (${dispute.id}), before the host had collected it.` });
-    await tellHost(tx, debt, dispute, "taken-at-once", takenAtOnceWords);
+    await tellHost(tx, debt, dispute, "taken-at-once", (said, facts) => said.takenAtOnceWords(facts));
     await tellFounders(tx, debt, dispute, "taken-at-once", takenAtOnceWordsForFounder);
     return false;
   });
@@ -819,11 +819,11 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     await looked();
     if (!debt || amountCents <= 0) return;
     if (debt.status === "told") {
-      const noticeEmailId = await tellHost(tx, debt, refund, "owed", refundOwedWords);
+      const noticeEmailId = await tellHost(tx, debt, refund, "owed", (said, facts) => said.refundOwedWords(facts));
       await tx.update(debts).set({ noticeEmailId }).where(eq(debts.id, debt.id));
       await tellFounders(tx, debt, refund, "owed", refundOwedWordsForFounder);
     } else {
-      await tellHost(tx, debt, refund, "waiting", refundWaitingWords);
+      await tellHost(tx, debt, refund, "waiting", (said, facts) => said.refundWaitingWords(facts));
       await tellFounders(tx, debt, refund, "waiting", refundWaitingWordsForFounder);
     }
   });
@@ -894,7 +894,7 @@ async function settleChanged(now: Date, only?: Only): Promise<void> {
         if (open) {
           await tx.update(debts).set({ status: "cancelled", cancelledAt: now, updatedAt: now }).where(eq(debts.id, fresh.id));
           await freeSetAside(tx, fresh.paymentId, fresh.disputeId);
-          await tellHost(tx, fresh, dispute, "cancelled", (facts) => cancelledWords(facts, "won"));
+          await tellHost(tx, fresh, dispute, "cancelled", (said, facts) => said.cancelledWords(facts, "won"));
         }
         await fellAway(tx, fresh, now, `the bank decided dispute ${dispute.id} the other way after all`);
         // What she had paid outside the app for it goes back to her and uses up no room any more: a take-back on
@@ -906,8 +906,8 @@ async function settleChanged(now: Date, only?: Only): Promise<void> {
           await writeOwedByHand(tx, { personId: fresh.hostId, reason: "fell_away", amountCents: paid, event: `debt:${fresh.id}`, paymentId: fresh.paymentId, debtId: fresh.id });
           const how = (fresh.repaidCents ?? 0) > 0 ? "paid" : "taken";
           const asPaid = { ...fresh, amountCents: paid, byHandCents: 0 };
-          await tellHost(tx, asPaid, dispute, "leftover", (facts) => leftoverWords("host", facts, how));
-          await tellFounders(tx, asPaid, dispute, "leftover", (facts) => leftoverWords("founder", facts, how));
+          await tellHost(tx, asPaid, dispute, "leftover", (said, facts) => said.leftoverWords(facts, how));
+          await tellFounders(tx, asPaid, dispute, "leftover", (facts) => leftoverWordsForFounder(facts, how));
         }
       })
       .catch((error) => log(`could not settle take-back ${debt.id} after its dispute was won`, error));
@@ -1064,7 +1064,7 @@ export async function objectToDebt(input: { debtId: string; hostId: string; obje
     const { debt, dispute } = found;
     if (!canObject(debt)) throw new DebtError(debt.status === "objected" ? OWED_REFUSALS.alreadyObjected : debt.status === "answered" ? OWED_REFUSALS.alreadyAnswered : OWED_REFUSALS.noLonger);
     const [held] = await tx.update(debts).set({ status: "objected", objectedAt: now, objection, dueAt: null, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
-    await tellHost(tx, held, dispute, "objected", objectedWords);
+    await tellHost(tx, held, dispute, "objected", (said, facts) => said.objectedWords(facts));
     await tellFounders(tx, held, dispute, "objected", (facts) => objectedWordsForFounder(facts, objection));
   });
 }
@@ -1163,7 +1163,7 @@ export async function answerObjection(input: { debtId: string; adminId: string; 
     if (!found || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId) || !canAnswer(found.debt)) return false;
     const { debt, dispute } = found;
     const [answered] = await tx.update(debts).set({ status: "answered", answer, answeredAt: now, answeredBy: input.adminId, dueAt: null, noticeProblemToldAt: null, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
-    const answerEmailId = await tellHost(tx, answered, dispute, "answered", (facts) => answeredWords(facts, answer));
+    const answerEmailId = await tellHost(tx, answered, dispute, "answered", (said, facts) => said.answeredWords(facts, answer));
     await tx.update(debts).set({ answerEmailId }).where(eq(debts.id, debt.id));
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: "objection to a take-back answered: taken after all", targetUserId: debt.hostId, targetId: debt.id });
     return true;
@@ -1191,12 +1191,12 @@ export async function sendNoticeAgain(input: { debtId: string; adminId: string; 
     // A key of its own, so that it is a new message and a new email beside the first.
     const again = `again:${now.getTime()}`;
     if (which === "answer") {
-      const answerEmailId = await tellHost(tx, waiting, dispute, `answered:${again}`, (facts) => answeredWords(facts, debt.answer ?? ""));
+      const answerEmailId = await tellHost(tx, waiting, dispute, `answered:${again}`, (said, facts) => said.answeredWords(facts, debt.answer ?? ""));
       await tx.update(debts).set({ answerEmailId }).where(eq(debts.id, debt.id));
     } else {
       // The notice again says where things stand now: one whose objection was answered is not told to press a
       // button it no longer has.
-      const noticeEmailId = await tellHost(tx, waiting, dispute, `owed:${again}`, (facts) => noticeAgainWords(facts, debt.status === "answered" ? (debt.answer ?? "") : null));
+      const noticeEmailId = await tellHost(tx, waiting, dispute, `owed:${again}`, (said, facts) => said.noticeAgainWords(facts, debt.status === "answered" ? (debt.answer ?? "") : null));
       await tx.update(debts).set({ noticeEmailId }).where(eq(debts.id, debt.id));
     }
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: `take-back: the ${which} was sent again`, targetUserId: debt.hostId, targetId: debt.id });
@@ -1258,7 +1258,7 @@ export async function applyTaken(tx: Tx, params: TakeParams, reversalId: string,
   const cause = await causeOf(tx, debt);
   const why = debt.refundId ? `a refund given after the host had collected (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
   await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: debt.amountCents, stripeRef: reversalId, note: `Taken back from the host after ${why}.` });
-  if (cause) await tellHost(tx, debt, cause, "taken", isRefund(cause) ? refundTakenWords : takenWords);
+  if (cause) await tellHost(tx, debt, cause, "taken", (said, facts) => (isRefund(cause) ? said.refundTakenWords(facts) : said.takenWords(facts)));
   if (objectionOpen(debt) && objectedInTime(debt.objectedAt!, reversedAt)) {
     // This taking's own amount, under its reversal's number. (What a reversal by hand had taken before is judged by
     // its own time, where the objection is entered or the reversal is counted.)
@@ -1563,7 +1563,7 @@ export async function cancelDebt(input: { debtId: string; adminId: string; dispu
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
     await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: debt.amountCents, stripeRef: null, note: debt.refundId ? `${APP_NAME} carries the host's part of a refund given after collection (${debt.refundId}): the take-back was called off.` : `${APP_NAME} carries the host's share after a lost bank dispute (${debt.disputeId}): the take-back was called off.` });
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund called off" : "take-back after a lost dispute cancelled", targetUserId: debt.hostId, targetId: debt.id });
-    if (cause) await tellHost(tx, debt, cause, "cancelled", isRefund(cause) ? refundCancelledWords : (facts) => cancelledWords(facts, "founder"));
+    if (cause) await tellHost(tx, debt, cause, "cancelled", (said, facts) => (isRefund(cause) ? said.refundCancelledWords(facts) : said.cancelledWords(facts, "founder")));
     return true;
   });
 }
@@ -1597,7 +1597,7 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     // What was let go is room again for another take-back on this share that had got nothing.
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund settled outside the app" : "take-back after a lost dispute settled outside the app", targetUserId: debt.hostId, targetId: debt.id });
-    await tellHost(tx, settled, cause, "settled", (facts) => settledWords(facts, formatMoney(input.repaidCents), letGo > 0 ? formatMoney(letGo) : null));
+    await tellHost(tx, settled, cause, "settled", (said, facts) => said.settledWords(facts, formatMoney(input.repaidCents), letGo > 0 ? formatMoney(letGo) : null));
     return true;
   });
 }
@@ -1961,7 +1961,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       // What she had paid back for it is the founder's to give back by hand.
       await writeOwedByHand(tx, { personId: debt.hostId, reason: "fell_away", amountCents: paid, event: `debt:${debt.id}`, paymentId: payment.id, debtId: debt.id, refundId: refund.id });
       // She is told when she still had it before her as owed, or had paid something for it.
-      if (wasOpen || paid > 0) await tellHost(tx, first, refund, "fell-away", (facts) => refundFellAwayWords(facts, paid > 0 ? formatMoney(paid) : null));
+      if (wasOpen || paid > 0) await tellHost(tx, first, refund, "fell-away", (said, facts) => said.refundFellAwayWords(facts, paid > 0 ? formatMoney(paid) : null));
       forFounder = { amount: formatMoney(first.amountCents), paidBack: paid > 0 ? formatMoney(paid) : null };
     }
     // The refunds that are left: what each takes off her share is worked out again, in their order, now that this
@@ -1985,8 +1985,10 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       if (underpaid > 0) {
-        const told = shareRestoredWords({ what: about.what("host", people.host, names), customerName: people.customer.name, underpaid: formatMoney(underpaid), supportEmail: SUPPORT_EMAIL });
-        await tell(tx, { to: people.host, key: `refund-failed-late:${refund.id}:host:${people.host.id}`, subject: told.subject, text: told.text, path: "/host" });
+        // In her language, and for her time zone (plans/171, piece 5g): read by her id, inside this step.
+        const language = await receiverLanguages(tx).ofId(people.host.id);
+        const told = takebackSaidIn(language, people.host).shareRestoredWords({ what: about.thing, customerName: people.customer.name, underpaid: formatMoney(underpaid), supportEmail: SUPPORT_EMAIL });
+        await tell(tx, { to: people.host, key: `refund-failed-late:${refund.id}:host:${people.host.id}`, subject: told.subject, text: told.text, path: "/host", language });
       }
       for (const founder of people.founders) {
         const told = refundFellAwayWordsForFounder({
@@ -2057,7 +2059,7 @@ async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: nu
         .set({ amountCents: stillOwed, ...(stillOwed === 0 ? (covered ? { status: "taken", takenAt: now, dueAt: null } : { status: "cancelled", cancelledAt: now, dueAt: null }) : {}), updatedAt: now })
         .where(eq(debts.id, debt.id))
         .returning();
-      await tellHost(tx, lowered, fresh, `lowered:${stillOwed}`, (facts) => loweredWords(facts, was, covered ? "covered" : stillOwed === 0 ? "nothing" : "lower"));
+      await tellHost(tx, lowered, fresh, `lowered:${stillOwed}`, (said, facts) => said.loweredWords(facts, was, covered ? "covered" : stillOwed === 0 ? "nothing" : "lower"));
     } else if (debt.costBookedCents > 0) {
       // Ended with a cost of Connect's in the books (called off by the founder, or settled for less): a waiver can
       // cover no more than what was left to pay. The rest of it was never a cost.
@@ -2241,14 +2243,14 @@ export async function countHandReversal(input: { debtId: string; adminId: string
       // A reversal by hand that Stripe made after her objection had arrived, and before it was answered: to look at.
       // Judged by Stripe's time of the reversal, so also when it is only counted after the answer.
       if (takenWhileObjected(debt, reversal.at)) await objectionLine(tx, debt, `${reversal.id}:${already}`, cents);
-      await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (facts) => handCountedWords(facts, formatMoney(cents), left > 0 ? formatMoney(left) : null));
+      await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (said, facts) => said.handCountedWords(facts, formatMoney(cents), left > 0 ? formatMoney(left) : null));
     } else if (input.as === "twice") {
       await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: cents, stripeRef: reversal.id, note: `Taken from the host by a reversal made by hand at Stripe on top of take-back ${debt.id}, which had ended: owed back to the host.` });
       const [after] = await tx.update(debts).set({ overpaidCents: debt.overpaidCents + cents, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
       await writeOwedByHand(tx, { personId: debt.hostId, reason: "taken_on_top", amountCents: cents, event: `reversal:${reversal.id}:${already}`, paymentId: debt.paymentId, debtId: debt.id });
       const ended = debt.status === "cancelled" ? "called_off" : "paid";
-      await tellHost(tx, after, cause, `twice:${reversal.id}:${already}`, (facts) => handTwiceWords("host", facts, formatMoney(cents), ended));
-      await tellFounders(tx, after, cause, `twice:${reversal.id}:${already}`, (facts) => handTwiceWords("founder", facts, formatMoney(cents), ended), true);
+      await tellHost(tx, after, cause, `twice:${reversal.id}:${already}`, (said, facts) => said.handTwiceWords(facts, formatMoney(cents), ended));
+      await tellFounders(tx, after, cause, `twice:${reversal.id}:${already}`, (facts) => handTwiceWordsForFounder(facts, formatMoney(cents), ended), true);
     }
     return true;
   });
