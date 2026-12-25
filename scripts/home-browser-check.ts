@@ -421,13 +421,20 @@ async function main() {
     // The browser tells the page of a closing a moment after it. A press that comes in between opens the box, and it stays
     // open: here the block is pressed in the very moment the box shuts.
     await tap(askBlock);
-    // (The page itself notes the press and the late word of the closing, so the check waits for both and for nothing longer.)
-    await inPage(`(() => { const box = document.querySelector("${BOX}"); window.pressedAtOnce = false; window.closeCame = false; box.addEventListener("close", () => { window.closeCame = true; }, { once: true }); new MutationObserver((_, self) => { if (box.open) return; self.disconnect(); window.pressedAtOnce = true; document.querySelector("${askBlock}").click(); }).observe(box, { attributes: true, attributeFilter: ["open"] }); })()`);
-    for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-    const pressedAtOnce = await until(() => inPage<boolean>("window.pressedAtOnce && window.closeCame"));
-    // (Two pictures of the screen later, the page has done whatever that late word made it do.)
-    await chromeDo("Runtime.evaluate", { expression: "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true });
-    check("a press on a block in the moment the box shuts opens it again, and it stays open", pressedAtOnce && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 3);
+    // Each way of closing in turn. (The page itself notes the press and the late word of the closing, so the check waits for both and for nothing longer.)
+    const shutWays: [string, () => Promise<unknown>][] = [
+      ["the Escape key", async () => { for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); }],
+      ["the X", () => inPage(`document.querySelector("${BOX} [data-calendar-close]").click()`)],
+      ["a press beside the box", async () => { for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: 5, y: 5, button: "left", clickCount: 1 }); }],
+    ];
+    for (const [way, shut] of shutWays) {
+      await inPage(`(() => { const box = document.querySelector("${BOX}"); window.pressedAtOnce = false; window.closeCame = false; box.addEventListener("close", () => { window.closeCame = true; }, { once: true }); new MutationObserver((_, self) => { if (box.open) return; self.disconnect(); window.pressedAtOnce = true; document.querySelector("${askBlock}").click(); }).observe(box, { attributes: true, attributeFilter: ["open"] }); })()`);
+      await shut();
+      const pressedAtOnce = await until(() => inPage<boolean>("window.pressedAtOnce && window.closeCame"));
+      // (Two pictures of the screen later, the page has done whatever that late word made it do.)
+      await chromeDo("Runtime.evaluate", { expression: "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true });
+      check(`a press on a block in the moment the box shuts (${way}) opens it again, and it stays open`, pressedAtOnce && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 3);
+    }
     await closeBox();
     await tap(askBlock);
     // A press beside the box, on the dimmed page: the corner of the window.
