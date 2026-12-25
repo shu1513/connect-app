@@ -7268,13 +7268,16 @@ nobody but the founder can see any of it):**
   the notice is English? Must the notice then be translated too, and must the language be
   recorded?
 - 30. "My yearly statement" (piece 3j; website only). Once translated, a host reads her
-  statement and its downloaded file in her language: "This is a summary for your own
-  records. It is not a tax form. You are responsible for reporting your own earnings.", the
-  column names ("Creator Blvd's fees", "Payment fees on tips", "Collection charges"), what
-  each column means (among them "such a refund now lowers your share, and you owe that
-  part back" and "a record of the year, not a balance"), and that a payment a bank took
-  back is not included. The amounts, their order and the file's name never change with the
-  language. Is a translated "It is not a tax form" enough in each country, or does a
+  statement in her language. The PAGE says: "This is a summary for your own records. It is
+  not a tax form. You are responsible for reporting your own earnings.", the column names
+  ("Creator Blvd's fees", "Payment fees on tips", "Collection charges"), what each column
+  means (among them "such a refund now lowers your share, and you owe that part back" and
+  "a record of the year, not a balance"), and that a payment a bank took back is not
+  included. The downloaded FILE holds less: its first line, the column names, the months,
+  the names of what customers paid for, and one short notice of its own (the entry
+  `fileNote` of the group "statement"); it does not carry the column explanations or the
+  sentence about reporting earnings. The amounts, their order and the file's name never
+  change with the language. Is a translated "It is not a tax form" enough in each country, or does a
   country expect its own wording or its own form? Which text counts if a host's tax
   adviser reads a translation differently from the English?
 - 31. A host cancels a member's call (piece 3k, 24 December 2026; nothing of it is
@@ -7283,14 +7286,20 @@ nobody but the founder can see any of it):**
   month ends on {day}, up to {amount} can go back to {name}'s card, and you are not paid
   for that part." and "{amount} goes back to {name}'s card, and you are not paid for it."
   (each also with "the member" where a name cannot be said). Nothing is recorded with the
-  press but the cancelling itself. The three questions of point 20 are the same here.
+  press but the cancelling itself: no wording version, so question (a) of point 20 does not
+  arise, and the four sentences name no button, so neither does (c). Question (b) is the
+  same here: if these four sentences stayed English on a translated screen, would she have
+  been told clearly enough that she is not paid for that part?
 - 32. Moving a booked call (piece 3p). The person who chooses one of the proposed times
   presses "Choose this time" under two sentences, kept in a group of their own: "The call
-  moves to {when}." and "Everything else stays the same." They name no amount; the price,
-  the cancelling rule and the hold on the card stay those of the booking. No wording
-  version is recorded with the press. Is "Everything else stays the same" enough, in
-  English and in a translation, where moving the call also moves the last moment for
-  cancelling without a charge?
+  moves to {when}." and "Everything else stays the same." They name no amount; the price
+  and the cancelling rule stay those of the booking. The hold on the customer's card stays
+  when it lasts until the new time; when it does not, it is let go after the move and a
+  new one is placed on the same card before the new time, as for any booking that far
+  ahead (a move is refused where there is no card to try). No wording version is recorded
+  with the press. Is "Everything else stays the same" enough, in English and in a
+  translation, where moving the call also moves the last moment for cancelling without a
+  charge, and can let a hold go and place a new one?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
