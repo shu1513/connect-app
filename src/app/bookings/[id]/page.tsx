@@ -9,7 +9,7 @@ import { onwardFrom, openedFromHome } from "@/lib/booking/request-onward";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { FOLLOW } from "@/lib/follows/rules";
-import { HOME_LIST_WORDS } from "@/lib/home/words";
+import { HOME_WORDS } from "@/lib/home/home-words";
 import { readNotice, withNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
@@ -132,7 +132,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
               <SlotStrip start={booking.startsAt.toISOString()} ends={[booking.endsAt.toISOString()]} taken={ownWeek(booking.startsAt.toISOString())} />
             </div>
           )}
-          <p className="font-medium">{HOME_LIST_WORDS.pending}</p>
+          {/* plans/171, part 2: this screen is moved by piece 2i; until then "Pending" is the home page's word, in English. */}
+          <p className="font-medium">{HOME_WORDS.pending}</p>
           <form action={takeBackAction} className="mt-4">
             <input type="hidden" name="id" value={booking.id} />
             <input type="hidden" name="from" value="home" />

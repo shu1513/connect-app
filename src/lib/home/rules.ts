@@ -4,6 +4,7 @@
  * falls on. (How calls are laid out in days is in calendar.ts, plans/43.) No database, and
  * nothing that only a browser or only a server has.
  */
+import type { HomeWords } from "./home-words";
 import type { Language } from "./languages";
 import { say } from "./say";
 import type { SMALL_WORDS } from "./small-words";
@@ -57,11 +58,12 @@ export function urgent(call: CallMoments, now: Date): boolean {
  *
  * `hosting`: the one reading is the call's host, and `otherName` is then the customer. Only the customer can do
  * something about it: `button` is the way to the call's page in words of its own, and null for the host.
+ * `words`: the area "home" as said to the reader (./home-words.ts).
  */
-export function notHeldWords(hosting: boolean, otherName: string): { title: string; small: string; button: string | null } {
+export function notHeldWords(words: Pick<HomeWords, "waitingForCard" | "nobodyCanEnter" | "cardNotConfirmed" | "heldBeforeEntering" | "confirmCard">, hosting: boolean, otherName: string, language: Language): { title: string; small: string; button: string | null } {
   return hosting
-    ? { title: `Waiting for ${otherName} to confirm their card`, small: "Nobody can enter until the price of the call is held on their card.", button: null }
-    : { title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm my card" };
+    ? { title: say(words.waitingForCard, { name: otherName }, language), small: words.nobodyCanEnter, button: null }
+    : { title: words.cardNotConfirmed, small: words.heldBeforeEntering, button: words.confirmCard };
 }
 
 /** The call the countdown is about: the soonest that is not over. With the same start, the one that ends first. */

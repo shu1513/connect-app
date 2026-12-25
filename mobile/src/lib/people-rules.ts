@@ -8,6 +8,7 @@
  * the server's.
  */
 import type { AppCallNote, AppCallNotes, AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppInviteHours, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import { seeAllSaid, type HomeWords } from "../../../src/lib/home/home-words";
 import { isDatedNotes } from "./book-rules";
 import { isMemberRow } from "./host-membership-rules";
 
@@ -179,7 +180,7 @@ export function hourWords(hours: readonly { value: number; words: string }[], va
   return value === null ? anyTime : (hours.find((hour) => hour.value === value)?.words ?? anyTime);
 }
 
-/** The home page's way to the whole list, as the website words it: "See all", or "See all 7" when not every host is shown. */
-export function seeAllWords(total: number, shown: number): string {
-  return total > shown ? `See all ${total}` : "See all";
+/** The home page's way to the whole list, as the website words it: "See all", or "See all 7" when not every host is shown. `words`: the area "home". */
+export function seeAllWords(words: Pick<HomeWords, "seeAll" | "seeAllCount">, total: number, shown: number, language: string): string {
+  return seeAllSaid(words, total, shown, language);
 }

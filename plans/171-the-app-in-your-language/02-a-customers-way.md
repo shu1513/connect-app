@@ -401,3 +401,56 @@ server side myself (the steps, the door's routes, the refusals) and compared the
 English before. Nothing further to change.
 
 No new point for the lawyer in this piece.
+
+### Piece 2c: Home's lists (24 December 2026)
+
+Kenji opens Home. After the next "translate" he reads in Japanese: "Hello, Kenji", the line of a paused
+account, the card of his next call with its countdown ("Your call starts soon", "You can enter in 10:00"),
+"Upcoming calls", "My requests" with "Pending" and what a "no" reads as, the green row "Maya is available
+now", the row "Maya set aside … just for you", "Hosts I follow" with the week bars' day letters and "See
+all", "My calendar" (the heading), "Past calls" and "People I have talked to". 61 sentences in one new area,
+`home`; the apps say it too. Home's lists now ask for the reader's language once, so the money line of a
+call and the day letters follow it as well.
+
+- "Jordan Lee set aside … just for you" is one sentence in parts, so a language can put the name and the
+  time in its own order. A copy of the apps built before today still gets the two English halves.
+- "Available now" beside a followed host is one piece for Home and the Following page.
+- After piece 2f: the week bars on the Following page and in the door's answer follow the reader's
+  language too, and the green row's two old sentences left the "Notify me" file.
+- **One English line reads differently, on purpose:** a call that lasted one minute read "1 minutes" in the
+  apps; it now reads "1 minute". Astra found it; it was a slip of the old code and stays corrected.
+
+**What stays English on Home, on purpose:**
+
+- All 61 sentences in every language, until the founder says "translate".
+- The calendar with its box, its list and the apps' small week strip: piece 2d.
+- "Cancel request" and its question: piece 2i. The wait of a call asked for right now: piece 2j.
+- A host's half of Home (requests for her, people waiting, "Follow up", her numbers, what she is told
+  about a customer), the invitation row, posts and the feed: part 3.
+- Member time (the whole box at once, so that it never mixes two languages), "Finish booking", the refund
+  row, the diary news: part 4.
+- The box that asks before the phone's own notification question ("Notifications … Continue"): part 5.
+
+**Checked:** 214 test files with 3,152 tests on the website, 43 suites with 631 tests in the apps; types and
+lint; on the private database `home-check`, `app-home-check`, `propose-times-check` and `look-around-check`,
+all "All checks passed"; `member-calls-check` passes but for one journey that needs the test admin, which
+the private database does not have. Looked at with the marks on, in German: Home on the website, the iPhone
+simulator and the Android test phone, first empty, then with a request sent from the Android phone with
+Stripe's test card ("My requests", the row with "25. Dez., 06:00" and "Pending", every moved sentence
+between the marks). The full build and the apps' export ran on this code together with piece 2g.
+
+**Astra's read of piece 2c (GPT-6.3 Astra, high).** It compared all 61 sentences, 6,544 moments of the
+countdown, 432 forms of a request that got a "no" and 128 forms of the week bars with the English before.
+Three points; one taken:
+
+1. *Kept as it is, see above:* "1 minute" for a one-minute call.
+2. *Taken:* a copy of the apps built on the first day of the "set aside" row writes name, first half,
+   time, second half. Cut from a translated sentence, the halves would read broken there. They stay the
+   English halves in every language; a newer app reads the whole sentence in parts.
+3. *Waits:* the countdown puts a space between its parts, which Japanese does not want. Before a language
+   without spaces opens.
+
+**The second read of this pull request (Claude's own).** CodeRabbit is at its limit, so I read the home
+page's change line by line after Astra. Nothing further to change.
+
+No new point for the lawyer in this piece.

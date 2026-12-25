@@ -1,4 +1,5 @@
 import type { AppFeed } from "../../../src/lib/app-door/types";
+import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { greetingFor, KEPT_DAYS, keptFrom, toKeep } from "./kept-feed-rules";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -116,7 +117,7 @@ describe("reading back what was kept (plans/119)", () => {
 
 describe("the greeting over the kept feed", () => {
   it("is the home page's own", () => {
-    expect(greetingFor("Sam")).toBe("Hello, Sam");
-    expect(greetingFor("")).toBe("Hello");
+    expect(greetingFor(HOME_WORDS, "Sam", "en")).toBe("Hello, Sam");
+    expect(greetingFor(HOME_WORDS, "", "en")).toBe("Hello");
   });
 });

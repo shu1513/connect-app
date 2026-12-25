@@ -7,7 +7,9 @@ import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { isBooking } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { say } from "../../../src/lib/home/say";
 import { clockWords, localSpan, localTime } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { secondsLeft } from "@/lib/now-rules";
 import { choicesBesides, choicesOf, ownRequestsOf, type SetAsideRow, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
 import { Card, Heading, Notice } from "@/ui/pieces";
@@ -24,9 +26,14 @@ import { askedHere, markStraightIn, takeAskedHere } from "@/lib/straight-in";
  * A call the other person proposed to move has a second line (plans/143-home-rows-say-what-they-are.md, rule A):
  * "Ben Ortiz asks to move this call", itself the link that opens the proposal's screen. "Open" stays beside
  * the call. The server sends such a call also when it is later than the soonest few.
+ *
+ * What the rows show is the server's, said in the asker's language. What this screen says by itself, for someone
+ * who listens to it, is of the area "home", in the language in effect (plans/171, part 2, piece 2c).
  */
 export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
   const colors = useColors();
+  const home = useWords("home");
+  const language = useLanguage();
   const box = upcomingOf(upcoming);
   if (!box || box.calls.length === 0) return null;
   return (
@@ -34,7 +41,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
       <Heading>{box.title}</Heading>
       <View>
         {box.calls.map((call, index) => (
-          <RowPress key={call.id} label={`${box.open}: my call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+          <RowPress key={call.id} label={say(home.openCallWith, { name: call.name }, language)} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
             <Photo photoId={call.photoId} name={call.name} small />
             <View style={styles.words}>
               <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
@@ -76,6 +83,8 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
  */
 export function YourRequests({ requests, apart = null, onChanged, refused }: { requests: AppHome["ownRequests"]; /** The times hosts set aside for the person that have rows of their own on the screen (set-aside.tsx): those are not drawn here too. */ apart?: SetAsideRow[] | null; onChanged: () => Promise<unknown> | void; refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  const home = useWords("home");
+  const language = useLanguage();
   const box = ownRequestsOf(requests);
   const watch = useWatch();
   /** The request whose step is under way. */
@@ -163,7 +172,7 @@ export function YourRequests({ requests, apart = null, onChanged, refused }: { r
             <ChoiceRows choices={choices} />
             {box.rows.map((row, index) => (
               // A request that waits is opened by a press anywhere on its row (plans/143, rule C1; the founder, 23 December 2026): its own screen shows it, told that the row led there, and "Cancel request" is on it.
-              <RowPress key={row.id} label={row.open ? `${row.open}: my request to ${row.name}, ${localTime(row.startsAt)}` : undefined} onPress={row.open ? () => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } }) : undefined} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
+              <RowPress key={row.id} label={row.open ? say(home.openRequestTo, { name: row.name, when: localTime(row.startsAt) }, language) : undefined} onPress={row.open ? () => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } }) : undefined} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
                 {/* The host's small picture beside her name (the founder, 23 December 2026). A server from before sends none, and none is drawn. */}
                 {row.photoId !== undefined ? <Photo photoId={row.photoId} name={row.name} small /> : null}
                 <View style={styles.words}>
@@ -182,15 +191,15 @@ export function YourRequests({ requests, apart = null, onChanged, refused }: { r
                 </View>
                 {row.open ? null : row.cancel ? (
                   // Small grey words, not a button (the founder, 16 December 2026): cancelling is not what the row is for.
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${row.cancel.label}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => cancel(row)} style={styles.end} hitSlop={4}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={say(home.stepNamed, { step: row.cancel.label, name: row.name, about: localTime(row.startsAt) }, language)} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => cancel(row)} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{row.cancel.label}</Text>
                   </Pressable>
                 ) : row.card ? (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.card}: my request to ${row.name}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id } })} style={styles.end} hitSlop={4}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={say(home.finishRequestTo, { name: row.name }, language)} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id } })} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.card}</Text>
                   </Pressable>
                 ) : row.finish ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${row.finish}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => void send(row.id, "finish")} style={styles.end} hitSlop={4}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={say(home.stepNamed, { step: row.finish, name: row.name, about: localTime(row.startsAt) }, language)} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => void send(row.id, "finish")} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.finish}</Text>
                   </Pressable>
                 ) : null}
@@ -221,6 +230,8 @@ export function YourRequests({ requests, apart = null, onChanged, refused }: { r
  */
 export function ChoiceRows({ choices, line }: { choices: AppWaitingChoice[]; line?: string }) {
   const colors = useColors();
+  const home = useWords("home");
+  const language = useLanguage();
   return (
     <>
       {choices.map((choice, index) => {
@@ -234,7 +245,7 @@ export function ChoiceRows({ choices, line }: { choices: AppWaitingChoice[]; lin
               <Text style={[styles.name, { color: colors.text }]}>{choice.name}</Text>
               <Text style={[styles.small, { color: colors.text }]}>{words}</Text>
             </View>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${choice.button}: ${choice.name}, ${words}`} onPress={open} style={styles.end} hitSlop={4}>
+            <Pressable accessibilityRole="link" accessibilityLabel={say(home.stepNamed, { step: choice.button, name: choice.name, about: words }, language)} onPress={open} style={styles.end} hitSlop={4}>
               <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{choice.button}</Text>
             </Pressable>
           </View>

@@ -59,8 +59,8 @@ describe('"Notify me when a time opens", as the website and the apps say it (pla
     }
   });
 
-  it("what is left beside it is the home page's row and the host's own row, not a customer's small week", () => {
-    expect(Object.keys(WAIT_WORDS).sort()).toEqual(["availableNow", "hideAvailableNow", "waiting", "waitingPeople"]);
+  it("what is left beside it is the host's own row, not a customer's small week", () => {
+    expect(Object.keys(WAIT_WORDS).sort()).toEqual(["waiting", "waitingPeople"]);
   });
 
   it("the website's and the apps' files read these sentences in the reader's language", () => {

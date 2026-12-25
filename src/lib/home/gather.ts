@@ -14,6 +14,10 @@
  * `diary`: the news from followed hosts' diaries, and its pictures. The website's page asks for
  * it; the phone app never does (projects are not in the apps), and then nothing of a diary is
  * read at all.
+ *
+ * `language`: the reader's (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2c). What is put
+ * into words here is said in it: a call's money line, "No fixed length", "Unknown", how a request ended, the
+ * letters under a followed host's week bars.
  */
 import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
@@ -35,14 +39,14 @@ import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { checkInToday } from "@/lib/home/check-in";
 import type { FollowUp } from "@/lib/home/follow-up";
-import { ENGLISH } from "@/lib/home/languages";
+import type { Language } from "@/lib/home/languages";
 import type { NotLately } from "@/lib/home/not-lately";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
 import { listedCall } from "@/lib/home/list-calls";
 import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
-import { requestWords } from "@/lib/home/words";
+import { requestEndedSaid, requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
 import { homeReminders } from "@/lib/people/check-ins";
 import { followUp } from "@/lib/people/follow-up";
@@ -57,15 +61,18 @@ import { SUGGESTIONS_ON } from "@/lib/suggestions/rules";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
 import { words } from "@/words/areas";
 
+/** How many coming calls "Upcoming calls" on the home page shows (plans/141). */
+const UPCOMING_SHOWN = 5;
+
 /**
  * How one of a person's own requests stands, in words, for the website's calendar and the phone app alike. A request
  * for a time the host kept for this person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 4) has
  * words of its own: she has said yes already, so a card books the call (nothing is sent for an answer); once the kept
  * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
  * booked (nobody left it unanswered).
+ *
+ * plans/171, part 2: only the calendar says these words (after "My request: "); it is moved by piece 2d.
  */
-/** How many coming calls "Upcoming calls" on the home page shows (plans/141). */
-const UPCOMING_SHOWN = 5;
 
 export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
   if (booking.keptTimeId && booking.stage === "card") {
@@ -102,8 +109,10 @@ async function memberTimeOf(userId: string, now: Date) {
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean; /** False where nobody reads how many people follow her (the website's home page since plans/161, part 5): the question is then not asked, and the number is 0. */ followers?: boolean }) {
+export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The reader's language: see above. */ language: Language; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean; /** False where nobody reads how many people follow her (the website's home page since plans/161, part 5): the question is then not asked, and the number is 0. */ followers?: boolean }) {
   const now = new Date();
+  const { language } = options;
+  const said = words(language, "home");
   // The day the calendar is asked to show (plans/43); anything that is not a real day is read as today.
   const day = parseDay(dayAsked);
   const around = viewRange(day, now);
@@ -224,10 +233,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const datedNotes: DayNote[] = notesRead.map(({ id, day, name, text }) => ({ id, day, name, text }));
   const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
   // The requests that got a "no" in the last 24 hours, for the list "My requests" (plans/141; which ones: `gotANo`).
-  // In the words the phone app has for them (`requestWords`), which never say that someone else was chosen (plans/135).
+  // How each ended is a whole sentence in the reader's language (`requestEndedSaid`), which never says that someone
+  // else was chosen (plans/135).
   const ownEnded = requests
     .filter(({ booking }) => gotANo(booking, now))
-    .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
+    .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestEndedSaid(said, booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
   // The host of each row of "My requests", for her small picture beside her name (the founder, 23 December 2026).
   // Only her photo is handed to the page, never who she is.
   const rowHost = new Map<string, string>(choices.hostOf);
@@ -240,8 +250,6 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const hostNameOf = new Map(hostProfiles.map((p) => [p.userId, p.displayName]));
   const paymentsOf = paymentsByCall(payments);
   // A host is only ever named by the name on her page, never by her account name.
-  // plans/171, part 2: this screen is moved by a later piece.
-  const language = ENGLISH;
   const otherOf = (call: (typeof every)[number]) => (call.hostId === user.id ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? words(language, "small").unknown;
 
   // "Hosts I follow": the first few in the list's own order (available now first). The rest are behind "See all".
@@ -258,7 +266,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     user.paused || !SUGGESTIONS_ON ? null : todaysSuggestions(user.id, now),
     // The week bars (plans/154): only for the shown hosts whose page is open and who are not shown as available now. The days are the days of the person's saved time zone.
     // The bars are a hint: if reading them fails, the home page is drawn without them, never not at all.
-    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now).catch((error: unknown) => {
+    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now, language).catch((error: unknown) => {
       console.error("The week bars could not be read:", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error");
       return new Map<string, WeekDay[]>();
     }),

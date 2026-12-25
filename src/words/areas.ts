@@ -41,6 +41,7 @@ import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { SEARCH_WORDS } from "@/lib/home/search-words";
 import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
 import { FRONT_WORDS } from "@/lib/profiles/front-words";
+import { HOME_WORDS } from "@/lib/home/home-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -93,6 +94,8 @@ export const AREAS = {
   notify: NOTIFY_WORDS,
   /** What the server refuses with when someone saves hours for "Notify me" (piece 2f). Only the server says it. */
   "notify-refusals": WAIT_REFUSALS,
+  /** The home page of someone who is signed in, without its calendar: the greeting, the next call, "Upcoming calls", "My requests", the green row, "Hosts I follow" (piece 2c). The phone apps say them too. */
+  home: HOME_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

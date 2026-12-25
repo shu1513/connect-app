@@ -35,6 +35,7 @@ async function main() {
   const { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } = await import("../src/lib/booking/proposal-words");
   const { choicesWaitingFor } = await import("../src/lib/booking/waiting-choices");
   const { appChoices } = await import("../src/lib/app-door/choices");
+  const { HOME_WORDS } = await import("../src/lib/home/home-words");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
   const { CalendarError } = await import("../src/lib/booking/calendar");
@@ -369,7 +370,7 @@ async function main() {
     const page = await P.proposalPage(sam.id, sent.id, later);
     check("its page lets him choose", page.kind === "found" && page.role === "chooser" && page.canChoose && page.starts.length > 0 && page.proposal.invitation);
     const row = (await choicesWaitingFor(sam.id, later)).own;
-    const inApp = appChoices(row);
+    const inApp = appChoices(HOME_WORDS, row);
     check("the row on his home page says he is invited, and names no time she \"cannot do\"", row.length === 1 && row[0].invited === true && row[0].askedAt === null && inApp[0].before === INVITE_WORDS.homeLine && inApp[0].at === null && inApp[0].button === INVITE_WORDS.homeButton, row);
     check("it is on her list of times she proposed, where she can take it back", (await P.openProposalsOfHost(maya.id, later)).some((one) => one.id === sent.id));
     check("once invited he is off the list, and cannot be invited a second time", (await listed(maya, later)).length === 0 && (await refusal(invite(maya, request.id, later))) === INVITE_WORDS.notInvitable);

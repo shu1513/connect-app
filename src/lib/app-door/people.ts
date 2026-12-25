@@ -261,6 +261,7 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
     hosts.filter((row) => row.host.handle && !row.available).map((row) => row.host.hostId),
     person.timeZone || "UTC",
     now,
+    language,
   ).catch(() => new Map<string, WeekDay[]>());
   return {
     title: list.title,
@@ -291,7 +292,7 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
       handle: host.handle,
       available,
       notTaking: host.handle ? null : list.notTaking,
-      week: available ? null : weekFor(weeks.get(host.hostId)),
+      week: available ? null : weekFor(weeks.get(host.hostId), words(language, "home"), language),
       nextCall: nextCall ? { id: nextCall.id, words: sentenceParts(list.nextCall, {}, { when: nextCall.startsAt.toISOString() }, language), label: list.goToCall } : null,
       // The tick and the hours for "available now", and nothing else of the line.
       emails: emailsOn ? { title: emailsAboutSaid(list, known, language), tellOnline: host.tellOnline, from: host.hoursFrom, to: host.hoursTo } : null,

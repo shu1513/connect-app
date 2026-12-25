@@ -1,8 +1,10 @@
 /**
- * The home page's own sentences that both the website's page and the phone app show (plans/36,
- * plans/45-phone-apps/04-the-home-page.md), kept in one place so the two say the same.
+ * How one of a person's own requests stands, in words, for the website's page and the phone app alike (plans/36,
+ * plans/45-phone-apps/04-the-home-page.md): these need a request's record, and the reasons that are stored with
+ * it. The home page's sentences themselves are in ./home-words.ts.
  */
 import { PASSED_OVER, TIME_TAKEN } from "@/lib/booking/rules";
+import type { HomeWords } from "./home-words";
 
 const REQUEST_LABEL: Record<string, string> = {
   card: "card details needed to send it",
@@ -19,69 +21,48 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
   ran_out: "not booked",
 };
 
-/** How one of a person's own requests stands, in words. */
+/**
+ * How one of a person's own requests stands, in English words that begin with a small letter: the calendar puts
+ * them after "My request: " (plans/171, part 2: the calendar is moved by piece 2d). A row of "My requests" says
+ * how a request ended through `requestEndedSaid` below.
+ */
 export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed || booking.endedReason === PASSED_OVER.memberTime ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
-/** The words of the home page's boxes "Upcoming calls" and "My requests" (plans/141-requests-on-the-home-page.md), for the website and the phone apps. */
+/**
+ * How a request that got a "no" ended, as its row of "My requests" says it, in the reader's language
+ * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2c). The reason stays as it was stored, in
+ * English, and so does the standing; this is the table from the two to a sentence. `words`: the area "home" as
+ * said to the reader. A reading the table does not know is shown as it always was: the English one, with a
+ * capital letter.
+ */
+const ENDED_SENTENCE: Record<string, keyof HomeWords["ended"]> = {
+  [REQUEST_LABEL.declined]: "declined",
+  [TIME_TAKEN]: "timeTaken",
+  [REQUEST_LABEL.ran_out]: "ranOut",
+  [PASSED_OVER.memberTime]: "memberTime",
+};
+export function requestEndedSaid(words: Pick<HomeWords, "ended">, booking: { source: string; stage: string; endedReason: string | null }): string {
+  const english = requestWords(booking);
+  const sentence = Object.hasOwn(ENDED_SENTENCE, english) ? ENDED_SENTENCE[english] : null;
+  return sentence ? words.ended[sentence] : english.charAt(0).toUpperCase() + english.slice(1);
+}
+
+/**
+ * What is left here of the words of "Upcoming calls" and "My requests" (plans/141-requests-on-the-home-page.md).
+ * The sentences a person reads there are in ./home-words.ts since plans/171, piece 2c, said in the reader's
+ * language. These three are not: each waits for its own part of that plan, or is never shown.
+ */
 export const HOME_LIST_WORDS = {
-  upcoming: "Upcoming calls",
-  open: "Open",
-  hosting: "I host this call",
-  more: "More calls are on your calendar.",
-  requests: "My requests",
-  /** A request still at its card step: it was not sent (or, for a time the host kept, not booked). The card may even be saved at Stripe and only not confirmed here yet, so the words say no more than this. */
-  cardNotSaved: "Not finished yet",
-  finishCard: "Finish",
-  /** A member's first booking of the month, while the month's payment goes through. */
+  /** A member's first booking of the month, while the month's payment goes through. plans/171, part 4: memberships, moved later. */
   paying: "This month's payment is being taken",
+  /** No screen shows it any more (plans/142): an app built before that plan refuses the whole box without the words, and draws them only with a host to open, which is never sent. */
   chooseAnother: "Choose another time",
-  /**
-   * Rows for what waits for the person's own choice (plans/142, rule C). Since plans/143 a proposal names the time
-   * the host cannot do (`cannotDo` below); this one is left for a proposal with no request behind it, which cannot
-   * exist. ("Choose a time", the old words of its link, went with part 2 of plans/143: "Proposed other times" is the link now.)
-   */
-  proposed: "Proposed another time",
-  /** A time a host keeps for the person: followed by the time, and then `keptFor`. */
-  keeping: "Keeping ",
-  keptFor: " for you",
-  bookIt: "Book it",
-  /**
-   * A time a host set aside for the person is a row of its own near the top of the home page, pressed whole (the
-   * founder, 24 December 2026: "Book it" was not understood, and under "Your requests" the row read as if the person
-   * had asked): her name, `setAside`, the time, `justForYou`. The three words above are only for a phone app built
-   * before that day, which still draws the row among the requests.
-   */
-  setAside: " set aside ",
-  justForYou: " just for you",
-  /**
-   * Rows that say what they are (plans/143-home-rows-say-what-they-are.md). A request that waits for the host's
-   * answer: the word after its date and time (rule C2).
-   */
-  pending: "Pending",
-  /**
-   * Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, a full stop; and
-   * `proposedOther` is the link to those times, where "See the times" first stood (the founder, 17 December 2026).
-   */
-  cannotDo: "Cannot do ",
-  cannotDoEnd: ".",
-  proposedOther: "Proposed other times",
-  /** On a booked call the other person proposed to move (rule A): after that person's name. The sentence itself is the link to the times (the founder, 17 December 2026). */
-  asksToMove: " asks to move this call",
   /**
    * Under the first few times of "Requests for me", when a host has more (rule B): the way to all of them. The
    * website's page writes the same sentence itself (src/app/page.tsx); the phone apps are sent this one.
+   * plans/171, part 3: a host's screen, moved later.
    */
   seeAllRequests: (count: number) => `See all ${count} requests`,
 } as const;
-
-/**
- * What the home page says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody; they get
- * no line at all, only the search box, whose own hint says what to do (the founder, 2026-12-11).
- * `paused`: a paused person may not ask anyone, so the line does not invite them to (plans/61-walk-findings.md).
- */
-export function noCallWords(nothingYet: boolean, paused = false): string | null {
-  if (paused) return "You have no call coming up.";
-  return nothingYet ? null : "You have no call coming up. Find a host to ask for one.";
-}

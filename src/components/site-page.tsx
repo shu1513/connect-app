@@ -13,6 +13,7 @@ import { SignOutButton } from "./sign-out-button";
 import { warm } from "./warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
+import { greetingSaid } from "@/lib/home/home-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { openLanguagesNow, viewerLanguage } from "@/lib/language";
@@ -106,12 +107,12 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   // the other person wrote something they have not been shown (plans/49). Counted per page view, like the rest of the bar.
   const unread = user ? await topBarCount(user.id) : 0;
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
-  // plans/171, part 2: the greeting is the home page's, moved by piece 2c.
-  const greeting = !home ? "" : firstName ? `Hello, ${firstName}` : "Hello";
   // The bar's own words in the reader's language (plans/171, part 2, piece 2b). "Sign in" is the sign-in page's
   // word and "Find a host" the search page's name, so a link and the page it leads to say the same.
   const language = await viewerLanguage();
   const said = words(language, "frame");
+  // The greeting is the home page's own sentence (piece 2c), said here because the bar draws it.
+  const greeting = home ? greetingSaid(words(language, "home"), firstName, language) : "";
   const menu = unread > 0 ? say(said.menuUnread, { unread }, language) : said.menu;
   // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;

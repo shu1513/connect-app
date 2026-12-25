@@ -48,7 +48,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
   const now = new Date();
   const hosts = await followedHosts(user.id, now);
   // The week bars of the hosts who are not available now (plans/154), as on the home page. A hint: without them the page is still drawn.
-  const weeks = await weeksOf(user.id, hosts.filter((host) => host.handle && !host.available).map((host) => host.hostId), user.timeZone || "UTC", now).catch(() => new Map<string, never>());
+  const weeks = await weeksOf(user.id, hosts.filter((host) => host.handle && !host.available).map((host) => host.hostId), user.timeZone || "UTC", now, language).catch(() => new Map<string, never>());
   // The hosts he asked to be told about when a time opens (plans/149): here he can always stop, also for a page he can no longer open.
   const waiting = await waitsOf(user.id);
   // The emails of plans/31, only while they are switched on for the whole site (there is a postal address for them).
@@ -109,7 +109,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                   <AvailableNowLink handle={host.handle} label={said.available} />
                 ) : host.handle && weeks.get(host.hostId) ? (
                   <span className="shrink-0">
-                    <WeekBars handle={host.handle} week={weeks.get(host.hostId)!} />
+                    <WeekBars handle={host.handle} week={weeks.get(host.hostId)!} language={language} />
                   </span>
                 ) : null}
               </div>
