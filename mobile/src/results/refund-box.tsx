@@ -275,7 +275,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
         {row("nothing", charge.nothing)}
         {/* (The server's label ends in a colon for the website, where the field stands beside it.) */}
-        {row("less", charge.less.replace(/\s*[:：]\s*$/, ""))}
+        {row("less", charge.less.replace(/\s*[:：]\s*(\u2069?)$/, "$1"))}
         {chosen === "less" ? (
           <>
             <Field label={charge.lessField} value={most[paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
@@ -427,7 +427,7 @@ function Record({ record, onBack }: { record: AppRefundRecord; /** While the cus
           </View>
         </Pressable>
         {onBack ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={onBack} style={[styles.aboutClose, styles.atRight]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={onBack} style={[styles.aboutClose, styles.atEnd]}>
             <Ionicons name="close" size={18} color={colors.soft} />
           </Pressable>
         ) : null}
@@ -479,12 +479,12 @@ const styles = StyleSheet.create({
   record: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
   // (The row is a finger tall, so the whole button around the small mark can be pressed: a press outside a row's own bounds is not felt.)
   top: { flexDirection: "row", alignItems: "center", minHeight: shape.touch },
-  atRight: { marginLeft: "auto" },
+  atEnd: { marginStart: "auto" },
   about: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
   aboutBox: { flexDirection: "row", borderWidth: 1, borderRadius: shape.field },
-  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
+  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingStart: 14 },
   aboutClose: { width: shape.touch, height: shape.touch, alignItems: "center", justifyContent: "center" },
   cells: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
 });

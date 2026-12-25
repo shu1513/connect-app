@@ -18,6 +18,17 @@ describe("where the little box stands", () => {
     expect(placeOf({ x: 385, y: 300 }, phone, 180).left).toBe(390 - WIDEST - EDGE);
   });
 
+  it("opens toward the inside from either side alike: a screen read from the right is the mirror image", () => {
+    // What stands at the right for Maya stands at the left for Noor: a press as far from the other edge.
+    for (const x of [5, 40, 120, 195]) {
+      const here = placeOf({ x, y: 300 }, phone, 180);
+      const turned = placeOf({ x: phone.width - x, y: 300 }, phone, 180);
+      expect(turned.top).toBe(here.top);
+      // The box's right edge is as far from the screen's right as the other's left edge is from the left.
+      expect(phone.width - (turned.left + widthIn(phone.width))).toBe(here.left);
+    }
+  });
+
   it("stands over the point where there is no room under it", () => {
     expect(placeOf({ x: 195, y: 760 }, phone, 180).top).toBe(760 - UNDER - 180);
   });

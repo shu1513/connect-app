@@ -8,7 +8,8 @@ import { say } from "../../../src/lib/home/say";
 import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
 import { dateLocaleNow } from "@/lib/date-locale";
 import { phoneZone } from "@/lib/home-rules";
-import { phoneLanguages, useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { phoneLanguages, useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { arrowSigns, foldSign } from "@/lib/turn-rules";
 import { calendarWeekStart } from "@/lib/host-rules";
 import { Button, TextLink } from "@/ui/pieces";
 import { ZoneList } from "@/ui/zone-list";
@@ -72,6 +73,9 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  */
 export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnName, under, first, onZone, onPick }: { /** With `under`: told each time a time is pressed, also the one already chosen. */ onPick?: () => void; starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnName?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
   const colors = useColors();
+  // Written from the right (Arabic), the month's days run from the right by themselves; the arrows and the fold sign point the other way (lib/turn-rules.ts).
+  const direction = useDirection();
+  const signs = arrowSigns(direction);
   // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
   useDateLocale();
   // The names of the time zones in the language in effect (plans/171, piece 2a).
@@ -191,7 +195,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
             style={({ pressed: down }) => [styles.arrow, earlier ? { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface } : { borderColor: colors.line }]}
           >
             <Text allowFontScaling={false} style={[styles.arrowMark, { color: earlier ? colors.text : colors.edge }]}>
-              ‹
+              {signs.before}
             </Text>
           </Pressable>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.5} style={[styles.month, { color: colors.text }]}>
@@ -206,7 +210,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
             style={({ pressed: down }) => [styles.arrow, later ? { borderColor: down ? colors.accentDeep : colors.accent, backgroundColor: down ? colors.accentDeep : colors.accent } : { borderColor: colors.line }]}
           >
             <Text allowFontScaling={false} style={[styles.arrowMark, { color: later ? colors.onAccent : colors.edge }]}>
-              ›
+              {signs.after}
             </Text>
           </Pressable>
         </View>
@@ -271,7 +275,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
               {part.heading ? (
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded.includes(part.heading) }} hitSlop={8} onPress={() => setFolded(foldedAfterPress(folded, part.heading!))}>
                   <Text maxFontSizeMultiplier={1.5} style={[styles.partName, { color: colors.soft }]}>
-                    {folded.includes(part.heading) ? "▸ " : "▾ "}
+                    {`${foldSign(!folded.includes(part.heading), direction)} `}
                     {partHeadingWords(words, part.heading, part.starts.length, folded.includes(part.heading), language)}
                   </Text>
                 </Pressable>

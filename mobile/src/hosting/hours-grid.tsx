@@ -28,7 +28,8 @@ import { markOf } from "../../../src/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
 import { CalendarBox } from "@/home/calendar-box";
 import { ownTagNow } from "@/lib/date-locale";
-import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { arrowSigns, slopFrom } from "@/lib/turn-rules";
 import { Button, Notice, TextLink, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
@@ -180,6 +181,9 @@ export function HoursGrid({
 }) {
   const colors = useColors();
   const language = useLanguage();
+  // Written from the right (Arabic), the days run from the right by themselves; the arrows and the room around a number are turned (lib/turn-rules.ts).
+  const direction = useDirection();
+  const signs = arrowSigns(direction);
   const locale = useDateLocale();
   const words = useWords("hours-grid");
   const hours = useWords("hours");
@@ -352,13 +356,13 @@ export function HoursGrid({
         </Text>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeBefore} accessibilityState={{ disabled: firstDay <= today }} disabled={firstDay <= today} style={[round, firstDay <= today ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.before}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.today} style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => setShown(today)}>
             <Text style={[styles.small, { color: colors.text }]}>{calendarWords.today}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeAfter} accessibilityState={{ disabled: addDays(firstDay, 3) > last }} disabled={addDays(firstDay, 3) > last} style={[round, addDays(firstDay, 3) > last ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.after}</Text>
           </Pressable>
         </View>
       </View>
@@ -405,7 +409,7 @@ export function HoursGrid({
             const { own, blocks } = blocksOn(saved, draft, one);
             const ghost = box && box.ref === null && box.day === one ? boxTimes : null;
             return (
-              <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, own && blocks.length === 0 ? { backgroundColor: colors.notice } : null]}>
+              <View key={one} style={[styles.column, { height, borderStartColor: colors.line }, own && blocks.length === 0 ? { backgroundColor: colors.notice } : null]}>
                 {/* The empty time of the day: a tap makes one hour where it landed. (For a screen reader, "Add hours" under the calendar does the same.) */}
                 <Pressable
                   accessible={false}
@@ -463,7 +467,7 @@ export function HoursGrid({
                     </Text>
                   </View>
                 ) : null}
-                {/* What she is taken for (plans/162, part 2): grey over whatever lies under it, a little in from the left so the
+                {/* What she is taken for (plans/162, part 2): grey over whatever lies under it, a little in from the start side so the
                     edge of her open hours stays in sight. It takes no touch: the hours under a call can still be changed. */}
                 {takenParts
                   .filter((part) => part.day === one)
@@ -485,7 +489,7 @@ export function HoursGrid({
                         key={`waiting-${hour}`}
                         accessibilityRole="button"
                         accessibilityLabel={spotWords(one, hour, people, "add", said)}
-                        hitSlop={{ top: 5, left: 10, right: 2, bottom: 0 }}
+                        hitSlop={slopFrom({ top: 5, start: 10, end: 2, bottom: 0 }, direction)}
                         onPress={pressSpot(one, hour)}
                         style={[styles.spot, { top: (hour - fromHour + 1) * HOUR - 37, backgroundColor: colors.text }]}
                       >
@@ -673,26 +677,26 @@ const styles = StyleSheet.create({
   headWords: { fontSize: 12 },
   headMark: { fontSize: 10, lineHeight: 14 },
   grid: { flexDirection: "row" },
-  hour: { position: "absolute", right: 6, fontSize: 11 },
-  column: { flex: 1, borderLeftWidth: 1 },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
-  closed: { position: "absolute", left: 2, right: 2, top: 12, textAlign: "center", fontSize: 11 },
-  block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
+  hour: { position: "absolute", end: 6, fontSize: 11 },
+  column: { flex: 1, borderStartWidth: 1 },
+  hourLine: { position: "absolute", start: 0, end: 0, height: 1 },
+  closed: { position: "absolute", start: 2, end: 2, top: 12, textAlign: "center", fontSize: 11 },
+  block: { position: "absolute", start: 1, end: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   lifted: { opacity: 0.7 },
   membersNow: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
   ghost: { borderWidth: 1, borderStyle: "dashed", backgroundColor: "rgba(187,247,208,0.6)" },
   blockWords: { fontSize: 11, lineHeight: 13 },
-  edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
+  edge: { position: "absolute", start: 0, end: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
   grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(22,101,52,0.45)" },
-  off: { position: "absolute", left: 0, right: 0, paddingHorizontal: 3, overflow: "hidden" },
-  taken: { position: "absolute", left: 10, right: 1, borderRadius: 4, backgroundColor: TAKEN },
-  waiting: { position: "absolute", right: 2, minWidth: 16, height: 16, borderRadius: 8, borderWidth: 1, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
-  spot: { position: "absolute", right: 2, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  off: { position: "absolute", start: 0, end: 0, paddingHorizontal: 3, overflow: "hidden" },
+  taken: { position: "absolute", start: 10, end: 1, borderRadius: 4, backgroundColor: TAKEN },
+  waiting: { position: "absolute", end: 2, minWidth: 16, height: 16, borderRadius: 8, borderWidth: 1, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
+  spot: { position: "absolute", end: 2, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   spotWords: { fontSize: 12, fontWeight: "700", lineHeight: 16 },
   waitingWords: { fontSize: 10, fontWeight: "700", lineHeight: 14 },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
   keyBox: { width: 12, height: 12, borderRadius: 3 },
   keyRound: { borderRadius: 6 },
-  weekdays: { marginLeft: 24 },
+  weekdays: { marginStart: 24 },
 });

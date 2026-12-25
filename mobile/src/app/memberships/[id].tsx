@@ -11,6 +11,7 @@ import { approveHold, holdMonth, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { Slots } from "@/hosts/slots";
@@ -51,6 +52,7 @@ export default function MembershipScreen() {
 
 function OneMembership({ id }: { id: string }) {
   const colors = useColors();
+  const signs = useSigns();
   // The one sentence of this screen's own: every other is sent by the server, in the reader's language.
   const { notHere } = useWords("membership-app");
   const { refresh: askOpening } = useOpening();
@@ -438,7 +440,7 @@ function OneMembership({ id }: { id: string }) {
       ) : null}
 
       {/* Cancelling waits behind its one line, as on the website (the founder, 21 December 2026). A 14-day request on record keeps it open. */}
-      {cancel ? <TextLink label={`${cancelOpen || cancel.fourteen?.inView ? "▾" : "▸"} ${cancel.title}`} onPress={() => setCancelOpen(!cancelOpen)} /> : null}
+      {cancel ? <TextLink label={`${signs.fold(Boolean(cancelOpen || cancel.fourteen?.inView))} ${cancel.title}`} onPress={() => setCancelOpen(!cancelOpen)} /> : null}
       {cancel && (cancelOpen || cancel.fourteen?.inView) ? (
         <Card>
           {cancel.intro ? <Words>{cancel.intro}</Words> : null}
@@ -471,7 +473,7 @@ function OneMembership({ id }: { id: string }) {
         </Card>
       ) : null}
 
-      <TextLink label={`${receiptsOpen ? "▾" : "▸"} ${page.receipts.title}`} onPress={() => setReceiptsOpen(!receiptsOpen)} />
+      <TextLink label={`${signs.fold(receiptsOpen)} ${page.receipts.title}`} onPress={() => setReceiptsOpen(!receiptsOpen)} />
       {receiptsOpen ? (
       <Card>
         {page.receipts.none ? <Words soft>{page.receipts.none}</Words> : null}

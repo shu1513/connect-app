@@ -10,6 +10,7 @@ import { ask, unreachable } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { isNoteSaved } from "@/lib/book-rules";
 import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { Button, Notice, TextLink, useKeepInSight } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -330,6 +331,7 @@ export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] 
 
 export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes with Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
   const colors = useColors();
+  const signs = useSigns();
   const said = useWords("notes");
   const language = useLanguage();
   const locale = useDateLocale();
@@ -370,7 +372,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
       {calls.slice(0, open).map((call) => entry(call, false, false))}
       {earlier.length > 0 ? (
         <TextLink
-          label={`${earlierOpen ? "▾" : "▸"} ${earlierCallsSaid(said, earlier.length, language)}`}
+          label={`${signs.fold(earlierOpen)} ${earlierCallsSaid(said, earlier.length, language)}`}
           onPress={() => {
             setMade(true);
             setEarlierOpen(!earlierOpen);
@@ -419,13 +421,13 @@ const styles = StyleSheet.create({
   },
   top: { flexDirection: "row", justifyContent: "space-between" },
   /** A long name in the heading wraps, and leaves "Saved" its place. */
-  topWords: { flexShrink: 1, marginRight: 8 },
+  topWords: { flexShrink: 1, marginEnd: 8 },
   small: { fontSize: type.small, lineHeight: 20 },
   dayOnly: { paddingHorizontal: 14 },
   earlier: { gap: 12 },
   away: { display: "none" },
   words: { fontSize: type.body, lineHeight: 26, padding: 0, minHeight: 26 },
-  measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
+  measure: { position: "absolute", start: 0, end: 0, top: 0, opacity: 0 },
   add: { paddingTop: 6, minHeight: 32, justifyContent: "center" },
   addWords: { fontSize: type.body, lineHeight: 26 },
   pencil: {
@@ -439,7 +441,7 @@ const styles = StyleSheet.create({
   dot: {
     position: "absolute",
     top: -1,
-    right: -1,
+    end: -1,
     width: 13,
     height: 13,
     borderRadius: 7,

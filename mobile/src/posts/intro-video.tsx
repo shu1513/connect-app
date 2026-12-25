@@ -117,5 +117,7 @@ const styles = StyleSheet.create({
   unseen: { opacity: 0 },
   middle: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   round: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center" },
-  triangle: { marginLeft: 5, width: 0, height: 0, borderTopWidth: 10, borderBottomWidth: 10, borderLeftWidth: 16, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "#ffffff" },
+  // The "play" sign points to the right in every language (plans/171, part 6, rule 3): "left" stays, and the sign
+  // names its own direction, so that "left" is the left whatever the phone has made of the screen around it.
+  triangle: { direction: "ltr", marginLeft: 5, width: 0, height: 0, borderTopWidth: 10, borderBottomWidth: 10, borderLeftWidth: 16, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "#ffffff" },
 });

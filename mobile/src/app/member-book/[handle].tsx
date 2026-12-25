@@ -9,6 +9,7 @@ import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { isMemberBook, isMemberBooked } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, NotFound, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -42,6 +43,7 @@ export default function MemberBookScreen() {
 
 function OneSummary({ handle, time }: { handle: string; time: { start: string; length: number } | null }) {
   const colors = useColors();
+  const signs = useSigns();
   const language = useLanguage();
   const own = useWords("member-book-app");
   const book = useWords("booking");
@@ -210,7 +212,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
         {shown.seller ? (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
             <Words>
-              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
+              {signs.fold(detailsOpen)} <Text style={styles.link}>{book.fullDetails}</Text>
             </Words>
           </Pressable>
         ) : null}

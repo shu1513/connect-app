@@ -7,7 +7,8 @@ import { fieldOfStart, isBefore, type KeepStart, partsOf, startOfField, startPre
 import { chosenSaid } from "../../../src/lib/home/kept-time-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { ownTagNow } from "@/lib/date-locale";
-import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { arrowSigns } from "@/lib/turn-rules";
 import { TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -76,6 +77,8 @@ export function KeepWeek({
   opensOn?: string;
 }) {
   const colors = useColors();
+  // Written from the right (Arabic), the days run from the right by themselves; each arrow points to the side its days lie on (lib/turn-rules.ts).
+  const signs = arrowSigns(useDirection());
   const language = useLanguage();
   const locale = useDateLocale();
   const said = useWords("kept-time");
@@ -149,10 +152,10 @@ export function KeepWeek({
         <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days, locale)}</Text>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel={arrows.threeBefore} accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.before}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={arrows.threeAfter} accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.after}</Text>
           </Pressable>
         </View>
       </View>
@@ -179,7 +182,7 @@ export function KeepWeek({
             )}
           </View>
           {days.map((one) => (
-            <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, canPut(one) ? null : styles.faint]}>
+            <View key={one} style={[styles.column, { height, borderStartColor: colors.line }, canPut(one) ? null : styles.faint]}>
               {/* A tap puts the call where it landed. Everything drawn over this lets the tap through. */}
               <Pressable accessible={false} importantForAccessibility="no" disabled={disabled || !canPut(one)} style={StyleSheet.absoluteFill} onPress={(event) => onStart(fieldOfStart({ day: one, minute: startPressed(fromHour * 60 + (event.nativeEvent.locationY / HOUR) * 60) }))} />
               {Array.from({ length: toHour - fromHour }, (_, index) => (
@@ -269,11 +272,11 @@ const styles = StyleSheet.create({
   head: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "flex-end", paddingBottom: 4, borderBottomWidth: 1 },
   headWords: { fontSize: 12 },
   grid: { flexDirection: "row" },
-  hour: { position: "absolute", right: 6, fontSize: 11 },
-  column: { flex: 1, borderLeftWidth: 1 },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
-  band: { position: "absolute", left: 0, right: 0 },
-  block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
+  hour: { position: "absolute", end: 6, fontSize: 11 },
+  column: { flex: 1, borderStartWidth: 1 },
+  hourLine: { position: "absolute", start: 0, end: 0, height: 1 },
+  band: { position: "absolute", start: 0, end: 0 },
+  block: { position: "absolute", start: 1, end: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   rest: { backgroundColor: BLOCK.rest, borderWidth: 1, borderStyle: "dashed", borderColor: BLOCK.line },
   asked: { backgroundColor: ASKED.fill, borderWidth: 2, borderStyle: "dashed", borderColor: ASKED.line },
   blockWords: { fontSize: 11, lineHeight: 13, fontWeight: "700", color: BLOCK.ink },

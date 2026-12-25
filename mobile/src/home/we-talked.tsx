@@ -7,7 +7,8 @@ import type { Language } from "../../../src/lib/home/languages";
 import { pageSaid } from "../../../src/lib/home/people-words";
 import { callDayWords, lastTimeWords, talkedLine, type WeTalkedWords } from "../../../src/lib/home/we-talked";
 import { ownTagNow } from "@/lib/date-locale";
-import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { foldSign } from "@/lib/turn-rules";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -75,6 +76,8 @@ export function WeTalkedLines({ talked, name, said: handed, language: asked }: {
  */
 export function LatestNote({ title, note, open = false }: { /** "My notes with Sam". */ title: string; note: AppLatestNote; open?: boolean }) {
   const colors = useColors();
+  // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   const said = useWords("notes");
   const language = useLanguage();
   const locale = useDateLocale();
@@ -89,7 +92,7 @@ export function LatestNote({ title, note, open = false }: { /** "My notes with S
       <View style={[styles.folded, { borderColor: colors.edge }]}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: unfolded }} accessibilityLabel={title} onPress={() => setUnfolded(!unfolded)} style={styles.head}>
           <Text style={[styles.small, styles.bold, { color: colors.text }]}>
-            {unfolded ? "▾" : "▸"} {title}
+            {foldSign(unfolded, direction)} {title}
           </Text>
         </Pressable>
         {unfolded ? (
@@ -148,7 +151,7 @@ export function AddNote({ person, onPerson = openPerson }: { person: string; onP
 const styles = StyleSheet.create({
   two: { flexDirection: "row" },
   ring: { borderWidth: 2, borderRadius: 999 },
-  over: { marginLeft: -14 },
+  over: { marginStart: -14 },
   small: { fontSize: type.small, lineHeight: 20 },
   tiny: { fontSize: 13, lineHeight: 18 },
   bold: { fontWeight: "700" },
@@ -156,6 +159,6 @@ const styles = StyleSheet.create({
   head: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
   body: { paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
   paper: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: 6, gap: 4 },
-  measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
+  measure: { position: "absolute", start: 0, end: 0, top: 0, opacity: 0 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
 });

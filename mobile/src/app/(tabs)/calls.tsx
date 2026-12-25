@@ -7,6 +7,7 @@ import { ask, unreachable } from "@/lib/api";
 import { isCalls } from "@/lib/call-rules";
 import { say } from "../../../../src/lib/home/say";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -91,6 +92,7 @@ export default function CallsPlace() {
 /** One of the two lists, with its way to the page before and the page after. */
 function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: string; further: string; onPage: (page: number) => void }) {
   const colors = useColors();
+  const signs = useSigns();
   const W = useWords("call");
   const language = useLanguage();
   return (
@@ -103,7 +105,7 @@ function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: st
             <View style={styles.rowMain}>
               <CallRow call={call} plain alone={index === 0} status={call.status} />
             </View>
-            <Text style={[styles.small, { color: colors.accent }]}>›</Text>
+            <Text style={[styles.small, { color: colors.accent }]}>{signs.opens}</Text>
           </Pressable>
           {/* Her own rating, under the row and outside its link: "Rate" leads to the call's results, where the stars are. */}
           {call.ownRating === "open" ? (

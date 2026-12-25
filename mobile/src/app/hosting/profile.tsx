@@ -9,6 +9,7 @@ import { useWatch } from "@/lib/here";
 import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
@@ -29,6 +30,7 @@ import { say } from "../../../../src/lib/home/say";
  * changed, they are read again and the tick is cleared.
  */
 export default function HostProfileScreen() {
+  const signs = useSigns();
   const { refresh: askOpening } = useOpening();
   // What this screen says by itself about her profile, in the reader's language (plans/171, piece 3d); the rest is the server's.
   // The tick for the Host Agreement is the server's whole sentence (piece 3c); so is nearly all of the card "Change my country" (piece 3h).
@@ -233,7 +235,7 @@ export default function HostProfileScreen() {
             {countryChange ? (
               <>
                 {/* A move says what it is for first ("I have moved to another country"); a wrong pick's button says it already. */}
-                {countryChange.open !== countryChange.button ? <TextLink label={`▸ ${countryChange.open}`} onPress={() => setMoveOpen(!moveOpen)} /> : null}
+                {countryChange.open !== countryChange.button ? <TextLink label={`${signs.fold(false)} ${countryChange.open}`} onPress={() => setMoveOpen(!moveOpen)} /> : null}
                 {moveOpen || countryChange.open === countryChange.button ? (
                   <>
                 <Words soft>{countryChange.hint}</Words>

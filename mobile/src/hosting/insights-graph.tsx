@@ -89,7 +89,7 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
       ) : null}
       {/* With neither a line nor a bar, only the line above is there (part 6). */}
       {withLine || most > 0 ? (
-        <View accessible accessibilityRole="image" accessibilityLabel={graph.said} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        <View accessible accessibilityRole="image" accessibilityLabel={graph.said} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.graph}>
           {withLine ? (
             <View style={styles.drawing}>
               {graphBoxes(points).map((box, at) => (
@@ -156,7 +156,7 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
       ) : null}
       {graph.requests ? (
         <View accessible accessibilityLabel={[graph.requests, ...beside.map((one) => one.words)].join(", ")} style={styles.under}>
-          {/* Each part brings its own dot in front, and the row is pulled left by a dot's width: no line begins with a dot. */}
+          {/* Each part brings its own dot in front, and the row is pulled toward its start by a dot's width: no line begins with a dot. */}
           <View style={styles.row}>
             <View style={styles.part}>
               <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
@@ -183,9 +183,12 @@ const DOT = 16;
 
 const styles = StyleSheet.create({
   all: { gap: 6 },
+  // A graph: time runs from the left in every language (plans/171, part 6, rule 2), so everything inside this box is placed from the left.
+  graph: { direction: "ltr" },
   drawing: { height: GRAPH.height + 2 * ROOM },
   box: { position: "absolute", height: GRAPH.stroke, borderRadius: GRAPH.stroke / 2 },
   number: { position: "absolute", fontSize: 12, lineHeight: 14 },
+  // (Inside the graph's box: the first day's number at the left, the last day's at the right.)
   atLeft: { left: 0 },
   atRight: { right: 0 },
   days: { flexDirection: "row" },
@@ -202,11 +205,11 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1, fontSize: type.small, lineHeight: 22 },
   bold: { fontWeight: "700" },
   under: { overflow: "hidden" },
-  about: { height: 22, justifyContent: "center", marginLeft: 10 },
+  about: { height: 22, justifyContent: "center", marginStart: 10 },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
-  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -DOT },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginStart: -DOT },
   part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
   dot: { width: DOT, textAlign: "center", fontSize: type.small, lineHeight: 22 },
-  swatch: { width: 8, height: 8, borderRadius: 1, marginRight: 4 },
+  swatch: { width: 8, height: 8, borderRadius: 1, marginEnd: 4 },
 });

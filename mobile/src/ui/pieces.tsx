@@ -11,6 +11,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshCo
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWords } from "@/lib/language";
 import { partsOf } from "../../../src/lib/home/say";
+import { useSigns } from "./signs";
 import { shape, type, useColors } from "./theme";
 
 /**
@@ -269,8 +270,8 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.soft}
-          // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it on the right.
-          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingRight: room } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
+          // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it at its end (the right; in Arabic the left).
+          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingEnd: room } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
           {...input}
           secureTextEntry={hides && !shown}
         />
@@ -358,10 +359,12 @@ export function QuietLink({ label, onPress, busy = false, disabled = false, says
  */
 export function BackLink({ onBack }: { onBack: () => void }) {
   const colors = useColors();
+  // Its sign points back along the reading: in Arabic to the right, at the right of the word (plans/171, part 6, rule 3).
+  const signs = useSigns();
   const { back } = useWords("app");
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={onBack} style={styles.back} hitSlop={4}>
-      <Text style={[styles.words, { color: colors.accent, fontWeight: "600" }]}>‹ {back}</Text>
+      <Text style={[styles.words, { color: colors.accent, fontWeight: "600" }]}>{signs.back} {back}</Text>
     </Pressable>
   );
 }
@@ -480,7 +483,7 @@ const styles = StyleSheet.create({
   label: { fontSize: type.body, fontWeight: "600" },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
   // As tall as the field and at least as wide as a finger needs.
-  peek: { position: "absolute", top: 0, right: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
+  peek: { position: "absolute", top: 0, end: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   peekWords: { fontSize: type.small, fontWeight: "600" },
   problem: { fontSize: type.small, lineHeight: 20 },
   notice: { borderWidth: 1, borderRadius: shape.field, padding: 12 },

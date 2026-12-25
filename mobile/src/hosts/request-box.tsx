@@ -10,9 +10,10 @@ import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary
 import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
-import { useLanguage, useWords, wordsNow } from "@/lib/language";
+import { useDirection, useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
+import { foldSign } from "@/lib/turn-rules";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -44,6 +45,8 @@ type Sent = { body: Record<string, unknown>; typed: boolean };
  */
 export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number; /** With the member's time left and the rest by card (plans/169): the server then says both parts, and the request is sent as such. */ part?: boolean } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
+  // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   // The box's own sentences, and the small ones every screen says alike, in the language in effect.
   const book = useWords("booking");
   const app = useWords("app");
@@ -392,7 +395,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
             <Words>
-              {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
+              {foldSign(termsOpen, direction)} <Text style={styles.link}>{card.termsTitle}</Text>
             </Words>
           </Pressable>
           {termsOpen && terms ? <Words soft>{terms}</Words> : null}
@@ -450,7 +453,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         <Words>{box.nothing}</Words>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
           <Words>
-            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
+            {foldSign(detailsOpen, direction)} <Text style={styles.link}>{book.fullDetails}</Text>
           </Words>
         </Pressable>
         {detailsOpen ? summary.points.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
@@ -542,7 +545,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       {points.folded.length > 0 || summary.seller || (card && terms) ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
           <Words>
-            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
+            {foldSign(detailsOpen, direction)} <Text style={styles.link}>{book.fullDetails}</Text>
           </Words>
         </Pressable>
       ) : null}

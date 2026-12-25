@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Linking, useColorScheme, View } from "react-native";
+import { I18nManager, Linking, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
 import { PLATFORM, STORE_PAGE } from "@/lib/config";
@@ -23,6 +23,14 @@ import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { directionOf } from "../../../src/lib/home/languages";
 import { say } from "../../../src/lib/home/say";
+
+/**
+ * "Left" and "right" in a style mean left and right on every phone (plans/171, part 6). A phone whose own language
+ * is Arabic would otherwise have React Native swap the two by itself, whatever language the APP is read in: the
+ * app's direction is the language in effect (the `direction` below), which `start` and `end` follow. What is left
+ * as "left" or "right" on purpose (the picture of a call) then stands where it stands for everyone.
+ */
+I18nManager.swapLeftAndRightInRTL(false);
 
 /**
  * The frame every screen sits in (plans/45-phone-apps/02-the-frame.md). Before any screen is

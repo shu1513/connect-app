@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { AccessibilityInfo, Alert, BackHandler, findNodeHandle, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { asideOf, kindOf, placeOf, pressCounts, RECENT_MS, widthIn, type AskButton } from "@/lib/ask-box-rules";
-import { useWords, wordsNow } from "@/lib/language";
+import { useDirection, useWords, wordsNow } from "@/lib/language";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -104,6 +104,7 @@ export function AskArea({ children }: { children: ReactNode }) {
 function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<ComponentRef<typeof View> | null>; /** Takes the box down; false if it was down already. */ done: () => boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const direction = useDirection();
   const { ok } = useWords("app-pieces");
   const { close } = useWords("home-calendar");
   const [frame, setFrame] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -147,7 +148,9 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
   const point = asked.point && frame ? { x: asked.point.x - frame.x, y: asked.point.y - frame.y } : null;
   const place = room && high !== null ? placeOf(point, room, high) : { left: 0, top: 0 };
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    // The box is placed in numbers counted from the screen's left, where the finger was, in every language: its frame
+    // is laid out from the left. The box itself is laid out as the language in effect is read (plans/171, part 6).
+    <View style={[StyleSheet.absoluteFill, styles.fromLeft]} pointerEvents="box-none">
       {/* A press beside the box does what the X does. (Not offered to a screen reader: the X is.) */}
       <Pressable style={StyleSheet.absoluteFill} onPress={aside} accessible={false} importantForAccessibility="no" />
       {room ? (
@@ -157,7 +160,7 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
           onLayout={(event) => setHigh(event.nativeEvent.layout.height)}
           // (Until it is measured it is not in view, and takes no touch.)
           pointerEvents={placed ? "auto" : "none"}
-          style={[styles.box, { left: place.left, top: place.top, width: widthIn(room.width), maxHeight: Math.max(120, room.height - room.top - room.bottom - 24), opacity: placed ? 1 : 0, backgroundColor: colors.surface, borderColor: colors.line }]}
+          style={[styles.box, { direction, left: place.left, top: place.top, width: widthIn(room.width), maxHeight: Math.max(120, room.height - room.top - room.bottom - 24), opacity: placed ? 1 : 0, backgroundColor: colors.surface, borderColor: colors.line }]}
         >
           <View style={styles.head}>
             <Text ref={title} accessible accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
@@ -187,10 +190,11 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
 
 const styles = StyleSheet.create({
   area: { flex: 1 },
+  fromLeft: { direction: "ltr" },
   box: { position: "absolute", borderWidth: 1, borderRadius: 20, padding: 16, gap: 10, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   title: { flex: 1, fontSize: type.body, lineHeight: 24, fontWeight: "700" },
-  close: { width: 32, height: 32, alignItems: "center", justifyContent: "center", marginTop: -4, marginRight: -6 },
+  close: { width: 32, height: 32, alignItems: "center", justifyContent: "center", marginTop: -4, marginEnd: -6 },
   x: { fontSize: 16, lineHeight: 20 },
   words: { flexShrink: 1 },
   wordsText: { fontSize: type.small, lineHeight: 21 },

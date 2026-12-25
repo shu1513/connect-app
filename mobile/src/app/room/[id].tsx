@@ -9,6 +9,7 @@ import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
 import { isFaceCheckPage, openWebsite } from "@/lib/website";
@@ -42,6 +43,7 @@ export default function RoomScreen() {
 
 function OneRoom({ id }: { id: string }) {
   const colors = useColors();
+  const signs = useSigns();
   const watch = useWatch();
   const { refresh: askOpening } = useOpening();
   // What this screen says by itself, in the language in effect (plans/171, piece 2l): the room's few own sentences
@@ -700,7 +702,7 @@ function OneRoom({ id }: { id: string }) {
         <Card>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} accessibilityLabel={room.about.title} onPress={() => setAboutOpen(!aboutOpen)} style={styles.fold}>
             <Text style={[styles.bold, { color: colors.text }]}>
-              {aboutOpen ? "▾" : "▸"} {room.about.title}
+              {signs.fold(aboutOpen)} {room.about.title}
             </Text>
           </Pressable>
           {aboutOpen ? <Words>{room.about.text}</Words> : null}
@@ -739,7 +741,7 @@ const styles = StyleSheet.create({
   clock: { fontSize: type.heading, fontWeight: "800", lineHeight: 28 },
   bold: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   fold: { minHeight: 44, justifyContent: "center" },
-  over: { position: "absolute", right: 16, left: 16, top: "38%" },
+  over: { position: "absolute", end: 16, start: 16, top: "38%" },
   overNotice: { borderWidth: 1, borderRadius: 16, padding: 16 },
   overWords: { fontSize: type.body, lineHeight: 22 },
 });

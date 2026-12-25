@@ -11,6 +11,7 @@ import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { REQUESTS_SAID, takeSaid } from "@/lib/just-said";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { noteToSend } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting, CallsBefore } from "@/requests/asker";
 import { DeclineBox } from "@/requests/decline-box";
@@ -158,6 +159,7 @@ function lineOf(request: AppWaitingOne, words: Pick<HostRequestsWords, "line" | 
  */
 export function RequestGroup({ group, requests, availableNowOn, frame = true, onLeave }: { group: AppRequests["groups"][number]; requests: RequestList; availableNowOn: boolean; frame?: boolean; onLeave?: () => void }) {
   const colors = useColors();
+  const signs = useSigns();
   const watch = useWatch();
   const said = useWords("host-requests");
   const person = useWords("person");
@@ -188,7 +190,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
           {request.words ? <Text style={[styles.small, { color: colors.text }]}>“{request.words}”</Text> : null}
           {request.note ? (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={notesWithSaid(person, request.name, language)} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-              <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} {notesWithSaid(person, request.name, language)}</Text>
+              <Text style={[styles.small, { color: colors.accent }]}>{signs.fold(noteOpen === request.id)} {notesWithSaid(person, request.name, language)}</Text>
               {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
             </Pressable>
           ) : null}

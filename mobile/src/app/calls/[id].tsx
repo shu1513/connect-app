@@ -17,6 +17,7 @@ import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { moveOf } from "@/lib/proposal-rules";
 import { openCalendarFile, openOutside } from "@/lib/website";
@@ -53,6 +54,7 @@ export default function CallScreen() {
 
 function OneCall({ id }: { id: string }) {
   const colors = useColors();
+  const signs = useSigns();
   const W = useWords("call");
   const app = useWords("app");
   // "We talked 7 times · Since March", which a host reads while she waits: in her language (plans/171, part 3, piece 3k).
@@ -403,7 +405,7 @@ function OneCall({ id }: { id: string }) {
         <View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: calendarOpen }} accessibilityLabel={calendar.button} onPress={() => setCalendarOpen(!calendarOpen)} style={styles.fold}>
             <Text style={[styles.bodyBold, { color: colors.text }]}>
-              {calendarOpen ? "▾" : "▸"} {calendar.button}
+              {signs.fold(calendarOpen)} {calendar.button}
             </Text>
           </Pressable>
           {calendarOpen ? (
@@ -480,7 +482,7 @@ function OneCall({ id }: { id: string }) {
         <Card>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} accessibilityLabel={page.about.title} onPress={() => setAboutOpen(!aboutOpen)} style={styles.fold}>
             <Text style={[styles.bodyBold, { color: colors.text }]}>
-              {aboutOpen ? "▾" : "▸"} {page.about.title}
+              {signs.fold(aboutOpen)} {page.about.title}
             </Text>
           </Pressable>
           {aboutOpen ? <Words>{page.about.text}</Words> : null}

@@ -10,9 +10,10 @@ import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { requestGroupsOf } from "@/lib/book-rules";
 import { dateOnly, localTime, memberTimeRow, memberTimeTitle, ratingWords } from "@/lib/home-rules";
-import { useLanguage, useWords } from "@/lib/language";
+import { useDirection, useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { seeAllWords } from "@/lib/people-rules";
+import { foldSign } from "@/lib/turn-rules";
 import { RequestGroup, useRequestList } from "@/requests/list";
 import { Button, Card, Heading, Notice, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -143,7 +144,7 @@ export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) 
               <Text style={[styles.rowTitle, { color: colors.text }]}>{host.name}</Text>
             )}
           </View>
-          {/* At the right: "Available now", or, for one who is not and has a time to book in the next seven days, her week, very small (plans/154). Both lead to her page. */}
+          {/* At the row's end: "Available now", or, for one who is not and has a time to book in the next seven days, her week, very small (plans/154). Both lead to her page. */}
           {host.handle && host.available ? <AvailableNow handle={host.handle} name={host.name} label={card.availableNow} /> : host.handle && host.week ? <WeekBars handle={host.handle} name={host.name} week={host.week} /> : null}
         </View>
       ))}
@@ -223,6 +224,8 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
  */
 export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: NonNullable<AppHome["suggested"]>; onChanged: () => void; refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   // The row's own sentences in the language in effect (plans/171, part 2, piece 2b); the text under "Why these hosts?" and each price are the server's.
   const said = useWords("suggested");
   const language = useLanguage();
@@ -305,7 +308,7 @@ export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: N
       {rest.length > 0 && !more ? <Button label={showMoreSaid(said, rest.length, language)} kind="plain" onPress={() => setMore(true)} /> : null}
       {more ? rest.map((host) => <SuggestedCard key={`${day}:${host.place}`} host={host} first={false} again={again} onSeen={seen} onOpen={open} onHide={(one) => void hide(one)} />) : null}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: why }} onPress={() => setWhy(!why)} style={styles.whyHead}>
-        <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{why ? "▾" : "▸"} {said.whyTitle}</Text>
+        <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{foldSign(why, direction)} {said.whyTitle}</Text>
       </Pressable>
       {why ? <Text style={[styles.small, { color: colors.soft }]}>{suggested.why}</Text> : null}
     </Card>

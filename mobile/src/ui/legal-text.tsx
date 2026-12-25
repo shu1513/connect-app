@@ -56,7 +56,9 @@ export function LegalText({ blocks }: { blocks: AppLegalBlock[] }) {
   const colors = useColors();
   const words = [styles.words, { color: colors.text }];
   return (
-    <View style={styles.gap}>
+    // A legal document is English on purpose (plans/171): its block runs from the left in every language, so that
+    // its full stops, numbers and list marks stand right on a screen read from the right too.
+    <View style={[styles.gap, styles.english]}>
       {blocks.map((block, index) => {
         if (block.t === "heading") {
           // Every heading is drawn, the document's own title too: nothing of a legal text is left out here.
@@ -118,7 +120,7 @@ export function LegalText({ blocks }: { blocks: AppLegalBlock[] }) {
           );
         if (block.t === "quote")
           return (
-            <View key={index} style={[styles.quote, { borderLeftColor: colors.line }]}>
+            <View key={index} style={[styles.quote, { borderStartColor: colors.line }]}>
               {block.lines.map((line, at) => (
                 <Text key={at} style={words}>
                   <Inline parts={line} />
@@ -134,6 +136,7 @@ export function LegalText({ blocks }: { blocks: AppLegalBlock[] }) {
 
 const styles = StyleSheet.create({
   gap: { gap: 12 },
+  english: { direction: "ltr" },
   words: { fontSize: type.small, lineHeight: 21 },
   bold: { fontWeight: "700" },
   link: { textDecorationLine: "underline" },
@@ -144,6 +147,6 @@ const styles = StyleSheet.create({
   mark: { minWidth: 18 },
   fill: { flex: 1 },
   row: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
-  quote: { borderLeftWidth: 4, paddingLeft: 12, gap: 2 },
+  quote: { borderStartWidth: 4, paddingStart: 12, gap: 2 },
   line: { height: 1, marginVertical: 8 },
 });

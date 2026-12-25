@@ -14,7 +14,7 @@ import { ENGLISH, type Language } from "../../../src/lib/home/languages";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
 import { averageSaid, type SMALL_WORDS } from "../../../src/lib/home/small-words";
-import { dateLocaleNow } from "./date-locale";
+import { dateLocaleNow, momentTogether } from "./date-locale";
 import { isHeading } from "./host-rules";
 import { isDisputeId, isUuid } from "./phone-notice-rules";
 import { isFeed, isWriteBox } from "./post-rules";
@@ -327,7 +327,8 @@ export function localTime(iso: string, options: { seconds?: boolean; /** Another
   // between them ("Dec 1 at 6:55 PM"), which reads badly after "opens at" (plans/61-walk-findings.md).
   const day = moment.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: options.zone });
   const time = moment.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
-  return `${day}, ${time}`;
+  // (Kept together on a screen read from the right, like every moment below that can stand inside a sentence.)
+  return momentTogether(`${day}, ${time}`);
 }
 /**
  * A call's start and end: "Dec 15, 1:55 PM – 2:25 PM PST" (the founder, 14 December 2026: a person sees at once
@@ -342,20 +343,20 @@ export function localSpan(iso: string, minutes: number | null | undefined): stri
   const zoneOf = (moment: Date) => new Intl.DateTimeFormat(dateLocaleNow(), { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
   const from = start.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", ...(zoneOf(start) === zoneOf(end) ? {} : { timeZoneName: "short" as const }) });
   const to = end.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-  return `${day}, ${from} – ${to}`;
+  return momentTogether(`${day}, ${from} – ${to}`);
 }
 /** Only the time of day: "5:00 PM PST". */
 export function timeOnly(iso: string): string {
-  return new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  return momentTogether(new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
 }
 /** Only the day, with its year: "Nov 12, 2026". */
 /** Only the day, without its year: beside a call of the last days ("Dec 24 call"). */
 export function shortDay(iso: string, zone?: string): string {
-  return new Date(iso).toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: zone });
+  return momentTogether(new Date(iso).toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: zone }));
 }
 
 export function dateOnly(iso: string, zone?: string): string {
-  return new Date(iso).toLocaleDateString(dateLocaleNow(), { year: "numeric", month: "short", day: "numeric", timeZone: zone });
+  return momentTogether(new Date(iso).toLocaleDateString(dateLocaleNow(), { year: "numeric", month: "short", day: "numeric", timeZone: zone }));
 }
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);

@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine, shortDay, dateOnly } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
@@ -557,6 +557,23 @@ describe("small words", () => {
     expect(clockAlone(moment, "Europe/Berlin")).toBe("23:00");
     dateLocaleIs("en", "en-US");
     expect(dateLocaleNow()).toBeUndefined();
+  });
+
+  it("keeps a moment together while the app is read from the right (plans/171, part 6)", () => {
+    const moment = "2026-12-08T22:00:00Z";
+    const plain = (locale: string | undefined) => `${new Date(moment).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "Europe/Berlin" })}, ${new Date(moment).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "Europe/Berlin" })}`;
+    // Arabic on an English phone: the moment is Arabic and stands between the two unseen signs.
+    dateLocaleIs("ar", "en-US");
+    expect(localTime(moment, { zone: "Europe/Berlin" })).toBe(`\u2068${plain("ar")}\u2069`);
+    // A moment whose sentence still waits in English is written the English way, and kept together all the same.
+    expect(localTime(moment, { zone: "Europe/Berlin", locale: "en-US" })).toBe(`\u2068${plain("en-US")}\u2069`);
+    expect(shortDay(moment, "Europe/Berlin").startsWith("\u2068")).toBe(true);
+    expect(dateOnly(moment, "Europe/Berlin").endsWith("\u2069")).toBe(true);
+    // Every other language: not one sign.
+    dateLocaleIs("de", "en-US");
+    expect(localTime(moment, { zone: "Europe/Berlin" })).toBe(plain("de"));
+    dateLocaleIs("en", "en-US");
+    expect(localTime(moment, { zone: "Europe/Berlin" })).toBe(plain(undefined));
   });
 
   it("writes an average as the website does", () => {

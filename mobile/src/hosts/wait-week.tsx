@@ -22,6 +22,7 @@ const MARKED = "#2563eb";
  */
 function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boolean) => void; onMove: (points: number) => void; onDone: (points: number | null, moved: boolean) => void }) {
   /** Where on the screen the finger came down, where it is now, and whether it has left that spot since, in any direction. */
+  // (Its x is read for that alone, and means the same from either side: which day is pulled is the column's own, in every language.)
   const from = useRef({ x: 0, y: 0 });
   const at = useRef({ x: 0, y: 0 });
   /** The finger that took the edge. Another finger on the glass meanwhile pulls nothing. */
@@ -231,13 +232,13 @@ const styles = StyleSheet.create({
   week: { marginBottom: 4 },
   line: { flexDirection: "row" },
   hour: { width: 46 },
-  hourWords: { position: "absolute", left: 0, fontSize: 11 },
+  hourWords: { position: "absolute", start: 0, fontSize: 11 },
   day: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "700", marginBottom: 4 },
-  column: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  hourLine: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth },
-  block: { position: "absolute", left: 1, right: 1, borderRadius: 6, backgroundColor: MARKED, paddingTop: 8, overflow: "hidden" },
+  column: { flex: 1, borderStartWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  hourLine: { position: "absolute", start: 0, end: 0, height: StyleSheet.hairlineWidth },
+  block: { position: "absolute", start: 1, end: 1, borderRadius: 6, backgroundColor: MARKED, paddingTop: 8, overflow: "hidden" },
   blockWords: { color: "#ffffff", fontSize: 11, lineHeight: 13, fontWeight: "700", textAlign: "center" },
-  press: { position: "absolute", left: 0, right: 0, height: ROW },
-  edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
+  press: { position: "absolute", start: 0, end: 0, height: ROW },
+  edge: { position: "absolute", start: 0, end: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
   grip: { width: 16, height: 2, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.7)" },
 });

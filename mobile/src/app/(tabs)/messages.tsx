@@ -8,6 +8,7 @@ import type { Answer } from "@/lib/api-rules";
 import { connectEntryOf, isConversations } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { Card, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -27,6 +28,7 @@ import { type, useColors } from "@/ui/theme";
  */
 export default function MessagesPlace() {
   const colors = useColors();
+  const signs = useSigns();
   const language = useLanguage();
   const said = useWords("messages");
   const { refresh: askOpening } = useOpening();
@@ -118,7 +120,7 @@ export default function MessagesPlace() {
                 {connect.new ? <Text style={[styles.new, { backgroundColor: colors.accent, color: colors.onAccent }]}>{connect.new}</Text> : null}
               </View>
             </View>
-            <Text style={[styles.small, { color: colors.accent }]}>›</Text>
+            <Text style={[styles.small, { color: colors.accent }]}>{signs.opens}</Text>
           </Pressable>
         </Card>
       ) : null}
@@ -134,7 +136,7 @@ export default function MessagesPlace() {
                 </View>
                 <Text style={[styles.small, { color: colors.soft }]}>{localTime(one.at)}</Text>
               </View>
-              <Text style={[styles.small, { color: colors.accent }]}>›</Text>
+              <Text style={[styles.small, { color: colors.accent }]}>{signs.opens}</Text>
             </Pressable>
           ))}
         </Card>

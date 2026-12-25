@@ -9,7 +9,7 @@
  * both here. A screen asks with `useDateLocale` (language.ts); code that is not a screen (`localTime` and its like
  * in home-rules.ts) reads `dateLocaleNow`, as it reads its sentences with `wordsNow`.
  */
-import { dateLocaleOf, type Language } from "../../../src/lib/home/languages";
+import { dateLocaleOf, directionOf, type Language } from "../../../src/lib/home/languages";
 
 /**
  * The phone's own language, "es-MX": the first of its languages as its mark on every request writes them
@@ -24,6 +24,7 @@ export function dateLocaleFor(language: Language, phoneTags: string): string | u
 
 let now: string | undefined;
 let own: string | null = null;
+let fromRight = false;
 
 /** How a date is written right now. Undefined until language.ts has said the language, which is the phone's own way. */
 export const dateLocaleNow = (): string | undefined => now;
@@ -41,4 +42,14 @@ export const ownTagNow = (): string | null => own;
 export function dateLocaleIs(language: Language, phoneTags: string): void {
   now = dateLocaleFor(language, phoneTags);
   own = ownTagOf(phoneTags);
+  fromRight = directionOf(language) === "rtl";
 }
+
+/**
+ * A day or a time the phone has written, kept together while the app is read from the right (Arabic; plans/171,
+ * part 6): between the two unseen signs U+2068 and U+2069, as `say` puts what fills an Arabic sentence. The phone
+ * writes a moment by itself, after the sentence around it was made, and that sentence may still wait in English:
+ * without the signs "the last on 23 ديسمبر 2026" shows its year before its month. With them the moment is ordered
+ * by its own first letter, wherever it stands. In every other language the text is handed back untouched.
+ */
+export const momentTogether = (written: string): string => (fromRight && written !== "" ? `\u2068${written}\u2069` : written);

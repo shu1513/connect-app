@@ -9,6 +9,7 @@ import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
@@ -58,6 +59,7 @@ const NEXT_TRIES = 15;
 
 function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh: boolean; sent: string | null }) {
   const colors = useColors();
+  const signs = useSigns();
   // The screen of a call that is not there says what the call's own screen says (the area "call"), and "Back" is the app's own.
   const callWords = useWords("call");
   const appWords = useWords("app");
@@ -448,7 +450,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
       {/* One line about the money, under the refund box (the founder, 23 December 2026: over a refund request it was out of place), and under it everything the line is worked out from, closed until it is pressed. */}
       {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
-      {summary ? <TextLink label={`${showDetails ? "▾" : "▸"} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
+      {summary ? <TextLink label={`${signs.fold(showDetails)} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>
         {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show={showDetails ? "payments" : "none"} guard={refundGuard} /> : null}

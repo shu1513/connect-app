@@ -9,7 +9,7 @@ import { AccessibilityInfo, Animated, AppState, BackHandler, Keyboard, PanRespon
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
-import { useLanguage, useWords } from "@/lib/language";
+import { useDirection, useLanguage, useWords } from "@/lib/language";
 import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CONTROLS_SECONDS, leftEndsLine, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
 import { say } from "../../../src/lib/home/say";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
@@ -141,6 +141,8 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
   // on one's own picture), from its own list in the language in effect (plans/171, piece 2l). `words` are the server's.
   const own = useWords("room");
   const language = useLanguage();
+  // The boxes with text on the call's screen are read as the language is; the picture is not (see `stage` below).
+  const direction = useDirection();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
@@ -411,7 +413,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
       ) : null}
 
       <Animated.View
-        style={[styles.top, { paddingTop: insets.top + 12, opacity: bandFade }]}
+        style={[styles.top, { direction, paddingTop: insets.top + 12, opacity: bandFade }]}
         pointerEvents={bandShown ? "auto" : "none"}
         onTouchStart={showControls}
         onLayout={(event) => setTopBand(event.nativeEvent.layout.height)}
@@ -514,7 +516,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         // One box for a screen reader: the two choices, and "Stay in the call" (the touch anywhere else).
         <View accessibilityViewIsModal onAccessibilityEscape={() => setLeaveOpen(false)} style={styles.large}>
           <Pressable accessibilityRole="button" accessibilityLabel={own.stay} onPress={() => setLeaveOpen(false)} style={styles.large} />
-          <View style={[styles.leaveBox, { bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
+          <View style={[styles.leaveBox, { direction, bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -555,7 +557,11 @@ function Round({ icon, label, says, onPress, shown, off = false, leave = false, 
 }
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, backgroundColor: "#0c0a09" },
+  // The call's screen is a picture, not a text (plans/171, part 6, rule 2): the other person, one's own small picture
+  // with its signs, and the buttons on the picture stand where they stand in every language. So everything below is
+  // laid out from the left, and "left" and "right" here mean the screen's own sides. The band at the top, the red
+  // button's two choices and the chat carry text: each is told the language's direction again.
+  stage: { flex: 1, backgroundColor: "#0c0a09", direction: "ltr" },
   large: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   fill: { width: "100%", height: "100%" },
   small: { position: "absolute", borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },

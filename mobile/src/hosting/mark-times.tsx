@@ -8,7 +8,8 @@ import { dayOf } from "../../../src/lib/home/rules";
 import { clockSaid } from "../../../src/lib/home/time-words";
 import { zoneSaid } from "../../../src/lib/home/zone-list";
 import { ownTagNow } from "@/lib/date-locale";
-import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { arrowSigns } from "@/lib/turn-rules";
 import { noteToSend } from "@/lib/proposal-rules";
 import { Button, Field, Notice, TextLink, useKeepInSight, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -62,6 +63,8 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
 export function MarkTimes({ times, busy, disabled, refused = null, note, onSend, onDirty }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; note?: { label: string; max: number } | null; onSend: (sent: MarkedSent) => void; onDirty?: (dirty: boolean) => void }) {
   const [noteText, setNoteText] = useState("");
   const colors = useColors();
+  // Written from the right (Arabic), the days run from the right by themselves; each arrow points to the side its days lie on (lib/turn-rules.ts).
+  const signs = arrowSigns(useDirection());
   const language = useLanguage();
   const locale = useDateLocale();
   const own = useWords("propose-form");
@@ -147,10 +150,10 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
         </View>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel={calendar.threeBefore} accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.before}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={calendar.threeAfter} accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.after}</Text>
           </Pressable>
         </View>
       </View>
@@ -184,7 +187,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
             )}
           </View>
           {days.map((one) => (
-            <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, canPut(one) ? null : styles.faint]}>
+            <View key={one} style={[styles.column, { height, borderStartColor: colors.line }, canPut(one) ? null : styles.faint]}>
               {/* A tap marks the hour it landed in: a quarter of an hour is smaller than a fingertip here. Everything drawn over this lets the tap through. */}
               <Pressable accessible={false} importantForAccessibility="no" disabled={disabled || busy || !canPut(one)} style={StyleSheet.absoluteFill} onPress={(event) => put(tappedMark(one, (fromHour + Math.floor(event.nativeEvent.locationY / HOUR)) * 60, minutes))} />
               {Array.from({ length: toHour - fromHour }, (_, index) => (
@@ -280,11 +283,11 @@ const styles = StyleSheet.create({
   head: { flex: 1, minHeight: 32, alignItems: "center", justifyContent: "flex-end", paddingBottom: 4, borderBottomWidth: 1 },
   headWords: { fontSize: 12 },
   grid: { flexDirection: "row" },
-  hour: { position: "absolute", right: 6, fontSize: 11 },
-  column: { flex: 1, borderLeftWidth: 1 },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
-  band: { position: "absolute", left: 0, right: 0 },
-  block: { position: "absolute", left: 1, right: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
+  hour: { position: "absolute", end: 6, fontSize: 11 },
+  column: { flex: 1, borderStartWidth: 1 },
+  hourLine: { position: "absolute", start: 0, end: 0, height: 1 },
+  band: { position: "absolute", start: 0, end: 0 },
+  block: { position: "absolute", start: 1, end: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   markWords: { fontSize: 11, lineHeight: 13, fontWeight: "700", color: MARK.ink },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },

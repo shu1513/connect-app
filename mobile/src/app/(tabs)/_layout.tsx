@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { AppState, useWindowDimensions } from "react-native";
 import { badgeWords, isPlace, messagesOn } from "@/lib/conversation-rules";
 import { forgetHomeWord, sayOnHome } from "@/lib/home-word";
-import { useWords, wordsNow } from "@/lib/language";
+import { useDirection, useWords, wordsNow } from "@/lib/language";
 import { askMessagesCount, forgetMessagesCount, useMessagesCount } from "@/lib/messages-count";
 import { useOpening, useStart } from "@/lib/opening";
 import { useColors } from "@/ui/theme";
@@ -34,6 +34,13 @@ import { useColors } from "@/ui/theme";
  *
  * The names are said in the language in effect (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
  * 2b): "Home" and "Messages" are the website's top bar's own words, the others the apps' own.
+ *
+ * In a language written from the right (Arabic) the places run from the right: "Home" stands at the right
+ * (plans/171, part 6, rule 9). The bar is the phone's own piece, so it is told the direction itself: the tab
+ * library's own setting (`direction` of react-native-screens' tab host, handed through `unstable_nativeProps`).
+ * It is told "ltr" or "rtl" outright, never left to the phone: the phone's own language may be read the other
+ * way than the app's. The places are handed over in the same order as ever, so which place is which (its name,
+ * the one in front, the number on "Messages", a link from outside) does not change.
  */
 /** From this text size on (the phone's setting; 1 is the ordinary size), the names under the icons no longer fit. */
 const LARGE_TEXT = 1.3;
@@ -48,6 +55,7 @@ export default function Places() {
   const atPlace = isPlace(path);
   const words = useWords("app");
   const frame = useWords("frame");
+  const direction = useDirection();
 
   useEffect(() => {
     if (!on) {
@@ -83,7 +91,7 @@ export default function Places() {
   }, [on]);
 
   return (
-    <NativeTabs labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : "labeled"} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
+    <NativeTabs unstable_nativeProps={{ direction }} labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : "labeled"} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{frame.home}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="home-outline" />} />

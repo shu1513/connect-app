@@ -347,7 +347,8 @@ export type PictureSpace = { /** The call screen's own size. */ width: number; h
 /**
  * Where one's own picture stands and how large it is. It keeps clear of the band at the top and of the buttons at
  * the bottom; while the chat is open it stands above the chat, in the corner of the side it was on, and is made
- * smaller where the room above the chat is not enough.
+ * smaller where the room above the chat is not enough. `left` and the corners' names are the screen's own sides in
+ * every language: the call's picture does not turn where a language is read from the right (plans/171, part 6, rule 2).
  */
 export function picturePlace(corner: PictureCorner, big: boolean, space: PictureSpace): { left: number; top: number; width: number; height: number; atTop: boolean; atLeft: boolean } {
   const floor = space.chatOpen ? space.height * CHAT_TOP_SHARE : space.height - space.bar;
