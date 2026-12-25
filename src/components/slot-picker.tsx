@@ -8,7 +8,7 @@ import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { ViewZone, browserZone, chooseZone, useViewZone } from "@/components/view-zone";
 import { warm } from "@/components/warm-ui";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
-import { type OpenTimesSaid, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineSaid } from "@/lib/home/open-times-words";
+import { type OpenTimesSaid, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineNamed } from "@/lib/home/open-times-words";
 import { dayOf } from "@/lib/home/rules";
 import { partsOf, say } from "@/lib/home/say";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
@@ -218,7 +218,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
             {listAt === -1 ? "" : zoneWordsIn(listAt + 1)}
           </>
         ) : (
-          zoneLineSaid(words, zoneName(zoneWords, zone, own), starMeans, language)
+          zoneLineNamed(words, zoneWords, zone, own, starMeans, language)
         )}
       </p>
       <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">

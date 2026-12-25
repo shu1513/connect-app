@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, Image, StyleSheet, Text, View } from "react-native";
+import { say } from "../../../src/lib/home/say";
+import { useLanguage, useWords } from "@/lib/language";
 import { photo } from "@/lib/photos";
 import { useColors } from "./theme";
 
@@ -26,6 +28,9 @@ const GRACE_MS = 15_000;
 
 function OnePhoto({ photoId, name, small, big }: { photoId: string | null; name: string; small: boolean; big: boolean }) {
   const colors = useColors();
+  // What a screen reader says for the picture, in the language in effect (plans/171, part 4, piece 4a).
+  const language = useLanguage();
+  const { photoOf } = useWords("app-pieces");
   const [picture, setPicture] = useState<string | null>(null);
   useEffect(() => {
     if (!photoId) return;
@@ -76,7 +81,7 @@ function OnePhoto({ photoId, name, small, big }: { photoId: string | null; name:
   }, [photoId]);
   const size = small ? 44 : big ? 80 : 64;
   const round = { width: size, height: size, borderRadius: size / 2 };
-  if (picture) return <Image source={{ uri: picture }} style={round} accessibilityIgnoresInvertColors accessibilityLabel={`Photo of ${name}`} />;
+  if (picture) return <Image source={{ uri: picture }} style={round} accessibilityIgnoresInvertColors accessibilityLabel={say(photoOf, { name }, language)} />;
   return (
     <View style={[round, styles.initials, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]} accessibilityElementsHidden importantForAccessibility="no">
       <Text allowFontScaling={false} style={[styles.letters, { color: colors.accentDeep, fontSize: small ? 15 : big ? 26 : 20 }]}>{initialsOf(name)}</Text>

@@ -10,8 +10,8 @@ import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
 import type { SentencePart } from "../../../src/lib/home/sentence-parts";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
 import { dateLocaleNow } from "@/lib/date-locale";
 import { calendarView, clockAlone, datesOf, dayName, firstNameOf, lengthOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
@@ -250,7 +250,7 @@ export function Calendar({
     // The sign-in ran out, say: the page, with the open note, is taken off the screen at once, whatever becomes of the next reading.
     if (refused(answer)) return;
     const removed = answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : null;
-    setNoteSaid(removed ?? (answer.ok ? UNREACHABLE : answer.message));
+    setNoteSaid(removed ?? (answer.ok ? unreachable() : answer.message));
     // Removed: the open note is closed at once. Until the page has been read again it would still stand there with its
     // "Remove", and a second press would put "no longer there" over "was removed".
     if (removed !== null) setChosen(null);

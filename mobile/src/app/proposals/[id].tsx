@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { AppProposal } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
 import { localSpan, phoneZone } from "@/lib/home-rules";
@@ -61,7 +60,7 @@ export default function ProposalScreen() {
       setProblem(answer.message);
       void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id, askOpening]);
 
@@ -91,7 +90,7 @@ export default function ProposalScreen() {
       setSaid(done.data.notice);
       return;
     }
-    setSaid(done.ok ? UNREACHABLE : done.message);
+    setSaid(done.ok ? unreachable() : done.message);
     void read();
   }
 

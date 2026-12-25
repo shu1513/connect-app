@@ -3,8 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { isHosting } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
@@ -49,7 +48,7 @@ export default function HostAccountsScreen() {
       setProblem(null);
       return true;
     }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    setProblem(answer.ok ? unreachable() : answer.message);
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
     return false;
   }, [askOpening]);

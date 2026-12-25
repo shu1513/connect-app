@@ -1,8 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppMembershipList } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isMembershipList } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
@@ -32,7 +31,7 @@ export default function MembershipsScreen() {
       setProblem(answer.message);
       void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [askOpening]);
 

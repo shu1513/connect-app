@@ -15,8 +15,9 @@
  * Not here, on purpose, because a sentence stands once: "This call has ended." and "The customer" (the area
  * "call", piece 2k: the call's page says them too), "One moment…" and "Try again" (the area "app") and the chat's
  * "Close" (the area "home-calendar"). Also not here: "End call now", its question and what it costs (src/lib/call-page/end-words.ts, piece 2n);
- * more time during a call (src/lib/extend/words.ts, piece 2m); the connection check and the face check (part 4
- * of the plan); and what the server refuses a step in the room with, which is the area "room-refusals"
+ * more time during a call (src/lib/extend/words.ts, piece 2m); the connection check (the area "connection",
+ * src/lib/connection/words.ts, piece 4j); the face check (part 4 of the plan); and what the server refuses a step
+ * in the room with, which is the area "room-refusals"
  * (src/lib/video/refusal-words.ts).
  *
  * `{name}`: the other person, as the reader knows them. `{clock}`: a running clock, "4:10". `{app}`: the app's

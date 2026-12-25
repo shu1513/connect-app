@@ -31,14 +31,22 @@ import { acceptFaceCheckNotice, AgreementError, holdsFaceCheckNotice } from "@/l
 import { markFor } from "@/lib/app-door/mark";
 import { roomState } from "@/lib/calls";
 import { errorSummary, queueEmail } from "@/lib/email";
+import { Refusal } from "@/lib/home/refusal";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
 import { FACE_TRIES, FACE_WORDS, mayDeclineFaceCheck, type StaffNote } from "./face-words";
 import { STAND_IN } from "./stand-in-words";
 import { switches } from "./switches";
 
-/** Refused, in a sentence the host can read. */
-export class FaceCheckError extends Error {}
+/**
+ * Refused, in a sentence the host can read.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class FaceCheckError<T extends string = string> extends Refusal<T> {}
 
 type Reader = Pick<typeof db, "select">;
 type Writer = Pick<typeof db, "select" | "insert">;

@@ -7,6 +7,7 @@
  * password. The app shows what it is sent, and the server says what is wrong with what was typed.
  */
 import type { AppAccount, AppLanguages } from "../../../src/lib/app-door/types";
+import { APP_WORDS } from "../../../src/lib/home/app-words";
 import type { Answer } from "./api-rules";
 import { isPhoto } from "./hosting-rules";
 import { isZoneChoices } from "./where-rules";
@@ -126,15 +127,19 @@ export function startZone(saved: string | null, phone: string | null, accepted: 
   return phone && accepted.includes(phone) ? phone : "America/New_York";
 }
 
-/** Said when a step's answer cannot be read, or never came: it may have been done or not. */
-export const NOT_KNOWN = "We could not tell whether that was saved. Look at what the screen shows now.";
+/**
+ * Said when a step's answer cannot be read, or never came: it may have been done or not. In English: the app's own
+ * sentence (the area "app"), for where no other is handed in, and for the tests. The screen hands in the same
+ * sentence in the language in effect (plans/171, part 4, piece 4a).
+ */
+export const NOT_KNOWN: string = APP_WORDS.notKnown;
 
 /**
  * What the screen says after a step. The server's own sentence when it answered: what was done, or
  * why it was refused. When no answer came back, or one that cannot be read, the step may or may
- * not have been taken: said as that, never as done and never as "try again".
+ * not have been taken: said as that (`notKnown`, in the reader's language), never as done and never as "try again".
  */
-export function saidAfterStep(answer: Answer<{ said?: unknown }>): string {
-  if (answer.ok) return isWords(answer.data?.said) ? answer.data.said : NOT_KNOWN;
-  return answer.code === "unreachable" ? NOT_KNOWN : answer.message;
+export function saidAfterStep(answer: Answer<{ said?: unknown }>, notKnown: string = NOT_KNOWN): string {
+  if (answer.ok) return isWords(answer.data?.said) ? answer.data.said : notKnown;
+  return answer.code === "unreachable" ? notKnown : answer.message;
 }

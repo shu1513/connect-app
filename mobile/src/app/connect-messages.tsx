@@ -2,8 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
 import type { AppConnectMessages, AppConversationCount, AppMessageWay } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isConnectMessages, isConversationCount, messagesTotal, newToReport, wayOf } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
 import { takeMessagesCount } from "@/lib/messages-count";
@@ -58,7 +57,7 @@ export default function ConnectMessages() {
       // Not for this person as things stand (signed out, messages off for the apps): nothing of the list stays.
       setPage(null);
       setProblem(answer.message);
-    } else setProblem(answer.ok ? UNREACHABLE : answer.message);
+    } else setProblem(answer.ok ? unreachable() : answer.message);
   }, []);
 
   useFocusEffect(

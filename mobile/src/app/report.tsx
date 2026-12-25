@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppConversation, AppReportForm, AppReportSent } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { afterReport, isConversation, messagePlace, messagesOn } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
@@ -11,7 +10,7 @@ import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { isBlocked, isReportForm, isReportSent, pictureOf, receiptOf, reportPlace } from "@/lib/room-rules";
 import { openWebsite } from "@/lib/website";
-import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Loading, NotFound, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -85,7 +84,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
       setProblem(answer.message);
       void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [place, placeId, askOpening]);
 
@@ -113,17 +112,16 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     const answer = await ask<AppReportSent>("/api/app/report", { body: { place, id: placeId, reason: reason ?? "", text } });
     if (answer.ok && isReportSent(answer.data)) setDone({ notice: answer.data.notice, receipt: receiptOf(answer.data), picture: pictureOf(answer.data) });
     // Not taken, in the form's own sentence; or not reached. What was typed stays.
-    else setSaid(answer.ok ? UNREACHABLE : answer.message);
+    else setSaid(answer.ok ? unreachable() : answer.message);
     busy.current = false;
     setSending(false);
   }
 
   if (gone) {
+    // plans/171, part 4 (piece 4g): the line under "Not found" is this screen's own and is still English. Once it is
+    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is nothing to report from here.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is nothing to report from here." onBack={back} />
     );
   }
   /** The receipt's "Block": the server looks up afresh whose report that number is, and who it was about. */
@@ -133,7 +131,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     setAfter("block");
     blockSent();
     const answer = await ask<AppBlocked>(`/api/app/report/saved/${reference}/block`, { body: {} });
-    setBlocked(answer.ok ? (isBlocked(answer.data) ? answer.data.notice : UNREACHABLE) : answer.message);
+    setBlocked(answer.ok ? (isBlocked(answer.data) ? answer.data.notice : unreachable()) : answer.message);
     busy.current = false;
     setAfter(null);
   }

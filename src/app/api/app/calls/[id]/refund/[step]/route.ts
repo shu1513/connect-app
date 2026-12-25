@@ -4,7 +4,8 @@ import { afterQuestion, answerAfterCharge, type AfterGiven } from "@/lib/call-pa
 import type { AppRefundAsked, AppRefundStep } from "@/lib/app-door/types";
 import { REFUND_WORDS } from "@/lib/call-page/refund-words";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
-import { answerRequest, askForRefund, declineRequest, RequestError, typedCents, type GivenAnswer } from "@/lib/refunds/requests";
+import { isRefusal } from "@/lib/home/refusal";
+import { answerRequest, askForRefund, CALL_NOT_FOUND, declineRequest, RequestError, typedCents, type GivenAnswer } from "@/lib/refunds/requests";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -18,9 +19,13 @@ function notKnown(): Response {
   return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
 }
 
-/** A refusal of one of the request's own steps: for anyone but the right person of this call there is no such call. */
+/**
+ * A refusal of one of the request's own steps: for anyone but the right person of this call there is no such call.
+ * Which refusal it is, is asked by its name, never by its English text (plans/171, part 4, piece 4a).
+ */
 function refusalOf(error: RequestError): Response {
-  return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+  // plans/171, part 4 (piece 4f): the sentence itself is still said in English here.
+  return isRefusal(error, CALL_NOT_FOUND) ? refuse("not_found") : refuse("not_valid", error.message);
 }
 
 /** Never the error itself: it can carry what a person typed. Only what kind of error it was. */

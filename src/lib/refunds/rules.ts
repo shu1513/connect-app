@@ -4,10 +4,27 @@
  * saved.
  */
 import type { Payment } from "@/db/schema";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
+import { Refusal } from "@/lib/home/refusal";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 
-/** Refused for a reason a person can read. Nothing was changed. */
-export class RequestError extends Error {}
+/**
+ * Refused for a reason a person can read. Nothing was changed.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class RequestError<T extends string = string> extends Refusal<T> {}
+
+/**
+ * For anyone but the right person of a call there is no such call. The phone apps' door answers "not found" for
+ * this refusal and "not valid" for every other: which one it caught is asked by this name (`isRefusal`), never by
+ * the English text (plans/171, part 4, piece 4a). The sentence stands once, among what the server refuses with
+ * after a call (the area "ended-refusals").
+ */
+export const CALL_NOT_FOUND = ENDED_REFUSALS.callNotFound;
 
 export type Choice = "full" | "less" | "nothing";
 /**

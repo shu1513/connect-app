@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import type { AppDispute, AppDisputeChosen } from "../../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { afterChoosing, isDispute, sameDisputeId } from "@/lib/dispute-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
@@ -73,7 +72,7 @@ function OneDispute({ id }: { id: string }) {
       if (afterPress && !answer.ok && answer.code === "unreachable") return "not reached";
       // What was shown before may no longer be so: it is not left standing as if it were.
       setPage(null);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_found") void askOpening();
       return null;
     },
@@ -99,13 +98,13 @@ function OneDispute({ id }: { id: string }) {
     const answer = await ask<AppDisputeChosen>(`${path}/choose`, { body: { choice } });
     // Whatever came back, or nothing: what the server now says is what the screen shows.
     const now = await read(false, true);
-    const words = afterChoosing(answer, now === "not reached" ? "not reached" : now?.choose ? "buttons" : "no buttons", UNREACHABLE);
+    const words = afterChoosing(answer, now === "not reached" ? "not reached" : now?.choose ? "buttons" : "no buttons", unreachable());
     // How things stand now could not be read: the old screen, with its buttons, is taken down, whatever the press
     // answered. Her choice may be saved, or her time may be over. What the press answered is still said, and the
     // screen offers to try reading again.
     if (now === "not reached") {
       setPage(null);
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
     // Said once the screen shows how things stand now, and only on the visit the press was made in.
     if (still()) setSaid(words);

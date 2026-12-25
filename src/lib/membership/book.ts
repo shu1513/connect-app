@@ -20,6 +20,7 @@ import { BOOK_WORDS } from "@/lib/booking/book-words";
 import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, tooSoonToAsk, type Offer } from "@/lib/booking/bookings";
 import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
+import { isRefusal } from "@/lib/home/refusal";
 import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
 import { whyOwes } from "@/lib/payments/owing";
@@ -43,6 +44,10 @@ type Reader = Pick<typeof db, "select">;
 const MINUTE = 60_000;
 /** A booking that is waiting for its month's payment is ended after this long. */
 export const PAYING_MS = 30 * MINUTE;
+// Three of these refusals are told from every other below (OUT_OF_DATE, NOT_OPEN, WRONG_MONTH): by their name
+// (`isRefusal`), never by their English text (plans/171, part 4, piece 4a). What is written on a request that ended
+// stays the refusal's English message, as before.
+// plans/171, part 4 (piece 4c): the sentences themselves are still English here.
 const OUT_OF_DATE = "This form is out of date. Please reload the page.";
 const NOT_OPEN = "That time is no longer open. Please choose another.";
 const NO_MEMBERSHIP = "You have no membership time with this host to book from right now.";
@@ -424,7 +429,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     try {
       mustBeSameRequest(booking, input, found.month.id);
     } catch (error) {
-      if (error instanceof BookingError && error.message === WRONG_MONTH) return endAs(booking, WRONG_MONTH);
+      if (error instanceof BookingError && isRefusal(error, WRONG_MONTH)) return endAs(booking, WRONG_MONTH);
       throw error;
     }
   }
@@ -435,7 +440,7 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
       booking = await saveAsPaying(input, found);
     } catch (error) {
       // A request that was written down earlier and can no longer be booked ends here, before any money is taken.
-      if (booking && error instanceof BookingError && error.message !== OUT_OF_DATE) return endAs(booking, error.message);
+      if (booking && error instanceof BookingError && !isRefusal(error, OUT_OF_DATE)) return endAs(booking, error.message);
       throw error;
     }
     if (booking.stage !== "paying") return resultOf(booking);
@@ -455,7 +460,8 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     // (The booking step gives back a request that ended meanwhile as it is: its own stage says what became of it.)
     return resultOf(await bookInOneStep(input, found));
   } catch (error) {
-    const lost = isOverlap(error) ? NOT_OPEN : error instanceof BookingError ? error.message : null;
+    const overlap = isOverlap(error);
+    const lost = overlap ? NOT_OPEN : error instanceof BookingError ? error.message : null;
     if (lost === null) {
       // Something else went wrong while the call was being written (the database, say). If a request was written down,
       // its month is paid by now: the member is sent to it and told so, and "Finish booking" tries the same request again.
@@ -467,10 +473,12 @@ export async function bookAsMember(input: Input): Promise<MemberBookingResult> {
     // Was a request written down (by this press or an earlier one, while the month's money was being taken)? Read it as it is now.
     const saved = await savedNow();
     // None, or a form that does not match it: only this press is refused.
-    if (!saved || lost === OUT_OF_DATE) throw new BookingError(lost);
+    if (!saved || (!overlap && isRefusal(error, OUT_OF_DATE))) throw new BookingError(lost);
     if (saved.stage !== "paying") return resultOf(saved);
     // It ends, with the plain reason. Its month's money has been taken by now (the booking step only runs for a month that is paid).
-    return endAs(saved, lost === NOT_OPEN ? PAID_BUT_TIME_GONE : lost.startsWith(BOOK_WORDS.tooSoonTitle) ? paidButTooSoon(lost) : lost);
+    // plans/171, part 4 (piece 4c): a time that is too close is still told by how its English message begins (a
+    // refusal's message is English whatever language it is then said in), until that refusal has a sentence of its own.
+    return endAs(saved, overlap || isRefusal(error, NOT_OPEN) ? PAID_BUT_TIME_GONE : lost.startsWith(BOOK_WORDS.tooSoonTitle) ? paidButTooSoon(lost) : lost);
   }
 }
 

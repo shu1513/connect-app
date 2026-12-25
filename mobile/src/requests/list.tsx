@@ -5,8 +5,7 @@ import type { AppBooking, AppRequests, AppWaitingOne } from "../../../src/lib/ap
 import { type HostRequestsWords, requestLineSaid } from "../../../src/lib/home/host-requests-words";
 import { notesWithSaid } from "../../../src/lib/home/person-words";
 import { sentenceParts } from "../../../src/lib/home/sentence-parts";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
@@ -67,7 +66,7 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
       setProblem(answer.message);
       void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [askOpening]);
 
@@ -97,7 +96,7 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     else if (!done.ok) {
       setSaid(done.message);
       void askOpening();
-    } else setSaid(UNREACHABLE);
+    } else setSaid(unreachable());
     acting.current = false;
     setAnswering(null);
     await (onHome ? onHome.reload() : load());

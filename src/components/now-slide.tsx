@@ -116,8 +116,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
           )}
           <p className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
             {!on ? (
-              // One sentence, with the link's words marked in it: a translation puts the link where it belongs. (The check
-              // it leads to is English still: plans/171, part 4.)
+              // One sentence, with the link's words marked in it: a translation puts the link where it belongs.
               <span>
                 {partsOf(words.testFirst).map((part, index) =>
                   typeof part === "string" ? (

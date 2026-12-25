@@ -7,15 +7,23 @@ import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules
 import { bookedTotalCents, MIN_CHARGE_CENTS, MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
 import { weekMinutes } from "@/lib/home/invite-hours";
+import { Refusal } from "@/lib/home/refusal";
 
-/** A problem the person can understand and act on. Its message is safe to show them. */
-export class MembershipError extends Error {}
+/**
+ * A problem the person can understand and act on. Its message is safe to show them.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class MembershipError<T extends string = string> extends Refusal<T> {}
 
 /**
  * The membership is not there for what was asked: said to the website like any MembershipError,
  * and answered by the phone app's addresses as "not found", the same as someone else's membership.
  */
-export class MembershipNotFound extends MembershipError {}
+export class MembershipNotFound<T extends string = string> extends MembershipError<T> {}
 
 /**
  * The moment something is really decided: the clock read again once the locks are held. A request
@@ -333,8 +341,12 @@ export function monthEndReason(input: { hostPaused: boolean; onlyCancelled: bool
  * A pay-back's reason as its member reads it: "Maya cancelled the booking." in place of "The host cancelled the
  * booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being paid back" or
  * "could not be sent yet", so it says why and not that the money has arrived.
+ *
+ * The reason is a text the database keeps, so it is read as it was written, in English: by the one constant that
+ * `monthEndReason` writes it with (plans/171, part 4, piece 4a).
  */
 export function payBackReasonFor(reason: string, hostName: string): string {
+  // plans/171, part 4 (piece 4b): the sentence a member reads for it is still English here.
   return reason === HOST_CANCELLED_REASON ? `${hostName.charAt(0).toUpperCase()}${hostName.slice(1)} cancelled the booking.` : reason;
 }
 

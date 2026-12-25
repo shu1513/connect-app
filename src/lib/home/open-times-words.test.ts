@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN_TIMES_ENGLISH, OPEN_TIMES_WORDS, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineSaid } from "./open-times-words";
+import { OPEN_TIMES_ENGLISH, OPEN_TIMES_WORDS, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineNamed, zoneLineSaid, zonesInside } from "./open-times-words";
 import { partsOf, say } from "./say";
 import { translated } from "./translated";
 import { ZONE_WORDS } from "./zone-list";
@@ -20,6 +20,16 @@ describe("what the month calendar of a host's open times says (plans/171, piece 
   it("the line that names the time zone reads in English as it always did", () => {
     expect(zoneLineSaid(OPEN_TIMES_WORDS, "Pacific Time (Los Angeles)", null, "en")).toBe("Time zone: Pacific Time (Los Angeles)");
     expect(zoneLineSaid(OPEN_TIMES_WORDS, "Pacific Time (Los Angeles)", "A time for members only", "en")).toBe("Time zone: Pacific Time (Los Angeles). ★ A time for members only");
+    // The zone's name is written as the line's language writes it: English zone words while the line still waits.
+    const germanZones = translated(ZONE_WORDS, Object.fromEntries(Object.entries(ZONE_WORDS).filter(([, said]) => typeof said === "string").slice(0, 400).map(([key, said]) => [key, [said as string, `${said as string} (de)`]])) as never);
+    const lineWaits = translated(OPEN_TIMES_WORDS, {});
+    const lineSaid = translated(OPEN_TIMES_WORDS, { zone: [OPEN_TIMES_WORDS.zone, "Zeitzone: {zone}"] });
+    const english = zoneLineNamed(OPEN_TIMES_WORDS, ZONE_WORDS, "America/Los_Angeles", null, null, "en");
+    expect(english).toBe("Time zone: Pacific Time (Los Angeles)");
+    expect(zoneLineNamed(lineWaits, germanZones, "America/Los_Angeles", null, null, "de")).toBe(english);
+    expect(zonesInside(lineWaits, "zone", germanZones, "de")).toBe(ZONE_WORDS);
+    expect(zonesInside(lineSaid, "zone", germanZones, "de")).toBe(germanZones);
+    expect(zonesInside(lineSaid, "zoneMarked", germanZones, "de")).toBe(ZONE_WORDS);
     expect(say(OPEN_TIMES_WORDS.zoneChange, { zone: "Pacific Time (Los Angeles)" }, "en")).toBe("Time zone: Pacific Time (Los Angeles). Change");
     expect(say(OPEN_TIMES_WORDS.zoneClose, { zone: "Pacific Time (Los Angeles)" }, "en")).toBe("Time zone: Pacific Time (Los Angeles). Close the list");
   });

@@ -3,8 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, StyleSheet, Text } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppApprove, AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipPay, AppSure } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { plainWords, sameId } from "@/lib/book-rules";
 import { approveOf } from "@/lib/call-rules";
 import { approveHold, holdMonth, type CardOutcome } from "@/lib/card";
@@ -125,7 +125,7 @@ function OneMembership({ id }: { id: string }) {
         void askOpening();
       } else {
         setGone(false);
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
       return null;
     },
@@ -313,6 +313,8 @@ function OneMembership({ id }: { id: string }) {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
+    // plans/171, part 4 (piece 4b): the line under "Not found" is this screen's own and is still English. Once it is
+    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
       <Page title="Not found">
         <Words soft>There is no membership here, or it is not yours.</Words>

@@ -29,7 +29,7 @@ import { loadServerRecord } from "@/lib/quality-member/save";
 import { shownGrades, summarise, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
-import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
+import { CALL_NOT_FOUND, checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { refundRowsInOrder, type RefundRow } from "@/lib/home/refund-row";
 import { refundStatusWord } from "./status-words";
@@ -38,7 +38,7 @@ const REMOVED = "(Removed: the texts of a refund request are kept for one year, 
 
 // The error a step refuses with, and the check of one charge's answer, are plain rules (rules.ts): the phone app's
 // address asks them before anything is saved, and they are tested without a database.
-export { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer };
+export { CALL_NOT_FOUND, checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer };
 
 export const NOTE_MAX = 300;
 export const MESSAGE_MAX = 300;
@@ -317,7 +317,7 @@ export async function askForRefund(input: { callId: string; customerId: string; 
     // about the month cannot freeze it between the look below and the answer the app may save. (Nothing for a call paid by card.)
     await lockMonthsOfCall(tx, input.callId);
     const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.callId)).for("update");
-    if (!call || call.customerId !== input.customerId) throw new RequestError("Call not found.");
+    if (!call || call.customerId !== input.customerId) throw new RequestError(CALL_NOT_FOUND);
     // Then the call's payments, in the order every other step uses. A charge that is being recorded at this very
     // moment waits for this request and then sees it, or is finished before the date below is set. Either way its
     // date is never the one of a call nobody asked about.
@@ -382,7 +382,7 @@ export async function askForRefund(input: { callId: string; customerId: string; 
 async function lockedForDeciding(tx: Tx, input: { callId: string; by: string; as: "host" | "admin" }): Promise<{ call: Call; request: RefundRequest }> {
   // Always in this order: the call, then its payments, then the request.
   const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.callId)).for("update");
-  if (!call || (input.as === "host" && call.hostId !== input.by)) throw new RequestError("Call not found.");
+  if (!call || (input.as === "host" && call.hostId !== input.by)) throw new RequestError(CALL_NOT_FOUND);
   const payments = await tx.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.callId, call.id)).orderBy(asc(schema.payments.id));
   for (const { id } of payments) await lockPayment(tx, id);
   const [request] = await tx.select().from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id)).for("update");

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { errorSummary } from "@/lib/email";
+import { isRefusal } from "@/lib/home/refusal";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -30,7 +31,9 @@ export async function sendReport(formData: FormData) {
       redirect(withNotice(`/report?${context}=${encodeURIComponent(contextId)}`, REPORT_WORDS.wrong));
     }
     // A post that is not there any more has no form to go back to (the form would be "not found"): said on the home page.
-    if (error.message === POST_NOT_FOUND) redirect(withNotice("/", error.message));
+    // (Which refusal it is, is asked by its name, never by its English text: plans/171, part 4, piece 4a.)
+    // plans/171, part 4 (piece 4g): the sentence itself is still said in English, here and in the line under it.
+    if (isRefusal(error, POST_NOT_FOUND)) redirect(withNotice("/", error.message));
     redirect(withNotice(`/report?${context}=${encodeURIComponent(contextId)}`, error.message));
   }
   // A report about a post: the thank-you on the home page, as before. A report about a person: the thank-you on the

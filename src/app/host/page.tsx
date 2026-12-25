@@ -270,7 +270,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         <Link href="/host/calendar" className="ml-4 underline underline-offset-2">
           {said.hours}
         </Link>
-        {/* The link's words are this page's; the connection check itself is plans/171, part 4. */}
+        {/* The link's words are this page's; the page of the connection check reads them for its own name too (plans/171, part 4, piece 4j). */}
         <Link href="/connection-test" className="ml-4 underline underline-offset-2">
           {said.testConnection}
         </Link>

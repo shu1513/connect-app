@@ -25,8 +25,8 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, Vibration } from "react-native";
 import type { AppNow, AppNowAgain, AppNowAnswered } from "../../../src/lib/app-door/types";
-import { ask, tell } from "./api";
-import { UNREACHABLE, type Answer } from "./api-rules";
+import { ask, tell, unreachable } from "./api";
+import type { Answer } from "./api-rules";
 import { hasLapsed, isNow, isNowAgain, isNowAnswered, isPlace, keptAfter, makePlace, newRequests, secondsLeft } from "./now-rules";
 import { useOpening } from "./opening";
 import { askForNotices, clearUrgent, phoneIsAsking, soundOnce } from "./phone-notices";
@@ -201,7 +201,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         // Not reached: whether the period still runs is the server's to say, so nothing from before is shown as
         // standing ("You are available now" from memory would be a promise). The signs of life go on meanwhile.
         setRead(null);
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
       return false;
     },
@@ -323,7 +323,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
           setSaid(done.data.notice);
           setBlockAgain(done.data.blockAgain);
         }
-      } else take(done.ok ? { ok: false, code: "unreachable", message: UNREACHABLE } : done, mine);
+      } else take(done.ok ? { ok: false, code: "unreachable", message: unreachable() } : done, mine);
       acting.current = false;
       setWorking(false);
       // Refused, or not reached: the screen is read again, so it shows where things really stand.
@@ -351,7 +351,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       // before is shown as standing any more. The sign of life that is on its way, and the next ones, go on.
       if (AppState.currentState === "active" && Date.now() - heardAt.current > (2 * hereSeconds + 1) * 1000) {
         setRead(null);
-        setProblem(UNREACHABLE);
+        setProblem(unreachable());
       }
       if (AppState.currentState !== "active" || acting.current || beating.current) return;
       beating.current = true;

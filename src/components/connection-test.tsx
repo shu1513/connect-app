@@ -1,12 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { WORDS, type Answer } from "@/lib/connection/answer";
+import type { Answer } from "@/lib/connection/answer";
 import { runConnectionTest, type RunningTest } from "@/lib/connection/run-test";
-import { checkWords } from "@/lib/connection/words";
-
-/** The sentences around the test. The phone app has its own, from the same place. */
-const SAID = checkWords("website");
+import type { TestBoxSaid } from "@/lib/connection/words";
 
 /** No test starts by itself within this long of the last one finishing. */
 const NOT_AGAIN_FOR_MS = 15 * 60_000;
@@ -41,11 +38,16 @@ function keep(key: string, value: string) {
  * On a call's page it starts by itself, once, and pressing "Join" stops it at
  * once. It does not start by itself again within 15 minutes of the last test,
  * or on a call the person has already joined.
+ *
+ * `said`: every sentence of the box in the reader's language, from the page that draws it (`testBoxSaid`,
+ * src/lib/connection/words.ts; plans/171, part 4, piece 4j). The phone app has its own, from the same place.
  */
 export function ConnectionTest({
+  said,
   callId,
   autoInMs,
 }: {
+  said: TestBoxSaid;
   callId?: string;
   /**
    * How long from now the test may start by itself, worked out on the server from its own clock (so a device
@@ -134,20 +136,20 @@ export function ConnectionTest({
   return (
     <section className="mt-4 rounded border border-neutral-400/60 p-3 text-sm" aria-live="polite" data-connection-test={state}>
       {state === "idle" && (
+        // Nothing beside the button on the website (the founder, 21 December 2026: less to read).
         <p>
           <button type="button" onClick={start} className="underline underline-offset-2">
-            {SAID.start}
-          </button>{" "}
-          <span className="opacity-70">{SAID.startSmall}</span>
+            {said.start}
+          </button>
         </p>
       )}
-      {state === "testing" && <p className="opacity-80">{SAID.testing}</p>}
+      {state === "testing" && <p className="opacity-80">{said.testing}</p>}
       {state !== "idle" && state !== "testing" && (
         <>
-          <p className={state === "weak" || state === "no_connection" ? "font-medium text-amber-700" : "font-medium"}>{WORDS[state].title}</p>
-          <p className="mt-1 opacity-80">{WORDS[state].tip}</p>
+          <p className={state === "weak" || state === "no_connection" ? "font-medium text-amber-700" : "font-medium"}>{said.answers[state].title}</p>
+          <p className="mt-1 opacity-80">{said.answers[state].tip}</p>
           <button type="button" onClick={start} className="mt-2 underline underline-offset-2">
-            {SAID.again}
+            {said.again}
           </button>
         </>
       )}

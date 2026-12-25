@@ -445,6 +445,24 @@ export function Problem({ words, more, also, onRetry, onBack }: { words: string;
   );
 }
 
+/**
+ * The screen for something that is not there, or is not this person's: "Not found", the screen's own line under
+ * it, and "Back" (plans/171, part 4, piece 4a). The two lines every such screen shares are said here, in the
+ * language in effect, each from where it stands once: "Not found" is the heading of a call that is not there (the
+ * area "call"), and "Back" one of the app's own small words (the area "app"). `words`: the line under the heading,
+ * which each screen says for itself.
+ */
+export function NotFound({ words, onBack }: { words: string; onBack: () => void }) {
+  const { notFoundTitle } = useWords("call");
+  const { back } = useWords("app");
+  return (
+    <Page title={notFoundTitle}>
+      <Words soft>{words}</Words>
+      <Button label={back} kind="plain" onPress={onBack} />
+    </Page>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: shape.gap, gap: shape.gap, paddingBottom: 48 },
