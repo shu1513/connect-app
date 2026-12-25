@@ -76,6 +76,7 @@ import {
 } from "./collect";
 import { SEND_AFTER_DAYS, silentLongEnough } from "./earnings-reminder-rules";
 import { COLLECT_REFUSALS } from "./earnings-words";
+import { isRefusal } from "@/lib/home/refusal";
 import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
@@ -267,7 +268,7 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
     if (error instanceof MoneyError) {
       // A silent host whose payout account is not ready is told so, once for each silence (plans/79, decision 11).
       // Before the try is ended: if the helper stops in between, the try is run again and she is still told.
-      if (why === "silent" && error.message === COLLECT_REFUSALS.payout) {
+      if (why === "silent" && isRefusal(error, COLLECT_REFUSALS.payout)) {
         await tellCouldNotSend(tried.id, tried.hostId, at ?? new Date()).catch((failed) => console.error(`[uncollected] telling host ${tried.hostId} that her earnings could not be sent failed: ${errorSummary(failed)}`));
       }
       await endWithNothing(tried.id, error.message);

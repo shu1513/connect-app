@@ -11,8 +11,14 @@
  */
 import type { Earning } from "@/lib/payments/collect";
 import type { Payment } from "@/db/schema";
-import { callsPiece, COLLECT_REFUSALS, EARNINGS_WORDS as W } from "@/lib/payments/earnings-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { isRefusalOf, type Refusal } from "@/lib/home/refusal";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { COLLECT_REFUSALS } from "@/lib/payments/collect-refusals";
+import { EARNINGS_IN_ENGLISH, withSlots, type EarningsSaid } from "@/lib/payments/earnings-lines";
 import { withOwnMoney } from "@/lib/payments/own-money";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
 
 /** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
@@ -38,27 +44,39 @@ export function disputedShown(earnings: readonly Earning[]): Payment[] {
  */
 export type DisputeOfShare = { lost: boolean; link?: AppDisputeLink | null };
 
+/**
+ * Writes a moment out, in the language of the sentence it stands in. The caller's: for her account's time zone
+ * (plans/58-one-time-zone-on-a-screen.md).
+ */
+export type WhenWriter = (moment: Date, language: string) => string;
+
+/** A sentence with one moment in it ("Call on <when></when>"), in the app's parts, the moment written out. */
+function timed(sentence: string, moment: Date, when: WhenWriter, language: string): AppPart[] {
+  return sentenceParts(sentence, {}, { when: moment.toISOString() }, language).map((part) => (typeof part === "string" || "bold" in part ? part : when(moment, language)));
+}
+
 /** Why a named share is not ready, beside its amount. The website's reasons, in the website's order. */
-function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>, when: (moment: Date) => string): AppPart[] {
+function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>, when: WhenWriter, said: EarningsSaid): AppPart[] {
+  const { reasons, written } = said.line;
   switch (one.heldBack) {
     case "dispute":
       // Open or lost is read from the dispute's own record; one the app has no record of yet reads as open.
-      return [disputes.get(one.payment.id)?.lost ? W.disputeLost : W.disputeOpen];
+      return [disputes.get(one.payment.id)?.lost ? reasons.disputeLost : reasons.disputeOpen];
     case "refund":
-      return [W.refundOnItsWay];
+      return [reasons.refundOnItsWay];
     case "request":
-      return [W.request];
+      return [reasons.request];
     case "answer_applying":
-      return [W.answerApplying];
+      return [reasons.answerApplying];
     case "being_sent":
-      return [W.beingSent];
+      return [reasons.beingSent];
     case "not_yet":
-      return one.payment.transferDueAt ? [`${W.readyOn} `, when(one.payment.transferDueAt)] : [W.notYet];
+      return one.payment.transferDueAt ? timed(reasons.readyOn, one.payment.transferDueAt, when, written) : [reasons.notYet];
     case "at_stripe":
-      return one.payment.hostAvailableAt ? [`${W.atStripeFrom} `, when(one.payment.hostAvailableAt)] : [W.atStripe];
+      return one.payment.hostAvailableAt ? timed(reasons.atStripeFrom, one.payment.hostAvailableAt, when, written) : [reasons.atStripe];
     default:
       // (A hold by Connect is only ever on a share that is not named here.)
-      return [W.notYet];
+      return [reasons.notYet];
   }
 }
 
@@ -92,9 +110,13 @@ export type SharesShown = {
  * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost, and
  * hands over the way to the dispute's screen where there is one. `when` writes a moment out for
  * her account's time zone ("Tuesday, December 1 at 2:15 AM EST"): no time on the earnings screen is
- * left for the phone to write in its own zone.
+ * left for the phone to write in its own zone. `said`: the sentences in the asker's language
+ * (plans/171, piece 3i); English for a check that hands none.
  */
-export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string, when: (moment: Date) => string): SharesShown {
+export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string, when: WhenWriter, said: EarningsSaid = EARNINGS_IN_ENGLISH): SharesShown {
+  const { names, reasons, written } = said.line;
+  /** One line whole: the name of what the money is for, its amount, and the reason. */
+  const line = (what: AppPart[], one: Earning): AppPart[] => withSlots(said.line.frame(withOwnMoney(money(one.shareCents), one.own)), { what, why: reasonOf(one, disputes, when, said) });
   const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
@@ -115,41 +137,36 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
       continue;
     }
     if (kind === "call" && one.call) {
-      shown.lines.push({
-        words: [`${W.callOn} `, when(one.call.startsAt), `${one.addedTime ? W.addedTime : ""}, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
-        callId: one.call.id,
-        dispute,
-      });
+      shown.lines.push({ words: line(timed(one.addedTime ? names.callAdded : names.call, one.call.startsAt, when, written), one), callId: one.call.id, dispute });
     } else if (kind === "expired" || kind === "month") {
-      shown.lines.push({
-        words: [kind === "month" ? W.monthTime : W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${withOwnMoney(money(one.shareCents), one.own)}: `, ...reasonOf(one, disputes, when)],
-        callId: null,
-        dispute,
-      });
+      const ends = one.month?.endsAt ?? null;
+      // (Each reading is its own whole sentence: with the moment the month ends, and without.)
+      const what = ends ? timed(kind === "month" ? names.monthTo : names.expiredTo, ends, when, written) : [kind === "month" ? names.month : names.expired];
+      shown.lines.push({ words: line(what, one), callId: null, dispute });
     } else {
       // Only the amount is read: not what it was for, not its day, not its own reason.
       waitingOther += one.shareCents;
       anyWaitingOther = true;
     }
   }
-  if (readyCalls.size > 0) shown.from.push(callsPiece(readyCalls.size));
-  if (readyExpired) shown.from.push(W.expiredPiece);
-  if (readyMonth) shown.from.push(W.monthPiece);
-  if (readyOther) shown.from.push(W.otherPiece);
+  if (readyCalls.size > 0) shown.from.push(said.from.calls(readyCalls.size));
+  if (readyExpired) shown.from.push(said.from.expired);
+  if (readyMonth) shown.from.push(said.from.months);
+  if (readyOther) shown.from.push(said.from.other);
   // One line, always these words, last in the list: no day, since a day would be one payment's day.
-  if (anyWaitingOther) shown.lines.push({ words: [`${W.otherLine}, ${money(waitingOther)}: ${W.notYet}`], callId: null, dispute: null });
+  if (anyWaitingOther) shown.lines.push({ words: [said.line.plain(names.other, money(waitingOther), reasons.notYet)], callId: null, dispute: null });
   return shown;
 }
 
-/** The refusals of a collection that are said to the app as they are. */
+/** The refusals of a collection that are said to the app as they are: by their sentences, never by their English text (plans/171, part 3, rule 2). */
 const SAID_AS_IT_IS: readonly string[] = Object.values(COLLECT_REFUSALS);
 
 /**
- * What the app is told when a collection was refused before anything was accepted. The four
- * refusals a host can wait out or do something about are said as they are. Every other one (the
- * waiting message about a bank dispute, which can be about anyone's payment, and whatever an
+ * What the app is told when a collection was refused before anything was accepted. The
+ * refusals a host can wait out or do something about are said as they are, in the asker's language. Every other
+ * one (the waiting message about a bank dispute, which can be about anyone's payment, and whatever an
  * inner step said in its own words) becomes one plain sentence that names no reason.
  */
-export function refusalForApp(message: string): string {
-  return SAID_AS_IT_IS.includes(message) ? message : W.notNow;
+export function refusalForApp(error: Refusal, language: Language = ENGLISH): string {
+  return isRefusalOf(error, SAID_AS_IT_IS) ? refusalSaid(error, language) : words(language, "earnings-refusals").notNow;
 }

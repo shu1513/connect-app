@@ -22,6 +22,7 @@
  * really taken (25 cents or less is sent whole, with no charge).
  */
 
+import { EARNINGS_IN_ENGLISH } from "./earnings-lines";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -99,10 +100,14 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   };
 }
 
-/** On her Hosting page, beside a collection the helper started for her open account. */
-export const STARTED_BY_CONNECT = `${APP_NAME} started this one by itself, because you had not used your account for 90 days.`;
+/**
+ * On her Hosting page, beside a collection the helper started for her open account. The sentence itself is the
+ * area "earnings-terms"'s, where her earnings box reads it in her language (plans/171, piece 3i): this is its
+ * English, for the checks that ask for it.
+ */
+export const STARTED_BY_CONNECT = EARNINGS_IN_ENGLISH.startedByApp(false);
 /** The same, for a host who is paid in her own name (plans/78, piece 2e). */
-export const STARTED_BY_CONNECT_OWN_ACCOUNT = `${APP_NAME} started this one by itself, because earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days.`;
+export const STARTED_BY_CONNECT_OWN_ACCOUNT = EARNINGS_IN_ENGLISH.startedByApp(true);
 
 /**
  * What a host is told, once, when her earnings could not be sent after 90 days without a sign of life, because

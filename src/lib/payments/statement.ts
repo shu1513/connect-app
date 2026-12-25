@@ -21,6 +21,7 @@ import { db, schema } from "@/db";
 import { countryNamesIn, hostCountryName, inSentence } from "@/lib/profiles/countries";
 import { APP_NAME } from "@/lib/home/app-name";
 import { monthSaid, sentenceLanguage } from "@/lib/home/day-names";
+import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { STATEMENT_WORDS, type StatementWords } from "./statement-words";
@@ -190,10 +191,12 @@ export const columnTitle = (words: StatementWords, key: keyof Sums, language: st
  * What one line of "What the columns mean" says, as the parts of a sentence are filled: the app's name, and the
  * months and days the examples name, each by the date helper and in the language of the sentence it stands in.
  * `said`: the sentence in the reader's language; `english`: the same entry of the English object.
+ * `earnings`: the heading of the earnings part of her Hosting page, as that page shows it to her (the area
+ * "hosting"): the line that names it reads it from there, so the heading stands once (plans/171, piece 3i).
  */
-export function meaningValues(said: string, english: string, language: Language): Record<string, string> {
+export function meaningValues(said: string, english: string, language: Language, earnings: string = HOSTING_FRAME_WORDS.app.earnings): Record<string, string> {
   const written = sentenceLanguage(said, english, language);
-  return { app: APP_NAME, december: monthSaid(12, "long", written), january: monthSaid(1, "long", written), lastDay: dayOfYearSaid(12, 31, written), secondDay: dayOfYearSaid(1, 2, written) };
+  return { app: APP_NAME, december: monthSaid(12, "long", written), january: monthSaid(1, "long", written), lastDay: dayOfYearSaid(12, 31, written), secondDay: dayOfYearSaid(1, 2, written), earnings };
 }
 
 /** Cents as "12.34", or "-0.50": a plain number a spreadsheet reads. */

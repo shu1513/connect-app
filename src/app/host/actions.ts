@@ -10,7 +10,7 @@ import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
-import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
@@ -127,17 +127,20 @@ export async function startPayoutSetup() {
  */
 export async function collectEarningsAction(formData: FormData) {
   const user = await requireUser("/host");
+  // Said in the reader's language (plans/171, piece 3i): what the press answers, and the refusal's own sentence.
+  const language = await viewerLanguage();
+  const said = earningsSaidIn(language);
   let notice: string;
   try {
     await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id });
-    notice = EARNINGS_WORDS.accepted;
+    notice = said.terms.accepted;
   } catch (error) {
     // A MoneyError is a refusal before anything was accepted. Anything else may have happened after
     // acceptance (even a lost answer from the database), so it must not claim that nothing was sent.
-    if (error instanceof MoneyError) notice = `${error.message}${EARNINGS_WORDS.nothingSent}`;
+    if (error instanceof MoneyError) notice = said.refused(refusalSaid(error, language));
     else {
       console.error("[payments] collecting earnings failed", error);
-      notice = EARNINGS_WORDS.notConfirmed;
+      notice = said.terms.notConfirmed;
     }
   }
   redirect(`${withNotice("/host", notice)}#paid`);

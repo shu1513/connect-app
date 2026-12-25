@@ -10,37 +10,52 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { whenFor } from "@/lib/booking/emails";
+import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { isRefusal } from "@/lib/home/refusal";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
-import { collectWords, collectWordsOwnAccount, earningsRuleLines, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
+import { earningsSaidIn } from "@/lib/payments/earnings-said";
+import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
+import { words } from "@/words/areas";
 import { disputeLinksFor, disputeListFor } from "./disputes";
-import { disputedShown, refusalForApp, sharesShown, type DisputeOfShare } from "./earnings-shown";
+import { disputedShown, refusalForApp, sharesShown, type DisputeOfShare, type WhenWriter } from "./earnings-shown";
 import { owedListFor } from "./owed";
 import type { AppEarnings, AppPart } from "./types";
 
-/** What the signed-in person's earnings screen shows. The person is the one who is signed in, and nobody else's money is read. */
-export async function earningsFor(person: { id: string; timeZone: string | null }, now: Date = new Date()): Promise<AppEarnings> {
+/**
+ * What the signed-in person's earnings screen shows. The person is the one who is signed in, and nobody else's
+ * money is read. `language`: the asker's (plans/171, piece 3i); English for a check that hands none.
+ */
+export async function earningsFor(person: { id: string; timeZone: string | null }, language: Language = ENGLISH, now: Date = new Date()): Promise<AppEarnings> {
   const userId = person.id;
+  const said = earningsSaidIn(language);
+  const { box: W, terms } = said;
+  // The screen's name and the way to the payout screen are the Hosting screen's rows: a sentence stands once.
+  const hosting = words(language, "hosting").app;
   const [[profile], [settings]] = await Promise.all([
     db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)),
     db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
   ]);
   // Every host has the line about the statement, whether or not payouts are set up, as on the website.
-  const noBox = { title: W.title, lastKnown: null, box: null, statement: profile ? W.statement : null };
+  const noBox = { title: hosting.earnings, lastKnown: null, box: null, statement: profile ? W.statement : null };
   // The website draws its earnings box only for someone with a payout account, and only while Stripe is set up.
+  // plans/171, part 3 (piece 3h): what stands in place of the box is the payout screen's own sentence, moved with "Getting paid".
   if (!stripeConfigured()) return { ...noBox, none: PAYOUT_WORDS.off, toPayouts: null };
-  if (!settings?.accountId) return { ...noBox, none: profile ? PAYOUT_WORDS.notStarted : PAYOUT_WORDS.needsProfile, toPayouts: profile ? W.toPayouts : null };
+  if (!settings?.accountId) return { ...noBox, none: profile ? PAYOUT_WORDS.notStarted : PAYOUT_WORDS.needsProfile, toPayouts: profile ? hosting.payouts : null };
 
   // Whether she can be paid is asked of Stripe now, as the website's page asks when it opens: a saved "not ready"
   // would hide the button from a host whose account Stripe has finished checking. Only asked, nothing written down.
@@ -52,17 +67,20 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     // The error's own words, cut short, so that a fault of ours reads differently from Stripe not answering. Never the
     // error itself: one from Stripe can carry the whole account with it.
     console.error("[payments] could not check a payout account with Stripe for the app's earnings", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+    // plans/171, part 3 (piece 3h): the payout screen's own sentence, moved with "Getting paid".
     lastKnown = PAYOUT_WORDS.lastKnown;
   }
 
   const linkedAbroad = profile ? profile.country !== HOME_COUNTRY : false;
-  const secondRule = profile ? earningsRulesAbroad(linkedAbroad, feeWordsViewFor(profile.country)) : null;
+  // Paid in the host's own name (plans/78): the money is in her own Stripe account. Read from her country, never from a sentence.
+  const linkedOwnAccount = profile ? payWayOf(profile.country) === "host" : false;
+  const secondRule = profile ? said.rulesAbroad(linkedAbroad, linkedOwnAccount) : null;
   const earnings = await unsentEarnings(now, userId);
   const ready = earnings.filter((one) => one.heldBack === null);
   const collection = await lastCollectionOf(userId);
   // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
   // 3b). A host who never changed her country has one place: one collection sends them all, to the account linked to her.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: secondRule === W.rulesOwnAccount });
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
   const tooSoon = collection !== null && now < collection.againAt;
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
@@ -72,27 +90,53 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const links = await disputeLinksFor(userId, [...pages.values()].map((page) => page.id));
   const disputes = new Map<string, DisputeOfShare>([...pages].map(([paymentId, page]) => [paymentId, { lost: page.lost, link: links.get(page.id) ?? null }]));
   // Every time on this screen is written here, for her account's time zone: the list of her bank disputes names a
-  // call's time that way, and one screen has one zone (plans/58-one-time-zone-on-a-screen.md).
-  const when = (moment: Date) => whenFor(person, moment);
-  const shown = sharesShown(earnings, disputes, formatMoney, when);
+  // call's time that way, and one screen has one zone (plans/58-one-time-zone-on-a-screen.md). In English as her
+  // emails write it ("Tuesday, December 1 at 2:15 AM EST"); in another language the same parts, as that language
+  // writes them, and only inside a sentence that is itself said in that language.
+  const when: WhenWriter = (moment, written) =>
+    written === ENGLISH ? whenFor(person, moment) : new Intl.DateTimeFormat(written, { timeZone: zoneFor(person), weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(moment);
+  /** A sentence with one moment in it, in the app's parts. `stressed`: the words up to the moment are stressed. */
+  const timed = (sentence: string, english: string, moment: Date, stressed = false): AppPart[] => {
+    const written = sentenceLanguage(sentence, english, language);
+    let passed = false;
+    return sentenceParts(sentence, {}, { when: moment.toISOString() }, language).map((part): AppPart => {
+      if (typeof part !== "string" && "time" in part) {
+        passed = true;
+        return when(moment, written);
+      }
+      return stressed && !passed && typeof part === "string" ? { bold: part } : part;
+    });
+  };
+  const shown = sharesShown(earnings, disputes, formatMoney, when, said);
   const takenCents = taken.reduce((sum, one) => sum + one.shareCents, 0);
-  const again: AppPart[] = collection ? [`${W.collectAgain} `, when(collection.againAt), "."] : [];
+  const again: AppPart[] = collection ? timed(terms.collectAgain, EARNINGS_TERMS.collectAgain, collection.againAt) : [];
+  const waitingLines = shown.lines.length;
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
   // about a small amount. The waiting dispute message can be about anyone's payment, so it is said neutrally.
-  const why: AppPart[] | null = ready.length > 0 && !would ? [W.tooLittle] : would && !payoutsReady ? [W.payoutNotReadyApp] : would && tooSoon ? again : waitForStripe ? [W.notNow] : null;
+  const why: AppPart[] | null = ready.length > 0 && !would ? [terms.tooLittle] : would && !payoutsReady ? [terms.payoutNotReadyApp] : would && tooSoon ? again : waitForStripe ? [words(language, "earnings-refusals").notNow] : null;
+  // Her last collection: its head with the moment, then what it did. The words that follow the head's moment are
+  // joined to what it did, as they always were (": $29.11 sent …").
+  const lastSaid = (): AppPart[] => {
+    if (!collection) return [];
+    const head = timed(W.lastHead, EARNINGS_BOX_WORDS.lastHead, collection.last.acceptedAt, true);
+    const did = ` ${said.last(collection.last, formatMoney)}`;
+    const end = head.at(-1);
+    return typeof end === "string" ? [...head.slice(0, -1), `${end}${did}`] : [...head, did];
+  };
 
   return {
-    title: W.title,
+    title: hosting.earnings,
     lastKnown,
     none: null,
-    toPayouts: would && !payoutsReady ? W.toPayouts : null,
+    toPayouts: would && !payoutsReady ? hosting.payouts : null,
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
-      rules: profile && linkedReady ? [...earningsRuleLines(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [W.afterHome])] : [],
-      rulesFold: W.feesFold,
-      ready: [{ bold: readyWords(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready))) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
+      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
+      // plans/171, part 3 (piece 3h): the fold's name is moved with the fee's own wording.
+      rulesFold: EARNINGS_WORDS.feesFold,
+      ready: said.ready(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), shown.from),
       why,
       collect:
         would && payoutsReady && !tooSoon && !waitForStripe
@@ -102,30 +146,43 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
               // (A host who changed her country and has earnings ready in two places reads one more sentence: which place this collection takes.)
               words:
                 (would.own
-                  ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(takenCents), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-                  : collectWords({ ready: formatMoney(takenCents), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })) + (onePlace ? ` ${onePlace}` : ""),
-              button: W.collectButton,
-              no: W.no,
-              notKnown: W.notConfirmedApp,
+                  ? said.collectOwnAccount({ ready: withOwnMoney(formatMoney(takenCents), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+                  : said.collect({ charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })) + (onePlace ? ` ${onePlace}` : ""),
+              button: terms.collectButton,
+              // The app's own small word, as on its other screens.
+              no: words(language, "app").notNow,
+              notKnown: terms.notConfirmedApp,
+              // The press is asked once more: the question and its "yes" are the server's to say (the area "earnings-terms").
+              sure: terms.sure,
+              yes: terms.yes,
             }
           : null,
-      waiting: shown.lines.length > 0 ? { words: [{ bold: waitingWords(withOwnMoney(formatMoney(shown.waitingCents), ownMoneySum(earnings.filter((one) => one.heldBack !== null)))) }], lines: shown.lines } : null,
+      waiting:
+        waitingLines > 0
+          ? {
+              words: said.waiting(withOwnMoney(formatMoney(shown.waitingCents), ownMoneySum(earnings.filter((one) => one.heldBack !== null)))),
+              lines: shown.lines,
+              // The name of the button a long list is folded behind, open and shut.
+              fold: { show: say(W.showAll, { lines: waitingLines }, language), hide: W.hideList },
+            }
+          : null,
       // The collection as totals, whatever was in it. Said once: "collect again" stands beside the money that is ready when there is some, otherwise here.
       last: collection
         ? [
-            { bold: `${W.lastHead} ` },
-            when(collection.last.acceptedAt),
-            `: ${lastCollectionWords(collection.last, formatMoney)}`,
-            ...(collection.last.startedAs === "helper" ? [` ${collection.last.ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}`] : []),
+            ...lastSaid(),
+            // A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78).
+            ...(collection.last.startedAs === "helper" ? [` ${said.startedByApp(collection.last.ownAccount)}`] : []),
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
+      // plans/171, part 4.
       // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b).
       owed: await owedListFor(person),
+      // plans/171, part 4.
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
       disputes: await disputeListFor(person),
       // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
-      after: ownAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : "",
+      after: ownAccount ? terms.afterOwnAccount : abroad ? terms.afterAbroad : "",
     },
     statement: profile ? W.statement : null,
   };
@@ -141,16 +198,18 @@ export type Collected = { said: string } | { refused: string | null };
  *
  * A refusal before anything was accepted is said in the app's words (earnings-shown.ts), with
  * "nothing was sent". A number that is not one, or is another host's, gets the door's plain
- * refusal (`refused: null`). Anything else may have happened after acceptance, so it never says
- * that nothing was sent.
+ * refusal (`refused: null`): which refusal it was is asked of the refusal itself, never of its
+ * English text (plans/171, part 3, rule 2). Anything else may have happened after acceptance, so
+ * it never says that nothing was sent. Every sentence is in the asker's `language`.
  */
-export async function collectFor(userId: string, collectionId: unknown): Promise<Collected> {
+export async function collectFor(userId: string, collectionId: unknown, language: Language = ENGLISH): Promise<Collected> {
+  const said = earningsSaidIn(language);
   try {
     await collectEarnings({ collectionId: typeof collectionId === "string" ? collectionId : "", hostId: userId, startedBy: userId });
-    return { said: W.acceptedApp };
+    return { said: said.terms.acceptedApp };
   } catch (error) {
-    if (error instanceof MoneyError) return { refused: error.message === NOT_VALID ? null : `${refusalForApp(error.message)}${W.nothingSent}` };
+    if (error instanceof MoneyError) return { refused: isRefusal(error, NOT_VALID) ? null : said.refused(refusalForApp(error, language)) };
     console.error("[payments] collecting earnings failed for the app", error instanceof Error ? `${error.name}: ${error.message}` : "error");
-    return { said: W.notConfirmedApp };
+    return { said: said.terms.notConfirmedApp };
   }
 }

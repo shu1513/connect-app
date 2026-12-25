@@ -150,7 +150,31 @@ async function main() {
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
   const { capturePayment, currentSplit } = await import("../src/lib/payments/actions");
-  const { COLLECT_REFUSALS, collectWords, earningsRuleLines, EARNINGS_WORDS: W, lastCollectionWords } = await import("../src/lib/payments/earnings-words");
+  const { COLLECT_REFUSALS, collectWords, earningsRuleLines, EARNINGS_WORDS, lastCollectionWords } = await import("../src/lib/payments/earnings-words");
+  // The sentences of the earnings box moved into their areas (plans/171, piece 3i). This check still asks by the
+  // names it always used: each is read here from where the sentence stands now, in English.
+  const { EARNINGS_BOX_WORDS, EARNINGS_TERMS } = await import("../src/lib/payments/earnings-box-words");
+  const { EARNINGS_REFUSALS } = await import("../src/lib/payments/collect-refusals");
+  const { EARNINGS_IN_ENGLISH } = await import("../src/lib/payments/earnings-lines");
+  const { HOSTING_FRAME_WORDS } = await import("../src/lib/home/hosting-frame-words");
+  const W = {
+    ...EARNINGS_WORDS,
+    title: HOSTING_FRAME_WORDS.app.earnings,
+    toPayouts: HOSTING_FRAME_WORDS.app.payouts,
+    statement: EARNINGS_BOX_WORDS.statement,
+    tooLittle: EARNINGS_TERMS.tooLittle,
+    payoutNotReadyApp: EARNINGS_TERMS.payoutNotReadyApp,
+    request: EARNINGS_TERMS.reasons.request,
+    beingSent: EARNINGS_TERMS.reasons.beingSent,
+    afterAbroad: EARNINGS_TERMS.afterAbroad,
+    acceptedApp: EARNINGS_TERMS.acceptedApp,
+    notConfirmedApp: EARNINGS_TERMS.notConfirmedApp,
+    notNow: EARNINGS_REFUSALS.notNow,
+    // What follows a refusal's own sentence, with the space before it.
+    nothingSent: EARNINGS_IN_ENGLISH.refused(""),
+    // The sentence up to its moment: the moment and the full stop are added where it is compared.
+    collectAgain: EARNINGS_TERMS.collectAgain.replace(" <when></when>.", ""),
+  };
   const { PAYOUT_WORDS } = await import("../src/lib/payments/payout-words");
   const { STARTED_BY_CONNECT } = await import("../src/lib/payments/uncollected-words");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
@@ -491,7 +515,7 @@ async function main() {
       await db.update(schema.payments).set({ transferDueAt: soon }).where(eq(schema.payments.id, quarter.paymentId));
       const nothing = await press(nora, randomUUID());
       const noraNow = await read(nora);
-      check("nothing ready: the press is refused as that; Stripe was asked for the reading and the account is ready", said(nothing) === `refused: ${COLLECT_REFUSALS.nothing}${W.nothingSent}` && noraNow.lastKnown === null && noraNow.box?.rules.join("|") === W.rules && noraNow.box.collect === null && noraNow.box.why === null, said(nothing));
+      check("nothing ready: the press is refused as that; Stripe was asked for the reading and the account is ready", said(nothing) === `refused: ${COLLECT_REFUSALS.nothing}${W.nothingSent}` && noraNow.lastKnown === null && noraNow.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && noraNow.box.collect === null && noraNow.box.why === null, said(nothing));
       check("no refusal used up her 24 hours: she has no collection", (await collectionsOf(nora)).length === 0 && noraNow.box?.last === null);
 
       await lend(priya.id);

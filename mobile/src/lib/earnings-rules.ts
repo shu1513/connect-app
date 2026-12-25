@@ -14,6 +14,7 @@ import { isOwedList } from "./owed-rules";
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isTextOrNone = (value: unknown): value is string | undefined => value === undefined || typeof value === "string";
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 // (A part is drawn by what it carries: stressed words where it has "bold", else a moment.)
 const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
@@ -30,7 +31,11 @@ export function isEarnings(value: unknown): value is AppEarnings {
   const { collect, waiting } = box;
   // A button is only drawn with everything it needs: its number, its sentence, both answers' words, and what to say when no answer comes.
   if (collect !== null && !(isThing(collect) && isText(collect.id) && collect.id !== "" && isText(collect.words) && collect.words !== "" && isText(collect.button) && isText(collect.no) && isText(collect.notKnown) && collect.notKnown !== "")) return false;
+  // The question asked once more and its "yes": the server's since plans/171, piece 3i. A server from before sends neither.
+  if (collect !== null && !(isTextOrNone(collect.sure) && isTextOrNone(collect.yes))) return false;
   if (waiting !== null && !(isThing(waiting) && isSentence(waiting.words) && Array.isArray(waiting.lines) && waiting.lines.every((line) => isThing(line) && isSentence(line.words) && isTextOrNull(line.callId) && (line.dispute === null || isDisputeLink(line.dispute))))) return false;
+  // The two names of the button a long list is folded behind. A server from before sends none.
+  if (waiting !== null && !(waiting.fold === undefined || (isThing(waiting.fold) && isText(waiting.fold.show) && waiting.fold.show !== "" && isText(waiting.fold.hide) && waiting.fold.hide !== ""))) return false;
   return true;
 }
 
@@ -42,11 +47,15 @@ export function isEarnings(value: unknown): value is AppEarnings {
  */
 export const WAITING_LINES_AT_ONCE = 6;
 
-/** Whether the list of what is not ready yet is folded, by its number of lines. */
-export const waitingFolds = (lines: number): boolean => lines > WAITING_LINES_AT_ONCE;
+/**
+ * Whether the list of what is not ready yet is folded, by its number of lines. The button's two names are the
+ * server's, in her language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i): from a server that
+ * sends none yet, a button would have no name, so the list stands open.
+ */
+export const waitingFolds = (lines: number, fold: { show: string; hide: string } | undefined): boolean => lines > WAITING_LINES_AT_ONCE && fold !== undefined;
 
-/** The name of the button that opens and closes a folded list. */
-export const waitingFoldLabel = (open: boolean, lines: number): string => (open ? "Hide the list" : `Show all ${lines} lines`);
+/** The name of the button that opens and closes a folded list, as the server sent the two: "Show all 30 lines", "Hide the list". */
+export const waitingFoldLabel = (open: boolean, fold: { show: string; hide: string }): string => (open ? fold.hide : fold.show);
 
 /**
  * What the screen says after a press of "Collect earnings". The server's own sentence when it

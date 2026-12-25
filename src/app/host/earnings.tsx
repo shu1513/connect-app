@@ -1,30 +1,59 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { LocalTime } from "@/components/local-time";
+import { Marked } from "@/components/marked";
 import { OwedParts } from "@/components/owed-parts";
+import { TimedSentence } from "@/components/timed-sentence";
 import { formatMoney } from "@/lib/payments/access";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { listEntryWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { debtsOfHost } from "@/lib/disputes/takeback";
-import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, type Earning } from "@/lib/payments/collect";
+import { say } from "@/lib/home/say";
+import type { SentencePart } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
+import { disputeMessageWaiting, lastCollectionOf, unsentEarnings, type Earning } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
-import { callsPiece, collectWords, collectWordsOwnAccount, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { earningsSaidIn } from "@/lib/payments/earnings-said";
+import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
-import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
+import { words } from "@/words/areas";
 import { collectEarningsAction } from "./actions";
-import { APP_NAME } from "@/lib/home/app-name";
 
 const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
 
-/** What the host has earned and not collected yet, the button to collect it, and what their last collection really did. */
+/** A sentence whose first words are stressed ("Ready to collect: $29.36 (from 2 calls)"), as the box has always drawn them. Nothing in it is a moment. */
+function Stressed({ parts }: { parts: SentencePart[] }) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        typeof part === "string" ? (
+          part
+        ) : "bold" in part ? (
+          <span key={index} className="font-medium">
+            {part.bold}
+          </span>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/**
+ * What the host has earned and not collected yet, the button to collect it, and what their last collection really did.
+ *
+ * Said in the reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i). What a tip and a
+ * contribution to her project are called is the website's alone (the area "earnings-web"): the phone apps never name them.
+ */
 export async function Earnings({ hostId, now, ...linked }: { hostId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; now: Date }) {
+  const language = await viewerLanguage();
+  const said = earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS });
+  const { box, terms, line } = said;
   const earnings = await unsentEarnings(now, hostId);
   const ready = earnings.filter((e) => e.heldBack === null);
   const waiting = earnings.filter((e) => e.heldBack !== null);
   const collection = await lastCollectionOf(hostId);
   // A press takes the ready earnings of one place (plan 83, part 3, piece 3b). For a host who never changed her
   // country that is all of them, and everything below is about the account linked to her, as it always was.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false });
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
   const tooSoon = collection !== null && now < collection.againAt;
   // Only what a call earned counts as "a call". What has no call is said in words: tips, contributions to her project, expired member time.
   const calls = new Set(ready.flatMap((e) => (e.call ? [e.call.id] : []))).size;
@@ -33,11 +62,11 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
   const expired = ready.filter((e) => !e.call && e.payment.kind !== "contribution" && e.payment.kind !== "member_month").length;
   const memberMonths = ready.filter((e) => e.payment.kind === "member_month").length;
   const from = [
-    ...(calls > 0 ? [callsPiece(calls)] : []),
-    ...(tips > 0 ? [`${tips} ${tips === 1 ? "tip" : "tips"}`] : []),
-    ...(contributions > 0 ? [`${contributions} ${contributions === 1 ? "contribution" : "contributions"}`] : []),
-    ...(expired > 0 ? [EARNINGS_WORDS.expiredPiece] : []),
-    ...(memberMonths > 0 ? [EARNINGS_WORDS.monthPiece] : []),
+    ...(calls > 0 ? [said.from.calls(calls)] : []),
+    ...(tips > 0 ? [said.from.tips(tips)] : []),
+    ...(contributions > 0 ? [said.from.contributions(contributions)] : []),
+    ...(expired > 0 ? [said.from.expired] : []),
+    ...(memberMonths > 0 ? [said.from.months] : []),
   ];
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
@@ -48,27 +77,27 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
 
   return (
     <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" data-earnings>
-      <h3 className="text-base font-semibold">{EARNINGS_WORDS.title}</h3>
+      {/* The heading is the Hosting screen's row in the apps: a sentence stands once. */}
+      <h3 className="text-base font-semibold">{words(language, "hosting").app.earnings}</h3>
 
       <p className="mt-2">
-        <span className="font-medium">{readyWords(withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)))}</span>
-        {fromWords(from)}
+        <Stressed parts={said.ready(withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)), from)} />
       </p>
-      {ready.length > 0 && !would && <p className="mt-1 opacity-80">{EARNINGS_WORDS.tooLittle}</p>}
-      {would && !payoutsReady && <p className="mt-1 opacity-80">{EARNINGS_WORDS.payoutNotReady}</p>}
+      {ready.length > 0 && !would && <p className="mt-1 opacity-80">{terms.tooLittle}</p>}
+      {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}
       {would && payoutsReady && tooSoon && (
         <p className="mt-1 opacity-80">
-          {EARNINGS_WORDS.collectAgain} <LocalTime iso={collection.againAt.toISOString()} />.
+          <TimedSentence sentence={terms.collectAgain} at={collection.againAt} language={language} />
         </p>
       )}
-      {waitForStripe && <p className="mt-1 opacity-80">{DISPUTE_MESSAGE_WAITING}</p>}
+      {waitForStripe && <p className="mt-1 opacity-80">{words(language, "earnings-refusals").disputeWaiting}</p>}
       {would && payoutsReady && !tooSoon && !waitForStripe && (
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
           <p>
             {would.own
-              ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(sum(taken)), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-              : collectWords({ ready: formatMoney(sum(taken)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
+              ? said.collectOwnAccount({ ready: withOwnMoney(formatMoney(sum(taken)), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+              : said.collect({ charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
           </p>
           {/* Only a host who changed her country and has earnings ready in two places reads this. */}
           {onePlace && (
@@ -77,7 +106,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
             </p>
           )}
           <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            {EARNINGS_WORDS.collectButton}
+            {terms.collectButton}
           </button>
         </form>
       )}
@@ -86,75 +115,79 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
         // A busy host can have dozens of these. The total is always in sight; the list opens on request once it is long.
         <details className="mt-4" open={waiting.length <= 6}>
           <summary className="cursor-pointer">
-            <span className="font-medium">{waitingWords(withOwnMoney(formatMoney(sum(waiting)), ownMoneySum(waiting)))}</span> (from {waiting.length}{" "}
-            {waiting.length === 1 ? "payment" : "payments"}; the reason is beside each)
+            <Stressed parts={said.waiting(withOwnMoney(formatMoney(sum(waiting)), ownMoneySum(waiting)), waiting.length)} />
           </summary>
           <ul className="mt-1 space-y-1">
-            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own, addedTime }) => (
-              <li key={payment.id}>
-                {call ? (
-                  <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-                    {EARNINGS_WORDS.callOn} <LocalTime iso={call.startsAt.toISOString()} />
-                  </Link>
-                ) : tip ? (
-                  // A tip (plans/44): kept like a contribution, and named by the call it was given for.
-                  <Link href={`/calls/${tip.callId}/results`} className="underline underline-offset-2" data-tip>
-                    Tip for the call{tip.callStartsAt ? <> on <LocalTime iso={tip.callStartsAt.toISOString()} /></> : null}
-                  </Link>
-                ) : payment.kind === "contribution" ? (
-                  // A contribution to her project: it has no call to link to either.
-                  <span data-contribution>
-                    Contribution{project ? <> to &ldquo;{project}&rdquo;</> : null}
-                    {payment.chargedAt ? <>, taken <LocalTime iso={payment.chargedAt.toISOString()} /></> : null}
-                  </span>
-                ) : (
-                  // A membership month's unused time that expired: it has no call to link to.
-                  <span data-expired-time>
-                    {payment.kind === "member_month" ? EARNINGS_WORDS.monthTime : EARNINGS_WORDS.expiredTime}
-                    {month?.endsAt ? (
-                      <>
-                        {EARNINGS_WORDS.monthTo} <LocalTime iso={month.endsAt.toISOString()} />
-                      </>
-                    ) : null}
-                  </span>
-                )}
-                {addedTime ? EARNINGS_WORDS.addedTime : ""}, {withOwnMoney(formatMoney(shareCents), own)}:{" "}
-                {heldBack === "dispute" ? (
+            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own, addedTime }) => {
+              /** A name or a reason with one moment in it, in the language the whole line is written in. */
+              const timed = (sentence: string, at: Date) => <TimedSentence sentence={sentence} at={at} language={line.written} />;
+              // What the money is for. Each reading is its own whole sentence.
+              const what = call ? (
+                <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
+                  {timed(addedTime ? line.names.callAdded : line.names.call, call.startsAt)}
+                </Link>
+              ) : tip ? (
+                // A tip (plans/44): kept like a contribution, and named by the call it was given for.
+                <Link href={`/calls/${tip.callId}/results`} className="underline underline-offset-2" data-tip>
+                  {tip.callStartsAt ? timed(line.webNames!.tipOn, tip.callStartsAt) : line.webNames!.tip}
+                </Link>
+              ) : payment.kind === "contribution" ? (
+                // A contribution to her project: it has no call to link to either.
+                // (Her project's name goes into the sentence's blank as the letters it is.)
+                <span data-contribution>
+                  {payment.chargedAt ? (
+                    <TimedSentence sentence={project ? line.webNames!.contributionToTaken : line.webNames!.contributionTaken} values={project ? { project } : {}} at={payment.chargedAt} language={line.written} />
+                  ) : project ? (
+                    say(line.webNames!.contributionTo, { project }, line.written)
+                  ) : (
+                    line.webNames!.contribution
+                  )}
+                </span>
+              ) : (
+                // A membership month's unused time that expired: it has no call to link to.
+                <span data-expired-time>
+                  {month?.endsAt ? timed(payment.kind === "member_month" ? line.names.monthTo : line.names.expiredTo, month.endsAt) : payment.kind === "member_month" ? line.names.month : line.names.expired}
+                </span>
+              );
+              // Why it is not ready.
+              const why =
+                heldBack === "dispute" ? (
                   disputePage.has(payment.id) ? (
                     <Link href={disputePage.get(payment.id)!.path} className="underline underline-offset-2" data-dispute-link>
-                      {disputePage.get(payment.id)!.lost ? EARNINGS_WORDS.disputeLost : EARNINGS_WORDS.disputeOpen}
+                      {disputePage.get(payment.id)!.lost ? line.reasons.disputeLost : line.reasons.disputeOpen}
                     </Link>
                   ) : (
-                    EARNINGS_WORDS.disputeOpen
+                    line.reasons.disputeOpen
                   )
                 ) : heldBack === "refund" ? (
-                  EARNINGS_WORDS.refundOnItsWay
+                  line.reasons.refundOnItsWay
                 ) : heldBack === "founder" ? (
-                  `held back by ${APP_NAME} for now`
+                  line.reasons.heldByApp
                 ) : heldBack === "request" ? (
-                  EARNINGS_WORDS.request
+                  line.reasons.request
                 ) : heldBack === "answer_applying" ? (
-                  EARNINGS_WORDS.answerApplying
+                  line.reasons.answerApplying
                 ) : heldBack === "being_sent" ? (
-                  EARNINGS_WORDS.beingSent
+                  line.reasons.beingSent
                 ) : heldBack === "at_stripe" ? (
                   // Paid in the host's own name (plans/78): Connect's own wait is over, or ends sooner than Stripe's.
                   payment.hostAvailableAt ? (
-                    <>
-                      {EARNINGS_WORDS.atStripeFrom} <LocalTime iso={payment.hostAvailableAt.toISOString()} />
-                    </>
+                    timed(line.reasons.atStripeFrom, payment.hostAvailableAt)
                   ) : (
-                    EARNINGS_WORDS.atStripe
+                    line.reasons.atStripe
                   )
                 ) : payment.transferDueAt ? (
-                  <>
-                    {EARNINGS_WORDS.readyOn} <LocalTime iso={payment.transferDueAt.toISOString()} />
-                  </>
+                  timed(line.reasons.readyOn, payment.transferDueAt)
                 ) : (
-                  EARNINGS_WORDS.notYet
-                )}
-              </li>
-            ))}
+                  line.reasons.notYet
+                );
+              return (
+                <li key={payment.id}>
+                  {/* One whole sentence, "Call on …, $12.38: ready on …", with its two places drawn here. */}
+                  <Marked sentence={line.frame(withOwnMoney(formatMoney(shareCents), own))} marks={{ what: () => what, why: () => why }} />
+                </li>
+              );
+            })}
           </ul>
         </details>
       )}
@@ -162,22 +195,23 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
       {collection && (
         <p className="mt-4" data-last-collection>
           <span className="font-medium">
-            {EARNINGS_WORDS.lastHead} <LocalTime iso={collection.last.acceptedAt.toISOString()} />:
+            <TimedSentence sentence={box.lastHead} at={collection.last.acceptedAt} language={language} />
           </span>{" "}
           {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
-          {lastCollectionWords(collection.last, formatMoney)}
+          {said.last(collection.last, formatMoney)}
           {/* A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78). */}
-          {collection.last.startedAs === "helper" && <span data-started-by-connect> {collection.last.ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}</span>}
+          {collection.last.startedAs === "helper" && <span data-started-by-connect> {said.startedByApp(collection.last.ownAccount)}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}
           {tooSoon && !would && (
             <>
               {" "}
-              {EARNINGS_WORDS.collectAgain} <LocalTime iso={collection.againAt.toISOString()} />.
+              <TimedSentence sentence={terms.collectAgain} at={collection.againAt} language={language} />
             </>
           )}
         </p>
       )}
 
+      {/* plans/171, part 4. */}
       {takeBacks.length > 0 && (
         <div className="mt-4" data-take-backs>
           <p className="font-medium">{OWED_WORDS.listTitle}</p>
@@ -197,12 +231,12 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
 
       {ownAccount ? (
         <p className="mt-4 opacity-70" data-earnings-own-account>
-          {EARNINGS_WORDS.afterOwnAccount}
+          {terms.afterOwnAccount}
         </p>
       ) : abroad ? (
         // No number of days is promised to a host abroad: it was only ever measured for hosts in the United States.
         <p className="mt-4 opacity-70" data-earnings-abroad>
-          {EARNINGS_WORDS.afterAbroad}
+          {terms.afterAbroad}
         </p>
       ) : null}
     </div>
