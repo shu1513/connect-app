@@ -34,6 +34,11 @@ import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, stand
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
+import { PROJECT_REFUSALS } from "@/lib/projects/refusal-words";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
+import { REPORT_REFUSALS } from "./report-sentences";
 
 /**
  * A report was not taken, or a step of the founder's was refused, in a sentence that can be read. Nothing was changed.
@@ -41,7 +46,10 @@ import { Refusal } from "@/lib/home/refusal";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). What a person's report is refused with is made that way (piece 4g): the area
+ * "report-refusals", and four sentences other refusal areas already hold ("Call not found.", "Request not found.",
+ * "Post not found.", "Choose a reason."). What the founder's own steps are refused with is a finished text, shown
+ * as it is, in English: only she reads it.
  */
 export class ReportError<T extends string = string> extends Refusal<T> {}
 
@@ -58,6 +66,10 @@ export const REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
 
+// The labels are the founder's: her list of reports and her urgent email read them, in English. The person who
+// reports reads each reason in their own language, by its key (`reasonSaid`, ./report-words.ts; the area "report").
+// Only the key is saved.
+
 /**
  * A reason as the founder's urgent email names it: its label in the table above, found by the reason's key, in
  * small letters. The founder reads English whatever language the reporter read the form in, so the email asks this
@@ -68,11 +80,11 @@ export const reasonForStaff = (key: ReportReason): string => REPORT_REASONS.find
 const TEXT_MAX = REPORT_TEXT_MAX;
 const REPORTS_PER_DAY = 10;
 
-/** What a report about a post says when the post cannot be seen (any more) by the person reporting it. */
-export const POST_NOT_FOUND = "Post not found.";
+/** What a report about a post says when the post cannot be seen (any more) by the person reporting it. The sentence stands once, among what a host's project is refused with. */
+export const POST_NOT_FOUND = PROJECT_REFUSALS.postNotFound;
 
-/** What a report from a request says when the request is not this person's to report from. */
-export const REQUEST_NOT_FOUND = "Request not found.";
+/** What a report from a request says when the request is not this person's to report from. The sentence stands once, among what asking for a call is refused with. */
+export const REQUEST_NOT_FOUND = BOOKING_REFUSALS.requestNotFound;
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -82,7 +94,7 @@ function appUrl(): string {
 async function reportedPersonFor(reporterId: string, context: string, contextId: string): Promise<{ reportedId: string; snapshot: Record<string, unknown> }> {
   if (context === "call") {
     const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, contextId));
-    if (!call || (call.hostId !== reporterId && call.customerId !== reporterId)) throw new ReportError("Call not found.");
+    if (!call || (call.hostId !== reporterId && call.customerId !== reporterId)) throw new ReportError(ENDED_REFUSALS.callNotFound);
     const [booking] = await db.select({ note: schema.bookings.note, id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
     const reportedId = call.hostId === reporterId ? call.customerId : call.hostId;
     return {
@@ -114,7 +126,7 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
   if (context === "profile") {
     // Only a page anyone can see can be reported from its address; a hidden or waiting profile gives nothing away.
     const profile = await publicProfile(contextId);
-    if (!profile) throw new ReportError("Profile not found.");
+    if (!profile) throw new ReportError(REPORT_REFUSALS.profileNotFound);
     // With the id of the photo that was showing (plans/29). The photo itself is not copied: one the host removes or replaces afterwards is gone.
     return { reportedId: profile.userId, snapshot: { photoId: (await photosOf([profile.userId])).get(profile.userId) ?? null } };
   }
@@ -155,10 +167,10 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
     // the report is read inside the report's own step, under the conversation's lock (`keepMessages`), and never
     // goes into this copy: the founder's list reads every open report whole.
     const found = await reportableMessage(db, reporterId, contextId);
-    if (!found) throw new ReportError(new MessageGoneError().message);
+    if (!found) throw new ReportError(REPORT_REFUSALS.messageGone);
     return { reportedId: found.writerId, snapshot: { message: { conversationId: found.conversationId, number: found.number } } };
   }
-  throw new ReportError("Report not understood.");
+  throw new ReportError(REPORT_REFUSALS.notUnderstood);
 }
 
 export type ReportOutcome = {
@@ -187,15 +199,15 @@ export type ReportOutcome = {
  */
 export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);
-  if (!reason) throw new ReportError("Choose a reason.");
+  if (!reason) throw new ReportError(REFUND_REFUSALS.chooseReason);
   const text = input.text.replace(/\s+/g, " ").trim();
-  if (text.length > TEXT_MAX) throw new ReportError(`Please keep it under ${TEXT_MAX} characters.`);
+  if (text.length > TEXT_MAX) throw new ReportError(REPORT_REFUSALS.tooLong, { max: TEXT_MAX });
   const standIn = reason.key === STAND_IN;
-  if (standIn && input.context !== "call") throw new ReportError(STAND_IN_WORDS.notForYou);
+  if (standIn && input.context !== "call") throw new ReportError(REPORT_REFUSALS.standInNotForYou);
   // A report about a text post names it by the post's own number as the database spells it: it is counted by it.
   const textPostId = input.context === TEXT_POST_PLACE ? input.contextId.toLowerCase() : null;
   const { reportedId, snapshot } = await reportedPersonFor(input.reporterId, input.context, input.contextId);
-  if (reportedId === input.reporterId) throw new ReportError("You cannot report yourself.");
+  if (reportedId === input.reporterId) throw new ReportError(REPORT_REFUSALS.self);
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
   const full = { ...snapshot, profile: profile ? { displayName: profile.displayName, handle: profile.handle, about: profile.about } : null };
 
@@ -210,15 +222,16 @@ export async function createReport(input: { reporterId: string; context: string;
     if (standIn) {
       await lockMonthsOfCall(tx, input.contextId);
       const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.contextId)).for("update");
-      const refusal = call ? await standInRefusal(tx, input.reporterId, call, input.now) : STAND_IN_WORDS.notForYou;
-      if (refusal) throw new ReportError(refusal);
+      const refusal = call ? await standInRefusal(tx, input.reporterId, call, input.now) : new Refusal(REPORT_REFUSALS.standInNotForYou);
+      // (The same sentence of the area "report-refusals", with the report's number where it names one.)
+      if (refusal) throw new ReportError(refusal.sentence, refusal.values);
       callId = call.id;
     }
     const [{ today }] = await tx
       .select({ today: sql<number>`count(*)::int` })
       .from(schema.reports)
       .where(and(eq(schema.reports.reporterId, input.reporterId), gt(schema.reports.createdAt, new Date(input.now.getTime() - 24 * 3_600_000))));
-    if (today >= REPORTS_PER_DAY) throw new ReportError("You have sent a lot of reports today. If something urgent is happening, write to " + SUPPORT_EMAIL + ".");
+    if (today >= REPORTS_PER_DAY) throw new ReportError(REPORT_REFUSALS.tooMany, { supportEmail: SUPPORT_EMAIL });
     // Such a report and the post's pictures are changed under the post's lock, taken before the report is written (picture-steps.ts).
     const marksPictures = input.context === "post" && reason.key === "under18";
     if (marksPictures) await lockPost(tx, input.contextId);
@@ -243,7 +256,7 @@ export async function createReport(input: { reporterId: string; context: string;
     // the message has gone in the meantime, the whole step is undone and no report is written.
     if (input.context === "message") {
       await keepMessages(tx, row.id, input.reporterId, input.contextId).catch((error) => {
-        throw error instanceof MessageGoneError ? new ReportError(error.message) : error;
+        throw error instanceof MessageGoneError ? new ReportError(REPORT_REFUSALS.messageGone) : error;
       });
     }
     if (reason.urgent) {

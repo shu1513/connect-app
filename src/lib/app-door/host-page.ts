@@ -10,8 +10,8 @@
 import { partOfferLine } from "@/lib/membership/part-words";
 import { mayMessageHost } from "@/lib/conversations/send";
 import { hasBlocked } from "@/lib/follows/follows";
-import { END_WORDS } from "@/lib/call-page/end-words";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockWhatSaid, byName } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import "server-only";
 import { askTitleSaid, notTakingSaid } from "@/lib/home/host-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -163,6 +163,8 @@ export async function hostPageFor(
   // "Available now" also follows the apps' own switch; memberships follow theirs.
   const now = switches.availableNow ? page.now : null;
   const memberships = switches.memberships !== "off";
+  // The question before a block, and its two buttons (the areas "block" and "block-terms"; plans/171, part 4, piece 4g).
+  const blocking = blockSaidIn(language);
   const member = memberships ? memberView : null;
   // Where the apps may not take a monthly payment ("use only"), a month whose money is only held cannot be booked
   // from: the first booking of such a month takes the payment. Its times are then not offered here. Asked of the
@@ -215,7 +217,7 @@ export async function hostPageFor(
     // Blocking her from her page, beside the report link (plans/120, decision 29); not once the viewer has blocked her.
     block:
       viewer && viewer.id !== profile.userId && profile.openToAll && !viewerBlocks
-        ? { label: say(said.block, { name: profile.displayName }, language), sure: END_WORDS.blockWhat(profile.displayName, { memberships }, "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+        ? { label: say(said.block, { name: profile.displayName }, language), sure: blockWhatSaid(blocking, byName(profile.displayName), "host", memberships), yes: blocking.own.yes, no: blocking.shared.notNow }
         : null,
     // A shared link leads to her page on the web: the same address the website's "Share my link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,

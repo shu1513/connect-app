@@ -8,6 +8,7 @@
  */
 import { HOST_REQUESTS_WORDS as W } from "@/lib/home/host-requests-words";
 import { say } from "@/lib/home/say";
+import { VIDEO_WORDS } from "@/lib/posts/video-words";
 import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
 import { LIMITS } from "./rules";
 
@@ -26,8 +27,8 @@ export const HOST_NOTE_WORDS = {
   field: W.noteField,
   /** Under Creator Blvd's own sentence: her words, as hers. */
   wrote: (hostName: string, text: string) => say(W.wrote, { host: hostName, text }, "en"),
-  // plans/171, part 4.
-  report: "Report",
+  /** Under her words, the way to the report form: the word of a video's "Report" (the area "videos"), which every screen now reads from there. */
+  report: VIDEO_WORDS.report,
   /** What a note that is too long is refused with (the area "host-request-refusals"), in English. */
   tooLong: say(HOST_REQUEST_REFUSALS.noteTooLong, { max: LIMITS.noteMax }, "en"),
 } as const;

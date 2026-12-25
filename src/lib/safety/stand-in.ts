@@ -25,7 +25,9 @@ import { refundReason } from "@/lib/payments/founder-refund";
 import { lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
+import { Refusal } from "@/lib/home/refusal";
 import { AUTO_PAUSE } from "./auto-pause-rules";
+import { REPORT_REFUSALS } from "./report-sentences";
 import { reallyPaidCall } from "./paid-call";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
@@ -33,23 +35,23 @@ type Reader = Pick<typeof db, "select">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Why this person cannot choose the reason for this call, in the sentence they are told; null when
- * they can. Only the call's customer, once for each call, and only when the room's log shows him
+ * Why this person cannot choose the reason for this call, as a refusal that knows its sentence (the area
+ * "report-refusals": whoever catches it says it in the reader's language); null when they can. Only the call's customer, once for each call, and only when the room's log shows him
  * and the host in the room at the same moment (decision 2; `wereTogether` says what counts).
  */
-export async function standInRefusal(reader: Reader, reporterId: string, call: Pick<Call, "id" | "hostId" | "customerId">, now: Date): Promise<string | null> {
-  if (call.customerId !== reporterId) return STAND_IN_WORDS.notForYou;
+export async function standInRefusal(reader: Reader, reporterId: string, call: Pick<Call, "id" | "hostId" | "customerId">, now: Date): Promise<Refusal | null> {
+  if (call.customerId !== reporterId) return new Refusal(REPORT_REFUSALS.standInNotForYou);
   const [earlier] = await reader
     .select({ reference: schema.reports.reference })
     .from(schema.reports)
     .where(and(eq(schema.reports.reporterId, reporterId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.contextId, call.id)));
-  if (earlier) return STAND_IN_WORDS.already(earlier.reference);
+  if (earlier) return new Refusal(REPORT_REFUSALS.standInAlready, { reference: String(earlier.reference) });
   const events = await reader
     .select({ type: schema.attendanceEvents.type, identity: schema.attendanceEvents.participantIdentity, sessionId: schema.attendanceEvents.participantSessionId, at: schema.attendanceEvents.providerTime })
     .from(schema.attendanceEvents)
     .where(eq(schema.attendanceEvents.callId, call.id));
   const together = wereTogether(call, events.map((event) => ({ type: event.type, identity: event.identity, sessionId: event.sessionId, time: event.at.getTime() })), now.getTime());
-  return together ? null : STAND_IN_WORDS.notForYou;
+  return together ? null : new Refusal(REPORT_REFUSALS.standInNotForYou);
 }
 
 /** Whether the report form offers this person the reason for this call. (The server decides again when the report is sent.) */

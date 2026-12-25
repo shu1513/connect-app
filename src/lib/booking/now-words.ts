@@ -27,6 +27,8 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { AVAILABLE_NOW_TERMS } from "./available-now-terms";
 import { answerWithinCut, AVAILABLE_NOW_WORDS as HOST_NOW, cannotSaid, introSaid, requestsHeadingSaid } from "@/lib/home/available-now-words";
 import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { BLOCKING_WORDS } from "@/lib/safety/block-sentences";
+import { declineAndBlockSureSaid, ENGLISH_BLOCK } from "@/lib/safety/block-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { HOST_REQUESTS_WORDS, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
@@ -131,15 +133,17 @@ export const NOW_WORDS = {
   arrived: { title: "A request for a call now", words: say(HOST_NOW.arrived.words, { minutes: NOW.answerMinutes }, "en"), open: HOST_NOW.arrived.open, later: "Later" },
 
   // --- The host's side: blocking the person who asks ---
-  // plans/171, part 4. (No screen offers "Decline and block" since 20 December 2026; the step and its words stay for a page or a copy of the app that still does.)
-  declineAndBlock: "Decline and block",
+  // The sentences stand in the area "block" (plans/171, part 4, piece 4g; src/lib/safety/block-sentences.ts, under
+  // `now`), with "No" from the area "ended": here in English under their old names. (No screen offers "Decline and
+  // block" since 20 December 2026; the step and its words stay for a page or a copy of the app that still does.)
+  declineAndBlock: BLOCKING_WORDS.now.declineAndBlock,
   /** Asked before declining and blocking. (The app has no account page with the blocks on it yet.) */
-  blockSure: (name: string, where: Where) => `Decline this call and block ${name}? They will not be able to ask you for a call again.${where === "app" ? "" : " You can undo a block on your account page."}`,
-  blockYes: "Yes, decline and block",
-  blockNo: "No",
-  blockFailed: "The call was declined, but the block did not go through.",
-  blockAgain: "Try the block again",
-  declinedAndBlocked: "Declined and blocked. They cannot ask you for a call again.",
+  blockSure: (name: string, where: Where) => declineAndBlockSureSaid(ENGLISH_BLOCK, name, where === "app" ? "app" : "web"),
+  blockYes: BLOCKING_WORDS.now.yes,
+  blockNo: ENGLISH_BLOCK.shared.no,
+  blockFailed: BLOCKING_WORDS.now.failed,
+  blockAgain: BLOCKING_WORDS.now.again,
+  declinedAndBlocked: BLOCKING_WORDS.now.done,
 
   // The line of one such request in the list "Requests for calls" and on Home, which follows the customer's name
   // there: that list's own sentence (the area "host-requests"), in English. `per15`: "$20.00".

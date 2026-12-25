@@ -1,6 +1,8 @@
 import { blockAction } from "@/app/report/actions";
-import { END_WORDS } from "@/lib/call-page/end-words";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { viewerLanguage } from "@/lib/language";
+import { blockWhatWebSaid } from "@/lib/safety/block-web";
+import { blockLabelSaid, blockTitleSaid, byName } from "@/lib/safety/block-words";
+import { blockSaidIn, blockWebSaidIn } from "@/lib/safety/said";
 import { BlockSure } from "./block-sure";
 
 /**
@@ -10,18 +12,23 @@ import { BlockSure } from "./block-sure";
  * `other`: who would be blocked, a host or a customer of the person who reads this. The sentence differs: a customer
  * who blocks a host is told that his calls with her are cancelled as his own cancellations.
  *
- * `label`: the link's own words in the reader's language, from a page that has moved them (a host's page: plans/171,
- * piece 2e). The box that asks first is part 4 of that plan, and English until then.
+ * `label`: the link's own words, from a page that has made them already (a host's page: plans/171, piece 2e).
+ *
+ * The link and the box that asks first are said in the reader's language (plans/171, part 4, piece 4g: the areas
+ * "block" and, for what the block ends, "block-web-terms", which is the website's alone because it names the
+ * monthly contribution of a project).
  */
-export function BlockButton({ userId, name, back, other, label }: { userId: string; name: string; back: string; other: "host" | "customer"; label?: string }) {
+export async function BlockButton({ userId, name, back, other, label }: { userId: string; name: string; back: string; other: "host" | "customer"; label?: string }) {
+  const language = await viewerLanguage();
+  const said = blockSaidIn(language);
   return (
     <form action={blockAction} className="inline">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="back" value={back} />
       <BlockSure
-        label={label ?? BLOCK_WORDS.label(name)}
+        label={label ?? blockLabelSaid(said, name)}
         className="underline underline-offset-2"
-        sure={{ title: BLOCK_WORDS.title(name), words: END_WORDS.blockWhat(name, undefined, other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }}
+        sure={{ title: blockTitleSaid(said, name), words: blockWhatWebSaid(blockWebSaidIn(language), byName(name), other), yes: said.own.yes, no: said.shared.notNow }}
       />
     </form>
   );

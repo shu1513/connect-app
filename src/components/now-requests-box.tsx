@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
+import { clockOf } from "@/lib/booking/now-words";
 import { answerWithinSaid, asCustomerParts, askingNamesSaid, requestsHeadingSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
 import { say } from "@/lib/home/say";
 import { AboutCustomer } from "./about-customer";
@@ -105,8 +105,7 @@ export function NowRequestsBox(props: { said: AvailableNowSaid | null; open: boo
               {props.problem}
               {props.retryBlock && (
                 <button type="button" onClick={() => props.onAnswer(props.retryBlock!, "block")} disabled={busy !== null} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
-                  {/* plans/171, part 4. */}
-                  {NOW_WORDS.blockAgain}
+                  {said.blockAgain}
                 </button>
               )}
             </p>

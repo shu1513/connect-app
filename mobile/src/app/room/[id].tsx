@@ -23,11 +23,6 @@ import { justStarted, stayedHere, takeStraightIn } from "@/lib/straight-in";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** The two buttons under the server's sentence when a face check is asked before a call (plans/62-stand-in-hosts.md, part 4, decision 35). */
-// plans/171, part 4: the face check, moved later.
-const FACE_CHECK_BUTTON = "Do the face check";
-const FACE_CHECK_DONE = "I have done it: join the call";
-
 /**
  * The call itself (plans/45-phone-apps/09-the-call.md): the check before entering, the call, and
  * its end. It is the same room the website enters: one person can be here and the other there.
@@ -54,6 +49,9 @@ function OneRoom({ id }: { id: string }) {
   const own = useWords("room");
   const callWords = useWords("call");
   const everyScreen = useWords("app");
+  // The two buttons under the server's sentence when a face check is asked before a call (plans/62-stand-in-hosts.md,
+  // part 4, decision 35), in the reader's language: the area "safety-app" (plans/171, part 4, piece 4g).
+  const faceWords = useWords("safety-app");
   const language = useLanguage();
   const [room, setRoom] = useState<AppRoom | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -711,8 +709,8 @@ function OneRoom({ id }: { id: string }) {
       {facePage ? (
         // In place of the camera check, which would hold the camera the browser needs.
         <>
-          <Button label={FACE_CHECK_BUTTON} disabled={joining} onPress={() => void doFaceCheck()} />
-          <Button label={FACE_CHECK_DONE} kind="plain" disabled={joining} onPress={() => void join()} />
+          <Button label={faceWords.faceCheck} disabled={joining} onPress={() => void doFaceCheck()} />
+          <Button label={faceWords.faceCheckDone} kind="plain" disabled={joining} onPress={() => void join()} />
         </>
       ) : (
         <Lobby words={words} joining={joining} straight={fromRing && justStarted(startsAt, now ?? Date.parse(room.serverNow))} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={(byItself) => void join(byItself === true)} />

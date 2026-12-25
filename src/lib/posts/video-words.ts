@@ -10,7 +10,7 @@
  * "Connect my YouTube" as the reader's screen says it (the area "accounts", `connect`).
  *
  * Not here: the feed's own words, text posts and "Insights" (./words.ts: piece 3u of that plan), and the sentence
- * above a report of a video (the report's page is part 4).
+ * above a report of a video (the area "report-terms", with the report's page: part 4, piece 4g).
  *
  * Nothing in it is about a project, a diary, a contribution or a tip. Sentences only. Imports nothing.
  */

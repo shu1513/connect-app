@@ -116,6 +116,8 @@ export type AvailableNowSaid = {
   comma: string;
   /** What switching it on means for her pay while a call now is paid for afterwards: two paragraphs (the area "available-now-terms"). */
   payAfter: readonly [string, string];
+  /** "Try the block again": beside the sentence that a decline went through and its block did not (the area "block"). */
+  blockAgain: string;
   language: string;
 };
 

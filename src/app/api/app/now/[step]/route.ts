@@ -6,7 +6,6 @@ import { switchRefusalSaid } from "@/lib/booking/available-now-said";
 import { BookingError } from "@/lib/booking/bookings";
 import { answerNow, availableAgain, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { isUuid } from "@/lib/booking/rules";
 import { words } from "@/words/areas";
 
@@ -38,8 +37,8 @@ const ANSWER = ["accept", "decline", "block"] as const;
  * Every answer and every refusal is in the asker's language (plans/171, part 3, piece 3q): a refusal that knows
  * its sentence says it (what the switch is refused with, the area "available-now-refusals"; what "Accept" and
  * "Decline" are refused with, "host-request-refusals"); "Something went wrong. Nothing was changed. Please try
- * again." is a request's own, and "Something went wrong. Please try again." the sign-in pages'. English still:
- * what is said after a block (part 4).
+ * again." is a request's own, and "Something went wrong. Please try again." the sign-in pages'. What is said
+ * after "Decline and block" is the area "block" (part 4, piece 4g).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[step]">) {
   const { step } = await ctx.params;
@@ -79,8 +78,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
     if (!panel) return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
     const body: AppNowAnswered = {
       callId: done.kind === "accepted" ? done.callId : null,
-      // (What is said after a block is English: plans/171, part 4.)
-      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : words(language, "host-requests").declined,
+      notice: done.kind === "block_failed" ? words(language, "block").now.failed : done.kind === "accepted" ? null : answering === "block" ? words(language, "block").now.done : words(language, "host-requests").declined,
       blockAgain: done.kind === "block_failed" ? given.id : null,
       now: panel,
     };

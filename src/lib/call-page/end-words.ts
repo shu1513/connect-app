@@ -11,8 +11,10 @@
  * reads them for a language). `ENGLISH_END` is the same in English, and `END_WORDS` is English in the form the
  * code had before: for the screens that are not moved yet, for logs and for the check scripts.
  *
- * What stays English here whoever reads: every sentence about "Report" and "Block" (part 4 of that plan), and
- * what the founder's own view of a call says.
+ * The sentences about "Report" and "Block" stand in areas of their own (plans/171, part 4, piece 4g: "report",
+ * "report-terms", "block", "block-terms" and the website's "block-web-terms"; src/lib/safety). Their entries of
+ * `END_WORDS` are English in the form the code had before, made from those. What stays English here whoever
+ * reads: what the founder's own view of a call says.
  *
  * Every sentence about money is true in every case it is shown in: where the amount still depends
  * on something that is not known yet (was the host in the call at that moment?), the sentence
@@ -24,11 +26,13 @@
  * (`lowered`, `not_lowered`) stay: such a call keeps its amount, and its page still says why.
  */
 import { cancellationOutcome } from "@/lib/payments/rules";
-import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
 import { END_NOW_TERMS_WORDS, type EndNowTermsWords } from "@/lib/home/end-now-terms-words";
 import { ENDED_WORDS, type EndedWords } from "@/lib/home/ended-words";
 import { say } from "@/lib/home/say";
+import { blockWhatWebSaid, ENGLISH_BLOCK_WEB } from "@/lib/safety/block-web";
+import { blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockWhatSaid, byName, ENGLISH_BLOCK, reportOrBlockSaid } from "@/lib/safety/block-words";
+import { ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, reportWhatSaid } from "@/lib/safety/report-words";
 
 type Role = "host" | "customer";
 
@@ -154,18 +158,12 @@ export function whyWholeSaid(ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCu
   return viewer === "customer" ? ended.whyWholeYou : ended.whyWholeCustomer;
 }
 
-// plans/171, part 4: report and block, moved later.
-/** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
-const NO_MONEY = "A report does not change what this call is charged.";
-// plans/171, part 4: report and block, moved later.
-/** The one exception, made on purpose (plans/62-stand-in-hosts.md, part 1, decision 10). */
-const NO_MONEY_BUT = `A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while ${APP_NAME} looks into it.`;
-
 /**
  * In English, in the form the code had before plans/171, piece 2n: a text, or a function that fills one. What
  * the call's two people read after a call is taken from the two words objects, for the screens that are not
  * moved yet and for the check scripts; a moved screen reads `words(language, "ended")`. The sentences about
- * "Report" and "Block", and the founder's own view, are written here itself.
+ * "Report" and "Block" are taken from their own words objects (src/lib/safety); the founder's own view is written
+ * here itself.
  * Never listed as an area: it holds functions.
  */
 export const END_WORDS = {
@@ -183,44 +181,31 @@ export const END_WORDS = {
   /** The room had closed already when the button was pressed: nothing was ended, the call was simply over. */
   alreadyOver: ENDED_WORDS.alreadyOver,
   what: ENDED_WORDS.what,
-  // plans/171, part 4: report and block, moved later.
-  reportWhat: (name: string) => `Tell us what happened. Only our team reads it. Reporting also blocks ${name}.`,
+  reportWhat: (name: string) => reportWhatSaid(ENGLISH_REPORT, name),
   /** Under "Report [name]", for the customer of a call that is charged (`reportIsNotMoneyFor`): nothing promises a lower bill. */
-  reportNoMoney: NO_MONEY,
+  reportNoMoney: noMoneySaid(ENGLISH_REPORT, "no"),
   /** The same place and the report form, for the customer of a call with a price who may report that someone else took it. */
-  reportNoMoneyBut: NO_MONEY_BUT,
+  reportNoMoneyBut: noMoneyButSaid(ENGLISH_REPORT),
   /**
-   * What blocking ends between the two, said before it is done. One function for the website's sentence and for the
-   * phone app's, so that the two cannot drift apart (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
+   * What blocking ends between the two, said before it is done: the website's question (`blockWhatWebSaid`) and
+   * the phone app's (`blockWhatSaid`), each one whole sentence of its own words object, so that the two cannot
+   * drift apart (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
    * `forApp`: the app's sentence. It never names a contribution (projects are not in the apps), and names a
    * membership only while memberships are on for the apps.
    * `other`: who is being blocked. A host does not ask a customer for calls, so a customer who blocks a host is told
    * it the other way round. And his calls with her are cancelled as his own cancellations, not for free
    * (plans/143-a-block-follows-the-cancelling-rule.md): the sentence says so before he blocks.
    */
-  // plans/171, part 4: report and block, moved later.
-  blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer") => {
-    const ends = !forApp ? "membership or monthly contribution between you ends" : forApp.memberships ? "membership between you ends" : null;
-    const told = `${name} is told that those have ended, never that you blocked them.`;
-    if (other === "host") {
-      const calls = `Your calls with ${name} that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full.`;
-      return `You will have no more calls with ${name}, and ${name} can no longer write to you. ${calls} ${ends ? `Any ${ends}. ` : ""}${told}`;
-    }
-    return `${name} can no longer ask you for calls or write to you. Your other calls with ${name} that are still to come are cancelled at no charge${ends ? `, and any ${ends}` : ""}. ${told}`;
-  },
+  blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer") =>
+    forApp ? blockWhatSaid(ENGLISH_BLOCK, byName(name), other, forApp.memberships) : blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName(name), other),
   /** The block stands. Nothing more is claimed: whether every call still to come was cancelled is said when the block is made. */
-  // plans/171, part 4: report and block, moved later.
-  blocked: (name: string) => `You have blocked ${name}.`,
-  // plans/171, part 4: report and block, moved later.
-  blockAgain: (name: string) => `Block ${name} again`,
+  blocked: (name: string) => blockedSaid(ENGLISH_BLOCK, name),
+  blockAgain: (name: string) => blockAgainSaid(ENGLISH_BLOCK, name),
   /** Under that button: what blocking again does, with nothing claimed about what the first block managed. */
   // (For a customer the try can cost what the first block would have: a call of his past its free time, plans/143.)
-  // plans/171, part 4: report and block, moved later.
-  blockAgainWhat: (name: string, other: "host" | "customer" = "customer") =>
-    `Blocking again tries once more to cancel any calls with ${name} that are still to come.${other === "host" ? " One you can no longer cancel for free is charged in full." : ""} ${name} is not told.`,
+  blockAgainWhat: (name: string, other: "host" | "customer" = "customer") => blockAgainWhatSaid(ENGLISH_BLOCK, byName(name), other),
   /** On the phone app's page of a call that is over: the way to the same choices later. */
-  // plans/171, part 4: report and block, moved later.
-  reportOrBlock: (name: string) => `Report or block ${name}`,
+  reportOrBlock: (name: string) => reportOrBlockSaid(ENGLISH_BLOCK, name),
   neither: ENDED_WORDS.neither,
   neitherWhat: (name: string) => say(ENDED_WORDS.neitherWhat, { name }, "en"),
   toResults: ENDED_WORDS.toResults,
@@ -254,9 +239,7 @@ export const END_WORDS = {
    * only taken from then on); "no" otherwise. One sentence for the website and the phone app: both ask on the call's
    * results.
    */
-  // plans/171, part 4: report and block, moved later.
-  thanksNoMoney: (refund: "no" | "now" | "later") =>
-    refund === "no" ? NO_MONEY : `${NO_MONEY} If something went wrong on this call, you can ask for a refund on its results page${refund === "later" ? ", once its booked time is over" : ""}.`,
+  thanksNoMoney: (refund: "no" | "now" | "later") => noMoneySaid(ENGLISH_REPORT, refund),
 
   /** Why a charge that includes the rest of the booking is what it is, on the receipt. */
   whyWhole: (viewer: Role | "admin") => whyWholeSaid(ENDED_WORDS, viewer),

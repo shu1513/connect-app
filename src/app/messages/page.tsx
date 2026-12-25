@@ -73,6 +73,8 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
   const anyNew = messages.length > 0 && (await unreadCount(user.id)) > 0;
   const language = await viewerLanguage();
   const said = words(language, "messages");
+  // "Report" under a host's own words: the word stands once, under a host's video (the area "videos").
+  const report = words(language, "videos").report;
   const conversations = await conversationsOf(user.id, said.nobody);
 
   return (
@@ -125,7 +127,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                     {/* Her own words come before the calendar, right under Creator Blvd's sentence. */}
                     {hostNotes.has(message.id) && (
                       <div className="mb-3">
-                        <HostNote note={hostNotes.get(message.id)!} />
+                        <HostNote note={hostNotes.get(message.id)!} report={report} />
                       </div>
                     )}
                     {mine && notice && (
@@ -138,7 +140,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                 ) : (
                   <p className="mt-3 whitespace-pre-line">{storedSaid(said, message.body)}</p>
                 )}
-                {!proposal && hostNotes.has(message.id) && <HostNote note={hostNotes.get(message.id)!} />}
+                {!proposal && hostNotes.has(message.id) && <HostNote note={hostNotes.get(message.id)!} report={report} />}
                 {!proposal && message.path && (
                   <p className="mt-3">
                     <Link href={message.path} className="inline-flex min-h-11 items-center underline underline-offset-2">

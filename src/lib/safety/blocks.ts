@@ -19,6 +19,7 @@ import { endContributionsBetween, letGoAll } from "@/lib/contributions/ending";
 import { endFollowInBlock } from "@/lib/follows/follows";
 import { Refusal } from "@/lib/home/refusal";
 import { cancelsAsOwn } from "./block-cost";
+import { BLOCK_REFUSALS } from "./block-sentences";
 
 /**
  * A block was refused, in a sentence the person can read. Nothing was changed.
@@ -26,7 +27,10 @@ import { cancelsAsOwn } from "./block-cost";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). Both are made that way (piece 4g): the area "block-refusals".
+ *
+ * What the block itself WRITES stays English: the reason a membership ends with, and the reason a request ends
+ * with, are saved and read again by rules.
  */
 export class BlockError<T extends string = string> extends Refusal<T> {}
 
@@ -40,9 +44,9 @@ export type Blocked = {
 
 export async function block(input: { blockerId: string; blockedId: string; now: Date }): Promise<Blocked> {
   const { blockerId, blockedId, now } = input;
-  if (blockerId === blockedId) throw new BlockError("You cannot block yourself.");
+  if (blockerId === blockedId) throw new BlockError(BLOCK_REFUSALS.self);
   const [other] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, blockedId));
-  if (!other) throw new BlockError("Person not found.");
+  if (!other) throw new BlockError(BLOCK_REFUSALS.personNotFound);
 
   const pair = or(
     and(eq(schema.bookings.hostId, blockerId), eq(schema.bookings.customerId, blockedId)),

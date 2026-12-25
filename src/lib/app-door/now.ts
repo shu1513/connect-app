@@ -34,6 +34,8 @@ import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { idNeededSaid } from "@/lib/safety/identity-said";
 import type { AppBookSummary, AppNow } from "./types";
+import { declineAndBlockSureSaid } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 
 /** How often the screen asks again while it is in front and this phone is not keeping a period alive (the website's page asks as often). */
 const NOW_REFRESH_SECONDS = 3;
@@ -46,14 +48,15 @@ const NOW_REFRESH_SECONDS = 3;
  * slide's and the box's own (the area "available-now"), what sliding it on means for her pay (the area
  * "available-now-terms"), the slide's name (a host card's word), "Decline" (the area "more-time") and the line
  * about the identity check (the area "id-check"), and a customer's "Rating: New" (the list of requests' word, the
- * area "host-requests"). English still, each named where it stands: what no screen draws any more, and the words
- * of blocking (part 4).
+ * area "host-requests"), and the words of "Decline and block" (the area "block", part 4, piece 4g; "No" is the
+ * area "ended"). English still, each named where it stands: what no screen draws any more.
  */
 export async function nowFor(host: { id: string }, place: string | null, now: Date, language: Language = ENGLISH): Promise<AppNow> {
   const said = words(language, "available-now");
   const title = words(language, "host-card").availableNow;
   const terms = words(language, "available-now-terms");
   const requests = words(language, "host-requests");
+  const blocking = blockSaidIn(language);
   // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
@@ -101,8 +104,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         idConfirmed: request.idConfirmed,
         note: request.about,
         respondBy: request.respondBy,
-        // plans/171, part 4.
-        blockSure: NOW_WORDS.blockSure(request.customerName, "app"),
+        blockSure: declineAndBlockSureSaid(blocking, request.customerName, "app"),
       })),
     },
     words: {
@@ -114,11 +116,10 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
       accept: said.accept,
       // ("Decline" stands once, where a host answers a request for more time.)
       decline: words(language, "more-time").decline,
-      // plans/171, part 4.
-      block: NOW_WORDS.declineAndBlock,
-      blockYes: NOW_WORDS.blockYes,
-      blockNo: NOW_WORDS.blockNo,
-      blockAgain: NOW_WORDS.blockAgain,
+      block: blocking.own.now.declineAndBlock,
+      blockYes: blocking.own.now.yes,
+      blockNo: blocking.shared.no,
+      blockAgain: blocking.own.now.again,
     },
     // (`title` and `later` are drawn by no screen any more: English, see `NOW_WORDS`.)
     arrived: { title: NOW_WORDS.arrived.title, words: say(said.arrived.words, { minutes: NOW.answerMinutes }, language), open: said.arrived.open, later: NOW_WORDS.arrived.later },

@@ -18,7 +18,8 @@ import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockAfterSaid } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { block, BlockError } from "@/lib/safety/blocks";
@@ -255,14 +256,15 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   }
 
   // Block: the other person of the request, once it was really sent (never from one that stopped at its card step).
-  // (plans/171, part 4: "Block", moved later.)
+  // (What the block did, and what it is refused with, in the asker's language: plans/171, part 4, piece 4g.)
   if (!mayBlockThrough(booking)) return notFound();
+  const blockSaid = blockSaidIn(language);
   try {
     const did = await block({ blockerId: me.id, blockedId: role === "host" ? booking.customerId : booking.hostId, now });
     // When a call between the two could not be cancelled yet, the sentence says to try again: the button stays for that.
-    return did.callsNotCancelled > 0 ? page(BLOCK_WORDS.after(did), { blockAgain: true }) : page(BLOCK_WORDS.after(did));
+    return did.callsNotCancelled > 0 ? page(blockAfterSaid(blockSaid, did), { blockAgain: true }) : page(blockAfterSaid(blockSaid, did));
   } catch (error) {
     if (!(error instanceof BlockError)) console.error("[safety] could not block from the app", error);
-    return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong);
+    return error instanceof BlockError ? refuseWith("not_valid", error, language) : refuse("not_valid", blockSaid.shared.wrong, undefined, language);
   }
 }

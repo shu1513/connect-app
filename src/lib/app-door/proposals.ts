@@ -209,7 +209,7 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
     noStarts,
     move: choosing && forCall && page.canChoose ? { line: moves.before, after: moves.after, same: said.terms.same, button: P.chooseSend } : null,
     book: choosing && !forCall && page.canChoose ? { handle: host.handle } : null,
-    ...(hostNote ? { note: appHostNote(hostNote) } : {}),
+    ...(hostNote ? { note: appHostNote(hostNote, language) } : {}),
     none: choosing ? { button: P.none } : null,
     takeBack: role === "sender" && state === "open" ? { button: P.takeBack } : null,
     link,

@@ -27,7 +27,6 @@ import { connectNewFor } from "./connect-messages";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { END_WORDS } from "@/lib/call-page/end-words";
 import { conversationFor, conversationsOf, type ConversationView, markShownUpTo, mayMarkShown, newConversationCount, refusedWords, setMuted, unshownLiesBefore, viewFor } from "@/lib/conversations/read";
 import { CONVERSATION } from "@/lib/conversations/rules";
 import { mayMessageHost, openConversation, sendMessage } from "@/lib/conversations/send";
@@ -40,15 +39,16 @@ import { fromAppSaid, namedSaid, newOnesSaid } from "@/lib/home/messages-words";
 import { say } from "@/lib/home/say";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockAfterSaid, blockLabelSaid, blockWhatSaid } from "@/lib/safety/block-words";
 import { block, BlockError } from "@/lib/safety/blocks";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { type AppRequest, appRequest, refuse } from "./gate";
 import { contactByKey, inSentences, named } from "./people";
 import { mayInApp } from "./rules";
 import type { AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppSwitches } from "./types";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { standIns } from "@/words/stand-ins";
 
 /** How long after an answer the app asks again while a conversation is in front. The website's page asks as often. */
@@ -158,9 +158,8 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
   if (!view) return null;
   const { conversation, role, facts, verdict, messages } = view;
   const other = otherOf(view, language);
-  // plans/171, part 4 (piece 4g): "Block" and its question are a block's words, still English, so the other person
-  // is named in English inside them.
-  const otherInBlock = other.english;
+  // "Block" and its question are a block's words (the areas "block" and "block-terms"; plans/171, part 4, piece 4g).
+  const blocking = blockSaidIn(language);
   // The name as it stands inside a sentence: in that sentence's language.
   const name = other.inWords;
   const book = await appBookWay(view, switches, now);
@@ -191,12 +190,13 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
       : null,
     // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
     // names a membership only while memberships are in the apps, and never names anything else that ends.
-    // plans/171, part 4 (piece 4g).
+    // (Where a name cannot be shown, "this customer" inside a sentence and "This customer" at the start of one: each
+    // its own form, in the asker's language.)
     block: mayBlock
-      ? { label: BLOCK_WORDS.label(otherInBlock.inWords), sure: inSentences(END_WORDS.blockWhat(otherInBlock.inWords, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), otherInBlock), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+      ? { label: blockLabelSaid(blocking, other.inWords), sure: blockWhatSaid(blocking, { name: other.inWords, first: other.first }, role === "host" ? "customer" : "host", switches.memberships !== "off"), yes: blocking.own.yes, no: blocking.shared.notNow }
       : null,
-    // plans/171, part 4 (piece 4g).
-    report: REPORT_WORDS.reportMessage,
+    // ("Report" stands once, under a host's video: the area "videos".)
+    report: words(language, "videos").report,
     // By the website's own test: never across a message this person has not been shown that lies before the stretch.
     shown: highest > ownMark && mayMarkShown(view) && view.firstNumber !== null ? { from: view.firstNumber, to: highest } : null,
     offline: { old: say(said.app.mayBeOld, { app: APP_NAME }, language), notConfirmed: said.notConfirmed, kept: said.notSentCopy },
@@ -303,18 +303,19 @@ export async function muteFor(person: { id: string }, conversationId: string, on
  * own function. Who that person is comes from the conversation; the app never names anyone.
  * Answers with the conversation as it now stands and what was done.
  *
- * `language`: the asker's, for the conversation. What was done is a block's own sentence, and still English.
+ * `language`: the asker's, for the conversation and for what was done (a block's own sentence, the areas "block"
+ * and "block-terms"; what a block is refused with, "block-refusals").
  */
 export async function blockFor(person: { id: string }, conversationId: string, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppConversation | null> {
   const conversation = await conversationFor(person.id, conversationId);
   if (!conversation) return null;
   const otherId = conversation.hostId === person.id ? conversation.customerId : conversation.hostId;
-  // plans/171, part 4 (piece 4g).
-  let notice: string = BLOCK_WORDS.done;
+  const blocking = blockSaidIn(language);
+  let notice: string = blocking.own.done;
   try {
-    notice = BLOCK_WORDS.after(await block({ blockerId: person.id, blockedId: otherId, now }));
+    notice = blockAfterSaid(blocking, await block({ blockerId: person.id, blockedId: otherId, now }));
   } catch (error) {
-    notice = error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
+    notice = error instanceof BlockError ? refusalSaid(error, language) : blocking.shared.wrong;
   }
   return conversationPageFor(person, conversation.id, switches, new Date(), { notice, language });
 }

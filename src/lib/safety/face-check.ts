@@ -34,6 +34,7 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { Refusal } from "@/lib/home/refusal";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
+import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
 import { FACE_TRIES, FACE_WORDS, mayDeclineFaceCheck, type StaffNote } from "./face-words";
 import { STAND_IN } from "./stand-in-words";
 import { switches } from "./switches";
@@ -44,7 +45,9 @@ import { switches } from "./switches";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). Every one is made that way (piece 4g): from the area "face-check-refusals", from the sentence
+ * an agreement was refused with (the area "agreement-refusals"), or, for a request only someone who writes a page
+ * could send, from the sentence under the box (the area "face-check-terms", which is shown in English there).
  */
 export class FaceCheckError<T extends string = string> extends Refusal<T> {}
 
@@ -90,17 +93,20 @@ export async function faceCheckState(hostId: string, callId: string, reader: Rea
  * keeps her out of this call, or null when she may enter. Every way into a room goes through the join check,
  * so a direct request for an entry pass gets the same answer.
  *
+ * `sentence`: in English, for logs and the check script. `refusal`: the same as a refusal that knows its sentence
+ * (the area "face-check-refusals"), which the door of a call says in the reader's language.
  * `canCheck`: a check can still be done for this call, so the call's screen shows the way to it. Not after
  * the last failed try: a button there would lead nowhere.
  */
-export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ sentence: string; canCheck: boolean } | null> {
+export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ sentence: string; refusal: FaceCheckError; canCheck: boolean } | null> {
   const state = await faceCheckState(hostId, call.id);
-  if (state.kind === "no_tries") return { sentence: FACE_WORDS.noTries(SUPPORT_EMAIL), canCheck: false };
+  const kept = (refusal: FaceCheckError, canCheck: boolean) => ({ sentence: refusal.message, refusal, canCheck });
+  if (state.kind === "no_tries") return kept(noTries(), false);
   if (state.kind !== "needed") return null;
   // Switched on but not set up: she is kept out all the same (a missing setting must never open the door), and
   // staff are told, once for each call, so that they set it up or switch the check off.
   if (!faceCheckConfigured()) await tellStaffNotSetUp(hostId, call);
-  return { sentence: FACE_WORDS.needed, canCheck: true };
+  return kept(new FaceCheckError(FACE_CHECK_REFUSALS.needed), true);
 }
 
 /** Staff are told that a host is kept out because the check is not set up: once for each call, and never in the way of what the host is answered. */
@@ -127,6 +133,7 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
 export async function tellHostOfFaceChecks(writer: Writer, hostId: string, reportId: string): Promise<void> {
   if ((await switches(writer)).faceCheckOff) return;
   const [host] = await writer.select({ name: schema.user.name, email: schema.user.email }).from(schema.user).where(eq(schema.user.id, hostId));
+  // plans/171, part 5.
   if (host) await queueEmail(writer, { to: host.email, subject: FACE_WORDS.hostSubject, text: FACE_WORDS.hostText(host.name, appUrl(), SUPPORT_EMAIL), key: `face-check:told:${reportId}` });
 }
 
@@ -151,9 +158,12 @@ export async function faceCheckFor(userId: string, callId: string, now: Date) {
   };
 }
 
-/** The sentence for a state in which no check can be started or finished. */
-function whyNot(state: FaceState): string {
-  return state.kind === "no_tries" ? FACE_WORDS.noTries(SUPPORT_EMAIL) : state.kind === "done" ? FACE_WORDS.done : FACE_WORDS.notNeeded;
+/** After the last failed try: the refusal with the number of tries and the support address. */
+const noTries = () => new FaceCheckError(FACE_CHECK_REFUSALS.noTries, { tries: FACE_TRIES, supportEmail: SUPPORT_EMAIL });
+
+/** The refusal for a state in which no check can be started or finished. */
+function whyNot(state: FaceState): FaceCheckError {
+  return state.kind === "no_tries" ? noTries() : new FaceCheckError(state.kind === "done" ? FACE_CHECK_REFUSALS.done : FACE_CHECK_REFUSALS.notNeeded);
 }
 
 /**
@@ -170,19 +180,19 @@ const proofOf = (userId: string, callId: string, sessionId: string, attempt: str
  */
 export async function startFaceCheck(input: { userId: string; callId: string; agreed: boolean; shown: string | null; now: Date }, services: FaceServices = amazonAndStripe): Promise<{ sessionId: string; attempt: string; proof: string }> {
   const found = await faceCheckFor(input.userId, input.callId, input.now);
-  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
-  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
-  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
+  if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
+  if (found.state.kind !== "needed") throw whyNot(found.state);
+  if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
   // Not set up: no check can be made, so no agreement to one is taken either. Trying again does not help, and she
   // is told so; staff are told here too (she may have come to the page without pressing "Join" first).
   if (!faceCheckConfigured()) {
     await tellStaffNotSetUp(input.userId, found.call);
-    throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
+    throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
   }
   if (!found.agreed) {
-    if (!input.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
+    if (!input.agreed) throw new FaceCheckError(FACE_CHECK_REFUSALS.agreeNeeded);
     await acceptFaceCheckNotice({ userId: input.userId, shown: input.shown, now: input.now }).catch((error) => {
-      throw error instanceof AgreementError ? new FaceCheckError(error.message) : error;
+      throw error instanceof AgreementError ? new FaceCheckError(error.sentence, error.values) : error;
     });
   }
   let sessionId: string;
@@ -190,7 +200,7 @@ export async function startFaceCheck(input: { userId: string; callId: string; ag
     sessionId = await services.createSession();
   } catch (error) {
     console.error(`[face check] Amazon could not start a check for call ${found.call.id} (${errorSummary(error)})`);
-    throw new FaceCheckError(FACE_WORDS.couldNot);
+    throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
   }
   const attempt = randomUUID();
   return { sessionId, attempt, proof: proofOf(input.userId, found.call.id, sessionId, attempt) };
@@ -207,20 +217,20 @@ export type FaceResult =
  */
 export async function finishFaceCheck(input: { userId: string; callId: string; sessionId: string; attempt: string; proof: string; now: Date }, services: FaceServices = amazonAndStripe): Promise<FaceResult> {
   const found = await faceCheckFor(input.userId, input.callId, input.now);
-  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
+  if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
   // Only a try this server started for this host and this call: a pass made for one call is of no use for another.
   const expected = Buffer.from(proofOf(input.userId, found.call.id, input.sessionId, input.attempt));
   const given = Buffer.from(input.proof);
-  if (!UUID.test(input.attempt) || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FaceCheckError(FACE_WORDS.notFinished);
+  if (!UUID.test(input.attempt) || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FaceCheckError(FACE_CHECK_REFUSALS.notFinished);
   const before = await resultOf(input.attempt, input.userId, found.call.id);
   if (before) return before;
   if (found.state.kind === "done") return { outcome: "passed" };
-  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
-  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
-  if (!found.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
+  if (found.state.kind !== "needed") throw whyNot(found.state);
+  if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
+  if (!found.agreed) throw new FaceCheckError(FACE_CHECK_REFUSALS.agreeNeeded);
   // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
   // (a setting taken away since this try began, or a server that does not have it).
-  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
+  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
 
   let outcome: "passed" | "failed" | "no_id_picture";
   try {
@@ -244,13 +254,13 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   } catch (error) {
     // (Only the kind of error is written: never anything Amazon or Stripe sent.)
     console.error(`[face check] the check for call ${found.call.id} could not be made (${errorSummary(error)})`);
-    throw new FaceCheckError(FACE_WORDS.couldNot);
+    throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
   }
   // Stripe has no picture of her face, or none Amazon can read: nothing can be compared by machine. That is not
   // a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
   if (outcome === "no_id_picture") {
     await tellStaff(db, input.userId, found.call, "no_id_picture");
-    throw new FaceCheckError(FACE_WORDS.noIdPicture(SUPPORT_EMAIL));
+    throw new FaceCheckError(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail: SUPPORT_EMAIL });
   }
   const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome });
   // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.
@@ -264,11 +274,12 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
  */
 export async function enterWithoutFaceCheck(input: { userId: string; callId: string; now: Date }): Promise<void> {
   const found = await faceCheckFor(input.userId, input.callId, input.now);
-  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
+  if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
   if (found.state.kind === "done") return;
-  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
-  if (!found.mayDecline) throw new FaceCheckError(FACE_WORDS.noElsewhere);
-  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
+  if (found.state.kind !== "needed") throw whyNot(found.state);
+  // (Only a request written by hand gets here: the page offers the button only where she may say no.)
+  if (!found.mayDecline) throw new FaceCheckError(FACE_CHECK_TERMS.noElsewhere);
+  if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
   await writeLine({ id: randomUUID(), userId: input.userId, call: found.call, outcome: "by_eye" });
 }
 
@@ -298,7 +309,7 @@ async function writeLine(input: { id: string; userId: string; call: Call; outcom
     if (written) return only(written);
     const state = await faceCheckState(userId, call.id, tx);
     if (state.kind === "done") return only({ outcome: "passed" });
-    if (state.kind !== "needed") throw new FaceCheckError(whyNot(state));
+    if (state.kind !== "needed") throw whyNot(state);
     await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
     if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
     if (outcome !== "failed") return only({ outcome });

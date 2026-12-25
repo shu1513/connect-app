@@ -67,6 +67,7 @@ import { DISPUTE_TITLES } from "../../../src/lib/home/dispute-titles";
 import { MESSAGES_WORDS } from "../../../src/lib/home/messages-words";
 import { HOST_MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/host-membership-app-words";
 import { MEMBER_BOOK_APP_WORDS } from "../../../src/lib/home/member-book-app-words";
+import { SAFETY_APP_WORDS } from "../../../src/lib/home/safety-app-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -182,6 +183,8 @@ export const APP_AREAS = {
   "host-membership-app": HOST_MEMBERSHIP_APP_WORDS,
   /** What the screen of a member's booking says by itself (part 4, piece 4c): the same. "My booking", "Open my booking", and that a booking that was sent may or may not have been made. It names no membership: every sentence of a membership on that screen is sent by the server, filled in, in the asker's language. */
   "member-book-app": MEMBER_BOOK_APP_WORDS,
+  /** A report and the face check before a call (part 4, piece 4g): the same. The server sends every sentence of the report form, of a block and of the face check; the app says from here what it says by itself: the line under "Not found" on the report screen, "The message: …" over the form, and the two buttons before a call that needs a face check. */
+  "safety-app": SAFETY_APP_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

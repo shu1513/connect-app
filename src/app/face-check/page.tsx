@@ -6,15 +6,22 @@ import { LegalText } from "@/legal/legal-text";
 import { parse } from "@/legal/parse";
 import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { readNotice } from "@/lib/notice";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
 import { faceCheckFor } from "@/lib/safety/face-check";
 import { faceCheckBrowserSettings } from "@/lib/safety/face-services";
-import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
+import { FACE_NOTICE_NAME, faceAgreeSaid, faceCheckPage, faceDoneFromAppSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid } from "@/lib/safety/face-words";
+import { faceSaidIn } from "@/lib/safety/said";
 import { requireActiveUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { words } from "@/words/areas";
 import { enterWithout } from "./actions";
 import { FaceCheckSteps } from "./face-check-steps";
 
-export const metadata: Metadata = { title: "Face check" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "face-check").title };
+}
 
 /**
  * The face check before a call (plans/62-stand-in-hosts.md, part 4): asked only of a host about whom a report
@@ -23,6 +30,10 @@ export const metadata: Metadata = { title: "Face check" };
  *
  * The page shows the short Face Check Notice with a box that is not ticked. Without the tick no check is made.
  * To anyone but the host of the call in the address, the page does not exist.
+ *
+ * In the reader's language (plans/171-the-app-in-your-language/04-everything-else.md, piece 4g: the areas
+ * "face-check", "face-check-terms" and "face-check-refusals"). The Face Check Notice, its name and its text, is a
+ * legal document and stays English; what is written down when she agrees is the version of it that was shown.
  */
 export default async function FaceCheckPage(props: PageProps<"/face-check">) {
   const query = await props.searchParams;
@@ -36,17 +47,20 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
   const notice = readNotice("/face-check", query);
   const { state } = found;
   const version = currentVersion("face-check-notice", now);
+  const language = await viewerLanguage();
+  const said = faceSaidIn(language);
+  const { own, terms, refusals } = said;
   const back = (
     <p className="mt-4 text-sm">
       <Link href={`/calls/${callId}`} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-        {FACE_WORDS.backToCall}
+        {own.backToCall}
       </Link>
     </p>
   );
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{FACE_WORDS.title}</h1>
+      <h1 className="text-2xl font-semibold">{own.title}</h1>
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
@@ -54,31 +68,31 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
       )}
       {state.kind === "done" ? (
         <div data-face-check="done">
-          <p className="mt-4 text-sm text-green-700">{FACE_WORDS.done}</p>
+          <p className="mt-4 text-sm text-green-700">{refusals.done}</p>
           {back}
-          <p className="mt-3 text-sm opacity-70">{FACE_WORDS.doneFromApp}</p>
+          <p className="mt-3 text-sm opacity-70">{faceDoneFromAppSaid(said)}</p>
         </div>
       ) : state.kind === "no_tries" ? (
         <p className="mt-4 text-sm" data-face-check="no-tries">
-          {FACE_WORDS.noTries(SUPPORT_EMAIL)}
+          {faceNoTriesSaid(said, SUPPORT_EMAIL)}
         </p>
       ) : state.kind !== "needed" ? (
         <div data-face-check="not-needed">
-          <p className="mt-4 text-sm">{FACE_WORDS.notNeeded}</p>
+          <p className="mt-4 text-sm">{refusals.notNeeded}</p>
           {back}
         </div>
       ) : (
         <div data-face-check="needed">
-          <p className="mt-4 text-sm">{FACE_WORDS.why}</p>
+          <p className="mt-4 text-sm">{terms.why}</p>
           {!found.roomOpen ? (
-            <p className="mt-3 text-sm">{FACE_WORDS.notOpenYet}</p>
+            <p className="mt-3 text-sm">{refusals.notOpenYet}</p>
           ) : (
             <>
-              <section aria-label="Face Check Notice" className="mt-4 max-h-80 overflow-y-auto rounded border border-neutral-400 p-3" data-face-check-notice={version.version}>
+              <section aria-label={FACE_NOTICE_NAME} className="mt-4 max-h-80 overflow-y-auto rounded border border-neutral-400 p-3" data-face-check-notice={version.version}>
                 <p className="text-sm font-bold">
-                  {FACE_WORDS.noticeTitle(version.draft)}{" "}
+                  {faceNoticeTitleSaid(said, version.draft)}{" "}
                   <Link href={versionHref("face-check-notice", version.version)} target="_blank" className="font-normal underline underline-offset-2">
-                    {FACE_WORDS.noticeOpen}
+                    {said.shared.noticeOpen}
                   </Link>
                 </p>
                 <LegalText blocks={parse(textOf("face-check-notice", version.version) ?? "", linkFor).blocks} />
@@ -88,15 +102,25 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
                 noticeVersion={version.version}
                 agreed={found.agreed}
                 {...faceCheckBrowserSettings()}
-                words={{ agree: FACE_WORDS.agree, start: FACE_WORDS.start, tries: FACE_WORDS.tries(state.triesLeft), done: FACE_WORDS.done, doneFromApp: FACE_WORDS.doneFromApp, backToCall: FACE_WORDS.backToCall, notReached: FACE_WORDS.notReached, cameraProblem: FACE_WORDS.cameraProblem }}
+                words={{
+                  agree: faceAgreeSaid(said),
+                  start: own.start,
+                  tries: faceTriesSaid(said, state.triesLeft),
+                  done: refusals.done,
+                  doneFromApp: faceDoneFromAppSaid(said),
+                  backToCall: own.backToCall,
+                  notReached: say(said.shared.unreachable, { app: APP_NAME }, language),
+                  cameraProblem: own.cameraProblem,
+                  loading: words(language, "call").loading,
+                }}
               />
               {/* How to say no (decision 34). Only a host based where she may say no and still enter gets the button. */}
-              <p className="mt-6 text-sm opacity-70">{found.mayDecline ? FACE_WORDS.noByEye : FACE_WORDS.noElsewhere}</p>
+              <p className="mt-6 text-sm opacity-70">{found.mayDecline ? terms.noByEye : terms.noElsewhere}</p>
               {found.mayDecline && (
                 <form action={enterWithout} className="mt-2">
                   <input type="hidden" name="call" value={callId} />
                   <button type="submit" className="rounded border border-neutral-400 px-3 py-1.5 text-sm" data-face-check-decline>
-                    {FACE_WORDS.enterWithout}
+                    {terms.enterWithout}
                   </button>
                 </form>
               )}

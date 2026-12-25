@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { NOW } from "@/lib/booking/now-rules";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { introSaid, staleSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
 import { partsOf, say } from "@/lib/home/say";
 import { useNowKeeper, type NowLive } from "./now-keeper";
@@ -83,8 +82,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
               {keeper.problem}
               {keeper.retryBlock && (
                 <button type="button" onClick={keeper.tryBlockAgain} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
-                  {/* plans/171, part 4. */}
-                  {NOW_WORDS.blockAgain}
+                  {said.blockAgain}
                 </button>
               )}
             </p>

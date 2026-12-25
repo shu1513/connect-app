@@ -1,6 +1,5 @@
 import { BookingError } from "@/lib/booking/bookings";
 import { answerNow } from "@/lib/booking/now";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -17,7 +16,8 @@ import { refusalSaid } from "@/words/said";
  * What it refuses with is said in the reader's language (plans/171, part 3, piece 3q). "Please sign in." is the
  * sentence the phone apps' door says for the same thing; "Request not found." is the one asking for a call is
  * refused with; "Something went wrong. Nothing was changed. Please try again." is a request's own; what "Accept"
- * and "Decline" are refused with knows its sentence (the area "host-request-refusals", piece 3k).
+ * and "Decline" are refused with knows its sentence (the area "host-request-refusals", piece 3k). "The call was
+ * declined, but the block did not go through." is the area "block" (part 4, piece 4g).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/bookings/[id]/answer">) {
   const user = await getUser();
@@ -34,8 +34,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/bookings/[i
     // Booked requests are answered on the Requests page; this endpoint is the live page's, for instant ones.
     const done = await answerNow({ hostId: user.id, bookingId: id, answer: body.answer, now });
     if (done.kind === "not_found") return Response.json({ error: notFound }, { status: 404 });
-    // plans/171, part 4.
-    if (done.kind === "block_failed") return Response.json({ error: NOW_WORDS.blockFailed, retryBlock: true }, { status: 500 });
+    if (done.kind === "block_failed") return Response.json({ error: words(language, "block").now.failed, retryBlock: true }, { status: 500 });
     if (done.kind === "accepted") return Response.json({ ok: true, callId: done.callId });
     return Response.json({ ok: true });
   } catch (error) {

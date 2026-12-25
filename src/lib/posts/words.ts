@@ -24,6 +24,7 @@ import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { countSaidOf, POSTS_ENGLISH, TEXT_POST_WORDS, type PostsSaid } from "@/lib/home/text-post-words";
 import { INSIGHTS_WEB_WORDS, type InsightsWebWords } from "./insights-web-words";
 import { INSIGHTS_MEMBERS_WORDS, type InsightsMembersWords } from "./member-words";
+import { REPORT_TERMS } from "@/lib/safety/report-sentences";
 import { POST_REFUSALS } from "./post-refusals";
 import { TEXT_POSTS } from "./text-rules";
 import { VIDEO_WORDS, type VideoWords } from "./video-words";
@@ -67,8 +68,8 @@ export const POST_WORDS = {
   onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off under the account, here or on the website.`,
   failing: (networkName: string) => say(VIDEO_WORDS.failing, { network: networkName }, "en"),
 
-  // plans/171, part 4: said above a report of a video, on the report's own page.
-  aboutVideo: "Tell us what is wrong with this video. Only our team reads this.",
+  /** Said above a report of a video, on the report's own page: the sentence of the area "report-terms" (plans/171, part 4, piece 4g). */
+  aboutVideo: REPORT_TERMS.aboutVideo,
 
   /** The feed on the home page: the area "feed", and three sentences other areas already say. */
   feedTitle: FEED_WORDS.title,

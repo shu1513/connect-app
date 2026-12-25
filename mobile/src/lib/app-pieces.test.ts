@@ -75,16 +75,15 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
     const pieces = file("ui/pieces.tsx");
     expect(pieces).toContain("export function NotFound({ words, onBack }: { words: string; onBack: () => void })");
     for (const piece of ['const { notFoundTitle } = useWords("call");', 'const { back } = useWords("app");', "<Page title={notFoundTitle}>", "<Words soft>{words}</Words>", '<Button label={back} kind="plain" onPress={onBack} />']) expect(pieces).toContain(piece);
-    // The screens whose line under "Not found" is still their own draw the shared piece with that line in
-    // English (it moves with their piece, named by the mark). A conversation's is moved (piece 4e): its line is a
-    // sentence of the area "messages", and the mark is gone.
+    // Every screen's own line under "Not found" is a sentence of an area now, and no mark is left (part 4, rounds one
+    // and two). A conversation's (piece 4e): the area "messages". The report form's (piece 4g): the area "safety-app".
     expect(file("app/conversations/[id].tsx")).toContain("if (gone) return <NotFound words={own.notYours} onBack={back} />;");
     expect(file("app/conversations/[id].tsx")).toContain('const own = useWords("messages").app;');
     expect(file("app/conversations/[id].tsx")).not.toContain('the line under "Not found" is this screen\'s own');
-    for (const [screen, piece] of [["app/report.tsx", "4g"]]) {
-      expect(file(screen)).toContain(`// plans/171, part 4 (piece ${piece}): the line under "Not found" is this screen's own`);
-      expect(file(screen)).toContain("<NotFound words=");
-    }
+    expect(file("app/report.tsx")).toContain("if (gone) return <NotFound words={own.nothingToReport} onBack={back} />;");
+    expect(file("app/report.tsx")).toContain('const own = useWords("safety-app");');
+    expect(file("app/report.tsx")).not.toContain('the line under "Not found" is this screen\'s own');
+    expect(wordsIn("en", "safety-app").nothingToReport).toBe("There is nothing to report from here.");
     // A member's own membership is moved (piece 4b2): its line is the area "membership-app", drawn by the one piece.
     expect(file("app/memberships/[id].tsx")).toContain('const { notHere } = useWords("membership-app");');
     expect(file("app/memberships/[id].tsx")).toContain("if (gone) return <NotFound words={notHere} onBack={back} />;");

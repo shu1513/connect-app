@@ -13,7 +13,6 @@
  * is the home page's word). A message itself was written once, when it was sent, and is sent as it was written.
  */
 import "server-only";
-import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { hostNotesFor, type ShownHostNote } from "@/lib/booking/host-notes";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { fromAppSaid, latestSaid, storedSaid } from "@/lib/home/messages-words";
@@ -22,10 +21,13 @@ import { words } from "@/words/areas";
 import { wayFor } from "./connect-message-rules";
 import type { AppConnectMessages, AppHostNote } from "./types";
 
-/** A host's note as the apps are handed it: the line, and "Report" with the request it opens the report form of. */
-// plans/171, part 4. ("Report" under a host's note: src/lib/booking/host-note.ts.)
-export function appHostNote(note: ShownHostNote): AppHostNote {
-  return { words: note.words, report: { label: HOST_NOTE_WORDS.report, booking: note.bookingId } };
+/**
+ * A host's note as the apps are handed it: the line, and "Report" with the request it opens the report form of.
+ * "Report" stands once, under a host's video (the area "videos"), and is said in the asker's language
+ * (plans/171, part 4, piece 4g).
+ */
+export function appHostNote(note: ShownHostNote, language: Language = ENGLISH): AppHostNote {
+  return { words: note.words, report: { label: words(language, "videos").report, booking: note.bookingId } };
 }
 
 /** The list, newest first. It only reads: the app says what it showed (`shownFor`). `language`: the asker's (`AppRequest.language`). */
@@ -42,7 +44,7 @@ export async function connectMessagesFor(person: { id: string }, language: Langu
       const note = notes.get(message.id);
       // plans/171, part 5. (The subject and the words of a message from the app: as they were written when it was sent.
       // Only what the app put in place of a removed message is looked up, and said in the asker's language.)
-      return { id: message.id, subject: storedSaid(said, message.subject), words: storedSaid(said, message.body), at: message.createdAt.toISOString(), new: message.readAt ? null : said.isNew, open: to ? { label: words(language, "home").open, to } : null, ...(note ? { note: appHostNote(note) } : {}) };
+      return { id: message.id, subject: storedSaid(said, message.subject), words: storedSaid(said, message.body), at: message.createdAt.toISOString(), new: message.readAt ? null : said.isNew, open: to ? { label: words(language, "home").open, to } : null, ...(note ? { note: appHostNote(note, language) } : {}) };
     }),
     latest: messages.length === MESSAGES_SHOWN ? latestSaid(said, MESSAGES_SHOWN, language) : null,
   };

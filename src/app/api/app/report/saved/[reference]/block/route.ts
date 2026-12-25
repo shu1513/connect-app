@@ -21,8 +21,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/report/
   if (asked instanceof Response) return asked;
   const { reference: given } = await ctx.params;
   const reference = /^[0-9]{1,12}$/.test(given) ? Number(given) : 0;
-  const notice = await blockReported(asked.person!.id, reference, new Date());
-  if (notice === null) return refuse("not_found");
+  // (In the asker's language: plans/171, part 4, piece 4g.)
+  const notice = await blockReported(asked.person!.id, reference, new Date(), asked.language);
+  if (notice === null) return refuse("not_found", undefined, undefined, asked.language);
   const body: AppBlocked = { notice };
   return answer(body);
 }

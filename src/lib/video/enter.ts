@@ -149,8 +149,8 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   if (decision.role === "host") {
     const faceCheck = await faceCheckAtEntry(user.id, call);
     // ("face_check" only while a check can still be done: the screens show the way to it for that reason alone.)
-    // plans/171, part 4: the face check, moved later. (Its sentence is in no refusal area yet: it is said in English.)
-    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", new Refusal(faceCheck.sentence));
+    // (A refusal that knows its sentence, the area "face-check-refusals": whoever answers says it in the reader's language.)
+    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", faceCheck.refusal);
   }
 
   // The name the other person sees on the video: a host's display name, as on their page, not their account name.

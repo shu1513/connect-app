@@ -7,7 +7,8 @@ import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
 import { publicProfile } from "@/lib/profiles/profiles";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockAfterSaid } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { words } from "@/words/areas";
 
@@ -34,7 +35,7 @@ async function hostOf(typed: string): Promise<string | null> {
  * changes only what it is handed, so the choice a person made on the website stays as it was.
  *
  * A refusal is answered in the language the app asked in (plans/171, piece 2e), and so is everything following says
- * (piece 2f). The sentences blocking itself refuses with are English until their own piece moves them (part 4).
+ * (piece 2f), and what a block answers and is refused with (part 4, piece 4g).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/[step]">) {
   const { handle, step } = await ctx.params;
@@ -64,18 +65,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 
   const hostId = await hostOf(handle);
   if (step === "block") {
+    const blockSaid = blockSaidIn(asked.language);
     try {
       // Only a host whose page anyone may open, as the page offers it. With no such host, a hidden page, or one's own
       // page, this is quietly nothing and answered the same: nothing is given away about a handle, and no block is
       // made that the list of blocked people would then show.
-      let words: string = BLOCK_WORDS.done;
+      let words: string = blockSaid.own.done;
       const open = await publicProfile(handle);
-      if (open && open.userId !== me.id) words = BLOCK_WORDS.after(await block({ blockerId: me.id, blockedId: open.userId, now }));
+      if (open && open.userId !== me.id) words = blockAfterSaid(blockSaid, await block({ blockerId: me.id, blockedId: open.userId, now }));
       const body: AppBlockDone = { words };
       return answer(body);
     } catch (error) {
       if (!(error instanceof BlockError)) console.error("[safety] could not block from a host's page in the app", error);
-      return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong, undefined, asked.language);
+      return error instanceof BlockError ? refuseWith("not_valid", error, asked.language) : refuse("not_valid", blockSaid.shared.wrong, undefined, asked.language);
     }
   }
   if (step === "unfollow") {

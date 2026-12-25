@@ -3,15 +3,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlockSure } from "@/components/block-sure";
 import { SitePage } from "@/components/site-page";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { reportedOf } from "@/lib/safety/report-form";
-import { REPORT_PICTURE_WORDS, reportPictureState } from "@/lib/safety/report-picture";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { reportPictureState } from "@/lib/safety/report-picture";
+import { pictureSaid, yourReportSaid } from "@/lib/safety/report-words";
+import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import { blockReportedAction } from "../../actions";
 
-export const metadata: Metadata = { title: "My report" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "report").receiptTitle };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +33,9 @@ export const dynamic = "force-dynamic";
  * who is blocked, and which report gets the picture, is looked up again on the server for the
  * person who is logged in. The sentence shown was signed for this very page, because the report's
  * number is part of the page's address.
+ *
+ * In the reader's language (plans/171, part 4, piece 4g: the areas "report", "report-terms" and "block"). The
+ * sentence in the address was made in the reader's language by the step that sent them here, and is shown as it is.
  */
 export default async function ReportSavedPage(props: PageProps<"/report/saved/[reference]">) {
   const { reference: given } = await props.params;
@@ -42,49 +49,53 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
   const picture = await reportPictureState(user.id, reference);
   // The "Block" button is asked for in the address. An upload carries that on, so the button is still there afterwards.
   const block = query.block === "1";
+  const language = await viewerLanguage();
+  const said = reportSaidIn(language);
+  const blocking = blockSaidIn(language);
+  const pictures = pictureSaid(said);
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{REPORT_WORDS.receiptTitle}</h1>
+      <h1 className="text-2xl font-semibold">{said.own.receiptTitle}</h1>
       <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" role="status" data-report-receipt={reference}>
-        {notice ?? `Your report is R-${reference}.`}
+        {notice ?? yourReportSaid(said, reference)}
       </p>
       {picture === "may_add" && (
         // A plain form to an address of its own: a picture does not fit into the app's ordinary forms.
         <form method="post" action={`/api/report/${reference}/picture${block ? "?block=1" : ""}`} encType="multipart/form-data" className="mt-6 text-sm" data-report-picture="form">
-          <h2 className="font-semibold">{REPORT_PICTURE_WORDS.title}</h2>
-          <p className="mt-1 opacity-70">{REPORT_PICTURE_WORDS.words}</p>
+          <h2 className="font-semibold">{pictures.title}</h2>
+          <p className="mt-1 opacity-70">{pictures.words}</p>
           <label className="mt-2 block">
-            {REPORT_PICTURE_WORDS.choose}
+            {pictures.choose}
             <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
           </label>
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-            {REPORT_PICTURE_WORDS.button}
+            {pictures.button}
           </button>
         </form>
       )}
       {picture === "has_one" && (
         <p className="mt-6 text-sm" data-report-picture="added">
-          {REPORT_PICTURE_WORDS.has}
+          {pictures.has}
         </p>
       )}
       {block && (
         <form action={blockReportedAction} className="mt-6 text-sm">
           <input type="hidden" name="reference" value={reference} />
-          <p className="opacity-70">{REPORT_WORDS.receiptBlock}</p>
+          <p className="opacity-70">{said.terms.receiptBlock}</p>
           {/* The button asks first, as every "Block" on the website does: a report of long ago, an unblock and a new
               booking, and this block can cost the late charge (plans/143). */}
           <span data-block-reported>
-            <BlockSure label={REPORT_WORDS.receiptBlockButton} className="mt-2 rounded border border-neutral-500 px-3 py-1.5" sure={{ title: `${REPORT_WORDS.receiptBlockButton}?`, words: REPORT_WORDS.receiptBlock, yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }} />
+            <BlockSure label={blocking.own.labelNobody} className="mt-2 rounded border border-neutral-500 px-3 py-1.5" sure={{ title: blocking.own.titleNobody, words: said.terms.receiptBlock, yes: blocking.own.yes, no: blocking.shared.notNow }} />
           </span>
         </form>
       )}
       <p className="mt-6 text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          Home
+          {words(language, "frame").home}
         </Link>
       </p>
-      <p className="mt-2 text-sm opacity-70">{REPORT_WORDS.danger}</p>
+      <p className="mt-2 text-sm opacity-70">{said.own.danger}</p>
     </SitePage>
   );
 }
