@@ -7547,11 +7547,11 @@ they can be shown together with the buttons.
 **What is built.** A host sets up her payout account on Stripe's own form. Stripe then checks
 her, usually within minutes, sometimes longer. Our helper now asks Stripe by itself whether
 her account is ready, and from that moment her page takes calls. When the helper is the first
-to learn it, she gets one email, once for an account: "Your payout account is ready. Your
+to learn it, she gets one email, once for an account: "You can now receive payments. Your
 available hours are now live.", with the web address of her page. When her hours are not
-live (she has set none, or her page is not public), the email says only "Your payout account
-is ready." and leads to her Hosting page. A host who reads the same sentence on a screen of
-hers first gets no email.
+live (she has set none, or her page is not public), the email says only "You can now receive
+payments." and leads to her Hosting page. A host who reads "Your payout account is ready." on
+a screen of hers first gets no email.
 
 **How we treat it.** As an email about her own account, like the emails about a booked call
 or a payment: it goes to hosts in every country, it carries no postal address, no word

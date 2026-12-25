@@ -46,12 +46,12 @@ describe("the one email when the helper learns that her account is ready", () =>
 
   it("says her hours are live when they are, and leads to her page", () => {
     expect(payoutsReadyWords({ name: "Maya", hoursLive: true, pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" })).toEqual({
-      subject: "Your payout account is ready",
-      text: "Hi Maya,\n\nYour payout account is ready. Your available hours are now live.\n\nhttps://x.test/h/maya",
+      subject: "You can now receive payments",
+      text: "Hi Maya,\n\nYou can now receive payments. Your available hours are now live.\n\nhttps://x.test/h/maya",
     });
   });
 
   it("says only that the account is ready when her hours are not live, and leads to her Hosting page", () => {
-    expect(payoutsReadyWords({ name: "Maya", hoursLive: false, pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" }).text).toBe("Hi Maya,\n\nYour payout account is ready.\n\nhttps://x.test/host");
+    expect(payoutsReadyWords({ name: "Maya", hoursLive: false, pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" }).text).toBe("Hi Maya,\n\nYou can now receive payments.\n\nhttps://x.test/host");
   });
 });

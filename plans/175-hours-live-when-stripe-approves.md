@@ -40,13 +40,13 @@ stayed dark until she happened to look again. Nobody told her.
 
 ## The email
 
-Subject: **Your payout account is ready**
+Subject: **You can now receive payments**
 
 When her page can be found, takes calls, and has hours open to everyone:
 
 > Hi Maya,
 >
-> Your payout account is ready. Your available hours are now live.
+> You can now receive payments. Your available hours are now live.
 >
 > (the web address of her page)
 
@@ -54,11 +54,11 @@ Otherwise (no hours yet, hours for members only, her page not live, or paused):
 
 > Hi Maya,
 >
-> Your payout account is ready.
+> You can now receive payments.
 >
 > (the web address of her Hosting page)
 
-*(The wording is mine; the founder is shown it before it goes online.)* It is an email about her own account, not an
+*(The founder, shown my wording "Your payout account is ready.", 24 December 2026: "how about \"You can not receive payments.\"", read as "now". The subject line follows his sentence; the sentence about her hours is mine.)* It is an email about her own account, not an
 advertisement: it carries no postal address and no way to stop it, and it goes to hosts in every country. That is a
 question for the lawyer (docs/for-the-lawyer.md, section 122).
 
