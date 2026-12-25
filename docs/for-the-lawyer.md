@@ -7473,3 +7473,26 @@ pages. Only the name inside them changed, nothing about what is agreed:
 1. A legal text written in "you" that names a page called "My account" ("You can cancel at
    any time on "My account""): is that clear enough, or should the documents say "your
    account page" without quoting the page's name?
+
+## 121. During a call on the website the page around the picture is not shown (new, plan 174, 24 December 2026; asked for by the founder; built on the website)
+
+**What is built.** On the website a call now fills the whole browser window, as it already does
+in the phone apps: the other person's picture edge to edge, one's own picture small in a
+corner, and the buttons only after a mouse move or a tap. For as long as a person is in the
+call, three things that stood above the picture are not on the screen: the line with the
+call's time and price ("Dec 25, 11:00 AM – 11:30 AM EST (30 minutes) · up to $40.00"), the
+link "The rules", and the links "My calls" and "Results". Before the person presses "Join
+call" the page shows the time-and-price line, and a link to the rules (in the page's foot
+before the call's start, above the picture once it has started). When the call is over the
+person is taken to the page that follows a call, as before.
+
+**What still comes by itself during the call.** Nothing about money changed. In the last 2
+minutes the countdown comes without a press, and with it, for the customer, the choices to add
+time with the price of each ("+10 min $13.33") and the sentence "The price is held on your
+card when you ask, and let go if the host says no." The host sees the request with its price
+before accepting. In a call that is paid for afterwards, the line that says why the call is
+ending comes by itself as before (section 68).
+
+**The question.** Is it enough that the price of the call is shown before joining and after
+the call, and not during it? If the price or "The rules" should be reachable during the call,
+they can be shown together with the buttons.

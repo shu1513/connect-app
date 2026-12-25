@@ -24824,3 +24824,39 @@ now also says a removed time is no longer sent as such a row.
 **Checked.** Unit tests (website and app), types, lint. On a private database, again after Astra's points:
 `home-check`, `app-home-check`, `kept-time-check`. Looked at on the website at computer and phone width and in the iPhone app on the simulator: the
 row, the page it opens, and "My requests" without it. Not checked: an Android phone.
+
+## The call takes the whole window, on the website (24 December 2026)
+
+**What was asked.** The founder, looking at a call on the website: the other person's face over the entire screen, his
+own face small at the bottom right, no black frames, and the buttons only on a tap or a mouse move, "just like
+facetime". For an upright picture on a wide screen: "you can do soft sides". The plan: plans/174-full-window-call.md.
+
+**What was built.** For as long as a person is in the call, its box covers the browser window (`.call-full` in
+globals.css) and the rest of the page is out of sight and out of reach (`visibility: hidden`, no scrolling). The other
+person's camera fills the stage edge to edge (`.call-stage-face`); an upright picture on a stage wider than tall is
+shown whole over a blurred copy of itself (`.call-stage-soft`, a second `VideoTrack` beside the tile, shown by a
+container query); a shared screen is whole as before. The row of buttons lies over the bottom of the picture. The
+countdown of the last 2 minutes, "add time", the host's request box and the clock stand over the top left
+(`.call-over` in call-room.tsx), by themselves as before, and over the open chat of a phone. On a phone the row of
+buttons stays under the open chat (`data-chat`). The large picture has no name on it. The page's viewport reaches
+beside a phone's notch (`viewportFit: "cover"`), and everything that is not the picture keeps clear of it.
+No words on the screen changed. The phone apps already look like this and were not changed.
+
+**Whose choices.** The founder's: the whole window, his own picture at the bottom right, buttons on a tap or a mouse
+move, soft sides, and that the countdown and "add time" come by themselves. Mine: where they lie (top left, on a dark
+box), the clock's button coming and going with the row of buttons, the chat's place, no name on the large picture.
+
+**Astra's read, and what was done.** Of the idea, before building: agreed; its points are in the plan. Of the code: one
+serious fault (on a phone the red button's two choices opened behind the open chat) and four small ones (the first chat
+lines under "add time", a small picture made large reaching out of the top on a phone held sideways, the clock's
+button not staying in every case the row stays in, a sentence in the lawyer's section). All taken.
+
+**Checked.** Unit tests, types, lint. In real calls at the video service with two hidden Chromes, on a private
+database, again after Astra's points: computer width, phone width upright and sideways; the page behind hidden; the
+countdown, "add time", a request and the host's box; the clock; soft sides; a chat line not read; the chat on a computer
+and on a phone, with many lines; the red button's choices over the phone's chat. Not checked: a real phone, Safari and
+Firefox, a screen reader, a shared screen in the new look, `scripts/quality-member-real-check.ts` (it presses the
+screen's buttons by their names, which did not change).
+
+**For the lawyer.** docs/for-the-lawyer.md, section 121: the call's price and "The rules" are not on the screen during
+a call.
