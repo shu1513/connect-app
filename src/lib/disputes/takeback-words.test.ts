@@ -704,6 +704,7 @@ describe("what a host is told, written for a host who reads German (made-up tran
     what: { said: everySentence(DISPUTE_WORDS).what, english: DISPUTE_WORDS.what, web: { said: everySentence(DISPUTE_WEB_WORDS).what, english: DISPUTE_WEB_WORDS.what } },
     earnings: "Meine Einnahmen",
     hosting: "Gastgeben",
+    writeIfWrong: "Satz writeIfWrong: {supportEmail}.",
     when,
   };
   const refund = { refunded: "$50.00", shareBefore: "$80.00", shareAfter: "$40.00", reason: null, cutShort: false };
@@ -769,7 +770,7 @@ describe("what a host is told, written for a host who reads German (made-up tran
   const OWED_DE = translated(OWED_WORDS, pairs(OWED_WORDS, { lost: "Verloren ({app}): der Streit der Bank von {customer} über <what></what>.", whyRefunded: "Der Grund ({app}): {reason}" }), false);
   const OWED_TERMS_DE = translated(OWED_TERMS, pairs(OWED_TERMS, { objectButton: "Ich halte das für falsch" }), false);
   const WHAT_DE = translated(DISPUTE_WORDS, pairs(DISPUTE_WORDS, { "what.call": "die Zahlung vom <when></when> für Ihren Anruf mit {customer}" }), false).what;
-  const german: TakebackTold = { language: "de", words: WORDS_DE, terms: TERMS_DE, owed: OWED_DE, owedTerms: OWED_TERMS_DE, what: { said: WHAT_DE, english: DISPUTE_WORDS.what }, earnings: "Meine Einnahmen", hosting: "Gastgeben", when };
+  const german: TakebackTold = { language: "de", words: WORDS_DE, terms: TERMS_DE, owed: OWED_DE, owedTerms: OWED_TERMS_DE, what: { said: WHAT_DE, english: DISPUTE_WORDS.what }, earnings: "Meine Einnahmen", hosting: "Gastgeben", writeIfWrong: "Halten Sie das für falsch, schreiben Sie uns an {supportEmail}.", when };
   const said = hostTakebackWords(german);
 
   it("the notice after a lost dispute, whole: each sentence in its own order, each blank where the translation put it", () => {
@@ -847,7 +848,7 @@ describe("the two areas of these messages", () => {
     expect(AREAS["takeback-email"]).toBe(TAKEBACK_EMAIL);
     expect(AREAS["takeback-email-terms"]).toBe(TAKEBACK_EMAIL_TERMS);
     expect(words("en", "takeback-email")).toEqual(TAKEBACK_EMAIL);
-    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([23, 49]);
+    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([23, 48]);
     // No plural and no mark but the two a message fills.
     for (const area of mine) for (const { english, name } of sentencesOf(AREAS[area])) {
       expect(english, name).not.toContain("plural");

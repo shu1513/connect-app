@@ -33,6 +33,7 @@ export function takebackSaidIn(language: Language, receiver: { timeZone: string 
     what: { said: words(language, "dispute").what, english: DISPUTE_WORDS.what, web: { said: words(language, "dispute-web").what, english: DISPUTE_WEB_WORDS.what } },
     earnings: words(language, "hosting").app.earnings,
     hosting: words(language, "frame").hosting,
+    writeIfWrong: words(language, "dispute-email").host.writeIfWrong,
     when: (moment, written) => momentWritten(receiver, written, moment),
   });
 }

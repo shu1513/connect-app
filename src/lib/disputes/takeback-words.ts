@@ -22,6 +22,7 @@ import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say, type Values } from "@/lib/home/say";
+import { DISPUTE_EMAIL } from "./email-words";
 import { OWED_TERMS, OWED_WORDS, type OwedTerms, type OwedWords } from "./owed-words";
 import { DISPUTE_WORDS } from "./page-words";
 import { aboutSaid, pairOf, saidParts, textOf, together, type Pair, type Thing, type WhatNames } from "./said-parts";
@@ -102,6 +103,8 @@ export type TakebackTold = {
   earnings: string;
   /** "Hosting", the page's name in the top bar (the area "frame"). */
   hosting: string;
+  /** "If you think this is wrong, write to us at …", which a dispute's message to a host says too (the area "dispute-email"). */
+  writeIfWrong: string;
   /** Writes a moment out for the time zone saved on her account, in the language named with it: the language of the sentence it stands in. */
   when: (moment: Date, written: Language) => string;
 };
@@ -116,6 +119,7 @@ export const takebackToldEnglish = (when: TakebackTold["when"]): TakebackTold =>
   what: { said: DISPUTE_WORDS.what, english: DISPUTE_WORDS.what, web: { said: DISPUTE_WEB_WORDS.what, english: DISPUTE_WEB_WORDS.what } },
   earnings: HOSTING_FRAME_WORDS.app.earnings,
   hosting: FRAME_WORDS.hosting,
+  writeIfWrong: DISPUTE_EMAIL.host.writeIfWrong,
   when,
 });
 
@@ -315,7 +319,7 @@ export function hostTakebackWords(told: TakebackTold) {
      */
     refundWaitingWords: (facts: HostDebtFacts): Told => ({
       subject: line(term((terms) => terms.refundWaitingSubject), { amount: facts.amount }),
-      text: paragraphs(refundStory(facts), refundHow(facts), line(pairOf(told.owedTerms, OWED_TERMS, (terms) => terms.stands.waiting)), line(term((terms) => terms.writeUs), { supportEmail: facts.supportEmail })),
+      text: paragraphs(refundStory(facts), refundHow(facts), line(pairOf(told.owedTerms, OWED_TERMS, (terms) => terms.stands.waiting)), line([told.writeIfWrong, DISPUTE_EMAIL.host.writeIfWrong], { supportEmail: facts.supportEmail })),
     }),
 
     /** To the host, when Stripe has done it. */

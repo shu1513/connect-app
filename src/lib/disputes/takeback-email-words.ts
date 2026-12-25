@@ -161,7 +161,8 @@ export const TAKEBACK_EMAIL_TERMS = {
   emailStopsNothing: "You can also write to us at {supportEmail}. An email does not stop the taking by itself: it stops only when a person at {app} has put a hold on it, which can take a working day or longer. If the day is near, use the button.",
   /** After "I think this is wrong". */
   untilAnswered: "Until you have that answer, nothing is taken for this take-back.",
-  writeUs: "If you think this is wrong, write to us at {supportEmail}.",
+  // ("If you think this is wrong, write to us at {supportEmail}." stands once, with a dispute's messages: the area
+  // "dispute-email", ./email-words.ts.)
   stillWrong: "If you still think this is wrong, write to us at {supportEmail}.",
 
   // It is over.
