@@ -11,7 +11,8 @@
  * Not here, on purpose: what the same page says elsewhere already (the countdown's "in 3 days" and "Unknown"
  * are the small words; "The room is open", "I host this call", a call's minutes and "Past calls" are the area
  * "home"; "End call now" costs what the area "card-terms" says); the forms of a sentence for a call paid with
- * member time (part 4 of the plan); what only a host reads about her customer and her pay (part 3); the room
+ * member time (part 4 of the plan); what only a host reads about her customer (her people's and her notes' pieces
+ * of part 3) and about her pay before she cancels a member's call (the area "host-cancel-terms"); the room
  * itself, more time, the end of a call and its results (later pieces); and what the server refuses a step
  * with, which is the area "call-refusals" (src/lib/payments/refusal-words.ts).
  *

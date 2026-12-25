@@ -72,6 +72,16 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { ID_CHECK_REFUSALS, ID_CHECK_TERMS } from "@/lib/safety/identity-words";
+import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
+import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
+import { HOST_REQUEST_REFUSALS } from "@/lib/booking/host-request-refusals";
+import { HOST_RECEIPT_WORDS } from "@/lib/call-page/host-receipt-words";
+import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
+import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
+import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
+import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -134,7 +144,7 @@ export const AREAS = {
   "booking-refusals": BOOKING_REFUSALS,
   /** "My cards": the cards a person keeps in their account for calls (piece 2h). The phone apps say it too. */
   cards: CARDS_WORDS,
-  /** The page of one request for a call, for its customer and (in English until part 3) its host: where it stands, "Cancel request", the card step (piece 2i). The phone apps say it too. */
+  /** The page of one request for a call, for its customer and its host: where it stands, "Cancel request", the card step (piece 2i). The phone apps say it too. */
   request: REQUEST_PAGE_WORDS,
   /** What the server refuses a step on a request with, and why a request ended before it was sent (piece 2i). Only the server says it. */
   "request-refusals": REQUEST_REFUSALS,
@@ -156,7 +166,7 @@ export const AREAS = {
   "more-time-terms": MORE_TIME_TERMS,
   /** What the server refuses with when a customer asks for more time or the host answers (piece 2m). Only the server says it. */
   "more-time-refusals": MORE_TIME_REFUSALS,
-  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
+  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time is not in it yet; what only a host reads of hers is the area "host-receipt". Only the server says it. */
   receipt: RECEIPT_WORDS,
   /** The tip after a call: the box that asks, the small link that opens it, and the line of a tip on the call's results, for its customer and its host (piece 2p). Only the website says it: the phone apps show nothing of a tip. */
   tip: TIP_WORDS,
@@ -186,6 +196,32 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** The identity check, "Confirm who I am", for a host and a customer alike: its page, the two pages Stripe sends a person back to, and the line a host reads where a button would be until she has passed (piece 3g). Its name, "Confirm who I am", is the request box's word (the area "booking"). The phone apps say it too. */
+  "id-check": ID_CHECK_WORDS,
+  /** What a person agrees to before an identity check is started: the sentence above the button, the box that is ticked, the button itself (piece 3g). An area of its own, so that a round of translating can leave it out. The Identity Check Notice itself stays English. Only the server says it. */
+  "id-check-terms": ID_CHECK_TERMS,
+  /** What the server refuses with when a check cannot be started, and when a host's step needs a passed check (piece 3g). Only the server says it. */
+  "id-check-refusals": ID_CHECK_REFUSALS,
+  /** What the server refuses with when a page showed a legal document in a version that is no longer the one due (piece 3g, for the identity check; applying to host and the face check throw it too). Only the server says it. */
+  "agreement-refusals": AGREEMENT_REFUSALS,
+  /** A host's yearly statement: the page, its table, what each column means, and the words of the file for a spreadsheet (piece 3j). It names memberships, a project's contributions and tips, so only the website says it: the phone apps never carry it. */
+  statement: STATEMENT_WORDS,
+  /** What the server refuses with when a host answers a request for a call, yes or no (piece 3k). Only the server says it. */
+  "host-request-refusals": HOST_REQUEST_REFUSALS,
+  /** What only a host reads of her money on the page after a call: what she earned, and in a receipt the fee rows, her share and her payout (piece 3k). "Host's share", the founder's view of the same receipt, and a member's month are not in it. Only the server says it. */
+  "host-receipt": HOST_RECEIPT_WORDS,
+  /** What a host is told about her pay before she cancels a member's call, which she agrees to by pressing the box's button (piece 3k): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-cancel-terms": HOST_CANCEL_TERMS,
+  /** "Propose another time" on a waiting request, and the page of one proposal, for the host who sends it and the customer who chooses from it (piece 3p). Only the server says it. */
+  proposal: PROPOSAL_PAGE_WORDS,
+  /** "Propose another time" for a call that is already booked: the lines on the call's page, the page on which either of its two people proposes, and what the one who chooses reads (piece 3p). Only the server says it. */
+  "move-call": MOVE_CALL_WORDS,
+  /** What the one who chooses agrees to by pressing the button under a time for a booked call: the call moves, and everything else stays the same (piece 3p). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "move-terms": MOVE_TERMS_WORDS,
+  /** What the server refuses with when someone proposes other times, answers a proposal or moves a booked call (piece 3p). Only the server says it. */
+  "proposal-refusals": PROPOSAL_REFUSALS,
+  /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
+  "propose-form": PROPOSE_FORM_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

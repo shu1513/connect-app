@@ -12,6 +12,9 @@
  *
  * Customers can be anywhere. This list is about hosts only.
  */
+import { countryNameSaid } from "@/lib/home/country-names";
+import type { Language } from "@/lib/home/languages";
+
 export const HOST_COUNTRIES = [
   { code: "AT", name: "Austria" },
   { code: "BE", name: "Belgium" },
@@ -84,4 +87,13 @@ export const inSentence = (name: string): string => (/^(United |Netherlands$)/.t
 /** The country's name in English, or the code itself for one that is not in the list (a country taken out later). The six have their names also while they are closed: a host may be there already. */
 export function hostCountryName(code: string): string {
   return EVERY_HOST_COUNTRY.find((country) => country.code === code)?.name ?? code;
+}
+
+/**
+ * Each country of a list with its name for a reader: English as the list has always written it, another language
+ * from the one writer of country names (src/lib/home/country-names.ts). "Become a host" lists the countries with
+ * it, and the yearly statement names the countries of a move (plans/171, pieces 3b, 3j and 3k).
+ */
+export function countryNamesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
+  return countries.map((country) => ({ code: country.code, name: countryNameSaid(country.code, country.name, language) }));
 }

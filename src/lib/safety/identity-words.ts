@@ -1,85 +1,166 @@
 /**
- * The sentences of "Confirm who I am", kept in one place so that the website's page and the
- * phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
+ * The identity check's sentences that only the server says, and the functions that pick and fill a sentence of
+ * the check (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3g). The sentences of the page itself are
+ * the area "id-check" (src/lib/home/id-check-words.ts), which the phone apps carry too. Here:
+ *
+ *  - `ID_CHECK_TERMS` (the area "id-check-terms"): what a person agrees to before a check is started.
+ *  - `ID_CHECK_REFUSALS` (the area "id-check-refusals"): what the server refuses with.
+ *  - `ID_CHECK_EMAILS`: the emails, English until part 5.
+ *
+ * Each function is handed the sentences in the reader's language (`words(language, "id-check")`), so the website's
+ * page and the phone apps' door say the same in every language. No database and no network.
  */
 import { IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { ID_CHECK_WORDS, type IdCheckWords } from "@/lib/home/id-check-words";
+import { ENGLISH } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 
-export const IDENTITY_WORDS = {
-  title: "Confirm who I am",
-  passed: "Done. Your identity is confirmed.",
-  /** One line (the founder, 21 December 2026: less to read). The Identity Check Notice under it says the rest, before the tick. */
-  what: "Stripe checks your photo ID and a selfie to confirm that you are 18 or older.",
-  pending: "Your last check is still being looked at. This usually takes a minute or two.",
-  noTries: `You have used all ${IDENTITY_TRIES} tries. Please write to us.`,
+/**
+ * What a person AGREES to before a check is started, on the website's page and in the phone apps: the sentence
+ * above the button, the box that must be ticked, and the button itself, whose press is the agreement
+ * (plans/46-agreements-live.md, decision 9; plans/62-stand-in-hosts.md, part 2, decision 23).
+ *
+ * **An area of its own, holding only such sentences**, so that a round of translating can leave it out until a
+ * lawyer has read it. What is written down when a person agrees is the VERSION of the Identity Check Notice that
+ * was shown (src/legal/accept.ts, `acceptIdentityNotice`; and on the check's own line, src/lib/safety/identity.ts,
+ * `startIdentityCheck`). Nothing is written down about these sentences or about the language they were read in:
+ * the notice itself is English, and `own` stands in it word for word (a test keeps watch, src/legal/registry.test.ts).
+ * What an agreement shown in another language means is a question for the lawyer (docs/for-the-lawyer.md, section 116).
+ *
+ * `{app}`: the app's name. Only the server says this area: the phone apps are sent its sentences.
+ *
+ * Sentences only.
+ */
+export const ID_CHECK_TERMS = {
   /** Above the button, under the Identity Check Notice (plans/46-agreements-live.md, decision 9): pressing the button is the agreement. */
-  agree: `By pressing the button you confirm that you have read this notice, and you agree that Stripe, for ${APP_NAME}, compares a picture of your face with your identity document as it describes.`,
+  agree: "By pressing the button you confirm that you have read this notice, and you agree that Stripe, for {app}, compares a picture of your face with your identity document as it describes.",
   /**
    * The unticked box above the button (plans/62-stand-in-hosts.md, part 2, decision 23). The page is the same for
    * everyone, so the sentence fits a customer too. It stands word for word in the Identity Check Notice in effect
    * (a test keeps watch), whose version is written on the check's own line: nothing more is stored for the tick.
    */
   own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
+  /** The button that starts a check. */
+  start: "I agree, continue to Stripe",
+  /** The same, while an earlier check of the person's is still open at Stripe. */
+  startAgain: "I agree, start a new check at Stripe",
+} as const;
+
+export type IdCheckTerms = typeof ID_CHECK_TERMS;
+
+/**
+ * What the server refuses with: a check that cannot be started, and a host's step that needs a passed check
+ * (plans/82-id-check-before-the-first-call.md). Each is thrown as a refusal that knows its sentence
+ * (`new IdentityError(ID_CHECK_REFUSALS.ownNeeded)`); the page or the phone apps' door that catches it says it in
+ * the reader's language (`refusalSaid`, src/words/said.ts).
+ *
+ * An area of its own, "id-check-refusals": only areas so named are looked in for a refusal's sentence, and the
+ * phone apps do not carry them (the server says them).
+ *
+ * Sentences only.
+ */
+export const ID_CHECK_REFUSALS = {
   /** Without the tick no check is started. */
   ownNeeded: "Please tick the box first: this check must be your own, with your own ID.",
-  noticeTitle: (draft: boolean) => `Identity Check Notice${draft ? " (draft, not in force yet)" : ""}`,
-  noticeOpen: "open it on its own page",
-  button: (pending: boolean) => (pending ? "I agree, start a new check at Stripe" : "I agree, continue to Stripe"),
-  tries: (left: number) => `${left} of ${IDENTITY_TRIES} tries left`,
-  small: "Hosts you ask for a call can see that your ID is confirmed. They never see your ID, your photos or the name on it.",
-  notStarted: "The check could not be started. Please try again.",
+  passedAlready: "You have already passed the identity check.",
+  noTriesLeft: "You have used all your tries. Please write to us.",
+  noStripePage: "Stripe did not return a page to go to. Please try again.",
+  // What the server answers a host's press with until she has passed.
+  beforeAccept: "Confirm who you are before you accept a request.",
+  beforeNow: "Confirm who you are before you switch on Available now.",
+  beforeMembership: "Confirm who you are before you offer a membership.",
+  beforeKeep: "Confirm who you are before you keep or propose a time for someone.",
+} as const;
+
+/** The emails about the check. They stay as they are, in English. */
+// plans/171, part 5.
+export const ID_CHECK_EMAILS = {
   // One ID, one account (plans/86-one-id-one-account.md).
-  /** The ID is linked to another account that can still be used (decision 6). No account and no address is shown. */
-  sameId: `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.`,
-  /** The same, when the other account is closed or deleted: there is nobody to email and nothing to sign in to. */
-  sameIdGone: `This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`,
-  /** The ID's number could not be read (decision 17). */
-  unreadable: "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries.",
   /** The email to the account that already has the ID (decision 7). It names nobody. */
   holderSubject: `Someone tried to use your ID for another ${APP_NAME} account`,
   holderEmail:
     `Someone tried to use the ID on your ${APP_NAME} account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.`,
-} as const;
-
-/** What the ID page says about a check that was refused under plans/86, or nothing. */
-export type IdRefusal = "same_id" | "same_id_gone" | "unreadable";
-export const refusalWords = (refused: IdRefusal | null): string | null =>
-  refused === "same_id" ? IDENTITY_WORDS.sameId : refused === "same_id_gone" ? IDENTITY_WORDS.sameIdGone : refused === "unreadable" ? IDENTITY_WORDS.unreadable : null;
-
-/**
- * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live
- * and people may ask her, but she cannot accept a request, switch on "available now", offer a membership, or keep
- * or propose a time for someone until she has passed. The website and the phone app say the same.
- */
-export const HOST_ID_WORDS = {
-  /** In the place of the Accept button. */
-  toAccept: "Confirm who you are to accept this request.",
-  /** Under a switch or a form that is greyed out. */
-  toUse: "Confirm who you are to use this.",
-  /** A check was started and has no result yet: Stripe is still looking, or she left Stripe's pages before the end. */
-  pending: "Your ID check is not finished yet.",
-  noTries: `You have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
-  button: "Confirm who I am",
-  /** The check's own page says where it stands, and lets her start again if she left it unfinished. */
-  buttonPending: "See where my check stands",
-  // What the server answers a press with.
-  refusedAccept: "Confirm who you are before you accept a request.",
-  refusedNow: "Confirm who you are before you switch on Available now.",
-  refusedMembership: "Confirm who you are before you offer a membership.",
-  refusedKeep: "Confirm who you are before you keep or propose a time for someone.",
   /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
   inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
 } as const;
 
+/** What the ID page says about a check that was refused under plans/86, or nothing. */
+export type IdRefusal = "same_id" | "same_id_gone" | "unreadable";
+export function refusalWords(said: IdCheckWords, refused: IdRefusal | null, language: string): string | null {
+  if (refused === "same_id") return say(said.sameId, { app: APP_NAME }, language);
+  if (refused === "same_id_gone") return say(said.sameIdGone, { app: APP_NAME }, language);
+  return refused === "unreadable" ? said.unreadable : null;
+}
+
+/** "You have used all 3 tries. Please write to us." */
+export const noTriesSaid = (said: IdCheckWords, language: string): string => say(said.noTries, { tries: IDENTITY_TRIES }, language);
+
+/** Beside the button: "2 of 3 tries left". */
+export const triesSaid = (said: IdCheckWords, left: number, language: string): string => say(said.tries, { left, tries: IDENTITY_TRIES }, language);
+
 /**
- * What a host who has not passed is shown where a button would be, or beside something greyed out: the line, and
- * the words of the way to the check (none once she has used every try). `line` is the sentence for a check not
- * started yet (`toAccept` or `toUse`). Null for a host who has passed. One rule for the website and the phone apps.
+ * What stands over the notice: its own name, and while it is a draft, that it is one. `title`: the notice's name,
+ * which is a legal document's and stays English.
  */
-export function hostIdNeededWords(stand: HostIdStand, line: string): { line: string; button: string | null } | null {
+export const noticeTitleSaid = (said: IdCheckWords, title: string, draft: boolean, language: string): string => (draft ? say(said.noticeDraft, { notice: title }, language) : title);
+
+/** The sentence above the button. */
+export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(terms.agree, { app: APP_NAME }, language);
+
+/** The button that starts a check. `pending`: an earlier check of the person's is still open. */
+export const startButton = (terms: IdCheckTerms, pending: boolean): string => (pending ? terms.startAgain : terms.start);
+
+/**
+ * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live
+ * and people may ask her, but she cannot accept a request, switch on "available now", offer a membership, or keep
+ * or propose a time for someone until she has passed. The website and the phone app say the same.
+ *
+ * What she is shown where a button would be, or beside something greyed out: the line, and the words of the way to
+ * the check (none once she has used every try). `line`: which sentence stands there for a check not started yet.
+ * Null for a host who has passed. One rule for the website and the phone apps.
+ *
+ * `said.button`: "Confirm who I am", which the request box already says (the area "booking").
+ */
+export type IdNeededLine = "toAccept" | "toUse";
+export type IdNeeded = { line: string; button: string | null };
+export function idNeededWith(said: { needed: IdCheckWords["needed"]; button: string }, stand: HostIdStand, line: IdNeededLine, language: string): IdNeeded | null {
   if (stand === "passed") return null;
-  if (stand === "no_tries") return { line: HOST_ID_WORDS.noTries, button: null };
-  return stand === "pending" ? { line: HOST_ID_WORDS.pending, button: HOST_ID_WORDS.buttonPending } : { line, button: HOST_ID_WORDS.button };
+  if (stand === "no_tries") return { line: say(said.needed.noTries, { tries: IDENTITY_TRIES }, language), button: null };
+  return stand === "pending" ? { line: said.needed.pending, button: said.needed.buttonPending } : { line: said.needed[line], button: said.button };
+}
+
+/** One of the two lines, as a caller from before piece 3g names it: by its English sentence. */
+export type IdNeededEnglish = IdCheckWords["needed"]["toAccept" | "toUse"];
+export const idNeededLineOf = (line: IdNeededLine | IdNeededEnglish): IdNeededLine => (line === "toAccept" || line === ID_CHECK_WORDS.needed.toAccept ? "toAccept" : "toUse");
+
+/**
+ * The host's line, the way to the check and the four refusals in English, under the names the code had before
+ * piece 3g. Each entry IS its area's entry (the same text, not a copy): a refusal thrown with one knows its
+ * sentence, and is said in the reader's language by whoever catches it with `refusalSaid`.
+ */
+// plans/171, part 3: the screens that still read these (her requests, "Available now", her posts, a kept or proposed
+// time; her membership is part 4) move with their own pieces. Each then asks `idNeededSaid`
+// (./identity-said.ts) with its reader's language, or names the area's entry itself.
+export const HOST_ID_WORDS = {
+  toAccept: ID_CHECK_WORDS.needed.toAccept,
+  toUse: ID_CHECK_WORDS.needed.toUse,
+  button: BOOKING_WORDS.confirmId.button,
+  refusedAccept: ID_CHECK_REFUSALS.beforeAccept,
+  refusedNow: ID_CHECK_REFUSALS.beforeNow,
+  refusedMembership: ID_CHECK_REFUSALS.beforeMembership,
+  refusedKeep: ID_CHECK_REFUSALS.beforeKeep,
+  // plans/171, part 5.
+  inEmail: ID_CHECK_EMAILS.inEmail,
+  inEmailPending: ID_CHECK_EMAILS.inEmailPending,
+  inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,
+} as const;
+
+// plans/171, part 3: the same in English, for the phone apps' door files of those screens, which do not know their
+// asker's language yet.
+export function hostIdNeededWords(stand: HostIdStand, line: IdNeededEnglish): IdNeeded | null {
+  return idNeededWith({ needed: ID_CHECK_WORDS.needed, button: HOST_ID_WORDS.button }, stand, idNeededLineOf(line), ENGLISH);
 }

@@ -89,7 +89,8 @@ export default function RequestsScreen() {
             <View key={row.id} style={{ gap: 2 }}>
               <Words>
                 {row.words}
-                {localTime(row.until)}.
+                {localTime(row.until)}
+                {row.after ?? "."}
               </Words>
               <TextLink label={row.open} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: row.id } })} />
             </View>

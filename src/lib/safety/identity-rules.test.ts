@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { currentVersion, textOf } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
 import { adultAt, ID_MARK_NOTICE, tooLateToRead, wantsMark } from "./identity-rules";
-import { IDENTITY_WORDS, refusalWords } from "./identity-words";
 
 // Born on 2 December 2008: the 18th birthday is 2 December 2026.
 const born = { year: 2008, month: 12, day: 2 };
@@ -58,12 +57,5 @@ describe("one ID, one account (plans/86): which checks get a mark, and when a ch
     expect(tooLateToRead(null, now)).toBe(false);
   });
 
-  it("each refusal has its own sentence, and none names an account", () => {
-    expect(refusalWords("same_id")).toBe(IDENTITY_WORDS.sameId);
-    expect(refusalWords("same_id_gone")).toBe(IDENTITY_WORDS.sameIdGone);
-    expect(refusalWords("unreadable")).toBe(IDENTITY_WORDS.unreadable);
-    expect(refusalWords(null)).toBeNull();
-    expect(IDENTITY_WORDS.sameIdGone).not.toContain("email");
-    expect(IDENTITY_WORDS.holderEmail).not.toMatch(/@|name/i);
-  });
+  // (That each refusal has its own sentence, and that none names an account, is held with the sentences: ./identity-words.test.ts.)
 });

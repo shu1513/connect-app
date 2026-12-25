@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
+import { ID_CHECK_TERMS } from "@/lib/safety/identity-words";
 import { parse } from "./parse";
 import { agreementsToAccept, blanksIn, comingVersion, comingVersions, currentVersion, DOCUMENT_NAMES, DOCUMENTS, findVersion, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
 
@@ -163,7 +163,7 @@ describe("the list of legal documents", () => {
   // the check's own line. So nothing more is stored for the tick, as long as the notice in effect holds the sentence.
   it("the Identity Check Notice in effect holds the sentence of the box that is ticked before a check, word for word", () => {
     const text = textOf("identity-check-notice", currentVersion("identity-check-notice", new Date()).version)!.replace(/\s+/g, " ");
-    expect(text).toContain(`"${IDENTITY_WORDS.own}"`);
+    expect(text).toContain(`"${ID_CHECK_TERMS.own}"`);
     expect(text).toContain("a member of our staff may look at the pictures of your check in Stripe's own dashboard");
   });
 
@@ -190,7 +190,7 @@ describe("the list of legal documents", () => {
   // And the Identity Check Notice, which is the public policy on face data, has the face check and the rule for destroying face data from its third draft on.
   it("the third draft of the Identity Check Notice has the face check and the rule for destroying face data, and keeps what the second said", () => {
     const text = textOf("identity-check-notice", "2026-12-01")!.replace(/\s+/g, " ");
-    for (const part of ["## 3a. The face check before a call", "Our rule for destroying face data", "is destroyed when the report is closed", `"${IDENTITY_WORDS.own}"`, "a member of our staff may look at the pictures of your check in Stripe's own dashboard"]) expect(text).toContain(part);
+    for (const part of ["## 3a. The face check before a call", "Our rule for destroying face data", "is destroyed when the report is closed", `"${ID_CHECK_TERMS.own}"`, "a member of our staff may look at the pictures of your check in Stripe's own dashboard"]) expect(text).toContain(part);
   });
 
   // Decision 18: the three documents that forbid a picture of a call allow the one that is sent with a report.

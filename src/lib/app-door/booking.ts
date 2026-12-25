@@ -11,7 +11,6 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { proposalForRequest } from "./proposals";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { bookSaid } from "@/lib/booking/book-said";
@@ -85,8 +84,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   const title = say(forKept && !proposed ? book.keptTitle : book.title, { host: name }, language);
   if (page.ownTaken) return { kind: "taken", title, words: keptOwnTakenSaid(said), button: book.keptOwnTakenLink };
   // The one button, as on the website (plans/122): pressing it under the card's words is the yes.
-  // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
-  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
+  // ("Choose this time" is the words of "Propose another time": the area "proposal", piece 3p.)
+  const button = proposed ? words(language, "proposal").chooseSend : forKept ? book.keptSend : book.send;
   // The two sentences beside the tick box of an app from before plans/121, and the rest of that wording.
   const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said) : null;
   const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said) : null;
@@ -178,6 +177,9 @@ const NOBODY: NonNullable<AppBooking["host"]> = { customerName: "", photoId: nul
  * requests holds here at every stage:** about a customer whose account is closed, or across a
  * block in either direction, nothing but the name is said: no rating, no "ID confirmed", no
  * photo, and not what they wrote when asking. The same for a founder's test call.
+ *
+ * plans/171, part 3: a host's screen, moved later. (What she is told about the person, her note and her answer are
+ * the words of "Requests for calls".)
  */
 async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullable<AppBooking["host"]>> {
   const { booking } = found;
@@ -212,9 +214,10 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
  * for a host who was never sent it (one still at the card step, a member's booking that never
  * became a call). What only one of the two may see is filled only for that one.
  *
- * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language. What stays
- * English for them says why at its place: the wait of a call asked for right now (piece 2j), choosing out of
- * proposed times (part 3), a member's booking, "Report" and "Block" (part 4).
+ * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language, and so does
+ * its host (part 3, piece 3k). What stays English says why at its place: choosing out of proposed times and what
+ * the host is told about the person who asks (other pieces of part 3), a member's booking, "Report" and "Block"
+ * (part 4).
  */
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}, language: Language = ENGLISH): Promise<AppBooking | null> {
   // (The one sentence made while gathering is the customer's: a time that has become too close, at the card step.)
@@ -222,8 +225,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   if (!found) return null;
   const { booking, role } = found;
   const mine = role === "customer";
-  // plans/171, part 3: a host's screen, moved later. Her whole view of the request stays English until then.
-  const said = requestSaid(mine ? language : ENGLISH);
+  // The request's own sentences in the asker's language, whichever of its two people asks.
+  const said = requestSaid(language);
   const { request } = said;
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
@@ -336,8 +339,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     // His request was answered with other times (plans/131): the way to choose one, while that is open.
-    // (plans/171, part 3: "Propose another time", moved later. The app shows none of these words: it leads on to the screen where a time is chosen.)
-    ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now) } : {}),
+    ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now, language) } : {}),
     // A request that waits for a later time, opened by "Open" on the home screen (plans/143-home-rows-say-what-they-are.md,
     // rule C1): "Pending", and "Cancel request" with the home screen's own question, which names the host and says that
     // cancelling is free (a waiting request never costs anything to cancel). Never a call asked for right now: its row

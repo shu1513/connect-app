@@ -12,6 +12,8 @@ const isNumber = (value: unknown): value is number => typeof value === "number" 
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 const hasTexts = (value: unknown, keys: string[]): value is Record<string, unknown> => isThing(value) && keys.every((key) => isText(value[key]));
 const isId = (value: unknown): value is string => isText(value) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+/** What follows a moment in a sentence (plans/171, piece 3p): a text, or absent from a server before it, which means a full stop. */
+const isAfter = (value: unknown): boolean => value === undefined || isText(value);
 const isSpans = (value: unknown): boolean => Array.isArray(value) && value.every((one) => isThing(one) && isMoment(one.startsAt) && isMoment(one.endsAt));
 
 /**
@@ -30,9 +32,9 @@ export function timesOf(value: unknown, zone?: string): AppProposeTimes | null {
 
 /** The form of "Propose another time" for a booked call: a refusal with no calendar, or a calendar with no refusal. */
 export function isMoveForm(value: unknown): value is AppMoveForm {
-  if (!hasTexts(value, ["title", "back"]) || !isThing(value.nowAt) || !isText(value.nowAt.words) || !isMoment(value.nowAt.startsAt) || !isNumber(value.nowAt.minutes)) return false;
+  if (!hasTexts(value, ["title", "back"]) || !isThing(value.nowAt) || !isText(value.nowAt.words) || !isMoment(value.nowAt.startsAt) || !isNumber(value.nowAt.minutes) || !isAfter(value.nowAt.after)) return false;
   if (isText(value.refused)) return value.times === null && value.until === null;
-  return value.refused === null && timesOf(value.times) !== null && isThing(value.until) && isText(value.until.words) && isMoment(value.until.at);
+  return value.refused === null && timesOf(value.times) !== null && isThing(value.until) && isText(value.until.words) && isMoment(value.until.at) && isAfter(value.until.after);
 }
 
 export function isMoveSent(value: unknown): value is AppMoveSent {
@@ -47,7 +49,7 @@ export function isProposal(value: unknown): value is AppProposal {
   if ((value.about !== "request" && value.about !== "call") || (value.role !== "sender" && value.role !== "chooser") || !STATES.includes(value.state as string)) return false;
   if (!Array.isArray(value.lines) || !value.lines.every((one) => isThing(one) && isText(one.words) && (one.at === undefined || isMoment(one.at)) && (one.minutes === undefined || isNumber(one.minutes)) && (one.after === undefined || isText(one.after)))) return false;
   if (!Array.isArray(value.starts) || !value.starts.every(isMoment)) return false;
-  if (!(value.move === null || hasTexts(value.move, ["line", "same", "button"]))) return false;
+  if (!(value.move === null || (hasTexts(value.move, ["line", "same", "button"]) && isAfter(value.move.after)))) return false;
   if (!(value.book === null || (isThing(value.book) && isText(value.book.handle) && /^[A-Za-z0-9_-]{1,60}$/.test(value.book.handle)))) return false;
   if (!(value.none === null || hasTexts(value.none, ["button"])) || !(value.takeBack === null || hasTexts(value.takeBack, ["button"]))) return false;
   // Times to choose from need a way to choose them: a box for a call, or the host whose booking box takes a request's.
@@ -61,14 +63,14 @@ export function moveOf(value: unknown): NonNullable<AppCallPage["move"]> | null 
   if (!isThing(value)) return null;
   const propose = hasTexts(value.propose, ["label"]) ? { label: value.propose.label as string } : null;
   const theirs = hasTexts(value.theirs, ["words", "label"]) && isId(value.theirs.proposal) ? (value.theirs as unknown as NonNullable<NonNullable<AppCallPage["move"]>["theirs"]>) : null;
-  const mine = hasTexts(value.mine, ["words", "label"]) && isMoment(value.mine.until) && isId(value.mine.proposal) ? (value.mine as unknown as NonNullable<NonNullable<AppCallPage["move"]>["mine"]>) : null;
+  const mine = hasTexts(value.mine, ["words", "label"]) && isMoment(value.mine.until) && isAfter(value.mine.after) && isId(value.mine.proposal) ? (value.mine as unknown as NonNullable<NonNullable<AppCallPage["move"]>["mine"]>) : null;
   return propose || theirs || mine ? { propose, theirs, mine } : null;
 }
 
 /** "Times I proposed" on a host's list of requests, or null. */
 export function proposedOf(value: unknown): NonNullable<AppRequests["proposed"]> | null {
   if (!isThing(value) || !isText(value.title) || !Array.isArray(value.rows) || value.rows.length === 0) return null;
-  return value.rows.every((one) => hasTexts(one, ["words", "open"]) && isId(one.id) && isMoment(one.until)) ? (value as unknown as NonNullable<AppRequests["proposed"]>) : null;
+  return value.rows.every((one) => hasTexts(one, ["words", "open"]) && isId(one.id) && isMoment(one.until) && isAfter(one.after)) ? (value as unknown as NonNullable<AppRequests["proposed"]>) : null;
 }
 
 /**

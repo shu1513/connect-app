@@ -7,6 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
 import { localSpan, phoneZone } from "@/lib/home-rules";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { saidFor } from "@/lib/just-said";
 import { hostNoteOf, isProposal, proposalIdOf } from "@/lib/proposal-rules";
@@ -23,11 +24,14 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title
  * the card, as on a host's page. For a call that is already booked, which needs no card step, one line and one
  * button; the press moves the call.
  *
- * Which times there are, who may do what and every sentence are the server's; it decides again at each press. The
- * screen is read again whenever it comes to the front, and after every step.
+ * Which times there are, who may do what and every sentence are the server's, said in the language the app asks
+ * with (plans/171, part 3, piece 3p); it decides again at each press. The screen is read again whenever it comes to
+ * the front, and after every step.
  */
 export default function ProposalScreen() {
   const { refresh: askOpening } = useOpening();
+  // What the screen says with nothing from the server to show.
+  const own = useWords("propose-form");
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = proposalIdOf(params.id);
   const [page, setPage] = useState<AppProposal | null>(null);
@@ -92,7 +96,7 @@ export default function ProposalScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (!id) return <Problem words="This page could not be found." onBack={back} />;
+  if (!id) return <Problem words={own.pageNotFound} onBack={back} />;
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
 
   const link = page.link;
@@ -136,7 +140,9 @@ export default function ProposalScreen() {
                 <>
                   <Words>
                     {move.line}
-                    {localSpan(start, page.minutes)}. {move.same}
+                    {localSpan(start, page.minutes)}
+                    {/* What follows the time is the server's too; one from before that sends none, and means a full stop. */}
+                    {move.after ?? "."} {move.same}
                   </Words>
                   <Button label={move.button} busy={busy === "choose"} disabled={busy !== null} onPress={() => void act("choose", { start })} />
                 </>

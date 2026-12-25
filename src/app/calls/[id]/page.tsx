@@ -4,18 +4,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddNote, LatestNote } from "@/components/latest-note";
 import { LocalTime } from "@/components/local-time";
+import { TimedSentence } from "@/components/timed-sentence";
 import { RefreshEvery } from "@/components/refresh-every";
 import { CustomerVideos } from "@/components/customer-videos";
 import { WeTalked } from "@/components/we-talked";
 import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
-import { MOVE_WORDS } from "@/lib/booking/proposal-words";
+import { proposalSaid } from "@/lib/booking/proposal-said";
 import { calendarFilePage, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
 import { callSaid } from "@/lib/call-page/call-said";
 import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
+import { noteShown } from "@/lib/home/note-page";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
@@ -23,6 +25,7 @@ import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 import { cancelCallAction } from "./actions";
 import { AddToCalendar } from "./add-to-calendar";
 import { CancelCallButton } from "./cancel-button";
@@ -56,9 +59,10 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   if (!page) notFound();
   const { call, role, payment, bookedPrice, upTo, cancel, state } = page;
   const other = page.otherName ? { name: page.otherName } : undefined;
-  // The page's own sentences in the reader's language (plans/171, piece 2k). What a host alone reads about her
-  // customer, a proposal to move the call, and member time are still English, each marked at its place.
+  // The page's own sentences in the reader's language (plans/171, piece 2k), for its customer and its host alike
+  // (part 3, piece 3k). A proposal to move the call, and member time, are still English, each marked at its place.
   const language = await viewerLanguage();
+  const moveSaid = proposalSaid(language).move;
   const said = callSaid(language);
   const W = said.call;
   // The way to the results of a call that is over: said once, with the calendar (the area "home-calendar", piece 2d).
@@ -78,14 +82,18 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   // For the host while she waits (plans/164, rule 6a): "We talked 7 times", and her latest note, open as in the call's
   // box on her calendar; with no note yet, the way to write one; and the customer's newest videos, when he said yes to
   // that. Nothing of it is made for the customer.
-  // plans/171, part 3: a host's screen, moved later.
+  // A customer whose name cannot be said is "this customer", in her language. Her note is only shown here, so the
+  // date lines in it are written her way (`noteShown`); what is stored stays as it is.
+  // plans/171, part 3: the three pieces themselves (the lines, the note's heading and "Show more", the videos' title)
+  // are her people's and her notes', moved later with them.
+  const thisCustomer = other?.name ?? standIns(language).customer.this;
   const aboutThem =
     page.together || page.latestNote || role === "host" ? (
       <>
-        {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
-        {page.latestNote ? <LatestNote name={other?.name ?? "this customer"} note={page.latestNote} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
+        {page.together && <WeTalked {...page.together} name={thisCustomer} />}
+        {page.latestNote ? <LatestNote name={thisCustomer} note={{ ...page.latestNote, text: noteShown(page.latestNote.text, language) }} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
         {/* "Sam's newest videos", when he said yes to it (plans/166): also before their first call. The server decides, when the row asks. */}
-        {role === "host" && <CustomerVideos call={call.id} name={other?.name ?? "this customer"} />}
+        {role === "host" && <CustomerVideos call={call.id} name={thisCustomer} />}
       </>
     ) : null;
 
@@ -134,21 +142,20 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
 
       {/* A page left open notices when the call was moved to another time, or cancelled. */}
       {beforeStart && !page.payAfter && <MovedWatch callId={call.id} startsAt={call.startsAt.toISOString()} />}
-      {/* plans/171, part 3: moved later, with the proposal's own screens (this line and the next). */}
+      {/* A proposal to move this call, either way: the words of "Propose another time" (the area "move-call", piece 3p). */}
       {beforeStart && move.theirs && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="theirs">
-          {MOVE_WORDS.theirs(other?.name ?? "The other person")}{" "}
+          {say(moveSaid.theirs, { other: other?.name ?? standIns(language).other.theFirst }, language)}{" "}
           <Link href={`/proposals/${move.theirs.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {MOVE_WORDS.theirsChoose}
+            {moveSaid.theirsChoose}
           </Link>
         </p>
       )}
       {beforeStart && move.mine && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="mine">
-          {MOVE_WORDS.mine(other?.name ?? "The other person")}
-          <LocalTime iso={move.mine.expiresAt.toISOString()} />.{" "}
+          <TimedSentence sentence={moveSaid.mine} values={{ other: other?.name ?? standIns(language).other.theFirst }} at={move.mine.expiresAt} language={language} />{" "}
           <Link href={`/proposals/${move.mine.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {MOVE_WORDS.mineSee}
+            {moveSaid.mineSee}
           </Link>
         </p>
       )}
@@ -290,14 +297,14 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           {move.canPropose && (
             <p className="mb-5">
               <Link href={`/calls/${call.id}/move`} className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 py-1.5" data-move-propose>
-                {MOVE_WORDS.button}
+                {moveSaid.button}
               </Link>
             </p>
           )}
           {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/130); everyone else reads what cancelling means here, and one press cancels. */}
           {page.hostMemberCancel ? (
-            // plans/171, part 3: a host's screen, moved later (what she is told about her pay, and "Propose another time").
-            <CancelCallButton label={W.cancelButton} sure={{ title: W.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: W.cancelYes, no: W.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
+            // What she is told about her pay is what she agrees to by the box's button: the area "host-cancel-terms".
+            <CancelCallButton label={W.cancelButton} sure={{ title: W.cancelButton, words: hostCancelMemberWords(words(language, "host-cancel-terms"), { name: page.otherName, ...page.hostMemberCancel }, language), yes: W.cancelYes, no: W.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: moveSaid.button } : null }} />
           ) : (
             <>
               <p className="opacity-80">{cancelWords(said, { member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes })}</p>

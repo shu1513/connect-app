@@ -13,7 +13,8 @@ import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENDED_WORDS } from "@/lib/home/ended-words";
 import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 import { blanksOf } from "@/lib/home/say";
-import { sentencesOf } from "@/lib/home/translated";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { HOST_RECEIPT_WORDS } from "./host-receipt-words";
 import { AREAS } from "@/words/areas";
 import { ENGLISH_RECEIPT, moneyLine, receiptWords, type ReceiptInput, type ReceiptSaid } from "./results-words";
 
@@ -88,6 +89,22 @@ const made: ReceiptSaid = {
     refundByHostSent: "Die Gastgeberin hat {amount} erstattet: gesendet",
     closed: { ...RECEIPT_WORDS.closed, cancelled: "Der Anruf wurde abgesagt." },
   } as unknown as ReceiptSaid["receipt"],
+  // What only a host reads: turned round too, the figure after its percentage and the country before the rate.
+  host: {
+    ...HOST_RECEIPT_WORDS,
+    earned: "{amount} verdient",
+    earnedMore: "{amount} verdient · mehr steht aus",
+    noEarnings: "Kein Verdienst nach Gebühren",
+    feeStripe: "Stripes Gebühr für die Zahlungsabwicklung",
+    feeStripeOutside: "Stripes Gebühr für die Zahlungsabwicklung (Karte nicht aus {country}: darin {percent} %)",
+    feeHosting: "Gebühr von {app} für das Hosten",
+    myShare: "Mein Anteil",
+    payout: "Auszahlung",
+    partOfPayment: "{percent} % der Zahlung: {amount}",
+    part: "{percent} %: {amount}",
+    payoutSentAfterCharge: "Nach {charge} Einzugsgebühr gesendet: {amount}",
+    payoutReadyFrom: "Ab <when></when> abholbereit",
+  } as unknown as ReceiptSaid["host"],
   title: "Zahlung",
   price: "Preis",
   per15: "{price} je 15 Minuten",
@@ -109,7 +126,7 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
 
   it("is the area \"receipt\", and reads three sentences from where they already stand", () => {
     expect(AREAS.receipt).toBe(RECEIPT_WORDS);
-    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, language: "en" });
+    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, language: "en" });
     expect([CALL_WORDS.headPayment, BOOKING_WORDS.priceLabel, HOST_CARD_WORDS.pricePer15]).toEqual(["Payment", "Price", "{price} per 15 minutes"]);
     // Nothing a store forbids in the apps, and nothing about member time (part 4), stands in it.
     for (const one of sentencesOf(RECEIPT_WORDS)) expect(one.english, one.name).not.toMatch(/tip|thank-you|project|diary|contribut|member/i);
@@ -273,11 +290,39 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
     expect(closed("Nothing is charged: the host answered the refund request.")).toBe("Nothing is charged: the host answered the refund request.");
   });
 
-  it("what only a host reads stays English until part 3: the fee, her share, her payout", () => {
+  it("what only a host reads follows the words handed too (part 3, piece 3k): the fee, her share, her payout", () => {
     const hers = receiptWords(input({ role: "host" }), made);
     expect(hers.headline).toBe("Von den gebuchten $40.00 wurden $40.00 berechnet.");
-    expect(hers.rows.map((row) => row.label)).toEqual(["Preis", "Zeit zusammen", "Time the host waited", "Gesamt", "Stripe's payment processing fee", `${APP_NAME}'s fee for hosting`, "The fee in total", "My share", "Payout"]);
-    expect(hers.rows.at(-1)?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
+    expect(hers.rows.map((row) => [row.label, row.value])).toEqual([
+      ["Preis", ["$20.00 je 15 Minuten"]],
+      ["Zeit zusammen", ["25:00"]],
+      ["Time the host waited", ["5:00"]],
+      ["Gesamt", ["$40.00"]],
+      // A number is written as the sentence's language writes it: "2,9" in a German sentence.
+      ["Stripes Gebühr für die Zahlungsabwicklung", ["2,9 % der Zahlung: $1.16"]],
+      [`Gebühr von ${APP_NAME} für das Hosten`, ["2 %: $0.80"]],
+      // A sentence the made-up language did not turn round is the English one.
+      ["The fee in total", ["4,9 %: $1.96"]],
+      ["Mein Anteil", ["95,1 %: $38.04"]],
+      ["Auszahlung", ["Ab ", { time: "2026-11-22T12:00:00.000Z" }, " abholbereit"]],
+    ]);
+    // A card from outside her home: her home by the name her language has for it, and the rate as it writes numbers.
+    const abroad = receiptWords(input({ role: "host" }, { sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 }), made);
+    expect(abroad.rows.map((row) => row.label)).toContain("Stripes Gebühr für die Zahlungsabwicklung (Karte nicht aus Australien: darin 1,85 %)");
+    // Her payout, sent: with and without a collection charge.
+    expect(receiptWords(input({ role: "host" }, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 }), made).rows.at(-1)?.value).toEqual(["Nach $0.25 Einzugsgebühr gesendet: $37.79"]);
+    expect(receiptWords(input({ role: "host" }, { transferStatus: "sent", transferCents: 3804 }), made).rows.at(-1)?.value).toEqual(["Sent $38.04"]);
+    // The founder reads the same rows in English, whatever is handed.
+    expect(receiptWords(input({ role: "admin" }), made).rows.map((row) => row.label).slice(-5)).toEqual(["Stripe's payment processing fee", `${APP_NAME}'s fee for hosting`, "The fee in total", "Host's share", "Payout"]);
+  });
+
+  it("while a host's sentence waits for its translation it is English whole: its number and its country too", () => {
+    const waiting: ReceiptSaid = { ...made, host: translated(HOST_RECEIPT_WORDS, {}) };
+    const english = (over: Partial<Payment> = {}) => receiptWords(input({ role: "host" }, over)).rows.map((row) => [row.label, row.value]);
+    const shown = (over: Partial<Payment> = {}) => receiptWords(input({ role: "host" }, over), waiting).rows.map((row) => [row.label, row.value]);
+    for (const over of [{}, { sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 }, { cardCountry: "FR" }, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 }] as Partial<Payment>[]) {
+      expect(shown(over).slice(-5)).toEqual(english(over).slice(-5));
+    }
   });
 
   it("a receipt of member time, every receipt of a member's call, and the founder's own view are English, whole", () => {
@@ -308,12 +353,90 @@ describe("the one line about a call's money in another language (plans/171, piec
     expect(line("host", one({ status: "held", chargedCents: null, needsReview: true }, 0))).toBe("Under review");
   });
 
-  it("what a host earned stays English until part 3, and a call with member time in it until part 4", () => {
-    expect(line("host", one())).toBe("You earned $38.04");
-    expect(line("host", one(), one({ status: "held", chargedCents: null }, 0))).toBe("You earned $38.04 · More pending");
-    expect(line("host", one({ bookedCents: 50, chargedCents: 50, refundedCents: 49 }, 0))).toBe("No earnings after fees");
+  it("what a host earned follows the words handed (part 3, piece 3k); a call with member time in it is English until part 4", () => {
+    expect(line("host", one())).toBe("$38.04 verdient");
+    expect(line("host", one(), one({ status: "held", chargedCents: null }, 0))).toBe("$38.04 verdient · mehr steht aus");
+    expect(line("host", one({ bookedCents: 50, chargedCents: 50, refundedCents: 49 }, 0))).toBe("Kein Verdienst nach Gebühren");
+    // In English, as the line always said it.
+    const english = (...payments: ReturnType<typeof one>[]) => moneyLine({ role: "host", payments })?.words;
+    expect(english(one())).toBe("You earned $38.04");
+    expect(english(one(), one({ status: "held", chargedCents: null }, 0))).toBe("You earned $38.04 · More pending");
+    expect(english(one({ bookedCents: 50, chargedCents: 50, refundedCents: 49 }, 0))).toBe("No earnings after fees");
     const member = one({ kind: "member_call" });
     expect(line("customer", one({ kind: "member_call", refundedCents: 4000 }, 0))).toBe("Membership time returned");
     expect(line("customer", { ...member, payment: { ...member.payment, disputeOpen: true } as Payment })).toBe("Payment disputed");
+  });
+});
+
+describe("what only a host reads of her money (plans/171, part 3, piece 3k)", () => {
+  it('is the area "host-receipt": sentences only, an amount of money, a percentage\'s number and a moment always a blank or a mark', () => {
+    expect(AREAS["host-receipt"]).toBe(HOST_RECEIPT_WORDS);
+    const all = sentencesOf(HOST_RECEIPT_WORDS);
+    expect(all).toHaveLength(Object.keys(HOST_RECEIPT_WORDS).length);
+    for (const one of all) {
+      expect(one.english.trim(), one.name).not.toBe("");
+      expect(one.english, one.name).not.toMatch(/\$\d|\d/);
+      // Nothing a store forbids in the apps, nothing about a member's month (part 4), and never the founder's "Host's share".
+      expect(one.english, one.name).not.toMatch(/tip|thank-you|project|diary|contribut|member|month|Host's|the host/i);
+    }
+  });
+
+  it("each sentence reads in English as the page after a call always said it", () => {
+    expect(HOST_RECEIPT_WORDS).toEqual({
+      earned: "You earned {amount}",
+      earnedMore: "You earned {amount} · More pending",
+      noEarnings: "No earnings after fees",
+      feeStripe: "Stripe's payment processing fee",
+      feeStripeOutside: "Stripe's payment processing fee (includes {percent}% for a card from outside {country})",
+      feeStripeOutsideUs: "Stripe's payment processing fee (includes {percent}% for a card from outside the US)",
+      feeStripeEea: "Stripe's payment processing fee (includes {percent}% for a card from the European Economic Area)",
+      feeHosting: "{app}'s fee for hosting",
+      feeTotal: "The fee in total",
+      myShare: "My share",
+      payout: "Payout",
+      partOfPayment: "{amount} ({percent}% of the payment)",
+      part: "{amount} ({percent}%)",
+      payoutSent: "Sent {amount}",
+      payoutSentAfterCharge: "Sent {amount} after a {charge} collection charge",
+      payoutNothing: "Nothing to pay out",
+      payoutWaitsAnswer: "Not collected yet. It waits for your answer to the refund request.",
+      payoutReadyFrom: "Not collected yet. Ready to collect from <when></when>",
+      payoutNotScheduled: "Not scheduled yet",
+    });
+  });
+
+  it("no sentence of it stands in another area that is no refusal's", () => {
+    const elsewhere = new Set((Object.keys(AREAS) as (keyof typeof AREAS)[]).filter((area) => area !== "host-receipt" && !area.endsWith("-refusals")).flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english)));
+    // But one: "My share" is also the heading of a column of her yearly statement (piece 3j), which stands there beside
+    // the statement's own line that explains it ("My share: what you earned, after refunds…"), so that area keeps its own.
+    expect(sentencesOf(HOST_RECEIPT_WORDS).map((one) => one.english).filter((english) => elsewhere.has(english))).toEqual(["My share"]);
+    expect(AREAS.statement.columns.shareCents).toBe("My share");
+  });
+
+  it("a host's receipt in English, row by row, as it always read", () => {
+    const rows = (over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {}) => receiptWords(input({ role: "host", ...over }, payment)).rows.map((row) => [row.label, row.value]);
+    expect(rows().slice(-5)).toEqual([
+      ["Stripe's payment processing fee", ["$1.16 (2.9% of the payment)"]],
+      [`${APP_NAME}'s fee for hosting`, ["$0.80 (2%)"]],
+      ["The fee in total", ["$1.96 (4.9%)"]],
+      ["My share", ["$38.04 (95.1%)"]],
+      ["Payout", ["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]],
+    ]);
+    const label = (payment: Partial<Payment>) => rows({}, payment).at(-5)?.[0];
+    expect(label({ cardCountry: "FR" })).toBe("Stripe's payment processing fee (includes 1.5% for a card from outside the US)");
+    expect(label({ sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 })).toBe("Stripe's payment processing fee (includes 1.85% for a card from outside Australia)");
+    expect(label({ sellerCountry: "GI", cardCountry: "FR", feePercentBps: 350, feeForeignCardBps: 175, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1% for a card from the European Economic Area)");
+    const payout = (over: Partial<ReceiptInput>, payment: Partial<Payment>) => rows(over, payment).at(-1)?.[1];
+    expect(payout({}, { transferStatus: "sent", transferCents: 3804 })).toEqual(["Sent $38.04"]);
+    expect(payout({}, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 })).toEqual(["Sent $37.79 after a $0.25 collection charge"]);
+    expect(payout({}, { transferStatus: "not_owed" })).toEqual(["Nothing to pay out"]);
+    expect(payout({ awaitsAnswer: true }, {})).toEqual(["Not collected yet. It waits for your answer to the refund request."]);
+    expect(payout({}, { transferDueAt: null })).toEqual(["Not scheduled yet"]);
+    // The founder's view of the same two rows is his own English.
+    const founder = receiptWords(input({ role: "admin", awaitsAnswer: true })).rows;
+    expect(founder.at(-2)?.label).toBe("Host's share");
+    expect(founder.at(-1)?.value).toEqual(["Not collected yet. It waits for the host's answer to the refund request."]);
+    // After a full refund nothing was paid: a figure stands without a percentage.
+    expect(rows({ split: { feeCents: 0, hostShareCents: 0 } }, { refundedCents: 4000 }).at(-2)).toEqual(["My share", ["$0.00"]]);
   });
 });

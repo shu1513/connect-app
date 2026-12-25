@@ -8,8 +8,8 @@
  * with). A function here is handed them in the reader's language (`RequestSaid`; `requestSaid` in
  * ./request-said.ts reads them for a language), and says English when it is handed none.
  *
- * What stays English here whoever reads: a member's booking and member time (part 4 of the plan), and the price
- * line of a call now that is paid for afterwards (piece 2j).
+ * A request's host is handed them in her language as its customer is (part 3 of that plan, piece 3k). What stays
+ * English here whoever reads: a member's booking and member time (part 4 of the plan).
  */
 import { BOOKING_WORDS, type BookingWords } from "@/lib/home/booking-words";
 import { REQUEST_PAGE_WORDS, type RequestPageWords } from "@/lib/home/request-words";
@@ -28,7 +28,7 @@ import { HOST_AWAY, NOT_ANSWERED, PASSED_OVER, TIME_TAKEN } from "./rules";
  */
 export type RequestSaid = { request: RequestPageWords; refusals: RequestRefusals; book: Pick<BookingWords, "priceLabel" | "priceNone" | "sent" | "sentLater">; /** The words of "Call now", for the price of a call paid for afterwards; English where none are handed. */ now?: NowSaid; language: string };
 
-/** The same in English: for the host's screens (part 3 of the plan), for logs and for the check scripts. */
+/** The same in English: for logs, for the check scripts, and for a screen that hands no language. */
 export const ENGLISH_REQUEST: RequestSaid = { request: REQUEST_PAGE_WORDS, refusals: REQUEST_REFUSALS, book: BOOKING_WORDS, language: "en" };
 
 // plans/171, part 4: a member's booking, moved later. It was made with membership time: no request, no answer, no card step.
@@ -154,8 +154,8 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   const byMember = booking.source === "member";
   const label = said.book.priceLabel;
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
-  // In the words of "Call now" (piece 2j). A host reads hers in English until part 3.
-  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role, role === "customer" ? (said.now ?? ENGLISH_NOW) : ENGLISH_NOW) };
+  // In the words of "Call now" (piece 2j), for the customer and for the host of the request (part 3, piece 3k).
+  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role, said.now ?? ENGLISH_NOW) };
   // With member time and the rest by card (plans/169, rule 15): both parts. (plans/171, part 4: member time, moved later.)
   const parts = partsOfBooking(booking);
   if (parts) return { label, words: partPrice(parts) };
@@ -173,8 +173,8 @@ export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that i
 
 /**
  * The same sentences in English, in the form the code had before plans/171, piece 2i: a text, or a function that
- * fills one. For the screens that are not moved yet (the host's side of a request: part 3; "Call now": piece 2j;
- * "Report" and "Block": part 4) and for the check scripts. A moved screen reads `words(language, "request")`.
+ * fills one. For the screens that are not moved yet ("Report" and "Block": part 4) and for the check scripts. A
+ * moved screen reads `words(language, "request")`.
  * Never listed as an area: it holds functions.
  */
 export const REQUEST_WORDS = {

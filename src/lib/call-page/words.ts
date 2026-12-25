@@ -8,8 +8,9 @@
  * the reader's language (`CallSaid`; `callSaid` in ./call-said.ts reads them for a language). `ENGLISH_CALL` is
  * the same in English: for a screen that is not moved yet, for emails, logs and checks.
  *
- * What a call paid with member time says is still built here in English, and moves with part 4 of that plan; what
- * only a host reads about a member's call, with part 3.
+ * What a call paid with member time says is still built here in English, and moves with part 4 of that plan. What
+ * a host is told before she cancels a member's call is the area "host-cancel-terms" (./host-cancel-terms.ts; part 3,
+ * piece 3k); the heading of her notes about a customer is `notesWithSaid` (src/lib/home/person-words.ts).
  *
  * A sentence that stresses some words, or names an exact moment, is given in parts: the website
  * writes a moment in the browser's time zone, the phone in its own.
@@ -17,10 +18,12 @@
 import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { cardSaid, SMALL_WORDS } from "@/lib/home/small-words";
+import { HOST_CANCEL_TERMS, type HostCancelTerms } from "./host-cancel-terms";
 
 export { CALL_WORDS };
 
@@ -54,10 +57,6 @@ export function inCalendarSaid(words: Pick<CallWords, "inGoogleCalendar" | "inOu
 // plans/171, part 2: this screen is moved by a later piece.
 /** "(you are the host)", beside the title of a call's results. */
 export const youAreWords = (role: "host" | "customer") => `(you are the ${role})`;
-
-// plans/171, part 3: a host's screen, moved later.
-/** The heading of a host's own note about a customer. */
-export const aboutTitle = (customerName: string) => `My notes with ${customerName}`;
 
 /** The host's cancelling rule for this call, as the customer reads it before the card is held. */
 export function cancelRuleSentence(said: CallSaid, freeCancelMinutes: number, bookedPrice: string): string {
@@ -193,12 +192,18 @@ export function dayWords(moment: Date, timeZone: string, language: Language): st
  * other time is used first (the rulebook's step 1): he can book again and still have this amount left over. "Can",
  * because time he booked with this money and then cancelled himself in time is his again as plain time.
  * `monthEnds` is null when he can no longer book from that month: the money then goes to his card at once.
+ * Otherwise it is the moment that month ends, and the time zone her day is told in: "Wednesday, January 14".
+ *
+ * `terms`: the area "host-cancel-terms" as said to her (plans/171, part 3, piece 3k). A member whose name is not
+ * known has sentences of his own: no stand-in is put into a name's place.
  */
-// plans/171, part 3: a host's screen, moved later.
-export function hostCancelMemberWords(input: { name: string | null; amount: string; monthEnds: string | null }): string {
-  const who = input.name ?? "the member";
-  if (input.monthEnds === null) return `${input.amount} goes back to ${who}'s card, and you are not paid for it.`;
-  return `${input.name ?? "The member"} gets this time back. If ${who} has time left when the month ends on ${input.monthEnds}, up to ${input.amount} can go back to ${who}'s card, and you are not paid for that part.`;
+export function hostCancelMemberWords(terms: HostCancelTerms, input: { name: string | null; amount: string; monthEnds: { at: Date; timeZone: string } | null }, language: Language): string {
+  const { name, amount, monthEnds } = input;
+  if (monthEnds === null) return name === null ? say(terms.toCardMember, { amount }, language) : say(terms.toCard, { amount, name }, language);
+  // The day stands inside the sentence: it is written in English while the sentence still waits for its translation.
+  const sentence = name === null ? "timeBackMember" : "timeBack";
+  const day = dayWords(monthEnds.at, monthEnds.timeZone, sentenceLanguage(terms[sentence], HOST_CANCEL_TERMS[sentence], language));
+  return name === null ? say(terms.timeBackMember, { day, amount }, language) : say(terms.timeBack, { name, day, amount }, language);
 }
 
 /** What is said after a call was cancelled. */

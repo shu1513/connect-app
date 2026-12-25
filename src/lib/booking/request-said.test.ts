@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { cancelQuestion, REQUEST_PAGE_WORDS } from "@/lib/home/request-words";
 import { say } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { faultsOfEnglish } from "@/lib/home/translation-rules";
+import { ENGLISH_NOW } from "./now-words";
 import { onwardFrom } from "./request-onward";
 import { BOOKING_REFUSALS } from "./refusal-words";
 import { REQUEST_REFUSALS } from "./request-refusals";
@@ -231,6 +233,7 @@ describe("the request's page in another language", () => {
     request: translated(REQUEST_PAGE_WORDS, {
       title: [REQUEST_PAGE_WORDS.title, "{host}: Anfrage für ein Gespräch"],
       "host.title": [REQUEST_PAGE_WORDS.host.title, "{name} fragt an"],
+      "host.stage.declined": [REQUEST_PAGE_WORDS.host.stage.declined, "Sie haben diese Anfrage abgelehnt."],
       "stage.declined": [REQUEST_PAGE_WORDS.stage.declined, "Diese Anfrage konnte nicht angenommen werden."],
       "stage.ran_out": [REQUEST_PAGE_WORDS.stage.ran_out, "Diese Anfrage endete ohne Antwort."],
       proposed: [REQUEST_PAGE_WORDS.proposed, "Es wurde eine andere Zeit vorgeschlagen."],
@@ -271,14 +274,27 @@ describe("the request's page in another language", () => {
     expect(stageWords(asked, "customer", german)).toBe("Sent. Waiting for the host's answer.");
   });
 
-  it("what the home page is told is written in the customer's language before it travels; a host is told in English", () => {
+  it("what the home page is told is written in the customer's language before it travels, and what her list of requests is told in the host's (part 3, piece 3k)", () => {
     const ended = { ...asked, callId: null, stage: "ran_out", endedReason: "the card was not entered in time" };
     expect(onwardFrom(ended, "customer", null, german)).toEqual({ path: "/", notice: "Diese Anfrage endete ohne Antwort. Grund: Die Karte wurde nicht rechtzeitig eingegeben." });
     expect(onwardFrom(ended, "customer", null)).toEqual({ path: "/", notice: "This request ended without an answer. Reason: the card was not entered in time." });
     expect(onwardFrom({ ...asked, callId: null }, "customer", null, german)).toEqual({ path: "/", notice: "Ihre Anfrage wurde gesendet. Sie bekommen eine E-Mail." });
     expect(onwardFrom({ ...asked, callId: null, source: "now" }, "customer", null, german)).toEqual({ path: "/", notice: "Your request was sent." });
-    // (plans/171, part 3: a host's screen, moved later.)
-    expect(onwardFrom({ ...asked, callId: null, stage: "declined" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "You declined this request." });
+    expect(onwardFrom({ ...asked, callId: null, stage: "declined" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "Sie haben diese Anfrage abgelehnt." });
+    expect(onwardFrom({ ...asked, callId: null, stage: "declined" }, "host", null)).toEqual({ path: "/host/requests", notice: "You declined this request." });
+    // A sentence of hers with no translation yet stays English, and a request that still waits says nothing.
+    expect(onwardFrom({ ...asked, callId: null, stage: "taken_back" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "The customer cancelled this request." });
+    expect(onwardFrom({ ...asked, callId: null }, "host", null, german)).toEqual({ path: "/host/requests", notice: null });
     expect(ENGLISH_REQUEST.language).toBe("en");
+  });
+
+  it("the price of a call now that is paid for afterwards is said in the reader's language to its host too (part 3, piece 3k)", () => {
+    const now = { ...asked, source: "now", payAfter: true, pricePer15Cents: 2000 };
+    const said: RequestSaid = { ...german, now: { ...ENGLISH_NOW, language: "de", now: translated(CALL_NOW_WORDS, { price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute ({per15} je 15 Minuten)."], customerPays: [CALL_NOW_WORDS.customerPays, "Der Kunde zahlt die gesprochenen Minuten."] }) } };
+    expect(requestPrice(now, "host", said)).toEqual({ label: "Preis", words: "$1.33 pro Minute ($20.00 je 15 Minuten). Der Kunde zahlt die gesprochenen Minuten." });
+    // In English, as she always read it.
+    expect(requestPrice(now, "host", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk." });
+    // A reader whose words of "Call now" were not handed reads them in English.
+    expect(requestPrice(now, "host", german).words).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
   });
 });

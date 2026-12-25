@@ -11,11 +11,19 @@
  * Not in it: money a bank took back in a dispute. The books hold no dated amount for that.
  *
  * The sums are in the first half of this file, without the database, so they can be tested alone.
+ *
+ * Its sentences are in ./statement-words.ts (the area "statement": plans/171, part 3, piece 3j), which only the
+ * website reads. The functions that pick and fill one are here, and each is handed the words in the reader's
+ * language.
  */
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { hostCountryName, inSentence } from "@/lib/profiles/countries";
+import { countryNamesIn, hostCountryName, inSentence } from "@/lib/profiles/countries";
 import { APP_NAME } from "@/lib/home/app-name";
+import { monthSaid, sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { STATEMENT_WORDS, type StatementWords } from "./statement-words";
 
 export type Source = "call" | "membership" | "contribution" | "tip";
 export const SOURCES: readonly Source[] = ["call", "membership", "contribution", "tip"];
@@ -103,32 +111,90 @@ export function buildStatement(lines: readonly StatementLine[], year: number): S
 export type Move = { fromCountry: string; toCountry: string; at: Date };
 
 /**
+ * A day of a year without the year, as the statement has always written it in English: "14 March". Another
+ * language writes the day and the month its own way and in the form its grammar asks for inside a date ("14.
+ * März", "14 marca"), from the server's own knowledge of dates. (The date helper's own forms,
+ * src/lib/home/day-names.ts, are the American ones, "Mar 14": this form is the statement's alone.) Nothing for
+ * what is no day.
+ */
+export function dayOfYearSaid(month: number, day: number, language: Language): string {
+  const english = monthSaid(month, "long", ENGLISH);
+  if (english === "" || !Number.isInteger(day) || day < 1 || day > 31) return "";
+  if (language === ENGLISH) return `${day} ${english}`;
+  try {
+    // (2028 is a leap year, so every day of every month is a real day.)
+    return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(2028, month - 1, day, 12));
+  } catch {
+    // A server that does not know the language: English, as everywhere.
+    return `${day} ${english}`;
+  }
+}
+
+/**
  * The statement's line for a year in which the host moved: "Based in the United Kingdom until 14 March, in
  * Germany from then." The days are by the clock in UTC, like every amount on the statement. Null for a year
  * without a move: the statement names no country then, as before.
+ *
+ * `words`: the area "statement" in the reader's language. A country and a day stand INSIDE a sentence, so they
+ * follow that sentence: English while it still waits for its translation.
  */
-export function basedInLine(moves: readonly Move[]): string | null {
+export function basedInLine(words: StatementWords, moves: readonly Move[], language: Language): string | null {
   if (moves.length === 0) return null;
   const sorted = [...moves].sort((a, b) => a.at.getTime() - b.at.getTime());
-  const day = (at: Date) => `${at.getUTCDate()} ${MONTH_NAMES[at.getUTCMonth()]}`;
-  const parts = sorted.map((move) => `in ${inSentence(hostCountryName(move.fromCountry))} until ${day(move.at)}`);
-  return `Based ${parts.join(", ")}, in ${inSentence(hostCountryName(sorted[sorted.length - 1].toCountry))} from then.`;
+  const country = (code: string, written: Language) => (written === ENGLISH ? inSentence(hostCountryName(code)) : countryNamesIn([{ code, name: hostCountryName(code) }], written)[0].name);
+  const day = (at: Date, written: Language) => dayOfYearSaid(at.getUTCMonth() + 1, at.getUTCDate(), written);
+  const last = sorted[sorted.length - 1];
+  if (sorted.length === 1) {
+    const written = sentenceLanguage(words.basedOne, STATEMENT_WORDS.basedOne, language);
+    return say(words.basedOne, { from: country(last.fromCountry, written), day: day(last.at, written), to: country(last.toCountry, written) }, language);
+  }
+  // Two moves or more, said as a list is: from the last stay back to the first. Its pieces make ONE sentence, so they
+  // are written in one language: hers only when every piece it needs is translated, else English for all of them.
+  const needed = (sorted.length > 2 ? (["basedStart", "basedMiddle", "basedEnd"] as const) : (["basedStart", "basedEnd"] as const)).map((key) => sentenceLanguage(words[key], STATEMENT_WORDS[key], language));
+  const written = needed.every((one) => one === language) ? language : ENGLISH;
+  // (All of them waiting: her own words object is the English one already, and stays, so a marked test server shows its marks.)
+  const said = written === language || needed.every((one) => one === ENGLISH) ? words : STATEMENT_WORDS;
+  let rest = say(said.basedEnd, { country: country(last.fromCountry, written), day: day(last.at, written), last: country(last.toCountry, written) }, written);
+  for (let at = sorted.length - 2; at >= 1; at--) rest = say(said.basedMiddle, { country: country(sorted[at].fromCountry, written), day: day(sorted[at].at, written), rest }, written);
+  return say(said.basedStart, { country: country(sorted[0].fromCountry, written), day: day(sorted[0].at, written), rest }, written);
 }
 
-export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+/**
+ * One line under "What customers paid for": "Membership months: $22.00". The name of what was paid for stands INSIDE
+ * the line, so both are written in one language: hers only when both are translated, else English for both.
+ */
+export function paidRowSaid(words: StatementWords, source: Source, amount: string, language: Language): string {
+  const both = [sentenceLanguage(words.paidRow, STATEMENT_WORDS.paidRow, language), sentenceLanguage(words.paidFor[source], STATEMENT_WORDS.paidFor[source], language)];
+  const written = both.every((one) => one === language) ? language : ENGLISH;
+  const said = written === language || both.every((one) => one === ENGLISH) ? words : STATEMENT_WORDS;
+  return say(said.paidRow, { what: said.paidFor[source], amount }, written);
+}
 
-/** The columns, in the order the page and the file show them. */
-export const COLUMNS: readonly { key: keyof Sums; title: string }[] = [
-  { key: "paidCents", title: "Paid by customers" },
-  { key: "givenBackCents", title: "Given back (refunds)" },
-  { key: "paidByConnectCents", title: `Carried by ${APP_NAME}` },
-  { key: "feesCents", title: `${APP_NAME}'s fees` },
-  { key: "tipFeesCents", title: "Payment fees on tips" },
-  { key: "shareCents", title: "My share" },
-  { key: "sentCents", title: "Sent to me" },
-  { key: "takenBackCents", title: "Taken back or paid back" },
-  { key: "collectionChargesCents", title: "Collection charges" },
+/** The columns, in the order the page and the file show them. Each one's title is `columns` of the area "statement", by its key. */
+export const COLUMNS: readonly { key: keyof Sums }[] = [
+  { key: "paidCents" },
+  { key: "givenBackCents" },
+  { key: "paidByConnectCents" },
+  { key: "feesCents" },
+  { key: "tipFeesCents" },
+  { key: "shareCents" },
+  { key: "sentCents" },
+  { key: "takenBackCents" },
+  { key: "collectionChargesCents" },
 ];
+
+/** A column's title: "Paid by customers", "Carried by Creator Blvd". */
+export const columnTitle = (words: StatementWords, key: keyof Sums, language: string): string => say(words.columns[key] as string, { app: APP_NAME }, language);
+
+/**
+ * What one line of "What the columns mean" says, as the parts of a sentence are filled: the app's name, and the
+ * months and days the examples name, each by the date helper and in the language of the sentence it stands in.
+ * `said`: the sentence in the reader's language; `english`: the same entry of the English object.
+ */
+export function meaningValues(said: string, english: string, language: Language): Record<string, string> {
+  const written = sentenceLanguage(said, english, language);
+  return { app: APP_NAME, december: monthSaid(12, "long", written), january: monthSaid(1, "long", written), lastDay: dayOfYearSaid(12, 31, written), secondDay: dayOfYearSaid(1, 2, written) };
+}
 
 /** Cents as "12.34", or "-0.50": a plain number a spreadsheet reads. */
 export function plainDollars(cents: number): string {
@@ -137,9 +203,6 @@ export function plainDollars(cents: number): string {
   return `${sign}${Math.floor(whole / 100)}.${String(whole % 100).padStart(2, "0")}`;
 }
 
-/** What "Paid by customers" was paid for, in the words of the page and the file. */
-export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to my project", tip: "Tips, as the customers paid them (the payment fee is part of it)" };
-
 /**
  * The lines under "What customers paid for", for the page and the file. "Contributions to my project" is left
  * out while it is $0.00 (plans/69, part 1: projects are switched off, and a host who never had one is not told
@@ -147,17 +210,29 @@ export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", me
  */
 export const sourcesShown = (statement: Statement): Source[] => SOURCES.filter((source) => source !== "contribution" || statement.paidBy.contribution !== 0);
 
-/** The statement as a file for a spreadsheet: a line for each month, one for the year, and what was paid for. Only words of our own and numbers are in it. */
-export function statementCsv(statement: Statement): string {
-  const row = (label: string, sums: Sums) => [label, ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
+/** A cell of words that the file has always written between quotation marks. A quotation mark inside it is doubled, as a spreadsheet expects: English has none, a translation may. */
+const quoted = (text: string): string => `"${text.replaceAll('"', '""')}"`;
+/** A cell of words that the file has always written bare ("Month", "March", "Year 2026"): between quotation marks only where a language's own word would break the line apart (a comma, a quotation mark, a line break). */
+const bare = (text: string): string => (/[",\r\n]/.test(text) ? quoted(text) : text);
+
+/**
+ * The statement as a file for a spreadsheet: a line for each month, one for the year, and what was paid for. Only
+ * words of our own and numbers are in it.
+ *
+ * The words follow the reader's language (`words`: the area "statement"; the months by the date helper, each
+ * drawn alone as a row's name). What a program reads never does: the order of the lines and of the columns, the
+ * commas between cells, the line ends, and every amount, which is a plain number with a point ("1234.56").
+ */
+export function statementCsv(statement: Statement, words: StatementWords, language: Language): string {
+  const row = (label: string, sums: Sums) => [bare(label), ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
   return [
-    `"${APP_NAME}: summary of ${statement.year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into ${APP_NAME}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month ${APP_NAME} recorded it."`,
-    ["Month", ...COLUMNS.map((column) => `"${column.title}"`)].join(","),
-    ...statement.months.map((sums, index) => row(MONTH_NAMES[index], sums)),
-    row(`Year ${statement.year}`, statement.total),
+    quoted(say(words.fileNote, { app: APP_NAME, year: statement.year }, language)),
+    [bare(words.month), ...COLUMNS.map((column) => quoted(columnTitle(words, column.key, language)))].join(","),
+    ...statement.months.map((sums, index) => row(monthSaid(index + 1, "long", language), sums)),
+    row(say(words.yearRow, { year: statement.year }, language), statement.total),
     "",
-    `"Paid by customers in ${statement.year}, by what it was paid for"`,
-    ...sourcesShown(statement).map((source) => `"${PAID_FOR[source]}",${plainDollars(statement.paidBy[source])}`),
+    quoted(say(words.filePaidFor, { year: statement.year }, language)),
+    ...sourcesShown(statement).map((source) => `${quoted(words.paidFor[source])},${plainDollars(statement.paidBy[source])}`),
     "",
   ].join("\r\n");
 }

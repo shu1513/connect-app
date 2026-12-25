@@ -10,10 +10,13 @@ import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { LIMITS } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
-import { clockWords, dayLong, HOURS_GRID, snapped } from "@/lib/home/hours-draft";
-import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "@/lib/home/propose-draft";
+import { HOURS_GRID, snapped } from "@/lib/home/hours-draft";
+import { ENGLISH } from "@/lib/home/languages";
+import { canMarkDay, cutToLimits, fieldsOf, type Marked, markedLineSaid, markLimits, PROPOSE_FORM_WORDS, type ProposeFormWords, tappedMark, withMarked } from "@/lib/home/propose-draft";
 import { dayOf } from "@/lib/home/rules";
+import { clockSaid, TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
 import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
+import { useDateLocale, usePageLanguage } from "./page-language";
 import { weekStart } from "./week-start";
 
 const WIDE = "(min-width: 720px)";
@@ -49,6 +52,11 @@ const place = (part: { from: number; to: number }) => ({ top: (part.from / 60) *
  * `callId` names the call, and `words` carries the sentences that differ. For the customer the calendar runs on his
  * own clock, green is the host's open hours (a hint for where the two may meet), grey is what he is taken for, and
  * orange is when he is free.
+ *
+ * Its sentences come in through `words`, in the reader's language (plans/171, part 3, piece 3p): the page for a
+ * booked call hands in all of them. Her list of requests is moved by its own piece (3o) and still hands in none or
+ * one: what is left out is said in English, as before. The days and hours the form writes itself follow the page's
+ * language, and where the line of a marked time is still English, so are its day and its hours.
  */
 export function ProposeTimes({
   bookingId,
@@ -71,8 +79,11 @@ export function ProposeTimes({
   callId?: string;
   /** `bookingId` is a request that has ended, and its person is invited (plans/155, part 2). */
   invite?: boolean;
-  /** Sentences that differ from the host's form on a request. */
-  words?: Partial<{ included: string; keyOpen: string; keyExtra: string; noExtra: string; noExtraTouch: string; hint: string; typedWrong: string }>;
+  /**
+   * The form's sentences, filled in. `zone`: the plain name of the calendar's time zone. `extraLine`: the line of
+   * one marked time, with its blanks. `midnight`: what the end of a day is called. What is left out is English.
+   */
+  words?: Partial<{ included: string; zone: string; keyOpen: string; keyExtra: string; noExtra: string; noExtraTouch: string; hint: string; typedWrong: string; remove: string; send: string; extraLine: ProposeFormWords["extraLine"]; midnight: TimeWords["midnight"] }>;
   /** The page the form is on, so the answer comes back to it. */
   from: string;
   /** Her calendar's time zone, and today's date in it. */
@@ -90,6 +101,11 @@ export function ProposeTimes({
   /** As far ahead as she can be booked: nothing later can be added. */
   latest: string;
 }) {
+  // plans/171, part 3: a host's screen, moved later. (Every "?? PROPOSAL_WORDS…" below is English for her list of
+  // requests, piece 3o, which hands in no words yet. Its marked times are written the English way until then too.)
+  const pageLanguage = usePageLanguage();
+  const language = words?.extraLine === undefined ? ENGLISH : pageLanguage;
+  const locale = useDateLocale();
   const [marked, setMarked] = useState<Marked[]>([]);
   const [answer, setAnswer] = useState<string | null>(null);
   /** Her own words with the times (plans/155, rule 23): optional, and not for a booked call that would move. */
@@ -198,6 +214,7 @@ export function ProposeTimes({
         setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note })).refused);
       } catch (error) {
         unstable_rethrow(error);
+        // plans/171, part 3: a host's screen, moved later. (The sentence of her list of requests: piece 3o.)
         setAnswer(WAITING_WORDS.proposeNotSent);
       }
     });
@@ -218,8 +235,13 @@ export function ProposeTimes({
   );
   const fresh = drag ? dragged(drag) : null;
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
-  const months = days.length ? [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ") : "";
-  const dayName = (one: string) => plainDay(one).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+  const months = days.length ? [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ") : "";
+  const dayName = (one: string) => plainDay(one).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+  // An hour and a day in words, the way the reader's language writes them. (Only what is drawn after a press: the
+  // server, which does not know the browser's own way, never writes these.)
+  const own = typeof navigator === "undefined" ? null : navigator.language;
+  const line = { extraLine: words?.extraLine ?? PROPOSE_FORM_WORDS.extraLine };
+  const time = { midnight: words?.midnight ?? TIME_WORDS.midnight };
   const arrow = "inline-flex size-11 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4] disabled:opacity-40";
   const windowAtMost = `min(${6 * HOUR}px, max(${5 * HOUR}px, calc(100dvh - 20rem)))`;
 
@@ -242,8 +264,7 @@ export function ProposeTimes({
               <span className="font-semibold">{months}</span>
               {/* The clock the calendar runs on, by its plain name ("Pacific Time (Los Angeles)"). */}
               <span className="block text-sm text-[#57534e]" data-mark-zone-name>
-                {/* plans/171, part 2: this screen is moved by a later piece. */}
-                {zoneName(ZONE_WORDS, timeZone, timeZone)}
+                {words?.zone ?? zoneName(ZONE_WORDS, timeZone, timeZone)}
               </span>
             </p>
             <div className="flex items-center gap-2">
@@ -275,7 +296,7 @@ export function ProposeTimes({
                 <div className="relative" style={{ height: HEIGHT }}>
                   {Array.from({ length: 24 }, (_, index) => (
                     <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
-                      {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                      {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                     </span>
                   ))}
                 </div>
@@ -301,7 +322,7 @@ export function ProposeTimes({
                       .filter((part) => part.day === one)
                       .map((part) => (
                         <div key={`extra${part.from}`} className="pointer-events-none absolute right-px left-px overflow-hidden rounded-md bg-[#c2410c]/85 px-1 text-[11px] leading-[13px] font-semibold text-white" style={place(part)} data-mark-extra={`${part.from}-${part.to}`}>
-                          {clockWords(part.from)}
+                          {clockSaid(time, part.from, language, own)}
                         </div>
                       ))}
                     {fresh && fresh.day === one && <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#9a3412] bg-[#ffedd5]/80" style={place(fresh)} data-mark-fresh={`${fresh.from}-${fresh.to}`} />}
@@ -320,9 +341,9 @@ export function ProposeTimes({
         ) : (
           marked.map((one) => (
             <li key={`${one.day}:${one.from}`} className="flex flex-wrap items-center gap-x-3" data-mark-line={`${one.day}:${one.from}-${one.to}`}>
-              <span>{PROPOSAL_WORDS.extraLine(dayLong(one.day), clockWords(one.from), clockWords(one.to))}</span>
+              <span>{markedLineSaid(line, time, one, "weekdayLong", language, own)}</span>
               <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-2" onClick={() => setMarked((all) => all.filter((other) => other !== one))}>
-                {PROPOSAL_WORDS.remove}
+                {words?.remove ?? PROPOSAL_WORDS.remove}
               </button>
             </li>
           ))
@@ -330,11 +351,12 @@ export function ProposeTimes({
       </ul>
       {!callId && (
         // An empty field, with no link to unfold first, as in the box of "Decline" (the founder, 21 December 2026).
+        // plans/171, part 3: a host's screen, moved later. (Her own words with the times: piece 3o.)
         <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={HOST_NOTE_WORDS.box} aria-label={HOST_NOTE_WORDS.field} className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
       )}
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>
-          {PROPOSAL_WORDS.send(personName)}
+          {words?.send ?? PROPOSAL_WORDS.send(personName)}
         </button>
       </div>
       {answer && (

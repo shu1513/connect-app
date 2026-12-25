@@ -24,7 +24,9 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { moveStarts } from "./move-call";
-import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
+import { hostNoteOf } from "./host-note";
+import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
+import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
 import { fitsHours, hoursAsStretches, isOpenStart, openStarts } from "./slots";
@@ -81,10 +83,11 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   if (!calendar) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
   if (calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
-  if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(PROPOSAL_WORDS.tooManyStretches);
+  if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(REFUSED.tooManyStretches, { most: PROPOSAL.stretchesAtMost });
   // Her own words with the times (plans/155, rule 23): kept on the proposal, apart from the message, which stays as it is.
   const note = hostNoteOf(input.note);
-  if (note === undefined) throw new CalendarError(HOST_NOTE_WORDS.tooLong);
+  // (In English this is `HOST_NOTE_WORDS.tooLong` of ./host-note.ts, to the letter: a test holds the two together.)
+  if (note === undefined) throw new CalendarError(HOST_REQUEST_REFUSALS.noteTooLong, { max: LIMITS.noteMax });
   const marked: Stretch[] = input.stretches.map((one) => ({ startsAt: momentIn(calendar.timeZone, String(one?.start ?? "")) ?? new Date(NaN), endsAt: momentIn(calendar.timeZone, String(one?.end ?? "")) ?? new Date(NaN) }));
 
   return db.transaction(async (tx) => {
@@ -123,10 +126,11 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
     // Something must be there for the person to choose, by the one rule their page uses: an open time of hers other
     // than the one they asked for, or a start inside an extra time at which neither of the two is taken. With
     // nothing, the whole step is undone: the request waits as before.
-    if ((await proposedStarts(tx, proposal, offer, now)).length === 0) throw new CalendarError(PROPOSAL_WORDS.nothingToChoose);
+    if ((await proposedStarts(tx, proposal, offer, now)).length === 0) throw new CalendarError(REFUSED.nothingToChoose);
 
     const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, request.customerId));
     const key = `proposal:${proposal.id}:sent`;
+    // plans/171, part 5.
     const told = await tell(tx, {
       to,
       key,
@@ -271,12 +275,12 @@ export async function endProposal(input: { proposalId: string; personId: string;
   const sender = seen ? (seen.proposedBy === "host" ? seen.hostId : seen.customerId) : null;
   const chooser = seen ? (seen.proposedBy === "host" ? seen.customerId : seen.hostId) : null;
   // "None of these work" is the answer of the one who chooses; taking back is for the one who sent it.
-  if (!seen || input.personId !== (input.how === "none" ? chooser : sender)) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+  if (!seen || input.personId !== (input.how === "none" ? chooser : sender)) throw new CalendarError(REFUSED.notOpen);
   await db.transaction(async (tx) => {
     // The locks choosing a time holds: a proposal is either answered with a time or ended, never both.
     await lockCalendars(tx, [seen.hostId, seen.customerId]);
     const [ended] = await tx.update(schema.timeProposals).set({ endedAt: now, endedHow: input.how }).where(and(eq(schema.timeProposals.id, seen.id), proposalOpenAt(now))).returning();
-    if (!ended) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+    if (!ended) throw new CalendarError(REFUSED.notOpen);
     await tx.update(schema.keptTimes).set({ endedAt: now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, ended.id), isNull(schema.keptTimes.endedAt)));
     if (!(await mayStillAct(ended.hostId, ended.customerId, tx))) return;
     const toId = input.how === "none" ? sender! : chooser!;
@@ -288,6 +292,7 @@ export async function endProposal(input: { proposalId: string; personId: string;
     const other = toId === ended.hostId ? customer.name : host.displayName;
     const key = `proposal:${ended.id}:${input.how}`;
     // A proposal for a booked call (part 2): the call stays as it is, and the message leads to it.
+    // plans/171, part 5.
     const words = ended.callId ? MOVE_WORDS : PROPOSAL_WORDS;
     const told = await tell(tx, {
       to,

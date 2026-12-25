@@ -171,3 +171,103 @@ share menu on the Hosting page, and the button on the Hosting screen of the iPho
 
 **For the lawyer:** point 28 of section 116 (the page states fees and payout times to a future host before
 she applies).
+
+### Pieces 3g, 3j, 3k and 3p: the ID check, the yearly statement, the host's side of a call, "Propose another time" (one change, 24 December 2026)
+
+Built by four helpers side by side, joined by me. Nothing is translated; every language stays closed.
+About 215 new sentences in 13 groups.
+
+**3g, the ID check's pages.** The page "Confirm who I am", what is said after coming back from Stripe, the
+"done" page for someone who came from an app, the box "a host needs the ID check", the apps' screen. Groups:
+`id-check` (30 sentences, the apps carry it), `id-check-terms` (4), `id-check-refusals` (8),
+`agreement-refusals` (1: "These documents have changed since this page was opened. Please read them
+again."). "3 tries" is counted now. The refusal about changed documents knows its sentence, so the error
+it is thrown with became a refusal like the others.
+
+**3j, "My yearly statement".** The page and its downloaded file, website only (group `statement`, 41
+sentences; a test holds that the apps and the door cannot reach it, because it names memberships and tips).
+In the file her language writes the first line, the column headings, the month names and the row names;
+the file's name, its commas, the order of its lines and columns and every amount ("1234.56") never change.
+For a language other than English the file now says at its start that it is UTF-8, so a spreadsheet program
+shows "März" right; the English file is the same as before to the byte.
+
+**3k, the host's side of the screens part 2 moved.** Her view of a request, a call's page, the room, the
+page after a call and her money rows in a receipt now read her language. Groups: `host-request-refusals`
+(12: what "Accept" and "Decline" are refused with), `host-receipt` (19: "You earned {amount}", the fee rows,
+"My share", "Payout" and its states), `host-cancel-terms` (4). Her notes shown read-only write their day
+line her way. One writer of country names for every piece (`src/lib/home/country-names.ts`).
+
+**3p, "Propose another time".** The host's form on a request, the page of one proposal, "Times I
+proposed", and moving a booked call, for both readers. Groups: `proposal` (41), `move-call` (34),
+`move-terms` (2), `proposal-refusals` (15), `propose-form` (6, the apps carry it). Glued pieces became whole
+sentences with a place for the moment. A time-zone key inside a sentence stays as it is in English and is
+the list's name in another language. The sentences of "Times I proposed" are moved, but the list they stand
+on (her "Requests for calls", website and apps) still asks for them in English: that list is piece 3o.
+
+**Where the pieces met (the join).** The call's page, the door's call answer, the request box ("Choose
+this time") and the "Sent" notice after proposing on a request read 3p's words in the reader's language.
+"My share" stands twice on purpose: in a receipt's rows, and as a column heading of the statement beside
+the statement's own line that explains it.
+
+**What stays English on these screens, on purpose.**
+
+- The Identity Check Notice (the legal document) and its name.
+- For the founder only: "Host's share", "Not collected yet. It waits for the host's answer to the refund
+  request."
+- Part 4: every receipt of a member's call and the member lines in a receipt, "Report", "Block", "Refund",
+  "Message {name}", the connection check behind "Test my connection".
+- Part 5: every email and notification in these files.
+- Later pieces of part 3, each marked in the code: "{name} and I talked twice · Since December", "Last
+  time …", "{name}'s page", "Add a note…", "My note on this call" (3t); "Accepted." and "Declined.", the
+  host's note on a request, what proposing on a request is refused with, an invitation's sentences (3o);
+  the box "a host needs the ID check" where the apps get it from the requests list, "Available now" and
+  posts (3o, 3q, 3u); the calendar's own words on the propose screen in the apps (3m).
+
+**Decided here (my choices).**
+
+- The statement's file follows her language (it is her own record), but nothing a program reads does.
+
+**For the lawyer:** points 29 (the ID check's tick and buttons), 30 (the statement), 31 (a host cancels a
+member's call) and 32 (moving a call) of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, two reads, 24 December 2026).** No change to booking decisions, card
+holds, charges, refunds, payouts or stored records; the ID check records exactly what it recorded; the
+English statement file is the same to the byte; English reads as before everywhere but one edge (below).
+
+Taken:
+
+- The statement's sentence for a host who moved twice or more is made of several pieces, and each piece chose
+  its language alone, so a half-translated statement could mix two languages in one sentence. The pieces are
+  now written in one language: hers only when every piece is translated, else English. The same for a line
+  under "What customers paid for" and the name inside it.
+- What proposing times on a request is refused with (too many times, nothing the customer can choose, her
+  note too long, the ID check) is now said in her language on the website and at the apps' door, as far as
+  its sentence has moved. The note that is too long throws the sentence "Decline" already moved.
+- "Times I proposed" in the apps draws the sentence's ending.
+
+Not taken, and why:
+
+- An app copy from before this change draws a moment and then a full stop, so in a language that puts words
+  after the moment it would lose them. The apps are in no store, and every language is closed; no such copy
+  is with anyone. English is whole in every copy.
+- A moment the reader's own device writes ("Choose by 25. Dez., 23:10") follows the device at once, also
+  inside a sentence that still waits. That is the groundwork's rule (part 1) and reads so on every screen of
+  part 2; it shows only on the test server, where sentences wait.
+- When the form of "Propose another time" for a booked call sends no name, the notice said "until they
+  chooses a time" and now says "until the other person chooses a time". The form always sends the name; the
+  better sentence stays.
+- "Confirm who I am" stands in two older groups and is typed once in the apps' Hosting screen: folded when
+  the Hosting page moves (pieces 3c to 3e).
+
+**Checked.** Website tests 3,495, app tests 646, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `statement-check`, `one-id-check`, `id-before-call-check`,
+`abroad-check`, `app-calls-check`, `app-results-check`, `app-booking-check`, `app-proposals-check`,
+`propose-times-check`, `app-room-check` pass. `move-call-check` fails two checks about the "Tomorrow" email
+that plan 140 stopped on 16 December (the script was not brought up to date then; not this change).
+`member-calls-check` and `stand-in-check` need the test accounts file, which is never linked here. Looked at
+with the test server's marks, as a German host: the ID check page, the yearly statement, a booked call's
+page, "Propose another time" for a call, the page after a call with its money rows, on the website; the ID
+check, a booked call and the page after a call on the iPhone and on Android.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's two
+reads above cover every file).

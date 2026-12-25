@@ -110,7 +110,8 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   const { FOLLOWING_WORDS } = await import("../src/lib/home/following-words");
-  const { PAID_FOR } = await import("../src/lib/payments/statement");
+  // (The statement's sentences are an area since plans/171, piece 3j; the test server's pages are read in English.)
+  const { STATEMENT_WORDS } = await import("../src/lib/payments/statement-words");
   const { publicPost } = await import("../src/lib/projects/posts");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
 
@@ -334,7 +335,7 @@ async function main() {
     console.log("\n4. Switched off: the yearly statement");
     {
       const year = now.getUTCFullYear();
-      const named = PAID_FOR.contribution;
+      const named = STATEMENT_WORDS.paidFor.contribution;
       const before = await page(`/host/statement?year=${year}`, hana);
       const fileBefore = await page(`/host/statement/csv?year=${year}`, hana);
       check("with no contribution money it does not name contributions among what customers paid for, on the page or in the file", before.status === 200 && before.text.includes("data-paid-by=\"call\"") && !before.text.includes("data-paid-by=\"contribution\"") && !before.words.includes(named) && fileBefore.status === 200 && !fileBefore.text.includes(named), `${before.status} ${fileBefore.status}`);

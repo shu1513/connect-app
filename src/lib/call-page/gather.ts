@@ -14,7 +14,6 @@ import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
-import { ENGLISH } from "@/lib/home/languages";
 import type { LatestNote, Talked } from "@/lib/home/we-talked";
 import { latestOf, newestCallNotes } from "@/lib/people/call-notes";
 import { hostNoteAbout, talkedBefore } from "@/lib/people/contacts";
@@ -27,7 +26,6 @@ import { owedPaymentOf } from "@/lib/payments/owing";
 import { ownHoldMustReach } from "@/lib/membership/part-call";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
 import { otherNameOf } from "./other-name";
-import { dayWords } from "./words";
 
 /** The hold may land any second when the call is this close: the page then follows it by itself. */
 const FOLLOW_WITHIN_MS = 10 * 60_000;
@@ -78,11 +76,12 @@ export type CallPage = {
   memberFrozen: boolean;
   /**
    * For the HOST of a member's call whose time is still set aside, in a month that is not frozen: what her cancelling
-   * would give back (plans/130-host-warned-before-cancelling-a-members-call.md). `monthEnds` is the day the member's
-   * month ends, in her own time zone ("Wednesday, January 14"), while he can still book from it; null when he no
-   * longer can, and the money would go to his card at once. Null for everyone else and for every other call.
+   * would give back (plans/130-host-warned-before-cancelling-a-members-call.md). `monthEnds` is the moment the
+   * member's month ends, with her own time zone (her screen says the day in it: "Wednesday, January 14"), while he
+   * can still book from it; null when he no longer can, and the money would go to his card at once. Null for
+   * everyone else and for every other call.
    */
-  hostMemberCancel: { amount: string; monthEnds: string | null } | null;
+  hostMemberCancel: { amount: string; monthEnds: { at: Date; timeZone: string } | null } | null;
   state: CallPageState;
   /**
    * This call's booking was made under words that say what "End call now" costs a customer: his whole booked
@@ -234,8 +233,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   if (role === "host" && payment?.kind === "member_call" && payment.monthId !== null && payment.status === "held" && !memberFrozen) {
     const until = await bookableUntil(payment.monthId, now);
     const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
-    // plans/171, part 3: a host's screen, moved later.
-    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null }), ENGLISH) : null };
+    // (The day is written where the sentence is said, in the reader's language: `hostCancelMemberWords`.)
+    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? { at: until, timeZone: zoneFor({ timeZone: me?.timeZone ?? null }) } : null };
   }
   const calendar = await calendarOnPage(await calendarEntryOf(call, role, otherName, now), call.id, userId);
   return {

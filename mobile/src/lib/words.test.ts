@@ -70,6 +70,8 @@ describe("the app's own sentences in a language", () => {
     expect(wordsIn("de", "app").account).not.toBe("Account");
     // The screen of one request (piece 2i).
     expect([wordsIn("de", "request").takeBack, wordsIn("de", "request").app.notYours]).toEqual(["Cancel request", "There is no request here, or it is not yours."]);
+    // The identity check's own screen (piece 3g): what the app says by itself there.
+    expect(wordsIn("de", "id-check").app).toEqual({ tickFirst: "Please tick the box first.", notOpened: "The page for the check could not be opened on this phone. Please try again." });
   });
 
   it("a language the app carries nothing for, or an unknown one, is English", () => {
@@ -105,6 +107,8 @@ describe("the app's own sentences in a language", () => {
       "time",
       "lists",
       "person",
+      "id-check",
+      "propose-form",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

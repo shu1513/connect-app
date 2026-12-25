@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DAYS, clockWords as calendarClockWords, dayWords as calendarDayWords, horizonChoice, typedClockWords } from "@/lib/booking/calendar-words";
 import { HORIZON_CHOICES_WEEKS } from "@/lib/booking/rules";
@@ -54,9 +52,8 @@ describe("a host's hours in English are what was written by hand before", () => 
   });
 
   it("the months: the yearly statement's list", () => {
-    const statement = readFileSync(path.resolve(__dirname, "../payments/statement.ts"), "utf8");
-    const list = /export const MONTH_NAMES = \[([^\]]+)\] as const;/.exec(statement)?.[1].split(",").map((name) => name.trim().replace(/"/g, ""));
-    expect(list).toHaveLength(12);
+    // The list src/lib/payments/statement.ts wrote by hand until piece 3j, which reads the months from here now and has no list of its own.
+    const list = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     expect(Array.from({ length: 12 }, (_, at) => monthSaid(at + 1, "long", "en"))).toEqual(list);
   });
 
