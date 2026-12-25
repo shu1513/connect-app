@@ -1,3 +1,5 @@
+import { AutoRefundSeen } from "@/components/auto-refund-watch";
+import { autoNoticeOut } from "@/lib/refunds/auto-notice";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { AboutPop } from "@/components/about-pop";
@@ -223,6 +225,9 @@ export function RefundRequest(props: {
             <Parts parts={words.decided.head} />
           </p>
         ))}
+      {/* The notice of an automatic answer has been on the host's own screen: her home row for it has done its work
+          (plans/177-automatic-refund-row-and-my-calls.md, part 1). Only for her, never on the founder's look. */}
+      {role === "host" && autoNoticeOut(view.request) && <AutoRefundSeen callId={call.id} />}
       {words.message && <p className="mt-1">{words.message}</p>}
       {words.standing && (
         <p className={`mt-3 ${words.standing.strong ? "font-medium" : "opacity-80"}`}>

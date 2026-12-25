@@ -107,6 +107,9 @@ export function isHome(data: unknown): data is AppHome {
   // "Sam asked for a refund" (24 December 2026; an older server sends none): each with its call's number, its words
   // and its moments. "Answer by" is there with its time, or not at all.
   if (data.refundRequests !== undefined && !isListOf(data.refundRequests, (one) => isUuid(one.callId) && isText(one.lead) && one.lead !== "" && isMoment(one.callAt) && isText(one.call) && (one.answerBy === null || (isThing(one.answerBy) && isText(one.answerBy.words) && one.answerBy.words !== "" && isMoment(one.answerBy.at))))) return false;
+  // "Sam requested and got an automatic refund" (plans/177, part 1; an older server sends none): each with its call's
+  // number, its words, the call's moment and what its "×" is called.
+  if (data.autoRefunds !== undefined && !isListOf(data.autoRefunds, (one) => isUuid(one.callId) && isText(one.lead) && one.lead !== "" && isMoment(one.callAt) && isText(one.call) && isText(one.away) && one.away !== "")) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.followUp !== undefined && data.followUp !== null && !(isThing(data.followUp) && isText(data.followUp.title) && data.followUp.title !== "" && isText(data.followUp.button) && data.followUp.button !== "" && Array.isArray(data.followUp.people) && data.followUp.people.length > 0 && isListOf(data.followUp.people, isNotLately))) return false;

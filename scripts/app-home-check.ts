@@ -285,7 +285,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,memberTimeTitle,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "autoRefunds,calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,memberTimeTitle,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -1393,6 +1393,94 @@ async function main() {
         // (His ID check goes first: it would hold his account back when the people of this run are removed.)
         await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, vic.id));
         await setSwitches({ appAvailableNow: switchBefore160.appAvailableNow, timeWaitsOff: switchBefore160.timeWaitsOff, requestsOff: switchBefore160.requestsOff });
+      }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // "Sam requested and got an automatic refund" (plans/177-automatic-refund-row-and-my-calls.md, part 1): a notice
+    // on the host's home, in the apps and on the website, for a request the app answered by itself. Shown on two
+    // looks at most, put away with "×" or once the notice itself was on her screen. (That `askForRefund` marks such
+    // an answer is checked where a real one is made: scripts/auto-refund-check.ts.)
+    {
+      const maya = await asHost(await newPerson("p177maya"), "p177maya", `Maya P177 ${RUN}`);
+      const sam = await newPerson("p177sam");
+      const other = await newPerson("p177other");
+      const mine = await call({ hostId: maya.id, customerId: sam.id, startsInMinutes: -24 * 60 });
+      const byHost = await call({ hostId: maya.id, customerId: sam.id, startsInMinutes: -48 * 60 });
+      const old = await call({ hostId: maya.id, customerId: sam.id, startsInMinutes: -72 * 60 });
+      const at = new Date();
+      const answered = { customerId: sam.id, reason: "connection", askedAt: at, status: "answered", decidedAt: at };
+      await db.insert(schema.refundRequests).values([
+        // The app answered by itself, as `askForRefund` saves it.
+        { ...answered, callId: mine.id, decidedAs: "admin", autoRecord: "{}", autoNoticeShown: 0 },
+        // The host answered herself: never a notice.
+        { ...answered, callId: byHost.id, decidedAs: "host", decidedBy: maya.id },
+        // An automatic answer from before this row existed: never a notice.
+        { ...answered, callId: old.id, decidedAs: "admin", autoRecord: "{}" },
+      ]);
+      const stateOf = async (callId: string) => (await db.select().from(schema.refundRequests).where(eq(schema.refundRequests.callId, callId)))[0];
+      const longAgo = (minutes: number) => db.update(schema.refundRequests).set({ autoNoticeLastShownAt: new Date(Date.now() - minutes * MINUTE) }).where(eq(schema.refundRequests.callId, mine.id));
+      const step = (jar: Jar, body: unknown) => asApp("/api/app/refund-notices", { body, jar });
+      const rowsOf = async (jar: Jar) => (await home(jar)).body?.autoRefunds ?? null;
+      try {
+        const first = await rowsOf(maya.jar);
+        check(
+          'her home has one row, "… requested and got an automatic refund", for the call the app answered; not for her own answer, and not for an answer from before the row',
+          first?.length === 1 && first[0].callId === mine.id && first[0].lead === `${sam.name} requested and got an automatic refund` && first[0].call === " call" && first[0].away === "Put this notice away" && new Date(first[0].callAt).getTime() === mine.startsAt.getTime(),
+          JSON.stringify(first),
+        );
+        check('it is not among the rows that wait for her ("asked for a refund")', ((await home(maya.jar)).body?.refundRequests ?? []).every((row) => row.callId !== mine.id));
+        check("the customer and a stranger have no such row", JSON.stringify(await rowsOf(sam.jar)) === "[]" && JSON.stringify(await rowsOf(other.jar)) === "[]");
+        check("reading her home counts nothing: drawing never writes", (await stateOf(mine.id)).autoNoticeShown === 0 && (await stateOf(mine.id)).autoNoticeLastShownAt === null);
+
+        check("nobody signed in and a browser are refused; a step that names nothing is not valid", refusal(await asApp("/api/app/refund-notices", { body: { shown: [mine.id] } })) === "not_signed_in" && refusal(await asBrowser("/api/app/refund-notices", { body: { shown: [mine.id] }, jar: maya.jar })) === "not_the_app" && refusal(await step(maya.jar, {})) === "not_valid");
+        await step(sam.jar, { shown: [mine.id] });
+        await step(other.jar, { shown: [mine.id] });
+        await step(other.jar, { away: mine.id });
+        check("the customer and a stranger can neither count a showing nor put it away", (await stateOf(mine.id)).autoNoticeShown === 0 && (await stateOf(mine.id)).autoNoticePutAwayAt === null);
+
+        await step(maya.jar, { shown: [mine.id, byHost.id, old.id, "not-a-call"] });
+        check("her look is one showing, for the notice alone", (await stateOf(mine.id)).autoNoticeShown === 1 && (await stateOf(byHost.id)).autoNoticeShown === null && (await stateOf(old.id)).autoNoticeShown === null);
+        await step(maya.jar, { shown: [mine.id] });
+        await Promise.all([step(maya.jar, { shown: [mine.id] }), step(maya.jar, { shown: [mine.id] })]);
+        check("a look within the hour is the same showing, also two at the same moment", (await stateOf(mine.id)).autoNoticeShown === 1 && (await rowsOf(maya.jar))?.length === 1);
+        await longAgo(61);
+        await Promise.all([step(maya.jar, { shown: [mine.id] }), step(maya.jar, { shown: [mine.id] })]);
+        check("a look more than an hour later is the second showing, and the row is still there during it", (await stateOf(mine.id)).autoNoticeShown === 2 && (await rowsOf(maya.jar))?.length === 1);
+        await longAgo(61);
+        check("an hour after the second showing began, the row is gone", JSON.stringify(await rowsOf(maya.jar)) === "[]");
+        await step(maya.jar, { shown: [mine.id] });
+        check("and nothing counts a third", (await stateOf(mine.id)).autoNoticeShown === 2);
+
+        // Back to a row that was never shown: the website, and "×".
+        await db.update(schema.refundRequests).set({ autoNoticeShown: 0, autoNoticeLastShownAt: null }).where(eq(schema.refundRequests.callId, mine.id));
+        const jar: Jar = new Map();
+        await db.delete(schema.rateLimit);
+        await asBrowser("/api/auth/sign-in/email", { body: { email: maya.email, password: maya.password }, jar });
+        const site = (await asBrowser("/", { jar })).text;
+        const row = site.match(new RegExp(`<div[^>]*data-auto-refund-row="${mine.id}"[\\s\\S]*?</form>`))?.[0] ?? "";
+        check(
+          'the website\'s home page has the row: the same words, the way to the notice on the call\'s page, and an "×"',
+          words(row).includes(`${sam.name} requested and got an automatic refund`) && row.includes(`href="/calls/${mine.id}/results#refund"`) && row.includes("data-auto-refund-away") && row.includes('aria-label="Put this notice away"') && !site.includes(`data-refund-row="${mine.id}"`) && !site.includes(`data-auto-refund-row="${byHost.id}"`) && !site.includes(`data-auto-refund-row="${old.id}"`),
+          words(row),
+        );
+        check("drawing the website's page counted nothing either", (await stateOf(mine.id)).autoNoticeShown === 0);
+        // "×", sent the way a browser without scripts sends the form: its own hidden fields, to the page's own address.
+        const form = new FormData();
+        for (const [input] of row.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) {
+          const name = input.match(/ name="([^"]*)"/)?.[1];
+          if (name) form.set(name.replaceAll("&amp;", "&"), (input.match(/ value="([^"]*)"/)?.[1] ?? "").replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
+        }
+        await (await fetch(`${BASE}/`, { method: "POST", headers: { origin: BASE, cookie: asCookie(jar) }, body: form, redirect: "manual" })).text();
+        check('"×" puts it away: gone from the website and from the apps, and the request itself is untouched', (await stateOf(mine.id)).autoNoticePutAwayAt !== null && (await stateOf(mine.id)).status === "answered" && !(await asBrowser("/", { jar })).text.includes("data-auto-refund-row") && JSON.stringify(await rowsOf(maya.jar)) === "[]");
+
+        // Out again: the apps' "×", which is also what the app sends once the answer was on her screen.
+        await db.update(schema.refundRequests).set({ autoNoticePutAwayAt: null }).where(eq(schema.refundRequests.callId, mine.id));
+        check("(the row is back for the next check)", (await rowsOf(maya.jar))?.length === 1);
+        await step(maya.jar, { away: mine.id });
+        check("the apps' step puts it away for good", (await stateOf(mine.id)).autoNoticePutAwayAt !== null && JSON.stringify(await rowsOf(maya.jar)) === "[]");
+      } finally {
+        await db.delete(schema.refundRequests).where(inArray(schema.refundRequests.callId, [mine.id, byHost.id, old.id]));
       }
     }
   } finally {

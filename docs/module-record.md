@@ -25004,3 +25004,51 @@ rule I read the whole change line by line myself. Nothing to change. Not checked
 the apps ("My calls" is as long as "Messages", which stands in the same bar).
 
 **For the lawyer.** Nothing: no rule changed, and nobody sees a call he could not see before.
+
+## The home row "Sam requested and got an automatic refund" (plan 177, part 1, 25 December 2026)
+
+The founder: a host should see on her home page that the app refunded a call by itself, "just as a notice", as a row
+"that leads to the page of this call or its refund status/reason". His words for it: "Sam requested and got an
+automatic refund · Dec 24 call"; it has an "×"; it is shown twice at most; and "automatic refund" must always be in
+sight. plans/177-automatic-refund-row-and-my-calls.md, part 1.
+
+**The rule** (`src/lib/refunds/auto-notice.ts`). Only a request the app answered by itself, on a call she hosted:
+`askForRefund` writes `auto_notice_shown = 0` with that answer and with no other, so her own answers, the founder's,
+and automatic answers from before this part never get a row. The row leaves when she presses "×", when the notice
+itself has been on her screen, or after two showings. A showing is one look at her home page; a look within the
+hour after it is the same showing; an hour after the second one began the row is gone. No limit in days. Drawing a
+page never writes: the count and the putting away are the browser's own small requests, or the apps' own step.
+
+**Built, database.** Three columns on `refund_requests` (`auto_notice_shown`, `auto_notice_last_shown_at`,
+`auto_notice_put_away_at`), all empty on existing rows: drizzle/0158_auto_refund_notice.sql.
+
+**Built, website.** The row on Home after the rows that wait for her: white, no orange "!", the words wrapping (never
+cut), a small "×" before the arrow, pressed whole to `/calls/{id}/results#refund` (`src/app/page.tsx`).
+`src/components/auto-refund-watch.tsx`: `AutoRefundShown` tells of a look when Home is in front; `AutoRefundSeen`
+stands inside the notice on the call's page, for the host alone, and puts the row away once the notice is on screen.
+The three actions: `src/app/auto-refund/actions.ts`.
+
+**Built, phone apps.** The rows travel as a list of their own, `autoRefunds`, so an installed older app shows nothing
+(and never "asked for a refund" for an answered request). `mobile/src/home/auto-refund-rows.tsx` draws them, tells of
+a look, and has the "×"; the answer in the refund box of the call's screen reports itself seen. One new step:
+`POST /api/app/refund-notices` with `{ shown: [...] }` or `{ away }`. The apps need a new build.
+
+**Words.** Two new sentences in the area "refund": "{name} requested and got an automatic refund" and, for a screen
+reader on the "×", "Put this notice away". They wait in English in the other languages until the founder says
+"translate". The shorter wording kept ready for the narrowest phone was not needed: at 320 dots wide the row wraps
+onto three lines with "automatic refund" whole (pictures).
+
+**Not built.** Nothing new for the customer; no new email and no new notification; no scrolling to the answer on the
+apps' call screen: the row opens that screen at its top, and the answer counts as seen only once it is on the screen.
+
+**Checked.** Unit tests, types and lint, website and apps. `scripts/app-home-check.ts` against a private database:
+who gets a row and who does not, that drawing counts nothing, one showing for a look, the same showing within the
+hour (also two requests at the same moment), the second showing, gone an hour after it, never a third, that the
+customer and a stranger can neither count nor put away, the website's row and its "×" sent as a form, and the apps'
+step. `scripts/auto-refund-check.ts`: a real automatic answer carries the mark and a waiting request does not. In a
+hidden Chrome, once, with a throwaway script (not kept): a real look counts one showing, a second look counts none,
+the row is whole at 375 and 320 dots, pressing it opens the call's page at the notice and puts that row away, and
+"×" takes the other off while she stays on Home. Not checked on a phone: the apps' row and its two tellings were
+type-checked and linted, not run.
+
+**For the lawyer.** docs/for-the-lawyer.md, section 123.

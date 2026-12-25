@@ -4,6 +4,7 @@ import { Pressable } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { AvailableForYou } from "@/home/available-for-you";
+import { AutoRefundRows } from "@/home/auto-refund-rows";
 import { RefundRows } from "@/home/refund-rows";
 import { SetAside } from "@/home/set-aside";
 import { WaitingRow } from "@/home/waiting-row";
@@ -190,6 +191,8 @@ export default function HomePlace() {
       {/* "Sam asked for a refund": each refund request she can answer right now, the way to the call's screen (the founder,
           24 December 2026). Above the people who wait for a time: it is about money, and it has a time to answer by. */}
       <RefundRows rows={home.refundRequests} onOpen={(call) => router.push({ pathname: "/results", params: { call } })} />
+      {/* "Sam requested and got an automatic refund" (plans/177, part 1): notices, after the rows that wait for her. */}
+      <AutoRefundRows rows={home.autoRefunds} onOpen={(call) => router.push({ pathname: "/results", params: { call } })} onChanged={() => void reload()} />
       {/* "4 people are waiting for a time with you", a row of its own (the founder, 24 December 2026): the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
           Right under "Requests for me" (the founder, 24 December 2026): both are people who want a time with her. With no request it
           stands where they would, and there also while she has no calendar yet (plans/161, part 5). Nothing while nobody waits. */}

@@ -35,6 +35,23 @@ export type RefundRow = {
 type RowWords = Pick<RefundWords, "rowLead" | "rowCall">;
 
 /**
+ * A request the app answered by itself, as a notice on her home page (plans/177-automatic-refund-row-and-my-calls.md,
+ * part 1): "Sam requested and got an automatic refund · Dec 24 call". Nothing waits for her, so it has no time to
+ * answer by; it has an "×", and it is shown on two looks at her home page at most.
+ */
+export type AutoRefundRow = {
+  callId: string;
+  /** The customer's name. */
+  name: string;
+  /** When the call began: the row says its day. */
+  startsAt: string;
+};
+
+/** The bold beginning of that row. `name` as in `refundRowLead`. */
+export const autoRefundRowLead = (name: Inside, said: Pick<RefundWords, "rowAutoLead"> = REFUND_WORDS, language: Language = ENGLISH): string =>
+  say(said.rowAutoLead, { name: insideSaid(name, said.rowAutoLead, REFUND_WORDS.rowAutoLead, language) }, language);
+
+/**
  * The bold beginning of the row: "Sam asked for a refund". `said`: the area "refund" in the reader's language; English without.
  * `name`: the customer's name; for one that may not be shown, its stand-in in the reader's words and in English
  * ("This customer"): the sentence takes the one of its own language, the English one while it waits.

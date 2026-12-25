@@ -154,7 +154,7 @@ async function main() {
   async function leftToTheHost(label: string, c: Played) {
     const { request, answers, saved } = await outcome(c);
     const invitation = request ? await mail(`refund-request:${request.id}:host`) : null;
-    check(label, request?.status === "asked" && request.decidedAs === null && saved === null && answers.length === 0 && Boolean(invitation?.body.includes("You can collect this call's money once you have answered.")) && !(await mail(`refund-request:${request.id}:answer`)), `status ${request?.status}`);
+    check(label, request?.status === "asked" && request.decidedAs === null && request.autoNoticeShown === null && saved === null && answers.length === 0 && Boolean(invitation?.body.includes("You can collect this call's money once you have answered.")) && !(await mail(`refund-request:${request.id}:answer`)), `status ${request?.status}`);
     check("  and the hold is still in place", (await reload(c.payment.id)).status === "held");
   }
 
@@ -169,7 +169,7 @@ async function main() {
       const c = await played({ host: poorBetween(600, 1080) });
       check("Maria's request is taken, and she is told that it was answered at once", (await ask(c, afterEnd(c, 2))) === "answered");
       const { request, answers, saved } = await outcome(c);
-      check('the request is saved as answered by Connect, with no person named', request?.status === "answered" && request.decidedAs === "admin" && request.decidedBy === null && request.decidedAt !== null, `${request?.status} ${request?.decidedAs} ${request?.decidedBy}`);
+      check('the request is saved as answered by Connect, with no person named, and marked for the row on her home page (plans/177)', request?.status === "answered" && request.decidedAs === "admin" && request.decidedBy === null && request.decidedAt !== null && request.autoNoticeShown === 0 && request.autoNoticePutAwayAt === null, `${request?.status} ${request?.decidedAs} ${request?.decidedBy}`);
       check('with "charge nothing" for the call\'s one charge', answers.length === 1 && answers[0].paymentId === c.payment.id && answers[0].choice === "nothing");
       check("the record it decided by is saved with it: 30 minutes together, 8 of them bad, from minute 10 to minute 18", saved?.record.togetherSeconds === 1800 && saved.record.badSeconds === 480 && saved.record.periods.length === 1 && saved.record.periods[0].from === 600 && saved.record.periods[0].until === 1080 && saved.endedNow === null, JSON.stringify(saved?.record));
 
