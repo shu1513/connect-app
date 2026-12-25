@@ -523,13 +523,15 @@ async function main() {
           .returning({ id: schema.calls.id });
         calls.push(...comingMany.map((c) => c.id));
         try {
+          /** Where one page-turning link leads, found by its own mark: a link with the right address in the wrong place is a fault. */
+          const turnsTo = (html: string, mark: string) => html.match(new RegExp(`<a\\b[^>]*\\b${mark}\\b[^>]*>`))?.[0].match(/href="([^"]*)"/)?.[1] ?? null;
           const comingFirst = await page("/calls", other.jar);
-          check(`${HOME.pastPerPage} coming calls to a page, the soonest first, with a way to the later ones`, count(comingFirst.html, "data-coming-call=") === HOME.pastPerPage && comingFirst.html.includes(`data-coming-call="${comingMany[0].id}"`) && !comingFirst.html.includes(`data-coming-call="${comingMany[comingMany.length - 1].id}"`) && comingFirst.html.includes('href="/calls?coming=2"'), String(count(comingFirst.html, "data-coming-call=")));
+          check(`${HOME.pastPerPage} coming calls to a page, the soonest first, with a way to the later ones`, count(comingFirst.html, "data-coming-call=") === HOME.pastPerPage && comingFirst.html.includes(`data-coming-call="${comingMany[0].id}"`) && !comingFirst.html.includes(`data-coming-call="${comingMany[comingMany.length - 1].id}"`) && turnsTo(comingFirst.html, "data-coming-later") === "/calls?coming=2" && turnsTo(comingFirst.html, "data-coming-earlier") === null, String(count(comingFirst.html, "data-coming-call=")));
           const both = (await page("/calls?coming=2&page=2", other.jar)).html.replaceAll("&amp;", "&");
           check("on the second page of both lists, each has its last call", count(both, "data-coming-call=") === 1 && both.includes(`data-coming-call="${comingMany[comingMany.length - 1].id}"`) && count(both, "data-call=") === 1 && listed(both, many[0].id));
-          check("turning a page of one list leaves the other where it was", both.includes('href="/calls?page=2"') && both.includes('href="/calls?coming=2"') && !both.includes('href="/calls"'), both.match(/href="\/calls[^"/]*"/g)?.join(" ") ?? "");
+          check("turning a page of one list leaves the other where it was", turnsTo(both, "data-coming-earlier") === "/calls?page=2" && turnsTo(both, "data-past-newer") === "/calls?coming=2" && turnsTo(both, "data-coming-later") === null && turnsTo(both, "data-past-older") === null, both.match(/href="\/calls[^"/]*"/g)?.join(" ") ?? "");
           const pastSecond = (await page("/calls?page=2", other.jar)).html.replaceAll("&amp;", "&");
-          check("from the first page of coming calls and the second of past ones: later calls keep the past page, newer calls keep the coming page", pastSecond.includes('href="/calls?coming=2&page=2"') && pastSecond.includes('href="/calls"'));
+          check("from the first page of coming calls and the second of past ones: later calls keep the past page, newer calls keep the coming page", turnsTo(pastSecond, "data-coming-later") === "/calls?coming=2&page=2" && turnsTo(pastSecond, "data-past-newer") === "/calls");
         } finally {
           await db.delete(schema.calls).where(inArray(schema.calls.id, comingMany.map((c) => c.id)));
         }

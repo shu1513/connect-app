@@ -212,8 +212,9 @@ async function main() {
       // The host connects her TikTok account by signing in there (TikTok's answer is pretended: this is what the return
       // from the sign-in calls). Nobody approves the page: that was the one thing missing, so it goes live by itself
       // (plans/62-stand-in-hosts.md, part 3; plans/106-sign-in-only.md), before the ID check (plans/82).
-      const hostingBefore = (await page("/host", host.jar)).words;
-      check("the Hosting page asks for no code and has no field for an account's name", hostingBefore.includes("My social media accounts") && !hostingBefore.includes("Account name") && !/connect-[a-z0-9]{10}/.test(hostingBefore));
+      const hostingPage = await page("/host", host.jar);
+      const hostingBefore = hostingPage.words;
+      check("the Hosting page asks for no code and has no field for an account's name", /data-connect-(none|instagram|tiktok|youtube)/.test(hostingPage.text) && !/<input[^>]*type="text"[^>]*name="(name|account|username|handle)"/.test(hostingPage.text.match(/<section id="social"[\s\S]*?<\/section>/)?.[0] ?? "") && !hostingBefore.includes("Account name") && !/connect-[a-z0-9]{10}/.test(hostingBefore));
       await profiles.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-jrn-${RUN}`, username: `jrn.${RUN}` });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       const identity = await import("../src/lib/safety/identity");
@@ -330,7 +331,7 @@ async function main() {
 
       await rateCall({ callId, raterId: customer.id, stars: 5, now: new Date() });
       await rateCall({ callId, raterId: host.id, stars: 4, now: new Date() });
-      check('once rated, the results page draws the stars given, and "Past calls" shows his 5 stars (never the host\'s 4)', (await page(`/calls/${callId}/results`, customer.jar)).text.includes("data-stars-box") && (await pastRow()).includes('data-own-rating="5"') && !(await pastRow()).includes('data-own-rating="open"'));
+      check('once rated, the results page draws the stars given, and "Past calls" shows his 5 stars (never the host\'s 4)', (await page(`/calls/${callId}/results`, customer.jar)).text.includes('data-stars="change"') && (await pastRow()).includes('data-own-rating="5"') && !(await pastRow()).includes('data-own-rating="open"'));
       const { block, unblock } = await import("../src/lib/safety/blocks");
       await block({ blockerId: host.id, blockedId: customer.id, now: new Date() });
       check("if the host blocks the customer, the customer is no longer invited to book again", !(await page(`/calls/${callId}/results`, customer.jar)).words.includes("Book another call"));

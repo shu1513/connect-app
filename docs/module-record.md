@@ -24992,4 +24992,11 @@ pages), `phone-size-check`, `app-calls-check`, `app-home-check`, `app-refunds-ch
 earlier): brought up to date here. `dated-notes-check` fails only at the founder's own pages, which need the test
 admin's second login step. Pictures taken for the founder before the merge.
 
+**Astra's check of the code.** No fault in the pages. Taken: three checks made stricter (each page-turning link is
+found by its own mark, so a swapped pair fails; the stars after rating; the connect buttons on the Hosting page).
+Not taken: a session that runs out between the list and a call drops the mark and the page numbers, so the way back
+reads "Home" once, as it always did; the two lists are read one after the other, so a call cancelled in that instant
+can stand in the wrong list until the next look. Left as found, older than this part: the two checks of
+`journey-check` after a block and a hidden page still look for "Book another call", which no page says any more.
+
 **For the lawyer.** Nothing: no rule changed, and nobody sees a call he could not see before.

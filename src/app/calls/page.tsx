@@ -192,12 +192,12 @@ export default async function MyCallsPage(props: PageProps<"/calls">) {
       {(page > 1 || older) && (
         <p className="mt-4 flex flex-wrap gap-x-6 text-sm">
           {page > 1 && (
-            <Link href={pageLink(comingPage, page - 1)} className={plainLink}>
+            <Link href={pageLink(comingPage, page - 1)} className={plainLink} data-past-newer>
               {W.newer}
             </Link>
           )}
           {older && (
-            <Link href={pageLink(comingPage, page + 1)} className={plainLink}>
+            <Link href={pageLink(comingPage, page + 1)} className={plainLink} data-past-older>
               {W.older}
             </Link>
           )}
