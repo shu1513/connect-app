@@ -371,6 +371,12 @@ describe("Connect's own messages (plans/142, rule D)", () => {
     for (const none of [undefined, null, {}, { label: "", new: null }, { label: "x", new: 2 }]) expect(connectEntryOf(none)).toBeNull();
   });
 
+  it("takes how many are new as a number where the server sent a whole one, and draws the entry without it otherwise", () => {
+    expect(connectEntryOf({ label: `From ${APP_NAME}`, new: "2 new", count: 2 })).toEqual({ label: `From ${APP_NAME}`, new: "2 new", count: 2 });
+    expect(connectEntryOf({ label: `From ${APP_NAME}`, new: null, count: 0 })).toEqual({ label: `From ${APP_NAME}`, new: null, count: 0 });
+    for (const odd of [-1, 1.5, "2", null]) expect(connectEntryOf({ label: `From ${APP_NAME}`, new: "2 new", count: odd })).toEqual({ label: `From ${APP_NAME}`, new: "2 new" });
+  });
+
   it("takes a whole list, an empty one only with its sentence, and nothing broken", () => {
     expect(isConnectMessages(list())).toBe(true);
     expect(isConnectMessages(list({ list: [], none: "You have no messages." }))).toBe(true);

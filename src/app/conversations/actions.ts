@@ -4,24 +4,29 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { markShownUpTo, refusedWords, setMuted } from "@/lib/conversations/read";
 import { isConversationId, openConversation, sendMessage } from "@/lib/conversations/send";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import type { ComposerState } from "./composer-state";
 
 /**
  * Sends a message from the box on a conversation's page. It answers in place: after a message
  * that went through the box is empty and the page is drawn again with it; after a refusal what
  * was typed is still in the box, with the reason. Who may write is decided in `sendMessage`.
+ *
+ * The reason is said in the reader's language (plans/171, part 4, piece 4e: the area "messages-refusals").
  */
 export async function sendAction(_state: ComposerState, formData: FormData): Promise<ComposerState> {
   // A form sends line breaks as CRLF and the box shows them as LF: the draft goes back the way the box shows it.
   const draft = String(formData.get("text") ?? "").replace(/\r\n?/g, "\n");
   const refused = (error: string): ComposerState => ({ error, sentKey: null, draft });
+  const language = await viewerLanguage();
+  const said = words(language, "messages-refusals");
   // Asked without sending the browser to the login page: someone whose login ran out while typing keeps their draft.
   const user = await getUser();
-  if (!user) return refused("You are not signed in any more. Copy what you typed, sign in again, and then send it.");
+  if (!user) return refused(said.signedOut);
   const conversationId = String(formData.get("conversationId") ?? "");
   const sendKey = String(formData.get("sendKey") ?? "");
   try {
@@ -29,12 +34,12 @@ export async function sendAction(_state: ComposerState, formData: FormData): Pro
     // The page is drawn again in the same answer: with the new message, or with what has changed since it was drawn.
     refresh();
     if (result.ok) return { error: null, sentKey: sendKey, draft: "" };
-    return refused(await refusedWords(user.id, conversationId, result));
+    return refused(await refusedWords(user.id, conversationId, result, language));
   } catch (error) {
     // Never the error itself: a database error carries the statement's values, which here are the message that was typed.
     const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
     console.error(`[conversations] could not send a message (${error instanceof Error ? error.name : "unknown error"}${typeof code === "string" ? `, database code ${code}` : ""})`);
-    return refused(CONVERSATION_WORDS.wrong);
+    return refused(said.wrong);
   }
 }
 
@@ -57,7 +62,8 @@ export async function muteAction(formData: FormData) {
   const on = formData.get("on") === "1";
   const mine = await setMuted(user.id, conversationId, on, new Date());
   if (!mine) redirect("/messages");
-  redirect(withNotice(`/conversations/${conversationId}`, on ? CONVERSATION_WORDS.muted : CONVERSATION_WORDS.unmuted));
+  const said = words(await viewerLanguage(), "messages");
+  redirect(withNotice(`/conversations/${conversationId}`, on ? said.muted : said.unmuted));
 }
 
 /**
@@ -72,6 +78,6 @@ export async function openConversationAction(formData: FormData) {
   const hostId = String(formData.get("hostId") ?? "");
   const back = safeNext(String(formData.get("back") ?? "/messages"));
   const id = await openConversation({ userId: user.id, ...(callId ? { callId } : customerId ? { customerId } : { hostId }) });
-  if (!id) redirect(withNotice(back, CONVERSATION_WORDS.cannotWrite));
+  if (!id) redirect(withNotice(back, words(await viewerLanguage(), "messages-refusals").cannotWrite));
   redirect(`/conversations/${id}`);
 }

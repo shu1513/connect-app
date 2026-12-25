@@ -64,6 +64,7 @@ import { APP_PIECES_WORDS } from "../../../src/lib/home/app-pieces-words";
 import { CONNECTION_TERMS, CONNECTION_WORDS } from "../../../src/lib/connection/words";
 import { MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/membership-app-words";
 import { DISPUTE_TITLES } from "../../../src/lib/home/dispute-titles";
+import { MESSAGES_WORDS } from "../../../src/lib/home/messages-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -173,6 +174,8 @@ export const APP_AREAS = {
   "membership-app": MEMBERSHIP_APP_WORDS,
   /** The names of the screen of one bank dispute and of one amount owed back (piece 4h): the same. The server sends every sentence of those screens; the app says from here the screen's name while nothing has arrived. */
   "dispute-titles": DISPUTE_TITLES,
+  /** Messages between two people (part 4, piece 4e): the same. The server sends the sentences of the list and of a conversation; the app says from here what it says by itself: the line under "Not found", and what a screen reader says for a row of the list and for "Report" beside a message. Why someone cannot write and what a message that was not sent is answered with are the server's to say (the areas "messages-refusals" and "messages-terms"), and are not carried here. */
+  messages: MESSAGES_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

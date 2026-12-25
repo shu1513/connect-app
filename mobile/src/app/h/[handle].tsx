@@ -7,6 +7,7 @@ import { nextCallWords } from "@/lib/next-call-words";
 import { WriteTo } from "@/messages/write-to";
 import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../../src/lib/home/say";
+import { messageToSaid } from "../../../../src/lib/home/home-host-words";
 import { chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
@@ -75,6 +76,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const talked = useWords("we-talked");
   const way = useWords("on-the-way");
   const app = useWords("app");
+  // What a screen reader says for "Message": "Message Hana", one sentence (plans/171, part 4, piece 4e; the area "home-host").
+  const messageWords = useWords("home-host");
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
   // A paused person may look, and is refused when they follow or ask: that is said at the top of the page (plans/61-walk-findings.md).
@@ -452,7 +455,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
             <QuietButton label={said.follow} busy={following} onPress={() => void setFollow("follow")} />
           ) : null}
-          {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} quiet /> : null}
+          {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={messageToSaid(messageWords, page.name, language)} host={handle} quiet /> : null}
         </View>
 
         {page.shareUrl ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}

@@ -13,5 +13,5 @@ import { answer } from "@/lib/app-door/gate";
 export async function GET(request: Request) {
   const asked = await messagesRequest(request);
   if (asked instanceof Response) return asked;
-  return answer(await connectMessagesFor(asked.person!));
+  return answer(await connectMessagesFor(asked.person!, asked.language));
 }

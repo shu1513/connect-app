@@ -78,6 +78,9 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
     // The four screens whose line under "Not found" is still their own draw the shared piece with that line in
     // English (it moves with their piece, named by the mark). A conversation's is moved (piece 4e): its line is a
     // sentence of the area "messages", and the mark is gone.
+    expect(file("app/conversations/[id].tsx")).toContain("if (gone) return <NotFound words={own.notYours} onBack={back} />;");
+    expect(file("app/conversations/[id].tsx")).toContain('const own = useWords("messages").app;');
+    expect(file("app/conversations/[id].tsx")).not.toContain('the line under "Not found" is this screen\'s own');
     for (const [screen, piece] of [["app/host-membership/change.tsx", "4d"], ["app/host-membership/index.tsx", "4d"], ["app/member-book/[handle].tsx", "4c"], ["app/report.tsx", "4g"]]) {
       expect(file(screen)).toContain(`// plans/171, part 4 (piece ${piece}): the line under "Not found" is this screen's own`);
       expect(file(screen)).toContain("<NotFound words=");

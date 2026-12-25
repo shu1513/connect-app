@@ -49,8 +49,8 @@ export const dynamic = "force-dynamic";
  * In the reader's language (plans/171, part 3, piece 3t): the areas "people", "we-talked" and "person", and her
  * notes' own words (the area "notes"), which the parts that run in the browser were handed by the frame around all
  * pages. A person's name is never translated. The bell says her reminders' words (the area "reminders") and the box
- * "Invite Sam" its own (the area "invite"), each in her language. Still English: "Message", her membership and what
- * its steps answer (part 4).
+ * "Invite Sam" its own (the area "invite"), each in her language, and "Message" the words of the box "Follow up"
+ * (part 4, piece 4e). Still English: her membership and what its steps answer (part 4).
  */
 export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const { id } = await props.params;
@@ -136,7 +136,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
           </p>
         )}
         {/* "Message" and the bell of "Remind me to check in" (plans/158). */}
-        {/* The bell says her reminders' words in her language. plans/171, part 4: "Message". */}
+        {/* The bell says her reminders' words in her language, and so does "Message" (the button asks for the language itself). */}
         <MessageAndBell key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} checkIn={checkIns.get(contact.userId) ?? null}>
           {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back={here} short />}
         </MessageAndBell>

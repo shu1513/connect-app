@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AFTER_STOP_MS, callsThatCount, callTerms, CONVERSATION, type Facts, hostWokeIt, isSendKey, limitProblem, mayWrite, OPEN_MS, type PairCall, tidyMessage } from "./rules";
+import { MESSAGE_REFUSALS } from "./refusal-words";
 import { limitWords, refusalWords } from "./words";
 
 const now = new Date("2026-12-01T12:00:00.000Z");
@@ -108,7 +109,7 @@ describe("what stops everybody", () => {
     const muted = mayWrite(host({ muted: true }), now);
     expect(blocked).toEqual(muted);
     expect(blocked).toEqual({ ok: false, why: "not_taking" });
-    expect(refusalWords("not_taking", "Cory")).toBe("Cory is not taking messages right now.");
+    expect(refusalWords(MESSAGE_REFUSALS, "not_taking", "Cory", "en")).toBe("Cory is not taking messages right now.");
   });
 
   it("a blocked person is never told so when they are paused as well", () => {
@@ -162,7 +163,7 @@ describe("the limits", () => {
   });
 
   it("every limit has a sentence", () => {
-    for (const problem of ["minute", "day", "in_a_row", "wakes"] as const) expect(limitWords(problem, "Cory").length).toBeGreaterThan(10);
+    for (const problem of ["minute", "day", "in_a_row", "wakes"] as const) expect(limitWords(MESSAGE_REFUSALS, problem, "Cory", "en").length).toBeGreaterThan(10);
   });
 });
 
@@ -198,7 +199,7 @@ describe("a message as it is kept", () => {
 describe("every refusal has a sentence", () => {
   it("and none is empty", () => {
     for (const why of ["switched_off", "you_blocked", "not_taking", "closed", "paused", "page_not_public", "you_muted", "book_again"] as const) {
-      expect(refusalWords(why, "Hana").length).toBeGreaterThan(10);
+      expect(refusalWords(MESSAGE_REFUSALS, why, "Hana", "en").length).toBeGreaterThan(10);
     }
   });
 });

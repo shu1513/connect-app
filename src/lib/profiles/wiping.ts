@@ -53,10 +53,14 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { removedEmail, WIPE_FROM_DAYS } from "./delete-words";
 import { DELETED_NAME, DELETED_PROJECT } from "./wiped-names";
 import { APP_NAME } from "@/lib/home/app-name";
+import { MESSAGE_REMOVED } from "@/lib/home/messages-words";
 
 const DAY_MS = 24 * 3_600_000;
-/** What stands in place of a message "From Connect" to somebody else that was about the person. */
-export const MESSAGE_REMOVED = "This message was removed.";
+/**
+ * What stands in place of a message "From Connect" to somebody else that was about the person. The one text of
+ * src/lib/home/messages-words.ts, which the pages that show a message know it by: saved in English, as it always was.
+ */
+export { MESSAGE_REMOVED };
 /** The start of the last email's key; the account's own number follows. The round after finds the email by it and empties it once it is sent. */
 export const LAST_EMAIL_KEY = "account-wiped:";
 

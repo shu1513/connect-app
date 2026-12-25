@@ -84,7 +84,9 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const { openConversation, sendMessage } = await import("../src/lib/conversations/send");
   const { conversationFor, conversationsOf, markShownUpTo, newConversationCount, refusedWords, setMuted, topBarCount, viewFor } = await import("../src/lib/conversations/read");
-  const { CONVERSATION_WORDS } = await import("../src/lib/conversations/words");
+  // The sentence for a held-back message is the area "messages-terms" since plans/171, part 4, piece 4e; this check asks in English.
+  const { notAllowedWords } = await import("../src/lib/conversations/words");
+  const { MESSAGES_TERMS } = await import("../src/lib/conversations/terms-words");
   const { CONVERSATION } = await import("../src/lib/conversations/rules");
   const { block, unblock } = await import("../src/lib/safety/blocks");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
@@ -302,7 +304,7 @@ async function main() {
       const listed = await say(talk, cory.id, "Hello, you SLUT");
       check(
         "a message with a word the filter refuses is not sent, in capitals too, nothing of it is saved, and the sender reads why",
-        !listed.ok && listed.kind === "text" && listed.which === "not_allowed" && (await refusedWords(cory.id, talk, listed)) === CONVERSATION_WORDS.notAllowed && (await messagesIn(talk)).length === before && (await messagesIn(talk)).every((m) => !/slut/i.test(m.body)),
+        !listed.ok && listed.kind === "text" && listed.which === "not_allowed" && (await refusedWords(cory.id, talk, listed, "en")) === notAllowedWords(MESSAGES_TERMS, "en") && (await messagesIn(talk)).length === before && (await messagesIn(talk)).every((m) => !/slut/i.test(m.body)),
       );
       check("a stranger who writes such a word still reads only \"not found\"", refusedAs(await say(talk, olga.id, "you slut")) === "not_found");
       // A message that went through before the filter refused its word: the same press again is still answered "sent".

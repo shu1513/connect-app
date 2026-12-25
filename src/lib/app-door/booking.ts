@@ -23,7 +23,7 @@ import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { nowSaid } from "@/lib/booking/now-said";
 import { NOW_WORDS, askingSaid, nowWaitWords } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { messageToSaid } from "@/lib/home/home-host-words";
 import { requestSaid } from "@/lib/booking/request-said";
 import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { cancelQuestion } from "@/lib/home/request-words";
@@ -40,7 +40,7 @@ import { conversationsOn } from "@/lib/safety/switches";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
-import { named } from "./people";
+import { namedInside } from "./people";
 import { acceptNeeds, answerFor, calendarZoneOf } from "./requests";
 import { mayInApp } from "./rules";
 import { partOfferLine } from "@/lib/membership/part-words";
@@ -333,7 +333,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,
     // (A name with an email address in it is not sent in this new label: the person is then "this customer".)
-    write: mayWriteTo ? CONVERSATION_WORDS.write(named(otherName, mine ? "host" : "customer").inWords) : null,
+    // ("Message Sam", in the asker's language: plans/171, part 4, piece 4e. The words of the box "Follow up", the area "home-host".)
+    write: mayWriteTo ? messageToSaid(words(language, "home-host"), namedInside(otherName, mine ? "host" : "customer"), language) : null,
     // A member's booking that waits for its month's payment: carrying it on takes the month's money, so it is offered
     // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
     finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,

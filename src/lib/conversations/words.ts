@@ -1,113 +1,51 @@
 /**
- * The sentences of a conversation (plans/49-messaging.md). One place, so the page and the answer
- * to a form that was sent a moment too late always say the same thing.
+ * Which sentence a conversation says, and its blanks filled (plans/49-messaging.md). One place, so the page and
+ * the answer to a form that was sent a moment too late always say the same thing, and the phone app reads the same
+ * through its door (plans/45-phone-apps/17b-messages-between-two-people.md).
  *
- * The phone app reads the same sentences through its door
- * (plans/45-phone-apps/17b-messages-between-two-people.md), and has a few of its own at the end
- * of this file. Nothing here is about anything but messages between two people and calls.
+ * The sentences themselves stand in three areas since plans/171, part 4, piece 4e: "messages"
+ * (src/lib/home/messages-words.ts), "messages-refusals" (./refusal-words.ts) and "messages-terms"
+ * (./terms-words.ts). Each function here is handed an area's sentences in the reader's language
+ * (`words(language, "messages-refusals")`), and that language for the numbers in them. Nothing here is about
+ * anything but messages between two people and calls.
  */
-import { CONVERSATION, type LimitProblem, type Refusal, shownRefusalFor } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import type { Language } from "@/lib/home/languages";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
+import { say } from "@/lib/home/say";
+import { MESSAGE_REFUSALS, type MessageRefusals } from "./refusal-words";
+import { CONVERSATION, type LimitProblem, type Refusal, shownRefusalFor } from "./rules";
+import type { MessagesTerms } from "./terms-words";
 
 /**
- * Why this person cannot write, in words for them. `name` is the other person as this person
- * knows them. A host whom the customer blocked and one he switched off read the same sentence
- * (decision 15): the refusal itself never names the reason.
+ * Why this person cannot write, in words for them. `name` is the other person as this person knows them. A host
+ * whom the customer blocked and one he switched off read the same sentence (decision 15): the refusal itself never
+ * names the reason.
+ *
+ * `first`: the same person as they are called at the start of a sentence, where that is another form: "This
+ * customer" beside "this customer", for someone whose name may not be shown. One sentence begins with the name.
+ *
+ * A person without a name is handed in as a function (`NameIn`, src/lib/home/person-words.ts): the stand-in is
+ * then said in the language of the sentence it goes into, English while that sentence still waits for its
+ * translation.
  */
-export function refusalWords(why: Refusal, name: string): string {
-  switch (why) {
-    case "switched_off":
-      return "Messages are switched off for the moment. You can still read this conversation.";
-    case "you_blocked":
-      return "You blocked this person.";
-    case "not_taking":
-      return `${name} is not taking messages right now.`;
-    case "paused":
-      return "Your account is paused, so you cannot write. You can still read this conversation.";
-    case "page_not_public":
-      return `Your page is not public right now, so you can write to ${name} only around a call.`;
-    case "you_muted":
-      return `You stopped messages from ${name} between calls.`;
-    case "book_again":
-      return `Book a call to write to ${name} again.`;
-    case "closed":
-      return "This conversation is closed.";
-  }
+export function refusalWords(said: MessageRefusals, why: Refusal, name: NameIn, language: Language, first: NameIn = name): string {
+  return say(said.why[why], { name: nameIn(why === "not_taking" ? first : name, said.why[why], MESSAGE_REFUSALS.why[why], language) }, language);
 }
 
-export function limitWords(problem: LimitProblem, name: string): string {
-  switch (problem) {
-    case "in_a_row":
-      return `You have sent ${CONVERSATION.inARow} messages in a row. You can write again when ${name} has answered.`;
-    case "wakes":
-      return "You have written to a lot of people today. Please try again tomorrow.";
-    case "minute":
-      return "That was a lot of messages in a short time. Please wait a minute.";
-    case "day":
-      return "You have sent a lot of messages today. Please try again tomorrow.";
-  }
+export function limitWords(said: MessageRefusals, problem: LimitProblem, name: NameIn, language: Language): string {
+  return say(said.limit[problem], { n: CONVERSATION.inARow, name: nameIn(name, said.limit[problem], MESSAGE_REFUSALS.limit[problem], language) }, language);
 }
 
-export const CONVERSATION_WORDS = {
-  tooLong: `Please keep a message under ${CONVERSATION.maxChars} characters.`,
-  empty: "Write something first.",
-  /** The word filter found a word in the message (plans/60-message-word-filter.md). What was typed stays in the box. */
-  notAllowed: `Your message was not sent. It has words that ${APP_NAME} does not allow. Please take them out and send it again.`,
-  notFound: "This conversation is not there.",
-  wrong: "Something went wrong. Your message was not sent. Please try again.",
-  /** The way into the conversation of a pair, and the label over its box. ("Write to Sam" until 24 December 2026: under her private notes it did not say that this is the one thing Sam receives.) */
-  write: (name: string) => `Message ${name}`,
-  /** The same button where the person's name stands right above it ("People I have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
-  message: "Message",
-  messageTo: (name: string) => `Message ${name}`,
-  mute: (name: string) => `Stop messages from ${name} between calls`,
-  unmute: (name: string) => `Allow messages from ${name} again`,
-  /** What a screen reader hears for the three dots the switch and "Block" stand behind (21 December 2026). */
-  more: "More",
-  bookATime: (name: string) => `Book a time with ${name}`,
-  bookToWrite: (name: string) => `Book a call to write to ${name} again`,
-  /** On the conversation's page. */
-  showEarlier: "Show earlier messages",
-  backToLatest: "These are older messages. Back to the latest",
-  noMessagesYet: "No messages yet.",
-  noneRemain: "No messages remain. Messages are deleted 12 months after they were sent.",
-  /** Above one's own message. */
-  you: "Me",
-  /** The box for writing. */
-  send: "Send",
-  sending: "Sending…",
-  /** The answer never came: the message may or may not have been saved. */
-  notConfirmed: "We could not confirm that this was sent. Press Send again: it will not be sent twice.",
-  /** Above words that stay in the box of a conversation that has closed. */
-  notSentCopy: "What you wrote was not sent. You can still copy it.",
-  /** What the customer's switch answers. */
-  muted: "Done. They can write to you only around a call you booked with them.",
-  unmuted: "Done. They can write to you again.",
-  /** "Write to …" was refused. */
-  cannotWrite: "You cannot write to this person right now.",
-  /** The Messages page: its title, the heading of the list of conversations, and the mark on one with something new. */
-  messagesTitle: "Messages",
-  conversationsTitle: "Conversations",
-  isNew: "New",
-} as const;
+/** "Please keep a message under 2000 characters." */
+export function tooLongWords(said: MessageRefusals, language: string): string {
+  return say(said.tooLong, { max: CONVERSATION.maxChars }, language);
+}
 
-/**
- * Said by the phone app only (plans/45-phone-apps/17b-messages-between-two-people.md). The
- * website does not read these.
- */
-export const APP_CONVERSATION_WORDS = {
-  noConversations: "You have no conversations yet. You can write to someone from a call you have with them.",
-  /**
-   * For a customer whose 7 days are over, in place of the website's "Book a call to write to … again"
-   * (decision 13): the same rule in words that do not read as "pay to write".
-   */
-  writeAgain: (name: string) => `You can write to ${name} again around your next call.`,
-  /** Beside what is on the screen when the server could not be asked again. */
-  mayBeOld: `This may be out of date. ${APP_NAME} cannot be reached right now.`,
-  /** A person's own switch for alerts about new messages. */
-  alerts: "Tell me about new messages on my phone",
-  reach: (address: string) => `To reach ${APP_NAME}, write to ${address}.`,
-} as const;
+/** The word filter found a word in the message (plans/60-message-word-filter.md): the one sentence of the area "messages-terms". */
+export function notAllowedWords(terms: MessagesTerms, language: string): string {
+  return say(terms.notAllowed, { app: APP_NAME }, language);
+}
 
 /**
  * Why this person cannot write, in the phone app's words. The website's sentence for every refusal
@@ -117,7 +55,7 @@ export const APP_CONVERSATION_WORDS = {
  * book, and this is only ever asked after the writing rules have refused: someone who may still
  * write is never told that the conversation is closed.
  */
-export function appRefusalWords(why: Refusal, name: string, canBook: boolean, stopped: boolean): string {
+export function appRefusalWords(said: MessageRefusals, why: Refusal, name: NameIn, canBook: boolean, stopped: boolean, language: Language, first: NameIn = name): string {
   const shown = shownRefusalFor(why, canBook, stopped);
-  return shown === "book_again" ? APP_CONVERSATION_WORDS.writeAgain(name) : refusalWords(shown, name);
+  return shown === "book_again" ? say(said.writeAgain, { name: nameIn(name, said.writeAgain, MESSAGE_REFUSALS.writeAgain, language) }, language) : refusalWords(said, shown, name, language, first);
 }

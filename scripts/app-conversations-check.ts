@@ -147,7 +147,13 @@ async function main() {
   const { conversationsOf, newConversationCount, topBarCount, viewFor } = await import("../src/lib/conversations/read");
   const { CONVERSATION } = await import("../src/lib/conversations/rules");
   const { sendMessage } = await import("../src/lib/conversations/send");
-  const { APP_CONVERSATION_WORDS, CONVERSATION_WORDS, limitWords, refusalWords } = await import("../src/lib/conversations/words");
+  // The sentences of messages stand in three areas since plans/171, part 4, piece 4e; this check asks in English.
+  const { limitWords, notAllowedWords, refusalWords, tooLongWords } = await import("../src/lib/conversations/words");
+  const { MESSAGE_REFUSALS } = await import("../src/lib/conversations/refusal-words");
+  const { MESSAGES_TERMS } = await import("../src/lib/conversations/terms-words");
+  const { MESSAGES_WORDS } = await import("../src/lib/home/messages-words");
+  const { say: filled } = await import("../src/lib/home/say");
+  const { AREAS } = await import("../src/words/areas");
   const { END_WORDS } = await import("../src/lib/call-page/end-words");
   const { BLOCK_WORDS } = await import("../src/lib/safety/block-words");
   const { REPORT_WORDS } = await import("../src/lib/safety/report-words");
@@ -336,7 +342,7 @@ async function main() {
     const view = await viewFor(who.id, id, new Date());
     if (reply.status !== 200 || !view || !isConversation(page)) return { page, same: false, detail: `status ${reply.status}` };
     const name = view.other.name;
-    const expected = view.verdict.ok ? null : view.shownRefusal === "book_again" ? APP_CONVERSATION_WORDS.writeAgain(name) : refusalWords(view.shownRefusal ?? "closed", name);
+    const expected = view.verdict.ok ? null : view.shownRefusal === "book_again" ? filled(MESSAGE_REFUSALS.writeAgain, { name }, "en") : refusalWords(MESSAGE_REFUSALS, view.shownRefusal ?? "closed", name, "en");
     const same = (page.box !== null) === view.verdict.ok && page.closed === expected && page.name === name && (page.book !== null) === (view.bookHref !== null) && (page.book === null || `/h/${page.book.handle}` === view.bookHref);
     return { page, same, detail: `app: ${page.closed ?? "open"} | website: ${expected ?? "open"}` };
   }
@@ -359,8 +365,8 @@ async function main() {
     check("\"Write to\" from a call of one's own opens the conversation of its two people, and answers its id and nothing else", opened.status === 200 && isConversationOpened(opened.json) && keysOf(opened.json) === "id" && (await rowOf(c1))?.hostId === hana.id && (await rowOf(c1))?.customerId === cory.id);
     check("the other person of the call gets the same conversation", ((await post(hana, "", { call: first.callId })).json as AppConversationOpened | null)?.id === c1);
     const strangers = await post(olga, "", { call: first.callId });
-    check("from someone else's call: refused with the website's sentence, and nothing is made", strangers.status === 400 && refusal(strangers) === "not_valid" && sentence(strangers) === CONVERSATION_WORDS.cannotWrite && (await db.select({ id: conversations.id }).from(conversations).where(or(eq(conversations.hostId, olga.id), eq(conversations.customerId, olga.id)))).length === 0);
-    check("a call that is none, and no call at all: the same refusal", sentence(await post(cory, "", { call: randomUUID() })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(cory, "", { call: "abc" })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(cory, "", {})) === CONVERSATION_WORDS.cannotWrite);
+    check("from someone else's call: refused with the website's sentence, and nothing is made", strangers.status === 400 && refusal(strangers) === "not_valid" && sentence(strangers) === MESSAGE_REFUSALS.cannotWrite && (await db.select({ id: conversations.id }).from(conversations).where(or(eq(conversations.hostId, olga.id), eq(conversations.customerId, olga.id)))).length === 0);
+    check("a call that is none, and no call at all: the same refusal", sentence(await post(cory, "", { call: randomUUID() })) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(cory, "", { call: "abc" })) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(cory, "", {})) === MESSAGE_REFUSALS.cannotWrite);
 
     check("a request that does not come the app's way (a browser's, with his sign-in) is refused at every address", allAre(await everyAddress(cory, c1, first.callId, { browser: true }), "not_the_app"));
     check("nobody signed in: every address says \"log in\"", allAre(await everyAddress(null, c1, first.callId), "not_signed_in"));
@@ -425,7 +431,7 @@ async function main() {
       const tried = await send(pat, withPam, "Can I still write?");
       check("his Send is answered by the rules' own sentence, never by the gate's bare \"Your account is paused.\"", tried.status === 400 && refusal(tried) === "not_valid" && sentence(tried) === page.closed && (await messagesIn(withPam)).length === 1);
       const muted = await post(pat, `/${withPam}/mute`, { on: true });
-      check("he can move his switch", muted.status === 200 && (muted.json as AppConversation).notice === CONVERSATION_WORDS.muted && (await rowOf(withPam))?.customerMutedAt !== null);
+      check("he can move his switch", muted.status === 200 && (muted.json as AppConversation).notice === MESSAGES_WORDS.muted && (await rowOf(withPam))?.customerMutedAt !== null);
       const blocked = await post(pat, `/${withPam}/block`);
       check("and he can block", blocked.status === 200 && (await blocksOf(pat.id, pam.id)).length === 1 && (blocked.json as AppConversation).closed === "You blocked this person.");
       check("his list and his number answer too", (await get(pat)).status === 200 && (await get(pat, "/count")).status === 200);
@@ -449,7 +455,7 @@ async function main() {
       const onlyOpened = await conversation(cleo.id, olga.id);
       const list = await listOf(olga);
       const website = await conversationsOf(olga.id);
-      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "label,new");
+      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "count,label,new");
       check("those with something new come first, then the latest: the website's order", list.list.map((one) => one.id).join() === [hers, older, read].join() && list.list.map((one) => one.id).join() === website.map((one) => one.id).join());
       check("a customer sees her host under the host name, a host sees her customer under his own name", list.list.map((one) => one.name).join("|") === [dan.name, bea.displayName, alma.displayName].join("|") && !JSON.stringify(list).includes(bea.name) && !JSON.stringify(list).includes(alma.name));
       check("\"New\" stands only beside those with something new, and the time is the latest message's", list.list.map((one) => one.new).join() === "New,New," && list.list.every((one, index) => one.at === website[index].lastMessageAt.toISOString()));
@@ -627,17 +633,17 @@ async function main() {
       const again = await send(cory, cAround, "  Hello Ava,\r\nsee you on Tuesday.  ", key);
       check("an answer thrown away, and the same press again: the first answer again, and still one message", again.status === 200 && again.text === sent.text && (await messagesIn(cAround)).length === 2);
       const other = await send(cory, cAround, "Other words", key);
-      check("the same key with other words is refused, and makes nothing", other.status === 400 && sentence(other) === CONVERSATION_WORDS.wrong && (await messagesIn(cAround)).length === 2);
-      check("too long, empty, and a key that is none: each refused with the website's sentence", sentence(await send(cory, cAround, "x".repeat(CONVERSATION.maxChars + 1))) === CONVERSATION_WORDS.tooLong && sentence(await send(cory, cAround, "   ")) === CONVERSATION_WORDS.empty && sentence(await send(cory, cAround, "Hello", "short")) === CONVERSATION_WORDS.wrong);
+      check("the same key with other words is refused, and makes nothing", other.status === 400 && sentence(other) === MESSAGE_REFUSALS.wrong && (await messagesIn(cAround)).length === 2);
+      check("too long, empty, and a key that is none: each refused with the website's sentence", sentence(await send(cory, cAround, "x".repeat(CONVERSATION.maxChars + 1))) === tooLongWords(MESSAGE_REFUSALS, "en") && sentence(await send(cory, cAround, "   ")) === AREAS["posts-refusals"].nothing && sentence(await send(cory, cAround, "Hello", "short")) === MESSAGE_REFUSALS.wrong);
       // The word filter (plans/60-message-word-filter.md): the app's door says the website's sentence, and nothing is saved.
       const listed = await send(cory, cAround, "Hello, you SLUT");
-      check("a message with a word the filter refuses is not sent: refused with the website's sentence, and nothing is saved", listed.status === 400 && refusal(listed) === "not_valid" && sentence(listed) === CONVERSATION_WORDS.notAllowed && (await messagesIn(cAround)).length === 2);
+      check("a message with a word the filter refuses is not sent: refused with the website's sentence, and nothing is saved", listed.status === 400 && refusal(listed) === "not_valid" && sentence(listed) === notAllowedWords(MESSAGES_TERMS, "en") && (await messagesIn(cAround)).length === 2);
       check("words or a key that are missing altogether: refused", refusal(await post(cory, `/${cAround}/send`, { text: "Hello" })) === "not_valid" && refusal(await post(cory, `/${cAround}/send`, { key: randomUUID() })) === "not_valid" && (await messagesIn(cAround)).length === 2);
 
       // Five in a row.
       await raw(cAround, cory.id, 4);
       const sixth = await send(cory, cAround, "One more");
-      check("after five in a row with no answer, the next is refused with the website's sentence", sixth.status === 400 && sentence(sixth) === limitWords("in_a_row", name) && sentence(sixth) === `You have sent 5 messages in a row. You can write again when ${name} has answered.`);
+      check("after five in a row with no answer, the next is refused with the website's sentence", sixth.status === 400 && sentence(sixth) === limitWords(MESSAGE_REFUSALS, "in_a_row", name, "en") && sentence(sixth) === `You have sent 5 messages in a row. You can write again when ${name} has answered.`);
       await raw(cAround, ava.id, 1);
       check("once she has answered, he can write again", (await send(cory, cAround, "Thank you")).status === 200);
 
@@ -646,7 +652,7 @@ async function main() {
       await raw(cInside, cory.id, CONVERSATION.perMinute, 30_000);
       const laterKey = randomUUID();
       const tooFast = await send(cory, cAround, "Are you bringing the notes?", laterKey);
-      check("ten messages in a minute: the next is refused with the website's sentence", tooFast.status === 400 && sentence(tooFast) === limitWords("minute", name));
+      check("ten messages in a minute: the next is refused with the website's sentence", tooFast.status === 400 && sentence(tooFast) === limitWords(MESSAGE_REFUSALS, "minute", name, "en"));
       await settleMinute();
       const letThrough = await send(cory, cAround, "Are you bringing the notes?", laterKey);
       check("the very same try, let through a little later, is saved: a refusal says only why THAT try was not taken", letThrough.status === 200 && (letThrough.json as AppMessageSent).key === laterKey && (await messagesIn(cAround)).filter((one) => one.sendKey === laterKey).length === 1);
@@ -656,7 +662,7 @@ async function main() {
       const [inside] = await db.select().from(conversations).where(eq(conversations.id, cInside));
       await db.insert(messages).values(Array.from({ length: CONVERSATION.perDay }, (_, i) => ({ conversationId: cInside, number: inside.lastNumber + i + 1, senderId: cory.id, body: `earlier today ${i}`, sendKey: randomUUID(), woke: false, createdAt: new Date(Date.now() - 3 * HOUR) })));
       const tooMany = await send(cory, cAround, "And one more");
-      check("a hundred messages in a day: the next is refused with the website's sentence", tooMany.status === 400 && sentence(tooMany) === limitWords("day", name));
+      check("a hundred messages in a day: the next is refused with the website's sentence", tooMany.status === 400 && sentence(tooMany) === limitWords(MESSAGE_REFUSALS, "day", name, "en"));
       await db.delete(messages).where(and(eq(messages.conversationId, cInside), eq(messages.senderId, cory.id)));
 
       // The 7 days running out between reading and sending.
@@ -759,7 +765,7 @@ async function main() {
       check("the page after a call has it for the host, and not for the customer; a cancelled call has none", hersResults.write === `Message ${ben.name}` && results.write === null && cancelledResults.write === null);
       // "Message" on her page (plans/157, part 3): the app names the host by her handle, and the asker is her customer.
       const fromPage = await post(ben, "", { host: hana.handle });
-      check('"Message" on her page opens the conversation of a customer who has talked with her; someone who has not, and a host who names herself, are refused in the same sentence', fromPage.status === 200 && isConversationOpened(fromPage.json) && sentence(await post(olga, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(ben, "", { host: "nobody-of-that-name" })) === CONVERSATION_WORDS.cannotWrite, `${fromPage.status}`);
+      check('"Message" on her page opens the conversation of a customer who has talked with her; someone who has not, and a host who names herself, are refused in the same sentence', fromPage.status === 200 && isConversationOpened(fromPage.json) && sentence(await post(olga, "", { host: hana.handle })) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(hana, "", { host: hana.handle })) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(ben, "", { host: "nobody-of-that-name" })) === MESSAGE_REFUSALS.cannotWrite, `${fromPage.status}`);
       await setSwitches({ appConversations: false });
       const requestOff = (await asApp(`/api/app/bookings/${first.bookingId}`, { jar: cory.jar })).json as AppBooking;
       const resultsOff = (await asApp(`/api/app/calls/${past.callId}/results`, { jar: ben.jar })).json as AppResults;
@@ -902,15 +908,15 @@ async function main() {
       check("pressed: the conversation with that customer is opened, with her as its host", fromContact.status === 200 && isConversationOpened(fromContact.json) && (await between(hana.id, kit.id))[0]?.id === withKit);
       check("one that is there already is opened again, not made twice", ((await post(hana, "", { contact: entry(carl.name)?.key })).json as AppConversationOpened | null)?.id === hQuiet && (await between(hana.id, carl.id)).length === 1);
       const hostOnly = await post(hana, "", { contact: entry(ava.displayName)?.key });
-      check("the mark of someone who was only her host: refused, and nothing is made", hostOnly.status === 400 && sentence(hostOnly) === CONVERSATION_WORDS.cannotWrite && (await between(hana.id, ava.id)).length === 0);
+      check("the mark of someone who was only her host: refused, and nothing is made", hostOnly.status === 400 && sentence(hostOnly) === MESSAGE_REFUSALS.cannotWrite && (await between(hana.id, ava.id)).length === 0);
       // Olga is Dan's host. Her mark for him means nothing on Hana's list.
       const olgasMark = ((await asApp("/api/app/contacts", { jar: olga.jar })).json as AppContacts).people.find((one) => one.write !== null)?.key;
       const anothers = await post(hana, "", { contact: olgasMark });
-      check("another host's mark, a mark that is none, and a call and a mark together: refused, and nothing is made", typeof olgasMark === "string" && anothers.status === 400 && sentence(anothers) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { contact: "not-a-mark" })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { contact: entry(kit.name)?.key, call: past.callId })) === CONVERSATION_WORDS.cannotWrite && (await between(hana.id, `ac-${RUN}-dan`)).length === 0);
+      check("another host's mark, a mark that is none, and a call and a mark together: refused, and nothing is made", typeof olgasMark === "string" && anothers.status === 400 && sentence(anothers) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(hana, "", { contact: "not-a-mark" })) === MESSAGE_REFUSALS.cannotWrite && sentence(await post(hana, "", { contact: entry(kit.name)?.key, call: past.callId })) === MESSAGE_REFUSALS.cannotWrite && (await between(hana.id, `ac-${RUN}-dan`)).length === 0);
       // Kit blocks her: he is no longer on her list, so the mark she was sent is stale.
       await db.insert(schema.blocks).values({ blockerId: kit.id, blockedId: hana.id });
       const stale = await post(hana, "", { contact: entry(kit.name)?.key });
-      check("a mark that has gone stale (he blocked her meanwhile) is refused; the conversation that is there stays readable", stale.status === 400 && sentence(stale) === CONVERSATION_WORDS.cannotWrite && (await get(hana, `/${withKit}`)).status === 200);
+      check("a mark that has gone stale (he blocked her meanwhile) is refused; the conversation that is there stays readable", stale.status === 400 && sentence(stale) === MESSAGE_REFUSALS.cannotWrite && (await get(hana, `/${withKit}`)).status === 200);
       await setSwitches({ conversationsOff: true });
       const whileOff = ((await asApp("/api/app/contacts", { jar: hana.jar })).json as AppContacts).people;
       await setSwitches({ conversationsOff: false, appConversations: false });
@@ -927,7 +933,7 @@ async function main() {
       const counted = async (who: Person) => (await get(who, "/count")).json as AppConversationCount;
       const entryOf = async (who: Person) => ((await get(who)).json as AppConversations).connect;
       const empty = await fromConnect(cory);
-      check("someone with no message from Connect gets the sentence that says so, no number, and an entry without one", empty.title === `From ${APP_NAME}` && empty.list.length === 0 && typeof empty.none === "string" && empty.latest === null && (await counted(cory)).connect === 0 && JSON.stringify(await entryOf(cory)) === JSON.stringify({ label: `From ${APP_NAME}`, new: null }), JSON.stringify(empty));
+      check("someone with no message from Connect gets the sentence that says so, no number, and an entry without one", empty.title === `From ${APP_NAME}` && empty.list.length === 0 && typeof empty.none === "string" && empty.latest === null && (await counted(cory)).connect === 0 && JSON.stringify(await entryOf(cory)) === JSON.stringify({ label: `From ${APP_NAME}`, new: null, count: 0 }), JSON.stringify(empty));
 
       const proposalId = randomUUID();
       const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * MINUTE);
@@ -943,7 +949,7 @@ async function main() {
       const listed = await fromConnect(cory);
       check("the two about a call are listed, newest first, each marked New; the one about money is not", listed.list.map((one) => one.id).join() === [proposed.id, no.id].join() && listed.list.every((one) => one.new === "New") && listed.none === null && !JSON.stringify(listed).includes(RUN), JSON.stringify(listed.list.map((one) => one.subject)));
       check("a proposed time has a button to its screen; the \"no\" has none; nothing else travels with a message", JSON.stringify(listed.list[0].open) === JSON.stringify({ label: "Open", to: { kind: "proposal", id: proposalId } }) && listed.list[1].open === null && listed.list.every((one) => keysOf(one) === "at,id,new,open,subject,words"));
-      check("the number counts those two, beside the conversations' own number, and the entry says \"2 new\"", (await counted(cory)).connect === 2 && (await entryOf(cory))?.new === "2 new");
+      check("the number counts those two, beside the conversations' own number, and the entry says \"2 new\"", (await counted(cory)).connect === 2 && (await entryOf(cory))?.new === "2 new" && (await entryOf(cory))?.count === 2);
 
       const shown = (who: Person | null, body: unknown) => asApp("/api/app/messages/shown", { jar: who?.jar, body });
       const unread = async (ids: string[]) => (await db.select({ id: schema.messages.id }).from(schema.messages).where(and(inArray(schema.messages.id, ids), sql`${schema.messages.readAt} is null`))).length;

@@ -27,17 +27,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/convers
   const asked = await messagesRequest(request);
   if (asked instanceof Response) return asked;
   const { id, step } = await ctx.params;
-  if (!STEPS.includes(step)) return refuse("not_found");
+  const { language } = asked;
+  if (!STEPS.includes(step)) return refuse("not_found", undefined, undefined, language);
   const me = asked.person!;
   const switches = switchesForApps(asked.switches);
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
   if (step === "send") {
-    if (typeof sent.text !== "string" || typeof sent.key !== "string") return refuse("not_valid");
+    if (typeof sent.text !== "string" || typeof sent.key !== "string") return refuse("not_valid", undefined, undefined, language);
     try {
-      const result = await sendFor(me, id, { text: sent.text, key: sent.key }, switches);
+      const result = await sendFor(me, id, { text: sent.text, key: sent.key }, switches, language);
       if ("sent" in result) return answer(result.sent);
-      return "notFound" in result ? refuse("not_found") : refuse("not_valid", result.refused);
+      return "notFound" in result ? refuse("not_found", undefined, undefined, language) : refuse("not_valid", result.refused, undefined, language);
     } catch (error) {
       // Never the error itself: a database error carries the statement's values, which here are the message that was typed.
       console.error(`[conversations] a send from the app failed (${errorSummary(error)})`);
@@ -47,15 +48,15 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/convers
 
   if (step === "shown") {
     const marked = await markShownFor(me, id, sent.from, sent.to);
-    return typeof marked === "string" ? refuse(marked) : answer(marked);
+    return typeof marked === "string" ? refuse(marked, undefined, undefined, language) : answer(marked);
   }
 
   if (step === "mute") {
-    if (typeof sent.on !== "boolean") return refuse("not_valid");
-    const page = await muteFor(me, id, sent.on, switches, new Date());
-    return page ? answer(page) : refuse("not_found");
+    if (typeof sent.on !== "boolean") return refuse("not_valid", undefined, undefined, language);
+    const page = await muteFor(me, id, sent.on, switches, new Date(), language);
+    return page ? answer(page) : refuse("not_found", undefined, undefined, language);
   }
 
-  const page = await blockFor(me, id, switches, new Date());
-  return page ? answer(page) : refuse("not_found");
+  const page = await blockFor(me, id, switches, new Date(), language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, language);
 }
