@@ -27,10 +27,10 @@ import { moveStarts } from "./move-call";
 import { hostNoteOf } from "./host-note";
 import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
 import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
+import { INVITE_REFUSALS } from "./invite-refusals";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
 import { fitsHours, hoursAsStretches, isOpenStart, openStarts } from "./slots";
-import { WAITING_WORDS } from "./waiting-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select">;
@@ -79,10 +79,10 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
         .from(schema.bookings)
         .where(and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, hostId)))
     : [];
-  if (!seen) throw new CalendarError(invite ? INVITE_WORDS.notInvitable : KEPT_WORDS.proposeNotWaiting);
+  if (!seen) throw new CalendarError(invite ? INVITE_REFUSALS.notInvitable : KEPT_WORDS.proposeNotWaiting);
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   if (!calendar) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
-  if (calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
+  if (calendar.timeZone !== input.zone) throw new CalendarError(INVITE_REFUSALS.zoneChanged);
   if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(REFUSED.tooManyStretches, { most: PROPOSAL.stretchesAtMost });
   // Her own words with the times (plans/155, rule 23): kept on the proposal, apart from the message, which stays as it is.
   const note = hostNoteOf(input.note);
@@ -98,9 +98,9 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
     const [request] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, seen.id)).for("update");
     if (invite) {
       // Rules 13 to 16, by the list's own reader: this request is the one the list shows for him right now.
-      if (!(await invitableFor(tx, hostId, now, request.customerId)).some((one) => one.booking.id === request.id)) throw new CalendarError(INVITE_WORDS.notInvitable);
+      if (!(await invitableFor(tx, hostId, now, request.customerId)).some((one) => one.booking.id === request.id)) throw new CalendarError(INVITE_REFUSALS.notInvitable);
       const open = await tx.$count(schema.timeProposals, and(eq(schema.timeProposals.hostId, hostId), eq(schema.timeProposals.invitation, true), proposalOpenAt(now)));
-      if (open >= INVITE.openAtMost) throw new CalendarError(INVITE_WORDS.tooMany);
+      if (open >= INVITE.openAtMost) throw new CalendarError(INVITE_REFUSALS.tooMany, { most: INVITE.openAtMost });
     } else {
       if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
       if (request.source === "now") throw new CalendarError(KEPT_WORDS.proposeNotNow);
@@ -111,7 +111,7 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
     const offer = await offerOf(hostId, tx);
     if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
     // Her calendar as it is now, under the lock: the extra times were read on the clock her screen showed.
-    if (offer.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
+    if (offer.timeZone !== input.zone) throw new CalendarError(INVITE_REFUSALS.zoneChanged);
     if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
     // The person books a proposed time with no second yes from her, as a kept time: only after the identity check (plans/82).
     if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);

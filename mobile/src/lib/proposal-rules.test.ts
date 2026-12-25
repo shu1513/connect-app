@@ -131,6 +131,9 @@ describe("what other screens say about a proposal", () => {
     expect(earlierOf({ ...earlier, rows: [{ ...one, id: "x" }] })).toBeNull();
     expect(earlierOf({ ...earlier, rows: [{ ...one, askedFor: "not a time" }] })).toBeNull();
     expect(earlierOf({ ...earlier, rows: [{ ...one, invite: { label: "Invite" } }] })).toBeNull();
+    // What follows the moment, in a language that puts it first (plans/171, piece 3o): a text, or left out.
+    expect(earlierOf({ ...earlier, rows: [{ ...one, askedWords: "", askedAfter: " angefragt" }] })).not.toBeNull();
+    expect(earlierOf({ ...earlier, rows: [{ ...one, askedAfter: 1 }] })).toBeNull();
   });
   it("a host's own words, and the field for them", () => {
     const note = { words: "Hanna wrote: “I was away.”", report: { label: "Report", booking: ID } };

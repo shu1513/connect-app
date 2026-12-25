@@ -214,6 +214,9 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
     const screen = { title: "Propose another time to Maya", asked: "Asked for ", invite: false, one, note: { label: "Add a note (optional)", max: 300 } };
     expect(proposeScreenOf({ ...answer, screen })?.screen.title).toBe("Propose another time to Maya");
     expect(proposeScreenOf({ ...answer, screen: { ...screen, invite: true, one: null } })?.screen.invite).toBe(true);
+    // What follows the time that was asked for, in a language that puts it first (plans/171, piece 3o): a text, or left out.
+    expect(proposeScreenOf({ ...answer, screen: { ...screen, asked: "", askedAfter: " angefragt" } })?.screen.askedAfter).toBe(" angefragt");
+    expect(proposeScreenOf({ ...answer, screen: { ...screen, askedAfter: 1 } })).toBeNull();
     // A server from before the screen, a one-time form on another clock than the calendar's, an invitation with a one-time form, a field with no room.
     for (const broken of [answer, { ...answer, screen: { ...screen, one: { ...one, zone: "America/New_York" } } }, { ...answer, screen: { ...screen, invite: true } }, { ...answer, screen: { ...screen, note: { label: "x", max: 0 } } }, { ...answer, screen: { ...screen, title: 1 } }, { ...answer, week: null, screen }]) {
       expect(proposeScreenOf(broken)).toBeNull();

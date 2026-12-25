@@ -4,13 +4,15 @@ import { offerOf, takenAsHost } from "@/lib/booking/bookings";
 import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { moveFactsOf, moveFormFor } from "@/lib/booking/move-call";
-import { earliestProposedStart } from "@/lib/booking/proposal-rules";
+import { earliestProposedStart, PROPOSAL } from "@/lib/booking/proposal-rules";
 import { proposalSaid } from "@/lib/booking/proposal-said";
-import { aroundMoment, formSaid, INVITE_WORDS, overSaid, type ProposalSaid, type ProposeFormKind, sentOverSaid } from "@/lib/booking/proposal-words";
+import { aroundMoment, formSaid, overSaid, type ProposalSaid, type ProposeFormKind, sentOverSaid } from "@/lib/booking/proposal-words";
 import { openHoursAhead, openProposalsOfHost, proposalPage } from "@/lib/booking/proposals";
+import { inviteChooseTitleSaid, inviteHintSaid } from "@/lib/home/invite-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
+import { words as areaWords } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import type { Call, Payment } from "@/db/schema";
 import { appHostNote } from "./connect-messages";
@@ -70,9 +72,8 @@ export async function requestTimesFor(hostId: string, booking: { startsAt: Date;
     open: hours.open,
     earliest: week.earliest,
     latest: hours.latest,
-    // An invitation's hint is the words of "Invite": English until its own piece (3o).
-    // plans/171, part 3: a host's screen, moved later.
-    words: invite ? { ...words, hint: INVITE_WORDS.hint } : words,
+    // An invitation's hint is the words of "Invite" (the area "invite"): no request ends with it.
+    words: invite ? { ...words, hint: inviteHintSaid(areaWords(language, "invite"), PROPOSAL.answerHours, language) } : words,
   };
 }
 
@@ -100,9 +101,8 @@ export async function proposalForRequest(bookingId: string, customerId: string, 
     .limit(1);
   if (!open) return null;
   const M = proposalSaid(language).move;
-  // An invitation's sentence is the words of "Invite": English until its own piece (3o).
-  // plans/171, part 3: a host's screen, moved later.
-  return { proposal: open.id, words: open.invitation ? INVITE_WORDS.theirs(open.hostName) : say(M.theirsRequest, { host: open.hostName }, language), label: M.theirsChoose };
+  // An invitation's sentence is the words of "Invite" (the area "invite").
+  return { proposal: open.id, words: open.invitation ? say(areaWords(language, "invite").theirs, { host: open.hostName }, language) : say(M.theirsRequest, { host: open.hostName }, language), label: M.theirsChoose };
 }
 
 /** What the call's screen says about moving it: the button, and a proposal that is open either way. */
@@ -183,7 +183,7 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
 
   const choosing = role === "chooser" && state === "open";
   // Her own words with these times (plans/155), for the person who chooses.
-  const hostNote = role === "chooser" && !forCall ? hostNoteOfProposal(proposal, host.displayName) : null;
+  const hostNote = role === "chooser" && !forCall ? hostNoteOfProposal(proposal, host.displayName, language) : null;
   // Where it leads: the call (a booked call's proposal always; a request's once a time was booked), else the host's page for the one who chooses.
   const bookedId = !forCall && page.chosen ? page.chosen.href.split("/").pop()! : null;
   const link = proposal.callId
@@ -195,9 +195,8 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
         : null;
   // What the press under a chosen time agrees to (the area "move-terms"): the call moves to that time, and nothing else changes.
   const moves = aroundMoment(said.terms.moves, {}, language);
-  // An invitation's title is the words of "Invite": English until its own piece (3o).
-  // plans/171, part 3: a host's screen, moved later.
-  const title = role !== "chooser" ? say(P.sentTitle, { other: otherName }, language) : proposal.invitation ? INVITE_WORDS.chooseTitle(otherName, minutes) : say(P.chooseTitle, { host: otherName, minutes }, language);
+  // An invitation's title is the words of "Invite" (the area "invite").
+  const title = role !== "chooser" ? say(P.sentTitle, { other: otherName }, language) : proposal.invitation ? inviteChooseTitleSaid(areaWords(language, "invite"), otherName, minutes, language) : say(P.chooseTitle, { host: otherName, minutes }, language);
   return {
     id: proposal.id,
     about: page.about,

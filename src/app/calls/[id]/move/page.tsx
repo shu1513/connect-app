@@ -10,6 +10,7 @@ import { earliestProposedStart } from "@/lib/booking/proposal-rules";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { proposalSaid } from "@/lib/booking/proposal-said";
 import { formSaid } from "@/lib/booking/proposal-words";
+import { APP_NAME } from "@/lib/home/app-name";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
@@ -101,6 +102,7 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
               send: filled.send,
               extraLine: said.form.extraLine,
               midnight: said.time.midnight,
+              notSent: say(words(language, "host-requests").proposeNotSent, { app: APP_NAME }, language),
             }}
           />
         </>

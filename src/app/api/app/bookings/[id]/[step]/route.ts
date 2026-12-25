@@ -7,27 +7,24 @@ import type { AppCardStep, AppNoteSaved } from "@/lib/app-door/types";
 import { accept, BookingError, cardStepOf, decline, finishCardStep, takeBack } from "@/lib/booking/bookings";
 import { gatherRequest } from "@/lib/booking/request-page";
 import { CalendarError } from "@/lib/booking/calendar";
+import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
 import { bookSaid } from "@/lib/booking/book-said";
 import { requestSaid } from "@/lib/booking/request-said";
-import { REQUEST_WORDS, stageWords } from "@/lib/booking/request-words";
+import { stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { APP_NAME } from "@/lib/home/app-name";
-
-// plans/171, part 3: what proposing on a request is refused with, moved later with "Requests for calls" (piece 3o). (Where a request is taken back,
-// accepted or declined the same is said in the asker's language: the area "request-refusals".)
-const WRONG = "Something went wrong. Nothing was changed. Please try again.";
+import { say } from "@/lib/home/say";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
 const FOR_CUSTOMER = ["card", "card-saved", "take-back", "finish"];
@@ -79,10 +76,11 @@ const FOR_EITHER = ["block"];
  * "card", "note" and "propose-week" answers with the request's page as it stands afterwards.
  *
  * The customer's steps answer in the asker's language (plans/171, piece 2i): the request's own sentences, and what
- * booking refuses with as it arrives. So do the host's "accept" and "decline" (part 3, piece 3k): the request's
- * page as she reads it, and what her answer is refused with. Proposing another time, her note, and the sentence
- * that says her answer was sent stay English until their own pieces of part 3, a member's booking and "Block" until
- * part 4; the door's own sentences ("not found") follow the asker.
+ * booking refuses with as it arrives. So do the host's steps (part 3, pieces 3k, 3p and 3o): the request's page as
+ * she reads it, what her answer, her proposal and her invitation are refused with, the sentence that says it was
+ * sent, and what is said about her note. What a kept time's rules refuse a proposal with stays English until its
+ * own piece of part 3 ("Keep a time", 3n), a member's booking and "Block" until part 4; the door's own sentences
+ * ("not found") follow the asker.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/bookings/[id]/[step]">) {
   const { id, step } = await ctx.params;
@@ -104,6 +102,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   const own = said.request;
   // The one sentence made while gathering is the customer's too (a time that has become too close, at the card step).
   const inWords = { book: bookSaid(language), thisHost: own.thisHost };
+  // What the host's steps say (the areas "host-requests" and "invite", and the words they share).
+  const hers = hostRequestsSaid(language);
   const notFound = () => refuse("not_found", undefined, undefined, language);
   // The request as this person may see it: null for somebody else's, and for a host who was never sent it.
   const found = await gatherRequest(me.id, id, now, inWords);
@@ -174,8 +174,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
 
   if (step === "take-back" || step === "accept" || step === "decline") {
     // A call asked for right away is answered where such calls arrive.
-    // plans/171, part 3: the words of "Requests for calls", moved later (this sentence, and "declined" below).
-    if (step !== "take-back" && booking.source === "now") return refuse("not_valid", WAITING_WORDS.nowElsewhere);
+    if (step !== "take-back" && booking.source === "now") return refuse("not_valid", hers.own.nowElsewhere);
     try {
       if (step === "take-back") await takeBack({ bookingId: id, customerId: me.id, now });
       else if (step === "accept") await accept({ bookingId: id, hostId: me.id, now, live: true });
@@ -191,12 +190,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       // and declining are the host's (the area "host-request-refusals").
       return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.wentWrong);
     }
-    return page(step === "take-back" ? own.takenBack : step === "accept" ? null : WAITING_WORDS.declined);
+    return page(step === "take-back" ? own.takenBack : step === "accept" ? null : hers.own.declined);
   }
 
   if (step === "propose-week") {
     // Her own calendar, for her eye: never for the customer of the request (the roles were told apart above).
-    const week = await proposeWeekFor(me.id, booking, now, found.otherName ?? "them");
+    const week = await proposeWeekFor(me.id, booking, now, found.otherName ?? "them", language);
+    // plans/171, part 3: what a kept time's rules say, moved later with "Keep a time" (piece 3n).
     return week ? answer(week) : refuse("not_valid", booking.source === "now" ? KEPT_WORDS.proposeNotNow : KEPT_WORDS.proposeNotWaiting);
   }
 
@@ -209,9 +209,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       await proposeAsTyped({ bookingId: id, hostId: me.id, start: typeof given.start === "string" ? given.start : "", zone: typeof given.zone === "string" ? given.zone : "", now });
     } catch (error) {
       if (!(error instanceof CalendarError)) console.error('[bookings] the step "propose" failed for the app', error);
-      return refuse("not_valid", error instanceof CalendarError ? error.message : WRONG);
+      // (The refusals of a kept time are English until their own piece, 3n: `refuseWith` says each as far as it has moved.)
+      return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", hers.wentWrong);
     }
-    return page(WAITING_WORDS.proposed);
+    return page(hers.own.proposed);
   }
 
   if (step === "propose-times" || step === "invite") {
@@ -225,9 +226,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       await (step === "invite" ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: me.id, stretches, zone: typeof given.zone === "string" ? given.zone : "", now, note: typeof given.note === "string" ? given.note : null });
     } catch (error) {
       if (!(error instanceof CalendarError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
-      return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", WAITING_WORDS.proposeNotSent);
+      return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", say(hers.own.proposeNotSent, { app: APP_NAME }, language));
     }
-    return page(step === "invite" ? INVITE_WORDS.sent : words(language, "proposal").sent);
+    return page(step === "invite" ? hers.invite.sent : words(language, "proposal").sent);
   }
 
   if (step === "note") {
@@ -236,18 +237,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
     // The note that hangs on a request follows the request: while its details are withheld, this address neither
     // sends the note nor takes a change to it (plans/45-phone-apps/09a, decision 6). Nothing of it is lost.
-    // plans/171, part 3: her note on a request, moved later with "Requests for calls" (two sentences side by side, the second one its own).
-    if (await detailsWithheld(me, booking)) return refuse("not_valid", `${REQUEST_WORDS.noLongerAvailable} ${WAITING_WORDS.noteNotSaved}`);
+    // (Two sentences side by side, each whole: what happened, and what became of what she typed.)
+    if (await detailsWithheld(me, booking)) return refuse("not_valid", `${own.noLongerAvailable} ${hers.own.noteNotSaved}`);
     try {
       // Who may keep a note about whom, and that the note is still the one the screen was showing, is decided there.
       const stored = await saveHostNote({ hostId: me.id, customerId: booking.customerId, text: given.text, shown: given.shown, now });
-      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      const body: AppNoteSaved = { text: stored, words: hers.saved };
       return answer(body);
     } catch (error) {
-      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // plans/171, part 3: what saving a note is refused with is the words of her notes, moved later (piece 3t): until then `refusalSaid` gives its English.
+      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, language)} ${hers.own.noteNotSaved}`);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
+      return refuse("not_valid", `${hers.wentWrongShort} ${hers.own.noteNotSaved}`);
     }
   }
 

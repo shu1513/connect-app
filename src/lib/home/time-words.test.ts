@@ -5,7 +5,7 @@ import { dayWords as noteDayWords } from "@/lib/people/note-rules";
 import { checkInDayWords } from "./check-in";
 import { clockTimeSaid, monthSaid, plainDaySaid, weekdaySaid } from "./day-names";
 import { clockWords as gridClockWords, dayLong, weekdayName } from "./hours-draft";
-import { moreWords, WHOLE_WEEK_MINUTES } from "./invite-hours";
+import { WHOLE_WEEK_MINUTES } from "./invite-hours";
 import { lastCallDayWords } from "./not-lately";
 import { clockSaid, moreSaid, TIME_WORDS, typedClockSaid, weeksSaid } from "./time-words";
 import { hourName } from "./wait-hours";
@@ -75,6 +75,15 @@ describe("a host's hours in English are what was written by hand before", () => 
   });
 
   it("how much more time: `moreWords`, for every length up to a whole week", () => {
+    // The English as it was written by hand before "Invite Sam" could be said in a language: 30 → "30 more minutes", 60 → "1 more hour", 90 → "1 more hour and 30 minutes".
+    const moreWords = (minutes: number): string => {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      const m = `${rest} ${rest === 1 ? "minute" : "minutes"}`;
+      if (hours === 0) return `${rest} more ${rest === 1 ? "minute" : "minutes"}`;
+      const h = `${hours} more ${hours === 1 ? "hour" : "hours"}`;
+      return rest === 0 ? h : `${h} and ${m}`;
+    };
     for (let minutes = 0; minutes <= WHOLE_WEEK_MINUTES; minutes++) expect(moreSaid(TIME_WORDS, minutes, "en"), String(minutes)).toBe(moreWords(minutes));
     expect([30, 1, 60, 61, 90, 120, 150].map((minutes) => moreSaid(TIME_WORDS, minutes, "en"))).toEqual(["30 more minutes", "1 more minute", "1 more hour", "1 more hour and 1 minute", "1 more hour and 30 minutes", "2 more hours", "2 more hours and 30 minutes"]);
   });

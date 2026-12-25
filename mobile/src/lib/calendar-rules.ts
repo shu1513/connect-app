@@ -72,6 +72,8 @@ export function proposeScreenOf(value: unknown): ProposeAnswer | null {
   const answer = proposeWeekOf(value, value.week.timeZone);
   const screen = value.screen;
   if (!answer || !hasTexts(screen, ["title", "asked"]) || typeof screen.invite !== "boolean") return null;
+  // What follows the time that was asked for (plans/171, piece 3o): absent from a server before it.
+  if (screen.askedAfter !== undefined && !isText(screen.askedAfter)) return null;
   if (!isThing(screen.note) || !isText(screen.note.label) || !isNumber(screen.note.max) || screen.note.max <= 0) return null;
   if (screen.one !== null && !(hasTexts(screen.one, ["start", "zone", "send", "hint"]) && screen.one.zone === answer.week.timeZone)) return null;
   // An invitation has no one-time form.

@@ -1,5 +1,8 @@
 import { inviteWithHoursAction } from "@/app/contacts/actions";
-import { INVITE_HOURS_WORDS } from "@/lib/home/invite-hours";
+import { inviteTitleSaid } from "@/lib/home/invite-words";
+import { hoursGridSaid } from "@/lib/hours-grid-said";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 import { hoursGridOf } from "@/lib/membership/add-time-invite";
 import { HoursGrid } from "./hours-grid";
 import { InviteHoursBox } from "./invite-hours-box";
@@ -11,12 +14,18 @@ import { InviteHoursBox } from "./invite-hours-box";
  *
  * What she paints starts as "Members only": she adds the time for a member (she can change a block to "Everyone").
  * `target`: who "Save and invite" invites, as the action reads it.
+ *
+ * The box's own lines are said in the language of the host who looks (plans/171, part 3, piece 3o; the area
+ * "invite"). The calendar's own words are the calendar's (piece 3m), handed to it as on "Available hours".
  */
 export async function InviteHours({ user, name, week, target, closeTo }: { user: { id: string; timeZone: string | null }; name: string; week: number; target: { customerId: string } | { callId: string }; closeTo: string }) {
   const grid = await hoursGridOf(user, new Date());
+  const language = await viewerLanguage();
+  const invite = words(language, "invite");
+  const { moreMinutes, moreHours, moreHoursMinutes } = words(language, "time");
   return (
-    <InviteHoursBox title={INVITE_HOURS_WORDS.title(name)} close={INVITE_HOURS_WORDS.close} closeTo={closeTo}>
-      <HoursGrid {...grid} startMembers invite={{ name, week }} save={inviteWithHoursAction.bind(null, target)} />
+    <InviteHoursBox title={inviteTitleSaid(invite, name, language)} close={words(language, "home-calendar").close} closeTo={closeTo}>
+      <HoursGrid {...grid} said={await hoursGridSaid(grid.timeZone)} startMembers invite={{ name, week, said: { words: { hoursLine: invite.hoursLine, hoursSend: invite.hoursSend }, time: { moreMinutes, moreHours, moreHoursMinutes }, language } }} save={inviteWithHoursAction.bind(null, target)} />
     </InviteHoursBox>
   );
 }

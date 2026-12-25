@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
 import { CalendarError } from "@/lib/booking/calendar";
+import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
-import { INVITE_WORDS } from "@/lib/booking/proposal-words";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import type { Language } from "@/lib/home/languages";
+import { isRefusal } from "@/lib/home/refusal";
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
@@ -16,13 +16,14 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
-// A refusal of proposing is said in her language where its sentence has moved (the areas "proposal-refusals",
-// "host-request-refusals", "id-check-refusals"); the others are their English until their piece.
-// plans/171, part 3: the request's own refusals and the last sentence here, moved with "Requests for calls" (piece 3o).
+// A refusal of proposing or inviting is said in her language where its sentence has moved (the areas
+// "proposal-refusals", "invite-refusals", "host-request-refusals", "id-check-refusals"); the others are their
+// English until their piece.
+// plans/171, part 3: what a kept time's rules refuse a proposal with (`KEPT_WORDS`), moved with "Keep a time" (piece 3n).
 function problem(error: unknown, language: Language): string {
   if (error instanceof BookingError || error instanceof CalendarError) return refusalSaid(error, language);
   console.error("[bookings] action failed", error);
-  return "Something went wrong. Nothing was changed. Please try again.";
+  return words(language, "request-refusals").wentWrong;
 }
 
 /** Where to go back to: the page the button was on (see back-to.ts). */
@@ -68,8 +69,7 @@ export async function acceptAction(formData: FormData) {
   let notice: string;
   try {
     await accept({ bookingId: id, hostId: user.id, now: new Date(), live: true });
-    // plans/171, part 3: the words of "Requests for calls", moved later (and "declined" below).
-    notice = WAITING_WORDS.accepted;
+    notice = words(await viewerLanguage(), "host-requests").accepted;
   } catch (error) {
     notice = answerRefused(error, await viewerLanguage());
   }
@@ -84,7 +84,7 @@ export async function declineAction(formData: FormData) {
     // With her own words, if she added a note (plans/155, rule 30): "Decline" alone works as before.
     const note = formData.get("note");
     await decline({ bookingId: id, hostId: user.id, now: new Date(), note: typeof note === "string" ? note : null });
-    notice = WAITING_WORDS.declined;
+    notice = words(await viewerLanguage(), "host-requests").declined;
   } catch (error) {
     notice = answerRefused(error, await viewerLanguage());
   }
@@ -105,11 +105,13 @@ export async function proposeTimesNow(sent: { id: string; from: string; zone: st
     await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date(), note: typeof sent?.note === "string" ? sent.note : null });
   } catch (error) {
     const refused = problem(error, await viewerLanguage());
-    if (error instanceof CalendarError && error.message === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
+    // Her calendar's zone changed under the form: the page is drawn again, on the clock it has now.
+    if (error instanceof CalendarError && isRefusal(error, INVITE_REFUSALS.zoneChanged)) redirect(withNotice(backTo(sent?.from, id), refused));
     return { refused };
   }
-  // "Sent. They were told…" in her language (the area "proposal", piece 3p); an invitation's is "Requests for calls"' own (piece 3o).
-  redirect(withNotice(backTo(sent?.from, id), invite ? INVITE_WORDS.sent : words(await viewerLanguage(), "proposal").sent));
+  // "Sent. They were told…" in her language (the area "proposal", piece 3p); an invitation's is its own (the area "invite", piece 3o).
+  const language = await viewerLanguage();
+  redirect(withNotice(backTo(sent?.from, id), invite ? words(language, "invite").sent : words(language, "proposal").sent));
 }
 
 /** The same form without the page's script: it can mark nothing, so what is proposed is her open hours alone. */
@@ -121,7 +123,8 @@ export async function proposeTimesAction(formData: FormData) {
   try {
     const note = formData.get("note");
     await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date(), note: typeof note === "string" ? note : null });
-    notice = invite ? INVITE_WORDS.sent : words(await viewerLanguage(), "proposal").sent;
+    const language = await viewerLanguage();
+    notice = invite ? words(language, "invite").sent : words(language, "proposal").sent;
   } catch (error) {
     notice = problem(error, await viewerLanguage());
   }

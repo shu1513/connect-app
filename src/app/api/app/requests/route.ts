@@ -9,5 +9,5 @@ import { requestsFor } from "@/lib/app-door/requests";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await requestsFor(asked.person!, new Date()));
+  return answer(await requestsFor(asked.person!, new Date(), asked.language));
 }
