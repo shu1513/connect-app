@@ -48,9 +48,9 @@ describe("the app's own sentences in a language", () => {
     const german = wordsIn("de", "app");
     const flat = (words: object) => Object.values(words).flat() as string[];
     const same = flat(APP_WORDS).filter((sentence, at) => flat(german)[at] === sentence);
-    // "Hosting" is the same word in German. The three after it are the places at the bottom (plans/171, piece 2b),
+    // "Hosting" is the same word in German. The two after it are of the places at the bottom (plans/171, piece 2b),
     // which wait for the founder's "translate": the round that translates them takes them off this list.
-    expect(same).toEqual(["Hosting", "Search", "Calls", "Messages are not available in the app right now."]);
+    expect(same).toEqual(["Hosting", "Search", "Messages are not available in the app right now."]);
   });
 
   it("an area that is not translated yet is said in English in every language (plans/171, part 2)", () => {
@@ -68,8 +68,8 @@ describe("the app's own sentences in a language", () => {
     // "My calendar" on the home screen (piece 2d): a counted sentence counts the English way there too.
     expect(wordsIn("de", "home-calendar").nothingBooked).toBe("Nothing booked this week");
     expect(wordsIn("fr", "home-calendar").cut).toBe("You have more than {most, plural:en, one {# call} other {# calls}} around these days, so some are not shown here.");
-    // The places at the bottom: two are the website's top bar's words, which wait too.
-    expect([wordsIn("de", "frame").home, wordsIn("de", "frame").messages, wordsIn("de", "app").placeSearch, wordsIn("de", "app").placeCalls]).toEqual(["Home", "Messages", "Search", "Calls"]);
+    // The places at the bottom: two are the website's top bar's words, and "My calls" is the list's own name (plans/177); they wait too.
+    expect([wordsIn("de", "frame").home, wordsIn("de", "frame").messages, wordsIn("de", "app").placeSearch, wordsIn("de", "call").myCalls]).toEqual(["Home", "Messages", "Search", "My calls"]);
     expect(wordsIn("de", "app").account).not.toBe("Account");
     // The screen of one request (piece 2i).
     expect([wordsIn("de", "request").takeBack, wordsIn("de", "request").app.notYours]).toEqual(["Cancel request", "There is no request here, or it is not yours."]);

@@ -42,7 +42,7 @@ import { callSaid } from "@/lib/call-page/call-said";
 import { receiptSaid } from "@/lib/call-page/receipt-said";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS, type ReceiptSaid } from "@/lib/call-page/results-words";
 import { callTitle } from "@/lib/call-page/words";
-import { CALL_WORDS } from "@/lib/home/call-words";
+import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { hasBlocked } from "@/lib/follows/follows";
 import { blockWhatWebSaid } from "@/lib/safety/block-web";
 import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockTitleSaid, byName } from "@/lib/safety/block-words";
@@ -195,6 +195,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
   // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
   const backArrow = directionOf(language) === "rtl" ? "→" : "←";
+  // Only for the two people of the call: the founder's look at somebody's call leads home.
+  const fromList = role !== "admin" && query.from === "calls";
   // The founder's view of somebody else's call is English, so it says so and stays laid out from the left whatever language
   // his account has (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). The wrapper draws no box of its own.
   // What only the founder reads on a call of his own is marked the same way, piece by piece (their classes are not turned).
@@ -204,8 +206,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <div className="contents" {...english}>
       <p className="text-sm">
-        <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {role === "admin" ? "←" : backArrow} {role === "admin" ? CALL_WORDS.myCalls : callWords.myCalls}
+        {/* The way back leads to where she came from (plans/177-automatic-refund-row-and-my-calls.md, rule 11): "My calls" when the
+            list's own link opened this page, the home page from everywhere else (Home, an email, a notification). */}
+        <Link href={fromList ? "/calls" : "/"} className="inline-flex min-h-11 items-center underline underline-offset-2" data-way-back={fromList ? "calls" : "home"}>
+          {role === "admin" ? "←" : backArrow} {role === "admin" ? FRAME_WORDS.home : fromList ? callWords.myCalls : words(language, "frame").home}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>

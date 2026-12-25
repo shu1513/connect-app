@@ -77,10 +77,10 @@ export const APP_WORDS = {
   version: "App version {version}.",
 
   // The places at the bottom of the app (plans/171, part 2, piece 2b). "Home" and "Messages" are the top bar's
-  // own words on the website (./frame-words.ts), and "Account" is the screen's name above.
+  // own words on the website (./frame-words.ts), "Account" is the screen's name above, and "My calls" is the list's
+  // own name (the area "call", `myCalls`; plans/177-automatic-refund-row-and-my-calls.md, part 2: it read "Calls").
   /** The place's name, not the button that starts a search. */
   placeSearch: "Search",
-  placeCalls: "Calls",
   /** Said on the home screen when the "Messages" place is taken away while the app is open. */
   messagesOff: "Messages are not available in the app right now.",
 } as const;

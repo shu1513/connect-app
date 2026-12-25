@@ -484,13 +484,13 @@ async function main() {
     const homeBar = await bar();
     const homeHello = await drawnIn("[data-site-header] .warm-hello");
     check('on the home page her greeting is drawn in a line of its own under "Connect" and "Menu"', homeHello.length === 1 && homeHello[0].words === `Hello, ${anna.name.split(" ")[0]}` && homeHello[0].top >= Math.max(...homeBar.map((piece) => piece.bottom)) - 1, JSON.stringify(homeHello));
-    // Every link is pressed from "Past calls". ("Messages" comes last but one: its page shows the notice, and the count is gone.)
+    // Every link is pressed from "My calls" (it read "Past calls" before plans/177). ("Messages" comes last but one: its page shows the notice, and the count is gone.)
     const led: string[] = [];
     for (const link of LINKS) {
       await open("/calls", "[data-site-menu]");
       await press("[data-site-menu] summary");
       await press(`[data-site-header] nav a[href="${link.href}"]`);
-      const there = await until(async () => (link.href === "/" ? (await pathNow()) === "/" : (await pathNow()).startsWith(link.href)) && (await textOf("main h1")) !== "" && (await textOf("main h1")) !== "Past calls");
+      const there = await until(async () => (link.href === "/" ? (await pathNow()) === "/" : (await pathNow()).startsWith(link.href)) && (await textOf("main h1")) !== "" && (await textOf("main h1")) !== "My calls");
       if (!there || (await menuOpen())) led.push(`${link.words}: at ${await pathNow()}, "${await textOf("main h1")}", menu ${(await menuOpen()) ? "still open" : "closed"}`);
     }
     check("every link in the menu leads to its page, and the menu is closed there", led.length === 0, led.join("; "));
@@ -532,8 +532,8 @@ async function main() {
     const third = await cardOf(cancelled.id);
     check('a call whose money was all given back says "Refunded in full", with her 5 stars; a cancelled one says "Cancelled · Not charged" and has no rating line', second.payment!.words === "Refunded in full" && second.payment!.before === "" && `${second.rating!.before}${second.rating!.words}` === "My rating: 5 stars" && third.status!.words === "Cancelled" && `${third.payment!.before}${third.payment!.words}` === "· Not charged" && Math.abs(third.payment!.top - third.status!.top) <= 3 && `${third.rating!.before}${third.rating!.words}` === "" && !(await said("Charged $0.00")), `${second.payment!.words} / ${second.rating!.words} / ${third.status!.words} ${third.payment!.words}`);
     const detailLinks = await inPage<{ words: string; href: string; tall: number }[]>(`[...document.querySelectorAll('[data-call] [data-cell="link"] a')].map((a) => ({ words: a.innerText.trim(), href: a.getAttribute("href"), tall: a.getBoundingClientRect().height }))`);
-    check('each card has its "Details" link, at least 44 pixels tall, and there is no "Results"', detailLinks.length === 3 && detailLinks.every((link, at) => link.words === "Details" && link.href === `/calls/${[toRate.id, rated.id, cancelled.id][at]}/results` && link.tall >= 44) && !(await said("Results")), detailLinks.map((link) => `${link.words} ${Math.round(link.tall)}`).join(", "));
-    check('"Rate" is at least 44 pixels tall and leads to the call', (await inPage<boolean>(`(() => { const a = document.querySelector('[data-call="${toRate.id}"] [data-cell="rating"] a'); return Boolean(a) && a.innerText.trim() === "Rate" && a.getAttribute("href") === "/calls/${toRate.id}/results" && a.getBoundingClientRect().height >= 44; })()`)));
+    check('each card has its "Details" link, at least 44 pixels tall, and there is no "Results"', detailLinks.length === 3 && detailLinks.every((link, at) => link.words === "Details" && link.href === `/calls/${[toRate.id, rated.id, cancelled.id][at]}/results?from=calls` && link.tall >= 44) && !(await said("Results")), detailLinks.map((link) => `${link.words} ${Math.round(link.tall)}`).join(", "));
+    check('"Rate" is at least 44 pixels tall and leads to the call', (await inPage<boolean>(`(() => { const a = document.querySelector('[data-call="${toRate.id}"] [data-cell="rating"] a'); return Boolean(a) && a.innerText.trim() === "Rate" && a.getAttribute("href") === "/calls/${toRate.id}/results?from=calls" && a.getBoundingClientRect().height >= 44; })()`)));
 
     // ----------------------------------------------------------------------
     console.log("\n12. Signed in on a phone: the small links, and the price on the first screen");

@@ -9,6 +9,7 @@ how about just "My calls"". Told that such a list exists already and holds only 
 this plan: "The home row and "My calls" with coming calls on top, in one plan".
 
 **Being built, part by part** (the founder, 25 December 2026: "build it part carefully by part using the build flow").
+Part 2, "My calls", is built (25 December 2026; docs/module-record.md). Part 1, the row, comes next.
 Maya is the host and Sam the customer.
 
 ## Today

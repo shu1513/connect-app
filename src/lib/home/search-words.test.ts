@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { APP_WORDS } from "./app-words";
+import { CALL_WORDS } from "./call-words";
 import { FRAME_WORDS } from "./frame-words";
 import { HOST_CARD_WORDS, cardLanguages, cardPrice } from "./host-card-words";
 import { saidAgain } from "./said-again";
@@ -74,7 +75,7 @@ describe("finding a host, a host's card and \"Suggested hosts\" (plans/171, piec
     expect([FRAME_WORDS.mainNav, FRAME_WORDS.home, FRAME_WORDS.following, FRAME_WORDS.hosting, FRAME_WORDS.messages, FRAME_WORDS.account, FRAME_WORDS.createAccount, FRAME_WORDS.menu]).toEqual(["Main", "Home", "Following", "Hosting", "Messages", "My account", "Create an account", "Menu"]);
     expect(say(FRAME_WORDS.menuUnread, { unread: 3 }, "en")).toBe("Menu (3)");
     expect(say(FRAME_WORDS.messagesUnread, { unread: 12 }, "en")).toBe("Messages (12)");
-    expect([APP_WORDS.placeSearch, APP_WORDS.placeCalls, APP_WORDS.account]).toEqual(["Search", "Calls", "Account"]);
+    expect([APP_WORDS.placeSearch, CALL_WORDS.myCalls, APP_WORDS.account]).toEqual(["Search", "My calls", "Account"]);
     expect(APP_WORDS.messagesOff).toBe("Messages are not available in the app right now.");
     expect(FRONT_WORDS).toEqual({
       title: "Go from following to talking.",

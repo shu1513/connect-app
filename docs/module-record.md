@@ -24961,3 +24961,35 @@ evidence sent to a bank in a dispute (`src/lib/disputes/proof.ts`), which no hos
 was not run: it needs the shared test database.
 
 **For the lawyer.** docs/for-the-lawyer.md, section 42, point 25, and the two quoted notices above it.
+
+## "My calls": coming calls on top, and a way back to the list (plan 177, part 2, 25 December 2026)
+
+The founder asked for a list like Uber's "rides", and for its name: "instead of "Past calls", how about just "My
+calls"". The list existed, with past calls only (`/calls`). plans/177-automatic-refund-row-and-my-calls.md, part 2.
+
+**Built, website.** The page is headed "My calls" (`src/app/calls/page.tsx`), and the link at the foot of Home reads
+the same. A person with a coming call sees the box "Coming calls" first (`comingCallRows`, the rows the home page's
+fold-out has: picture, name, the time with its end), then the heading "Past calls" and the list as it was. Each list
+has its own pages of 50 (`?coming=2&page=3`); turning one keeps the other. Somebody with no coming call sees the past
+list alone, with no second heading.
+
+**The way back.** The links of this list carry `?from=calls`. A call's page and its results page read it: the link at
+the top says "← My calls" and leads to the list; opened any other way it says "← Home", as before. The founder's own
+look at a call's results is left alone.
+
+**Built, phone apps.** The tab and its screen read "My calls" (they read "Calls"; the sentence `placeCalls` is gone).
+The apps' list keeps its lines: length, charge and "Finished", which the website's past list no longer shows
+(the founder cut them there on 21 December 2026). Left as it is, and said to him. The apps need a new build.
+
+**Not built.** No new line on a past call (with whom, how long, how much, the refund reason): the plan keeps the
+lines as they are and the call's page holds the rest.
+
+**Checked.** Unit tests, types and lint, website and apps. Against a private database: `scripts/home-check.ts` (eleven
+new checks: the name, the box on top, the three headings, the links, the way back four ways, 51 coming calls on two
+pages), `phone-size-check`, `app-calls-check`, `app-home-check`, `app-refunds-check`, `check-in-check`,
+`journey-check`. Three checks of `journey-check` had fallen behind earlier changes ("Book another call with …" and
+"You gave … 5 stars." left the results page on 21 December; the Hosting page's sentence about connecting went
+earlier): brought up to date here. `dated-notes-check` fails only at the founder's own pages, which need the test
+admin's second login step. Pictures taken for the founder before the merge.
+
+**For the lawyer.** Nothing: no rule changed, and nobody sees a call he could not see before.
