@@ -7,7 +7,6 @@ import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../.
 import { CALENDAR_WAYS, calendarStart, isAccount, saidAfterStep, startZone, subscribeStart, type CalendarWay } from "@/lib/account-rules";
 import { ask, unreachable as cannotReach } from "@/lib/api";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
-import { checkWords } from "@/lib/connection-rules";
 import { deleteLink } from "@/lib/delete-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
@@ -81,6 +80,8 @@ export default function AccountPlace() {
   const language = useLanguage();
   const app = useWords("app");
   const frame = useWords("frame");
+  // "Test my connection" is the Hosting screen's word (the area "hosting"): a sentence stands once.
+  const testConnection = useWords("hosting").testConnection;
   const [account, setAccount] = useState<AppAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -455,7 +456,7 @@ export default function AccountPlace() {
       {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}
       {me?.host ? <Button label={app.hostMembership} kind="plain" onPress={() => router.push("/host-membership")} /> : null}
       {/* The connection check on a screen of its own, for any time (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */}
-      <Button label={checkWords("app").start} kind="plain" onPress={() => router.push("/connection-check")} />
+      <Button label={testConnection} kind="plain" onPress={() => router.push("/connection-check")} />
 
       {account ? (
         <>

@@ -133,6 +133,8 @@ import { INSIGHTS_WORDS } from "@/lib/home/insights-words";
 import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
 import { APP_PIECES_WORDS } from "@/lib/home/app-pieces-words";
 import { POST_REFUSALS } from "@/lib/posts/post-refusals";
+import { CONNECTION_REFUSALS } from "@/lib/connection/refusal-words";
+import { CONNECTION_TERMS, CONNECTION_WORDS } from "@/lib/connection/words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -385,6 +387,12 @@ export const AREAS = {
   "posts-refusals": POST_REFUSALS,
   /** What the small shared pieces of the phone apps say by themselves: the field that chooses a time or a day, the one button of the little box that tells something, a person's photo for a screen reader, "Show more days" (part 4, piece 4a). Only the phone apps say it. */
   "app-pieces": APP_PIECES_WORDS,
+  /** The connection check: the line on the website's page, what is said while a check runs, the four answers with a title and a line each, "Test again", and what only the phone apps say about mobile data and a camera that is off (part 4, piece 4j). Its name, "Test my connection", is the Hosting page's word (the area "hosting"). The phone apps carry it: they say it by themselves. */
+  connection: CONNECTION_WORDS,
+  /** What the phone apps tell a person about their camera's picture before a check starts and while it runs: it is sent to the video service, nobody sees it, and we do not keep it (piece 4j). The person starts the check on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. The phone apps carry it, unlike the other areas of this kind: they say it before the server is asked anything. The website never says it. */
+  "connection-terms": CONNECTION_TERMS,
+  /** What the door for the phone apps refuses the start of a connection check with (piece 4j). Only the server says it. */
+  "connection-refusals": CONNECTION_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

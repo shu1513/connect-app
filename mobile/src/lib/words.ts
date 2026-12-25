@@ -61,6 +61,7 @@ import { INSIGHTS_WORDS } from "../../../src/lib/home/insights-words";
 import { FEED_WORDS } from "../../../src/lib/home/feed-words";
 import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 import { APP_PIECES_WORDS } from "../../../src/lib/home/app-pieces-words";
+import { CONNECTION_TERMS, CONNECTION_WORDS } from "../../../src/lib/connection/words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -162,6 +163,10 @@ export const APP_AREAS = {
   posts: TEXT_POST_WORDS,
   /** The small shared pieces every screen is made of: the field that chooses a time or a day, the one button of the little box that tells something, a person's photo for a screen reader, "Show more days" (part 4, piece 4a): the same. What they share with a screen is read from that screen's area. */
   "app-pieces": APP_PIECES_WORDS,
+  /** The connection check (part 4, piece 4j): the same. The app says all of it by itself, on the check's own screen and before a call: what is said while a check runs, the four answers, "Test again", the sentence about mobile data and the one about a camera that is off. Its name, "Test my connection", is the area "hosting"'s. What starting a check is refused with is the server's to say (the area "connection-refusals"), and is not carried here. */
+  connection: CONNECTION_WORDS,
+  /** What the app tells a person about their camera's picture before a check starts and while it runs (piece 4j): the same. The one area of its kind the app carries: every other "-terms" area is sent by the server, but the app says these sentences before it asks the server for anything. A round of translating can still leave it out until a lawyer has read it. */
+  "connection-terms": CONNECTION_TERMS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

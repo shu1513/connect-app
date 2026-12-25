@@ -2,6 +2,8 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppConnectionPass } from "@/lib/app-door/types";
 import { startTest } from "@/lib/connection/tests";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
 
 /**
  * POST /api/app/connection-test: starts a connection check for the phone app
@@ -13,15 +15,19 @@ import { APP_NAME } from "@/lib/home/app-name";
  *
  * Whatever is refused here, the person simply sees "not measured". The answer of a check is
  * worked out on their phone and never sent back.
+ *
+ * What it refuses with is said in the asker's language (the area "connection-refusals",
+ * plans/171-the-app-in-your-language/04-everything-else.md, piece 4j).
  */
 export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (asked.switches.joiningOff) return refuse("switched_off", `Calls are paused across ${APP_NAME} right now, so the connection cannot be checked.`);
+  const refusals = words(asked.language, "connection-refusals");
+  if (asked.switches.joiningOff) return refuse("switched_off", say(refusals.paused, { app: APP_NAME }, asked.language), undefined, asked.language);
   try {
     const started = await startTest(asked.person!.id);
     // The limit, too soon after the last one, or the video service was too slow to make the room.
-    if (!started.ok) return refuse("not_valid", "A connection check cannot be started right now. Please try again in a little while.");
+    if (!started.ok) return refuse("not_valid", refusals.notNow, undefined, asked.language);
     const body: AppConnectionPass = { token: started.token, serverUrl: started.serverUrl };
     return answer(body);
   } catch (error) {

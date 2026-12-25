@@ -7,6 +7,9 @@
  * for a few seconds and takes a reading every second. Here those readings become figures, and the
  * figures an answer.
  *
+ * What a person is told for each answer stands beside the other sentences of the check (./words.ts, the area
+ * "connection"), under the answer's name: the name decides what is shown, never a text.
+ *
  * What is judged: the delay (how long a round trip to the video service takes) and the loss (how
  * much of what was sent did not arrive). Both come from the reports the video service sends back
  * about the picture it received. How much picture a connection can carry is not judged: a few
@@ -136,17 +139,3 @@ export function answerFor(figures: Figures): Answer {
   if (trip === null || loss === null || !(figures.reports >= LIMITS.reportsForGood)) return "not_measured";
   return "good";
 }
-
-/** What the person is told. One place, so the call page and the test's own page say the same. */
-export const WORDS: Record<Answer, { title: string; tip: string }> = {
-  good: { title: "No connection problems found.", tip: "This was a short check from this device, on the network you are on now." },
-  weak: {
-    title: "Your connection is weak.",
-    tip: "The picture or sound may break up. Try moving closer to your Wi-Fi, closing other video or downloads, or using another network.",
-  },
-  no_connection: {
-    title: "This device could not reach the video service.",
-    tip: "Check that you are online. An office, school or hotel network may be blocking video calls: try another network or mobile data.",
-  },
-  not_measured: { title: "We could not measure your connection on this device.", tip: "That is not a sign of a problem. You can still join." },
-};
