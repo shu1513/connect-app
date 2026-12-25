@@ -450,6 +450,9 @@ async function main() {
         await pause(100);
         const farEdge = await inPage<string>(`(() => { const hours = document.querySelector("[data-hours-window]"); const last = [...hours.querySelectorAll("[data-hours-column]")].at(-1).getBoundingClientRect(); const under = document.elementFromPoint(last.right - 1, hours.getBoundingClientRect().top + 60); return under === hours ? "the scroll bar" : under && hours.contains(under) ? "the day" : "something else"; })()`);
         check("the calendar's scroll bar does not lie over the last day: a press at that day's far edge is the day's", farEdge === "the day", farEdge);
+        // (The room itself too, measured: on a computer whose scroll bar is always drawn, or once the bar has faded, the look above finds nothing.)
+        const barRoom = await inPage<number[]>(`(() => { const hours = document.querySelector("[data-hours-window]"); return [hours, hours.previousElementSibling].map((box) => parseFloat(getComputedStyle(box).paddingInlineEnd)); })()`);
+        check("the window of hours and the row of day names keep the same room at their far side, wider than such a scroll bar (17 dots)", barRoom.length === 2 && barRoom[0] >= 17 && barRoom[0] === barRoom[1], barRoom.join(" / "));
         const two = await spotOf(tomorrow, "14:3");
         const three = await spotOf(tomorrow, "15:3");
         const four = await spotOf(tomorrow, "16:1");
