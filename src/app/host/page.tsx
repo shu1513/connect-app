@@ -8,18 +8,17 @@ import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRuleLines } from "@/lib/payments/earnings-words";
-import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, feeShortWords } from "@/lib/payments/fee-parts";
+import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
+import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
-import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { countryChoicesIn, HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { COUNTRY_WORDS, earlierAccountWords, MOVE_WORDS, moveSwitched, moveUnderWay } from "@/lib/profiles/hosting-words";
+import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { startReadings } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
@@ -28,7 +27,7 @@ import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { Marked } from "@/components/marked";
-import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
+import { countryWayOf, earlierAccountsOf, lastSwitchOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
@@ -94,7 +93,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const query = await props.searchParams;
   // The frame of the page, "Getting started" and applying are said in the reader's language (plans/171, piece 3c).
-  // Her photo, getting paid, changing her country and her earnings wait for their own pieces.
+  // Her photo and her earnings wait for their own pieces.
   const language = await viewerLanguage();
   const said = words(language, "hosting");
   // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).
@@ -102,10 +101,17 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sentence = readNotice("/host", query);
   // "My host profile", the cancelling rule and "Who can ask me for a call", in the reader's language (plans/171, piece 3d).
   const mine = hostProfileSaidIn(language);
+  // "Getting paid", changing her country and a move, and the fee wording she reads (plans/171, piece 3h).
+  const countrySaid = countrySaidIn(language);
+  const paidSaid = countrySaid.paid;
+  const fees = feeSaidIn(language);
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
-  if ((await settleMove(user.id)) === "switched") redirect(withNotice("/host", (await switchedWordsOf(user.id)) ?? moveSwitched(hostCountryName((await profileCountry(user.id)) ?? ""))));
+  if ((await settleMove(user.id)) === "switched") {
+    const last = await lastSwitchOf(user.id);
+    redirect(withNotice("/host", countrySaid.switched(last?.to ?? (await profileCountry(user.id)) ?? "", last?.across)));
+  }
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
   // (Someone with no profile has no photo part here, so for them it stays at the top.)
@@ -197,6 +203,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   const mayChangeCountry = countryWay.is === "at_once";
   // The six countries of plans/78 are on the lists unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
+  // Under a list of countries, once one is picked: its own fee (the six of plans/78) and the money she is paid in.
+  const countryNotes = fees.countryNotes(sixOpen);
+  // The lines about the fee behind "Fees and how I am paid", for her country.
+  const feeLines = profile ? fees.ruleLines(feeWordsViewFor(profile.country)) : [];
   // A host with a project who could move into one of the six reads what that does to her project (website only).
   const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
@@ -378,14 +388,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
                 {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
                 <span className="mt-1 block opacity-70" data-fee-example>
-                  {feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}
+                  {fees.example(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}
                 </span>
               </label>
               <label className="block text-sm">
                 {mine.said.countryAsk}
                 {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
                 {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
-                <CountryField choose={mine.said.countryChoose} countries={countryChoicesIn(hostCountries(sixOpen), mine.language)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
+                <CountryField choose={mine.said.countryChoose} countries={countryChoicesIn(hostCountries(sixOpen), mine.language)} start={guessedCountry ?? ""} fees={countryNotes} className={field} />
                 {guessedCountry && (
                   <span className="mt-1 block" data-country-guessed>
                     {mine.said.countryGuessed}
@@ -437,45 +447,46 @@ export default async function HostPage(props: PageProps<"/host">) {
               </p>
               {countryWay.is === "refused" && (
                 <p className="text-sm opacity-70" data-move-refused>
-                  {countryWay.words}
+                  {/* The one reason there is (profiles/move.ts): she owes money back, or a bank dispute is open. */}
+                  {countrySaid.refusals.owes}
                 </p>
               )}
               {/* A host with customers and money moves: a second payout account first, then the switch (part 2). */}
               {countryWay.is === "move" && (
                 <details className="text-sm" data-start-move>
-                  <summary className="cursor-pointer underline underline-offset-2">{MOVE_WORDS.open}</summary>
+                  <summary className="cursor-pointer underline underline-offset-2">{countrySaid.said.moveOpen}</summary>
                   <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
-                    <p className="opacity-70">{MOVE_WORDS.hint}</p>
+                    <p className="opacity-70">{countrySaid.terms.moveHint}</p>
                     {projectNote && (
                       <p className="opacity-70" data-move-project-note>
                         {MOVE_PROJECT_NOTE}
                       </p>
                     )}
                     <label className="block">
-                      {MOVE_WORDS.label}
+                      {countrySaid.said.moveLabel}
                       {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
-                      <CountryField name="newCountry" choose={COUNTRY_WORDS.choose} countries={moveCountries(profile.country, sixOpen)} start="" fees={signUpCountryNotes(sixOpen)} className={field} />
+                      <CountryField name="newCountry" choose={mine.said.countryChoose} countries={countryChoicesIn(moveCountries(profile.country, sixOpen), mine.language)} start="" fees={countryNotes} className={field} />
                     </label>
                     <button type="submit" className={smallButton}>
-                      {MOVE_WORDS.button}
+                      {countrySaid.said.moveButton}
                     </button>
                   </form>
                 </details>
               )}
               {countryWay.is === "moving" && (
                 <div className="space-y-2 rounded border border-neutral-300 p-3 text-sm" data-move-under-way={countryWay.toCountry}>
-                  <p>{moveUnderWay(hostCountryName(profile.country), hostCountryName(countryWay.toCountry))}</p>
+                  <p>{countrySaid.underWay(profile.country, countryWay.toCountry)}</p>
                   <div className="flex flex-wrap gap-2">
                     {!user.paused && (
                       <form action={continueMove}>
                         <button type="submit" className={smallButton}>
-                          {MOVE_WORDS.goOn}
+                          {countrySaid.said.goOn}
                         </button>
                       </form>
                     )}
                     <form action={cancelMoveAction}>
                       <button type="submit" className="px-1 py-1.5 text-sm underline underline-offset-2">
-                        {MOVE_WORDS.cancel}
+                        {countrySaid.said.cancel}
                       </button>
                     </form>
                   </div>
@@ -484,9 +495,9 @@ export default async function HostPage(props: PageProps<"/host">) {
               {/* While nobody has asked her for a call or paid her, she changes a wrong country herself (plans/83-a-host-changes-her-country.md, part 1). */}
               {mayChangeCountry && (
                 <details className="text-sm" data-change-country>
-                  <summary className="cursor-pointer underline underline-offset-2">{COUNTRY_WORDS.open}</summary>
+                  <summary className="cursor-pointer underline underline-offset-2">{countrySaid.said.change}</summary>
                   <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
-                    <p className="opacity-70">{COUNTRY_WORDS.hint}</p>
+                    <p className="opacity-70">{countrySaid.changeHint}</p>
                     {projectNote && (
                       <p className="opacity-70" data-move-project-note>
                         {MOVE_PROJECT_NOTE}
@@ -495,22 +506,22 @@ export default async function HostPage(props: PageProps<"/host">) {
                     {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
                     {sixOpen && countryWay.is === "at_once" && !countryWay.anyWay && (
                       <p className="opacity-70" data-payouts-first>
-                        {MOVE_WORDS.payoutsFirstHint}
+                        {countrySaid.payoutsFirst}
                       </p>
                     )}
                     <label className="block">
-                      {COUNTRY_WORDS.label}
+                      {countrySaid.said.label}
                       <CountryField
                         name="newCountry"
-                        choose={COUNTRY_WORDS.choose}
-                        countries={hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country)}
+                        choose={mine.said.countryChoose}
+                        countries={countryChoicesIn(hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country), mine.language)}
                         start=""
-                        fees={signUpCountryNotes(sixOpen)}
+                        fees={countryNotes}
                         className={field}
                       />
                     </label>
                     <button type="submit" className={smallButton}>
-                      {COUNTRY_WORDS.button}
+                      {countrySaid.said.change}
                     </button>
                   </form>
                 </details>
@@ -538,12 +549,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>
-                  {feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country))}
+                  {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country))}
                 </span>
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
-                {ownCurrencyWords(profile.country) && (
+                {fees.ownCurrency(profile.country) && (
                   <span className="mt-1 block opacity-70" data-own-currency>
-                    {ownCurrencyWords(profile.country)}
+                    {fees.ownCurrency(profile.country)}
                   </span>
                 )}
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
@@ -560,9 +571,9 @@ export default async function HostPage(props: PageProps<"/host">) {
               </label>
               {/* Outside the label, so that a press on it opens the fold and nothing else. */}
               <details className="-mt-2 text-sm opacity-70" data-fee-fold>
-                <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feeExampleFold}</summary>
+                <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feeFold}</summary>
                 <span className="mt-1 block" data-fee-example>
-                  {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                  {fees.example(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
                 </span>
               </details>
               <button type="submit" className={smallButton}>
@@ -757,30 +768,35 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="paid" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{PAYOUT_WORDS.title}</h2>
+        {/* The jump link's word (the area "hosting"): a sentence stands once. */}
+        <h2 className="text-lg font-semibold">{said.jump.paid}</h2>
         {payoutsUnchecked && (
           <p className="mt-2 text-sm text-amber-700" data-payouts-unchecked>
-            {PAYOUT_WORDS.lastKnown}
+            {paidSaid.lastKnown}
           </p>
         )}
         {!stripeConfigured() ? (
-          <p className="mt-2 text-sm opacity-70">{PAYOUT_WORDS.off}</p>
+          <p className="mt-2 text-sm opacity-70">{paidSaid.off}</p>
         ) : !profile ? (
           // The payout account is opened for the country on the profile, so the profile comes first. (Also for someone
           // who set payouts up before applying, which was possible once: their buttons would only be refused.)
           <p className="mt-2 text-sm opacity-70" data-paid-needs-profile>
-            To host paid calls you set up a payout account at Stripe. First send your host profile above: the account is opened for the country you
-            are based in.
+            {paidSaid.needsProfile}
           </p>
         ) : settings.payoutsReady ? (
           <>
-            <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
+            <p className="mt-2 text-sm text-green-700">{paidSaid.ready}</p>
             {/* Folded (the founder, 21 December 2026: less to read): a host reads the rules once, not on every visit. */}
             <details className="mt-1 text-sm" data-paid-rules>
-              <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
+              <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feesFold}</summary>
               {/* Short lines, one sentence each (the founder, 21 December 2026): opened, it must not be a wall of text. */}
               <ul className="mt-1 space-y-1 opacity-70" data-paid-rule-lines>
-                {earningsRuleLines(feeWordsViewFor(profile.country)).map((line) => (
+                {/* plans/171, part 3 (piece 3i). The lines about when her money is ready are the earnings piece's, still English. */}
+                {earningsRuleLines(feeWordsViewFor(profile.country)).slice(0, -feeLines.length).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+                {/* The lines about the fee, which close that list, in the reader's language (the area "fee-terms"). */}
+                {feeLines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
@@ -799,7 +815,7 @@ export default async function HostPage(props: PageProps<"/host">) {
             </details>
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="text-sm underline underline-offset-2">
-                {PAYOUT_WORDS.update}
+                {paidSaid.update}
               </button>
             </form>
           </>
@@ -807,12 +823,12 @@ export default async function HostPage(props: PageProps<"/host">) {
           <>
             <p className="mt-2 text-sm">
               {settings.stripeAccountId
-                ? PAYOUT_WORDS.notReady
-                : PAYOUT_WORDS.notStarted}
+                ? paidSaid.notReady
+                : paidSaid.notStarted}
             </p>
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {settings.stripeAccountId ? PAYOUT_WORDS.goOn : PAYOUT_WORDS.setUp}
+                {settings.stripeAccountId ? paidSaid.goOn : paidSaid.setUp}
               </button>
             </form>
           </>
@@ -821,9 +837,9 @@ export default async function HostPage(props: PageProps<"/host">) {
         {earlierAccounts.map((earlier) => (
           <form key={earlier.id} action={openEarlierAccount} className="mt-3 text-sm" data-earlier-account={earlier.country}>
             <input type="hidden" name="earlier" value={earlier.id} />
-            <p className="opacity-70">{earlierAccountWords(hostCountryName(earlier.country))}</p>
+            <p className="opacity-70">{countrySaid.earlier(earlier.country)}</p>
             <button type="submit" className="mt-1 underline underline-offset-2">
-              {MOVE_WORDS.earlierButton}
+              {paidSaid.earlierButton}
             </button>
           </form>
         ))}
@@ -833,7 +849,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         {profile && (
           <p className="mt-4 text-sm">
             <Link href="/host/statement" className="underline underline-offset-2" data-statement-link>
-              My yearly statement
+              {paidSaid.statement}
             </Link>
           </p>
         )}

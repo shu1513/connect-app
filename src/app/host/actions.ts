@@ -13,10 +13,10 @@ import { collectEarnings } from "@/lib/payments/collect";
 import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
-import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { countryRefusalSaid, countrySaid } from "@/lib/profiles/country-said";
+import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
@@ -90,9 +90,19 @@ async function notSwitchedOn(network: keyof typeof NETWORKS): Promise<string> {
   return say(mine.accounts.off, { network: NETWORKS[network].label }, mine.language);
 }
 
+/**
+ * The same for the steps on her country and her payout account (plans/171, piece 3h). A refusal that names a
+ * country says it in the language of its sentence (src/lib/profiles/country-lines.ts).
+ */
+function countryProblemSaid(error: unknown, language: Language): string {
+  if (error instanceof ProfileError || error instanceof PayoutSetupError) return countryRefusalSaid(error, language);
+  return problemSaid(error, language);
+}
+
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
 export async function startPayoutSetup() {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let url: string;
   try {
     const accountId = await ensurePayoutAccount(user);
@@ -103,9 +113,9 @@ export async function startPayoutSetup() {
     });
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    if (error instanceof PayoutSetupError) back(error.message);
+    if (error instanceof PayoutSetupError) back(refusalSaid(error, language));
     console.error("[payments] could not start payout setup", error);
-    back(PAYOUT_WORDS.notStartedNow);
+    back(words(language, "payouts").notStartedNow);
   }
   redirect(url);
 }
@@ -186,22 +196,25 @@ export async function createProfile(formData: FormData) {
  */
 export async function changeCountry(formData: FormData) {
   const user = await requireActiveUser();
+  const mine = await countrySaid();
+  // The country she picked, by its two letters: a step that goes through has found it on the list.
+  const to = String(formData.get("newCountry") ?? "");
   let notice: string;
   let stripePage: string | null = null;
   try {
     // At once for a host nobody has asked or paid yet; a move for every other host (profiles/move.ts).
-    const changed = await changeCountryFor(user.id, String(formData.get("newCountry") ?? ""));
-    if (changed.is === "changed") notice = countryChanged(changed.country, changed.hadAccount);
+    const changed = await changeCountryFor(user.id, to);
+    if (changed.is === "changed") notice = mine.changed(to, changed.hadAccount);
     else {
       // The move is under way from here on. If Stripe's form cannot be opened now, the page offers it again.
-      notice = MOVE_WORDS.started;
+      notice = mine.said.started;
       stripePage = await moveLink(user, moveReturn()).catch((error) => {
         console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
         return null;
       });
     }
   } catch (error) {
-    notice = problem(error);
+    notice = countryProblemSaid(error, mine.language);
   }
   if (stripePage) redirect(stripePage);
   back(notice);
@@ -216,13 +229,14 @@ function moveReturn() {
 /** "Continue at Stripe": Stripe's form for the new payout account of the move that is under way. */
 export async function continueMove() {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let stripePage: string;
   try {
     stripePage = await moveLink(user, moveReturn());
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(error.message);
+    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(countryRefusalSaid(error, language));
     console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
-    back(MOVE_WORDS.notStarted);
+    back(words(language, "payout-refusals").notStarted);
   }
   redirect(stripePage);
 }
@@ -230,11 +244,12 @@ export async function continueMove() {
 /** "Cancel the move". Also for a paused account: it only undoes. */
 export async function cancelMoveAction() {
   const user = await requireUser("/host");
+  const mine = await countrySaid();
   let notice: string;
   try {
-    notice = (await cancelMove(user.id)) ? MOVE_WORDS.cancelled : MOVE_WORDS.noMove;
+    notice = (await cancelMove(user.id)) ? mine.said.cancelled : mine.refusals.noMove;
   } catch (error) {
-    notice = problem(error);
+    notice = countryProblemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -245,15 +260,17 @@ export async function cancelMoveAction() {
  */
 export async function openEarlierAccount(formData: FormData) {
   const user = await requireActiveUser();
+  // "Stripe's form could not be opened just now. …": the sentence payout setup is refused with, said as it is.
+  const notStarted = words(await viewerLanguage(), "payout-refusals").notStarted;
   const id = String(formData.get("earlier") ?? "");
   const earlier = (await earlierAccountsOf(user.id)).find((one) => one.id === id);
-  if (!earlier) back(MOVE_WORDS.notStarted);
+  if (!earlier) back(notStarted);
   const base = publicAppUrl();
   const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}/host`, refreshUrl: `${base}/host` }).catch((error) => {
     console.error("[profiles] Stripe's form for an earlier payout account could not be opened", error instanceof Error ? error.name : "error");
     return null;
   });
-  if (!stripePage) back(MOVE_WORDS.notStarted);
+  if (!stripePage) back(notStarted);
   redirect(stripePage);
 }
 

@@ -50,6 +50,8 @@ import { HOST_REQUESTS_WORDS } from "../../../src/lib/home/host-requests-words";
 import { INVITE_PAGE_WORDS } from "../../../src/lib/home/invite-words";
 import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 import { PHOTO_PART_WORDS } from "../../../src/lib/home/photo-words";
+import { GETTING_PAID_WORDS } from "../../../src/lib/home/getting-paid-words";
+import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -129,6 +131,10 @@ export const APP_AREAS = {
   "available-now": AVAILABLE_NOW_WORDS,
   /** "My photo" (piece 3f): the same. The server sends the photo part's sentences; the app says from here what it says by itself (the title before the server has answered, the question before "Remove", a picture the phone did not hand over). What a person agrees to before the first photo is checked and what a picture is refused with are the server's to say (the areas "photo-terms" and "photo-refusals"), and are not carried here. */
   photo: PHOTO_PART_WORDS,
+  /** "Getting paid" (piece 3h): the same. The server sends the payouts screen's sentences; the app says the heading while they are on their way and one sentence of its own. */
+  payouts: GETTING_PAID_WORDS,
+  /** A host changes her country (piece 3h): the same. The app says the question's first sentence itself; what she reads before she presses is the server's to say (the area "country-terms"). */
+  country: COUNTRY_CHANGE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

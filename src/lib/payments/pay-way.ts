@@ -18,7 +18,12 @@
  *
  * No database and no network.
  */
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, type FeeWordsView } from "./fee-parts";
+import { countryNameSaid } from "@/lib/home/country-names";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeExampleSaid, type FeeWordsView } from "./fee-parts";
+import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "./pricing";
 
 export type PayWay = "connect" | "host";
@@ -187,6 +192,7 @@ export function feeWordsViewFor(hostCountry: string): FeeWordsView | undefined {
   return {
     terms: { percentBps: written.feePercentBps, fixedCents: written.feeFixedCents, foreignCardBps: written.feeForeignCardBps },
     home: rates.name,
+    homeCode: hostCountry,
     nearCardBps: written.feeNearCardBps,
     exchangeIncluded: true,
   };
@@ -198,15 +204,26 @@ export function feeWordsViewFor(hostCountry: string): FeeWordsView | undefined {
  * the form says so and works her own country's fee out for the same price, in cents, with a card from her country
  * and with each kind of card that costs more. And the two things that are different for her: her name is on the
  * customer's card statement, and her earnings wait in her own Stripe account. By country, as two capital letters.
+ *
+ * Whole sentences, one after the other (the area "fee-terms", plans/171, piece 3h). `terms`: that area as handed
+ * out for the reader. Her country's name stands inside a sentence, so it follows that sentence's language.
  */
-export function signUpFeeNotes(): Record<string, string> {
+export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
   return Object.fromEntries(
-    HOST_WAY_COUNTRIES.map((code) => [
-      code,
-      `For hosts in ${HOST_WAY[code].name} the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in ${HOST_WAY[code].name}. ` +
-        `${feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) })} ` +
-        `On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). ` +
-        `Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there ${OWN_ACCOUNT_SEND_AFTER_DAYS} days, what is ready is paid to your bank without your asking.`,
-    ]),
+    HOST_WAY_COUNTRIES.map((code) => {
+      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
+      return [
+        code,
+        [
+          say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
+          feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) }, language),
+          terms.six.statement,
+          say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
+        ].join(" "),
+      ];
+    }),
   );
 }
+
+/** The same in English, to the letter as before: for the tests and the check scripts. */
+export const signUpFeeNotes = (): Record<string, string> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
