@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { saveWaitAction, stopWaitAction } from "@/app/h/[handle]/wait-actions";
-import { marksInZone, sameMarks, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
-import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
+import { notifyTitleSaid, notifyZoneSaid, type NOTIFY_WORDS } from "@/lib/home/notify-words";
+import { marksInZone, sameMarks, weekdaysFrom } from "@/lib/home/wait-hours";
+import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
+import { zoneName, type ZONE_WORDS } from "@/lib/home/zone-list";
+import { usePageLanguage } from "./page-language";
 import { browserZone, useViewZone } from "./view-zone";
 import { WaitWeek } from "./wait-week";
 import { warm } from "./warm-ui";
-import { weekStart } from "./week-start";
 
 const link = "inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2";
 
@@ -26,10 +28,14 @@ const link = "inline-flex min-h-11 cursor-pointer items-center underline underli
  * is sent in place of the box; his marks are not carried through sign-up.
  *
  * `link`: the link's own words, "Notify me when a time opens", as her page says them to its reader (plans/171, piece
- * 2e). Everything the link opens is piece 2f of that plan, and English until then.
+ * 2e). `said`: everything the link opens, as the page says it to its reader (piece 2f): the box's own words, and
+ * the names of the time zones. The names of the days and hours, and the day the small week starts on, follow the
+ * page's language whatever is handed here.
  */
-export function WaitBox({ handle, hostId, name, length, saved, back, signIn, link: linkWords }: { handle: string; hostId: string; name: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null; link: string }) {
+export function WaitBox({ handle, hostId, name, length, saved, back, signIn, link: linkWords, said }: { handle: string; hostId: string; name: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null; link: string; said: { notify: typeof NOTIFY_WORDS; zones: typeof ZONE_WORDS } }) {
   const zone = useViewZone(true);
+  const language = usePageLanguage();
+  const words = said.notify;
   const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
 
   if (signIn) {
@@ -59,15 +65,15 @@ export function WaitBox({ handle, hostId, name, length, saved, back, signIn, lin
   if (!edit) {
     return saved ? (
       <div className="mt-4 flex flex-wrap items-center gap-x-4 text-sm" data-wait="saved">
-        <span>{WAIT_WORDS.saved}</span>
+        <span>{words.saved}</span>
         <button type="button" onClick={begin} className={link}>
-          {WAIT_WORDS.change}
+          {words.change}
         </button>
         <form action={stopWaitAction}>
           <input type="hidden" name="hostId" value={hostId} />
           <input type="hidden" name="back" value={back} />
           <button type="submit" className={`${link} opacity-70`}>
-            {WAIT_WORDS.stop}
+            {words.stop}
           </button>
         </form>
       </div>
@@ -80,7 +86,11 @@ export function WaitBox({ handle, hostId, name, length, saved, back, signIn, lin
     );
   }
 
-  const days = weekdaysFrom(weekStart());
+  // The day the small week starts on follows the page's language, as her month calendar does (plans/171, pieces 2e
+  // and 2f): on an English page the browser's own way, as before (Sunday when it cannot say); in another language
+  // that language's custom, unless it is the browser's own language too (src/lib/home/week-start.ts).
+  const days = weekdaysFrom(weekStartFor(language, navigator.language, weekInfoOf(navigator.language)));
+  const title = notifyTitleSaid(words, name, language);
   return (
     <form action={saveWaitAction} className="mt-4 text-sm" data-wait="box">
       <input type="hidden" name="handle" value={handle} />
@@ -89,19 +99,18 @@ export function WaitBox({ handle, hostId, name, length, saved, back, signIn, lin
       <input type="hidden" name="back" value={back} />
       {edit.id && <input type="hidden" name="waitId" value={edit.id} />}
       <input type="hidden" name="marks" value={JSON.stringify(edit.touched ? [...marks].sort((a, b) => a - b) : edit.marks)} />
-      <h3 className="font-semibold">{WAIT_WORDS.title(name)}</h3>
+      <h3 className="font-semibold">{title}</h3>
       <p className="text-xs opacity-70" data-wait-zone>
-        {/* plans/171, part 2: this screen is moved by a later piece. */}
-        Time zone: {zoneName(ZONE_WORDS, here, browserZone())}
+        {notifyZoneSaid(words, zoneName(said.zones, here, browserZone()), language)}
       </p>
       {/* Drawn anew for another time zone: a drag that was going on is over, and the marks stand where that clock puts them. */}
-      <WaitWeek key={here} label={WAIT_WORDS.title(name)} days={days} marks={marks} onChange={change} />
+      <WaitWeek key={here} label={title} days={days} marks={marks} onChange={change} said={words} />
       <div className="mt-1 flex flex-wrap items-center gap-x-4">
         <button type="submit" disabled={marks.size === 0} className={`${warm.button} disabled:opacity-50`}>
-          {WAIT_WORDS.save}
+          {words.save}
         </button>
         <button type="button" onClick={() => setEdit(null)} className={`${link} opacity-70`}>
-          {WAIT_WORDS.cancel}
+          {words.cancel}
         </button>
       </div>
     </form>

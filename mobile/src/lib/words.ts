@@ -9,8 +9,10 @@
  */
 import { DOOR_WORDS } from "../../../src/lib/app-door/door-words";
 import { APP_WORDS } from "../../../src/lib/home/app-words";
+import { FOLLOWING_WORDS } from "../../../src/lib/home/following-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
 import { HOST_WORDS } from "../../../src/lib/home/host-words";
+import { NOTIFY_WORDS } from "../../../src/lib/home/notify-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
 import { OPEN_TIMES_WORDS } from "../../../src/lib/home/open-times-words";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
@@ -45,6 +47,10 @@ export const APP_AREAS = {
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times (piece 2e): the same. */
   "open-times": OPEN_TIMES_WORDS,
+  /** The list "Hosts I follow" (piece 2f): the same. */
+  following: FOLLOWING_WORDS,
+  /** "Notify me when a time opens": the small week and its list (piece 2f): the same. */
+  notify: NOTIFY_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

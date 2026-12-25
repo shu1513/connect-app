@@ -25,7 +25,9 @@ import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppFollowDone, AppFollowing, AppHostPage, AppSearch, Refusal } from "../src/lib/app-door/types";
-import { markOf, WAIT_WORDS } from "../src/lib/home/wait-hours";
+import { NOTIFY_WORDS } from "../src/lib/home/notify-words";
+import { markOf } from "../src/lib/home/wait-hours";
+import { WAIT_REFUSALS } from "../src/lib/waits/refusal-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -438,23 +440,23 @@ async function main() {
       check("and to someone only looking", (await page(maya.handle)).body?.wait?.mine === null);
       check("nobody signed in cannot ask", refusal(await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length } })) === "not_signed_in");
       const none = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [], timeZone: ZONE, length }, jar: cust.jar });
-      check("no hour marked is refused in the website's words", none.status === 400 && message(none) === WAIT_WORDS.noMarks, `${none.status}`);
+      check("no hour marked is refused in the website's words", none.status === 400 && message(none) === WAIT_REFUSALS.noMarks, `${none.status}`);
       const saved = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
-      check("a marked hour is saved", saved.status === 200 && (saved.json as { words?: string } | null)?.words === WAIT_WORDS.nowSaved && (await waitRow())?.hours.join() === String(WED_2), `${saved.status} ${saved.text.slice(0, 120)}`);
+      check("a marked hour is saved", saved.status === 200 && (saved.json as { words?: string } | null)?.words === NOTIFY_WORDS.nowSaved && (await waitRow())?.hours.join() === String(WED_2), `${saved.status} ${saved.text.slice(0, 120)}`);
       const mine = (await page(maya.handle, cust.jar)).body?.wait?.mine;
       check("her page then carries what he marked", mine?.marks.join() === String(WED_2) && mine?.timeZone === ZONE && mine?.id === (await waitRow())?.id);
       const changed = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2, WED_2 + 1], timeZone: ZONE, length, waitId: mine?.id }, jar: cust.jar });
       check("a change changes that very row", changed.status === 200 && (await waitRow())?.id === mine?.id && (await waitRow())?.hours.length === 2, `${changed.status}`);
       const list = (await asApp("/api/app/following", { jar: cust.jar })).json as AppFollowing | null;
-      check('his Following list has her under "Waiting for a time"', list?.waiting?.title === WAIT_WORDS.listTitle && list.waiting.stop === WAIT_WORDS.stop && list.waiting.hosts.some((host) => host.handle === maya.handle && host.name === maya.displayName));
+      check('his Following list has her under "Waiting for a time"', list?.waiting?.title === NOTIFY_WORDS.listTitle && list.waiting.stop === NOTIFY_WORDS.stop && list.waiting.hosts.some((host) => host.handle === maya.handle && host.name === maya.displayName));
       const noHost = await asApp(`/api/app/hosts/nobody${RUN}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
       const hiddenHost = await asApp(`/api/app/hosts/${hidden.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
-      check("a hidden host is answered exactly like a page that does not exist", noHost.status === 400 && message(noHost) === WAIT_WORDS.notNow && hiddenHost.text === noHost.text, `${noHost.status} ${hiddenHost.status}`);
+      check("a hidden host is answered exactly like a page that does not exist", noHost.status === 400 && message(noHost) === WAIT_REFUSALS.notNow && hiddenHost.text === noHost.text, `${noHost.status} ${hiddenHost.status}`);
       const stopNone = await asApp(`/api/app/hosts/nobody${RUN}/wait/stop`, { body: {}, jar: cust.jar });
       const stopped = await asApp(`/api/app/hosts/${maya.handle}/wait/stop`, { body: {}, jar: cust.jar });
-      check('"Stop" ends it, and answers the same for a host that does not exist', stopped.status === 200 && (stopped.json as { words?: string } | null)?.words === WAIT_WORDS.nowStopped && stopped.text === stopNone.text && (await waitRow()) === undefined, `${stopped.status}`);
+      check('"Stop" ends it, and answers the same for a host that does not exist', stopped.status === 200 && (stopped.json as { words?: string } | null)?.words === NOTIFY_WORDS.nowStopped && stopped.text === stopNone.text && (await waitRow()) === undefined, `${stopped.status}`);
       const late = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length, waitId: mine?.id }, jar: cust.jar });
-      check("a change still open on another phone does not bring it back", late.status === 400 && message(late) === WAIT_WORDS.notNow && (await waitRow()) === undefined, `${late.status}`);
+      check("a change still open on another phone does not bring it back", late.status === 400 && message(late) === WAIT_REFUSALS.notNow && (await waitRow()) === undefined, `${late.status}`);
       check("and the list is gone from Following", ((await asApp("/api/app/following", { jar: cust.jar })).json as AppFollowing | null)?.waiting === null);
     }
 

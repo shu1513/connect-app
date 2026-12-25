@@ -1,15 +1,14 @@
 /**
- * The sentences of "People I have talked to" and of "Hosts I follow", kept in one place so
- * that the website's two pages and the phone app say the same
+ * The sentences of "People I have talked to" and of a host's "My followers", kept in one place so
+ * that the website's pages and the phone app say the same
  * (plans/45-phone-apps/17-contacts-and-following.md).
  *
  * Plain words and plain logic, with no database. The website's pages and their actions read
- * from here; the app's door (src/lib/app-door/people.ts) does too. The one tick the apps do not
- * have stays written in the website's own page, where the app's door cannot read it.
+ * from here; the app's door (src/lib/app-door/people.ts) does too.
+ *
+ * The list "Hosts I follow" stood here too until plans/171, piece 2f: it is said in the reader's language now,
+ * from src/lib/home/following-words.ts (the area "following").
  */
-import { EMAILS } from "@/lib/follows/rules";
-import { hourSaid } from "@/lib/home/day-names";
-import { ENGLISH, type Language } from "@/lib/home/languages";
 
 export const CONTACTS_WORDS = {
   title: "People I have talked to",
@@ -75,35 +74,6 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
   return canInvite ? { kind: "invite" } : null;
 }
 
-export const FOLLOWING_WORDS = {
-  title: "Hosts I follow",
-  none: "You do not follow anyone yet.",
-  findHost: "Find a host",
-  available: "Available now",
-  callNow: "Call now",
-  notTaking: "Not taking calls at the moment.",
-  /** "Your next call: [the moment]. Go to the call" */
-  nextCall: "My next call:",
-  goToCall: "Go to the call",
-  emailsAbout: (name: string) => `Emails about ${name}`,
-  whenAvailable: "When they are available now",
-  onlyBetween: "only between",
-  and: "and",
-  anyTime: "any time",
-  save: "Save",
-  unfollow: "Unfollow",
-  /** Said to someone who has switched these emails off for their own account, while they are on for everyone. */
-  accountOff: "Emails about hosts are switched off for your account",
-  accountOffAfter: ", so none are sent whatever is ticked.",
-  switchOn: "Switch them on",
-  /** The way from this list to the other one. */
-  toContacts: CONTACTS_WORDS.title,
-  // "Follow" and "Unfollow" answer with no sentence (the founder, 21 December 2026): the button that changes says it.
-  choicesSaved: "Your choice of emails was saved.",
-  hoursWrong: 'Choose both hours, and two different ones, or leave both on "any time". Nothing was changed.',
-  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
-} as const;
-
 /**
  * A host's own page "My followers", and the link to it on her home page
  * (plans/98-your-followers.md). The website's page and the app's screen say the same.
@@ -133,24 +103,6 @@ export const FOLLOWERS_WORDS = {
   closeNote: "Close my notes",
   toHome: "← Home",
 } as const;
-
-/**
- * The 24 hours a follower can choose between, by name: "12 am", "1 am", up to "11 pm"; in another language as that
- * language writes an hour (src/lib/home/day-names.ts).
- */
-export const hourNames = (language: Language) => Array.from({ length: 24 }, (_, hour) => ({ hour, label: hourSaid(hour, language, true) }));
-/** The same in English, for the pages that are not said in a person's language yet. */
-export const HOUR_NAMES = hourNames(ENGLISH);
-
-/** "The hours are in your own time zone (America/New York)." The zone is left out for someone who never chose one. */
-export const ownZoneWords = (timeZone: string | null) => `The hours are in your own time zone${timeZone ? ` (${timeZone.replace(/_/g, " ")})` : ""}.`;
-
-/**
- * The app's own sentence about how many of these emails a person can get. The website's sentence
- * speaks of "each kind" of email, and the apps have one kind only. Both numbers are the website's.
- */
-export const appEmailNote = (timeZone: string | null) =>
-  `You can get an availability email from a host no more than once every ${EMAILS.perHostHours} hours, and no more than ${EMAILS.perDay} emails about hosts you follow in any 24 hours. ${ownZoneWords(timeZone)}`;
 
 /** Anything that reads as an email address, wherever it stands in a name. */
 const LIKE_AN_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
