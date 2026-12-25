@@ -229,6 +229,10 @@ export default async function HomePage(props: PageProps<"/">) {
   // block between the two. Such a request keeps the row it had: "Cancel request", and no "Pending" or "Open".
   const heldBack = new Set<string>();
   for (const { booking } of requests) if (ownAsks.some((ask) => ask.id === booking.id && ask.stage === "waiting") && (await detailsWithheld(user, booking))) heldBack.add(booking.id);
+  // A time a host set aside for this person is a row of its own near the top (the founder, 24 December 2026): it is
+  // her offer, not a request of his. What is left under "Your requests" are the times a host proposed in place of one.
+  const setAside = requestChoices.filter((choice) => choice.kind === "kept" && choice.startsAt !== null);
+  const proposedChoices = requestChoices.filter((choice) => !setAside.includes(choice));
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -380,6 +384,33 @@ export default async function HomePage(props: PageProps<"/">) {
         </ul>
       )}
 
+      {/* "Jordan Lee set aside Dec 29, 4:00 PM just for you" (the founder, 24 December 2026): a time a host keeps for
+          this person, one row for each, pressed whole, the way to the page that books it. Right under "available now":
+          both are a host's offer to him. White with a small calendar, like the row of people who wait for a time:
+          green is for "available now". */}
+      {setAside.map((kept, at) => (
+        <Link
+          key={kept.id}
+          href={kept.href}
+          className={`${at === 0 ? "mt-6" : "mt-2"} flex min-h-12 items-center gap-3 rounded-2xl border border-[#e7e5e4] bg-white px-4 py-2 text-sm text-[#1c1917] hover:bg-[#fafaf9]`}
+          data-set-aside={kept.id}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <strong>{kept.name}</strong>
+            {HOME_LIST_WORDS.setAside}
+            <LocalTime iso={kept.startsAt!} />
+            {HOME_LIST_WORDS.justForYou}
+          </span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </Link>
+      ))}
+
       {checkIns.length > 0 && (
         <ul className="mt-6 space-y-2" data-check-ins>
           {checkIns.map((one) => (
@@ -525,23 +556,17 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* The requests this person sent (plans/141): what can be done with each is right here. First the ones still alive, by the time asked for; then the ones that got a "no" in the last 24 hours. */}
-      {(ownAsks.length > 0 || ownEnded.length > 0 || requestChoices.length > 0) && (
+      {(ownAsks.length > 0 || ownEnded.length > 0 || proposedChoices.length > 0) && (
         <section className={`${warm.card} mt-6`} data-own-requests>
           <h2 className={sectionTitle}>{HOME_LIST_WORDS.requests}</h2>
           <ul className="mt-2">
-            {/* On top: what waits for this person's own choice (plans/142, rule C): times a host proposed in place of a request, and a time a host keeps for them. */}
-            {requestChoices.map((choice) => (
+            {/* On top: what waits for this person's own choice (plans/142, rule C): times a host proposed in place of a request. (A time a host set aside is a row of its own, near the top.) */}
+            {proposedChoices.map((choice) => (
               <li key={choice.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-waiting-choice={choice.id}>
                 <HostPhoto photoId={rowPhotos.get(choice.id) ?? null} name={choice.name} small />
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{choice.name}</p>
-                  {choice.startsAt ? (
-                    <p>
-                      {HOME_LIST_WORDS.keeping}
-                      <LocalTime iso={choice.startsAt} />
-                      {HOME_LIST_WORDS.keptFor}
-                    </p>
-                  ) : choice.invited ? (
+                  {choice.invited ? (
                     // An invitation after a request that ended (plans/155): it stands in place of no time.
                     <p>{INVITE_WORDS.homeLine}</p>
                   ) : choice.askedAt ? (
@@ -556,7 +581,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   )}
                 </div>
                 <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : choice.invited ? INVITE_WORDS.homeButton : HOME_LIST_WORDS.proposedOther}
+                  {choice.invited ? INVITE_WORDS.homeButton : HOME_LIST_WORDS.proposedOther}
                 </Link>
               </li>
             ))}

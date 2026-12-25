@@ -17,6 +17,7 @@ describe("what waits for a person's choice, as the phone apps get it", () => {
     expect(row.before).toBe(INVITE_WORDS.homeLine);
   });
 
+  // (Since 24 December 2026 an app draws a kept time from `setAside`, near the top; this row is for an app built before.)
   it("a kept time keeps its own row", () => {
     const [row] = appChoices([{ id: "k1", kind: "kept", name: "Hanna", startsAt: "2026-12-22T17:00:00.000Z", href: "/h/hanna/kept/k1", handle: "hanna", callId: null, askedAt: null }]);
     expect(row).toMatchObject({ kind: "kept", before: HOME_LIST_WORDS.keeping, button: HOME_LIST_WORDS.bookIt, handle: "hanna" });
