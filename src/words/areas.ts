@@ -107,6 +107,9 @@ import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 import { AVAILABLE_NOW_WORDS } from "@/lib/home/available-now-words";
 import { AVAILABLE_NOW_TERMS } from "@/lib/booking/available-now-terms";
 import { AVAILABLE_NOW_REFUSALS } from "@/lib/booking/available-now-refusals";
+import { PHOTO_PART_WORDS } from "@/lib/home/photo-words";
+import { PHOTO_TERMS } from "@/lib/profiles/photo-terms";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -301,6 +304,12 @@ export const AREAS = {
   "available-now-terms": AVAILABLE_NOW_TERMS,
   /** What the server refuses with when a host switches "Available now" on (piece 3q). Only the server says it. */
   "available-now-refusals": AVAILABLE_NOW_REFUSALS,
+  /** "My photo": the photo part on the Hosting page and the Account page, a host's and anyone else's, the apps' photo screen, and the one sentence a try for a photo answers with (piece 3f). The heading "My photo" on the website's two pages is the Account page's word (the area "account-web"). The phone apps say it too. */
+  photo: PHOTO_PART_WORDS,
+  /** What a person agrees to before their first photo is checked: the question that names the three companies their picture is sent to, and "I agree" (piece 3f). Only the phone apps ask it. An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "photo-terms": PHOTO_TERMS,
+  /** What the server refuses a step on a photo with, and the reasons a file is no picture we can use, which a try keeps in English and its sentence looks up (piece 3f). A project's diary pictures are refused with the same reasons. Only the server says it. */
+  "photo-refusals": PHOTO_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

@@ -49,6 +49,7 @@ import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
 import { HOST_REQUESTS_WORDS } from "../../../src/lib/home/host-requests-words";
 import { INVITE_PAGE_WORDS } from "../../../src/lib/home/invite-words";
 import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
+import { PHOTO_PART_WORDS } from "../../../src/lib/home/photo-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -126,6 +127,8 @@ export const APP_AREAS = {
   invite: INVITE_PAGE_WORDS,
   /** "Available now" as a host reads it (piece 3q): the same. The server sends the sentences of her screens; the app says from here what it says before the server has answered (the name of the "i"). What sliding it on means for her pay and what the switch is refused with are the server's to say (the areas "available-now-terms" and "available-now-refusals"), and are not carried here. */
   "available-now": AVAILABLE_NOW_WORDS,
+  /** "My photo" (piece 3f): the same. The server sends the photo part's sentences; the app says from here what it says by itself (the title before the server has answered, the question before "Remove", a picture the phone did not hand over). What a person agrees to before the first photo is checked and what a picture is refused with are the server's to say (the areas "photo-terms" and "photo-refusals"), and are not carried here. */
+  photo: PHOTO_PART_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

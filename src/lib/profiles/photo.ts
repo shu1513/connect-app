@@ -54,6 +54,9 @@ import { isNetwork, NETWORKS, readSocialName } from "./social";
 
 const photos = schema.hostPhotos;
 const tries = schema.hostPhotoTries;
+// What only the founder reads stays English (plans/171, part 3, rule 7): this refusal and the others of the founder's
+// steps below, and the email to the founders. What a person is told about their own photo is said in their language
+// (./photo-words.ts, plans/171, piece 3f).
 const NOT_FOUND = "That photo is no longer there.";
 /** The exact shape of an id: anything else never reaches the database, which would answer it with an error instead of "not found". */
 const isId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);

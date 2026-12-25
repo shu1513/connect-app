@@ -750,7 +750,8 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         <section id="photo" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">My photo</h2>
+          {/* The heading is the Account page's, over the same part (plans/171, piece 3f: a sentence stands once). */}
+          <h2 className="text-lg font-semibold">{words(language, "account-web").photoTitle}</h2>
           <PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />
         </section>
       )}
