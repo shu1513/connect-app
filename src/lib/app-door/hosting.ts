@@ -26,7 +26,13 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { startLine, startReadings, withoutStretches } from "@/lib/home/hosting-frame-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -54,7 +60,21 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true): Promise<AppHosting> {
+export async function hostingFor(
+  person: { id: string; name: string; paused: boolean; timeZone?: string | null },
+  now: Date = new Date(),
+  network: string | null = null,
+  membersNamed = true,
+  /**
+   * The language to answer in (`AppRequest.language`). The frame of the screen, "Getting started" and applying are
+   * said in it (plans/171, piece 3c); the profile form, the two rules, her accounts and her photo go on in English
+   * until their own pieces. English when left out.
+   */
+  language: Language = ENGLISH,
+): Promise<AppHosting> {
+  const said = words(language, "hosting");
+  // What she agrees to and states when she applies: an area of its own, which only the server says (plans/171, part 3, rule 3).
+  const terms = words(language, "host-terms");
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
@@ -80,9 +100,9 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null || owesNotice);
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
 
-  const boxWords = boxNeeded ? hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }) : null;
+  const boxWords = boxNeeded ? hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }, terms, APP_NAME, language) : null;
 
-  const steps = gettingStarted({
+  const facts = {
     status: profile?.status ?? null,
     identityPassed: identity.passed,
     proven: socials.some(countsForLive),
@@ -91,31 +111,37 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
     hasHours: anyHours,
-  });
+  };
+  // Each step's own reading, counted, in the asker's language; and the same steps in English, each cut into its
+  // sentence, for copies of the app from before plans/171, piece 3c, which put the number in front themselves.
+  const steps = startReadings(facts, said.steps, language);
+  const english = gettingStarted(facts);
 
   return {
-    paused: person.paused ? HOSTING_WORDS.paused : null,
+    // (The website's sentence without its link "Why, and what to do", which the apps do not have here.)
+    paused: person.paused ? withoutStretches(said.paused, ["why"]) : null,
     callsPause: profile ? await callsPauseFor(person, membersNamed) : null,
     start: steps.every((step) => step.done)
       ? null
       : {
-          title: HOSTING_WORDS.startTitle,
-          intro: HOSTING_WORDS.startIntro,
+          title: said.startTitle,
+          intro: said.startIntro,
           // (The payout account's state is what Connect last knew: this reading does not ask Stripe afresh.)
-          steps: steps.map((step) => ({ key: step.key, done: step.done, words: step.text, note: step.key === "payouts" ? HOSTING_WORDS.payoutsLastKnown : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
-          onWebsite: HOSTING_WORDS.onWebsite,
+          steps: steps.map((step, at) => ({ key: step.key, done: step.done, words: english[at].text, line: startLine(step.said), note: step.key === "payouts" ? say(said.payoutsLastKnown, { app: APP_NAME }, language) : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
+          onWebsite: say(said.onWebsite, { app: APP_NAME }, language),
         },
-    agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })),
+    // `read`: the words of the link that opens the document, above the tick.
+    agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href, read: say(terms.read, { document: title }, language) })),
     // Always empty since plan 91; the place stays for copies of the app that are already installed.
     coming: [],
     box: boxWords ? { title: boxWords.title, words: boxWords.text } : null,
     seller: {
-      question: HOSTING_WORDS.sellerQuestion,
+      question: terms.sellerQuestion,
       choices: [
-        { value: "private", label: HOSTING_WORDS.sellerPrivate },
-        { value: "business", label: HOSTING_WORDS.sellerBusiness },
+        { value: "private", label: terms.sellerPrivate },
+        { value: "business", label: terms.sellerBusiness },
       ],
-      hint: HOSTING_WORDS.sellerHint,
+      hint: terms.sellerHint,
       chosen: sellerKind,
     },
     profile: profile
@@ -123,16 +149,16 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           status: profile.status,
           words:
             profile.status === "pending"
-              ? HOSTING_WORDS.pending
+              ? said.pending
               : profile.status === "declined"
-                ? HOSTING_WORDS.declined
+                ? said.declined
                 : profile.status === "suspended"
-                  ? HOSTING_WORDS.suspended
+                  ? said.suspended
                   : profile.hidden
-                    ? HOSTING_WORDS.approvedHidden
-                    : HOSTING_WORDS.approvedPublic,
+                    ? said.approvedHidden
+                    : said.approvedPublic,
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
-          reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? HOSTING_WORDS.reasonElsewhere : null,
+          reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? said.reasonElsewhere : null,
           page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
           // For "Share my link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
@@ -156,8 +182,12 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       : null,
     form: {
       // Someone who connected an account as a customer reads that it will be public (plans/129-customers-connect-accounts.md).
-      intro: !profile && socials.some(countsForLive) ? `${HOSTING_WORDS.applyIntro} ${HOSTING_WORDS.applyConnected}` : HOSTING_WORDS.applyIntro,
+      // (Two whole sentences, one after the other, where the website has two paragraphs.)
+      intro: !profile && socials.some(countsForLive) ? `${say(said.applyIntro, { app: APP_NAME }, language)} ${said.applyConnected}` : say(said.applyIntro, { app: APP_NAME }, language),
+      // The sentence's English beginning, for copies of the app from before plans/171, piece 3c, which put the
+      // documents' names after it; and the whole sentence beside the tick, with a mark around each document's name.
       tick: HOSTING_WORDS.agreementTick,
+      tickWhole: hostTickSaid(terms, agreements.map((one) => one.title), language, "app"),
       forGood: HOSTING_WORDS.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
       handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: HOSTING_WORDS.handleHint },

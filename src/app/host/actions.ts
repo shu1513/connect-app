@@ -47,6 +47,10 @@ import { removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
+import type { Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 function back(text: string): never {
   redirect(withNotice("/host", text));
@@ -64,6 +68,17 @@ function problem(error: unknown): string {
   if (error instanceof ProfileError) return error.message;
   console.error("[profiles] action failed", error);
   return HOSTING_WORDS.wentWrong;
+}
+
+/**
+ * The same in the reader's language (plans/171, piece 3c), for the steps whose sentences are moved: applying, and
+ * the box at the top of the page. A refusal says its own sentence; "Something went wrong. …" is the Following
+ * page's word.
+ */
+function problemSaid(error: unknown, language: Language): string {
+  if (error instanceof ProfileError) return refusalSaid(error, language);
+  console.error("[profiles] action failed", error);
+  return words(language, "following").wentWrong;
 }
 
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
@@ -132,6 +147,7 @@ function tickedLanguages(formData: FormData): string[] {
 /** A person applies to host. The profile is not public until the founder approves it. */
 export async function createProfile(formData: FormData) {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const made = await createHostProfile(user.id, {
@@ -145,9 +161,9 @@ export async function createProfile(formData: FormData) {
       // The Host Agreement as the form showed it; nothing when its box was not ticked.
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
-    notice = made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied;
+    notice = made.live ? words(language, "hosting").appliedLive : words(language, "hosting").applied;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   back(notice);
 }
@@ -254,12 +270,13 @@ export async function saveProfile(formData: FormData) {
  */
 export async function answerHostBoxAction(formData: FormData) {
   const user = await requireUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });
-    notice = HOSTING_WORDS.boxSaved;
+    notice = words(language, "hosting").boxSaved;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   back(notice);
 }

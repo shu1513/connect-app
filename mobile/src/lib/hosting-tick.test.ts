@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isHosting } from "./hosting-rules";
+import { readSaid, tickSaid } from "./hosting-tick";
+import { wordsIn } from "./words";
+
+const one = [{ name: "host-agreement", title: "Host Agreement", version: "2026-11-20", href: "/host-agreement?version=2026-11-20" }];
+const two = [...one, { name: "identity-check-notice", title: "Identity Check Notice", version: "2026-12-01", href: "/identity-check-notice?version=2026-12-01" }];
+const START = "I have read and accept the";
+
+describe("the tick for the Host Agreement in the app (plans/171, piece 3c)", () => {
+  it("the server's whole sentence is said, each document's own name at its place", () => {
+    expect(tickSaid({ tick: START, tickWhole: "I have read and accept the <first>Host Agreement</first>." }, one)).toBe("I have read and accept the Host Agreement.");
+    expect(tickSaid({ tick: START, tickWhole: "I have read and accept the <first>Host Agreement</first>, <second>Identity Check Notice</second>." }, two)).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
+    // Another language, another order: a marked place is that place's document, whatever stands inside the mark.
+    expect(tickSaid({ tick: START, tickWhole: "<second>etwas anderes</second> und <first>noch etwas</first> habe ich gelesen." }, two)).toBe("Identity Check Notice und Host Agreement habe ich gelesen.");
+  });
+
+  it("a server from before the piece, or a sentence that does not mark every document once: the beginning and the names, as before", () => {
+    expect(tickSaid({ tick: START }, one)).toBe("I have read and accept the Host Agreement.");
+    expect(tickSaid({ tick: START, tickWhole: null }, two)).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
+    expect(tickSaid({ tick: START, tickWhole: "I have read and accept the <first>Host Agreement</first>." }, two)).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
+    expect(tickSaid({ tick: START, tickWhole: "I have read and accept everything." }, one)).toBe("I have read and accept the Host Agreement.");
+  });
+
+  it("the link that opens a document says the server's words, or the English ones for a server from before the piece", () => {
+    expect(readSaid({ ...one[0], read: "Host Agreement lesen" })).toBe("Host Agreement lesen");
+    expect(readSaid(one[0])).toBe("Read the Host Agreement");
+    expect(readSaid({ ...one[0], read: "" })).toBe("Read the Host Agreement");
+  });
+});
+
+describe("the Hosting screen's own words (the area \"hosting\")", () => {
+  const screen = readFileSync(path.join(__dirname, "../app/hosting/index.tsx"), "utf8");
+
+  it("the screen says none of its rows in English of its own", () => {
+    // As a button's or a link's words, as a heading, or inside a choice of two labels: never typed here any more.
+    for (const words of ["Hosting", "Confirm who I am", "Getting paid", "Available hours", "My host profile", "Change my profile", "Apply to host", "About hosting", "None yet.", "My accounts", "How to connect an account", "About my photo", "Change or remove my photo", "Choose a photo", "Requests for calls", "Getting paid: my payout account", "My earnings", "Save"]) {
+      for (const typed of [`label="${words}"`, `>${words}<`, `? "${words}"`, `: "${words}"`]) expect(screen).not.toContain(typed);
+    }
+    expect(screen).not.toContain("We could not tell");
+    expect(screen).not.toContain("address: /h/");
+    for (const piece of ['useWords("hosting")', 'useWords("frame").hosting', 'useWords("following").save', 'useWords("host-page").confirmButton', 'useWords("app").notKnown', "tickSaid(page.form, agreements)", "readSaid(one)"]) expect(screen).toContain(piece);
+  });
+
+  it("the words it reads are the English it has always said", () => {
+    const own = wordsIn("en", "hosting");
+    expect([own.requests, own.app.hours, own.app.startPayouts, own.app.payouts, own.app.earnings]).toEqual(["Requests for calls", "Available hours", "Getting paid", "Getting paid: my payout account", "My earnings"]);
+    expect([wordsIn("en", "frame").hosting, wordsIn("en", "following").save, wordsIn("en", "host-page").confirmButton, wordsIn("en", "app").notKnown]).toEqual(["Hosting", "Save", "Confirm who I am", "We could not tell whether that was saved. Look at what the screen shows now."]);
+  });
+
+  it("an answer with the new fields is whole, and so is one without them", () => {
+    const hosting = {
+      paused: null,
+      start: { title: "Getting started", intro: "…", onWebsite: "…", steps: [{ key: "profile", done: false, words: "Fill in your profile.", line: "1. Fill in your profile.", note: null, where: "profile" }] },
+      agreements: [{ ...one[0], read: "Read the Host Agreement" }],
+      coming: [],
+      box: null,
+      seller: { question: "?", choices: [{ value: "private", label: "Private" }], hint: "…", chosen: null },
+      profile: null,
+      form: { intro: "…", tick: START, tickWhole: "I have read and accept the <first>Host Agreement</first>.", forGood: "…", name: { min: 2, max: 50, hint: "…", start: "Hana" }, handle: { min: 3, max: 30, hint: "…" }, about: { max: 300 }, countries: [{ value: "US", label: "United States" }], countryHint: "…", languages: [{ value: "en", label: "English" }], languagesMost: 2, languagesNone: "…", price: { label: "Price", start: "20.00", notes: [] } },
+      rules: { cancel: { title: "…", intro: "…", choices: [{ minutes: 0, label: "Any time" }], chosen: 0, save: "Save rule" }, verified: { title: "…", label: "…", hint: "…", on: false } },
+      accounts: null,
+      photo: null,
+    };
+    expect(isHosting(hosting)).toBe(true);
+    const older = { ...hosting, agreements: one, start: { ...hosting.start, steps: [{ key: "profile", done: false, words: "Fill in your profile.", note: null, where: "profile" }] }, form: { ...hosting.form, tickWhole: undefined } };
+    expect(isHosting(older)).toBe(true);
+  });
+});

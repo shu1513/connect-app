@@ -82,6 +82,9 @@ import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
 import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
 import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
+import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
+import { HOST_TERMS } from "@/lib/profiles/host-terms-words";
+import { HOSTING_REFUSALS } from "@/lib/profiles/hosting-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -222,6 +225,12 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** The frame of "Hosting": the head of the website's page with its links, "Getting started" with its steps, where a profile stands, what applying answers with, and the rows of the apps' Hosting screen (piece 3c). The profile form, the two rules, her accounts and her photo are not in it. The phone apps say it too. */
+  hosting: HOSTING_FRAME_WORDS,
+  /** What a host agrees to and states when she applies or answers the box at the top of her Hosting page: the tick beside the Host Agreement, "business or private", the box for a new version (piece 3c). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-terms": HOST_TERMS,
+  /** What applying to host and that box are refused with (piece 3c). Only the server says it. */
+  "hosting-refusals": HOSTING_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

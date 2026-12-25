@@ -4,17 +4,16 @@ import { Share } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
-import { useWords } from "@/lib/language";
+import { isHosting, shownOf } from "@/lib/hosting-rules";
+import { readSaid, tickSaid } from "@/lib/hosting-tick";
+import { useLanguage, useWords } from "@/lib/language";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
-
-/** Said when a step's answer cannot be read: it may have been done or not. */
-const NOT_KNOWN = "We could not tell whether that was saved. Look at what the screen shows now.";
+import { say } from "../../../../src/lib/home/say";
 
 /**
  * "Hosting" (plans/45-phone-apps/14-becoming-a-host.md): what a person still needs before anyone
@@ -26,8 +25,18 @@ const NOT_KNOWN = "We could not tell whether that was saved. Look at what the sc
  */
 export default function HostingScreen() {
   const { refresh: askOpening } = useOpening();
-  // "Share my link" in the reader's language (plans/171, piece 3b). The rest of this screen is the server's or waits for its own piece.
+  // "Share my link" in the reader's language (plans/171, piece 3b).
   const shareLabel = useWords("share-link").button;
+  // The screen's own rows and headings (piece 3c). Its title is the top bar's word, "Save" the Following screen's,
+  // "Confirm who I am" a host's page's: a sentence stands once. Everything else is the server's.
+  const language = useLanguage();
+  const title = useWords("frame").hosting;
+  const own = useWords("hosting").app;
+  const requests = useWords("hosting").requests;
+  const save = useWords("following").save;
+  const confirm = useWords("host-page").confirmButton;
+  /** Said when a step's answer cannot be read: it may have been done or not. */
+  const notKnown = useWords("app").notKnown;
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -77,7 +86,7 @@ export default function HostingScreen() {
     setAgreed(false);
     // An answer that cannot be read, or that never came, is "not known": the step may have been done. Said as that,
     // never as done and never as "try again". A refusal is the server's own sentence.
-    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : notKnown) : answer.code === "unreachable" ? notKnown : answer.message;
     // What was on the screen may no longer be so. If it cannot be read again, it is taken away: the screen then says
     // what the step answered, and offers to read again, and shows nothing from before as standing.
     if (!(await read())) setPage(null);
@@ -93,7 +102,7 @@ export default function HostingScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Hosting</Title>
+        <Title>{title}</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
@@ -115,7 +124,7 @@ export default function HostingScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>Hosting</Title>
+      <Title>{title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -129,14 +138,15 @@ export default function HostingScreen() {
           {start.steps.map((one, index) => (
             <Words key={one.key}>
               {one.done ? "✓ " : "○ "}
-              {index + 1}. {one.words}
+              {/* The step's whole sentence with its number, as the server says it; a server from before plans/171, piece 3c, sends the sentence alone. */}
+              {typeof one.line === "string" ? one.line : `${index + 1}. ${one.words}`}
               {!one.done && one.note ? `\n${one.note}` : ""}
               {!one.done && one.where === "website" ? `\n${start.onWebsite}` : ""}
             </Words>
           ))}
-          {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
-          {start.steps.some((one) => one.where === "payouts") ? <Button label="Getting paid" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
-          {start.steps.some((one) => one.where === "calendar") && profile ? <Button label="Available hours" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+          {start.steps.some((one) => one.where === "identity") ? <Button label={confirm} kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {start.steps.some((one) => one.where === "payouts") ? <Button label={own.startPayouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+          {start.steps.some((one) => one.where === "calendar") && profile ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
           {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         </Card>
       ) : null}
@@ -151,15 +161,15 @@ export default function HostingScreen() {
           ))}
           <Words soft>{page.seller.hint}</Words>
           {agreements.map((one) => (
-            <TextLink key={one.name} label={`Read the ${one.title}`} onPress={() => void openWebsite(one.href)} />
+            <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}
-          <Tick label={tickWords(page.form.tick, agreements)} checked={agreed} onChange={setAgreed} />
-          <Button label="Save" busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed, agreements: agreed ? shownOf(agreements) : [] })} />
+          <Tick label={tickSaid(page.form, agreements)} checked={agreed} onChange={setAgreed} />
+          <Button label={save} busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed, agreements: agreed ? shownOf(agreements) : [] })} />
         </Card>
       ) : null}
 
       <Card>
-        <Heading>My host profile</Heading>
+        <Heading>{own.profileTitle}</Heading>
         {profile ? (
           <>
             <Words>
@@ -170,17 +180,17 @@ export default function HostingScreen() {
             {profile.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
-              {profile.displayName}{` · My ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}
+              {say(own.profileLine, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}
             </Words>
-            <Button label="Change my profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
+            <Button label={own.changeProfile} kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
           </>
         ) : (
           <>
             <Words>{page.form.intro}</Words>
-            <Button label="Apply to host" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} />
+            <Button label={own.apply} disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} />
             {/* What hosting is, with example screens: the website's page, in the browser sheet (plans/108). Applying stays the button above. */}
-            <TextLink label="About hosting" onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
+            <TextLink label={own.aboutHosting} onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
           </>
         )}
       </Card>
@@ -188,8 +198,8 @@ export default function HostingScreen() {
       {page.accounts ? (
         <Card>
           <Heading>{page.accounts.title}</Heading>
-          {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>None yet.</Words>}
-          <Button label={page.accounts.list.length > 0 ? "My accounts" : "How to connect an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+          {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>{own.noAccounts}</Words>}
+          <Button label={page.accounts.list.length > 0 ? own.accounts : own.howToConnect} kind="plain" onPress={() => router.push("/hosting/accounts")} />
         </Card>
       ) : null}
 
@@ -197,17 +207,17 @@ export default function HostingScreen() {
         <Card>
           <Heading>{page.photo.title}</Heading>
           <Photo photoId={page.photo.id} name={profile?.displayName ?? ""} />
-          <Button label={page.photo.locked ? "About my photo" : page.photo.id ? "Change or remove my photo" : "Choose a photo"} kind="plain" onPress={() => router.push("/hosting/photo")} />
+          <Button label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} kind="plain" onPress={() => router.push("/hosting/photo")} />
         </Card>
       ) : null}
 
       {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
       {/* Her requests, always: the home screen shows the way only while one waits, and "Earlier requests" with "Invite" are there too (plans/155, part 3). */}
-      {profile ? <Button label="Requests for calls" kind="plain" onPress={() => router.push("/requests")} /> : null}
-      {profile ? <Button label="Available hours" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-      {profile ? <Button label="Getting paid: my payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+      {profile ? <Button label={requests} kind="plain" onPress={() => router.push("/requests")} /> : null}
+      {profile ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+      {profile ? <Button label={own.payouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
       {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
-      {profile ? <Button label="My earnings" kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
+      {profile ? <Button label={own.earnings} kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
 
       <Card>
         <Heading>{rules.cancel.title}</Heading>
@@ -222,7 +232,7 @@ export default function HostingScreen() {
         <Heading>{rules.verified.title}</Heading>
         <Tick label={rules.verified.label} checked={chosenVerified} onChange={setVerified} />
         <Words soft>{rules.verified.hint}</Words>
-        <Button label="Save" kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
+        <Button label={save} kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
       </Card>
     </Page>
   );

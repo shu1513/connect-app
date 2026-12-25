@@ -39,6 +39,7 @@ import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
 import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
+import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -96,6 +97,8 @@ export const APP_AREAS = {
   "id-check": ID_CHECK_WORDS,
   /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** The Hosting screen's own rows and headings, and "Getting started" (piece 3c): the same. The server sends most of it with the screen; what a host agrees to when she applies and what a step is refused with are the server's to say (the areas "host-terms" and "hosting-refusals"), and are not carried here. */
+  hosting: HOSTING_FRAME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

@@ -7,7 +7,8 @@ import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
@@ -330,9 +331,9 @@ export default function HostProfileScreen() {
       {applying ? (
         <Card>
           {agreements.map((one) => (
-            <TextLink key={one.name} label={`Read the ${one.title}`} onPress={() => void openWebsite(one.href)} />
+            <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}
-          <Tick label={tickWords(rules.tick, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
+          <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
         </Card>
       ) : null}
 
