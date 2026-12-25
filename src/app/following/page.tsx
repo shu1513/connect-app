@@ -137,7 +137,8 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                         return (
                           <label key={list} className="flex items-center gap-2">
                             {before !== "" && <span className="whitespace-nowrap">{before}</span>}
-                            <select name={list} defaultValue={saved === null ? "" : String(saved / 60)} className={`${warm.input} w-auto`}>
+                            {/* A language that puts a list before its words leaves that list no words of its own: the whole sentence's words name it then. English is as it was. */}
+                            <select name={list} defaultValue={saved === null ? "" : String(saved / 60)} aria-label={before === "" ? [...row.lists.map((each) => each.words), row.after].filter(Boolean).join(" ") || undefined : undefined} className={`${warm.input} w-auto`}>
                               <option value="">{said.anyTime}</option>
                               {hours.map(({ hour, label }) => (
                                 <option key={hour} value={hour}>

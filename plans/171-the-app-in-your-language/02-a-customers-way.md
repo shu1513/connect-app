@@ -341,3 +341,63 @@ the signed-out box now takes from the sign-up words are the same English as befo
 change. (CodeRabbit did read piece 2b, pull request 644: no points.)
 
 No new point for the lawyer in this piece.
+
+### Piece 2f: following and "Notify me" (24 December 2026)
+
+Kenji follows Maya and asks to be told when she has a time on Tuesday morning. After the next "translate"
+he reads all of that in Japanese: the page "Hosts I follow" with each host's row, the email choices ("only
+between … and …"), "Save", "Unfollow", the list "Waiting for a time", the small week of "Notify me" with
+"Show the whole day", "Notify me", "Change", "Stop", the notices ("Saved.", "Stopped.", "Your choice of
+emails was saved."), and what following and waiting refuse with ("You can follow up to 200 hosts. Unfollow
+one first."). 62 sentences in five new areas: `following` (32), `following-web` (2, only the website: the
+diary tick and the sentence about each kind of email), `following-refusals` (10), `notify` (15),
+`notify-refusals` (3). The apps say `following`, `notify` and the refusals.
+
+- **The small week starts on the reader's day**, as her month calendar does since piece 2e.
+- **An hour is written the device's own way** where the device's language is the page's ("2 p.m." on a
+  Mexican phone that reads Spanish, where Spanish alone writes "14"). This was Astra's waiting point from
+  piece 2a. English reads "12 am" to "11 pm" to the letter, as before.
+- "only between [hour] and [hour]" is one sentence with two marks, so a language can put the two lists in
+  its own order. A copy of the apps built before today still gets the two English halves.
+- A notice after a step on the website is written in the reader's language at once and travels in the
+  address, signed as before.
+
+**What stays English on these screens, on purpose:**
+
+- All 62 sentences in every language, until the founder says "translate".
+- The letters of the week bars beside a followed host ("T F S S M T W") and their name for a screen
+  reader: piece 2c, which owns the week bars on Home.
+- A host's side of "Notify me" ("4 people are waiting for a time with you", her hours screen): part 3.
+- The emails and phone notifications about an open time: part 5, untouched here.
+
+**Checked:** 213 test files with 3,136 tests on the website, 43 suites with 629 tests in the apps; types and
+lint; the full build; the apps' export; on the private database `language-check`, `time-waits-check`,
+`app-hosts-check` and `app-people-check`, all "All checks passed". `projects-hidden-check` passes all its
+checks about the Following page's ticks (the test server was started with a follow-emails test address for
+this); four of its checks fail for reasons outside this piece: the question before a block names "monthly
+contribution" while projects are off (plan 172's box, drawn in the page), and the test admin's second
+login step is not set up on the private database. Looked at with the marks on, in German: the Following
+page and the "Notify me" box on the website, the iPhone simulator and the Android test phone (every moved
+sentence between the marks, Monday first, "09 Uhr"); and the Following page in English, word for word as
+before.
+
+**The security check's point, taken.** A device's own language tag arrives in a request. It is now cut down
+to the page's language and a region before an hour is written its way, and the list of kept date writers
+has an end, so a stranger's made-up tags cannot fill the server's memory.
+
+**Astra's read of piece 2f (GPT-6.3 Astra, high).** It found all 62 sentences, 13 refusals and the door's
+answers (also for an older copy of the apps) unchanged in English. Four points; one taken:
+
+1. *Taken:* in a language that puts an hour list before its words, that list had no name for a screen
+   reader. The sentence's words name it then; English is as it was.
+2. *Waits:* an hour follows the device's region, not its own 12- or 24-hour switch. On purpose: the server
+   must write the same hour as the device, and it only knows the region.
+3. *Waits:* a notice in an address stays in the language it was written in, if the address is opened
+   again after the language was changed.
+4. *Waits:* the same two-languages-for-a-minute point as in piece 2e, for the apps' Following screen.
+
+**The second read of this pull request (Claude's own).** CodeRabbit is still at its limit, so I read the
+server side myself (the steps, the door's routes, the refusals) and compared the moved notices with their
+English before. Nothing further to change.
+
+No new point for the lawyer in this piece.
