@@ -17,6 +17,7 @@ import { canMarkDay, cutToLimits, fieldsOf, type Marked, markedLineSaid, markLim
 import { dayOf } from "@/lib/home/rules";
 import { clockSaid, TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
 import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
+import { BAR_ROOM } from "./bar-room";
 import { columnUnder } from "./from-start";
 import { useDateLocale, usePageLanguage } from "./page-language";
 import { weekStart } from "./week-start";
@@ -289,7 +290,7 @@ export function ProposeTimes({
             {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
           </p>
           <div className="mt-3 text-xs select-none">
-            <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
+            <div className={`grid overflow-hidden ${BAR_ROOM}`} style={acrossDays}>
               <div />
               {days.map((one) => (
                 <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"} ${canMark(one) ? "" : "opacity-50"}`}>
@@ -297,7 +298,7 @@ export function ProposeTimes({
                 </div>
               ))}
             </div>
-            <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-mark-window>
+            <div ref={hoursWindow} className={`overflow-y-auto py-1 ${BAR_ROOM}`} style={{ maxHeight: windowAtMost }} data-mark-window>
               <div ref={grid} className="relative grid" style={acrossDays} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerDone} onPointerCancel={pointerDone} onClick={tapped} data-mark-grid>
                 <div className="relative" style={{ height: HEIGHT }}>
                   {Array.from({ length: 24 }, (_, index) => (

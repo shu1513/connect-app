@@ -3,6 +3,7 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeepWeek } from "@/lib/booking/kept-times";
 import type { KeepHints } from "@/lib/home/kept-time-words";
+import { BAR_ROOM } from "@/components/bar-room";
 import { columnUnder } from "@/components/from-start";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
@@ -241,8 +242,8 @@ export function PickWeek({
         </div>
       </div>
       <div className="mt-3 text-xs select-none">
-        {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar, so every name stands exactly over its day. */}
-        <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
+        {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar (`BAR_ROOM`), so every name stands exactly over its day. */}
+        <div className={`grid overflow-hidden ${BAR_ROOM}`} style={acrossDays}>
           <div />
           {days.map((one) => (
             <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"} ${canPut(one) ? "" : "opacity-50"}`}>
@@ -250,7 +251,7 @@ export function PickWeek({
             </div>
           ))}
         </div>
-        <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-keep-window>
+        <div ref={hoursWindow} className={`overflow-y-auto py-1 ${BAR_ROOM}`} style={{ maxHeight: windowAtMost }} data-keep-window>
           <div ref={grid} className="relative grid" style={acrossDays} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerDone} onPointerCancel={pointerDone} onClick={tapped} data-keep-grid>
             <div className="relative" style={{ height: HEIGHT }}>
               {Array.from({ length: 24 }, (_, index) => (

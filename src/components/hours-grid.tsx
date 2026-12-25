@@ -39,6 +39,7 @@ import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
+import { BAR_ROOM } from "./bar-room";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 
@@ -53,14 +54,6 @@ const HOUR = CALENDAR.hourPixels;
 const HEIGHT = 24 * HOUR;
 /** How tall the window of hours may be: as tall as the screen has room for, and never less than eight hours. */
 const WINDOW_AT_MOST = `max(${8 * HOUR}px, calc(100dvh - 18rem))`;
-/**
- * The room both boxes keep at their far side for a scroll bar, so every day's name stands exactly over its day. A
- * scroll bar that is always drawn gets its own room from the browser. One that only shows while she scrolls (a
- * Mac with a trackpad) is drawn over the page, about 17 dots wide, and takes a press of the mouse while it shows:
- * without room of its own it lay over the last day's edge, where the numbers of the people who wait stand, and a
- * press on such a number moved the calendar by a page. A finger cannot press a scroll bar, so a phone keeps its width.
- */
-const BAR_ROOM = "pe-1 [scrollbar-gutter:stable] [@media(pointer:fine)]:pe-5";
 const hourLines = { backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, transparent 1px)", backgroundSize: `100% ${HOUR}px` };
 const stripes = { backgroundImage: "repeating-linear-gradient(135deg, rgba(87,83,78,0.28) 0 4px, rgba(231,229,228,0.55) 4px 9px)" };
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
