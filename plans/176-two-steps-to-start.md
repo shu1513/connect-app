@@ -298,5 +298,7 @@ her own payout form again.
 - **Astra's points on the code that were not taken** (25 December 2026): an older copy of the phone app is still
   sent "Accept" while her payouts are open (it would otherwise show only "Decline" with no word why; a press is
   refused in the sentence that says what to do); the list does not stay for a host who hid her own page; the email
-  about a new request names her payouts and not an ID check that is still open at Stripe beside them.
+  about a new request names her payouts and not an ID check that is still open at Stripe beside them; a press whose
+  answer from Stripe was lost is refused when tried again from another page within a day (the cure would have let
+  someone start more checks than the three tries allow).
 - **The Android phone** was not walked in this change; the iPhone simulator was.

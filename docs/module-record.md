@@ -25032,11 +25032,13 @@ version shown, before Stripe is asked. Seven points. Taken:
   /identity/done/stay, whose link opens no screen of the app (`connect://stay`, mobile/src/app/+native-intent.ts),
   so she stays where she pressed the button; the app closes the first sheet when that link arrives and opens the
   payout form. Walked again on the simulator after the fix.
-- A press whose answer from Stripe was lost, tried again from another page, would have been refused by Stripe for a
-  day (same key, other return address). The key now also carries where Stripe returns to.
 - After each sheet the app asks Stripe how the check and the account stand, so the screen read next is up to date.
 - A paused account gets no button under line 2 on the website (the press only led to the page about the pause).
-Not taken, with the reason: "Accept" still sent to an installed older copy of the app while payouts are open (that
+Not taken, with the reason: a press whose answer from Stripe was lost, tried again from ANOTHER page within a day,
+is refused by Stripe (same key, other return address). Putting the return address into the key was tried and taken
+out again: the automatic security check of the commit showed that presses sent at the same moment from several
+pages would then each start a check of their own, past the three tries a person has, and each check costs money.
+From the page she first pressed on, a second press works. Also not taken: "Accept" still sent to an installed older copy of the app while payouts are open (that
 copy would otherwise show only "Decline" with no word why; pressed, "Accept" is refused in the sentence that says
 what to do); the list going away for a host who hid her own page and finished both steps (hiding is her own switch,
 which stands on the same page); the email about a new request not naming an ID check that is still open at Stripe
