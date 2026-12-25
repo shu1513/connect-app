@@ -22,7 +22,6 @@ import { couldNotSendWords, earningsReminderWords, uncollectedWords, type Uncoll
 // them, in her language; the English of each is to the letter what it was.
 
 const nothing: UncollectedFacts = { sent: null, charge: null, notSent: null, checking: null, checkingCharge: null, abroad: false };
-const LINKS = { pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" };
 
 /** A made-up language's words of an area: the translations named, English for the rest. */
 const german = <T,>(english: T, translations: Translations): T => translated(english, translations);
@@ -45,7 +44,6 @@ const GERMAN: PayoutEmailSaid = payoutEmailIn(
       "reasons.account_closed": [PAYOUT_EMAIL.reasons.account_closed, "das Bankkonto ist geschlossen"],
       readySubject: [PAYOUT_EMAIL.readySubject, "Du kannst jetzt Zahlungen erhalten"],
       ready: [PAYOUT_EMAIL.ready, "Du kannst jetzt Zahlungen erhalten."],
-      readyHoursLive: [PAYOUT_EMAIL.readyHoursLive, "Deine freien Zeiten sind jetzt sichtbar. Du kannst jetzt Zahlungen erhalten."],
       topPriceQuestion: [PAYOUT_EMAIL.topPriceQuestion, "Ein Mensch liest, was du an {supportEmail} schreibst."],
     }),
     terms: german(PAYOUT_EMAIL_TERMS, {
@@ -97,7 +95,7 @@ describe("the two areas", () => {
     expect(AREAS["payout-email"]).toBe(PAYOUT_EMAIL);
     expect(AREAS["payout-email-terms"]).toBe(PAYOUT_EMAIL_TERMS);
     expect(words("en", "payout-email")).toBe(PAYOUT_EMAIL);
-    expect(sentencesOf(PAYOUT_EMAIL)).toHaveLength(20);
+    expect(sentencesOf(PAYOUT_EMAIL)).toHaveLength(19);
     expect(sentencesOf(PAYOUT_EMAIL_TERMS)).toHaveLength(37);
     for (const { name, english } of [...sentencesOf(PAYOUT_EMAIL), ...sentencesOf(PAYOUT_EMAIL_TERMS)]) expect(faultsOfEnglish(english), name).toEqual([]);
   });
@@ -359,8 +357,7 @@ describe("the same emails for a German receiver (made-up translations, sentences
   });
 
   it("\"You can now receive payments\", and her price that came down", () => {
-    expect(payoutsReadyWords({ name: "Maya", hoursLive: true, ...LINKS }, GERMAN)).toEqual({ subject: "Du kannst jetzt Zahlungen erhalten", text: "Hallo Maya,\n\nDeine freien Zeiten sind jetzt sichtbar. Du kannst jetzt Zahlungen erhalten.\n\nhttps://x.test/h/maya" });
-    expect(payoutsReadyWords({ name: "Maya", hoursLive: false, ...LINKS }, GERMAN).text).toBe("Hallo Maya,\n\nDu kannst jetzt Zahlungen erhalten.\n\nhttps://x.test/host");
+    expect(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, GERMAN)).toEqual({ subject: "Du kannst jetzt Zahlungen erhalten", text: "Hallo Maya,\n\nDu kannst jetzt Zahlungen erhalten.\n\nhttps://x.test/host" });
     expect(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", GERMAN)).toEqual({
       subject: `$1,500.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`,
       text: [
@@ -438,9 +435,9 @@ describe("no word of these emails is written outside a sentence of an area", () 
     for (const deleted of [false, true]) look(cameBackWords({ amount: "A$84.55", deleted, supportEmail: "help@example.com" }, WRAPPED), { deleted });
     for (const failureCode of [null, "no_account", "account_closed", "account_frozen", "invalid_account_number", "incorrect_account_holder_name", "could_not_process"])
       for (const cannotSignIn of [false, true]) for (const earlier of [false, true]) look(payoutCameBackWords({ amount: "£31.20", failureCode, cannotSignIn, earlier, supportEmail: "s@e.example" }, WRAPPED), { failureCode, cannotSignIn, earlier });
-    for (const hoursLive of [true, false]) look(payoutsReadyWords({ name: "Maya", hoursLive, ...LINKS }, WRAPPED), { hoursLive });
+    look(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, WRAPPED), "payouts ready");
     look(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", WRAPPED), "top price");
-    expect(readings).toBe(256 + 2 + 1 + 2 + 28 + 2 + 1);
+    expect(readings).toBe(256 + 2 + 1 + 2 + 28 + 1 + 1);
   });
 
   it("and every sentence of the two areas is written by some email", () => {
@@ -457,7 +454,7 @@ describe("no word of these emails is written outside a sentence of an area", () 
     keep(earningsReminderWords({ name: "Tom", amount: "A", link: "https://connect.test/host" }, WRAPPED));
     for (const deleted of [false, true]) keep(cameBackWords({ amount: "A", deleted, supportEmail: "E" }, WRAPPED));
     for (const failureCode of [null, ...Object.keys(PAYOUT_EMAIL.reasons)]) for (const cannotSignIn of [false, true]) for (const earlier of [false, true]) keep(payoutCameBackWords({ amount: "A", failureCode, cannotSignIn, earlier, supportEmail: "E" }, WRAPPED));
-    for (const hoursLive of [true, false]) keep(payoutsReadyWords({ name: "Maya", hoursLive, ...LINKS }, WRAPPED));
+    keep(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, WRAPPED));
     keep(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", WRAPPED));
     const all = written.join("\n");
     for (const { name } of sentencesOf(PAYOUT_EMAIL)) expect(all, name).toContain(`«email.${name}: `);

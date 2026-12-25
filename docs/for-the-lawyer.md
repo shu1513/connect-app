@@ -7284,6 +7284,11 @@ nobody but the founder can see any of it):**
   some laws want given in writing a person understands. May these four be translated while
   the notice is English? Must the notice then be translated too, and must the language be
   recorded?
+  *Changed on 25 December 2026 (plan 176, section 123):* the tick and the long line are no
+  longer on the page. The group is now the line "By continuing you agree to the Identity
+  Check Notice." (the notice's name is the link), the buttons "Confirm my ID" and "Start a
+  new check", and the tick's old sentence, which is still sent to older copies of the phone
+  app. The Privacy Policy draft of 25 December no longer quotes a button by name.
 - 30. "My yearly statement" (piece 3j; website only). Once translated, a host reads her
   statement in her language. The PAGE says: "This is a summary for your own records. It is
   not a tax form. You are responsible for reporting your own earnings.", the column names
@@ -8010,6 +8015,12 @@ live (she has set none, or her page is not public), the email says only "You can
 payments." and leads to her Hosting page. A host who reads "Your payout account is ready." on
 a screen of hers first gets no email.
 
+*Changed on 25 December 2026 (plan 176, section 123):* people can now ask a host before Stripe
+has approved her, so the sentence "Your available hours are now live." is gone. The email is
+"You can now receive payments." alone, with one link: to her requests when one waits for her,
+to her Hosting page otherwise. The question below about that sentence no longer arises; the
+first half of the question stays.
+
 **How we treat it.** As an email about her own account, like the emails about a booked call
 or a payment: it goes to hosts in every country, it carries no postal address, no word
 "Advertisement" and no way to stop it, and it is sent whether or not she has stopped
@@ -8019,3 +8030,57 @@ advertising emails (section 115).
 from, or could the sentence "Your available hours are now live" with the link to her page
 make it advertising somewhere? If so, should that email be left to the United States, or
 carry the lines an advertising email carries?
+
+## 123. Two steps to start: one line of consent before the ID check, no tick, and requests before Stripe has approved a host (new, plan 176, 25 December 2026; asked for by the founder; built on the website and in the phone apps)
+
+**What is built.** A new host now reads two steps in place of six: "Set up your page" and
+"Confirm who you are and set up payouts". Three things changed with it.
+
+*The consent before the ID check.* Until now our page "Confirm who I am" showed the Identity
+Check Notice in full in a box, then a box to tick ("I am doing this check myself, with my own
+ID. If I host calls, I am the person customers will see on them. If someone else manages my
+page, they must hand this step to me."), then the button "I agree, continue to Stripe". Now
+there is one button, "Confirm my ID and set up payouts" (or "Confirm my ID" where only the
+check is left), and one small line under it: "By continuing you agree to the Identity Check
+Notice." The notice's name is a link that opens the notice. Nothing is ticked. The same line
+stands under every button that starts an ID check: on the Hosting page, on a host's requests,
+on the page "Confirm who I am" (which a customer also uses), and in the phone apps. What is
+recorded is unchanged: the version of the notice, the person and the moment, written down
+before Stripe is asked for anything. Stripe then shows its own consent screen, as before.
+
+*The promise that the check is her own.* The sentence of the old tick stands word for word in
+section 6 of the Identity Check Notice, which now says: "By pressing the button you also
+promise: ...". So she still agrees to it, with the notice; she no longer ticks it by itself.
+
+*Requests before Stripe has approved her.* Until now nobody could ask a host for a call before
+Stripe had approved her payout account. Now a customer (Sam) can ask a host (Maya) as soon as
+her page is live and she has hours. Maya cannot accept until she has passed the ID check and
+Stripe has approved her payout account; the server refuses it, and the button for both stands
+where "Accept" would be. Sam's card is saved when he asks, as for every request, and nothing
+is held or charged before she accepts. If she does not accept within 24 hours, the request
+ends by itself, as every unanswered request does, and Sam is told so in the usual words. Sam
+is not told that this host could not accept yet. "Call now", a time she sets aside for one
+person, a time she proposes, and calls with member time still need the approved account.
+
+**What we changed in the agreements.** Three drafts that had never been online were corrected
+in place (so nobody is asked to accept anything again): the Identity Check Notice of
+23 December 2026 (the opening, section 1 and section 6: the notice is "linked beside every
+button that starts an identity check", and pressing the button is the agreement and the
+promise), the Host Agreement of 23 December 2026 (section 2.1: "People can ask you for a call
+once your calendar is set up. To accept a request for a paid call you also need a payout
+account that Stripe has approved."), and the Privacy Policy of 25 December 2026 (the table
+row on the selfie no longer quotes the old button's name).
+
+**The questions.**
+
+1. Is "By continuing you agree to the Identity Check Notice." with a link, beside the button,
+   a valid written release for face data in Illinois, Texas and Washington, and a valid
+   explicit consent in the European Union and the United Kingdom, now that the notice is not
+   shown in full and nothing is ticked? If not, what is the least that must be on the screen?
+2. The promise "I am doing this check myself, with my own ID" is no longer ticked by itself.
+   Is agreeing to the notice that holds it enough against a manager who does the check for a
+   creator?
+3. Sam can now ask a host whom Stripe has not approved yet, and may get no call because of it
+   (his request then ends after 24 hours, and nothing was charged). Does anything have to be
+   said to him before he asks? His card is saved at that moment under the same words as for
+   every request.

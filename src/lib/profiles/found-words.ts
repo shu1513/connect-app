@@ -26,7 +26,8 @@ type Found = { displayName: string; about: string; socials: Account[] };
 type First = { minutes: number; pricePer15Cents: number } | null;
 
 /**
- * Whether her page invites a stranger to book (rule 8): she takes calls, she can be paid, requests are not switched
+ * Whether her page invites a stranger to book (rule 8): she takes calls, she can be asked (also before Stripe has
+ * approved her payout account: plans/176, part 2), requests are not switched
  * off, and she has hours that are not only for her members. `offer` is the page's own answer for the person
  * looking, so someone she has blocked is never told more here than on the page (rule 9). `today` is the day in her
  * own time zone: a date that has passed is no hours. A price of zero (a page from before 19 November 2026) is no
@@ -34,7 +35,7 @@ type First = { minutes: number; pricePer15Cents: number } | null;
  */
 export function canBeAsked(
   offer: {
-    canTakePaid: boolean;
+    takesRequests: boolean;
     pricePer15Cents: number;
     lengths: readonly number[];
     weekly: ReadonlyArray<{ membersOnly: boolean }>;
@@ -43,7 +44,7 @@ export function canBeAsked(
   requestsOff: boolean,
   today: string,
 ): boolean {
-  if (!offer || requestsOff || !offer.canTakePaid || offer.pricePer15Cents <= 0 || offer.lengths.length === 0) return false;
+  if (!offer || requestsOff || !offer.takesRequests || offer.pricePer15Cents <= 0 || offer.lengths.length === 0) return false;
   return offer.weekly.some((hours) => !hours.membersOnly) || offer.dates.some((date) => date.day >= today && date.hours.some((hours) => !hours.membersOnly));
 }
 

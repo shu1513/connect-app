@@ -332,6 +332,13 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Confirm who I am" } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request." } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: undefined } } })).toBe(false);
+    // The one button in the place of Accept (plans/176): a server from before it sends none; one that starts an ID check comes with its notice.
+    const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-05", href: "/identity-notice?version=2026-12-05" };
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: null } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "payouts", button: "Set up payouts", agree: null } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree: null } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "payouts", button: "", agree: null } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, note: { title: "About Ann" } } })).toBe(false);
     expect(isBooking({ ...forHost, block: { label: "Block Ann" } })).toBe(false);
     expect(isBooking({ ...forHost, role: "admin" })).toBe(false);
@@ -406,6 +413,10 @@ describe("where an identity check stands", () => {
     expect(isIdentity({ ...identity, button: null, tries: null, notice: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: "…" })).toBe(false);
     expect(isIdentity(identity)).toBe(true);
+    // The one small line under the button (plans/176, part 4): a text or nothing; a server from before it sends none.
+    expect(isIdentity({ ...identity, agreeLine: "By continuing you agree to the <notice>Identity Check Notice</notice>." })).toBe(true);
+    expect(isIdentity({ ...identity, agreeLine: null })).toBe(true);
+    expect(isIdentity({ ...identity, agreeLine: 7 })).toBe(false);
     // The box that is ticked before a check: a button without its sentence is no answer; with no button it is not needed.
     expect(isIdentity({ ...identity, own: null })).toBe(false);
     expect(isIdentity({ ...identity, own: " " })).toBe(false);

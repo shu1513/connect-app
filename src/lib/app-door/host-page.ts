@@ -174,7 +174,7 @@ export async function hostPageFor(
   // "Tell me when a time opens" (plans/149, part 3), by the rule of the website's page: for the length of the ordinary
   // calendar, or of the member's own when only that one can be booked; never on her own page, nor for someone who blocked her.
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
-  const waitLength = offer && page.chosen && offer.canTakePaid ? page.chosen : memberCanBook ? page.memberChosen : null;
+  const waitLength = offer && page.chosen && offer.takesRequests ? page.chosen : memberCanBook ? page.memberChosen : null;
   const waitShown = Boolean(waitLength) && viewer?.id !== profile.userId && visits.signedInId !== profile.userId && !viewerBlocks && !(await siteSwitches()).timeWaitsOff;
   const waitMine = waitShown && viewer ? await waitOf(viewer.id, profile.userId) : null;
   // A first joining at its card step is nobody's membership yet: shown only where the apps may take that payment.

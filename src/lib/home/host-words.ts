@@ -81,10 +81,13 @@ export function askTitleSaid(words: typeof HOST_WORDS, member: boolean, availabl
   return member ? words.askOrdinary : availableNow ? words.askLater : say(words.askTitle, { name }, language);
 }
 
-/** Why nothing can be asked for, when nothing can: she takes no calls now, or cannot be paid yet. Null when she can be asked. */
-export function notTakingSaid(words: typeof HOST_WORDS, name: string, offer: { canTakePaid: boolean } | null, chosen: number | null, language: string): string | null {
+/**
+ * Why nothing can be asked for, when nothing can: she takes no calls now, or charges while payments are switched
+ * off. Null when she can be asked, which she can be before Stripe has approved her payout account (plans/176, part 2).
+ */
+export function notTakingSaid(words: typeof HOST_WORDS, name: string, offer: { takesRequests: boolean } | null, chosen: number | null, language: string): string | null {
   if (!offer || !chosen) return say(words.notTakingNow, { name }, language);
-  return offer.canTakePaid ? null : say(words.notTakingYet, { name }, language);
+  return offer.takesRequests ? null : say(words.notTakingYet, { name }, language);
 }
 
 /** One length in a list to choose from, with its price: "30 minutes, $40.00". Both are handed in as they are written for this reader. */

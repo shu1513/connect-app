@@ -5,11 +5,12 @@ import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWo
 import { APP_NAME } from "@/lib/home/app-name";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
-const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
+const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts })[0].note;
 
 describe("the words of the Hosting page, as the website and the app both say them", () => {
   it("the sentences the website's page has always shown, to the letter", () => {
-    expect(HOSTING_WORDS.startIntro).toBe("People can ask you for a call once these steps are done.");
+    // plans/176-two-steps-to-start.md: people can ask her before step 2, which she needs to accept.
+    expect(HOSTING_WORDS.startIntro).toBe("You need step 2 to accept a call.");
     expect(HOSTING_WORDS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     // (Her profile's form, where her page stands, the cancelling rule and "Who can ask me for a call": ./host-profile-words.test.ts, plans/171, piece 3d.)
@@ -52,28 +53,37 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(only.text).toContain("our team may look at your ID picture at Stripe");
   });
 
-  it("\"Getting started\" for someone who has not applied: five steps, the account's waits for the profile", () => {
+  // plans/176-two-steps-to-start.md, part 1.
+  it("\"Getting started\" for someone who has not applied: two steps, and only her profile to go to", () => {
     const steps = gettingStarted(nobody);
-    // plans/82: the page goes live after the proven account; the identity check comes after that, before the first call.
-    expect(steps.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "calendar"]);
+    expect(steps.map((step) => step.key)).toEqual(["page", "accept"]);
     expect(steps.every((step) => !step.done)).toBe(true);
-    expect(steps[0]).toEqual({ key: "profile", done: false, text: "Fill in your profile.", go: "My host profile" });
-    // The sentence keeps the everyday word; its link has the page's name (plans/75-easier-to-use.md, choice S).
-    expect(steps[4]).toEqual({ key: "calendar", done: false, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Available hours" });
-    expect(steps[1]).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", note: "You can do this once your profile is sent (step 1)." });
-    expect(steps[2].text).toBe("Your page goes live.");
-    expect(steps[2].note).toBe("This happens by itself after steps 1 and 2.");
-    expect(steps[3]).toEqual({ key: "identity", done: false, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." });
+    // Before her profile there is nowhere to go for her accounts or her hours.
+    expect(steps[0]).toEqual({ key: "page", done: false, text: "Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.", missing: ["profile"] });
+    // She has no price yet, and will have one (no price of zero can be set): the line names both.
+    expect(steps[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts.", open: { identity: true, payouts: true } });
+    expect(gettingStarted({ ...nobody, status: "pending", paid: true })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts.", open: { identity: true, payouts: true } });
+    // A host whose price is zero (a few old test hosts have one): the ID check alone.
+    expect(gettingStarted({ ...nobody, status: "pending" })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are.", open: { identity: true, payouts: false } });
   });
 
-  it("the third step says that the proven account is missing, never the identity check and never that someone will look", () => {
-    expect(noteOf({ status: "pending" })).toBe("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).");
-    expect(noteOf({ status: "pending", identityPassed: true })).toBe("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).");
+  it("step 1 names what is still missing, and is done with her profile, one proven account and hours", () => {
+    expect(gettingStarted({ ...nobody, status: "pending" })[0].missing).toEqual(["account", "calendar"]);
+    expect(gettingStarted({ ...nobody, status: "approved", proven: true })[0].missing).toEqual(["calendar"]);
+    expect(gettingStarted({ ...nobody, status: "approved", hasHours: true })[0].missing).toEqual(["account"]);
+    const done = gettingStarted({ ...nobody, status: "approved", proven: true, hasHours: true })[0];
+    expect([done.done, done.missing, done.note]).toEqual([true, [], undefined]);
+  });
+
+  it("the line under step 1 stands only while something keeps her page from showing, and never says that someone will look", () => {
+    // The proven account is missing: the links under the line say so, no sentence does.
+    expect(noteOf({ status: "pending" })).toBeUndefined();
+    expect(noteOf({ status: "pending", identityPassed: true })).toBeUndefined();
     // The account is proven and the page still waits: a paused account is the one thing left that keeps a page from going live. The identity check is not.
-    expect(noteOf({ status: "pending", proven: true, paused: true })).toBe("Step 2 is done. Your page goes live when your account is no longer paused.");
-    expect(noteOf({ status: "pending", proven: true })).toBe("Step 2 is done. If your page is not live in a few minutes, contact support.");
-    expect(noteOf({ status: "pending", identityPassed: true, proven: true })).toBe("Step 2 is done. If your page is not live in a few minutes, contact support.");
-    // A declined page is not promised another look after an edit (decision 26).
+    expect(noteOf({ status: "pending", proven: true, paused: true })).toBe("Your page goes live when your account is no longer paused.");
+    expect(noteOf({ status: "pending", proven: true })).toBe("If your page is not live in a few minutes, contact support.");
+    expect(noteOf({ status: "pending", identityPassed: true, proven: true })).toBe("If your page is not live in a few minutes, contact support.");
+    // A declined page is not promised another look after an edit (plans/62, decision 26).
     expect(noteOf({ status: "declined" })).toBe("Your page was not approved. Contact support if you think this is a mistake.");
     expect(noteOf({ status: "suspended" })).toBe("Your page is suspended. Contact support if you think this is a mistake.");
     expect(noteOf({ status: "approved" })).toBeUndefined();
@@ -81,16 +91,17 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(noteOf({ status: "pending", proven: true, paused: true, underage: true })).toBe("Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong.");
   });
 
-  it("payouts are a step only for a host who charges; with a profile the account's step leads somewhere", () => {
-    const paid = gettingStarted({ ...nobody, status: "approved", paid: true, payoutsReady: true, hasHours: true });
-    expect(paid.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "payouts", "calendar"]);
-    expect(paid.find((step) => step.key === "payouts")).toEqual({ key: "payouts", done: true, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" });
-    expect(paid.find((step) => step.key === "account")).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", go: "My social media accounts" });
-    expect(paid.find((step) => step.key === "approval")?.done).toBe(true);
+  it("step 2 is done with the ID check and, for a host who charges, payouts Stripe has approved", () => {
+    const host = { ...nobody, status: "approved", proven: true, hasHours: true, paid: true };
+    expect(gettingStarted({ ...host, identityPassed: true })[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
+    expect(gettingStarted({ ...host, payoutsReady: true })[1]).toMatchObject({ done: false, open: { identity: true, payouts: false } });
+    expect(gettingStarted({ ...host, identityPassed: true, payoutsReady: true })[1]).toMatchObject({ done: true, open: { identity: false, payouts: false } });
+    // A host whose price is zero needs no payout account.
+    expect(gettingStarted({ ...host, paid: false, identityPassed: true })[1]).toMatchObject({ done: true, text: "Confirm who you are." });
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
-    const all = [...Object.values(HOSTING_WORDS), ...gettingStarted(nobody).flatMap((step) => [step.text, step.note ?? "", step.go ?? ""]), ...[true, false].flatMap((a) => Object.values(hostBoxWords({ agreementOnly: a, acceptedBefore: a })))].join(" ").toLowerCase();
+    const all = [...Object.values(HOSTING_WORDS), ...gettingStarted(nobody).flatMap((step) => [step.text, step.note ?? ""]), ...[true, false].flatMap((a) => Object.values(hostBoxWords({ agreementOnly: a, acceptedBefore: a })))].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 });

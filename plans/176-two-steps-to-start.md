@@ -14,7 +14,8 @@ entire thing is unnecessary for the user/host to see and read, even the tick box
 any of them, can't we include everything in our existing implicit agreement?" Then: "so really, we can remove the
 entire 'Our ID page notice and tick'. The whole page can go. do you want to do the plan flow first?"
 
-**Not built yet.** This is the plan. The choices marked "the founder's to say" wait for his word.
+**Built on 25 December 2026** (website and both phone apps; docs/module-record.md, "Two steps to start"). The
+founder said to take the three points under "The founder's to say" as the plan writes them.
 
 ## Today
 
@@ -284,3 +285,15 @@ her own payout form again.
   itself already reaches her as today.
 - **"Call now" before Stripe has approved her.** A call would start with nobody able to pay her.
 - **A "Publish" button.** Her page goes live by itself after step 1, as today.
+- **A lowest app version for the new screens.** Not needed: the server sends an installed copy of the phone app
+  the six old steps, the notice in full and the old box's sentence beside the new parts, and no longer asks for the
+  tick. An old copy shows the old list and still works; a new build shows the two lines.
+- **A second link in the email about a new request.** The email names what she still needs and says "The button is
+  on that page."; the page is her requests, whose address the email already carries. (A host whose check is still
+  open at Stripe keeps the link to "Confirm who I am", where its state is shown.)
+- **The short line 2 for someone with no profile yet.** Only an old host whose price is zero reads "Confirm who you
+  are." alone. Someone who has not sent her profile will have a price, so her line 2 names both.
+- **The Privacy Policy draft of 25 December** quoted the old button; it was corrected in place with the two other
+  drafts, since none of the three is online.
+- **A walk of the two sheets on a phone.** The website's passing on was walked in a real browser with Stripe's test
+  pages; the apps' two sheets were not walked on a phone or a simulator in this change.

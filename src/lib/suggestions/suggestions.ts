@@ -150,7 +150,7 @@ export async function seenBy(hostIds: string[], now: Date): Promise<Map<string, 
  */
 async function openTimeOf(host: string, now: Date): Promise<OpenTime> {
   const offer = await offerOf(host);
-  if (!offer || !offer.canTakePaid) return { availableNow: false, nextOpen: null };
+  if (!offer || !offer.takesRequests) return { availableNow: false, nextOpen: null };
   // The full question about "available now" costs several more reads: it is asked only of a host who says they are.
   const [instant, times] = await Promise.all([isAvailableNow(offer, now) ? instantOffer(host, now) : null, openTimes(offer, Math.min(...offer.lengths), now)]);
   return { availableNow: instant !== null, nextOpen: times[0] ?? null };

@@ -44,14 +44,11 @@ describe("the one email when the helper learns that her account is ready", () =>
     expect(readPayoutsReadyKey("accepted:1:host")).toBeNull();
   });
 
-  it("says her hours are live when they are, and leads to her page", () => {
-    expect(payoutsReadyWords({ name: "Maya", hoursLive: true, pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" })).toEqual({
+  it("is the founder's one sentence and the link it is given (plans/176: nothing about her hours)", () => {
+    expect(payoutsReadyWords({ name: "Maya", link: "https://x.test/host/requests" })).toEqual({
       subject: "You can now receive payments",
-      text: "Hi Maya,\n\nYou can now receive payments. Your available hours are now live.\n\nhttps://x.test/h/maya",
+      text: "Hi Maya,\n\nYou can now receive payments.\n\nhttps://x.test/host/requests",
     });
-  });
-
-  it("says only that the account is ready when her hours are not live, and leads to her Hosting page", () => {
-    expect(payoutsReadyWords({ name: "Maya", hoursLive: false, pageLink: "https://x.test/h/maya", hostingLink: "https://x.test/host" }).text).toBe("Hi Maya,\n\nYou can now receive payments.\n\nhttps://x.test/host");
+    expect(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }).text).not.toContain("hours");
   });
 });

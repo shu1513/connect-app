@@ -76,6 +76,33 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting(), profile: before })).toBe(true);
     expect(isHosting({ ...hosting(), profile: { ...profile, shareUrl: 7 } })).toBe(false);
   });
+  // plans/176-two-steps-to-start.md: the two steps, her page's address, and the one button under step 2.
+  it("takes \"Getting started\" in two steps, with the one button; and still an answer without them", () => {
+    const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-05", href: "/identity-notice?version=2026-12-05" };
+    const two = {
+      intro: "You need step 2 to accept a call.",
+      steps: [
+        { key: "page", done: false, line: "1. Set up your page.", note: null, missing: ["accounts", "calendar"] },
+        { key: "accept", done: false, line: "2. Confirm who you are and set up payouts.", note: null, missing: [] },
+      ],
+      link: null,
+      accept: { does: "both", button: "Confirm my ID and set up payouts", agree },
+      idNeeded: null,
+    };
+    const withTwo = (over: Record<string, unknown>) => ({ ...hosting(), start: { ...hosting().start, two: { ...two, ...over } } });
+    expect(isHosting(withTwo({}))).toBe(true);
+    expect(isHosting(hosting())).toBe(true);
+    expect(isHosting(withTwo({ link: "/h/maya", accept: { does: "payouts", button: "Set up payouts", agree: null }, idNeeded: { line: "Your ID check is still being looked at.", button: "See my check" } }))).toBe(true);
+    expect(isHosting(withTwo({ accept: null }))).toBe(true);
+    // A button that starts an ID check without its notice is no answer; nor is a step of another name, or a screen the app does not have.
+    expect(isHosting(withTwo({ accept: { does: "both", button: "Confirm my ID and set up payouts", agree: null } }))).toBe(false);
+    expect(isHosting(withTwo({ accept: { does: "identity", button: "Confirm my ID", agree: { ...agree, version: "" } } }))).toBe(false);
+    expect(isHosting(withTwo({ accept: { does: "other", button: "…", agree: null } }))).toBe(false);
+    expect(isHosting(withTwo({ steps: [{ ...two.steps[0], key: "profile" }] }))).toBe(false);
+    expect(isHosting(withTwo({ steps: [{ ...two.steps[0], missing: ["website"] }] }))).toBe(false);
+    expect(isHosting(withTwo({ link: 7 }))).toBe(false);
+    expect(isHosting(withTwo({ idNeeded: undefined }))).toBe(false);
+  });
   it("is not taken when a part is missing or of another kind", () => {
     expect(isHosting(null)).toBe(false);
     expect(isHosting({ error: { code: "paused" } })).toBe(false);

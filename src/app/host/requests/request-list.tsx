@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { cache, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
+import { AcceptSetup } from "@/components/accept-setup";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { DeclineSure } from "@/components/decline-sure";
@@ -30,7 +31,7 @@ import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/payments/access";
-import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { words } from "@/words/areas";
 import { acceptAction, declineAction } from "../../bookings/[id]/actions";
@@ -155,14 +156,21 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   };
   // The time zone her proposed day and time are read in: her calendar's.
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
-  // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
-  // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
-  const idStand = hostIdStand(await identityState(hostId));
+  // A host who has not passed the identity check, or whose payout account Stripe has not approved, can be asked,
+  // and can decline, but cannot accept or propose yet (plans/82-id-check-before-the-first-call.md;
+  // plans/176-two-steps-to-start.md, part 2): the one button for what is left stands where Accept would be. The
+  // server refuses the press anyway (`acceptInStep`, kept-times.ts, proposals.ts); this only says so before it.
+  const needs = await acceptNeedsOf(hostId);
+  const idStand = needs.idStand;
+  /** A request she can accept as things stand: a paid one needs her payout account, every one her ID check. */
+  const canAccept = (booking: Waiting[number]["booking"]) => idStand === "passed" && !(needs.payoutsOpen && booking.totalCents > 0);
+  /** Keeping or proposing a time needs both, whatever the request cost. */
+  const canPropose = idStand === "passed" && !needs.payoutsOpen;
   // The requests a call of hers has taken the time of (plans/135): they stay on the list, without Accept.
   const timeTaken = await requestsWithTimeTaken(drawn.map(({ booking }) => booking.id));
   // The calendar of "Propose another time" (plans/102): asked for once, and only when a request here can be given
   // another time. Its numbers are the list a proposal is itself checked against; a hint for her eye.
-  const proposing = calendar !== undefined && idStand === "passed" && drawn.some(({ booking }) => booking.source !== "now");
+  const proposing = calendar !== undefined && canPropose && drawn.some(({ booking }) => booking.source !== "now");
   const pickWeek = proposing ? await pickWeekOf(hostId) : null;
   const openAhead = proposing ? await openAheadOf(hostId) : { open: [], latest: now.toISOString() };
   const today = calendar ? dayOf(now, calendar.timeZone) : "";
@@ -229,7 +237,8 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       <TimedSentence sentence={said.own.answerBy} at={booking.respondBy} language={language} />
                     </p>
                   )}
-                  {idStand !== "passed" && (
+                  {/* An ID check that is under way, or has no tries left: its line. One not started yet has the button, where Accept would be. */}
+                  {idStand !== "passed" && idStand !== "to_do" && (
                     <div className="mt-2">
                       <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
                     </div>
@@ -243,11 +252,14 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     <p className="flex min-h-11 items-center opacity-80" data-time-taken={booking.id}>
                       {said.own.taken}
                     </p>
+                  ) : !canAccept(booking) && needs.button !== null ? (
+                    // In the place of Accept and of "Propose another time" (plans/176, part 3): "Confirm my ID and set up payouts", or the one that is left.
+                    <AcceptSetup needs={needs} from="requests" small />
                   ) : (
                     <form action={acceptAction}>
                       <input type="hidden" name="id" value={booking.id} />
                       <input type="hidden" name="from" value={from} />
-                      <button type="submit" disabled={idStand !== "passed"} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
+                      <button type="submit" disabled={!canAccept(booking)} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
                         {said.accept}
                       </button>
                     </form>
@@ -270,12 +282,13 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       />
                     )}
                   </form>
-                  {calendar && booking.source !== "now" && idStand !== "passed" && (
+                  {/* Greyed out only where no button stands for what she still needs (an ID check under way, or out of tries). */}
+                  {calendar && booking.source !== "now" && !canPropose && (canAccept(booking) || needs.button === null) && (
                     <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
                       {said.propose}
                     </p>
                   )}
-                  {calendar && pickWeek && booking.source !== "now" && idStand === "passed" && (
+                  {calendar && pickWeek && booking.source !== "now" && canPropose && (
                     // The form opens in a box over the page (plans/156-propose-in-its-own-box.md), as "Decline" does: the list
                     // behind it stays as it was. Her calendar's time zone is the key of the box and of the form: when the zone
                     // changes (the page is drawn again every so often), the box is shut and the form starts again, so a time

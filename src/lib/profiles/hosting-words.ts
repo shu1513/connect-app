@@ -11,9 +11,9 @@
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
-import { HOSTING_FRAME_WORDS, startPlan, withoutStretches, type StartFacts, type StartKey } from "@/lib/home/hosting-frame-words";
+import { HOSTING_FRAME_WORDS, startPlan, withoutStretches, type StartFacts, type StartKey, type StartMissing, type StartOpen } from "@/lib/home/hosting-frame-words";
 import { FOLLOWING_WORDS } from "@/lib/home/following-words";
-import { partsOf, say } from "@/lib/home/say";
+import { say } from "@/lib/home/say";
 import { HOST_TERMS, hostBoxSaid } from "./host-terms-words";
 import { ACCOUNT_WORDS as ACCOUNT_PAGE_WORDS } from "@/lib/account/account-words";
 import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
@@ -173,20 +173,17 @@ export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boo
 
 export type { StartFacts };
 
-/** Which step a line is, for whoever draws it: the website links to its own places, the app to its screens. */
-export type StartStep = { key: StartKey; done: boolean; text: string; note?: string; go?: string };
+/** A step of "Getting started" in English: its sentence without its number, the line under it, and what is still missing or open in it. */
+export type StartStep = { key: StartKey; done: boolean; text: string; note?: string; missing?: StartMissing[]; open?: StartOpen };
 
 /**
- * "Getting started" in English, each step cut into its sentence, the line under it and its link's words: see
- * `startPlan` and `startReadings` (src/lib/home/hosting-frame-words.ts), which the website's page and the phone
- * apps' door read in the reader's language. For the check scripts, the tests, and what copies of the phone app
- * from before plans/171, piece 3c, put a number in front of themselves.
+ * "Getting started" in English, each of the two steps cut into its sentence and the line under it: see `startPlan`
+ * and `startReadings` (src/lib/home/hosting-frame-words.ts), which the website's page and the phone apps' door
+ * read in the reader's language. For the check scripts and the tests. (Copies of the phone app from before
+ * plans/176 are answered with the six steps they know: ./six-steps.ts.)
  */
 export function gettingStarted(facts: StartFacts): StartStep[] {
-  return startPlan(facts, FRAME.steps).map(({ key, done, sentences, note }) => {
-    const go = partsOf(sentences.toDo).flatMap((part) => (typeof part !== "string" && part.mark === "go" ? [part.text] : []))[0];
-    return { key, done, text: withoutStretches(sentences.done, ["sr"]).replace("{n}. ", ""), ...(go === undefined ? {} : { go }), ...(note === undefined ? {} : { note }) };
-  });
+  return startPlan(facts, FRAME.steps).map(({ sentences, ...step }) => ({ ...step, text: withoutStretches(sentences.done, ["sr"]).replace("{n}. ", "") }));
 }
 
 /**

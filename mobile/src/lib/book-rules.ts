@@ -193,6 +193,18 @@ export function isIdNeeded(value: unknown): boolean {
   return value === null || (isThing(value) && isText(value.line) && value.line !== "" && isTextOrNull(value.button));
 }
 
+/**
+ * The one button for what a host still needs before she can accept (plans/176-two-steps-to-start.md, part 3): what
+ * it does, its words, and, with a button that starts an ID check, the small line and the notice it agrees to. A
+ * button that starts a check without its notice is no answer.
+ */
+export function isAcceptSetup(value: unknown): boolean {
+  if (!isThing(value) || !(value.does === "both" || value.does === "identity" || value.does === "payouts") || !isText(value.button) || value.button === "") return false;
+  const agree = value.agree;
+  if (value.does === "payouts") return agree === null;
+  return isThing(agree) && [agree.line, agree.name, agree.version, agree.href].every((words) => isText(words) && words !== "");
+}
+
 /** The box "Decline" opens: its question, its two buttons, and the field for her own words or none. */
 function isDeclineSure(value: unknown): boolean {
   if (!isThing(value) || ![value.title, value.yes, value.no].every((words) => isText(words) && words !== "")) return false;
@@ -201,7 +213,7 @@ function isDeclineSure(value: unknown): boolean {
 
 /** How a host answers a waiting request: the buttons, the question to ask before accepting, and where a call asked for "now" is answered. Without `accept`, only declining is offered. */
 function isAnswer(answer: unknown): boolean {
-  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded) || !(answer.taken === undefined || isTextOrNull(answer.taken)) || !(answer.declineSure === undefined || isDeclineSure(answer.declineSure))) return false;
+  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded) || !(answer.setup === undefined || answer.setup === null || isAcceptSetup(answer.setup)) || !(answer.taken === undefined || isTextOrNull(answer.taken)) || !(answer.declineSure === undefined || isDeclineSure(answer.declineSure))) return false;
   // "Propose another time": the form is only drawn with all of its words, and with the time zone that goes back with it.
   const propose = answer.propose;
   return propose === null || (isThing(propose) && [propose.label, propose.start, propose.zone, propose.send, propose.hint].every((words) => isText(words) && words !== ""));
@@ -304,6 +316,8 @@ export function isIdentity(data: unknown): data is AppIdentity {
   if (data.refused !== undefined && !isTextOrNull(data.refused)) return false;
   // The button that starts a check is the agreement to the notice: a button without its notice, whole, is no answer.
   // Nor is one without the sentence of the box that must be ticked first ("I am doing this check myself, with my own ID.").
+  // The one small line under the button (plans/176, part 4): a text or nothing. A server from before it sends no such field.
+  if (data.agreeLine !== undefined && !isTextOrNull(data.agreeLine)) return false;
   if (data.button !== null) return isIdentityNotice(data.notice) && isText(data.own) && data.own.trim() !== "";
   return data.notice === null || isIdentityNotice(data.notice);
 }

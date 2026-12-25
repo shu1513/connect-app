@@ -519,7 +519,9 @@ async function main() {
       check("it says that the request is no longer available (not that it was not answered in time), and does not offer to block again", page.stageWords === "This request is no longer available." && page.block === null && page.report === "Report this person", `${page.stageWords} ${JSON.stringify(page.block)}`);
       const web = await asBrowser(`/bookings/${custAsk.id}`, { jar: hana.jar });
       // (On purpose not the app's sentence: the website's page keeps its own, "This request has ended."; the app says "This request is no longer available.")
-      check("the website's page keeps its own sentence, \"This request has ended.\" (not that it was not answered in time)", web.status === 200 && web.text.includes("This request has ended.") && !web.text.includes("not answered in time"), `${web.status}`);
+      // (Since plans/143 the website's page of a request leads a host on to her list of requests, with the sentence.)
+      const onward = new URL(String(web.headers.location ?? ""), BASE);
+      check("the website's page keeps its own sentence, \"This request has ended.\" (not that it was not answered in time)", web.status === 307 && onward.pathname === "/host/requests" && onward.searchParams.get("notice") === "This request has ended.", `${web.status} ${web.headers.location}`);
       check("and it is off her list", await notOnList(hana.jar, custAsk.id));
       const again = await step(custAsk.id, "block", hana.jar);
       check("blocking again changes nothing and is answered the same way", again.status === 200 && (await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, hana.id), eq(schema.blocks.blockedId, cust.id)))).length === 1);

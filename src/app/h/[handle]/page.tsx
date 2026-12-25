@@ -218,7 +218,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): under her calendar, for everyone but herself and
   // someone who has blocked her; not while the founder's switch is off. Someone who is not signed in is sent to sign up
   // and comes back here; his marks are not carried through.
-  const waitLength = offer && chosen && offer.canTakePaid ? chosen : memberChosen;
+  const waitLength = offer && chosen && offer.takesRequests ? chosen : memberChosen;
   const waitShown = Boolean(waitLength) && viewer?.id !== profile.userId && !viewerBlocks && !(await switches()).timeWaitsOff;
   const waitSaved = waitShown && viewer ? await waitOf(viewer.id, profile.userId) : null;
   const waitPerson = waitShown && !viewer ? await getSignedIn() : null;
@@ -461,7 +461,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   />
                 </div>
               )}
-              {!(offer && chosen && offer.canTakePaid) && (
+              {!(offer && chosen && offer.takesRequests) && (
                 <div id="wait" className="scroll-mt-4">
                   {waitNode}
                 </div>
@@ -530,7 +530,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       <section id="ask" className={`${warm.card} mt-6 scroll-mt-4`}>
         <h2 className="text-lg font-semibold">{askTitleSaid(said, Boolean(memberView), Boolean(now), profile.displayName, language)}</h2>
-        {!offer || !chosen || !offer.canTakePaid ? (
+        {!offer || !chosen || !offer.takesRequests ? (
           <>
             <p className="mt-2 text-sm opacity-70">{notTakingSaid(said, profile.displayName, offer, chosen, language)}</p>
             {/* A member of hers gets no email about her pause (plans/155, rule 6a): he reads here what happens to his month. */}

@@ -33,10 +33,14 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { gettingStarted, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { sixSteps, sixStepsIntro } from "@/lib/profiles/six-steps";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
+import { idNeededSaid } from "@/lib/safety/identity-said";
+import { appSetup } from "./requests";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { APP_NAME } from "@/lib/home/app-name";
-import { startLine, startReadings, withoutStretches } from "@/lib/home/hosting-frame-words";
+import { startLine, startReadings, startShown, withoutStretches } from "@/lib/home/hosting-frame-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -60,8 +64,13 @@ import { accountsSaid, type AccountsSaid } from "@/lib/profiles/accounts-said";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
-/** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
+/**
+ * Where each of the six steps of before plans/176 is done from the app, for a copy of the app from before then
+ * (src/lib/profiles/six-steps.ts): its own screens ("website" is for a step whose screen is not built; none is left).
+ */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
+/** The screen each thing that step 1 still lacks is done on (plans/176, part 1). */
+const MISSING_SCREEN = { profile: "profile", account: "accounts", calendar: "calendar" } as const;
 
 export async function hostingFor(
   person: { id: string; name: string; paused: boolean; timeZone?: string | null },
@@ -123,23 +132,39 @@ export async function hostingFor(
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
     hasHours: anyHours,
   };
-  // Each step's own reading, counted, in the asker's language; and the same steps in English, each cut into its
-  // sentence, for copies of the app from before plans/171, piece 3c, which put the number in front themselves.
+  // "Getting started" in two steps (plans/176-two-steps-to-start.md), each step's own reading, counted, in the
+  // asker's language. And the six steps of before, in English, for a copy of the app from before then, which draws
+  // one button for each step by its name. The two lists are done at the same moment: all six are done exactly when
+  // both steps are done and her page is live.
   const steps = startReadings(facts, said.steps, language);
-  const english = gettingStarted(facts);
+  const six = sixSteps(facts);
+  const startOpen = startShown(facts, steps);
+  // What she still needs to accept, with the one button for it (part 3). (The payout account's state is what was last known.)
+  const needs = profile && startOpen ? await acceptNeedsOf(person.id) : null;
+  const pageShared = profile && profile.status === "approved" && !profile.hidden && !person.paused ? hostPageAddress(profile.handle) : null;
 
   return {
     // (The website's sentence without its link "Why, and what to do", which the apps do not have here.)
     paused: person.paused ? withoutStretches(said.paused, ["why"]) : null,
     callsPause: profile ? await callsPauseFor(person, membersNamed, language) : null,
-    start: steps.every((step) => step.done)
+    start: !startOpen
       ? null
       : {
           title: said.startTitle,
-          intro: said.startIntro,
+          // For a copy of the app from before plans/176: the six steps it can draw, and a line above them that is true today.
+          intro: sixStepsIntro(facts.paid),
           // (The payout account's state is what Connect last knew: this reading does not ask Stripe afresh.)
-          steps: steps.map((step, at) => ({ key: step.key, done: step.done, words: english[at].text, line: startLine(step.said), note: step.key === "payouts" ? say(said.payoutsLastKnown, { app: APP_NAME }, language) : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
+          steps: six.map((step, at) => ({ key: step.key, done: step.done, words: step.text, line: `${at + 1}. ${step.text}`, note: step.key === "payouts" ? say(said.payoutsLastKnown, { app: APP_NAME }, language) : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
           onWebsite: say(said.onWebsite, { app: APP_NAME }, language),
+          two: {
+            intro: said.startIntro,
+            steps: steps.map((step) => ({ key: step.key, done: step.done, line: startLine(step.said), note: step.note ?? null, missing: (step.missing ?? []).map((what) => MISSING_SCREEN[what]) })),
+            // Her page's address, to share, once step 1 is done and her page is showing: people can already ask her.
+            link: steps[0].done ? pageShared : null,
+            accept: needs ? appSetup(needs, language) : null,
+            // An ID check that is under way, or has no tries left: its line, with the way to the check's own screen.
+            idNeeded: needs && needs.idStand !== "passed" && needs.idStand !== "to_do" ? idNeededSaid(needs.idStand, "toUse", language) : null,
+          },
         },
     // `read`: the words of the link that opens the document, above the tick.
     agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href, read: say(terms.read, { document: title }, language) })),

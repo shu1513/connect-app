@@ -102,7 +102,7 @@ async function openFor(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | 
     .where(and(eq(schema.bookings.customerId, wait.customerId), eq(schema.bookings.hostId, wait.hostId), eq(schema.bookings.stage, "waiting")))
     .limit(1);
   if (asking) return null;
-  const ordinary = host.offer && host.offer.canTakePaid ? host.offer : null;
+  const ordinary = host.offer && host.offer.takesRequests ? host.offer : null;
   // A member reaches her through his membership, also while her page is hidden.
   const member = await memberBookingView(wait.customerId, wait.hostId, now);
   const offered = ordinary ?? member?.offer;

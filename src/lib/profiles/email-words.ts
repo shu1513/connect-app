@@ -32,11 +32,12 @@ import { DELETING_EMAILS } from "./delete-words";
 
 export const PROFILE_EMAIL = {
   // ---- A host's page goes live. The link to the Hosting page follows `approvedNext` on a line of its own.
+  // (People can ask her before her ID check and her payouts; she needs the two to accept: plans/176, part 2.)
   approvedSubject: "Your {app} page is approved",
   /** `{url}`: her page. */
   approvedPublic: "Your host page is approved and public: {url}",
   approvedHidden: "Your host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page.",
-  approvedNext: "People can ask you for a call once your hours are set on your calendar and, if you charge for calls, once your payouts are set up. Your Hosting page shows what is left to do:",
+  approvedNext: "People can ask you for a call once your hours are set on your calendar. To accept a call you need your ID check and your payouts. Your Hosting page shows what is left to do:",
 
   // ---- A confirmed account taken off by the app's people. `{account}`: the network and the account's name
   // ("Instagram @maya"). The link to the page follows `connectAgain` or `confirmAgain` on a line of its own.

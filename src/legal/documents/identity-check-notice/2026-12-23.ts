@@ -2,8 +2,8 @@
 // edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
 const text = `# Connect Identity Check Notice
 
-This notice is shown to you right before an identity check, on the page with the button that
-takes you to Stripe. Please read it before you go on. It is also our written policy on face
+This notice is linked beside every button that starts an identity check and takes you to
+Stripe. Please read it before you go on. It is also our written policy on face
 data, which the law of some places (among them Illinois, Texas and Washington) requires us to
 publish.
 
@@ -18,8 +18,8 @@ unless a host only takes calls from people who have, the call costs nothing, the
 wants to, or we ask for it (for example where we have reason to doubt a person's age). We may
 ask a host or a customer to do the check again at any time: for example when a check was set
 aside, or when we have reason to doubt a person's age or who holds an account. A new check is
-made in the same way and for the same purposes (section 2), and this notice is shown again
-before it.
+made in the same way and for the same purposes (section 2), and this notice is linked again
+beside the button that starts it.
 
 The check is done by Stripe, on Stripe's own pages. You take a photo of an identity document
 and a live picture of your face. Stripe reads the document and **compares your face with the
@@ -129,14 +129,14 @@ Face data is protected at least as carefully as the other confidential informati
 
 ## 6. Your consent
 
-By pressing the button below this notice you confirm that you have read it, and **you agree in
+By pressing a button that starts an identity check you confirm that you have read this notice, and **you agree in
 writing that Stripe, for Connect, may collect the picture of your face and your identity
 document, make and use measurements of your face to compare the two, and keep them for the
 time stated in section 5.** If you host, you also agree that our staff may look at those
 pictures at Stripe in the one case section 3 describes. The face check of section 3a has a
 consent of its own, asked with the Face Check Notice right before the first such check.
 
-**The check must be your own.** Before the button you tick a box that says: "I am doing this
+**The check must be your own.** By pressing the button you also promise: "I am doing this
 check myself, with my own ID. If I host calls, I am the person customers will see on them. If
 someone else manages my page, they must hand this step to me." If we learn that someone else
 did the check for a host's page, we set that check aside and hide the page until the person

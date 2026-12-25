@@ -54,7 +54,7 @@ vi.mock("@/lib/safety/switches", () => ({
   },
   projectsOnFor: async () => true,
 }));
-const OFFER = { canTakePaid: true, verifiedOnly: false, lengths: [30], timeZone: "America/New_York", horizonWeeks: 4 };
+const OFFER = { canTakePaid: true, takesRequests: true, verifiedOnly: false, lengths: [30], timeZone: "America/New_York", horizonWeeks: 4 };
 vi.mock("@/lib/booking/bookings", () => ({ instantOffer: async () => ({ period: "p1", offer: OFFER, payAfter: true }), offerOf: async () => OFFER, takenAsHost: async () => [], busyOf: async () => [], slotInput: () => ({}), askNowRefusal: async () => null }));
 vi.mock("@/lib/booking/slots", async (actual) => ({ ...(await actual<typeof import("@/lib/booking/slots")>()), openStarts: () => fake.starts.map((start) => new Date(start)) }));
 vi.mock("@/lib/membership/book", () => ({ memberBookingView: async () => null, memberOpenTimes: async () => [] }));

@@ -4,7 +4,7 @@ import { gettingStarted, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { ACCOUNTS_WORDS } from "./accounts-words";
 import { APP_NAME } from "./app-name";
 import { HOST_PROFILE_WORDS } from "./host-profile-words";
-import { HOSTING_FRAME_WORDS, startLine, startPlan, startReadings, withoutStretches, type StartFacts } from "./hosting-frame-words";
+import { HOSTING_FRAME_WORDS, startButtonFor, startLine, startPlan, startReadings, startShown, withoutStretches, type StartFacts } from "./hosting-frame-words";
 import { partsOf, say } from "./say";
 import { sentencesOf } from "./translated";
 
@@ -23,67 +23,89 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     expect(withoutStretches(W.paused, ["why"])).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.");
   });
 
-  it('"Getting started" for someone who has not applied: each step is one whole sentence, counted, as the page has always read', () => {
-    const steps = startReadings(nobody, W.steps, "en");
-    expect(steps.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "calendar"]);
+  // plans/176-two-steps-to-start.md, part 1.
+  const host: StartFacts = { status: "approved", identityPassed: false, proven: true, paid: true, payoutsReady: false, hasHours: true };
+
+  it('"Getting started" is two steps, each one whole sentence, counted', () => {
+    expect(W.startIntro).toBe("You need step 2 to accept a call.");
+    const steps = startReadings({ ...nobody, status: "pending", paid: true }, W.steps, "en");
+    expect(steps.map((step) => step.key)).toEqual(["page", "accept"]);
     expect(steps.map((step) => read(step.said))).toEqual([
-      "To do: 1. Fill in your profile. My host profile",
-      "To do: 2. Prove one Instagram, TikTok or YouTube account.",
-      "To do: 3. Your page goes live.",
-      "To do: 4. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call. Start the check",
-      "To do: 5. Set up your calendar: your time zone, the call lengths you offer, and your hours. Available hours",
+      "To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
+      "To do: 2. Confirm who you are and set up payouts.",
     ]);
-    expect(steps.map((step) => step.note)).toEqual([undefined, "You can do this once your profile is sent (step 1).", "This happens by itself after steps 1 and 2.", "You can do it now, so you can accept your first request right away.", undefined]);
-    // What only a screen reader is told, and the link, are marked stretches of the sentence.
-    expect(partsOf(steps[0].said)).toEqual([{ mark: "sr", text: "To do:" }, " 1. Fill in your profile. ", { mark: "go", text: "My host profile" }]);
+    // What only a screen reader is told is a marked stretch of the sentence.
+    expect(partsOf(steps[1].said)).toEqual([{ mark: "sr", text: "To do:" }, " 2. Confirm who you are and set up payouts."]);
+    // Someone with no profile yet has no price yet, and will have one: step 2 names both, also after an ID check as a customer.
+    expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up payouts.");
+    expect(startReadings({ ...nobody, identityPassed: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
+    expect(steps[0].missing).toEqual(["account", "calendar"]);
+    expect(steps[1].open).toEqual({ identity: true, payouts: true });
+    // Someone who has not applied: only her profile to go to.
+    const first = startReadings(nobody, W.steps, "en");
+    expect(first[0].missing).toEqual(["profile"]);
+    // A host whose price is zero (a few old test hosts): no word of payouts.
+    expect(read(startReadings({ ...nobody, status: "pending" }, W.steps, "en")[1].said)).toBe("To do: 2. Confirm who you are.");
   });
 
-  it("a host who charges has six steps; a done step says so and has no link", () => {
-    const steps = startReadings({ status: "approved", identityPassed: true, proven: true, paid: true, payoutsReady: false, hasHours: true }, W.steps, "en");
+  it("a done step says so; step 1 is done before step 2, and people can then ask her", () => {
+    const steps = startReadings(host, W.steps, "en");
     expect(steps.map((step) => read(step.said))).toEqual([
-      "Done: 1. Fill in your profile.",
-      "Done: 2. Prove one Instagram, TikTok or YouTube account.",
-      "Done: 3. Your page goes live.",
-      "Done: 4. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.",
-      "To do: 5. Set up payouts, so you can be paid for calls. Getting paid",
-      "Done: 6. Set up your calendar: your time zone, the call lengths you offer, and your hours.",
+      "Done: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
+      "To do: 2. Confirm who you are and set up payouts.",
     ]);
-    // With a profile, the account's step leads to her accounts.
-    const pending = startReadings({ ...nobody, status: "pending" }, W.steps, "en");
-    expect(read(pending[1].said)).toBe("To do: 2. Prove one Instagram, TikTok or YouTube account. My social media accounts");
-    expect(pending[1].note).toBeUndefined();
+    expect(steps.map((step) => step.done)).toEqual([true, false]);
+    expect(startReadings({ ...host, identityPassed: true, payoutsReady: true }, W.steps, "en").map((step) => step.done)).toEqual([true, true]);
+    // The ID check alone, or the payouts alone, do not finish step 2 for a host who charges.
+    expect(startReadings({ ...host, identityPassed: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
+    expect(startReadings({ ...host, payoutsReady: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: true, payouts: false } });
   });
 
-  it("the phone apps say a step after their tick or ring: the counted sentence without what a screen reader is told and without the link", () => {
-    expect(startReadings(nobody, W.steps, "en").map((step) => startLine(step.said))).toEqual([
-      "1. Fill in your profile.",
-      "2. Prove one Instagram, TikTok or YouTube account.",
-      "3. Your page goes live.",
-      "4. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.",
-      "5. Set up your calendar: your time zone, the call lengths you offer, and your hours.",
+  it("the list stays until both steps are done and her page is showing", () => {
+    const shown = (facts: StartFacts) => startShown(facts, startPlan(facts, W.steps));
+    expect(shown(nobody)).toBe(true);
+    expect(shown(host)).toBe(true);
+    expect(shown({ ...host, identityPassed: true, payoutsReady: true })).toBe(false);
+    // Everything is done and her page is kept from showing: the list stays, with the sentence that says why.
+    for (const status of ["pending", "declined", "suspended"]) expect(shown({ ...host, identityPassed: true, payoutsReady: true, status })).toBe(true);
+    expect(startPlan({ ...host, identityPassed: true, payoutsReady: true, status: "suspended" }, W.steps)[0].note).toBe("Your page is suspended. Contact support if you think this is a mistake.");
+  });
+
+  it("one button for what she still needs to accept (part 3): both, or the one that is left, or none", () => {
+    expect(W.startBoth).toBe("Confirm my ID and set up payouts");
+    expect(startButtonFor("to_do", true)).toBe("both");
+    expect(startButtonFor("to_do", false)).toBe("identity");
+    expect(startButtonFor("passed", true)).toBe("payouts");
+    // A check that is under way, or has no tries left, is not started again: the payout form is still offered.
+    expect(startButtonFor("pending", true)).toBe("payouts");
+    expect(startButtonFor("no_tries", true)).toBe("payouts");
+    for (const stand of ["passed", "pending", "no_tries"] as const) expect(startButtonFor(stand, false)).toBeNull();
+  });
+
+  it("the phone apps say a step after their tick or ring: the counted sentence without what a screen reader is told", () => {
+    expect(startReadings(host, W.steps, "en").map((step) => startLine(step.said))).toEqual([
+      "1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
+      "2. Confirm who you are and set up payouts.",
     ]);
   });
 
-  it("every reading of every step marks what a screen reader is told once, has its count, and only a step still to do has a link", () => {
+  it("every reading of every step marks what a screen reader is told once, has its count, and no other mark", () => {
     for (const [key, step] of Object.entries(W.steps)) {
-      const readings = Object.entries(step).filter(([name]) => name === "done" || name.startsWith("toDo")) as Array<[string, string]>;
+      const readings = Object.entries(step).filter(([, sentence]) => typeof sentence === "string") as Array<[string, string]>;
       expect(readings.length, key).toBeGreaterThanOrEqual(2);
       for (const [name, sentence] of readings) {
         const marks = partsOf(sentence).flatMap((part) => (typeof part === "string" ? [] : [part.mark]));
-        expect(marks.filter((mark) => mark === "sr"), `${key}.${name}`).toHaveLength(1);
+        expect(marks, `${key}.${name}`).toEqual(["sr"]);
         expect(sentence, `${key}.${name}`).toContain("{n}");
-        if (name === "done") expect(marks, `${key}.${name}`).toEqual(["sr"]);
-        expect(marks.filter((mark) => mark !== "sr" && mark !== "go"), `${key}.${name}`).toEqual([]);
       }
     }
   });
 
-  it("the English copies the check scripts and older copies of the app read are these sentences, cut the old way", () => {
-    for (const facts of [nobody, { ...nobody, status: "pending" }, { ...nobody, status: "approved", paid: true, payoutsReady: true, hasHours: true, proven: true, identityPassed: true }] as StartFacts[]) {
+  it("the English copies the check scripts read are these sentences", () => {
+    for (const facts of [nobody, { ...nobody, status: "pending" }, { ...host, identityPassed: true, payoutsReady: true }] as StartFacts[]) {
       const old = gettingStarted(facts);
       const now = startPlan(facts, W.steps);
       expect(old.map((step) => [step.key, step.done, step.note])).toEqual(now.map((step) => [step.key, step.done, step.note]));
-      // The old sentence with its number in front is the new one without its marked stretches.
       old.forEach((step, at) => expect(`${at + 1}. ${step.text}`).toBe(startLine(say(now[at].sentences.done, { n: at + 1 }, "en"))));
     }
     expect(HOSTING_WORDS.applyIntro).toBe(say(W.applyIntro, { app: APP_NAME }, "en"));
@@ -120,18 +142,13 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     });
   });
 
-  it("a translation may put the count, the link and the screen reader's words in another order", () => {
-    // A made-up language: the link first, the count written after the sentence.
-    const other = {
-      ...W.steps,
-      profile: { done: "{n}) Profil ausgefüllt <sr>(erledigt)</sr>", toDo: "<go>Zum Profil</go>: {n}) Profil ausfüllen <sr>(offen)</sr>" },
-      account: { ...W.steps.account, later: "Erst nach Schritt 1." },
-    } as unknown as typeof W.steps;
+  it("a translation may put the count and the screen reader's words in another order", () => {
+    // A made-up language: the count written after the sentence.
+    const other = { ...W.steps, page: { ...W.steps.page, done: "Seite eingerichtet ({n}) <sr>(erledigt)</sr>", toDo: "Seite einrichten ({n}) <sr>(offen)</sr>" } } as unknown as typeof W.steps;
     const steps = startReadings(nobody, other, "de");
-    expect(partsOf(steps[0].said)).toEqual([{ mark: "go", text: "Zum Profil" }, ": 1) Profil ausfüllen ", { mark: "sr", text: "(offen)" }]);
-    expect(startLine(steps[0].said)).toBe(": 1) Profil ausfüllen");
-    expect(steps[1].note).toBe("Erst nach Schritt 1.");
-    expect(startLine(startReadings({ ...nobody, status: "pending" }, other, "de")[0].said)).toBe("1) Profil ausgefüllt");
+    expect(partsOf(steps[0].said)).toEqual(["Seite einrichten (1) ", { mark: "sr", text: "(offen)" }]);
+    expect(startLine(steps[0].said)).toBe("Seite einrichten (1)");
+    expect(startLine(startReadings({ ...nobody, status: "approved", proven: true, hasHours: true }, other, "de")[0].said)).toBe("Seite eingerichtet (1)");
   });
 
   it("says nothing about a membership, a project, a contribution, a diary or a tip: the phone apps carry this area", () => {

@@ -935,6 +935,17 @@ export type AppPart = string | { bold: string } | { time: string; written?: stri
  * to write to us. The server refuses the press anyway; this says so before it.
  */
 export type AppIdNeeded = { line: string; button: string | null };
+/**
+ * The one button for what a host still needs before she can accept a call (plans/176-two-steps-to-start.md,
+ * part 3): under step 2 of "Getting started", and in the place of Accept on a request she cannot accept yet.
+ * `does`: "both" starts Stripe's ID check and leads on to Stripe's payout form, "identity" and "payouts" do the one
+ * that is left. `agree`: under a button that starts an ID check, the one small line ("By continuing you agree to
+ * the <notice>Identity Check Notice</notice>.", the marked words open `href`), and the notice the press agrees to,
+ * which goes back with the press (POST /api/app/identity/start { agreements: [{ name, version }] }).
+ */
+export type AppAcceptSetup = { does: "both" | "identity" | "payouts"; button: string; agree: { line: string; name: string; version: string; href: string } | null };
+/** One of the two steps of "Getting started" (plans/176, part 1). `missing`: what step 1 still lacks, each by the screen it is done on. */
+export type AppStartStep = { key: "page" | "accept"; done: boolean; line: string; note: string | null; missing: Array<"profile" | "accounts" | "calendar"> };
 
 /**
  * How a host answers a request that waits for her: the two buttons, and the question the app asks
@@ -967,6 +978,13 @@ export type AppAnswer = {
   declineSure?: AppDeclineSure;
   /** In the place of Accept, for a host who has not passed the identity check; null otherwise. */
   idNeeded: AppIdNeeded | null;
+  /**
+   * In the place of Accept and of "Propose another time" on a request she cannot accept yet, when a button helps
+   * (plans/176, parts 2 and 3): "Confirm my ID and set up payouts", or the one that is left. An app that knows it
+   * draws it and neither Accept nor `idNeeded`'s button; `accept` and `idNeeded` are still sent as before, for a
+   * copy from before then (a press there is refused in the server's sentence). Null or absent otherwise.
+   */
+  setup?: AppAcceptSetup | null;
   /**
    * In the place of Accept on a request whose time a call of hers has taken (plans/135-a-clashing-request-stays.md):
    * "You are no longer free at this time." `accept` is then null; declining and another time are offered as always.
@@ -1425,11 +1443,18 @@ export type AppIdentity = {
   tries: string | null;
   /** The notice the button agrees to; null when no check can be started. */
   notice: AppIdentityNotice | null;
+  /**
+   * The one small line under the button (plans/176, part 4): "By continuing you agree to the <notice>Identity
+   * Check Notice</notice>." The marked words open `notice.href`. An app that knows it shows this line and neither
+   * the notice in full nor the box (`own`), which are still sent for a copy from before then. Null with `notice`.
+   */
+  agreeLine?: string | null;
   small: string;
 };
 
 /** The answer of POST /api/app/identity/start: Stripe's own page for the check, to open in the browser sheet. */
-export type AppIdentityStart = { url: string };
+/** `check`: the number of the check that was started, which the app hands back when it asks for the payout form after it (plans/176, part 3). Not sent by a server from before then. */
+export type AppIdentityStart = { url: string; check?: string };
 
 /** The answer of the follow and unfollow addresses: the sentence to show, and how the following stands now. */
 export type AppFollowDone = { words: string; follow: "following" | "ended" | "none" };
@@ -2716,8 +2741,13 @@ export type AppHosting = {
   paused: string | null;
   /** The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2); null or absent for everyone else. */
   callsPause?: AppCallsPause | null;
-  /** "Getting started", while a step is still to do. */
-  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string } | null;
+  /**
+   * "Getting started", while a step is still to do. `two`: the list as it reads since plans/176 (two steps; her
+   * page's address under step 1 once it can be shared; the one button, or the line about an ID check that is under
+   * way, under step 2). `intro` and `steps` are the six steps of before, which a copy of the app from before then
+   * draws; a server from before then sends no `two`.
+   */
+  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
   /**
    * The Host Agreement as it is accepted today: opened on the website, and sent back with its version. For a host
    * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:
@@ -2884,7 +2914,8 @@ export type AppHostingPayouts = {
   earlier?: { id: string; words: string; button: string }[];
 };
 /** Stripe's own page for the payout setup, which the app opens in the phone's browser sheet. */
-export type AppHostingPayoutsStart = { url: string };
+/** `url` is null only for a start after an ID check (`{ check }`, plans/176, part 3) that does not lead on: the app then shows the check's own screen. */
+export type AppHostingPayoutsStart = { url: string | null };
 
 // ---------------------------------------------------------------------------
 // A host's earnings (plans/45-phone-apps/16-a-hosts-earnings.md)

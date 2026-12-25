@@ -165,6 +165,18 @@ export async function payoutSetupLink(accountId: string, urls: { returnUrl: stri
 }
 
 /**
+ * Stripe's payout form for a host who is on the website: her payout account is opened if she has none, and Stripe
+ * sends her back to the page that asks Stripe how the account stands. Throws `PayoutSetupError` for a reason she
+ * can read. One place for it: the button "Set up payouts" and the step that leads her on from the ID check
+ * (plans/176-two-steps-to-start.md, part 3).
+ */
+export async function websitePayoutForm(user: HostUser): Promise<string> {
+  const accountId = await ensurePayoutAccount(user);
+  const base = publicAppUrl();
+  return payoutSetupLink(accountId, { returnUrl: `${base}/host/payouts-return`, refreshUrl: `${base}/host/payouts-return?again=1` });
+}
+
+/**
  * Asks Stripe whether the host's account can receive money, and records the
  * answer. Coming back from Stripe's form proves nothing; this does.
  *

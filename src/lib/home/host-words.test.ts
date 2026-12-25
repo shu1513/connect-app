@@ -28,9 +28,9 @@ describe("what a host's page says to someone who looks at it (plans/171, piece 2
 
   it("why nothing can be asked for reads in English as it always did, and is nothing when she can be asked", () => {
     expect(notTakingSaid(HOST_WORDS, "Maya", null, 30, "en")).toBe("Maya is not taking calls at the moment.");
-    expect(notTakingSaid(HOST_WORDS, "Maya", { canTakePaid: true }, null, "en")).toBe("Maya is not taking calls at the moment.");
-    expect(notTakingSaid(HOST_WORDS, "Maya", { canTakePaid: false }, 30, "en")).toBe("Maya is not taking calls yet.");
-    expect(notTakingSaid(HOST_WORDS, "Maya", { canTakePaid: true }, 30, "en")).toBeNull();
+    expect(notTakingSaid(HOST_WORDS, "Maya", { takesRequests: true }, null, "en")).toBe("Maya is not taking calls at the moment.");
+    expect(notTakingSaid(HOST_WORDS, "Maya", { takesRequests: false }, 30, "en")).toBe("Maya is not taking calls yet.");
+    expect(notTakingSaid(HOST_WORDS, "Maya", { takesRequests: true }, 30, "en")).toBeNull();
   });
 
   it("a length with its price reads in English as it always did", () => {
@@ -41,7 +41,7 @@ describe("what a host's page says to someone who looks at it (plans/171, piece 2
     expect(askTitleSaid(GERMAN, false, false, "Maya", "de")).toBe("Mit Maya ein Einzelgespräch buchen");
     expect(askTitleSaid(GERMAN, false, true, "Maya", "de")).toBe("Oder später um ein Gespräch bitten");
     expect(notTakingSaid(GERMAN, "Maya", null, 30, "de")).toBe("Im Moment nimmt Maya keine Gespräche an.");
-    expect(notTakingSaid(GERMAN, "Maya", { canTakePaid: false }, 30, "de")).toBe("Noch nimmt Maya keine Gespräche an.");
+    expect(notTakingSaid(GERMAN, "Maya", { takesRequests: false }, 30, "de")).toBe("Noch nimmt Maya keine Gespräche an.");
     expect(lengthChoiceSaid(GERMAN, "30 Minuten", "$40.00", "de")).toBe("$40.00 für 30 Minuten");
     expect(say(GERMAN.block, { name: "Maya" }, "de")).toBe("Maya blockieren");
   });

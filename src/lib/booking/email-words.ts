@@ -203,9 +203,13 @@ export const BOOKING_EMAIL_TERMS = {
   /** The reminder before a request runs out. {when}: the call's time; {by}: until when she can answer. */
   expiring: "A request for a {minutes, plural, one {#-minute} other {#-minute}} call on {when} needs your answer by {by}. If you do not answer by then, it ends by itself.",
 
-  // In the email about new requests, for a host who has not passed the identity check: she cannot accept yet
-  // (plans/82-id-check-before-the-first-call.md). The address of the check follows the first two.
-  idNeeded: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+  // In the email about new requests, for a host who cannot accept yet (plans/82-id-check-before-the-first-call.md;
+  // plans/176-two-steps-to-start.md): what is missing of the two, her ID check and her payouts. "That page" is her
+  // requests, whose address stands right above, and where the one button for it is. The address of the check
+  // follows `idPending`.
+  setupBoth: "Before you can accept it, confirm your ID and set up payouts. The button is on that page.",
+  idNeeded: "Before you can accept it, confirm your ID. The button is on that page.",
+  setupPayouts: "Before you can accept it, your payout setup has to be finished. The button is on that page.",
   idPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   idNoTries: "Before you can accept it, you need to confirm who you are, and you have used all {tries, plural, one {# try} other {# tries}} of the ID check. Please write to us.",
 

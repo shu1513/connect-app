@@ -15,6 +15,7 @@ import { useSigns } from "@/ui/signs";
 import { noteToSend } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting, CallsBefore } from "@/requests/asker";
 import { DeclineBox } from "@/requests/decline-box";
+import { AcceptSetup } from "@/requests/accept-setup";
 import { IdNeeded } from "@/requests/id-needed";
 import { Button, Card, Heading, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -131,7 +132,9 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     },
     [quiet],
   );
-  return { list, problem, said, saidSent, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet, hear, propose };
+  /** Reads again what is on show: after the one button of a host who cannot accept yet, whose stand may have changed at Stripe. */
+  const reload = () => (onHome ? onHome.reload() : load());
+  return { list, problem, said, saidSent, answering, answered, noteOpen, setNoteOpen, load, reload, forget, answer, quiet, hear, propose };
 }
 
 export type RequestList = ReturnType<typeof useRequestList>;
@@ -165,7 +168,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
   const person = useWords("person");
   const availableNow = useWords("host-card").availableNow;
   const language = useLanguage();
-  const { answering, answered, noteOpen, setNoteOpen, answer } = requests;
+  const { answering, answered, noteOpen, setNoteOpen, answer, reload } = requests;
   /** The request whose "Decline" was pressed: the box that asks first is open for it (the founder, 21 December 2026). */
   const [declining, setDeclining] = useState<string | null>(null);
   /** What she has typed in that box, by request: kept when the box closes, so a "no" that could not be sent does not cost her the words. A request that is answered leaves the list, and its words with it. */
@@ -197,12 +200,15 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
           {request.respondBy ? <Text style={[styles.small, { color: colors.accentDeep }]}>{sentenceParts(said.answerBy, {}, { when: request.respondBy }, language).map((part) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : part.bold))}</Text> : null}
           {answered.includes(request.id) ? null : request.answer.kind === "booked" ? (
             <>
-              {/* In the place of Accept, for a host who has not passed the identity check (plans/82, part 2). */}
-              {request.answer.idNeeded ? <IdNeeded needed={request.answer.idNeeded} main before={onLeave} /> : null}
+              {/* In the place of Accept, for a host who cannot accept yet (plans/82, part 2; plans/176, parts 2 and 3):
+                  the one button for her ID check and her payouts, or for the one that is left. The line about an ID
+                  check stays only where that button does not start one (a check under way, or no tries left). */}
+              {request.answer.idNeeded && (!request.answer.setup || request.answer.setup.does === "payouts") ? <IdNeeded needed={request.answer.idNeeded} main={!request.answer.setup} before={onLeave} /> : null}
+              {request.answer.setup ? <AcceptSetup setup={request.answer.setup} disabled={answering !== null} onDone={reload} /> : null}
               {/* A call of hers has taken this time: the request stays, without Accept (plans/135). */}
               {request.answer.taken ? <Words>{request.answer.taken}</Words> : null}
               <View style={styles.buttons}>
-                {request.answer.accept !== null ? (
+                {request.answer.accept !== null && !request.answer.setup ? (
                   <View style={styles.button}>
                     <Button label={request.answer.accept} busy={answering === `${request.id} accept`} disabled={answering !== null} onPress={() => askBeforeAccepting(request.answer, watch(), () => void answer(request, "accept"))} />
                   </View>

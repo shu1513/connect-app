@@ -4,20 +4,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { shownValue } from "@/legal/accept";
-import { LegalText } from "@/legal/legal-text";
-import { parse } from "@/legal/parse";
-import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
-import { DOCUMENTS } from "@/legal/versions";
+import { idAgreement } from "@/lib/profiles/accept-needs";
 import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { returnPath } from "@/lib/safe-next";
 import { identityState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
 import { idCheckTitle } from "@/lib/safety/identity-said";
-import { agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
+import { noTriesSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { startIdentity } from "./actions";
+import { Marked } from "@/components/marked";
 import { SitePage } from "@/components/site-page";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * "Confirm who I am": the identity check. Needed to host, before a first free call, and by
  * hosts who only take people who have passed it; anyone may also do it by choice.
+ *
+ * A short page (plans/176-two-steps-to-start.md, part 4; the founder, 25 December 2026): its title, one sentence,
+ * the button with one small line under it, and the tries left. The Identity Check Notice is a link in that line,
+ * no longer shown in full, and no box is ticked: pressing the button is the agreement. A host reaches Stripe's
+ * check straight from her Hosting page or from a request; this page is still where a customer starts the check,
+ * and where a result that is not a plain yes is said (why it was refused, how many tries are left, "Stripe is
+ * still checking").
  */
 export default async function IdentityPage(props: PageProps<"/identity">) {
   const query = await props.searchParams;
@@ -46,11 +51,8 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   // read before). A paused person is shown why, not "Start the check".
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, user.id));
   if (now?.pausedAt) redirect("/paused");
-  // The Identity Check Notice in effect, shown in full above the button: pressing the button agrees to it (plans/46, decision 9).
-  const notice1 = currentVersion("identity-check-notice", new Date());
-  const noticeBlocks = parse(textOf("identity-check-notice", notice1.version) ?? "", linkFor).blocks;
-  // The notice is a legal document: its name and its text stay English.
-  const noticeName = DOCUMENTS["identity-check-notice"].title;
+  // The Identity Check Notice in effect, linked in the small line under the button: pressing the button agrees to it (plans/46, decision 9).
+  const agreement = idAgreement(language);
   const refused = refusalWords(said, state.refused, language);
 
   // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
@@ -94,29 +96,25 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
           ) : (
             <form action={startIdentity} className="mt-4">
               {next && <input type="hidden" name="next" value={next} />}
-              <input type="hidden" name="shown" value={shownValue([{ name: "identity-check-notice", version: notice1.version }])} />
-              <section aria-label={noticeName} className="max-h-80 overflow-y-auto rounded border border-neutral-400 p-3" data-identity-notice={notice1.version}>
-                <p className="text-sm font-bold">
-                  {noticeTitleSaid(said, noticeName, notice1.draft, language)}{" "}
-                  <Link href={versionHref("identity-check-notice", notice1.version)} target="_blank" className="font-normal underline underline-offset-2">
-                    {said.noticeOpen}
-                  </Link>
-                </p>
-                <LegalText blocks={noticeBlocks} />
-              </section>
-              <label className="mt-3 flex items-start gap-2 text-sm" data-identity-own>
-                <input type="checkbox" name="own" required className="mt-1" />
-                <span>{terms.own}</span>
-              </label>
-              <p className="mt-3 text-sm">
-                {agreeSaid(terms, language)}
-              </p>
-              <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
+              <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />
+              <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {startButton(terms, state.pending)}
               </button>
               <span className="ms-3 text-sm opacity-70">
                 {triesSaid(said, state.triesLeft, language)}
               </span>
+              <p className="mt-1 text-xs opacity-70" data-id-agree={agreement.version}>
+                <Marked
+                  sentence={agreement.line}
+                  marks={{
+                    notice: (label) => (
+                      <Link href={agreement.href} target="_blank" className="underline underline-offset-2">
+                        {label}
+                      </Link>
+                    ),
+                  }}
+                />
+              </p>
             </form>
           )}
         </>

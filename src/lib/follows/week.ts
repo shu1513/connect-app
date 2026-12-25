@@ -33,7 +33,7 @@ export async function weeksOf(viewerId: string, hostIds: string[], timeZone: str
       some.map(async (hostId) => {
         const offer = await offerOf(hostId);
         const length = offer ? firstLength(offer.lengths) : null;
-        if (!offer || !offer.canTakePaid || length === null) return null;
+        if (!offer || !offer.takesRequests || length === null) return null;
         return weekOf(await openTimes({ ...offer, horizonWeeks: Math.min(offer.horizonWeeks, WEEKS_READ) }, length, now), timeZone, now, language);
       }),
     );

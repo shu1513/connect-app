@@ -30,6 +30,7 @@ import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, in
 // What a call asked for right now refuses with (plans/171, piece 2j): each a sentence of its own area, said in the reader's language by whoever catches it.
 import { NOW_REFUSALS, NOW_REFUSAL_VALUES } from "./now-refusal-words";
 import { hostNoteOf } from "./host-note";
+import { canMakeCalls, isOrdinaryRequest, mayBeAsked } from "./rules";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, DECLINED_BY_HOST, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, PREPAID_REASON_START, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
@@ -166,6 +167,14 @@ export type Offer = {
   horizonWeeks: number;
   /** False when the host charges but cannot be paid yet (or payments are switched off). */
   canTakePaid: boolean;
+  /**
+   * She can be asked for a time (plans/176-two-steps-to-start.md, part 2): people may send her an ordinary request
+   * before Stripe has approved her payout account, and she needs the account to accept. False only when she charges
+   * and payments are switched off. Read by every place that decides whether an ordinary request is possible (her
+   * open times, starting a request, finishing its card step), and nowhere else: "Call now", a kept or proposed
+   * time, member time and every answer of hers that makes a call keep `canTakePaid`.
+   */
+  takesRequests: boolean;
   /** The host's switch: only people who have passed the identity check can send a new request. */
   verifiedOnly: boolean;
   /** Every stretch of weekly hours. `membersOnly` ones are open to the host's members alone (see slotInput). */
@@ -232,7 +241,8 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     breakMinutes: Math.max(row.calendar.breakMinutes, AFTER_CALL_MINUTES),
     noticeMinutes: row.calendar.noticeMinutes,
     horizonWeeks: row.calendar.horizonWeeks,
-    canTakePaid: !paid || (stripeConfigured() && Boolean(row.settings?.payoutsReady)),
+    canTakePaid: canMakeCalls({ paid, paymentsOn: stripeConfigured(), payoutsReady: Boolean(row.settings?.payoutsReady) }),
+    takesRequests: mayBeAsked({ paid, paymentsOn: stripeConfigured() }),
     verifiedOnly: row.settings?.verifiedOnly ?? false,
     weekly: weekly.map((w) => ({ weekday: w.weekday, startMinute: w.startMinute, endMinute: w.endMinute, membersOnly: w.membersOnly })),
     dates,
@@ -519,9 +529,13 @@ export function slotInput(offer: Offer, busy: Interval[], lengthMinutes: number,
   };
 }
 
-/** The start times a customer can ask this host for, for one call length. Worked out fresh each time. */
+/**
+ * The start times a customer can ask this host for, for one call length. Worked out fresh each time. Also for a
+ * host whom Stripe has not approved yet (`takesRequests`; plans/176): whoever offers these times for anything but
+ * an ordinary request asks `canTakePaid` first.
+ */
 export async function openTimes(offer: Offer, lengthMinutes: number, now: Date): Promise<Date[]> {
-  if (!offer.lengths.includes(lengthMinutes) || !offer.canTakePaid) return [];
+  if (!offer.lengths.includes(lengthMinutes) || !offer.takesRequests) return [];
   const [{ waiting }] = await db
     .select({ waiting: sql<number>`count(*)::int` })
     .from(schema.bookings)
@@ -812,7 +826,10 @@ export async function askForCall(input: {
         if (!kept) throw current.canTakePaid && (await keptTooSoon(tx, { keptTimeId, customerId: customer.id, hostId: input.hostId, now })) ? refused.tooSoonKept() : new BookingError(NO_LONGER_OPEN);
         ({ startsAt, lengthMinutes } = kept);
       }
-      if (!current || !current.lengths.includes(lengthMinutes) || !current.canTakePaid) throw new BookingError(NO.hostNotBookable);
+      // An ordinary request may be sent before Stripe has approved her payout account (plans/176, part 2). A kept
+      // time (also one out of a proposal) and a call with member time need the account, as before.
+      const ordinary = keptTimeId === undefined && !input.withMemberTime;
+      if (!current || !current.lengths.includes(lengthMinutes) || !(ordinary ? current.takesRequests : current.canTakePaid)) throw new BookingError(NO.hostNotBookable);
       // With member time (plans/169): the two parts as they stand at this moment. They must be the parts the page
       // showed, for the host's shortest call, at a time that ends before the paid month does. Never for a kept time
       // or a time out of a proposal: those are booked the ordinary way.
@@ -1244,7 +1261,8 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         if (await cardOwes(tx, savedCard.fingerprint)) return end(CARD_OWES);
       }
       const offer = await offerOf(booking.hostId, tx);
-      if (!offer || !offer.canTakePaid) return end("the host can no longer be booked");
+      // A request whose card step is finished must reach her, also before Stripe has approved her (plans/176, part 2).
+      if (!offer || !(isOrdinaryRequest(booking) ? offer.takesRequests : offer.canTakePaid)) return end("the host can no longer be booked");
       // The deadlines come from the terms fixed on this request, so the time is checked against those
       // same terms, not against whatever the host's settings are now.
       const asAsked = { ...offer, pricePer15Cents: booking.pricePer15Cents, freeCancelMinutes: booking.freeCancelMinutes, breakMinutes: booking.breakMinutes };

@@ -20,7 +20,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
-import { startReadings } from "@/lib/home/hosting-frame-words";
+import { startReadings, startShown } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
@@ -78,7 +78,10 @@ import {
   setVideos,
   startPayoutSetup,
 } from "./actions";
+import { AcceptSetup } from "@/components/accept-setup";
 import { ShareLink } from "@/components/copy-link";
+import { HostIdNeeded } from "@/components/host-id-needed";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { shareLinkSaid } from "@/lib/share-link-said";
 import { PhotoPart } from "@/components/photo-part";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
@@ -247,13 +250,18 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Less to read (the founder, 21 December 2026): the part is drawn only when there is something to do in it, or a
   // video to remove. "Not open yet." with nothing under it is not a part.
   const introShown = Boolean(intro) && (Boolean(intro?.videoKey) || (intro?.channel ? introOpen : youtubeOn));
-  // The list's own words are the app's too (src/lib/home/hosting-frame-words.ts); where a line leads is this page's.
-  const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = startReadings({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }, said.steps, language).map((step) => ({
-    ...step,
-    href: stepHref[step.key],
-  }));
-  const allDone = steps.every((step) => step.done);
+  // "Getting started" in two steps (plans/176-two-steps-to-start.md, part 1). The list's own words are the app's too
+  // (src/lib/home/hosting-frame-words.ts); where the links of step 1 lead, and what they are called, is this page's:
+  // each by the name its place already has.
+  const startFacts = { status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours };
+  const steps = startReadings(startFacts, said.steps, language);
+  const startOpen = startShown(startFacts, steps);
+  const missingLinks = { profile: ["#profile", mine.said.title], account: ["#social", accountsMine.accounts.title], calendar: ["/host/calendar", said.app.hours] } as const;
+  // What she still needs to accept, and the one button for it (part 3): read as the button's own step reads it.
+  const acceptNeeds = profile && startOpen ? await acceptNeedsOf(user.id) : null;
+  // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
+  const pageShowing = profile?.status === "approved" && !profile.hidden && !user.paused;
+  const shareSaid = pageShowing ? await shareLinkSaid() : null;
   const projectsOn = await projectsOnFor(user.id);
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
@@ -317,41 +325,57 @@ export default async function HostPage(props: PageProps<"/host">) {
       {/* Paused for missed calls (plans/99-host-misses-calls.md): why, and the way back. */}
       {profile && !user.paused && <CallsPauseBox hostId={user.id} from="hosting" />}
 
-      {!allDone && (
-        <section className="mt-6 rounded border border-blue-600 p-4 text-sm">
+      {startOpen && (
+        <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>
           <h2 className="text-base font-semibold">{said.startTitle}</h2>
           <p className="mt-1 opacity-80">{said.startIntro}</p>
-          <ol className="mt-3 space-y-2">
+          <ol className="mt-3 space-y-3">
             {steps.map((step) => (
-              <li key={step.key} className="flex gap-2">
+              <li key={step.key} className="flex gap-2" data-start-step={step.key} data-start-done={step.done ? "yes" : "no"}>
                 <span aria-hidden className={step.done ? "text-green-700" : "opacity-50"}>
                   {step.done ? "✓" : "○"}
                 </span>
-                <span>
-                  {/* One whole sentence for each reading of a step, counted: what only a screen reader is told and the link stand inside it, marked. */}
-                  <Marked
-                    sentence={step.said}
-                    marks={{
-                      sr: (label) => <span className="sr-only">{label}</span>,
-                      go: (label) =>
-                        step.href ? (
-                          <Link href={step.href} className="underline underline-offset-2">
-                            {label}
-                          </Link>
-                        ) : (
-                          label
-                        ),
-                    }}
-                  />
-                  {!step.done && step.note && <span className="block opacity-80">{step.note}</span>}
-                </span>
+                <div className="min-w-0">
+                  {/* One whole sentence for each reading of a step, counted: what only a screen reader is told stands inside it, marked. */}
+                  <p>
+                    <Marked sentence={step.said} marks={{ sr: (label) => <span className="sr-only">{label}</span> }} />
+                  </p>
+                  {/* Step 1: a link for each thing that is still missing. */}
+                  {step.key === "page" && (step.missing ?? []).length > 0 && (
+                    <p className="flex flex-wrap gap-x-4" data-start-missing>
+                      {(step.missing ?? []).map((what) => (
+                        <Link key={what} href={missingLinks[what][0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                          {missingLinks[what][1]}
+                        </Link>
+                      ))}
+                    </p>
+                  )}
+                  {/* Only while something keeps her page from showing. */}
+                  {step.note && <p className="opacity-80" data-start-note>{step.note}</p>}
+                  {/* Her link, to share: people can already ask her (plans/176, part 1). It also stands under her profile, as before. */}
+                  {step.key === "page" && step.done && shareSaid && profile && (
+                    <p className="mt-1" data-start-link>
+                      <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
+                        {hostPageAddress(profile.handle)}
+                      </Link>{" "}
+                      <ShareLink address={hostPageAddress(profile.handle)} said={shareSaid} />
+                    </p>
+                  )}
+                  {/* Step 2: the one button, or the line about an ID check that is under way or has no tries left. */}
+                  {step.key === "accept" && !step.done && acceptNeeds && (
+                    <div className="mt-2 space-y-2">
+                      {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
+                      <AcceptSetup needs={acceptNeeds} from="host" />
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      {/* The ID check stands once, in the list above, with its link (the founder, 21 December 2026: less to read). */}
+      {/* The ID check stands once, in the list above, with its button (the founder, 21 December 2026: less to read). */}
 
       {boxNeeded && (
         <section className="mt-8 rounded border border-neutral-500 p-4" data-host-box>
@@ -791,7 +815,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           </p>
         ) : settings.payoutsReady ? (
           <>
-            <p className="mt-2 text-sm text-green-700">{paidSaid.ready}</p>
+            {/* "You can host paid calls." only once she can: her ID check is the other half of accepting (plans/176). */}
+            <p className="mt-2 text-sm text-green-700">{identity.passed ? paidSaid.ready : paidSaid.readyOnReturn}</p>
             {/* Folded (the founder, 21 December 2026: less to read): a host reads the rules once, not on every visit. */}
             <details className="mt-1 text-sm" data-paid-rules>
               <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feesFold}</summary>

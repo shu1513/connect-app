@@ -35,14 +35,19 @@ describe("the sentences of the emails about bookings, requests and reminders", (
       }
     }
     expect(sentencesOf(BOOKING_EMAIL)).toHaveLength(Object.keys(BOOKING_EMAIL).length);
-    expect([sentencesOf(BOOKING_EMAIL).length, sentencesOf(BOOKING_EMAIL_TERMS).length]).toEqual([61, 31]);
+    expect([sentencesOf(BOOKING_EMAIL).length, sentencesOf(BOOKING_EMAIL_TERMS).length]).toEqual([61, 33]);
   });
 
   it("what a bank shows while a price is held is said in the words it always had", () => {
     expect(BOOKING_EMAIL_TERMS.holdNotCharge).toBe("Your bank shows a held amount as pending: that is a hold, not a charge.");
   });
 
-  it("the three lines for a host who has not passed the identity check are the ones the email has always written", () => {
+  it("the lines for a host who cannot accept yet name what is missing of the two, her ID check and her payouts (plans/176)", () => {
+    expect([BOOKING_EMAIL_TERMS.setupBoth, BOOKING_EMAIL_TERMS.idNeeded, BOOKING_EMAIL_TERMS.setupPayouts]).toEqual([
+      "Before you can accept it, confirm your ID and set up payouts. The button is on that page.",
+      "Before you can accept it, confirm your ID. The button is on that page.",
+      "Before you can accept it, your payout setup has to be finished. The button is on that page.",
+    ]);
     expect(BOOKING_EMAIL_TERMS.idNeeded).toBe(HOST_ID_WORDS.inEmail);
     expect(BOOKING_EMAIL_TERMS.idPending).toBe(HOST_ID_WORDS.inEmailPending);
     expect(say(BOOKING_EMAIL_TERMS.idNoTries, { tries: IDENTITY_TRIES }, "en")).toBe(HOST_ID_WORDS.inEmailNoTries);

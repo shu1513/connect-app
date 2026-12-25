@@ -8,7 +8,7 @@ const maya = { displayName: "Maya", about: "I teach beginners how to cook Japane
 const first = { minutes: 30, pricePer15Cents: 2000 };
 const address = "https://creatorblvd.com/h/maya";
 
-const offer = { canTakePaid: true, pricePer15Cents: 2000, lengths: [15, 30], weekly: [{ membersOnly: false }], dates: [] };
+const offer = { takesRequests: true, pricePer15Cents: 2000, lengths: [15, 30], weekly: [{ membersOnly: false }], dates: [] };
 
 describe("whether her page invites a stranger to book (plans/165, rule 8)", () => {
   it("does when she takes calls, can be paid, and has ordinary hours", () => {
@@ -18,7 +18,7 @@ describe("whether her page invites a stranger to book (plans/165, rule 8)", () =
   it("does not without an offer, while requests are switched off, or while she cannot be paid", () => {
     expect(canBeAsked(null, false, "2026-12-22")).toBe(false);
     expect(canBeAsked(offer, true, "2026-12-22")).toBe(false);
-    expect(canBeAsked({ ...offer, canTakePaid: false }, false, "2026-12-22")).toBe(false);
+    expect(canBeAsked({ ...offer, takesRequests: false }, false, "2026-12-22")).toBe(false);
   });
 
   it("does not for a price of zero: nothing here ever says free", () => {

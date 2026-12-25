@@ -1,0 +1,375 @@
+/**
+ * Testing tool: "two steps to start" (plans/176-two-steps-to-start.md), against a database made for checking, the
+ * running app and Stripe's test area.
+ *
+ * The journey: Maya is a new host who charges. Her page is live and she has hours, and she has neither passed the
+ * ID check nor set up payouts. Sam and Ben ask her for a call. She cannot accept: the one button stands where
+ * "Accept" would be. She does both, Stripe approves her, she gets one email, and she accepts.
+ *
+ * What is real and what is pretended:
+ *   real       the pages of the running app, pressed the way a browser without scripts presses them; Sam's and
+ *              Ben's cards, saved at Stripe with a test card; the ID check Stripe starts when the button is pressed;
+ *              Maya's payout account, made by the button's own step and then filled in with Stripe's test values,
+ *              so that Stripe approves it; the helper's round that asks Stripe and writes her email.
+ *   pretended  the result of the ID check: Stripe's own pages for it cannot be walked by a script, so the check is
+ *              marked as passed in our own record, as the other check scripts do it. (The passing on from Stripe's
+ *              ID check to Stripe's payout form is walked by hand in a browser: see docs/module-record.md.)
+ *
+ * It makes its own people ("two-<run>-...@example.test") and removes them, what was written about them, and what
+ * it made at Stripe. It only runs with a Stripe test key and against a database whose name ends in "_check".
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/two-steps-check.ts --app=http://localhost:<port>
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppAnswer, AppRequests } from "../src/lib/app-door/types";
+import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+const HOUR = 3_600_000;
+
+let failures = 0;
+function check(label: string, ok: boolean, detail: unknown = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${!ok && detail !== "" ? `  (${(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 600)})` : ""}`);
+  if (!ok) failures++;
+}
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type Jar = Map<string, string>;
+async function send(path: string, options: { method?: string; body?: unknown; form?: FormData; jar?: Jar } = {}) {
+  const headers: Record<string, string> = { origin: BASE };
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+  const response = await fetch(`${BASE}${path}`, { method: options.method ?? (options.body !== undefined || options.form ? "POST" : "GET"), headers, body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined), redirect: "manual" });
+  for (const cookie of response.headers.getSetCookie()) {
+    const [pair, ...attrs] = cookie.split(";");
+    const at = pair.indexOf("=");
+    const name = pair.slice(0, at).trim();
+    const value = pair.slice(at + 1);
+    if (!value || attrs.some((a) => /max-age=0/i.test(a))) options.jar?.delete(name);
+    else options.jar?.set(name, value);
+  }
+  return { status: response.status, text: await response.text(), to: response.headers.get("location") ?? "" };
+}
+/**
+ * One request sent exactly as given, with nothing added: the usual `fetch` of this tool adds a browser-like mark of
+ * its own, which a phone app does not send and which the app's door rightly refuses.
+ */
+function plain(path: string, headers: Record<string, string>): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const request = http.request(new URL(`${BASE}${path}`), { method: "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
+    });
+    request.on("error", reject);
+    request.end();
+  });
+}
+/** The forms of a page. */
+const formsOf = (html: string) => html.match(/<form[\s\S]*?<\/form>/g) ?? [];
+/**
+ * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
+ * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back.
+ */
+async function press(path: string, marks: string[], jar: Jar) {
+  const page = await send(path, { jar });
+  const form = formsOf(page.text).find((one) => marks.every((mark) => one.includes(mark)));
+  if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
+  const data = new FormData();
+  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+  return send(path, { form: data, jar });
+}
+/** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
+const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+/** The small line under a button that starts an ID check, whose notice's name is a link (so the words around it stand apart). */
+const AGREE = /By continuing you agree to the\s+Identity Check Notice\s*\./;
+/** The part of a page between a mark and the end of the element it stands on (enough for the small parts looked at here). */
+const partOf = (html: string, mark: string, closing: string) => {
+  const at = html.indexOf(mark);
+  return at < 0 ? "" : html.slice(at, html.indexOf(closing, at) + closing.length);
+};
+
+async function main() {
+  requireLocalDatabase();
+  if (!new URL(process.env.DATABASE_URL ?? "").pathname.endsWith("_check")) throw new Error('This script only runs against a database made for checking (its name must end in "_check").');
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
+  if ((await fetch(`${BASE}/login`).catch(() => null))?.status !== 200) throw new Error(`The app is not running at ${BASE}.`);
+
+  const { db, schema } = await import("../src/db");
+  const B = await import("../src/lib/booking/bookings");
+  const K = await import("../src/lib/booking/kept-times");
+  const { tellHostsAboutNewRequests } = await import("../src/lib/booking/jobs");
+  const { CalendarError } = await import("../src/lib/booking/calendar");
+  const { HOST_REQUEST_REFUSALS } = await import("../src/lib/booking/host-request-refusals");
+  const { KEPT_TIME_REFUSALS } = await import("../src/lib/booking/kept-refusals");
+  const { approveIfReadyIn, publicProfile } = await import("../src/lib/profiles/profiles");
+  const { acceptNeedsOf } = await import("../src/lib/profiles/accept-needs");
+  const { hostsWhoFit } = await import("../src/lib/profiles/search");
+  /** What the phone app is told to draw in the place of "Accept" on each of her requests: asked for the way the app asks. */
+  const appAnswers = async (jar: Jar): Promise<AppAnswer[]> => {
+    const reply = await plain("/api/app/requests", { [APP_HEADER]: "android 1.0.0", [SIGN_IN_HEADER]: [...jar].map(([name, value]) => `${name}=${value}`).join("; ") });
+    if (reply.status !== 200) throw new Error(`The app's list of requests answered ${reply.status}: ${reply.text.slice(0, 200)}`);
+    return (JSON.parse(reply.text) as AppRequests).groups.flatMap((group) => group.requests.map((one) => one.answer));
+  };
+  const { currentVersion } = await import("../src/legal/versions");
+  const { HOST_ID_WORDS } = await import("../src/lib/safety/identity-words");
+  const { refreshWaitingPayouts } = await import("../src/lib/payments/payouts-ready-round");
+  const { payoutsReadyKey } = await import("../src/lib/payments/payouts-ready-rules");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  const { stripe } = await import("../src/lib/payments/stripe");
+  const { payoutAccountRequest } = await import("../src/lib/payments/host-account");
+  const { BookingError } = B;
+
+  const started = new Date();
+  const noticeNow = currentVersion("identity-check-notice", started).version;
+  const made: string[] = [];
+  const atStripe: string[] = [];
+  type Person = { id: string; name: string; email: string; jar: Jar };
+
+  /** A person who signs up on the website and has finished sign-up, logged in. */
+  async function person(kind: string): Promise<Person> {
+    const email = `two-${RUN}-${kind}@example.test`;
+    const password = `Tw0-${randomBytes(12).toString("base64url")}`;
+    const name = `${kind[0].toUpperCase()}${kind.slice(1)} Check`;
+    await send("/api/auth/sign-up/email", { body: { name, email, password, callbackURL: "/welcome" } });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, email));
+    if (!row) throw new Error(`Could not sign up ${email}.`);
+    made.push(row.id);
+    await db.update(schema.user).set({ emailVerified: true, adultConfirmedAt: started, termsAcceptedAt: started, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const jar: Jar = new Map();
+    const answer = await send("/api/auth/sign-in/email", { body: { email, password }, jar });
+    if (answer.status !== 200) throw new Error(`Could not log in as ${email}: ${answer.status}`);
+    return { id: row.id, name, email, jar };
+  }
+  /** The person passes the identity check: a real adult (pretended, in our own record). */
+  const pass = (who: Person) => db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_twosteps_${randomUUID()}`, status: "verified", adult: true, verifiedName: who.name, checkedAt: new Date() });
+  /** Asks the way the booking page does, and saves a test card at Stripe: the request then waits for the host. */
+  const ask = async (customer: Person, hostId: string, startsAt: Date) => {
+    const offer = await B.offerOf(hostId);
+    const { booking } = await B.askForCall({ customer, hostId, startsAt, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: offer?.pricePer15Cents ?? -1, freeCancelMinutes: offer?.freeCancelMinutes ?? -1, cardTermsVersion: CARD_CONSENT_VERSION }, now: new Date() });
+    if (booking.stage !== "card") return booking;
+    await stripe().setupIntents.confirm(booking.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+    return B.finishCardStep({ bookingId: booking.id, customerId: customer.id, now: new Date() });
+  };
+  /** The sentence a step was refused with, or null when it went through. */
+  const refusal = (work: Promise<unknown>): Promise<string | null> =>
+    work.then(
+      () => null,
+      (error: unknown) => (error instanceof BookingError || error instanceof CalendarError ? error.message : Promise.reject(error)),
+    );
+  const bookingOf = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
+  const settingsOf = async (id: string) => (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, id)))[0];
+  const emailsTo = (email: string) => db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, email));
+  const approvedAtStripe = async (accountId: string): Promise<boolean> => {
+    for (let i = 0; i < 60; i++) {
+      if (i > 0) await wait(4000);
+      const seen = (await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.recipient"] } as never)) as unknown as { configuration?: { recipient?: { capabilities?: { stripe_balance?: { stripe_transfers?: { status?: string }; payouts?: { status?: string } } } } } };
+      const balance = seen.configuration?.recipient?.capabilities?.stripe_balance;
+      if (balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active") return true;
+    }
+    return false;
+  };
+
+  const before = await switches();
+  try {
+    if (before.requestsOff) await setSwitches({ requestsOff: false });
+    await db.delete(schema.rateLimit).where(or(like(schema.rateLimit.key, "%/sign-in/email"), like(schema.rateLimit.key, "%/sign-up/email")));
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. Maya sets up her page: profile with a price, one proven account, hours. Her page goes live");
+    const maya = await person("maya");
+    const handle = `two${RUN}maya`;
+    const blank = await send("/host", { jar: maya.jar });
+    check("before she has a profile, \"Getting started\" has two lines, both to do, and the way to her profile", (blank.text.match(/data-start-step=/g) ?? []).length === 2 && (blank.text.match(/data-start-done="no"/g) ?? []).length === 2 && partOf(blank.text, "data-start-missing", "</p>").includes('href="#profile"'), blank.status);
+    await db.insert(schema.hostProfiles).values({ userId: maya.id, handle, handleKey: handle, displayName: "Maya Check", pricePer15Cents: 2000, status: "pending", usConfirmedAt: started, sellerKind: "private" });
+    await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });
+    check("with her profile and one proven account, her page goes live by itself", (await db.transaction((tx) => approveIfReadyIn(tx, maya.id))) && (await publicProfile(handle))?.userId === maya.id);
+    const noHours = await send("/host", { jar: maya.jar });
+    check("step 1 is still to do: her hours are missing, and the line leads to them", partOf(noHours.text, 'data-start-step="page"', "</li>").includes('data-start-done="no"') && partOf(noHours.text, "data-start-missing", "</p>").includes('href="/host/calendar"') && !partOf(noHours.text, "data-start-missing", "</p>").includes("#profile"));
+    await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 });
+    for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday, startMinute: 540, endMinute: 720 });
+
+    const hosting = await send("/host", { jar: maya.jar });
+    const said = words(hosting.text);
+    const stepOne = partOf(hosting.text, 'data-start-step="page"', "</li>");
+    const stepTwo = partOf(hosting.text, 'data-start-step="accept"', "</li>");
+    check("\"Getting started\" has the line above the two", said.includes("Getting started") && said.includes("You need step 2 to accept a call."), hosting.status);
+    check("step 1 is done, and reads as the plan writes it", stepOne.includes('data-start-done="yes"') && words(stepOne).includes("1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account."), words(stepOne));
+    check("under it stands her link, with the \"Share\" button", partOf(hosting.text, "data-start-link", "</p>").includes(`/h/${handle}`) && /<button/.test(partOf(hosting.text, "data-start-link", "</p>")), partOf(hosting.text, "data-start-link", "</p>").slice(0, 300));
+    check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up payouts."), words(stepTwo));
+    check("under it stands the one button, \"Confirm my ID and set up payouts\"", stepTwo.includes('data-accept-setup="both"') && words(stepTwo).includes("Confirm my ID and set up payouts"));
+    check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(stepTwo)) && stepTwo.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(stepTwo));
+    check("the old six lines are gone", !said.includes("Fill in your profile.") && !said.includes("Your page goes live.") && !said.includes("People can ask you for a call once these steps are done."));
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. People can ask her before Stripe has approved her");
+    const offer = await B.offerOf(maya.id);
+    check("she can be asked, and cannot make a call yet", offer?.takesRequests === true && offer.canTakePaid === false, offer);
+    check("she is among the hosts people are shown", (await hostsWhoFit(null)).includes(maya.id));
+    const times = offer ? (await B.openTimes(offer, 30, new Date())).filter((time) => time.getTime() > Date.now() + 96 * HOUR) : [];
+    check("her page shows her open times", times.length > 1 && words((await send(`/h/${handle}`)).text).includes("Maya Check"), times.length);
+    const sam = await person("sam");
+    const ben = await person("ben");
+    const first = await ask(sam, maya.id, times[0]);
+    const second = await ask(ben, maya.id, times[times.length - 1]);
+    check("Sam's and Ben's requests reach her, each with its card saved at Stripe, and wait for her answer", first.stage === "waiting" && second.stage === "waiting" && first.respondBy !== null, `${first.stage} ${second.stage}`);
+    check("nothing is held or charged: no call and no payment was made", (await bookingOf(first.id)).callId === null && (await bookingOf(second.id)).callId === null && (await db.select().from(schema.calls).where(eq(schema.calls.hostId, maya.id))).length === 0);
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. She cannot accept yet: the server refuses, and the one button stands where \"Accept\" would be");
+    check("Accept is refused: the ID check first", (await refusal(B.accept({ bookingId: first.id, hostId: maya.id, now: new Date() }))) === HOST_ID_WORDS.refusedAccept);
+    check("\"Propose another time\" is refused", (await refusal(K.proposeTime({ hostId: maya.id, bookingId: first.id, startsAt: times[1], now: new Date() }))) !== null);
+    check("and a time is not kept for anyone", (await refusal(K.keepTime({ hostId: maya.id, customerId: sam.id, startsAt: times[1], lengthMinutes: 30, now: new Date() }))) !== null && (await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, maya.id))).length === 0);
+    check("both requests still wait", (await bookingOf(first.id)).stage === "waiting" && (await bookingOf(second.id)).stage === "waiting");
+    const requests = await send("/host/requests", { jar: maya.jar });
+    const setups = formsOf(requests.text).filter((form) => form.includes('data-accept-setup="both"'));
+    check("on her requests, each request has the button \"Confirm my ID and set up payouts\" with the small line", setups.length === 2 && setups.every((form) => words(form).includes("Confirm my ID and set up payouts") && AGREE.test(words(form))), `${requests.status} ${setups.length}`);
+    check("no \"Accept\" and no \"Propose another time\" is offered; \"Decline\" still is", !/>Accept</.test(requests.text) && !/>Propose another time</.test(requests.text) && />Decline</.test(requests.text));
+    const inApp = await appAnswers(maya.jar);
+    check("the phone app is told the same: the one button with its small line, and no \"Propose another time\"", inApp.length === 2 && inApp.every((answer) => answer.setup?.does === "both" && answer.setup.button === "Confirm my ID and set up payouts" && answer.setup.agree?.line === "By continuing you agree to the <notice>Identity Check Notice</notice>." && answer.setup.agree.version === noticeNow && answer.propose === null), inApp.map((answer) => answer.setup));
+    await tellHostsAboutNewRequests(new Date(), maya.id);
+    const [told] = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `requests:${maya.id}:%`));
+    check("the email about the new requests names both, and leads to her requests", Boolean(told?.body.includes("Before you can accept it, confirm your ID and set up payouts. The button is on that page.") && told.body.includes("/host/requests") && !told.body.includes("/identity")), told?.body);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. The short page \"Confirm who I am\"");
+    const idPage = await send("/identity", { jar: sam.jar });
+    const idSaid = words(idPage.text);
+    check("it has its sentence, the button \"Confirm my ID\" and the small line", idSaid.includes("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.") && />Confirm my ID</.test(idPage.text) && AGREE.test(idSaid) && idPage.text.includes(`/identity-notice?version=${noticeNow}`), idPage.status);
+    check("no notice in a box, and no box to tick", !/<input type="checkbox"/.test(idPage.text) && !idPage.text.includes("data-identity-notice") && !idSaid.includes("I am doing this check myself") && !idSaid.includes("I agree, continue to Stripe"));
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. The one button: her agreement is written down, Stripe's ID check starts, and only that check leads on");
+    const pressed = await press("/host", ['data-accept-setup="both"'], maya.jar);
+    const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
+    check("the press leads to Stripe's own page for the ID check", pressed.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(pressed.to), `${pressed.status} ${pressed.to.slice(0, 60)}`);
+    check("the check is written down with the version of the notice she agreed to", checkRow?.status === "started" && checkRow.noticeVersion === noticeNow, checkRow);
+    check("and her agreement to the notice is written down, once", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
+    const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/host")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });
+    const early = await back(checkRow.id, maya.jar);
+    check("coming back before the check is sent in leads nowhere but to \"Confirm who I am\": no payout account is made", /^\/identity(\?|$)/.test(new URL(early.to, BASE).pathname + new URL(early.to, BASE).search) && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
+    const madeUp = await back(randomUUID(), maya.jar);
+    check("a made-up number leads nowhere either", new URL(madeUp.to, BASE).pathname === "/identity" && !(await settingsOf(maya.id))?.stripeAccountId, madeUp.to);
+    const strangers = await back(checkRow.id, sam.jar);
+    check("and her number in someone else's hands does nothing", new URL(strangers.to, BASE).pathname === "/identity" && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, sam.id))).every((row) => !row.stripeAccountId), strangers.to);
+
+    // Pretended: Stripe's ID check went through (its pages cannot be walked by a script).
+    await stripe().identity.verificationSessions.cancel(checkRow.stripeSessionId).catch(() => undefined);
+    await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: maya.name, checkedAt: new Date() }).where(eq(schema.identityChecks.id, checkRow.id));
+    const needs = await acceptNeedsOf(maya.id);
+    check("with the ID check passed, only her payouts are open", needs.idStand === "passed" && needs.payoutsOpen && needs.button === "payouts", needs);
+    check("Accept is now refused for the payout account", (await refusal(B.accept({ bookingId: first.id, hostId: maya.id, now: new Date() }))) === HOST_REQUEST_REFUSALS.payoutNotReady);
+    const kept = await refusal(K.proposeTime({ hostId: maya.id, bookingId: first.id, startsAt: times[1], now: new Date() }));
+    check("and \"Propose another time\" is refused for it too: nothing that makes a call goes through", kept === KEPT_TIME_REFUSALS.cannotBeBooked && (await bookingOf(first.id)).stage === "waiting", kept ?? "it went through");
+    const halfway = await send("/host/requests", { jar: maya.jar });
+    const payoutForms = formsOf(halfway.text).filter((form) => form.includes('data-accept-setup="payouts"'));
+    check("on her requests the button now reads \"Set up payouts\", with no line about the notice", payoutForms.length === 2 && payoutForms.every((form) => words(form).includes("Set up payouts") && !words(form).includes("Identity Check Notice")) && !/>Accept</.test(halfway.text), payoutForms.length);
+    const inAppHalfway = await appAnswers(maya.jar);
+    check("and the phone app: \"Set up payouts\", with no line about the notice", inAppHalfway.length === 2 && inAppHalfway.every((answer) => answer.setup?.does === "payouts" && answer.setup.button === "Set up payouts" && answer.setup.agree === null && answer.idNeeded === null), inAppHalfway.map((answer) => answer.setup));
+    const within = await back(checkRow.id, maya.jar);
+    check("coming back from that one check, within the hour, leads on to Stripe's payout form", within.status >= 300 && within.status < 400 && /^https:\/\/connect\.stripe\.com\//.test(within.to), `${within.status} ${within.to.slice(0, 60)}`);
+    const account = (await settingsOf(maya.id))?.stripeAccountId ?? null;
+    if (account) atStripe.push(account);
+    check("her payout account was made at Stripe by that step", Boolean(account), account ?? "none");
+    await db.update(schema.identityChecks).set({ createdAt: new Date(Date.now() - 61 * 60_000) }).where(eq(schema.identityChecks.id, checkRow.id));
+    const late = await back(checkRow.id, maya.jar);
+    check("after an hour the same address no longer leads on", new URL(late.to, BASE).pathname === "/identity", late.to);
+    const goOn = await press("/host/requests", ['data-accept-setup="payouts"'], maya.jar);
+    check("the button on her requests leads to Stripe's payout form too", goOn.status === 303 && /^https:\/\/connect\.stripe\.com\//.test(goOn.to), `${goOn.status} ${goOn.to.slice(0, 60)}`);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. She fills in Stripe's form, Stripe approves her, and the helper tells her once");
+    // Stripe's form cannot be filled in by a script, and an account made by the app's own step takes its details only
+    // on that form. So the filling in is played with a test account opened without Stripe's pages, as
+    // scripts/payouts-ready-check.ts opens its own; it takes the place of the one the button made.
+    const filled = account ? ((await stripe().v2.core.accounts.create({ ...payoutAccountRequest({ id: maya.id, name: maya.name, email: maya.email }, "US", "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string }).id : null;
+    if (filled) {
+      atStripe.push(filled);
+      await db.update(schema.hostSettings).set({ stripeAccountId: filled, payoutSetupAt: new Date() }).where(eq(schema.hostSettings.userId, maya.id));
+      await stripe().accounts.update(filled, {
+        business_type: "individual",
+        business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: "Private one-on-one video calls with fans." },
+        individual: { first_name: "Jenny", last_name: "Rosen", dob: { day: 1, month: 1, year: 1901 }, email: maya.email, phone: "+14155550123", address: { line1: "address_full_match", city: "San Francisco", postal_code: "94103", country: "US", state: "CA" }, ssn_last_4: "0000" },
+        tos_acceptance: { date: Math.floor(Date.now() / 1000), ip: "8.8.8.8" },
+        external_account: { object: "bank_account", country: "US", currency: "usd", routing_number: "110000000", account_number: "000123456789" } as never,
+      });
+      check("Stripe approves her account", await approvedAtStripe(filled));
+      await db.update(schema.hostSettings).set({ payoutsCheckedAt: null }).where(eq(schema.hostSettings.userId, maya.id));
+      const round = await refreshWaitingPayouts(new Date(), { hostIds: [maya.id] });
+      check("the helper's round finds her ready", round.ready === 1 && (await settingsOf(maya.id)).payoutsReady === true, round);
+      const ready = (await emailsTo(maya.email)).filter((one) => one.dedupeKey === payoutsReadyKey(filled));
+      check("she gets one email, the one sentence, leading to her requests (two wait for her)", ready.length === 1 && ready[0].subject === "You can now receive payments" && ready[0].body.startsWith(`Hi ${maya.name},\n\nYou can now receive payments.\n\n`) && ready[0].body.endsWith("/host/requests") && !ready[0].body.includes("hours"), ready[0]?.body);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. Both steps are done: she accepts");
+    const done = await send("/host", { jar: maya.jar });
+    check("\"Getting started\" is gone from her Hosting page", done.status === 200 && !done.text.includes("data-getting-started"), done.status);
+    const open = await send("/host/requests", { jar: maya.jar });
+    check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);
+    const inAppDone = await appAnswers(maya.jar);
+    check("and so does the phone app", inAppDone.length === 2 && inAppDone.every((answer) => !answer.setup && answer.accept === "Accept" && answer.propose !== null && answer.idNeeded === null), inAppDone.map((answer) => [answer.setup, answer.accept]));
+    const accepted = await B.accept({ bookingId: first.id, hostId: maya.id, now: new Date() });
+    const [payment] = await db.select().from(schema.payments).where(and(eq(schema.payments.callId, accepted.callId), isNull(schema.payments.extensionId)));
+    check("Accept books Sam's call, with its payment waiting", (await bookingOf(first.id)).stage === "accepted" && payment?.status === "awaiting_payment" && payment.bookedCents === 4000, payment);
+    check("Ben's request, for another time, still waits", (await bookingOf(second.id)).stage === "waiting");
+  } catch (error) {
+    check("the journey ran to its end", false, error instanceof Error ? `${error.message}\n${error.stack}` : String(error));
+  } finally {
+    if (before.requestsOff) await setSwitches({ requestsOff: true });
+    // What this run made, and nothing else.
+    const quiet = (step: () => Promise<unknown>) => step().catch((error) => console.log(`   (clean-up: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
+    if (made.length > 0) {
+      const checks = await db.select().from(schema.identityChecks).where(inArray(schema.identityChecks.userId, made));
+      for (const one of checks) if (one.stripeSessionId.startsWith("vs_1")) await stripe().identity.verificationSessions.cancel(one.stripeSessionId).catch(() => null);
+      const customers = (await db.select({ id: schema.stripeCustomers.stripeCustomerId }).from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, made))).map((row) => row.id);
+      const bookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.hostId, made), inArray(schema.bookings.customerId, made)))).map((row) => row.id);
+      const calls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, made), inArray(schema.calls.customerId, made)))).map((row) => row.id);
+      if (calls.length > 0) await quiet(() => db.delete(schema.payments).where(inArray(schema.payments.callId, calls)));
+      if (bookings.length > 0) {
+        await quiet(() => db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookings)));
+        await quiet(() => db.delete(schema.bookings).where(inArray(schema.bookings.id, bookings)));
+      }
+      if (calls.length > 0) await quiet(() => db.delete(schema.calls).where(inArray(schema.calls.id, calls)));
+      const steps: Array<() => Promise<unknown>> = [
+        () => db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, made)),
+        () => db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, made)),
+        () => db.delete(schema.messages).where(inArray(schema.messages.userId, made)),
+        () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `two-${RUN}-%`)),
+        () => db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, made)),
+        () => db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, made)),
+        () => db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, made)),
+        () => db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, made)),
+        () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, made)),
+        () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, made)),
+        () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, made)),
+        () => db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, made)),
+        () => db.delete(schema.session).where(inArray(schema.session.userId, made)),
+        () => db.delete(schema.account).where(inArray(schema.account.userId, made)),
+        () => db.delete(schema.user).where(inArray(schema.user.id, made)),
+      ];
+      for (const step of steps) await quiet(step);
+      for (const id of customers) await stripe().customers.del(id).catch(() => null);
+    }
+    for (const accountId of atStripe) await stripe().accounts.del(accountId).catch(() => console.log(`  (the test account ${accountId} could not be closed at Stripe)`));
+  }
+  const left = made.length === 0 ? 0 : (await db.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, made))).length;
+  check("everything this run made is gone again", left === 0, `${left} people left`);
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

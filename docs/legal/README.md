@@ -124,7 +124,7 @@ Sentences marked "today" are already in the app.
 | Joining a membership (today, with one addition) | "I agree to this, and to my card being kept for the monthly payment and for extra time during a call with [host] that my membership time does not cover." Add: "It renews every month until I cancel." |
 | A monthly contribution (today) | "I agree that Connect holds $X on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel." |
 | A tip (today, shown, no box) | The six sentences of `tipSentences` in `src/lib/contributions/tip-rules.ts`. |
-| The identity check (built, plan 46) | The Identity Check Notice, shown in full above the button, and on the button: "I agree, continue to Stripe". |
+| The identity check (built, plan 46; shortened in plan 176) | One small line under every button that starts a check: "By continuing you agree to the Identity Check Notice.", with the notice as a link. Nothing is ticked. |
 | Uploading a photo (today, in other words) | "Before anyone sees your photo, our copy is checked by a checking service, without your name." |
 
 ## 5. The blanks

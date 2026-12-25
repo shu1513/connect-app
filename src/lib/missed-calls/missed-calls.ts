@@ -336,7 +336,9 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
     // a price without a way to be paid. A hidden page can still be booked by her members, and by nobody when she has none.
     const members = profile.hidden ? await tx.$count(schema.memberships, and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.status, "active"))) : 0;
     const offer = await offerOf(hostId, tx, { forMember: members > 0 });
-    if (!offer || !offer.canTakePaid) return false;
+    // (A host whom Stripe has not approved yet can be asked for a time, plans/176, part 2: when she lets requests
+    // run out, this pause reaches her like any host.)
+    if (!offer || !offer.takesRequests) return false;
     const from = awayFrom({ lastActiveAt: person.lastActiveAt, awayFrom: profile.callsAwayFrom });
     // (The rule is asked with the moment the round began: a check script plays a day that is not today.)
     if (!from || !isAway(from, await customersUnanswered(tx, hostId, from), now)) return false;

@@ -104,7 +104,9 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
   const open = !forKept && !forProposal && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
   const stillOpen = forKept ? kept !== null : forProposal ? proposal !== null && offer !== null && (await proposedStartOffered(db, proposal, offer, startsAt, now)) : open.some((o) => o.getTime() === startsAt.getTime());
   // Who may see her times comes first. A block either way looks, from here, exactly like a time that is no longer open.
-  if (!offer || !offer.canTakePaid || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
+  // (An ordinary time can be asked for before Stripe has approved her payout account, plans/176, part 2; a kept or
+  // proposed time and a call with member time cannot.)
+  if (!offer || !(forKept || forProposal || forPart ? offer.canTakePaid : offer.takesRequests) || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
   if (!stillOpen && person.id !== host.userId) {
     // Then the clock, before "no longer open": a time that is only too close is said to be that (rule 9). A kept
     // time answers only for the person it is kept for; an ordinary time only for a length she offers.

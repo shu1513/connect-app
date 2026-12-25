@@ -66,12 +66,11 @@ export const PAYOUT_EMAIL = {
     incorrect_account_holder_name: "the name on the bank account does not match",
   },
 
-  // Stripe approved her payout account, and the helper was the first to learn it (plans/175). The founder's sentence.
+  // Stripe approved her payout account, and the helper was the first to learn it (plans/175). The founder's sentence,
+  // and nothing else: her hours are live before Stripe approves her (plans/176), so the email no longer speaks of them.
   readySubject: "You can now receive payments",
-  /** Over the link to her Hosting page: her hours are not live yet. */
+  /** Over the link: to her requests when one waits for her, to her Hosting page otherwise. */
   ready: "You can now receive payments.",
-  /** Over the link to her own page: it can be found and has hours open to everyone. */
-  readyHoursLive: "You can now receive payments. Your available hours are now live.",
 
   // Her price came down because the founder lowered her top price (plans/48).
   topPriceQuestion: "If you have a question about this, write to {supportEmail}. A person reads it.",

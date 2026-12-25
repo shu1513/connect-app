@@ -31,12 +31,13 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
+import { acceptNeedsOf, idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/accept-needs";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { idNeededSaid } from "@/lib/safety/identity-said";
 import { words } from "@/words/areas";
 import { keepWeekForApp } from "./calendar";
 import { proposedByHost, requestTimesFor } from "./proposals";
-import type { AppAnswer, AppEarlierOne, AppIdNeeded, AppNoteField, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
+import type { AppAcceptSetup, AppAnswer, AppEarlierOne, AppIdNeeded, AppNoteField, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
 
 /** The field for a host's own words (plans/155, part 4), as the apps are handed it. */
 const noteField = (said: HostRequestsSaid): AppNoteField => ({ add: said.own.noteAdd, field: said.own.noteField, max: LIMITS.noteMax });
@@ -89,7 +90,7 @@ function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number; partMonthId?: string | null; memberMinutes?: number | null }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false, language: Language = ENGLISH): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number; partMonthId?: string | null; memberMinutes?: number | null }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false, language: Language = ENGLISH, /** What she still needs before she can accept, with the one button for it (`setupFor`; plans/176, parts 2 and 3). Left out: nothing. */ needs: { payoutsOpen: boolean; setup: AppAcceptSetup | null } = { payoutsOpen: false, setup: null }): AppAnswer {
   const said = hostRequestsSaid(language);
   const instant = booking.source === "now";
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
@@ -105,13 +106,33 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     no: said.notNow,
     elsewhere: instant ? said.own.nowElsewhere : null,
     // (The field's label and the hint of the one-time form are the words of "A time for one person": the area "kept-time".)
-    propose: !instant && zone && !idNeeded ? { label: said.propose, start: keptStartSaid(language, zone), zone, send: said.own.proposeSend, hint: proposeHintSaid(language) } : null,
+    // (Not while her payout account is not approved either: keeping a time for someone needs it, plans/176, part 2.)
+    propose: !instant && zone && !idNeeded && !needs.payoutsOpen ? { label: said.propose, start: keptStartSaid(language, zone), zone, send: said.own.proposeSend, hint: proposeHintSaid(language) } : null,
     // Her own words with a "no" or with times she proposes (plans/155, rules 23 and 29): not for a call asked for right now.
     note: instant ? null : noteField(said),
     // "Decline" asks first, in a box that holds the field for her own words (the founder, 21 December 2026).
     declineSure: { title: say(said.own.declineSure, { name }, language), yes: said.decline, no: said.cancel, note: instant ? null : { label: said.own.noteBox, max: LIMITS.noteMax } },
     idNeeded,
+    // The one button, in the place of Accept: only where she cannot accept THIS request (a paid one needs her payout
+    // account, every one her ID check), and never where a call of hers has taken its time.
+    setup: !taken && (idNeeded !== null || (needs.payoutsOpen && booking.totalCents > 0)) ? needs.setup : null,
   };
+}
+
+/**
+ * The one button for what this host still needs before she can accept (plans/176, part 3), as the app draws it,
+ * and whether her payout account is still open. For her list of requests and for "Getting started".
+ */
+export async function setupFor(hostId: string, language: Language = ENGLISH): Promise<{ payoutsOpen: boolean; idStand: AcceptNeeds["idStand"]; setup: AppAcceptSetup | null }> {
+  const needs = await acceptNeedsOf(hostId);
+  return { payoutsOpen: needs.payoutsOpen, idStand: needs.idStand, setup: appSetup(needs, language) };
+}
+
+/** The button of `AcceptNeeds` as the app is sent it; null when no button helps. */
+export function appSetup(needs: AcceptNeeds, language: Language): AppAcceptSetup | null {
+  if (needs.button === null) return null;
+  const agreement = needs.button === "payouts" ? null : idAgreement(language);
+  return { does: needs.button, button: startButtonSaid({ button: needs.button, payoutsBegun: needs.payoutsBegun }, language), agree: agreement };
 }
 
 /**
@@ -167,7 +188,7 @@ export async function acceptNeeds(hostId: string, language: Language = ENGLISH):
 }
 
 /** One waiting request as the host's list shows it. */
-export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null, idNeeded: AppIdNeeded | null, taken = false, language: Language = ENGLISH): AppWaitingOne {
+export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null, idNeeded: AppIdNeeded | null, taken = false, language: Language = ENGLISH, needs?: { payoutsOpen: boolean; setup: AppAcceptSetup | null }): AppWaitingOne {
   const { booking } = row;
   const said = hostRequestsSaid(language);
   return {
@@ -191,7 +212,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     accounts: booking.source === "now" ? about.accounts.map((one) => ({ ...one, url: null })) : about.accounts,
     callsBefore: about.callsBefore,
     lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
-    answer: answerFor(booking, row.customerName, zone, idNeeded, taken, language),
+    answer: answerFor(booking, row.customerName, zone, idNeeded, taken, language, needs),
   };
 }
 
@@ -206,9 +227,10 @@ export async function requestGroups(hostId: string, times: Array<[string, Waitin
   const rows = times.flatMap(([, people]) => people);
   if (rows.length === 0) return [];
   const many = hostRequestsSaid(language).own.many;
-  const [zone, idNeeded, taken] = await Promise.all([
+  const [zone, idNeeded, needs, taken] = await Promise.all([
     calendarZoneOf(hostId),
     acceptNeeds(hostId, language),
+    setupFor(hostId, language),
     // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
     requestsWithTimeTaken(rows.map((row) => row.booking.id)),
   ]);
@@ -218,7 +240,7 @@ export async function requestGroups(hostId: string, times: Array<[string, Waitin
     many: people.length > 1 && !people.some((row) => taken.has(row.booking.id)) ? say(many, { people: people.length }, language) : null,
     // "Accepting one ends the others" is no longer true (plans/135). The part stays, empty, for apps built before.
     proposeFirst: null,
-    requests: people.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded, taken.has(row.booking.id), language)),
+    requests: people.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded, taken.has(row.booking.id), language, needs)),
   }));
 }
 

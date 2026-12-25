@@ -14,6 +14,8 @@ import { countrySaidIn } from "@/lib/profiles/country-said";
 import { words as wordsOf } from "@/words/areas";
 import { earlierAccountsOf, moveLink, settleMove } from "@/lib/profiles/move";
 import { stripeConfigured } from "@/lib/payments/stripe";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
+import { identityState, leadsOnAfterCheck, refreshIdentity } from "@/lib/safety/identity";
 import type { AppHostingPayouts } from "./types";
 
 /** The one page Stripe sends a person back to, whether they finished, left, or the link ran out. Anyone may open it; it knows nobody. */
@@ -54,8 +56,9 @@ export async function payoutsFor(person: { id: string; paused: boolean }, langua
     console.error("[payments] could not check a payout account with Stripe for the app", error instanceof Error ? error.name : "error");
     lastKnown = said.lastKnown;
   }
-  // "You can host paid calls." is not said to a paused host: nobody can ask them for a call.
-  const words = ready ? (paused ? said.readyOnReturn : said.ready) : said.notReady;
+  // "You can host paid calls." is not said to a paused host: nobody can ask them for a call. Nor to one whose ID
+  // check is still open: she cannot accept a call yet (plans/176-two-steps-to-start.md).
+  const words = ready ? (paused || !(await identityState(userId)).passed ? said.readyOnReturn : said.ready) : said.notReady;
   return { title, words, lastKnown, paused, button: paused ? null : ready ? said.update : said.goOn, earlier };
 }
 
@@ -74,6 +77,22 @@ export async function startPayoutsFor(person: { id: string; email: string; name:
   }
   const accountId = await ensurePayoutAccount(person);
   return payoutSetupLink(accountId, { returnUrl: back, refreshUrl: back });
+}
+
+/**
+ * The payout form right after the ID check, for a host who pressed "Confirm my ID and set up payouts" in the app
+ * (plans/176-two-steps-to-start.md, part 3). `check`: the number of the one check that press started, as the start
+ * of the check gave it. By the website's rule (src/app/identity/return/page.tsx): Stripe is asked how the check
+ * stands, and she is led on only when that check is hers, is less than an hour old, Stripe says of it "verified"
+ * or "processing", and she still needs a payout account. Otherwise null, and the app shows the check's own
+ * screen, which says where it stands. "paused": the check gave an age under 18, which pauses the account.
+ */
+export async function startPayoutsAfterCheck(person: { id: string; email: string; name: string }, check: unknown, now: Date = new Date()): Promise<string | null | "paused"> {
+  await refreshIdentity(person.id);
+  const [row] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, person.id));
+  if (row?.pausedAt) return "paused";
+  if (!(await leadsOnAfterCheck(person.id, check, now)) || !(await acceptNeedsOf(person.id)).payoutsOpen) return null;
+  return startPayoutsFor(person);
 }
 
 /**
