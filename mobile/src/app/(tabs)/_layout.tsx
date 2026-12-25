@@ -55,6 +55,8 @@ export default function Places() {
   const atPlace = isPlace(path);
   const words = useWords("app");
   const frame = useWords("frame");
+  // "My calls": the list's own name, as the website says it (plans/177, part 2).
+  const call = useWords("call");
   const direction = useDirection();
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export default function Places() {
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="search-outline" />} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="calls">
-        <NativeTabs.Trigger.Label>{words.placeCalls}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{call.myCalls}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="videocam-outline" />} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="messages" hidden={!on}>

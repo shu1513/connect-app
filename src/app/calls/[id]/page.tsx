@@ -75,6 +75,9 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const withMoment = (parts: SentencePart[], minutes?: number) => parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} minutes={minutes} /> : <strong key={at}>{part.bold}</strong>));
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
   const notice = readNotice(`/calls/${id}`, await props.searchParams);
+  // The way back at the top leads to where she came from (plans/177-automatic-refund-row-and-my-calls.md, rule 11):
+  // "My calls" when the list's own link opened this page, the home page from everywhere else.
+  const fromList = (await props.searchParams).from === "calls";
   // "Propose another time" for a booked call (plans/131, part 2): whether this person can send one now, and the ones that wait.
   const move = await moveFactsOf(call, user.id, payment, now);
   const beforeStart = !call.cancelledAt && !call.safetyEndedAt && now < call.startsAt;
@@ -104,8 +107,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         {/* No "(you are the customer)" beside it (the founder, 21 December 2026: less to read). */}
         <h1 className="text-xl font-semibold">{callTitle(W, other?.name ?? said.small.unknown, language)}</h1>
         <p className="text-sm">
-          <Link href="/" className="me-4 underline underline-offset-2">
-            {W.myCalls}
+          <Link href={fromList ? "/calls" : "/"} className="me-4 underline underline-offset-2" data-way-back={fromList ? "calls" : "home"}>
+            {fromList ? W.myCalls : words(language, "frame").home}
           </Link>
           {/* Before the start there are no results yet, and the rules are in the page's foot: only the way back. */}
           {beforeStart ? null : (
