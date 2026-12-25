@@ -4,42 +4,19 @@
  * shows the rest (the founder, 13 December 2026: users should not have to read extra text).
  */
 import { CARDS_WORDS } from "@/lib/home/cards-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 import { aroundWhen, HOME_WORDS } from "@/lib/home/home-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { INVITE_PAGE_WORDS } from "@/lib/home/invite-words";
 import { PROPOSE_FORM_WORDS, type ProposeFormWords } from "@/lib/home/propose-draft";
 import { say, type BlanksOf, type Values } from "@/lib/home/say";
 import { TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
 import { ZONE_WORDS, zoneName, zoneSaid } from "@/lib/home/zone-list";
+import { INVITE_REFUSALS } from "./invite-refusals";
 import { PROPOSAL_REFUSALS, type ProposalRefusals } from "./proposal-refusals";
 import { INVITE, PROPOSAL } from "./proposal-rules";
 import { REQUEST_REFUSALS } from "./request-refusals";
-
-/**
- * The invitation (plans/155-away-pause-invitation-and-note.md, part 2): a host offers her free times to a person
- * whose request to her ended without a call. Everything else it says is the proposal's own (`PROPOSAL_WORDS`).
- */
-export const INVITE_WORDS = {
-  /** On the host's requests page, over the people she can invite. */
-  listTitle: "Earlier requests",
-  /** Before the time the person had asked for. */
-  askedFor: "Asked for ",
-  button: "Invite",
-  /** The title of the form's box (website) and screen (apps). */
-  boxTitle: (name: string) => `Invite ${name}`,
-  /** Under "Send to …". */
-  hint: `They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
-  sent: "Sent. They were told which times they can choose from.",
-  notInvitable: "This person can no longer be invited.",
-  tooMany: `You can have ${INVITE.openAtMost} invitations open at a time. Wait for an answer, or take one back.`,
-  // --- To the person: the message's one line, the page's title, and the row on the home page
-  sentSubject: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call`,
-  chooseTitle: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call:`,
-  homeLine: "Invites you to a call.",
-  homeButton: "Choose a time",
-  /** In the apps, on the ended request the invitation is for. */
-  theirs: (hostName: string) => `${hostName} invites you to a call.`,
-} as const;
 
 /**
  * "Propose another time" on a waiting request, and the page of one proposal, as sentences
@@ -299,11 +276,12 @@ export type ProposeFormSaid = {
 export function formSaid(said: ProposalSaid, kind: ProposeFormKind, facts: { name: string; zone: string; minutes: number }): ProposeFormSaid {
   const { proposal: P, move: M, language } = said;
   const { name, minutes } = facts;
-  const zone = zoneInSentence(said, facts.zone);
+  // The zone stands INSIDE the sentence: while that sentence waits in English, the zone is written the English way.
+  const zoneIn = (sentence: string, english: string) => zoneInSentence({ language: sentenceLanguage(sentence, english, language), zones: said.zones }, facts.zone);
   const customer = kind === "call-customer";
   return {
     zone: zoneName(said.zones, facts.zone, facts.zone),
-    included: customer ? say(M.included, { host: name, zone }, language) : say(P.included, { zone }, language),
+    included: customer ? say(M.included, { host: name, zone: zoneIn(M.included, MOVE_CALL_WORDS.included) }, language) : say(P.included, { zone: zoneIn(P.included, PROPOSAL_PAGE_WORDS.included) }, language),
     how: customer ? M.howTouch : P.howTouch,
     keyOpen: customer ? say(M.keyOpen, { host: name }, language) : P.keyOpen,
     keyExtra: customer ? M.keyExtra : say(P.keyExtra, { name }, language),
@@ -498,4 +476,30 @@ export const MOVE_WORDS = {
   takenBackText: (other: string) => `${other} took back the times proposed for your call. Your call stays as it is.`,
   ranOutSubject: (other: string) => `${other} did not choose another time`,
   ranOutText: (other: string, when: string) => `${other} did not choose one of the times you proposed. Your call stays at ${when}.`,
+} as const;
+
+/**
+ * The invitation (plans/155-away-pause-invitation-and-note.md, part 2): a host offers her free times to a person
+ * whose request to her ended without a call. Its sentences are the area "invite" (src/lib/home/invite-words.ts;
+ * plans/171, part 3, piece 3o), which every moved screen reads in the reader's language, and what inviting is
+ * refused with is the area "invite-refusals" (./invite-refusals.ts).
+ *
+ * Here: the same in English, in the form they had before, for the check scripts and for the message's one line.
+ * Never listed as an area: it holds functions.
+ */
+export const INVITE_WORDS = {
+  /** On the host's requests page, over the people she can invite. */
+  listTitle: INVITE_PAGE_WORDS.listTitle,
+  button: INVITE_PAGE_WORDS.button,
+  /** Under "Send to …". */
+  hint: say(INVITE_PAGE_WORDS.hint, { hours: PROPOSAL.answerHours }, ENGLISH),
+  sent: INVITE_PAGE_WORDS.sent,
+  notInvitable: INVITE_REFUSALS.notInvitable,
+  tooMany: say(INVITE_REFUSALS.tooMany, { most: INVITE.openAtMost }, ENGLISH),
+  // --- To the person: the message's one line, the page's title, and the row on the home page
+  // plans/171, part 5.
+  sentSubject: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call`,
+  chooseTitle: (hostName: string, minutes: number) => say(INVITE_PAGE_WORDS.chooseTitle, { host: hostName, minutes }, ENGLISH),
+  homeLine: INVITE_PAGE_WORDS.homeLine,
+  homeButton: MOVE_CALL_WORDS.theirsChoose,
 } as const;

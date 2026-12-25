@@ -86,6 +86,18 @@ describe("a kept time's refusals", () => {
     for (const key of ["kept", "removed"]) expect(actions, key).toContain(`words(language, "kept-time").${key}`);
     for (const key of ["signedOut", "otherAccount", "kept"]) expect(actions, key).toContain(`said.${key}`);
     expect(read("src/app/api/app/hosting/calendar/[step]/route.ts")).toContain('refuseWith("not_valid", refusedFor(error, asked.language), asked.language)');
+    // "Propose another time" with several times throws the same sentences from the area, the lost length with its values, never a finished English text.
+    const several = read("src/lib/booking/proposals.ts");
+    expect(several).toContain("const gone = lengthGoneOf(request.lengthMinutes);");
+    expect(several).toContain("throw new CalendarError(gone.sentence, gone.values);");
+    expect(several).not.toMatch(/KEPT_WORDS/);
+    // The apps' door says each in the asker's language: a caught refusal as itself, and the week that cannot be shown by the area's own sentence.
+    const door = read("src/app/api/app/bookings/[id]/[step]/route.ts");
+    expect(door).toContain('return error instanceof CalendarError ? refuseWith("not_valid", error, language) : refuse("not_valid", hers.wentWrong);');
+    expect(door).toContain('const refusals = words(language, "kept-time-refusals");');
+    expect(door).toContain('refuse("not_valid", booking.source === "now" ? refusals.proposeNotNow : refusals.proposeNotWaiting)');
+    expect(door).not.toMatch(/KEPT_WORDS/);
+    expect([KEPT_TIME_REFUSALS.proposeNotNow, KEPT_TIME_REFUSALS.proposeNotWaiting]).toEqual([KEPT_WORDS.proposeNotNow, KEPT_WORDS.proposeNotWaiting]);
   });
 });
 

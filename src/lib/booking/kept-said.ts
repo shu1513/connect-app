@@ -44,6 +44,14 @@ function lengthIn(sentence: string, english: string, minutes: number, language: 
 }
 
 /**
+ * A call's length for the line under the calendar ("Monday, December 21, 3:00 PM, for 30 minutes."), which the
+ * phone apps say themselves from the area "kept-time": the form of "Propose another time" is sent it (piece 3o).
+ */
+export function keptChosenLengthSaid(language: Language, minutes: number): string {
+  return lengthIn(words(language, "kept-time").chosen, KEPT_TIME_WORDS.chosen, minutes, language);
+}
+
+/**
  * "Start (America/Los Angeles)": the label of the day and time she types. English shows the time zone's key as it
  * always has; a reader of another language is shown the zone's name from the list (`startLabelSaid`).
  */
@@ -86,5 +94,6 @@ export const keptBusySaid = (language: Language): string => words(language, "hou
 
 /** What the website's form is handed (`KeepTime`, src/components/keep-time.tsx). */
 export function keepSaidFor(language: Language, lead: { minutes: number } | null): KeepSaid {
-  return { words: words(language, "kept-time"), length: keptLengthSaid(language), busy: keptBusySaid(language), hints: keptHintsSaid(language, lead), small: words(language, "small") };
+  const requests = words(language, "host-requests");
+  return { words: words(language, "kept-time"), length: keptLengthSaid(language), busy: keptBusySaid(language), hints: keptHintsSaid(language, lead), small: words(language, "small"), ratingNew: requests.ratingNew, idConfirmed: requests.idConfirmed };
 }

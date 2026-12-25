@@ -46,6 +46,9 @@ import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
+import { HOST_REQUESTS_WORDS } from "../../../src/lib/home/host-requests-words";
+import { INVITE_PAGE_WORDS } from "../../../src/lib/home/invite-words";
+import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -117,6 +120,12 @@ export const APP_AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,
+  /** "Requests for calls" (piece 3o): the same. The server sends most of it with the list; the app says from here what it says by itself ("Answer by …", "ID confirmed", "3 calls before, the last on …"). The question before she accepts and what a step is refused with are the server's to say, each in an area of its own, and are not carried here. */
+  "host-requests": HOST_REQUESTS_WORDS,
+  /** Inviting a person (piece 3o): the same. The app says from here the screen "Invite Sam" with the calendar of her hours; the invitation after a request comes from the server. */
+  invite: INVITE_PAGE_WORDS,
+  /** "Available now" as a host reads it (piece 3q): the same. The server sends the sentences of her screens; the app says from here what it says before the server has answered (the name of the "i"). What sliding it on means for her pay and what the switch is refused with are the server's to say (the areas "available-now-terms" and "available-now-refusals"), and are not carried here. */
+  "available-now": AVAILABLE_NOW_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

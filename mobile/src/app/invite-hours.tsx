@@ -2,19 +2,18 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppContacts, AppInviteHours, AppResults } from "../../../src/lib/app-door/types";
-import { GRID_WORDS, isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
-import { INVITE_HOURS_WORDS, missingInWeek } from "../../../src/lib/home/invite-hours";
+import { isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
+import { missingInWeek } from "../../../src/lib/home/invite-hours";
+import { inviteLineSaid, inviteSendSaid, inviteTitleSaid } from "../../../src/lib/home/invite-words";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { hoursStamp, isCalendar, savedHoursOf } from "@/lib/calendar-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { isContacts } from "@/lib/people-rules";
 import { isResults } from "@/lib/results-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Loading, Notice, Page, Problem, Title } from "@/ui/pieces";
-
-/** Said when the answer never came, or cannot be read: she may be invited or not. */
-const NOT_KNOWN = "We could not tell whether that was done. Go back and look at what the screen shows before you try again.";
 
 /**
  * "Invite Sam" (plans/163-add-time-then-invite.md; the founder, 22 December 2026): a host pressed "Invite Sam to your
@@ -27,9 +26,18 @@ const NOT_KNOWN = "We could not tell whether that was done. Go back and look at 
  * customer it is). The server decides whether she may invite them, and checks the room again. After it, she is back
  * where she came from, and that screen says the person is invited. A refusal is the server's own sentence, and her
  * hours are read again: they may be saved though nobody was invited.
+ *
+ * The screen's own lines are in the language in effect (plans/171, part 3, piece 3o; the area "invite", with "Stay"
+ * "Leave" and "Saving…" from the areas that wrote them first). The calendar's own words are the calendar's.
  */
 export default function InviteHoursScreen() {
   const { refresh: askOpening } = useOpening();
+  const own = useWords("invite");
+  const time = useWords("time");
+  const stay = useWords("propose-form").unsentStay;
+  const { leave } = useWords("room");
+  const { saving } = useWords("sign-in");
+  const language = useLanguage();
   const params = useLocalSearchParams<{ key?: string | string[]; call?: string | string[] }>();
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const key = first(params.key);
@@ -93,10 +101,10 @@ export default function InviteHoursScreen() {
   // Leaving with time that was marked and not sent asks first. While it is being sent the screen stays.
   usePreventRemove((painted && !sent) || busy, ({ repeat }) => {
     if (busy) return;
-    askAt(INVITE_HOURS_WORDS.leave, INVITE_HOURS_WORDS.leaveAsk, [
-      { text: "Stay", style: "cancel" },
+    askAt(own.leave, own.leaveAsk, [
+      { text: stay, style: "cancel" },
       {
-        text: "Leave",
+        text: leave,
         style: "destructive",
         onPress: () => {
           setHeld(null);
@@ -122,7 +130,8 @@ export default function InviteHoursScreen() {
       setSent(true);
     } else {
       const refused = answer.code !== "unreachable";
-      setSaid(refused ? answer.message : NOT_KNOWN);
+      // The answer never came, or cannot be read: she may be invited or not.
+      setSaid(refused ? answer.message : own.notKnown);
       if (refused && answer.code !== "not_valid") void askOpening();
       // Her hours may be saved though nobody was invited: the calendar is read again.
       await read();
@@ -154,10 +163,11 @@ export default function InviteHoursScreen() {
       still={holding}
       said={said}
       // The one button saves and invites: always in sight at the bottom, and pressed only once she has added enough.
-      foot={<Button label={busy ? GRID_WORDS.saving : INVITE_HOURS_WORDS.send(asked.name)} busy={busy} disabled={busy || sent || page.paused !== null || missing > 0} onPress={() => void send()} />}
+      // ("Saving…" is read where the calendar of her hours reads it: the area "sign-in".)
+      foot={<Button label={busy ? saving : inviteSendSaid(own, asked.name, language)} busy={busy} disabled={busy || sent || page.paused !== null || missing > 0} onPress={() => void send()} />}
     >
       <BackLink onBack={back} />
-      <Title>{INVITE_HOURS_WORDS.title(asked.name)}</Title>
+      <Title>{inviteTitleSaid(own, asked.name, language)}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       <HoursGrid
@@ -176,7 +186,7 @@ export default function InviteHoursScreen() {
         disabled={busy || sent || page.paused !== null}
         onSave={() => void send()}
         onHold={setHolding}
-        invite={{ line: missing > 0 ? INVITE_HOURS_WORDS.line(asked.name, missing) : null }}
+        invite={{ line: missing > 0 ? inviteLineSaid(own, time, asked.name, missing, language) : null }}
       />
     </Page>
   );

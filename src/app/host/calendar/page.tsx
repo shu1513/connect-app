@@ -78,7 +78,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/host" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {said.back}
+          {/* "← Hosting" stands once, in the area that had it first (the yearly statement's, which only the website reads). */}
+          {words(language, "statement").back}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{said.title}</h1>

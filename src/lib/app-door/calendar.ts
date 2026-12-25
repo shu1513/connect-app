@@ -48,12 +48,12 @@ import { ownDaysOf } from "@/lib/booking/own-days";
 import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { keptBusySaid, keptHintsSaid, keptLengthSaid, keptListSaid, keptPersonSaid, keptRemoveSaid, keptStartSaid } from "@/lib/booking/kept-said";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { clockText } from "@/lib/booking/calendar-words";
 import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, NOTICE_CHOICES_MINUTES, OLD_LENGTH_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdaySaid } from "@/lib/home/day-names";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { hoursAddedSaid, hoursLineSaid, offLineSaid, ownLineSaid, zoneLineSaid } from "@/lib/home/hours-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -310,6 +310,7 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
   const zone = saved?.timeZone ?? (person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York");
   const card = await keepCardFor(person.id, chosen.userId, zone, now, language);
   if (!card) return { card: null };
+  const requests = words(language, "host-requests");
   return {
     card: {
       name: card.name,
@@ -317,10 +318,10 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
       accounts: card.accounts,
       line: card.line,
       rating: card.rating ? { average: card.rating.average, count: card.rating.count } : null,
-      // plans/171, part 3: a host's screen, moved later. ("Rating: New" and the heading of her notes are the words of "Requests for calls", another piece's: src/lib/booking/waiting-words.ts.)
-      ratingWords: card.rating ? null : WAITING_WORDS.newCustomer,
+      // ("Rating: New" and the line under her notes are the words of "Requests for calls", the area "host-requests"; the heading of her notes is the area "person".)
+      ratingWords: card.rating ? null : requests.ratingNew,
       idConfirmed: card.idConfirmed,
-      note: card.note !== null ? { title: WAITING_WORDS.noteTitle(card.name), hint: WAITING_WORDS.noteHint, text: card.note } : null,
+      note: card.note !== null ? { title: notesWithSaid(words(language, "person"), card.name, language), hint: requests.noteHint, text: card.note } : null,
     },
   };
 }

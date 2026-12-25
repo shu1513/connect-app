@@ -12,7 +12,7 @@ import { CalendarError, calendarOf, hoursAndTimeOff, mayKeepMemberHours } from "
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
-import { INVITE_HOURS_WORDS } from "@/lib/home/invite-hours";
+import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 import { invite } from "./join";
 
 /**
@@ -23,7 +23,7 @@ import { invite } from "./join";
  * first, so nothing was saved; that step is on her hours page only, and here it is one sentence (a CalendarError).
  */
 export async function addTimeThenInvite(input: { hostId: string; customerId: string; save: () => Promise<"saved" | "ask"> }): Promise<void> {
-  if ((await input.save()) === "ask") throw new CalendarError(INVITE_HOURS_WORDS.tooLittle);
+  if ((await input.save()) === "ask") throw new CalendarError(INVITE_REFUSALS.tooLittle);
   await invite({ hostId: input.hostId, customerId: input.customerId, now: new Date() });
 }
 

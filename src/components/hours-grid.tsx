@@ -3,7 +3,7 @@
 import { type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { type HoursAnswer, saveHoursAction } from "@/app/host/calendar/actions";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import { hoursGridEnglish, type HoursGridSaid } from "@/lib/booking/hours-grid-web-words";
+import type { HoursGridSaid } from "@/lib/booking/hours-grid-web-words";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "@/lib/home/calendar";
 import {
   applyChange,
@@ -32,7 +32,8 @@ import {
 import { weekdaySaid } from "@/lib/home/day-names";
 import { blockSaid, busySaid, dateLineWords, dayHeadSaid, everyWords, type GridSaid, listedWords, onlyWords, rangeWords } from "@/lib/home/hours-grid-words";
 import { hoursLineSaid } from "@/lib/home/hours-words";
-import { INVITE_HOURS_WORDS, missingInWeek } from "@/lib/home/invite-hours";
+import { missingInWeek } from "@/lib/home/invite-hours";
+import { type InviteHoursSaid, inviteLineSaid, inviteSendSaid } from "@/lib/home/invite-words";
 import { dateLocaleOf } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
@@ -109,16 +110,17 @@ export function HoursGrid({
   booking = USUAL_BOOKING,
   invite,
   save,
-  said: handed,
+  said: sentences,
 }: {
-  // plans/171, part 3, piece 3o: the box "Invite Sam" hands none yet, and its calendar reads English.
-  said?: HoursGridSaid;
+  /** What the calendar says, in the language of the page that draws it: "Available hours" and the box "Invite Sam" both hand it. */
+  said: HoursGridSaid;
   /**
    * The calendar stands in the box "Invite Sam" (plans/163-add-time-then-invite.md): her hours have no room for one
    * more member. One line says how much to add to her week (`week`: what it must hold in all, in minutes), and the
    * one button, "Save and invite Sam", is grey until that much is painted. `save` then saves and invites.
+   * `said`: those two lines as the page says them to its reader (plans/171, part 3, piece 3o).
    */
-  invite?: { name: string; week: number };
+  invite?: { name: string; week: number; said: InviteHoursSaid };
   /** What Save sends to, in place of the save of her hours page. */
   save?: (owner: string, set: HoursToSave) => Promise<HoursAnswer>;
   /** What she is taken for from now on, each with its break (plans/162): drawn grey, and an hour under it is not one to open. */
@@ -162,7 +164,6 @@ export function HoursGrid({
     const [usual, own] = JSON.parse(stamp) as [SavedBlock[], Array<{ day: string; hours: Block[] }>];
     return { weekly: usual, dates: Object.fromEntries(own.map((date) => [date.day, date.hours])) };
   }, [stamp]);
-  const sentences = useMemo(() => handed ?? hoursGridEnglish(timeZone), [handed, timeZone]);
   const [shown, setShown] = useState(today);
   const [said, setSaid] = useState<Said | null>(null);
   const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick> } | null>(null);
@@ -291,7 +292,7 @@ function Painter({
 }: {
   /** What the calendar says, as the page handed it. */
   sentences: HoursGridSaid;
-  invite?: { name: string; week: number };
+  invite?: { name: string; week: number; said: InviteHoursSaid };
   waiting: Record<number, number>;
   taken: Array<{ startsAt: string; endsAt: string }>;
   land: boolean;
@@ -605,8 +606,7 @@ function Painter({
         // The box "Invite Sam" says one thing over the calendar: what to add. It counts down as she paints, and goes when it is enough.
         missing > 0 && (
           <p className="mt-2 font-semibold" role="status" data-invite-hours-line={missing}>
-            {/* plans/171, part 3, piece 3o: the box "Invite Sam" has its own sentences, moved with it. */}
-            {INVITE_HOURS_WORDS.line(invite.name, missing)}
+            {inviteLineSaid(invite.said.words, invite.said.time, invite.name, missing, invite.said.language)}
           </p>
         )
       ) : (
@@ -835,8 +835,7 @@ function Painter({
         {/* In the box "Invite Sam" the one button saves and invites: always there, grey until she has painted enough. */}
         {invite && (
           <button type="button" className={`${warm.button} disabled:opacity-40`} disabled={pending || missing > 0} onClick={() => onSave(setOf(saved, draft))} data-invite-hours-send>
-            {/* plans/171, part 3, piece 3o: the button's own words are the box's. */}
-            {pending ? sentences.saving : INVITE_HOURS_WORDS.send(invite.name)}
+            {pending ? sentences.saving : inviteSendSaid(invite.said.words, invite.name, invite.said.language)}
           </button>
         )}
         <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers }, true)} data-hours-add>

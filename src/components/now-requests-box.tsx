@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
+import { answerWithinSaid, asCustomerParts, askingNamesSaid, requestsHeadingSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
+import { say } from "@/lib/home/say";
 import { AboutCustomer } from "./about-customer";
 import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
@@ -25,6 +27,9 @@ function secondsLeft(iso: string, now: number): number {
  * key and a press on the page beside it still put it aside, so that nobody is ever held by it: nothing is
  * answered, the time to answer goes on, and a button in the top bar brings the box back. What she had typed on the
  * page behind is still there.
+ *
+ * `said`: its sentences in the host's language (plans/171, part 3, piece 3q; the area "available-now"), as the top
+ * bar handed them to the keeper; null while nobody a box could open for is looking.
  */
 /** Whether a point is on the page beside the box, not in it. */
 function beside(box: HTMLElement, x: number, y: number): boolean {
@@ -32,8 +37,10 @@ function beside(box: HTMLElement, x: number, y: number): boolean {
   return x < at.left || x > at.right || y < at.top || y > at.bottom;
 }
 
-export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; busy: string | null; problem: string | null; retryBlock: string | null; onAnswer: (id: string, what: "accept" | "decline" | "block") => void; onAside: () => void }) {
-  const { open, requests, busy } = props;
+export function NowRequestsBox(props: { said: AvailableNowSaid | null; open: boolean; requests: NowRequest[]; busy: string | null; problem: string | null; retryBlock: string | null; onAnswer: (id: string, what: "accept" | "decline" | "block") => void; onAside: () => void }) {
+  const { said, requests, busy } = props;
+  // (Never open without its words: there is nobody to open it for then.)
+  const open = props.open && said !== null;
   const box = useRef<HTMLDialogElement>(null);
   /** The press now under way began on the page beside the box. */
   const downBeside = useRef(false);
@@ -84,20 +91,21 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
       }}
       className={`${POP_LOOK_TOP} max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl`}
     >
-      {open && (
+      {open && said && (
         <>
           <h2 id="now-requests-heading" ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
-            {NOW_WORDS.requestsHeading(requests.length)}
+            {requestsHeadingSaid(said.now, requests.length, said.language)}
           </h2>
           {/* Said once to a screen reader when someone asks, with the names; the countdown below is not read out every second. */}
           <p role="status" className="sr-only">
-            {`${NOW_WORDS.requestsHeading(requests.length)}: ${requests.map((request) => request.customerName).join(", ")}`}
+            {askingNamesSaid(said.now, said.comma, requests.map((request) => request.customerName), said.language)}
           </p>
           {props.problem && (
             <p role="alert" className="mt-3 rounded border border-red-600 p-3 text-sm">
               {props.problem}
               {props.retryBlock && (
                 <button type="button" onClick={() => props.onAnswer(props.retryBlock!, "block")} disabled={busy !== null} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
+                  {/* plans/171, part 4. */}
                   {NOW_WORDS.blockAgain}
                 </button>
               )}
@@ -115,26 +123,33 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                     <HostPhoto photoId={request.photoId} name={request.customerName} small />
                     <p className="text-lg font-semibold">
                       {/* A call that is paid for afterwards is every call now of a host who charges, at her own price: only the name. */}
-                      {request.customerName}
-                      {request.payAfter ? "" : ` — ${request.lengthMinutes} minutes, free`}
+                      {request.payAfter ? request.customerName : say(said.now.nameAndLength, { name: request.customerName, minutes: request.lengthMinutes }, said.language)}
                     </p>
                   </div>
                   <CustomerAccounts accounts={request.accounts} plain className="mt-1" />
                   <p className="mt-1 text-sm">
-                    As a customer: {request.customerRating === "New" ? "New" : `★ ${request.customerRating}`}
-                    {request.idConfirmed && <span className="text-green-700"> · ID confirmed</span>}
+                    {/* One sentence. A star stands before an average and not before the word for too few ratings; that the ID is confirmed is drawn in green. */}
+                    {asCustomerParts(said.now, request.rating ? `★ ${request.customerRating}` : request.customerRating, request.idConfirmed, said.language).map((part, index) =>
+                      typeof part === "string" ? (
+                        part
+                      ) : (
+                        <span key={index} className="text-green-700">
+                          {part.good}
+                        </span>
+                      ),
+                    )}
                   </p>
                   {/* Folded until she opens it: she may be sharing her screen. */}
                   {request.about && <AboutCustomer key={request.id} name={request.customerName} text={request.about} folded />}
                   <p className="mt-2 text-sm opacity-80">
-                    {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}`.trim() : NOW_WORDS.timeUp.trim()}
+                    {seconds === null ? "" : answerWithinSaid(said.now, seconds > 0 ? clockOf(seconds) : null, said.language)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-3 text-sm">
                     <button type="button" onClick={() => props.onAnswer(request.id, "accept")} disabled={busy !== null} className="min-h-11 rounded-full bg-green-700 px-5 py-2 font-semibold text-white disabled:opacity-60">
-                      {NOW_WORDS.accept}
+                      {said.now.accept}
                     </button>
                     <button type="button" onClick={() => props.onAnswer(request.id, "decline")} disabled={busy !== null} className="min-h-11 rounded-full border border-neutral-500 px-5 py-2 disabled:opacity-60">
-                      {NOW_WORDS.decline}
+                      {said.decline}
                     </button>
                   </div>
                 </li>

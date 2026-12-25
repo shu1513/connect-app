@@ -15,14 +15,17 @@ import { hostNotesAbout } from "@/lib/people/contacts";
 import { accountsForHost, photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { averageText } from "@/lib/ratings/rules";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { AVAILABLE_NOW_WORDS } from "@/lib/home/available-now-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { identityState, verifiedAmong } from "@/lib/safety/identity";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { ID_CHECK_REFUSALS } from "@/lib/safety/identity-words";
+import { words } from "@/words/areas";
 import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
+import { AVAILABLE_NOW_REFUSALS as NO } from "./available-now-refusals";
+import { bookedSoonRefusal } from "./available-now-said";
 import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
-import { NOW_WORDS } from "./now-words";
 import { PASSED_OVER } from "./rules";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
@@ -98,16 +101,17 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
   if (input.on) {
     const offer = await offerOf(hostId);
     // Paused for missed calls (plans/99-host-misses-calls.md): said as what it is, not as a profile that is not set up.
-    if (!offer && (await notTakingCalls(db, hostId))) throw new BookingError(NOW_WORDS.notTakingCalls);
-    if (!offer) throw new BookingError("Your profile must be approved, with a calendar set up, before you can be available now.");
+    if (!offer && (await notTakingCalls(db, hostId))) throw new BookingError(NO.notTakingCalls);
+    if (!offer) throw new BookingError(NO.notApproved);
     zone = offer.timeZone;
-    if (!offer.canTakePaid) throw new BookingError("Finish your payout setup before you can be available now.");
+    if (!offer.canTakePaid) throw new BookingError(NO.noPayout);
     // Two minutes to answer is too short for an identity check: only a host who has passed switches it on (plans/82).
-    if (!(await identityState(hostId)).passed) throw new BookingError(HOST_ID_WORDS.refusedNow);
+    // (The check's own refusal, of the area "id-check-refusals".)
+    if (!(await identityState(hostId)).passed) throw new BookingError(ID_CHECK_REFUSALS.beforeNow);
     // Not while a call of hers is under way, as host or as customer: she would be told she is available, and nobody
     // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
     // also before its booked end (both left early): it does not stand in the way.
-    if (await callUnderWay(db, hostId, now)) throw new BookingError(NOW_WORDS.callUnderWay);
+    if (await callUnderWay(db, hostId, now)) throw new BookingError(NO.callUnderWay);
   }
   // On: the date far ahead that stands for "no end" (plans/84-available-now-slide.md, decision 6). Off: nothing.
   const until = input.on ? NO_END : null;
@@ -130,11 +134,11 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
     if (until) {
       // Asked again under her calendar's lock: the pause for missed calls is made under that lock too, so a
       // switch-on can never land after it.
-      if (await notTakingCalls(tx, hostId)) throw new BookingError(NOW_WORDS.notTakingCalls);
+      if (await notTakingCalls(tx, hostId)) throw new BookingError(NO.notTakingCalls);
       // Not in the 10 minutes before something she is taken for (plans/85, decision 12). Read under her calendar's
       // lock: a call accepted a moment ago is seen, and its sliding her off is not undone by this. The time is said by her calendar's clock.
       const soon = await startsSoon(tx, hostId, now);
-      if (soon) throw new BookingError(NOW_WORDS.bookedSoon(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(soon)));
+      if (soon) throw bookedSoonRefusal(soon, zone);
     }
     const [row] = await tx
       .update(schema.hostCalendars)
@@ -279,9 +283,10 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
 
 /**
  * What the host's live page shows: their availability and the instant requests waiting for them. `place`: the
- * tab or phone that asks, so the answer can say whether the period that runs is its own.
+ * tab or phone that asks, so the answer can say whether the period that runs is its own. `language`: the reader's,
+ * for the one text in the answer (a person's average, as the website's box writes it into its line).
  */
-export async function liveForHost(hostId: string, now: Date, place: string | null = null) {
+export async function liveForHost(hostId: string, now: Date, place: string | null = null, language: Language = ENGLISH) {
   const [calendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   const rows = await db
     .select({ booking: schema.bookings, customerName: schema.user.name })
@@ -309,6 +314,11 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
   const photoIds = await photosForHost(hostId, customers);
   // Their connected accounts (plans/132), by the photo's own rule.
   const accounts = await accountsForHost(hostId, customers);
+  // The average stands inside the box's sentence "As a customer: …" (plans/171, piece 3q): while that sentence
+  // still waits in English for its translation, the average inside it is English too.
+  // (A person whose ID is confirmed is written with the sentence of its own, "As a customer: … · ID confirmed".)
+  const boxWords = words(language, "available-now");
+  const ratingIn = (confirmed: boolean) => (confirmed ? sentenceLanguage(boxWords.asCustomerId, AVAILABLE_NOW_WORDS.asCustomerId, language) : sentenceLanguage(boxWords.asCustomer, AVAILABLE_NOW_WORDS.asCustomer, language));
   return {
     ...stateOf(calendar, now, place),
     // A call now she accepted is over (plans/151, part 6): the place that reads this asks for her to be available again.
@@ -316,10 +326,9 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
     requests: waiting.map(({ booking, customerName }) => ({
       id: booking.id,
       customerName,
-      /** "4.9 from 12 ratings", or "New". */
-      // plans/171, part 2: this screen is moved by a later piece. (Its box reads the word "New" out of this text.)
-      customerRating: averageText(SMALL_WORDS, ratings.get(booking.customerId) ?? null, ENGLISH),
-      /** The same as numbers, or null when there are too few ratings: the phone app writes it its own way. */
+      /** "4.9 from 12 ratings", or "New", as the reader's language writes it. */
+      customerRating: ((inside) => averageText(words(inside, "small"), ratings.get(booking.customerId) ?? null, inside))(ratingIn(idConfirmed.has(booking.customerId))),
+      /** The same as numbers, or null when there are too few ratings: the phone app writes it its own way, and the website's box draws a star only before an average. */
       rating: ratings.get(booking.customerId) ?? null,
       /** Only a yes or no leaves the server: never the ID or the name on it. */
       idConfirmed: idConfirmed.has(booking.customerId),

@@ -2,14 +2,18 @@ import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBooking, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
+import { type HostRequestsWords, requestLineSaid } from "../../../src/lib/home/host-requests-words";
+import { notesWithSaid } from "../../../src/lib/home/person-words";
+import { sentenceParts } from "../../../src/lib/home/sentence-parts";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
-import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
+import { localTime } from "@/lib/home-rules";
 import { REQUESTS_SAID, takeSaid } from "@/lib/just-said";
+import { useLanguage, useWords } from "@/lib/language";
 import { noteToSend } from "@/lib/proposal-rules";
-import { Asker, askBeforeAccepting } from "@/requests/asker";
+import { Asker, askBeforeAccepting, CallsBefore } from "@/requests/asker";
 import { DeclineBox } from "@/requests/decline-box";
 import { IdNeeded } from "@/requests/id-needed";
 import { Button, Card, Heading, Words } from "@/ui/pieces";
@@ -132,9 +136,13 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
 
 export type RequestList = ReturnType<typeof useRequestList>;
 
-/** The line under the asker's name: the minutes and the price, or, for a call now that has no length (plans/85-call-now-pay-after.md), the server's own line. */
-function lineOf(request: AppWaitingOne): string {
-  return typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes, ${request.price}`;
+/**
+ * The line under the asker's name: the server's own line, in the language the app asked for (plans/171, part 3,
+ * piece 3o). A server from before that piece sends it only for a call now that has no length
+ * (plans/85-call-now-pay-after.md): for every other request the app then says the minutes and the price itself.
+ */
+function lineOf(request: AppWaitingOne, words: Pick<HostRequestsWords, "line" | "lineFree">, language: string): string {
+  return typeof request.line === "string" && request.line !== "" ? request.line : requestLineSaid(words, request.minutes, request.price, language);
 }
 
 /**
@@ -144,10 +152,18 @@ function lineOf(request: AppWaitingOne): string {
  * `frame`: in a card of its own (the Requests screen), or inside a box that is already there (the calendar's).
  * `onLeave`: called right before a press leads to another screen. A box that lies over the screen puts itself away
  * first, or the other screen would open underneath it.
+ *
+ * What the app says by itself here ("Answer by …", "3 calls before, the last on …", "My notes with Anna", the way
+ * to "Available now") is in the language in effect (plans/171, part 3, piece 3o), each from the area that wrote it
+ * first; the rest is the server's.
  */
 export function RequestGroup({ group, requests, availableNowOn, frame = true, onLeave }: { group: AppRequests["groups"][number]; requests: RequestList; availableNowOn: boolean; frame?: boolean; onLeave?: () => void }) {
   const colors = useColors();
   const watch = useWatch();
+  const said = useWords("host-requests");
+  const person = useWords("person");
+  const availableNow = useWords("host-card").availableNow;
+  const language = useLanguage();
   const { answering, answered, noteOpen, setNoteOpen, answer } = requests;
   /** The request whose "Decline" was pressed: the box that asks first is open for it (the founder, 21 December 2026). */
   const [declining, setDeclining] = useState<string | null>(null);
@@ -166,23 +182,18 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
         <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
           {/* Who asks, with no way on: everything that can be done with the request is in this row (plans/141, part 3). */}
           <View style={styles.open}>
-            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
+            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request, said, language)} />
           </View>
           {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
-          {request.callsBefore > 0 ? (
-            <Text style={[styles.small, { color: colors.soft }]}>
-              {callsBeforeWords(request.callsBefore)}
-              {request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}
-            </Text>
-          ) : null}
+          {request.callsBefore > 0 ? <CallsBefore calls={request.callsBefore} lastCallAt={request.lastCallAt} /> : null}
           {request.words ? <Text style={[styles.small, { color: colors.text }]}>“{request.words}”</Text> : null}
           {request.note ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`My notes with ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-              <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} My notes with {request.name}</Text>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={notesWithSaid(person, request.name, language)} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
+              <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} {notesWithSaid(person, request.name, language)}</Text>
               {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
             </Pressable>
           ) : null}
-          {request.respondBy ? <Text style={[styles.small, { color: colors.accentDeep }]}>Answer by {localTime(request.respondBy)}</Text> : null}
+          {request.respondBy ? <Text style={[styles.small, { color: colors.accentDeep }]}>{sentenceParts(said.answerBy, {}, { when: request.respondBy }, language).map((part) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : part.bold))}</Text> : null}
           {answered.includes(request.id) ? null : request.answer.kind === "booked" ? (
             <>
               {/* In the place of Accept, for a host who has not passed the identity check (plans/82, part 2). */}
@@ -219,7 +230,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
             <>
               <Text style={[styles.small, { color: colors.text }]}>{request.answer.elsewhere}</Text>
               {/* Where a call asked for right now is answered (plans/45-phone-apps/11-available-now.md). */}
-              {availableNowOn ? <Button label="Available now" kind="plain" onPress={leave(() => router.push("/now"))} /> : null}
+              {availableNowOn ? <Button label={availableNow} kind="plain" onPress={leave(() => router.push("/now"))} /> : null}
             </>
           ) : null}
         </View>

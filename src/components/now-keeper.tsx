@@ -2,13 +2,12 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { NowRequestsBox } from "./now-requests-box";
-import { APP_NAME } from "@/lib/home/app-name";
+import { notReachedSaid, tabTitleSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
 import { markStraightIn } from "@/lib/call-page/straight-in";
 
-/** One person asking for a call right now, as the server hands her to the host's browser. */
-export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; /** Missing in an answer kept from before plans/132. */ accounts?: Array<{ label: string; name: string; url: string }>; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
+/** One person asking for a call right now, as the server hands her to the host's browser. `customerRating`: the person's average in words, in the host's language; `rating`: the same as numbers, or null for someone with too few ratings. */
+export type NowRequest = { id: string; customerName: string; customerRating: string; rating?: { average: number; count: number } | null; idConfirmed: boolean; about: string | null; photoId: string | null; /** Missing in an answer kept from before plans/132. */ accounts?: Array<{ label: string; name: string; url: string }>; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this tab keep it alive, and end it by closing). */
 type State = { on: boolean; period: string | null; mine: boolean };
 export type NowLive = State & { requests: NowRequest[]; /** A call now she accepted is over: this tab asks for her to be available again (plans/151, part 6). */ again?: true };
@@ -92,6 +91,10 @@ function chime(audio: AudioContext, out: AudioNode) {
   tone(880, 0.35);
 }
 
+/** What a press that did not go through says when the server sent no sentence, and when the server was not reached, in her language. */
+const wrongOf = (said: AvailableNowSaid | null) => said?.now.wrong ?? null;
+const notReachedOf = (said: AvailableNowSaid | null) => (said ? notReachedSaid(said.now, said.language) : null);
+
 type Who = { userId: string; hosting: boolean; payAfter: boolean };
 type Keeper = {
   /** Whose "available now" this is; null: nobody the top bar has told about. */
@@ -117,8 +120,8 @@ type Keeper = {
   aside: number;
   /** Brings the box back. */
   reopen: () => void;
-  /** The top bar says who is looking, with each page: a host who can switch it on (with how things stand), or anyone else. */
-  see: (userId: string | null, slide: { payAfter: boolean; initial: NowLive } | null) => void;
+  /** The top bar says who is looking, with each page: a host who can switch it on (with how things stand, and the words of the slide and the box in her language), or anyone else. */
+  see: (userId: string | null, slide: { payAfter: boolean; initial: NowLive; said: AvailableNowSaid } | null) => void;
   setAvailability: (on: boolean) => void;
   tryBlockAgain: () => void;
   /** Before signing out: says "gone" for this tab's own period while she is still signed in, and forgets everything. */
@@ -165,6 +168,14 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const [stale, setStale] = useState(false);
   const [about, setAbout] = useState(false);
   const [aboutAll, setAboutAll] = useState(false);
+  // The words of the box, of the tab's title and of a press that did not go through, in her language (plans/171,
+  // part 3, piece 3q): the top bar hands them over with each page. None until a host is looking, and nothing is said before.
+  const [said, setSaid] = useState<AvailableNowSaid | null>(null);
+  const saidRef = useRef<AvailableNowSaid | null>(null);
+  const hear = useCallback((words: AvailableNowSaid | null) => {
+    saidRef.current = words;
+    setSaid(words);
+  }, []);
   // The box as the page opens and closes it. (Where the keeper unfolds it by itself, what she asked for stays as it is.)
   const showAbout = useCallback((open: boolean, all = false) => {
     setAbout(open);
@@ -215,7 +226,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     setAbout(false);
     setAboutAll(false);
     setAsideIds([]);
-  }, []);
+    hear(null);
+  }, [hear]);
 
   /** "Please sign in": signed out somewhere else, or someone else has signed in in this browser. Nothing of the person before stays, and the page is drawn anew for whoever is there now. */
   const gone = useCallback(() => {
@@ -348,7 +360,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         if (!response.ok) {
           // The server refused: nothing was slid off. She reads why.
           slidOff.current = "no";
-          setProblem(body.error ?? "Something went wrong.");
+          setProblem(body.error ?? wrongOf(saidRef.current));
           setAbout(true);
         } else {
           switches.current++;
@@ -360,7 +372,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         }
       } catch {
         if (forWhom !== person.current) return;
-        setProblem(`Could not reach ${APP_NAME}. Please try again.`);
+        setProblem(notReachedOf(saidRef.current));
         setAbout(true);
       } finally {
         if (slidOff.current === "sending") slidOff.current = "sent";
@@ -379,6 +391,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       }
       if (before?.userId === userId && before.hosting === Boolean(slide)) {
         if (!slide) return;
+        hear(slide.said);
         // The same host on another page, or the same page fetched anew: a reason to ask again, with this tab's name.
         if (before.payAfter !== slide.payAfter) {
           whoRef.current = { ...before, payAfter: slide.payAfter };
@@ -391,12 +404,13 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       whoRef.current = { userId, hosting: Boolean(slide), payAfter: slide?.payAfter ?? false };
       setWho(whoRef.current);
       if (!slide) return;
+      hear(slide.said);
       // A page that has only just been loaded has started nothing: whatever runs was switched on somewhere else.
       setLive({ ...slide.initial, mine: false });
       // This tab kept her on and left Connect a moment ago (a reload): on again, by the rules of any switch-on.
       if (cameStraightBack(userId)) void setAvailability(true);
     },
-    [forget, refresh, setAvailability],
+    [forget, hear, refresh, setAvailability],
   );
 
   const answer = useCallback(
@@ -410,7 +424,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         const body = (await response.json()) as { callId?: string; error?: string; retryBlock?: boolean };
         if (forWhom !== person.current) return;
         if (!response.ok) {
-          setProblem(body.error ?? "Something went wrong.");
+          setProblem(body.error ?? wrongOf(saidRef.current));
           if (body.retryBlock) setRetryBlock(id);
           setAbout(true);
           // (A look that was on its way before her answer counts for nothing: see below.)
@@ -434,7 +448,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         }
       } catch {
         if (forWhom !== person.current) return;
-        setProblem(`Could not reach ${APP_NAME}. Please try again.`);
+        setProblem(notReachedOf(saidRef.current));
         setAbout(true);
       } finally {
         if (forWhom === person.current) setBusy(null);
@@ -638,14 +652,14 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   // The tab's title says so too, for a tab she is not looking at. (Set again on each page: a page brings its own title.)
   const asking = waiting.length;
   useEffect(() => {
-    if (asking === 0) return;
+    if (asking === 0 || !said) return;
     const base = document.title;
-    const noted = `(${asking}) ${NOW_WORDS.titleNote} · ${base}`;
+    const noted = tabTitleSaid(said.now, asking, base, said.language);
     document.title = noted;
     return () => {
       if (document.title === noted) document.title = base;
     };
-  }, [asking, pathname]);
+  }, [asking, pathname, said]);
 
   const leave = useCallback(async () => {
     const ending = on.current;
@@ -683,7 +697,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   return (
     <KeeperContext.Provider value={value}>
       {children}
-      <NowRequestsBox open={boxOpen} requests={waiting} busy={busy} problem={problem} retryBlock={retryBlock} onAnswer={(id, what) => void answer(id, what)} onAside={() => putAside(waiting.map((request) => request.id))} />
+      <NowRequestsBox said={said} open={boxOpen} requests={waiting} busy={busy} problem={problem} retryBlock={retryBlock} onAnswer={(id, what) => void answer(id, what)} onAside={() => putAside(waiting.map((request) => request.id))} />
     </KeeperContext.Provider>
   );
 }

@@ -5,6 +5,7 @@
  * nothing that only a browser or only a server has.
  */
 import type { HomeWords } from "./home-words";
+import { HOST_REQUESTS_WORDS } from "./host-requests-words";
 import type { Language } from "./languages";
 import { say } from "./say";
 import type { SMALL_WORDS } from "./small-words";
@@ -149,8 +150,14 @@ export type CustomerDetails = {
   latestNote: LatestNote | null;
 };
 
-/** The words for the calls before. With one or more, a date follows: "1 call before, on …", "3 calls before, the last on …". */
+/**
+ * The words for the calls before, in English. With one or more, a date follows: "1 call before, on …", "3 calls
+ * before, the last on …". A moved screen says the whole sentence, with the day in it, in the reader's language
+ * (`callsBeforeParts`, ./host-requests-words.ts; plans/171, part 3, piece 3o); these are the same sentences, cut
+ * before the day, so the two can never differ.
+ */
+// plans/171, part 3: the call rows of the apps' home screen still read this, moved later (piece 3s).
 export function callsBeforeWords(calls: number): string {
-  if (calls <= 0) return "First call with me";
-  return calls === 1 ? "1 call before, on" : `${calls} calls before, the last on`;
+  if (calls <= 0) return HOST_REQUESTS_WORDS.firstCall;
+  return say(HOST_REQUESTS_WORDS.callsBefore.replace("<when></when>", ""), { calls }, "en").trimEnd();
 }

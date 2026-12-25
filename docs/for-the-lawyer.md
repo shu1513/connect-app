@@ -7373,6 +7373,19 @@ nobody but the founder can see any of it):**
   kept time is removed, "This time will no longer be kept, and the person is told." For
   the lawyer to say: do they count as wording a host agrees to (then they are kept back
   with the others until read), or as plain description?
+- 39. Accepting a request (piece 3o). The question a host answers before a request is
+  accepted stands in its own group, `host-request-terms` (3 sentences): "Accept a
+  30-minute call on [the moment] for $50.00?", "Accept a call with no fixed length on [the
+  moment], at $20.00 per 15 minutes?", and, only for an old request with no price,
+  "Accept a 30-minute call on [the moment], for free?". With her "yes" the call is
+  fixed. Nothing records which wording she saw. May it be shown translated before the
+  lawyer has read it?
+- 40. "Available now" (piece 3q). Two sentences under "What is Available now?" say what a
+  host takes on, in the group `available-now-terms`: "The customer pays after the call.
+  If their card fails, the call ends and you are not paid for up to about an hour and a
+  quarter of it." and "The fixed card fee comes out of your share for each payment. A
+  long call can be more than one payment." She reads them; no press records them. The
+  same question as for points 36 to 38.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

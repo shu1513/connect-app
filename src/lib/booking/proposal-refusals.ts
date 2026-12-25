@@ -11,8 +11,8 @@
  *
  * Not here: what proposing on a WAITING REQUEST is refused with because of the request, her calendar or her account
  * ("This request is no longer waiting for an answer. …"). Those are the sentences of a kept time, of her requests
- * and of the ID check (`KEPT_WORDS`, `WAITING_WORDS`, `HOST_NOTE_WORDS`, `HOST_ID_WORDS`, `INVITE_WORDS`): each is
- * moved with its own screen, and is thrown from src/lib/booking/proposals.ts as it is until then.
+ * and of the ID check (the areas "kept-time-refusals", "invite-refusals", "host-request-refusals" and
+ * "id-check-refusals"): src/lib/booking/proposals.ts throws each from its own area.
  *
  * Sentences only. The numbers in them are the rules' (`PROPOSAL`, ./proposal-rules.ts), put in where one is thrown.
  */

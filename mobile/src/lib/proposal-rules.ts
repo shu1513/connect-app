@@ -83,6 +83,8 @@ export function earlierOf(value: unknown): NonNullable<AppRequests["earlier"]> |
   const whole = value.rows.every(
     (one) =>
       hasTexts(one, ["name", "askedWords", "words"]) &&
+      // What follows the moment he asked for (plans/171, piece 3o): absent from a server before it.
+      isAfter(one.askedAfter) &&
       isId(one.id) &&
       isMoment(one.askedFor) &&
       isNumber(one.minutes) &&

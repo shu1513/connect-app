@@ -8,22 +8,24 @@
 import { eq } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema } from "@/db";
+import type { NowLocked } from "@/lib/home/available-now-words";
+import { viewerLanguage } from "@/lib/language";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import type { HostIdStand } from "@/lib/safety/identity-rules";
 import { offerOf, payAfterFor } from "./bookings";
 import { liveForHost } from "./now";
-import { NOW_WORDS } from "./now-words";
 
 /** How things stand, as the browser is handed it: whether she is on, and the people asking. */
 export type NowLive = Awaited<ReturnType<typeof liveForHost>>;
 
 /**
  * `locked`: she cannot switch it on yet, because of the identity check ("id", which has its own line and link) or
- * for a reason said in `words`; null when she can, and then `initial` is how things stand as this page was drawn.
- * `payAfter`: a call now is paid for after the call for her (plans/85): she is told beforehand.
+ * for the reason `why` names, which the top bar says in the reader's language (plans/171, piece 3q; `cannotSaid`,
+ * src/lib/home/available-now-words.ts); null when she can, and then `initial` is how things stand as this page was
+ * drawn. `payAfter`: a call now is paid for after the call for her (plans/85): she is told beforehand.
  */
 export type NowSlide =
-  | { locked: "words"; words: string; payAfter: boolean }
+  | { locked: "words"; why: Exclude<NowLocked, "paused">; payAfter: boolean }
   | { locked: "id"; idStand: Exclude<HostIdStand, "passed">; payAfter: boolean }
   | { locked: null; payAfter: boolean; initial: NowLive };
 
@@ -41,8 +43,9 @@ export const nowSlideOf = cache(async (userId: string, paused: boolean): Promise
   const idStand = hostIdStand(await identityState(userId));
   const payAfter = Boolean(offer && payAfterFor(offer));
   // (A page she has hidden herself can take no call either: the way out is another one.)
-  if (!offer) return { locked: "words", words: profile.hidden ? NOW_WORDS.pageHidden : NOW_WORDS.notApproved, payAfter };
+  if (!offer) return { locked: "words", why: profile.hidden ? "hidden" : "notApproved", payAfter };
   if (idStand !== "passed") return { locked: "id", idStand, payAfter };
-  if (!offer.canTakePaid) return { locked: "words", words: NOW_WORDS.noPayout("website"), payAfter };
-  return { locked: null, payAfter, initial: await liveForHost(userId, new Date()) };
+  if (!offer.canTakePaid) return { locked: "words", why: "noPayout", payAfter };
+  // (The page's reader is this host: a person's average in the answer is written her way.)
+  return { locked: null, payAfter, initial: await liveForHost(userId, new Date(), null, await viewerLanguage()) };
 });

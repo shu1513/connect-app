@@ -16,6 +16,7 @@ import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { bookSaid } from "@/lib/booking/book-said";
 import { bookPoints, cardTermsMore, cardTermsWords, cardWords, confirmIdWordsSaid, keptOwnTakenSaid, pointsInView, priceSaid, tooSoonKeptSaid, tooSoonSaid, whatIsAskedFor } from "@/lib/booking/book-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -28,7 +29,7 @@ import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } fro
 import { cancelQuestion } from "@/lib/home/request-words";
 import { words } from "@/words/areas";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
@@ -178,11 +179,12 @@ const NOBODY: NonNullable<AppBooking["host"]> = { customerName: "", photoId: nul
  * block in either direction, nothing but the name is said: no rating, no "ID confirmed", no
  * photo, and not what they wrote when asking. The same for a founder's test call.
  *
- * plans/171, part 3: a host's screen, moved later. (What she is told about the person, her note and her answer are
- * the words of "Requests for calls".)
+ * What she is told about the person, her note and her answer are the words of "Requests for calls", in the asker's
+ * language (plans/171, part 3, piece 3o).
  */
-async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullable<AppBooking["host"]>> {
+async function hostPart(found: RequestPage, paused: boolean, language: Language): Promise<NonNullable<AppBooking["host"]>> {
   const { booking } = found;
+  const said = hostRequestsSaid(language);
   const name = found.otherName ?? "";
   const known = !found.testCall && (await openAndUnblocked(booking.hostId, [booking.customerId])).has(booking.customerId);
   const rating = known && found.customerRating ? { average: found.customerRating.average, count: found.customerRating.count } : null;
@@ -195,17 +197,17 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
     rating,
     // ("Rating: New" is said only where a rating would be shown: not while the two may no longer act,
     // which here can only be this host's own pause. Then no rating, no ID mark and no photo are sent either.)
-    ratingWords: known && found.showRating && !rating ? WAITING_WORDS.newCustomer : null,
+    ratingWords: known && found.showRating && !rating ? said.own.ratingNew : null,
     idConfirmed: known && found.idConfirmed,
-    words: known && booking.note ? { label: WAITING_WORDS.theirNote, text: booking.note } : null,
+    words: known && booking.note ? { label: said.own.theirNote, text: booking.note } : null,
     // Whether she may keep a note about this person is decided where notes are kept; here it is only shown, and
     // never beside "nothing may be said about them" (the two are asked at slightly different moments).
-    note: known && found.note?.allowed ? { title: WAITING_WORDS.noteTitle(name), hint: WAITING_WORDS.noteHint, text: found.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+    note: known && found.note?.allowed ? { title: notesWithSaid(words(language, "person"), name, language), hint: said.own.noteHint, text: found.note.text, max: NOTE_MAX, save: said.save, notSaved: said.own.noteNotSaved } : null,
     // Accepting is refused to a host whose own account is paused, so it is not offered to her. Declining a booked
     // request is not refused (it only tidies up), so she is still offered that. For a call asked for "now" she is
     // offered nothing: it is answered on "Available now", which a paused account cannot use, and whose list no
     // longer has the request. Proposing another time is refused to a paused host too, so it is not offered either.
-    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, name, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id)), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
+    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, name, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId, language), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id), language), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
   };
 }
 
@@ -215,9 +217,8 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
  * became a call). What only one of the two may see is filled only for that one.
  *
  * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language, and so does
- * its host (part 3, piece 3k). What stays English says why at its place: choosing out of proposed times and what
- * the host is told about the person who asks (other pieces of part 3), a member's booking, "Report" and "Block"
- * (part 4).
+ * its host (part 3, pieces 3k and 3o). What stays English says why at its place: a member's booking, "Report" and
+ * "Block" (part 4).
  */
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}, language: Language = ENGLISH): Promise<AppBooking | null> {
   // (The one sentence made while gathering is the customer's: a time that has become too close, at the card step.)
@@ -307,7 +308,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     waitingWords: null,
     takeBack: mine && waiting ? request.takeBack : null,
     takeBackSure: mine && waiting ? { words: request.takeBackSure, yes: request.takeBackYes, no: request.takeBackNo } : null,
-    host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),
+    host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused, language),
     // Either of the two can report the other once the request was sent, or became a call: the test of "Block"
     // below, since a report also blocks. Not from a request that ran out at its card step: it never reached the host.
     // A customer whose request has not become a call reads neither "Report" nor "Block" here (plans/120, decision 29,

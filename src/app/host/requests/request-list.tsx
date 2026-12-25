@@ -9,26 +9,31 @@ import { LocalTime } from "@/components/local-time";
 import { ProposeBox } from "@/components/propose-box";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { Sentence } from "@/components/sentence";
 import { SlotStrip } from "@/components/slot-strip";
+import { TimedSentence } from "@/components/timed-sentence";
 import { db, schema } from "@/db";
 import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
-import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
+import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { LIMITS } from "@/lib/booking/rules";
 import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import { openHoursAhead } from "@/lib/booking/proposals";
-import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { proposalSaid } from "@/lib/booking/proposal-said";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
-import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { callsBeforeWords, dayOf } from "@/lib/home/rules";
+import { slotStripSaid } from "@/lib/home/home-calendar-words";
+import { requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
+import { dayOf } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { words } from "@/words/areas";
 import { acceptAction, declineAction } from "../../bookings/[id]/actions";
+import { CallsBefore, proposeFormWords } from "./said";
 
 /** "Propose another time" drawn as Decline is: the outlined pill the site's style gives a plain button (`warm-secondary`). */
 const answerButton = "warm-secondary inline-flex items-center";
@@ -83,6 +88,9 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  *
  * `from` names the page the buttons are on, so the answer comes back to it. `times` shows only the
  * first few times asked for; a time several people asked for counts as one.
+ *
+ * Every sentence is said in the language of the host who looks (plans/171, part 3, piece 3o). What stays English
+ * says why at its place: a price with member time in it (part 4), and her folded notes (piece 3t).
  */
 export async function RequestList(props: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home"; times?: number }) {
   const boxes = await requestBoxes(props);
@@ -105,9 +113,9 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   if (drawn.length === 0) return [];
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
   const now = new Date();
-  const about = await aboutWaiting(hostId, drawn, now);
+  const known = await aboutWaiting(hostId, drawn, now);
   // Inside a time: whoever has had the most calls with her first (plans/100).
-  const groups = regularsFirst(newest, about);
+  const groups = regularsFirst(newest, known);
   // What she already has in the weeks of the times asked for, for the small week beside each: her calls (as host
   // or as customer) and the times she keeps for one person. One look for the whole list.
   const starts = groups.map(([start]) => Date.parse(start));
@@ -157,6 +165,18 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   const pickWeek = proposing ? await pickWeekOf(hostId) : null;
   const openAhead = proposing ? await openAheadOf(hostId) : { open: [], latest: now.toISOString() };
   const today = calendar ? dayOf(now, calendar.timeZone) : "";
+  const language = await viewerLanguage();
+  const said = hostRequestsSaid(language);
+  const proposal = proposalSaid(language);
+  const small = words(language, "small");
+  /** After the person's name: how long a call and its price. */
+  const about = (booking: Waiting[number]["booking"]): string => {
+    if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), language);
+    const parts = partsOfBooking(booking);
+    // plans/171, part 4. (A price with member time in it: "10 min member time + $6.67".)
+    if (parts) return requestLineSaid(said.own, booking.lengthMinutes, partPrice(parts), language);
+    return requestLineSaid(said.own, booking.lengthMinutes, booking.totalCents > 0 ? formatMoney(booking.totalCents) : null, language);
+  };
 
   return groups.map(([start, rows]) => ({
     start,
@@ -166,11 +186,11 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           <p className="font-medium">
             <LocalTime iso={start} />
             {/* Not where a call of hers has that time: then none of them can be chosen (plans/135). */}
-            {rows.length > 1 && !rows.some(({ booking }) => timeTaken.has(booking.id)) && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
+            {rows.length > 1 && !rows.some(({ booking }) => timeTaken.has(booking.id)) && <span className="ml-2 text-sm font-normal opacity-70">{say(said.own.many, { people: rows.length }, language)}</span>}
           </p>
           <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
-              const them = about.get(booking.id)!;
+              const them = known.get(booking.id)!;
               return (
               // The row is told by the page's style that the fold of "Propose another time" is open (`group-has-`), so the form under it needs no script.
               <li key={booking.id} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 text-sm first:pt-0 last:pb-0" data-request={booking.id}>
@@ -178,34 +198,28 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                   <HostPhoto photoId={them.photoId} name={customerName} small />
                   <div className="min-w-0 flex-1">
                   <p>
-                    <strong>{customerName}</strong>, {booking.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) : partsOfBooking(booking) ? `${booking.lengthMinutes} minutes, ${partPrice(partsOfBooking(booking)!)}` : `${booking.lengthMinutes} minutes, ${booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free"}`}
+                    <Sentence parts={sentenceParts(said.own.named, { name: customerName, about: about(booking) }, {}, language)} />
                     {them.known && (
                       <>
                         {" "}
-                        {/* plans/171, part 2: this screen is moved by a later piece. */}
-                        · <Rating shown={them.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
+                        · <Rating shown={them.rating} newText={said.own.ratingNew} words={small} language={language} />
                       </>
                     )}
-                    {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
+                    {them.idConfirmed && <span className="text-green-700"> · {said.own.idConfirmed}</span>}
                   </p>
                   {/* Words without a link for a request to call right now, as in its own box. */}
                   <CustomerAccounts accounts={them.accounts} plain={booking.source === "now"} />
                   {them.callsBefore > 0 && (
                     <p className="opacity-70" data-calls-before={them.callsBefore}>
-                      {callsBeforeWords(them.callsBefore)}
-                      {them.lastCallAt && (
-                        <>
-                          {" "}
-                          <LocalTime iso={them.lastCallAt.toISOString()} dateOnly />
-                        </>
-                      )}
+                      <CallsBefore said={said} calls={them.callsBefore} lastCallAt={them.lastCallAt} />
                     </p>
                   )}
                   {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
+                  {/* plans/171, part 3: her folded notes ("My notes with …"), moved later with her people and notes (piece 3t). */}
                   {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
                   {booking.respondBy && (
                     <p className="opacity-70">
-                      Answer by <LocalTime iso={booking.respondBy.toISOString()} />
+                      <TimedSentence sentence={said.own.answerBy} at={booking.respondBy} language={language} />
                     </p>
                   )}
                   {idStand !== "passed" && (
@@ -220,14 +234,14 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                   {/* A call of hers has taken this time: the request stays, without Accept (plans/135-a-clashing-request-stays.md). */}
                   {timeTaken.has(booking.id) ? (
                     <p className="flex min-h-11 items-center opacity-80" data-time-taken={booking.id}>
-                      {WAITING_WORDS.taken}
+                      {said.own.taken}
                     </p>
                   ) : (
                     <form action={acceptAction}>
                       <input type="hidden" name="id" value={booking.id} />
                       <input type="hidden" name="from" value={from} />
                       <button type="submit" disabled={idStand !== "passed"} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
-                        {WAITING_WORDS.accept}
+                        {said.accept}
                       </button>
                     </form>
                   )}
@@ -237,21 +251,21 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     <input type="hidden" name="from" value={from} />
                     {booking.source === "now" ? (
                       <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
-                        {WAITING_WORDS.decline}
+                        {said.decline}
                       </button>
                     ) : (
                       <DeclineSure
-                        label={WAITING_WORDS.decline}
+                        label={said.decline}
                         className="min-h-11 rounded border border-neutral-500 px-4 py-1.5"
-                        sure={{ title: WAITING_WORDS.declineSure(customerName), yes: WAITING_WORDS.declineYes, no: WAITING_WORDS.declineNo }}
-                        note={{ label: HOST_NOTE_WORDS.field, placeholder: HOST_NOTE_WORDS.box, max: LIMITS.noteMax }}
+                        sure={{ title: say(said.own.declineSure, { name: customerName }, language), yes: said.decline, no: said.cancel }}
+                        note={{ label: said.own.noteField, placeholder: said.own.noteBox, max: LIMITS.noteMax }}
                         detail={<LocalTime iso={start} />}
                       />
                     )}
                   </form>
                   {calendar && booking.source !== "now" && idStand !== "passed" && (
                     <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
-                      {WAITING_WORDS.propose}
+                      {said.propose}
                     </p>
                   )}
                   {calendar && pickWeek && booking.source !== "now" && idStand === "passed" && (
@@ -262,18 +276,13 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     <ProposeBox
                       key={calendar.timeZone}
                       id={booking.id}
-                      label={WAITING_WORDS.propose}
+                      label={said.propose}
                       className={answerButton}
-                      title={PROPOSAL_WORDS.boxTitle(customerName)}
-                      close={PROPOSAL_WORDS.boxClose}
-                      detail={
-                        <>
-                          {INVITE_WORDS.askedFor}
-                          <LocalTime iso={start} />
-                        </>
-                      }
+                      title={say(proposal.proposal.boxTitle, { name: customerName }, language)}
+                      close={proposal.close}
+                      detail={<TimedSentence sentence={said.invite.askedFor} at={start} language={language} />}
                     >
-                      <ProposeTimes key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} personName={customerName} askedFor={booking.startsAt.toISOString()} week={pickWeek} open={openAhead.open} latest={openAhead.latest} />
+                      <ProposeTimes key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} personName={customerName} askedFor={booking.startsAt.toISOString()} week={pickWeek} open={openAhead.open} latest={openAhead.latest} words={proposeFormWords(said, proposal, { name: customerName, zone: calendar.timeZone, minutes: booking.lengthMinutes })} />
                     </ProposeBox>
                   )}
                 </div>
@@ -285,7 +294,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           {/* Only where there is room beside the requests: on a phone the box would only get taller. */}
           {weekKnown && (
             <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
-              <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} />
+              <SlotStrip start={start} ends={rows.map(({ booking }) => booking.endsAt.toISOString())} taken={takenNear(start)} said={slotStripSaid(language, words(language, "home-calendar"))} />
             </div>
           )}
         </li>

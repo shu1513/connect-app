@@ -349,8 +349,7 @@ sentences runs. On the private test database: `app-hosting-check`, `agreements-c
 with the test server's marks, as a German host: the whole Hosting page on the website; the Hosting screen,
 the profile screen and the accounts screen on the iPhone and on Android.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** read the whole change (after its hourly limit had passed) and had no point.
 
 ### Pieces 3l, 3m and 3n: "Available hours" (one change, 24 December 2026)
 
@@ -436,5 +435,85 @@ sentences runs. On the private test database: `app-calendar-check`, `hours-set-c
 the test server's marks, as a German host: the whole "Available hours" page on the website, and the
 screen on the iPhone and on Android.
 
+**CodeRabbit** read the whole change (after its hourly limit had passed) and had one point, taken: a
+block's label "9:00 AM – 12:00 PM" has no word in it, so a translation can be the same letters as the
+English, and its hours would then have stayed English; a label drawn alone now follows the reader at
+once, and a date line's day follows the language its stretches are written in.
+
+### Pieces 3o and 3q: "Requests for calls", inviting, "Available now" (one change, 25 December 2026)
+
+Built by two helpers side by side, joined by a third, looked through by me. Nothing is translated; every
+language stays closed. 89 sentences in 7 groups.
+
+**3o, requests and inviting.** The list "Requests for calls" on the website and in the apps (a request's
+lines, "Answer by …", "Accept", "Decline", what each answers, "Times I proposed"), and inviting a person
+to a call or to her hours. Groups: `host-requests` (29, the apps carry it), `host-request-terms` (3,
+server only: the question before she accepts), `invite` (14, the apps carry it), `invite-refusals` (4).
+
+**3q, "Available now".** The slide on every page, the ringing box, the "Call now" requests she answers,
+the apps' screen. Groups: `available-now` (30, the apps carry it), `available-now-terms` (2, server
+only), `available-now-refusals` (7).
+
+**Folded at the join.** "no fixed length, $20.00 per 15 minutes", "15 minutes, free" and "Declined. The
+customer has been told." stand in `host-requests` only; "Requests for calls" as a tab's title reads the
+Hosting page's; "← Hosting" reads the statement's (so `hours` has 46 sentences now). The name of the
+button "Stop hiding my profile" inside a sentence follows that sentence's language.
+
+**Wired at the join.** What earlier pieces had left for these two: the invite box's calendar and
+"Saving…", "Rating: New" and "ID confirmed" on the kept-time card, the kept-time lines the requests door
+sends, three kept-time refusals of "Propose another time", and the refusal "too little time for your
+members" on the people list and its two door addresses.
+
+**What stays English on these screens, on purpose.**
+
+- Later pieces of part 3, each marked in the code: her notes about a person, the apps' notes page and
+  the note's refusal (3t); "ID confirmed", "My member" and "First call with me" where Home and the Home
+  calendar show them (3r, 3s).
+- Part 4: member time inside a price, "Report", "Decline and block" with its question, a membership's
+  own refusal of an invitation.
+- Part 5: the subjects of messages and the phone notification of a ringing request.
+- In no group, on purpose: six short lines that the door still sends because an app's own check asks
+  for a text in their place, and that no screen draws any more.
+
+**Found, not changed: the word "free".** A request with price zero reads "30 minutes, free" and its
+question "…, for free?". No host can set a price of zero any more, so only an old request can show it.
+The founder's rule is that a call is never called free: for him to say whether these lines go.
+
+**For the lawyer:** points 39 (the question before she accepts) and 40 (what "Available now" means for
+her pay) of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026).** No change to charging, booking decisions,
+privacy or the ringing rules; English answers of the door match for 768 "Available now" cases, 192
+request lists and 256 proposal weeks, and old and new app copies each take the other's answer; no
+translation file was touched.
+
+Taken:
+
+- A translation that begins with the clock ("{clock} zum Antworten.") would have left the apps an empty
+  text before the countdown, and both app copies then throw away the whole "Available now" answer. The cut
+  now always leaves a text there, and finds a blank written with spaces.
+- Inside a sentence that still waits: the names in the screen reader's line were joined with the reader's
+  comma, the rating of a person with a confirmed ID was written by the other sentence's language, and the
+  time zone in the proposal form's sentence was the reader's. Each now follows the sentence it stands in.
+- Seven refusals of the "Available now" door, and the fallback calendar of "Propose another time" in the
+  apps, were said in English although their sentences are moved: they get the asker's language now.
+
+Not taken, and why:
+
+- An app copy from before this change shows a requested time without "Asked for" in a language that puts
+  the moment first: the apps are in no store, and no such copy exists outside this computer.
+- Two refusals of "add hours and invite" on the people list (signed out, another account) stay English:
+  that step is a membership's, part 4.
+- A count of a thousand gets its comma ("1,000 calls before"), as every counted sentence does.
+
+**Checked.** Website tests 3,643, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-now-check`, `available-now-in-hours-check`,
+`app-proposals-check`, `propose-times-check`, `app-calendar-check` pass; `app-requests-check` passes but
+for one line about the website's page of a blocked request, which leads on since plan 143 (the script is
+behind; this change does not touch that page); `now-check` needs a seeded database and was not run.
+Looked at with the test server's marks, as a German host: "Requests for calls" on the website and on both
+phones, the "Available now" screen on both phones.
+
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
 above covers every file).
+

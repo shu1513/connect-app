@@ -89,7 +89,7 @@ export function hoursGridSaidOf(
   };
 }
 
-/** English, for a place that hands the calendar nothing: what it said before there were languages. */
+/** English: what the calendar said before there were languages. Every page hands the calendar its words now (`hoursGridSaid`); the tests hold the English against this. */
 export function hoursGridEnglish(timeZone: string): HoursGridSaid {
   return hoursGridSaidOf({ grid: HOURS_GRID_WORDS, hours: HOURS_WORDS, terms: HOURS_TERMS, time: TIME_WORDS, zones: ZONE_WORDS, calendar: HOME_CALENDAR_WORDS, signIn: SIGN_IN_WORDS, notify: NOTIFY_WORDS, cards: CARDS_WORDS, lists: LIST_WORDS }, timeZone, ENGLISH);
 }

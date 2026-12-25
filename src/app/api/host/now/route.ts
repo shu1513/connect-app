@@ -1,8 +1,11 @@
+import { switchRefusalSaid } from "@/lib/booking/available-now-said";
 import { BookingError } from "@/lib/booking/bookings";
 import { availableAgain, liveForHost, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
 import { isUuid } from "@/lib/booking/rules";
+import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
+import { words } from "@/words/areas";
 
 /**
  * A page says whom it is showing (plans/89-available-now-everywhere.md): the slide is in the top bar of every page,
@@ -18,12 +21,17 @@ function forSomeoneElse(request: Request, userId: string): boolean {
 /**
  * What the host's "Available now" page shows; it asks every few seconds. `?place=`: the name the
  * page made up for its tab, so the answer can say whether the period that runs is this tab's own.
+ *
+ * What this address and the one below refuse with is said in the reader's language (plans/171, part 3, piece 3q).
+ * "Please sign in." and "Your account is paused." are the sentences the phone apps' door says for the same things
+ * (the area "door"); "Something went wrong. Please try again." is the sign-in pages' (the area "sign-in").
  */
 export async function GET(request: Request) {
   const user = await getUser();
-  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const language = await viewerLanguage();
+  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
   const place = placeFrom("web", new URL(request.url).searchParams.get("place"));
-  return Response.json(await liveForHost(user.id, new Date(), place), { headers: { "cache-control": "no-store" } });
+  return Response.json(await liveForHost(user.id, new Date(), place, language), { headers: { "cache-control": "no-store" } });
 }
 
 /**
@@ -46,31 +54,34 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: "Please sign in." }, { status: 401 });
-  if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
+  const language = await viewerLanguage();
+  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  if (user.paused) return Response.json({ error: words(language, "door").paused }, { status: 403 });
+  const refusals = words(language, "available-now-refusals");
   const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown; again?: unknown };
   const now = new Date();
   const place = placeFrom("web", body.place);
   try {
     if (body.heartbeat) return Response.json(await stillHere(user.id, now, place));
     if (body.again !== undefined) {
-      if (body.again !== true || !place) return Response.json({ error: "This page is out of date. Reload it, then try again." }, { status: 400 });
+      if (body.again !== true || !place) return Response.json({ error: refusals.outOfDate }, { status: 400 });
       const again = await availableAgain({ hostId: user.id, now, place });
       return Response.json({ ...again.state, wait: again.wait });
     }
     const on = typeof body.on === "boolean" ? body.on : body.minutes === null ? false : typeof body.minutes === "number" ? true : null;
-    if (on === null) return Response.json({ error: "This page is out of date. Reload it, then try again." }, { status: 400 });
+    if (on === null) return Response.json({ error: refusals.outOfDate }, { status: 400 });
     // A page loaded before periods had names cannot name its tab, and a period it started could not be ended by its
     // closing. It may still keep alive and end a period that was running when the update came; it starts no new one.
-    if (on && !place) return Response.json({ error: "This page is out of date. Reload it, then switch on again." }, { status: 409 });
+    if (on && !place) return Response.json({ error: refusals.outOfDateSwitch }, { status: 409 });
     // (A page loaded before periods had names says `until` as it closes, and names no period and no place: it then
     // ends only a period without a name, which is one from its own time.)
     const named = typeof body.period === "string" && isUuid(body.period) ? body.period : null;
     const closing = !on && (body.period !== undefined || body.until !== undefined) ? { period: named } : undefined;
     return Response.json(await setAvailableNow({ hostId: user.id, on, now, place, closing }));
   } catch (error) {
-    if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
+    // (A refusal of the switch, with the hour in it written the reader's way.)
+    if (error instanceof BookingError) return Response.json({ error: switchRefusalSaid(error, language) }, { status: 409 });
     console.error("[now] could not change availability", error);
-    return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+    return Response.json({ error: words(language, "sign-in").wentWrong }, { status: 500 });
   }
 }

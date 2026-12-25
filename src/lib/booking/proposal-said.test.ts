@@ -122,6 +122,10 @@ describe("the form's sentences, filled in", () => {
       tooShort: "Choose a day the call can still be moved to, and a start and an end at least 30 minutes apart.",
       send: "Send to Maya",
     });
+    // The zone stands inside the sentence: a German reader whose sentence still waits in English keeps the English zone.
+    const waits: ProposalSaid = { ...ENGLISH_PROPOSAL, language: "de" };
+    expect(formSaid(waits, "request", { name: "Sam", zone: "America/Los_Angeles", minutes: 30 }).included).toBe("Your open hours are already included. Times are in your calendar's time zone, America/Los Angeles.");
+    expect(formSaid(waits, "call-customer", { name: "Maya", zone: "America/New_York", minutes: 30 }).included).toBe("Green is when Maya is usually open. Times are in your time zone, America/New York.");
   });
 
   it("in another language the name, the number and the zone stand where that language puts them", () => {

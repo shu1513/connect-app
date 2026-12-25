@@ -12,7 +12,6 @@ import { weekdayOf } from "./calendar";
 import { plainDaySaid, weekdaySaid } from "./day-names";
 import { GRID_ENGLISH, type GridSaid, overlapWords, tooManyWords } from "./hours-grid-words";
 import { ENGLISH, type Language } from "./languages";
-import { SIGN_IN_WORDS } from "./sign-in-words";
 
 /** Hours inside one day, in minutes from midnight. An end of 1440 is midnight at the end of the day. */
 export type Block = { startMinute: number; endMinute: number; membersOnly: boolean };
@@ -70,14 +69,7 @@ export function minutesOfField(typed: string, end = false): number | null {
   return end && minutes === 0 ? 1440 : minutes;
 }
 
-/**
- * The calendar's own sentences are the area "hours-grid" (./hours-grid-words.ts; plans/171, part 3, piece 3m).
- *
- * plans/171, part 3: what is left here is one sentence that a screen of another piece still reads from this name, in
- * English: "Saving…" (the apps' screen "Invite Sam", piece 3o). It stands in an area already and is handed on from
- * there; when that screen asks for it in the reader's language, this goes.
- */
-export const GRID_WORDS = { saving: SIGN_IN_WORDS.saving } as const;
+// (The calendar's own sentences are the area "hours-grid": ./hours-grid-words.ts; plans/171, part 3, piece 3m.)
 
 /** A minute of the day brought to the grid's step, and kept inside the day. */
 export function snapped(minute: number): number {
