@@ -1,5 +1,6 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeScreenOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
+import { LENGTH_WORDS, lengthSaid } from "../../../src/lib/home/length-words";
+import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeScreenOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -108,7 +109,7 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
   });
 
   it("from an hour on a length is said in words under its box", () => {
-    expect([60, 61, 90, 120, 135, 360].map(lengthInWords)).toEqual(["1 hour", "1 hour 1 minute", "1 hour 30 minutes", "2 hours", "2 hours 15 minutes", "6 hours"]);
+    expect([60, 61, 90, 120, 135, 360].map((minutes) => lengthSaid(LENGTH_WORDS, minutes, "en"))).toEqual(["1 hour", "1 hour 1 minute", "1 hour 30 minutes", "2 hours", "2 hours 15 minutes", "6 hours"]);
   });
 });
 

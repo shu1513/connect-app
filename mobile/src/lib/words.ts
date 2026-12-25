@@ -37,6 +37,8 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
+import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +92,10 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** A length of time in words: "45 minutes", "1 hour 30 minutes" (piece 1b). Carried since piece 3l, where a screen first writes a length itself: under the box a host types a call length into. It was translated in the first round, so its files are bundled. */
+  lengths: LENGTH_WORDS,
+  /** "Available hours": a host's hours, time off and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
+  hours: HOURS_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

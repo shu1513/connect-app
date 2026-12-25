@@ -8,7 +8,13 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
-import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { sentenceLanguage } from "../../../../src/lib/home/day-names";
+import { HOURS_WORDS } from "../../../../src/lib/home/hours-words";
+import { ENGLISH, type Language } from "../../../../src/lib/home/languages";
+import { lengthSaid } from "../../../../src/lib/home/length-words";
+import { say } from "../../../../src/lib/home/say";
+import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { Asker } from "@/requests/asker";
 import { zoneShown } from "@/lib/where-rules";
@@ -17,20 +23,29 @@ import { WhenField } from "@/ui/when";
 import { ZoneList } from "@/ui/zone-list";
 import { shape, type, useColors } from "@/ui/theme";
 
-/** Said when a step's answer cannot be read, or never came: it may have been done or not. */
-const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
+// What this screen says by itself is the area "hours" in the phone's language (plans/171, part 3, piece 3l); every
+// other sentence of her hours, time off and choices is the server's, which answers in that language.
+
+/**
+ * The name a screen reader says for the link that changes a choice, with the choice's label in brackets. English has
+ * always written the label in small letters there ("Change (calendar time zone)"), and still does, also while the
+ * sentence waits for its translation; a translated sentence keeps the label as it is written, because its capitals
+ * may belong to it (a German noun has one).
+ */
+const changeNamed = (said: string, label: string, language: Language) => say(said, { what: sentenceLanguage(said, HOURS_WORDS.app.changeNamed, language) === ENGLISH ? label.toLowerCase() : label }, language);
 
 /**
  * One value chosen from a list the server sent: what is chosen now, and the list on demand. While a step is on its
  * way (`disabled`), a list that was already open is not shown: a choice made then would be lost when the step ends.
  */
 function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { label: string; choices: readonly AppNumberChoice[]; value: number; open: boolean; onToggle: () => void; onPick: (value: number) => void; disabled: boolean }) {
+  const language = useLanguage();
+  const mine = useWords("hours").app;
+  const app = useWords("app");
   return (
     <>
-      <Words>
-        {label}: {wordsOf(choices, value)}
-      </Words>
-      {disabled ? null : <TextLink label={open ? "Close the list" : "Change"} name={open ? undefined : `Change (${label.toLowerCase()})`} onPress={onToggle} />}
+      <Words>{say(mine.chosen, { label, value: wordsOf(choices, value) }, language)}</Words>
+      {disabled ? null : <TextLink label={open ? app.closeList : mine.change} name={open ? undefined : changeNamed(mine.changeNamed, label, language)} onPress={onToggle} />}
       {open && !disabled ? choices.map((one) => <Tick key={one.value} label={one.words} checked={one.value === value} onChange={() => onPick(one.value)} />) : null}
     </>
   );
@@ -44,6 +59,8 @@ function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { 
  */
 function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar["choices"]["lengths"]; rows: readonly string[]; onRows: (rows: string[]) => void; disabled: boolean }) {
   const colors = useColors();
+  const language = useLanguage();
+  const lengthsSaid = useWords("lengths");
   // The box that was just added takes the cursor.
   const [added, setAdded] = useState<number | null>(null);
   const price = lengths.pricePer15Cents ?? null;
@@ -79,7 +96,7 @@ function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar[
                 <View style={lengthStyles.remove} />
               )}
             </View>
-            {minutes !== null && minutes >= 60 ? <Text style={[lengthStyles.small, { color: colors.soft }]}>{lengthInWords(minutes)}</Text> : null}
+            {minutes !== null && minutes >= 60 ? <Text style={[lengthStyles.small, { color: colors.soft }]}>{lengthSaid(lengthsSaid, minutes, language)}</Text> : null}
           </View>
         );
       })}
@@ -119,6 +136,9 @@ const lengthStyles = StyleSheet.create({
  */
 export default function HostCalendarScreen() {
   const { refresh: askOpening } = useOpening();
+  const language = useLanguage();
+  const mine = useWords("hours");
+  const app = useWords("app");
   /** She came by "Add hours just for members" on her Membership screen (plans/123): what she adds on the calendar is for members only, until she saves. */
   const { members: cameForMembers, waiting: cameForWaiting } = useLocalSearchParams<{ members?: string; waiting?: string }>();
   /** She came by her home page's line about the people who wait (plans/162, part 2): once, the calendar shows the most wanted hour she can still open, and the page goes there. */
@@ -234,7 +254,7 @@ export default function HostCalendarScreen() {
     const done = answer.ok ? doneOf(answer.data) : null;
     // An answer that cannot be read, or that never came, is "not known". A refusal is the server's own sentence.
     const refused = !answer.ok && answer.code !== "unreachable";
-    const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
+    const words = done && "said" in done ? done.said : refused ? answer.message : mine.app.notKnown;
     if (!refused) onSettled?.();
     if (refused && answer.code !== "not_valid") void askOpening();
     if (!(await read())) setPage(null);
@@ -267,7 +287,7 @@ export default function HostCalendarScreen() {
       return;
     }
     const refused = !answer.ok && answer.code !== "unreachable";
-    const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
+    const words = done && "said" in done ? done.said : refused ? answer.message : mine.app.notKnown;
     if (refused && answer.code !== "not_valid") void askOpening();
     // Saved: nothing is held any more, also if the reading that follows fails (leaving must not ask about hours that are saved).
     if (done && "said" in done) setHeld(null);
@@ -297,11 +317,12 @@ export default function HostCalendarScreen() {
   };
   // Leaving with hours that are not saved asks first: the link back, the phone's own way back, and a swipe.
   // ("Leave" drops what she painted and then goes where she was going: this router only lets a screen go once nothing is held back.)
+  // (The question itself is the calendar's, `GRID_WORDS`: piece 3m of plans/171 moves it, and switches the two places in this file that say it.)
   usePreventRemove(painted, ({ repeat }) =>
     askAt(GRID_WORDS.unsaved, GRID_WORDS.leaveAsk, [
-      { text: "Stay", style: "cancel" },
+      { text: mine.app.stay, style: "cancel" },
       {
-        text: "Leave",
+        text: mine.app.leave,
         style: "destructive",
         onPress: () => {
           setHeld(null);
@@ -316,7 +337,7 @@ export default function HostCalendarScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Available hours</Title>
+        <Title>{mine.title}</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
@@ -461,7 +482,7 @@ export default function HostCalendarScreen() {
         {page.off.list.map((one) => (
           <Card key={one.id}>
             <Words>{one.words}</Words>
-            {off_ ? null : <TextLink label={`${page.off.labels.remove} (${one.words})`} onPress={() => void step(`off:${one.id}`, "off-remove", { id: one.id })} />}
+            {off_ ? null : <TextLink label={say(mine.app.removeNamed, { what: one.words }, language)} onPress={() => void step(`off:${one.id}`, "off-remove", { id: one.id })} />}
           </Card>
         ))}
         <WhenField label={page.off.labels.from} kind="moment" value={off.from} onChange={(from) => setOff({ ...off, from })} disabled={off_} />
@@ -536,10 +557,8 @@ export default function HostCalendarScreen() {
 
       <Card>
         <Heading>{choices.title}</Heading>
-        <Words>
-          {choices.zone.label}: {zoneShown(form.timeZone, choices.zone.common)}
-        </Words>
-        {off_ ? null : <TextLink label={open === "zone" ? "Close the list" : "Change"} name={open === "zone" ? undefined : `Change (${choices.zone.label.toLowerCase()})`} onPress={() => toggle("zone")} />}
+        <Words>{say(mine.app.chosen, { label: choices.zone.label, value: zoneShown(form.timeZone, choices.zone.common) }, language)}</Words>
+        {off_ ? null : <TextLink label={open === "zone" ? app.closeList : mine.app.change} name={open === "zone" ? undefined : changeNamed(mine.app.changeNamed, choices.zone.label, language)} onPress={() => toggle("zone")} />}
         {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={form.timeZone} onPick={(timeZone) => (change({ timeZone }), setOpen(null))} /> : null}
         {choices.zone.hint ? <Words soft>{choices.zone.hint}</Words> : null}
 
@@ -559,7 +578,7 @@ export default function HostCalendarScreen() {
         <Chooser label={choices.horizon.label} choices={choices.horizon.choices} value={form.horizonWeeks} open={open === "horizon"} onToggle={() => toggle("horizon")} onPick={(horizonWeeks) => (change({ horizonWeeks }), setOpen(null))} disabled={off_} />
         <Chooser label={choices.break.label} choices={choices.break.choices} value={form.breakMinutes} open={open === "break"} onToggle={() => toggle("break")} onPick={(breakMinutes) => (change({ breakMinutes }), setOpen(null))} disabled={off_} />
         {choices.break.hint ? <Words soft>{choices.break.hint}</Words> : null}
-        {unsaved ? <Words soft>Not saved yet.</Words> : null}
+        {unsaved ? <Words soft>{mine.app.notSaved}</Words> : null}
         {/* (The number keyboard of a length has no key that closes it: Save closes it, so that the answer can be seen.) */}
         <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => (Keyboard.dismiss(), void step("choices", "choices", savedLengths ? choicesWithLengths(form, lengthRows) : form, () => (setChanged({}), setTypedLengths(null))))} />
       </Card>

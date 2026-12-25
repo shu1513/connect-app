@@ -72,6 +72,9 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { HOURS_WORDS } from "@/lib/home/hours-words";
+import { HOURS_TERMS } from "@/lib/booking/hours-terms";
+import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +189,12 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** "Available hours": a host's page of her hours, her time off and her choices (time zone, call lengths, notice, how far ahead, the break), without the calendar she paints on and without a time kept for one person (piece 3l). The phone apps say it too. */
+  hours: HOURS_WORDS,
+  /** What a change of her hours or choices means for requests and calls that are already there, and what the tick "Members only" does (piece 3l): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "hours-terms": HOURS_TERMS,
+  /** What the server refuses with when a host saves her hours, her time off or her choices (piece 3l). Only the server says it. */
+  "hours-refusals": HOURS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

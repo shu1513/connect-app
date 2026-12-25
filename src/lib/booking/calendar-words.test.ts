@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GRID_WORDS } from "@/lib/home/hours-draft";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayOverlap, dayTooMany, dayWords, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords } from "./calendar-words";
+import { HOURS_WORDS, hoursAddedSaid, ownLineSaid } from "@/lib/home/hours-words";
+import { LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
+import { LIST_WORDS } from "@/lib/home/list-words";
+import { say } from "@/lib/home/say";
+import { TIME_WORDS, weeksSaid } from "@/lib/home/time-words";
+import { CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayWords, hoursLine, zoneWords } from "./calendar-words";
+import { HOURS_REFUSALS } from "./hours-refusals";
+import { filled } from "./hours-refused";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -13,7 +20,29 @@ describe("a host's calendar, as the website and the app both say it", () => {
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
     const { choicesSaved, lengthsWrong, lengthsNone, lengthsTooMany, lengthsEndsWrong, lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength, shortest, longest, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle, ...onThePage } = CALENDAR_WORDS;
-    for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
+    // The page says its own from the area "hours", in the reader's language (plans/171, part 3, piece 3l): it asks for the area
+    // and writes none of these sentences itself. The six of the old list of weekly hours are the calendar's own words too.
+    expect(page).toContain('const said = words(language, "hours");');
+    const { membersOnly, change, day, addHours, midnight, membersHint, ...ownOnes } = onThePage;
+    for (const key of Object.keys(ownOnes)) expect(page, key).toContain(`{said.${key}}`);
+    for (const [key, sentence] of Object.entries({ membersOnly, change, day, addHours, midnight, membersHint })) expect(page, key).toContain(sentence);
+    for (const [key, sentence] of Object.entries(ownOnes)) expect(HOURS_WORDS[key as keyof typeof ownOnes], key).toBe(sentence);
+    expect([ownOnes.title, ownOnes.noHours, ownOnes.ownTitle, ownOnes.offTitle, ownOnes.addOff, ownOnes.choicesTitle, ownOnes.zoneLabel, ownOnes.horizonLabel, ownOnes.breakLabel, ownOnes.remove, ownOnes.from, ownOnes.to, ownOnes.save]).toEqual([
+      "Available hours",
+      "You have no hours yet, so nobody can book you.",
+      "Taken by my own bookings",
+      "Time off",
+      "Add time off",
+      "My choices",
+      "Calendar time zone",
+      "How far ahead I can be booked",
+      "Break after each call",
+      "Remove",
+      "From",
+      "To",
+      "Save",
+    ]);
+    expect(HOURS_WORDS.back).toBe("← Hosting");
     // No grey sentence under a heading of this page any more (the founder, 18 December 2026): the headings say it.
     for (const gone of ["Changing this moves", "How close to its start", "With a short break", "whatever your hours say", "Nobody can book you at these times"]) expect(page).not.toContain(gone);
     expect(onThePage.noticeLabel).toBe("How soon before a call it can be booked");
@@ -21,19 +50,20 @@ describe("a host's calendar, as the website and the app both say it", () => {
     // the two labels of the old lists are only an installed app's now, and the note under them is empty.
     const field = read("src/components/call-lengths-field.tsx");
     expect(page).toContain("<CallLengthsField ");
-    for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsPrice", "addLength", "removeLength"]) expect(field, word).toContain(`CALENDAR_WORDS.${word}`);
+    for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsPrice", "addLength", "removeLength"]) expect(field, word).toContain(`words.${word}`);
     expect([lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength]).toEqual(["Call lengths", "Minutes", "Price", "Add length", "Remove this length"]);
     expect([shortest, longest]).toEqual(["Shortest call", "Longest call"]);
-    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/longestLabel: CALENDAR_WORDS\.longest,\n\s+hint: "",/);
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/longestLabel: said\.longest,\n\s+hint: "",/);
     expect([lengthsNone, lengthsWrong, lengthsTooMany]).toEqual(["Offer at least one call length.", "A call length is from 5 to 360 minutes.", "Offer up to 3 call lengths."]);
     expect(lengthsEndsWrong).toBe("Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.");
     // The forms' answers are read from the file by the website's own actions.
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
     // (Her hours are saved as one set, with one sentence; the sentences for one stretch added, changed or removed are still the phone app's.)
-    for (const key of ["choicesSaved", "hoursSaved", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
+    // From the three areas now, each in the reader's language: what a save means for booked calls, the page's own, and the refusals.
+    for (const said of ['words(language, "hours-terms").choicesSaved', 'words(language, "hours-terms").offAdded', "done.cutSaved : done.hoursSaved", 'words(language, "hours").offRemoved', 'words(language, "hours-refusals").wentWrong']) expect(actions).toContain(said);
     const door = readFileSync("src/lib/app-door/calendar.ts", "utf8");
-    for (const key of ["hoursTitle", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep"]) expect(door, key).toContain(`CALENDAR_WORDS.${key}`);
-    expect(door).toContain("hoursAddedOn(");
+    for (const said of ["said.hoursTitle", 'words(language, "hours-terms").hoursRemoved', 'words(language, "hours-terms").hoursChanged', "NO.hoursGone", "NO.membersNotYetAdd", "NO.membersNotYetKeep"]) expect(door).toContain(said);
+    expect(door).toContain("hoursAddedSaid(");
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle].every((one) => one.length > 10)).toBe(true);
     // The calendar she paints on says the same words as the app's list where both say a thing.
     expect([GRID_WORDS.membersOnly, GRID_WORDS.membersHint, GRID_WORDS.midnight, GRID_WORDS.add, GRID_WORDS.changeTitle, GRID_WORDS.day, GRID_WORDS.from, GRID_WORDS.to, GRID_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
@@ -55,17 +85,18 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(CALENDAR_WORDS.dayPast).toBe("That date has passed, so its hours cannot be changed. Nothing was saved.");
     expect(CALENDAR_WORDS.dayTooFar).toBe("A date can be given its own hours up to a year ahead. Nothing was saved.");
     expect(dayWords("2026-12-21")).toBe("Monday, December 21");
-    expect(dayOverlap("2026-12-21")).toBe("Two of the hours on Monday, December 21 overlap. Nothing was saved.");
-    expect(dayTooMany("2026-12-19")).toBe("That is a lot of separate hours for Saturday, December 19. Remove some first. Nothing was saved.");
-    // The library says them from here.
+    expect(say(HOURS_REFUSALS.dayOverlap, filled.date("2026-12-21"), "en")).toBe("Two of the hours on Monday, December 21 overlap. Nothing was saved.");
+    expect(say(HOURS_REFUSALS.dayTooMany, filled.date("2026-12-19"), "en")).toBe("That is a lot of separate hours for Saturday, December 19. Remove some first. Nothing was saved.");
+    // The library says them from the refusals' area.
     const library = readFileSync("src/lib/booking/calendar.ts", "utf8");
-    for (const key of ["dayPast", "dayTooFar"]) expect(library, key).toContain(`CALENDAR_WORDS.${key}`);
+    for (const key of ["dayPast", "dayTooFar"]) expect(library, key).toContain(`new CalendarError(NO.${key})`);
+    for (const key of ["dayOverlap", "dayTooMany"]) expect(library, key).toContain(`new CalendarError(NO.${key}, filled.date(date.day))`);
   });
 
   it('the page of her hours is called "Available hours", wherever it is named (the founder, 7 December 2026; before that "Hours and time off")', () => {
     expect(CALENDAR_WORDS.title).toBe("Available hours");
-    expect(page).toContain('export const metadata: Metadata = { title: "Available hours" };');
-    expect(page).toContain('<h1 className="mt-4 text-2xl font-semibold">Available hours</h1>');
+    expect(page).toContain('return { title: words(await viewerLanguage(), "hours").title };');
+    expect(page).toContain('<h1 className="mt-4 text-2xl font-semibold">{said.title}</h1>');
     expect(CALENDAR_WORDS.hoursGone).toBe('Those hours could not be changed. Please look at "Available hours" again.');
     expect(CUT_WORDS.notShorter).toBe('This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Available hours".');
     // The old name, and the opening sentence that went with it, are nowhere any more.
@@ -86,28 +117,34 @@ describe("a host's calendar, as the website and the app both say it", () => {
   });
 
   it("hours for several days at once: the days are named, and so is the day that overlaps", () => {
+    const hoursAddedOn = (weekdays: number[], membersOnly: boolean) => hoursAddedSaid(HOURS_WORDS, LIST_WORDS, weekdays, membersOnly, "en");
     expect(hoursAddedOn([3], false)).toBe("Those hours were added.");
     expect(hoursAddedOn([3], true)).toBe("Those hours were added, for your members only.");
     expect(hoursAddedOn([6, 7], false)).toBe("Those hours were added on Saturday and Sunday.");
     expect(hoursAddedOn([1, 2, 3, 4, 5], false)).toBe("Those hours were added on Monday, Tuesday, Wednesday, Thursday and Friday.");
     expect(hoursAddedOn([1, 3, 5], true)).toBe("Those hours were added on Monday, Wednesday and Friday, for your members only.");
-    expect(hoursOverlap(3)).toBe("Those hours overlap hours you already have on Wednesday. Nothing was saved.");
-    expect(hoursTooMany(3)).toBe("That is a lot of separate hours for Wednesday. Remove some first. Nothing was saved.");
+    expect(say(HOURS_REFUSALS.hoursOverlap, filled.weekday(3), "en")).toBe("Those hours overlap hours you already have on Wednesday. Nothing was saved.");
+    expect(say(HOURS_REFUSALS.hoursTooMany, filled.weekday(3), "en")).toBe("That is a lot of separate hours for Wednesday. Remove some first. Nothing was saved.");
     // The website's calendar keeps a tick for each day, in the box of a new block for every week.
     expect(grid).toContain('name="weekday"');
   });
 
   it("the sentences the page writes around a value: the pieces are in its source", () => {
     expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
-    for (const piece of ["Times are in your calendar's time zone (", "{noticeChoice(minutes)}", "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
+    // A notice, a number of weeks and a break are written by the helpers of the areas "lengths" and "time", in the reader's language.
+    for (const piece of ["Times are in your calendar's time zone (", "{noticeSaid(lengthsSaid, minutes, language)}", '{weeksSaid(words(language, "time"), weeks, language)}', "{lengthSaid(lengthsSaid, minutes, language)}"]) expect(page).toContain(piece);
     expect(GRID_WORDS.zone("America/New_York")).toBe("Times are in your calendar's time zone (America/New York).");
     expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 6:30 PM to midnight");
     expect(hoursLine({ weekday: 1, startMinute: 0, endMinute: 725 })).toBe("Monday, 12:00 AM to 12:05 PM");
     expect(clockText(65)).toBe("01:05");
-    expect([noticeChoice(10), noticeChoice(60), noticeChoice(240), noticeChoice(1440), noticeChoice(2880), horizonChoice(4), breakChoice(2)]).toEqual(["10 minutes", "1 hour", "4 hours", "1 day", "2 days", "4 weeks", "2 minutes"]);
-    expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: true, freeAgain: "C" })).toBe("A to B: your request to Maya, waiting for an answer. You can be booked again from C.");
-    expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: false, freeAgain: "C" })).toBe("A to B: your call with Maya. You can be booked again from C.");
-    for (const piece of ["your request to ${own.hostName}, waiting for an answer", "your call with ${own.hostName}", "You can be booked again from {inZone(calendar.timeZone, own.freeAgainAt)}."]) expect(page).toContain(piece);
+    const noticeChoice = (minutes: number) => noticeSaid(LENGTH_WORDS, minutes, "en");
+    expect([noticeChoice(10), noticeChoice(60), noticeChoice(240), noticeChoice(1440), noticeChoice(2880), weeksSaid(TIME_WORDS, 4, "en"), lengthSaid(LENGTH_WORDS, 2, "en")]).toEqual(["10 minutes", "1 hour", "4 hours", "1 day", "2 days", "4 weeks", "2 minutes"]);
+    // One of her own bookings: the three moments are written by whoever asks (in her calendar's time zone); here they are A, B and C.
+    const [a, b, c] = [new Date(1), new Date(2), new Date(3)];
+    const ownLine = (waiting: boolean) => ownLineSaid(HOURS_WORDS, { startsAt: a, endsAt: b, freeAgainAt: c, hostName: "Maya", waiting }, "en", (moment) => "ABC"[moment.getTime() - 1]);
+    expect(ownLine(true)).toBe("A to B: your request to Maya, waiting for an answer. You can be booked again from C.");
+    expect(ownLine(false)).toBe("A to B: your call with Maya. You can be booked again from C.");
+    expect(page).toContain("ownLineParts(said, own, language, written)");
   });
 
   it("the step for a cut in hours: the website's page and the app are sent the same finished words", () => {
