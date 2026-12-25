@@ -15,7 +15,8 @@ export const PAYOUT_WORDS = {
   readyOnReturn: "Your payout account is ready.",
   notReady:
     "Your payout account is not ready yet. Stripe may still be checking your details, which can take a few minutes: look at this page again. If Stripe needs something more from you, you can continue the setup below. If the setup cannot be continued, write to support.",
-  notStarted: "To host paid calls, set up a payout account. Stripe collects your identity and bank details on its own secure pages; we never see them.",
+  // The founder's wording (24 December 2026): one short sentence, nothing about what Stripe collects.
+  notStarted: "To receive paid calls, set up a payout account with Stripe here.",
   lastKnown: "We could not check your payout account with Stripe just now. What is shown here is what we last knew.",
   notCheckedOnReturn: "We could not check your payout account with Stripe just now. Please try again in a minute.",
   setUp: "Set up payouts",

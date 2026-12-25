@@ -8,7 +8,7 @@ describe("where a host's payout account stands, as the website and the app both 
     expect(PAYOUT_WORDS.notReady).toBe(
       "Your payout account is not ready yet. Stripe may still be checking your details, which can take a few minutes: look at this page again. If Stripe needs something more from you, you can continue the setup below. If the setup cannot be continued, write to support.",
     );
-    expect(PAYOUT_WORDS.notStarted).toBe("To host paid calls, set up a payout account. Stripe collects your identity and bank details on its own secure pages; we never see them.");
+    expect(PAYOUT_WORDS.notStarted).toBe("To receive paid calls, set up a payout account with Stripe here.");
     expect(PAYOUT_WORDS.lastKnown).toBe("We could not check your payout account with Stripe just now. What is shown here is what we last knew.");
     expect(PAYOUT_WORDS.off).toBe("Paid calls are switched off because Stripe is not set up.");
     expect([PAYOUT_WORDS.setUp, PAYOUT_WORDS.goOn, PAYOUT_WORDS.update]).toEqual(["Set up payouts", "Continue payout setup", "Update my payout details at Stripe"]);

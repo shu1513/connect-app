@@ -17,7 +17,8 @@ const LOWEST = `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS /
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
-  startIntro: "People can ask you for a call once these steps are done. Confirming who you are can wait until your first request.",
+  // One sentence (the founder, 24 December 2026): the ID check's own line in the list says when it is needed.
+  startIntro: "People can ask you for a call once these steps are done.",
 
   // "Business or private" (plans/46, decision 10).
   sellerQuestion: "Do you offer calls as a business, or as a private person?",
