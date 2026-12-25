@@ -28,8 +28,8 @@ const calendar: AppCalendar = {
   own: null,
   off: { title: "Time off", words: "A holiday.", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } },
   kept: {
-    title: "A time for one person",
-    words: "Keep a time for someone who has been your customer in a call.",
+    title: "A time set aside for one person",
+    words: "",
     none: null,
     people: [{ key: "k1", name: "Ben (last call Nov 20, 2026)" }],
     labels: { person: "For", start: "Start (Europe/Berlin)", length: "Length", keep: "Keep this time", remove: "Remove" },

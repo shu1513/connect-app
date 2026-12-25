@@ -5805,7 +5805,9 @@ nearest cent, and it stands beside each length where she sets them and where the
    Shortened: under "A time for one person" she now reads "Keep a time for a past customer. They
    can book it without waiting for your answer." Before, it also said "by keeping it you have
    already said yes", "They pay your usual price" and that a kept time must start at least 10
-   minutes from now. The rules themselves did not change. Does a host have to be told any of
+   minutes from now. The rules themselves did not change. (25 December 2026, the founder: that
+   last sentence is removed too, and the heading is now "A time set aside for one person". No
+   sentence stands under the heading, on the page or in the apps.) Does a host have to be told any of
    this on the screen where she sets it, or is the Host Agreement enough?
 
 
@@ -7384,7 +7386,11 @@ nobody but the founder can see any of it):**
   {hours} hours: if they book it, the call is fixed without another step from you.", and before a
   kept time is removed, "This time will no longer be kept, and the person is told." For
   the lawyer to say: do they count as wording a host agrees to (then they are kept back
-  with the others until read), or as plain description?
+  with the others until read), or as plain description? (25 December 2026, the founder: the
+  first of the three, "Keep a time for a past customer. They can book it without waiting
+  for your answer.", is removed; the part's heading is now "A time set aside for one
+  person". Two sentences are left. The rule did not change: the person can still book a
+  kept time without waiting for her answer, and she is no longer told so on this page.)
 - 39. Accepting a request (piece 3o). The question a host answers before a request is
   accepted stands in its own group, `host-request-terms` (3 sentences): "Accept a
   30-minute call on [the moment] for $50.00?", "Accept a call with no fixed length on [the

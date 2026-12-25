@@ -7,7 +7,7 @@
  *     section, on a computer and on a phone;
  *   - the names: the page of weekly hours is "Available hours" in its title and in every link that leads to it,
  *     and the home page's shortcut to Hosting is "Hosting settings";
- *   - two customers with one name: each stands in "A time for one person" with the day of their own last call, in
+ *   - two customers with one name: each stands in "A time set aside for one person" with the day of their own last call, in
  *     the host's calendar time zone, and the long lines fit a phone's screen.
  *   - the calendar she sets her hours on (plans/94-available-hours-calendar.md), with a real mouse: "Add hours" without
  *     dragging; a block painted by pressing and dragging, for one date only; a block's edge dragged, for every week;
@@ -15,7 +15,7 @@
  *     name; a link that leads away asking first; the step for her members shown on the same page, refused and then
  *     saved; and on a phone three days and a tap that makes one hour.
  *     (HOURS_PICTURES=/a/folder also writes pictures of the page there, for a look by eye.)
- *   - "A time for one person" (plans/97-keep-a-time-on-a-calendar.md): choosing a person shows their card, and only
+ *   - "A time set aside for one person" (plans/97-keep-a-time-on-a-calendar.md): choosing a person shows their card, and only
  *     for someone she can keep a time for; a press on the calendar puts the call there and fills the typed field; a
  *     typed time moves the block; the block is dragged to another day; "Keep this time" keeps exactly that time; a
  *     block on a taken time, or too soon, says so, and the server refuses it; on a phone three days and a tap.
@@ -591,8 +591,8 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    // "A time for one person": the person's card, and a calendar to choose the time on (plans/97-keep-a-time-on-a-calendar.md).
-    console.log("\nA time for one person: the card and the calendar");
+    // "A time set aside for one person": the person's card, and a calendar to choose the time on (plans/97-keep-a-time-on-a-calendar.md).
+    console.log("\nA time set aside for one person: the card and the calendar");
     const { keepCardFor } = await import("../src/lib/booking/kept-times");
     const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
     const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
@@ -636,10 +636,11 @@ async function main() {
     const keptOf = () => db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, maria.id));
 
     await open(1280, "/host/calendar", "[data-keep-grid]");
-    const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string }>(
-      `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText }; })()`,
+    const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string; heading: string; under: string }>(
+      `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText, heading: part.querySelector("h2").textContent.trim(), under: part.querySelector("h2").nextElementSibling?.tagName ?? "" }; })()`,
     );
-    check("the section says in two short sentences what keeping a time is", keepFirst.words.includes("Keep a time for a past customer. They can book it without waiting for your answer.") && !keepFirst.words.includes("does not repeat every week"));
+    // (The founder, 25 December 2026: the heading says what the part is, and the sentence under it is gone.)
+    check('the section is called "A time set aside for one person", and no sentence stands under its heading', keepFirst.heading === "A time set aside for one person" && keepFirst.under !== "P" && !keepFirst.words.includes("Keep a time for a past customer") && !keepFirst.words.includes("does not repeat every week"), `${keepFirst.heading} / ${keepFirst.under}`);
     check("nobody is chosen at first, no card is shown, and the calendar shows seven days", keepFirst.chosen === "" && !keepFirst.card && keepFirst.columns === "7", `${keepFirst.chosen} ${keepFirst.card} ${keepFirst.columns}`);
 
     await fill(person, newer.id);
@@ -738,7 +739,7 @@ async function main() {
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
-    // (What "A time for one person" made: the kept time and its message to the person, her passed identity check, her note, a block.)
+    // (What "A time set aside for one person" made: the kept time and its message to the person, her passed identity check, her note, a block.)
     await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));

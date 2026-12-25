@@ -1,5 +1,6 @@
 /**
- * "A time for one person": a time a host keeps for one past customer, as SHE reads it on her page "Available
+ * "A time set aside for one person" (until 25 December 2026 "A time for one person", and still called that in
+ * older notes): a time a host keeps for one past customer, as SHE reads it on her page "Available
  * hours" and on the same screen of the phone apps (plans/56-a-time-for-one-person.md,
  * plans/97-keep-a-time-on-a-calendar.md), in a person's language
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3n).
@@ -24,9 +25,10 @@ import { zoneSaid, type ZONE_WORDS } from "./zone-list";
 
 export const KEPT_TIME_WORDS = {
   // --- The part of her page, and of the apps' screen
-  title: "A time for one person",
-  // (Five sentences until 18 December 2026; the founder: only what she must know, short.)
-  words: "Keep a time for a past customer. They can book it without waiting for your answer.",
+  // (The founder, 25 December 2026: the heading says what the part is, and no sentence stands under it. Until then
+  // the heading was "A time for one person", with "Keep a time for a past customer. They can book it without waiting
+  // for your answer." under it; five sentences until 18 December 2026.)
+  title: "A time set aside for one person",
   noPeople: "There is nobody you can keep a time for right now.",
   /** Over the list of people: "For". */
   person: "For",

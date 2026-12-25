@@ -29,7 +29,6 @@ const EN = "en";
 export const KEPT_WORDS = {
   // --- The host's calendar page: the area "kept-time", in English.
   title: KEPT_TIME_WORDS.title,
-  words: KEPT_TIME_WORDS.words,
   noPeople: KEPT_TIME_WORDS.noPeople,
   person: KEPT_TIME_WORDS.person,
   /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
