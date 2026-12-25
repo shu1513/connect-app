@@ -26,6 +26,11 @@
  * then (the database fails for one call, or the month's money is being taken at that very moment),
  * the request stays on record: a later press counts as made in time, also after the 14 days, and
  * the helper finishes it by itself. Every other rule is asked again at that later moment.
+ *
+ * What a member reads here is said in the reader's language (plans/171-the-app-in-your-language/
+ * 04-everything-else.md, piece 4b): the sentences are the areas "fourteen-days-refusals" and "fourteen-days-terms"
+ * (./fourteen-days-words.ts), and each is thrown with its entry there. What the founder and the helper read stays
+ * English, here.
  */
 import { and, eq, gt, inArray, isNotNull, lte, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -34,18 +39,26 @@ import { whenFor } from "@/lib/booking/emails";
 import type { Tx } from "@/lib/payments/operations";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { cancelUpcomingMemberCalls, cleanUpEnding } from "./ending";
+import { FOURTEEN_DAYS_REFUSALS, FOURTEEN_DAYS_TERMS } from "./fourteen-days-words";
 import { lockPeople } from "./join";
 import { lockCalendar, lockMembership, lockMonth } from "./locks";
+import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { MembershipError, NO_MORE_OFFER } from "./rules";
 import { endMembership } from "./state";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+
+const NO = FOURTEEN_DAYS_REFUSALS;
 
 /** How many days after the day of joining a membership can be cancelled this way. */
 export const RIGHT_DAYS = 14;
 const DAY_MS = 24 * 3_600_000;
 
-/** Why the membership ended: on the founder's page, and in the email to both. */
+/**
+ * Why the membership ended: on the founder's page, and in the email to both. Saved as it is written here, and
+ * compared; what a person reads for it is looked up (`membershipReasonSaid`, ./reason-words.ts).
+ */
 export const FOURTEEN_DAYS_REASON = "it was cancelled within 14 days of joining, as the member asked";
 
 /** A moment's calendar day, in UTC, as "2026-11-21". Days are counted in UTC here, for everybody the same. */
@@ -109,22 +122,21 @@ export const WHY_FOR_FOUNDER: Record<NotOpen, string> = {
   earlier: "This person has had a membership with this host before: cancelling within 14 days is for a new membership.",
 };
 
-const NORMAL_WAY = "The normal way of cancelling is still there: your membership then runs to the end of the month you paid for.";
-/** The sentence for the member. */
-export const WHY_FOR_MEMBER: Record<NotOpen, string> = {
-  ended: "This membership has already ended.",
-  paused: "This membership is paused: nothing is being charged for it.",
-  not_joined: "This membership has not started yet: nothing was held on your card or charged.",
-  resumed: `Cancelling within 14 days is for the first 14 days of a new membership, and this one was resumed. ${NORMAL_WAY}`,
-  not_first_month: `Cancelling within 14 days is for the first 14 days of a new membership. ${NORMAL_WAY}`,
-  month_over: `Cancelling within 14 days is for the first 14 days of a new membership. ${NORMAL_WAY}`,
-  problem: "There is a problem with this month's payment, and we are looking into it. To cancel within the 14 days, please write to us: we will do it for you.",
-  bank: "Your bank is looking at this month's payment. Until that is settled, nothing of this month can be changed here.",
-  earlier: `Cancelling within 14 days is for your first membership with this host. ${NORMAL_WAY}`,
-};
-export const DAYS_OVER_FOR_MEMBER = `The 14 days after joining are over. ${NORMAL_WAY}`;
+/** The sentence for the member: an entry of the area "fourteen-days-refusals", so that it is said in the member's language. */
+export const WHY_FOR_MEMBER = {
+  ended: NO.ended,
+  paused: NO.paused,
+  not_joined: NO.notJoined,
+  resumed: NO.resumed,
+  not_first_month: NO.firstDaysOnly,
+  month_over: NO.firstDaysOnly,
+  problem: NO.problem,
+  bank: NO.bank,
+  earlier: NO.earlier,
+} as const satisfies Record<NotOpen, string>;
+export const DAYS_OVER_FOR_MEMBER = NO.daysOver;
 /** The form was drawn for a month that is no longer the membership's current one. */
-export const MOVED_ON = "This membership has moved on since this page was opened. Nothing was changed. Please look at it again.";
+export const MOVED_ON = NO.movedOn;
 
 
 /** Whether this way of cancelling applies to this membership right now: its first month and when the member joined, or why not. */
@@ -170,6 +182,8 @@ const money = moneyText;
 /**
  * What the member is told beside "your membership has ended": that it was within the 14 days, what goes back, and
  * which calls stay paid for. Plain, so every sentence is tested.
+ *
+ * It goes only into the email about the ending (`memberNote`, ./state.ts): plans/171, part 5.
  */
 export function fourteenDayNote(input: {
   /** The day a written request reached Connect, when the founder pressed; null when the member pressed themselves. */
@@ -232,17 +246,40 @@ export class NotFinishedYet<T extends string = string> extends MembershipError<T
 /** Only inside this file: the second look found the membership ended this very way by another press of the same request. */
 class FinishedMeanwhile<T extends string = string> extends MembershipError<T> {}
 
-/** What whoever pressed is told when it could not be finished: it is on record, and what happens next. */
-export const ON_RECORD = `The request is on record with the moment it was first made, so the 14 days cannot run out on it. ${APP_NAME} keeps trying to finish it by itself; you can also press again in a minute.`;
+// What whoever pressed is told when it could not be finished: why, that it is on record, and what happens next.
+// Each is one whole sentence of the area, thrown with the app's name for its blank (`notFinished`); the two
+// constants are the same in English, for the founder's page, the helper's log and the checks.
 /** A call still to come could not be cancelled just now (the database, say): the membership is not ended yet. */
-export const CALLS_NOT_CANCELLED = `One of the calls booked from this membership could not be cancelled just now, so the membership was not cancelled yet. ${ON_RECORD}`;
+export const CALLS_NOT_CANCELLED = say(NO.callsNotCancelled, { app: APP_NAME }, "en");
 /** The month's money is being taken at this very moment: its outcome is not known yet, so nothing is ended yet. */
-export const BEING_TAKEN = `This month's payment is being taken at this moment, so the membership was not cancelled yet. ${ON_RECORD}`;
+export const BEING_TAKEN = say(NO.beingTaken, { app: APP_NAME }, "en");
+const notFinished = (sentence: typeof NO.callsNotCancelled | typeof NO.beingTaken) => new NotFinishedYet(sentence, { app: APP_NAME });
 /**
  * A rule stopped it after the request was on record and the cancelling had begun (a bank's question that arrived
  * in that moment, say). Added to the rule's own sentence: not "nothing was changed".
  */
 export const STOPPED_MEANWHILE = "This came up while the cancelling was under way: calls booked from this membership that were still to come may already have been cancelled. The request stays on record.";
+/**
+ * The same as one whole sentence, for each of the member's sentences that can come up in that moment: a membership
+ * that ended or was paused meanwhile, a first month that ended or was given up, a payment with a problem, a bank's
+ * question. A sentence is never glued for a reader of another language.
+ */
+const MEANWHILE = new Map<string, string>([
+  [NO.ended, NO.endedMeanwhile],
+  [NO.paused, NO.pausedMeanwhile],
+  [NO.firstDaysOnly, NO.firstDaysOnlyMeanwhile],
+  [NO.problem, NO.problemMeanwhile],
+  [NO.bank, NO.bankMeanwhile],
+]);
+/**
+ * What a rule's refusal becomes when it stops a cancelling that is under way. The same English as ever: the
+ * rule's sentence, then `STOPPED_MEANWHILE`. One of the sentences above knows its own whole sentence; anything
+ * else (the founder's sentences, and what cannot come up between the two looks) is put together in English.
+ */
+export function stoppedMeanwhile(error: MembershipError): NotFinishedYet {
+  const whole = MEANWHILE.get(error.sentence);
+  return whole ? new NotFinishedYet(whole) : new NotFinishedYet(`${error.message} ${STOPPED_MEANWHILE}`);
+}
 /** The helper was asked to finish a request that is not on record: it never makes one up. */
 export const NOTHING_ON_RECORD = "No request to cancel this membership within 14 days is on record for its current month.";
 
@@ -270,7 +307,7 @@ async function decide(tx: Tx, input: { membershipId: string; by: Canceller; show
   const { by } = input;
   const [found] = await tx.select({ hostId: schema.memberships.hostId, customerId: schema.memberships.customerId }).from(schema.memberships).where(eq(schema.memberships.id, input.membershipId));
   // Someone else's membership and one that does not exist look the same.
-  if (!found || (by.as === "member" && found.customerId !== by.memberId)) throw new MembershipError("Membership not found.");
+  if (!found || (by.as === "member" && found.customerId !== by.memberId)) throw new MembershipError(MEMBERSHIP_REFUSALS.notFound);
   await lockCalendar(tx, found.hostId);
   await lockPeople(tx, [found.hostId, found.customerId]);
   const membership = await lockMembership(tx, input.membershipId);
@@ -348,7 +385,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
     const { at, taking, month } = await decide(tx, input);
     return { at, taking, monthId: month.id };
   });
-  if (first.taking) throw new NotFinishedYet(BEING_TAKEN);
+  if (first.taking) throw notFinished(NO.beingTaken);
   // The calls still to come, of this month alone: a month that begins while this is under way is none of its
   // business. (Each call in a step of its own, with its own locks: the membership's are not held here.)
   // If even the list of them cannot be read, that is "not finished" like a call that would not cancel: the request
@@ -361,7 +398,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
     // Unless another press of the same request has finished it meanwhile (no lock of the membership is held here):
     // then this press has what it asked for.
     if (await finishedThisWay(input.membershipId)) return;
-    throw new NotFinishedYet(CALLS_NOT_CANCELLED);
+    throw notFinished(NO.callsNotCancelled);
   }
 
   // The ending, judged once more under the locks, by the moment of the first look, and for the same month.
@@ -369,7 +406,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
   try {
     ended = await db.transaction(async (tx) => {
       const { membership, month, joinedAt, at, who, taking } = await decide(tx, { ...input, shownMonthId: first.monthId }, first.at);
-      if (taking) throw new NotFinishedYet(BEING_TAKEN);
+      if (taking) throw notFinished(NO.beingTaken);
       // The payments of this month's calls (a call can have more than one: its own, and time added from the membership).
       const payments = await tx
         .select({ callId: schema.calls.id, startsAt: schema.calls.startsAt, cancelledAt: schema.calls.cancelledAt, endedAt: schema.calls.safetyEndedAt, status: schema.payments.status, chargedCents: schema.payments.chargedCents, refundedCents: schema.payments.refundedCents, chargeReason: schema.payments.chargeReason })
@@ -406,7 +443,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
     if (error instanceof FinishedMeanwhile) return;
     // A rule that stops it only now, with the request on record and calls perhaps cancelled: said as that, never
     // as "nothing was changed".
-    if (error instanceof MembershipError && !(error instanceof NotFinishedYet)) throw new NotFinishedYet(`${error.message} ${STOPPED_MEANWHILE}`);
+    if (error instanceof MembershipError && !(error instanceof NotFinishedYet)) throw stoppedMeanwhile(error);
     throw error;
   }
   // The clean-up: the hold let go, free money owed back, and any call booked in the moment between. The helper
@@ -568,11 +605,12 @@ export async function fourteenDayCases(memberships: Membership[], now: Date): Pr
   return cases;
 }
 
-/** What the member's page says when a request is on record and a rule stops it for now. No button is shown with it. */
-export const BLOCKED_FOR_MEMBER: Record<"problem" | "bank", string> = {
-  problem: "It cannot be finished while there is a problem with this month's payment, which we are looking into. You do not need to do anything: your request stays on record, and we will write to you.",
-  bank: "It cannot be finished while your bank is looking at this month's payment. Your request stays on record.",
-};
+/**
+ * What the member's page says when a request is on record and a rule stops it for now. No button is shown with it.
+ * The area "fourteen-days-terms" in English: a page that knows its reader takes `blockedWhy` below and reads
+ * `words(language, "fourteen-days-terms")`.
+ */
+export const BLOCKED_FOR_MEMBER: Record<"problem" | "bank", string> = FOURTEEN_DAYS_TERMS;
 
 /** What the member's own page needs to know about cancelling within 14 days. */
 export type OwnFourteenDays = {
@@ -580,8 +618,10 @@ export type OwnFourteenDays = {
   lastDay: string | null;
   /** A request on record that is not finished: the day it counts from (the day the member pressed, or the day their request in writing reached Connect). */
   asked: { day: string; inWriting: boolean } | null;
-  /** Only with a request on record: the rule that stops it for now, in a sentence for the member. Then there is no button. */
+  /** Only with a request on record: the rule that stops it for now, in a sentence for the member, in English. Then there is no button. */
   blockedBy: string | null;
+  /** The same rule by its name: the entry of the area "fourteen-days-terms" that says it in the reader's language. */
+  blockedWhy: keyof typeof FOURTEEN_DAYS_TERMS | null;
 };
 
 /**
@@ -595,9 +635,9 @@ export async function ownFourteenDays(membership: Membership, now: Date): Promis
   const judged = await fourteenDayCase(db, membership, now);
   if (!judged.ok) {
     const onRecord = (judged.why === "problem" || judged.why === "bank") && membership.currentMonthId ? requestOnRecord(membership, membership.currentMonthId) : null;
-    return onRecord && (judged.why === "problem" || judged.why === "bank") ? { lastDay: null, asked: asked(onRecord), blockedBy: BLOCKED_FOR_MEMBER[judged.why] } : null;
+    return onRecord && (judged.why === "problem" || judged.why === "bank") ? { lastDay: null, asked: asked(onRecord), blockedBy: BLOCKED_FOR_MEMBER[judged.why], blockedWhy: judged.why } : null;
   }
   const onRecord = requestOnRecord(membership, judged.month.id);
   if (!memberInTime({ joinedAt: judged.joinedAt, now, onRecord })) return null;
-  return { lastDay: judged.lastDay, asked: onRecord ? asked(onRecord) : null, blockedBy: null };
+  return { lastDay: judged.lastDay, asked: onRecord ? asked(onRecord) : null, blockedBy: null, blockedWhy: null };
 }

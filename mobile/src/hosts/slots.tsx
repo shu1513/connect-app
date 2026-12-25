@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { zoneLineNamed } from "../../../src/lib/home/open-times-words";
-import { zoneName } from "../../../src/lib/home/zone-list";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dayName, phoneZone, timeOnly } from "@/lib/home-rules";
 import { byDay } from "@/lib/host-rules";

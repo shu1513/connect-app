@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppMembershipList } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
+import { useWords } from "@/lib/language";
 import { isMembershipList } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
@@ -12,6 +13,8 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title,
  * it here, to see what they pay for and to cancel. It shows what the server says and decides nothing.
  */
 export default function MembershipsScreen() {
+  // "Open", the button of a row, is the home page's word for the same button (the area "home"); the list itself is sent by the server.
+  const { open } = useWords("home");
   const { refresh: askOpening } = useOpening();
   const [list, setList] = useState<AppMembershipList | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export default function MembershipsScreen() {
         <Card key={one.id}>
           <Heading>{one.title}</Heading>
           <Words soft>{one.standing}</Words>
-          <Button label="Open" kind="plain" onPress={() => router.push({ pathname: "/memberships/[id]", params: { id: one.id } })} />
+          <Button label={open} kind="plain" onPress={() => router.push({ pathname: "/memberships/[id]", params: { id: one.id } })} />
         </Card>
       ))}
     </Page>

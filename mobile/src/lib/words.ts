@@ -62,6 +62,7 @@ import { FEED_WORDS } from "../../../src/lib/home/feed-words";
 import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 import { APP_PIECES_WORDS } from "../../../src/lib/home/app-pieces-words";
 import { CONNECTION_TERMS, CONNECTION_WORDS } from "../../../src/lib/connection/words";
+import { MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/membership-app-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -167,6 +168,8 @@ export const APP_AREAS = {
   connection: CONNECTION_WORDS,
   /** What the app tells a person about their camera's picture before a check starts and while it runs (piece 4j): the same. The one area of its kind the app carries: every other "-terms" area is sent by the server, but the app says these sentences before it asks the server for anything. A round of translating can still leave it out until a lawyer has read it. */
   "connection-terms": CONNECTION_TERMS,
+  /** The line under "Not found" on the screen of a member's own membership (part 4, piece 4b2): the same. The one sentence of a membership the app says by itself; every other is sent by the server, filled in. */
+  "membership-app": MEMBERSHIP_APP_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

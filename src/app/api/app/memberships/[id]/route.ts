@@ -10,11 +10,13 @@ import { switchesForApps } from "@/lib/app-door/start";
  * It answers in every position of the apps' switch (decision 2); what the switch does not allow
  * is left out of the answer, and refused at its own address. Someone else's membership and one
  * that does not exist are the same "not found".
+ *
+ * Answered in the asker's language (plans/171, part 4, piece 4b2).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/memberships/[id]">) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const page = await membershipPageFor(asked.person!, id, switchesForApps(asked.switches).memberships, new Date());
-  return page ? answer(page) : refuse("not_found");
+  const page = await membershipPageFor(asked.person!, id, switchesForApps(asked.switches).memberships, new Date(), null, asked.language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

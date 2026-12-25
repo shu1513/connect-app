@@ -10,10 +10,11 @@ import { approveOf } from "@/lib/call-rules";
 import { approveHold, holdMonth, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
+import { useWords } from "@/lib/language";
 import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { Slots } from "@/hosts/slots";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, NotFound, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
@@ -50,6 +51,8 @@ export default function MembershipScreen() {
 
 function OneMembership({ id }: { id: string }) {
   const colors = useColors();
+  // The one sentence of this screen's own: every other is sent by the server, in the reader's language.
+  const { notHere } = useWords("membership-app");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppMembership | null>(null);
@@ -312,16 +315,8 @@ function OneMembership({ id }: { id: string }) {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (gone) {
-    // plans/171, part 4 (piece 4b): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <Page title="Not found">
-        <Words soft>There is no membership here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
-    );
-  }
+  // "Not found", this screen's own line under it, and "Back", in the reader's language (src/ui/pieces.tsx).
+  if (gone) return <NotFound words={notHere} onBack={back} />;
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { cancel, offer, more, pay, check, join, resume, keep, book, renewal } = page;
   const agree = join ?? resume;

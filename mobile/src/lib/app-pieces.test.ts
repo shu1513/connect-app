@@ -75,11 +75,16 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
     const pieces = file("ui/pieces.tsx");
     expect(pieces).toContain("export function NotFound({ words, onBack }: { words: string; onBack: () => void })");
     for (const piece of ['const { notFoundTitle } = useWords("call");', 'const { back } = useWords("app");', "<Page title={notFoundTitle}>", "<Words soft>{words}</Words>", '<Button label={back} kind="plain" onPress={onBack} />']) expect(pieces).toContain(piece);
-    // The six screens whose line under "Not found" is their own: five draw the shared piece with their own line in
-    // English still (it moves with their piece, named by the mark); the sixth is being moved by piece 4b.
-    for (const [screen, piece] of [["app/conversations/[id].tsx", "4e"], ["app/host-membership/change.tsx", "4d"], ["app/host-membership/index.tsx", "4d"], ["app/member-book/[handle].tsx", "4c"], ["app/memberships/[id].tsx", "4b"], ["app/report.tsx", "4g"]]) {
+    // The four screens whose line under "Not found" is still their own draw the shared piece with that line in
+    // English (it moves with their piece, named by the mark). A conversation's is moved (piece 4e): its line is a
+    // sentence of the area "messages", and the mark is gone.
+    for (const [screen, piece] of [["app/host-membership/change.tsx", "4d"], ["app/host-membership/index.tsx", "4d"], ["app/member-book/[handle].tsx", "4c"], ["app/report.tsx", "4g"]]) {
       expect(file(screen)).toContain(`// plans/171, part 4 (piece ${piece}): the line under "Not found" is this screen's own`);
-      expect(file(screen)).toContain(piece === "4b" ? '<Page title="Not found">' : "<NotFound words=");
+      expect(file(screen)).toContain("<NotFound words=");
     }
+    // A member's own membership is moved (piece 4b2): its line is the area "membership-app", drawn by the one piece.
+    expect(file("app/memberships/[id].tsx")).toContain('const { notHere } = useWords("membership-app");');
+    expect(file("app/memberships/[id].tsx")).toContain("if (gone) return <NotFound words={notHere} onBack={back} />;");
+    expect(file("app/memberships/[id].tsx")).not.toContain('<Page title="Not found">');
   });
 });

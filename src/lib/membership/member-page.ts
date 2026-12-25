@@ -20,8 +20,9 @@ import { membershipsOnFor } from "@/lib/safety/switches";
 import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
 import { ownFourteenDays, type OwnFourteenDays } from "./fourteen-days";
+import { MEMBERSHIP_WORDS } from "./member-sentences";
 import { offerOfHost } from "./offers";
-import { holdTiming, isFrozen, minutesCovered, monthTotalCents, payBackReasonFor, resumeTerms, timeWords, moreTimeOpen } from "./rules";
+import { holdTiming, isFrozen, minutesCovered, monthTotalCents, resumeTerms, moreTimeOpen } from "./rules";
 
 /** The one moment a held month's page and receipt name: until then "Cancel now" is offered, and the money is taken right after it. */
 export const lastFreeMoment = (month: Pick<MembershipMonth, "authorisedAt" | "holdExpiresAt" | "takeAt">): Date | null =>
@@ -65,9 +66,9 @@ export type RunningFacts = {
   ownStop: boolean;
   /** "Keep my membership" can be pressed: there is a stop of the member's own, and memberships are on for this host. */
   keepOpen: boolean;
-  /** The member's price and time for the months to come, in words. */
+  /** The member's price for the months to come, as money, and their time a month in minutes: a page writes the time in the reader's language. */
   price: string;
-  time: string;
+  minutes: number;
   /** A member's booking can be made from this month, as far as the month goes. */
   canBook: boolean;
 };
@@ -96,7 +97,7 @@ export function runningFacts(input: { membership: Membership; month: MembershipM
     // Not while she is not taking calls: the step behind the button refuses then (`mustBeOpen`).
     keepOpen: ownStop && input.open && input.offerOn && !input.hostNotTakingCalls,
     price: formatMoney(membership.ownPricePer15Cents ?? month.pricePer15Cents),
-    time: timeWords(membership.ownMinutes ?? month.includedMinutes),
+    minutes: membership.ownMinutes ?? month.includedMinutes,
     canBook: input.hostCanBook && Boolean(input.hostHandle) && !frozen && !troubled,
   };
 }
@@ -108,6 +109,8 @@ export type MembershipPage = {
   /** The host as this member may see her (also when her page is hidden); null when she cannot be reached now. */
   host: HostForMember | null;
   hostName: string;
+  /** `hostName` is her name. Where it is not, it holds "your host" in English, and a page says those words in the reader's language instead. */
+  hostNamed: boolean;
   /** Her page's handle, also where `host` is null: an ended membership still names her. */
   handle: string | null;
   /** Memberships are on for this host (the founder's switch), and her own offer is switched on. */
@@ -153,19 +156,22 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const ownMinutes = membership.ownMinutes ?? 0;
   const offerOn = Boolean(hostOffer?.on);
   const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, hostNotTakingCalls: host?.notTakingCalls ?? false, open, offerOn, now }) : null;
-  const hostName = host?.displayName ?? profile?.displayName ?? "your host";
+  const named = host?.displayName ?? profile?.displayName ?? null;
+  const hostName = named ?? MEMBERSHIP_WORDS.yourHost;
   const moreMinutes = moreTimeOpen(membership, current, now);
   return {
     membership,
     months,
     host,
     hostName,
+    hostNamed: named !== null,
     handle: host?.handle ?? profile?.handle ?? null,
     open,
     offerOn,
     regularMinutes: hostOffer?.on ? hostOffer.includedMinutes : null,
-    // A pay-back because she cancelled a booking names her, as the member knows her today (plans/130).
-    payBacks: payBacks.map((line) => ({ ...line, reason: payBackReasonFor(line.reason, hostName) })),
+    // Each line keeps its reason as the database has it: the page looks it up in the reader's language, and a
+    // pay-back because she cancelled a booking names her there, as the member knows her today (plans/130).
+    payBacks,
     current,
     started,
     nextCents: monthTotalCents(ownPricePer15Cents, ownMinutes),

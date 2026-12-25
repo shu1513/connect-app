@@ -1,5 +1,6 @@
+import { viewerLanguage } from "@/lib/language";
 import { invitationToShow } from "@/lib/membership/after-call";
-import { MEMBER_WORDS } from "@/lib/membership/member-words";
+import { memberSaidIn } from "@/lib/membership/member-said";
 import { getUser } from "@/lib/session";
 
 /** What the website's box is sent: the invitation's own id (so it is shown once), and its words. */
@@ -14,6 +15,9 @@ export type InvitationPop = { inviteId: string; title: string; words: Array<stri
  *
  * `x-connect-for`: whom the page is showing. A tab left open while someone else signed in in
  * another tab is answered "nothing": it shows nobody else's invitation.
+ *
+ * The box draws what it is sent, so its words are said here, in the reader's language (plans/171, part 4,
+ * piece 4b2).
  */
 export async function GET(request: Request) {
   const headers = { "cache-control": "private, no-store" };
@@ -21,14 +25,16 @@ export async function GET(request: Request) {
   const meant = request.headers.get("x-connect-for");
   if (!user || (meant !== null && meant !== user.id)) return Response.json({ invitation: null }, { headers });
   const open = await invitationToShow(user.id, new Date());
-  const invitation: InvitationPop | null = open
-    ? {
-        inviteId: open.inviteId,
-        title: MEMBER_WORDS.inviteTitle(open.hostName),
-        words: MEMBER_WORDS.popWhat(open.hostName, open.monthlyCents, open.minutes, open.until),
-        see: { label: MEMBER_WORDS.seeInvitation, href: `/h/${open.handle}/membership?invite=${open.inviteId}` },
-        notNow: MEMBER_WORDS.popNotNow,
-      }
-    : null;
+  const said = open ? memberSaidIn(await viewerLanguage()) : null;
+  const invitation: InvitationPop | null =
+    open && said
+      ? {
+          inviteId: open.inviteId,
+          title: said.inviteTitle(open.hostName),
+          words: said.popWhat(open.hostName, open.monthlyCents, open.minutes, open.until),
+          see: { label: said.seeInvitation, href: `/h/${open.handle}/membership?invite=${open.inviteId}` },
+          notNow: said.popNotNow,
+        }
+      : null;
   return Response.json({ invitation }, { headers });
 }

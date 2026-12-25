@@ -135,6 +135,13 @@ import { APP_PIECES_WORDS } from "@/lib/home/app-pieces-words";
 import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 import { CONNECTION_REFUSALS } from "@/lib/connection/refusal-words";
 import { CONNECTION_TERMS, CONNECTION_WORDS } from "@/lib/connection/words";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
+import { MEMBERSHIP_TERMS } from "@/lib/membership/terms-words";
+import { MEMBERSHIP_REASONS } from "@/lib/membership/reason-words";
+import { FOURTEEN_DAYS_REFUSALS, FOURTEEN_DAYS_TERMS } from "@/lib/membership/fourteen-days-words";
+import { MEMBERSHIP_APP_WORDS } from "@/lib/home/membership-app-words";
+import { MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/membership-total";
+import { MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WEB_WORDS, MEMBERSHIP_WORDS } from "@/lib/membership/member-sentences";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -393,6 +400,28 @@ export const AREAS = {
   "connection-terms": CONNECTION_TERMS,
   /** What the door for the phone apps refuses the start of a connection check with (piece 4j). Only the server says it. */
   "connection-refusals": CONNECTION_REFUSALS,
+  /** What a membership's steps refuse with, for a member and for a host alike: inviting, joining and resuming, stopping a renewal, "Cancel now", ending, the offers of less and of more time, the price and the time a host may offer, saving her membership (part 4, piece 4b). Only the server says it; the phone apps are sent the finished sentence. */
+  "membership-refusals": MEMBERSHIP_REFUSALS,
+  /** What a person agrees to when they join or resume a membership: the six sentences beside the box, and the box they tick (piece 4b). A monthly payment that renews by itself, a hold of 72 hours, how to cancel, and the right to cancel within 14 days: an area of its own that a round of translating can leave out until a lawyer has read it. Its recorded version does not change with a translation. Only the server says it. */
+  "membership-terms": MEMBERSHIP_TERMS,
+  /** The reasons a membership keeps in the database, as a person reads them: why it ended, why an amount goes back to a member's card, why a member's coming call was cancelled (piece 4b). What is saved stays English; `membershipReasonSaid` looks the sentence up when it is shown. Only the server says it. */
+  "membership-reasons": MEMBERSHIP_REASONS,
+  /** What a member's own "Cancel within 14 days" is refused with, and what they are told when a request is on record and could not be finished (piece 4b). A right the member has by law: like an area of terms, a round of translating leaves it out until a lawyer has read it. Thrown, so its name ends in "-refusals". Only the server says it. */
+  "fourteen-days-refusals": FOURTEEN_DAYS_REFUSALS,
+  /** What a member's own page says while their request to cancel within 14 days is on record and a rule stops it for now (piece 4b). The same right by law: an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "fourteen-days-terms": FOURTEEN_DAYS_TERMS,
+  /** A member's own membership: its page, the invitation, the card step, resuming and paying a month that did not go through, with their names, headings and buttons, where a membership stands, why it is paused, and what is said when something went wrong (part 4, piece 4b2). What tells about money or about cancelling is the area "member-terms". Only the server says it: the phone apps are sent each sentence filled in. */
+  membership: MEMBERSHIP_WORDS,
+  /** What a member is told about money and about cancelling: what is charged, held, taken or paid back and when, whether the membership renews, and what each way of cancelling, keeping, answering an offer, resuming and paying does, with the monthly receipts (piece 4b2). A member presses a button on these sentences, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "member-terms": MEMBER_TERMS,
+  /** What only the website's pages of a member say: the ways back, the browser tab's titles, an invitation's link that is no longer open, and the card form as the browser draws it (piece 4b2). The door for the phone apps never reads it. */
+  "membership-web": MEMBERSHIP_WEB_WORDS,
+  /** What a member's own step is refused with, where the step itself refuses: the page was drawn for another month (piece 4b2). Only the server says it. */
+  "member-refusals": MEMBER_REFUSALS,
+  /** The line under "Not found" on the phone apps' screen of a membership (piece 4b2). Only the phone apps say it. */
+  "membership-app": MEMBERSHIP_APP_WORDS,
+  /** In the form of a host's membership, while she types its price: "Members pay $160.00 a month. Your regular price for 2 hours is $200.00." (piece 4b2). The website's form and the phone apps' screen both make the line as she types; each is handed the sentences by the server. */
+  "membership-total": MEMBERSHIP_TOTAL_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

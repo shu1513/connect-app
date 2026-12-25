@@ -14,10 +14,14 @@ type Props = {
   button: string;
   /** "Use a different card" was pressed: the form is for a card typed in, also while an approval with the saved card was left unfinished. */
   otherCard?: boolean;
+  /** The form's sentences in the reader's language, handed in by the page (./card-said.ts): this is drawn in the browser. */
+  said: CardFormSaid;
 };
 
-const ONE_MOMENT = "One moment…";
-const NOT_CONFIRMED = "The payment could not be confirmed yet. Please reload the page in a moment.";
+/** What the card form says by itself: while it waits, when nothing could be confirmed, what a bank or a card answered where Stripe gives no sentence of its own, and the bank's own step. */
+export type CardFormSaid = { oneMoment: string; notConfirmed: string; bankDidNotApprove: string; cardNotUsed: string; bankWantsApproval: string; toMyBank: string };
+/** What the small button says that asks the server again. */
+export type PaymentCheckSaid = { checking: string; checkAgain: string };
 
 /**
  * Whatever the browser thinks happened, the server asks Stripe for the truth and the page is drawn
@@ -68,8 +72,8 @@ export function MembershipPayStep({ approve, ...props }: Props & { approve: Appr
         stripe={stripe}
         clientSecret={props.clientSecret}
         approve={approve}
-        busyWords={ONE_MOMENT}
-        notConfirmed={NOT_CONFIRMED}
+        busyWords={props.said.oneMoment}
+        notConfirmed={props.said.notConfirmed}
         held={async () => {
           const after = await askServer(props.membershipId, props.monthId);
           return Boolean(after && (after.status !== "to_pay" || after.ended));
@@ -97,7 +101,7 @@ export function MembershipPayStep({ approve, ...props }: Props & { approve: Appr
   );
 }
 
-function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Props) {
+function CardForm({ membershipId, monthId, clientSecret, button, otherCard, said }: Props) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -121,7 +125,7 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
       // (An approval with the saved card that was left unfinished is not taken up again by someone who asked for the card form.)
       if (paymentIntent.status === "requires_action") setBankStep(!otherCard);
       else if (paymentIntent.status !== "requires_payment_method" && paymentIntent.status !== "requires_confirmation") void tellServer();
-      else if (new URLSearchParams(window.location.search).get("redirect_status") === "failed") setError("Your bank did not approve the payment. Please try again, or use another card.");
+      else if (new URLSearchParams(window.location.search).get("redirect_status") === "failed") setError(said.bankDidNotApprove);
     });
     return () => {
       stop = true;
@@ -136,12 +140,12 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
     setError(null);
     const result = await stripe.confirmPayment({ elements, confirmParams: { return_url: window.location.href.split("?")[0] }, redirect: "if_required" });
     if (result.error) {
-      setError(result.error.message ?? "Your card could not be used. Please try another card.");
+      setError(result.error.message ?? said.cardNotUsed);
       setBusy(false);
       return;
     }
     if (!(await tellServer())) {
-      setError(NOT_CONFIRMED);
+      setError(said.notConfirmed);
       setBusy(false);
     }
   }
@@ -152,7 +156,7 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
     setBusy(true);
     setError(null);
     const result = await stripe.handleNextAction({ clientSecret });
-    if (result.error) setError(result.error.message ?? "Your bank did not approve the payment. Please try again, or use another card.");
+    if (result.error) setError(result.error.message ?? said.bankDidNotApprove);
     setBankStep(false);
     await tellServer();
     setBusy(false);
@@ -162,9 +166,9 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
     <form onSubmit={onSubmit}>
       {bankStep ? (
         <>
-          <p className="text-sm">Your bank wants you to approve this payment.</p>
+          <p className="text-sm">{said.bankWantsApproval}</p>
           <button type="button" onClick={finishBankStep} disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-            {busy ? ONE_MOMENT : "Continue to my bank"}
+            {busy ? said.oneMoment : said.toMyBank}
           </button>
         </>
       ) : (
@@ -172,7 +176,7 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
           {/* Cards only. Stripe's "Link" extras cannot be held and charged later. */}
           <PaymentElement options={{ wallets: { link: "never" } }} />
           <button type="submit" disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-            {busy ? ONE_MOMENT : button}
+            {busy ? said.oneMoment : button}
           </button>
         </>
       )}
@@ -190,7 +194,7 @@ function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Pr
  * server once what became of the payment, and offers to ask again. A hold the app has not heard
  * of yet is found this way.
  */
-export function PaymentCheck({ membershipId, monthId }: { membershipId: string; monthId: string }) {
+export function PaymentCheck({ membershipId, monthId, said }: { membershipId: string; monthId: string; said: PaymentCheckSaid }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function check() {
@@ -206,7 +210,7 @@ export function PaymentCheck({ membershipId, monthId }: { membershipId: string; 
   }, [membershipId, monthId]);
   return (
     <button type="button" onClick={check} disabled={busy} className="mt-3 rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-      {busy ? "Checking…" : "Check again"}
+      {busy ? said.checking : said.checkAgain}
     </button>
   );
 }

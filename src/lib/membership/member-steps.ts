@@ -9,10 +9,16 @@
  * does (ending.ts, charge.ts, book.ts), which checks again who is asking under its own locks. A
  * refusal comes as a MembershipError or a BookingError with a sentence for the person; anything
  * else that is thrown means the outcome is not known.
+ *
+ * What a step tells the member afterwards is said in the reader's language (plans/171, part 4, piece 4b2):
+ * each step is handed `language`, the website's reader's or the phone app's asker's; English without. A
+ * refusal carries its English sentence, and whoever catches it says it (`refusalSaid`).
  */
 import "server-only";
 import type { AppApprove } from "@/lib/app-door/types";
 import { bookingFor } from "@/lib/booking/bookings";
+import { callSaid } from "@/lib/call-page/call-said";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { approveOffer } from "@/lib/payments/steps";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { hostForMemberByHandle, membershipFor } from "./access";
@@ -20,6 +26,8 @@ import { bookAsMember, type MemberBookingResult } from "./book";
 import { payNow } from "./charge";
 import { acceptLessTime, acceptMoreTime, cancelNow, declineLessTime, declineMoreTime, stopRenewal, undoStop } from "./ending";
 import { cancelWithin14Days } from "./fourteen-days";
+import { memberSaidIn } from "./member-said";
+import { MEMBER_REFUSALS } from "./member-sentences";
 import { MEMBER_WORDS } from "./member-words";
 import { MembershipError } from "./rules";
 
@@ -34,26 +42,28 @@ type Mine = { id: string; currentMonthId: string | null };
  *
  * With `approve`, the membership's saved card only waits for its owner's approval at the bank: that is offered
  * first, with the words a call's hold has, and the card form on request (plans/66-approve-the-membership-month.md).
+ * Those words are said in `language`.
  */
-export async function payCurrentMonth(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<{ monthId: string; clientSecret: string; approve?: AppApprove } | null> {
+export async function payCurrentMonth(input: { membership: Mine; memberId: string; shownMonthId: string; language?: Language }): Promise<{ monthId: string; clientSecret: string; approve?: AppApprove } | null> {
   const { membership } = input;
-  if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnPay);
+  if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_REFUSALS.movedOnPay);
   const ready = membership.currentMonthId ? await payNow({ monthId: membership.currentMonthId, memberId: input.memberId }) : null;
   if (!ready || !membership.currentMonthId) return null;
-  return { monthId: membership.currentMonthId, clientSecret: ready.clientSecret, ...(ready.approve ? { approve: approveOffer(ready.approve) } : {}) };
+  return { monthId: membership.currentMonthId, clientSecret: ready.clientSecret, ...(ready.approve ? { approve: approveOffer(ready.approve, callSaid(input.language ?? ENGLISH)) } : {}) };
 }
 
 /**
  * "Cancel membership", the normal way: the renewal is stopped. (With a payment still open there
  * is no month to run out: it is paused at once.) Returns what to tell the member.
  */
-export async function cancelAtMonthEnd(input: { membership: Mine; memberId: string; now: Date }): Promise<string> {
+export async function cancelAtMonthEnd(input: { membership: Mine; memberId: string; now: Date; language?: Language }): Promise<string> {
   await stopRenewal({ membershipId: input.membership.id, by: "member", actorId: input.memberId, now: input.now });
   // (Read apart from the save: a failed read never turns a saved cancellation into "nothing was changed".)
   const after = await membershipFor(input.memberId, input.membership.id).catch(() => null);
   // Said only as far as it is certain. Whether "Keep my membership" is still open (it needs the founder's switch, room,
   // and a month that has not ended) is for the page to show.
-  return after?.membership.status === "paused" ? MEMBER_WORDS.nowPaused : MEMBER_WORDS.cancelled;
+  const said = memberSaidIn(input.language ?? ENGLISH);
+  return after?.membership.status === "paused" ? said.nowPaused : said.cancelled;
 }
 
 /**
@@ -63,11 +73,12 @@ export async function cancelAtMonthEnd(input: { membership: Mine; memberId: stri
  * for the page, and once more by `cancelNow` itself when it holds the lock: the membership can
  * move on to another month between the two.
  */
-export async function cancelNowShown(input: { membership: Mine; memberId: string; shownMonthId: string; now: Date }): Promise<string> {
+export async function cancelNowShown(input: { membership: Mine; memberId: string; shownMonthId: string; now: Date; language?: Language }): Promise<string> {
+  // The sentence `cancelNow` itself refuses with (ending.ts, the area "membership-refusals").
   if (input.shownMonthId && input.shownMonthId !== input.membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnCancel);
   await cancelNow({ membershipId: input.membership.id, memberId: input.memberId, shownMonthId: input.shownMonthId, now: input.now });
   // (The hold is let go right after the pause is saved; if Stripe cannot be reached at that moment, the helper does it. So: "is being let go".)
-  return MEMBER_WORDS.cancelledNow;
+  return memberSaidIn(input.language ?? ENGLISH).cancelledNow;
 }
 
 /**
@@ -84,33 +95,34 @@ export async function cancelNowShown(input: { membership: Mine; memberId: string
  * but is not a refusal: the request is on record. Anything else that is thrown may have happened after the ending
  * was saved, so the outcome is not known.
  */
-export async function cancelWithin14DaysShown(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<string> {
+export async function cancelWithin14DaysShown(input: { membership: Mine; memberId: string; shownMonthId: string; language?: Language }): Promise<string> {
   await cancelWithin14Days({ membershipId: input.membership.id, by: { as: "member", memberId: input.memberId }, shownMonthId: input.shownMonthId });
-  return MEMBER_WORDS.fourteenDone;
+  return memberSaidIn(input.language ?? ENGLISH).fourteenDone;
 }
 
 /**
  * "Keep my membership": takes back the member's own cancelling (and the stop from the host's
  * switch). It never takes back the host's pause, and its sentence never promises a renewal by itself.
  */
-export async function keepMembership(input: { membership: Mine; memberId: string; /** The amount of the next month that the button showed, in cents (plans/133). */ shownCents?: number; fromApp?: boolean; now: Date }): Promise<string> {
+export async function keepMembership(input: { membership: Mine; memberId: string; /** The amount of the next month that the button showed, in cents (plans/133). */ shownCents?: number; fromApp?: boolean; now: Date; language?: Language }): Promise<string> {
   await undoStop({ membershipId: input.membership.id, by: "member", actorId: input.memberId, shownCents: input.shownCents, fromApp: input.fromApp, now: input.now });
   const after = await membershipFor(input.memberId, input.membership.id).catch(() => null);
   // What was done is said; a renewal is not promised here. The page knows every condition for one (the host's pause, an
   // offer to answer, the founder's switch), also when this form was an old one from another tab.
-  return after?.membership.status === "active" && after.membership.hostStoppedAt ? MEMBER_WORDS.keptStillPausing : MEMBER_WORDS.kept;
+  const said = memberSaidIn(input.language ?? ENGLISH);
+  return after?.membership.status === "active" && after.membership.hostStoppedAt ? said.keptStillPausing : said.kept;
 }
 
 /** The member accepts the smaller time the host offered. The button carries the offer's own id, so an old button answers nothing. */
-export async function acceptOffer(input: { membership: Mine; memberId: string; offerId: string; fromApp?: boolean; now: Date }): Promise<string> {
+export async function acceptOffer(input: { membership: Mine; memberId: string; offerId: string; fromApp?: boolean; now: Date; language?: Language }): Promise<string> {
   await acceptLessTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, fromApp: input.fromApp, now: input.now });
-  return MEMBER_WORDS.accepted;
+  return memberSaidIn(input.language ?? ENGLISH).accepted;
 }
 
 /** "No thanks": the member keeps the month they paid for and is paused when it ends. */
-export async function declineOffer(input: { membership: Mine; memberId: string; offerId: string; now: Date }): Promise<string> {
+export async function declineOffer(input: { membership: Mine; memberId: string; offerId: string; now: Date; language?: Language }): Promise<string> {
   await declineLessTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, now: input.now });
-  return MEMBER_WORDS.declined;
+  return memberSaidIn(input.language ?? ENGLISH).declined;
 }
 
 /**
@@ -142,13 +154,13 @@ export async function continueMemberBooking(input: { customer: { id: string; nam
 }
 
 /** The member accepts the bigger time the host offered (plans/133). The button carries the offer's own id and the monthly amount it showed: never more than that is agreed to. */
-export async function acceptMore(input: { membership: Mine; memberId: string; offerId: string; shownCents: number; fromApp?: boolean; now: Date }): Promise<string> {
+export async function acceptMore(input: { membership: Mine; memberId: string; offerId: string; shownCents: number; fromApp?: boolean; now: Date; language?: Language }): Promise<string> {
   await acceptMoreTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, shownCents: input.shownCents, fromApp: input.fromApp, now: input.now });
-  return MEMBER_WORDS.moreAccepted;
+  return memberSaidIn(input.language ?? ENGLISH).moreAccepted;
 }
 
 /** "No thanks" to more time: nothing changes. */
-export async function declineMore(input: { membership: Mine; memberId: string; offerId: string; now: Date }): Promise<string> {
+export async function declineMore(input: { membership: Mine; memberId: string; offerId: string; now: Date; language?: Language }): Promise<string> {
   await declineMoreTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, now: input.now });
-  return MEMBER_WORDS.moreDeclined;
+  return memberSaidIn(input.language ?? ENGLISH).moreDeclined;
 }

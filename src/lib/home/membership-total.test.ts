@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { monthTotalCents } from "@/lib/membership/rules";
-import { monthTotalWords } from "./membership-total";
+import { MEMBERSHIP_TOTAL_WORDS, monthTotalWords } from "./membership-total";
 
 const line = (typedPrice: string, minutes = 120, regularPricePer15Cents: number | null = 2500, timeWords = "2 hours") => monthTotalWords({ typedPrice, minutes, timeWords, regularPricePer15Cents });
 
@@ -20,6 +20,15 @@ describe("what a month costs a member, said while the host types", () => {
     for (const typed of ["", " ", "abc", "7.505", "-5", "0", "0.00", "1e3", "5."]) expect(line(typed), typed).toBeNull();
     expect(line("20.00", 0)).toBeNull();
     expect(line("20.00", 12.5)).toBeNull();
+  });
+
+  it("says a translated line in the order the translation has, and English without one", () => {
+    const german = { membersPay: "Mitglieder zahlen {amount} im Monat.", membersPayRegular: "Dein regulärer Preis für {time} ist {regular}; Mitglieder zahlen {amount} im Monat." } as unknown as typeof MEMBERSHIP_TOTAL_WORDS;
+    const input = { typedPrice: "20.00", minutes: 120, timeWords: "2 Stunden", regularPricePer15Cents: 2500 };
+    expect(monthTotalWords(input, german, "de")).toBe("Dein regulärer Preis für 2 Stunden ist $200.00; Mitglieder zahlen $160.00 im Monat.");
+    expect(monthTotalWords({ ...input, regularPricePer15Cents: null }, german, "de")).toBe("Mitglieder zahlen $160.00 im Monat.");
+    expect(monthTotalWords({ ...input, timeWords: "2 hours" }, MEMBERSHIP_TOTAL_WORDS, "en")).toBe(line("20.00"));
+    expect(MEMBERSHIP_TOTAL_WORDS).toEqual({ membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." });
   });
 
   it("comes to the amount the server works out for the page that confirms", () => {

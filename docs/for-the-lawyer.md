@@ -7431,6 +7431,27 @@ nobody but the founder can see any of it):**
   does it need a yes of its own? And may it be shown translated before the lawyer has read
   it? A line beside it that only tells a person to switch the camera on ("The check needs
   your camera's picture…") is not in this group.
+- 46. Joining a membership (piece 4b), group `membership-terms` (7 sentences): the six
+  sentences a person agrees to before joining and the tick box's line
+  (`src/lib/membership/terms-words.ts`). What is recorded with a joining is the wording's
+  version (`MEMBERSHIP_WORDING_VERSION`), never the text, and neither changed. If a person
+  reads these in a translation and ticks, which text did they agree to, and may a
+  translation be shown before the lawyer has read it?
+- 47. "Cancel within 14 days" (piece 4b), groups `fourteen-days-terms` (2) and
+  `fourteen-days-refusals` (17) (`src/lib/membership/fourteen-days-words.ts`): what stops a
+  request that is on record for now, and every answer a member gets when a request to
+  cancel within 14 days cannot be carried out. The second group is named as refusals, but
+  each sentence tells a person about a right the law gives them: a translation round must
+  leave both groups out until the lawyer has answered. May they be translated at all
+  before that?
+- 48. A member's own pages (piece 4b), group `member-terms` (126 sentences,
+  `src/lib/membership/member-sentences.ts`): the invitation, what the membership is, the
+  card step, a started month, whether it renews, "Keep my membership", cancelling, "Cancel
+  within 14 days", the days between two months, a payment that did not go through, a pause
+  and what resuming brings, the end, an offer of less or of more time, the receipts with
+  the eleven "not charged" sentences and the pay-backs, paying an unpaid month, and the
+  notices after a step. Every one says what is charged, held or paid back, and when. The
+  same two questions as for point 43.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

@@ -3,27 +3,33 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
+import type { Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { membershipFor } from "@/lib/membership/access";
 import { payNow } from "@/lib/membership/charge";
 import { join, resume } from "@/lib/membership/join";
 import { payCurrentMonth } from "@/lib/membership/member-steps";
-import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
 import { requireActiveUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * "Join", "Resume" and "Continue to the card step". These, and "Pay now", are the only things that
  * may start a month's payment; opening or reloading a page never does. Every action asks the
  * library, which checks again who is asking: a form is never trusted because the page that drew it
  * was allowed.
+ *
+ * What an action answers is said in the reader's language (plans/171, part 4, piece 4b2): a refusal from the
+ * sentence it carries, anything else from the area "membership".
  */
 
-function problem(error: unknown): string {
-  if (error instanceof MembershipError) return error.message;
+function problem(error: unknown, language: Language): string {
+  if (error instanceof MembershipError) return refusalSaid(error, language);
   console.error("[membership] a member's action failed", error);
-  return MEMBER_WORDS.wrongNothingCharged;
+  return words(language, "membership").wrongNothingCharged;
 }
 
 /** The page of a host's membership. The handle comes from a form, so it is tidied before it becomes part of an address. */
@@ -52,7 +58,7 @@ export async function joinAction(formData: FormData) {
     await makeReady(started.monthId, user.id);
     to = page;
   } catch (error) {
-    to = withNotice(`${page}?invite=${encodeURIComponent(inviteId)}`, problem(error));
+    to = withNotice(`${page}?invite=${encodeURIComponent(inviteId)}`, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
@@ -77,7 +83,7 @@ export async function resumeAction(formData: FormData) {
     await makeReady(started.monthId, user.id);
     to = page;
   } catch (error) {
-    to = withNotice(page, problem(error));
+    to = withNotice(page, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
@@ -102,9 +108,9 @@ export async function payNowAction(formData: FormData) {
     // The payment the page showed is the one that is made ready, never a later month's the member has not seen
     // (src/lib/membership/member-steps.ts, which the phone app's address calls too).
     const ready = await payCurrentMonth({ membership, memberId: user.id, shownMonthId: String(formData.get("month") ?? "") });
-    if (!ready) to = withNotice(back, MEMBER_WORDS.nothingToPayNow);
+    if (!ready) to = withNotice(back, words(await viewerLanguage(), "membership").nothingToPayNow);
   } catch (error) {
-    to = withNotice(back, problem(error));
+    to = withNotice(back, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
