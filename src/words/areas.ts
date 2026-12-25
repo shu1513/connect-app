@@ -176,6 +176,7 @@ import { BLOCKING_WORDS, BLOCK_REFUSALS, BLOCK_TERMS } from "@/lib/safety/block-
 import { BLOCK_WEB_TERMS } from "@/lib/safety/block-web-terms";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "@/lib/safety/face-sentences";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
+import { EMAIL_FRAME } from "@/lib/email-frame-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -564,6 +565,8 @@ export const AREAS = {
   "safety-app": SAFETY_APP_WORDS,
   /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
   "email-choices": EMAIL_CHOICES_WORDS,
+  /** The frame every email shares (part 5, piece 5a): "Hi Sam,", "Hello,", the last lines with where to write and how to stop reminders or follower emails, and the two lines an email adds under a message from the app. Written in the language of the person who receives the email. Only the server says it. */
+  "email-frame": EMAIL_FRAME,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

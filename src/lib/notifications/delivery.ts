@@ -238,8 +238,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   }
   // The reminder before a membership month ends is the notice of a payment: it is sent whatever the person chose for
   // reminder emails, but not when it is no longer true (the renewal was stopped, or the membership paused or ended).
+  // Asked by the facts kept beside the email, so that a reminder in any language is judged alike (plans/171, part 5).
   const monthReminder = key.match(/^month-reminder:(.+)$/);
-  if (monthReminder) return membershipReminderProblem(monthReminder[1], email.subject, email.body);
+  if (monthReminder) return membershipReminderProblem(monthReminder[1], email);
   // The email about a card that did not work, and its reminder, say "confirm your card before the cut-off": wrong once
   // the money is held or the call is cancelled (which can be minutes after the email was written: plans/101, rule 3).
   // "Your call is booked for ..." that could not be sent yet, and the call has moved since: it names the old time,

@@ -12,8 +12,8 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { SUPPORT_EMAIL } from "@/lib/terms";
-import { APP_NAME } from "@/lib/home/app-name";
+import { emailFrame } from "@/lib/email-frame";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 type Person = { id: string; unsubscribeToken: string | null };
 
@@ -47,9 +47,12 @@ function oneClickUrl(person: Person, what: Stops): string {
   return `${appUrl()}/api/unsubscribe?token=${person.unsubscribeToken ?? ""}${whatPart(what)}`;
 }
 
-/** The last lines of every reminder email. */
-export function reminderFooter(person: Person): string {
-  return `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}\nTo stop reminder emails: ${unsubscribeUrl(person)}`;
+/**
+ * The last lines of every reminder email. `language`: the receiver's (plans/171, part 5, piece 5a; the sentences are
+ * the area "email-frame"); left out, English, to the letter as before.
+ */
+export function reminderFooter(person: Person, language: Language = ENGLISH): string {
+  return emailFrame(language).reminderFooter(unsubscribeUrl(person));
 }
 
 /** The headers that let a mail program offer "unsubscribe" with one click (RFC 8058). */

@@ -105,6 +105,12 @@ export async function queueEmail(
     kind?: "booking" | "follow";
     /** The calendar file that goes with an email about a booked call (plans/145, part 1; src/lib/calendar). Saved with the email, in the same step. */
     calendarFile?: string | null;
+    /**
+     * What the email says, as facts, kept beside it and never sent (plans/171, part 5, piece 5a): for an email that is
+     * asked "are you still true?" when its turn to be sent comes, so that the answer does not hang on the language it
+     * was written in. Only the reminder before a membership month ends hands any over.
+     */
+    facts?: Record<string, string | number | boolean | null>;
   },
 ): Promise<boolean> {
   // These emails carry deadlines and instructions but no login links, so their text is kept:
@@ -120,6 +126,7 @@ export async function queueEmail(
       expiresAt: message.expiresAt ?? null,
       headers: message.headers ? JSON.stringify(message.headers) : null,
       calendarFile: message.calendarFile ?? null,
+      facts: message.facts ? JSON.stringify(message.facts) : null,
     })
     .onConflictDoNothing()
     .returning({ id: schema.emailOutbox.id });

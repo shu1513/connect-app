@@ -69,9 +69,9 @@ const PER_ROUND = 2000;
  * What emptying an email writes: that it was sent, its kind and its times stay, and nothing that says who it was to
  * or about. (Also used where a deleted person's details are removed: src/lib/profiles/wiping.ts.)
  */
-export const emptiedEmail = () => ({ to: "", subject: "", body: "", headers: null, calendarFile: null, lastError: null, providerId: null, dedupeKey: sql`case when ${mail.dedupeKey} is null then null else ${EMPTIED_KEY} || ${mail.id}::text end` });
+export const emptiedEmail = () => ({ to: "", subject: "", body: "", headers: null, calendarFile: null, facts: null, lastError: null, providerId: null, dedupeKey: sql`case when ${mail.dedupeKey} is null then null else ${EMPTIED_KEY} || ${mail.id}::text end` });
 /** An email that still has something to remove. An email with no key of its own (a login link) has none to replace. */
-export const notEmptiedYet = () => or(ne(mail.to, ""), ne(mail.subject, ""), ne(mail.body, ""), isNotNull(mail.headers), isNotNull(mail.calendarFile), isNotNull(mail.lastError), isNotNull(mail.providerId), sql`${mail.dedupeKey} not like ${`${EMPTIED_KEY}%`}`);
+export const notEmptiedYet = () => or(ne(mail.to, ""), ne(mail.subject, ""), ne(mail.body, ""), isNotNull(mail.headers), isNotNull(mail.calendarFile), isNotNull(mail.facts), isNotNull(mail.lastError), isNotNull(mail.providerId), sql`${mail.dedupeKey} not like ${`${EMPTIED_KEY}%`}`);
 
 /**
  * Empties the emails whose two years are over. Returns how many were emptied in this round.

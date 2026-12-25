@@ -210,6 +210,16 @@ export const emailOutbox = pgTable(
      * the event itself. Empty for every other email, and emptied with the email's text when an old email is emptied.
      */
     calendarFile: text("calendar_file"),
+    /**
+     * What this email says, as facts and not as words: one short line of JSON (plans/171, part 5, piece 5a). Only the
+     * reminder before a membership month ends has it today: its kind, its amounts and minutes, its offer, why the
+     * membership is paused (as a name), and whether it said that unused time goes back
+     * (src/lib/notifications/membership-reminder-facts.ts). When the email's turn to be sent comes, the facts of that
+     * moment are worked out the same way and compared with these, whatever language the email was written in. It is
+     * never sent out. Empty for every other email, for one written before this column was there, and emptied with
+     * the email's text when an old email is emptied.
+     */
+    facts: text("facts"),
     /** queued, sending, sent or failed. */
     status: text("status").notNull().default("queued"),
     attempts: integer("attempts").notNull().default(0),

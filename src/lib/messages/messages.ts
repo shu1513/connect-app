@@ -4,13 +4,19 @@
  * A message is always written together with the email that carries the same words, in one
  * database step and under one key. So what a person reads on their "Messages" page is what
  * was emailed to them, and neither exists twice.
+ *
+ * Both are written once, in the language of the person they are for, and kept as written
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, rule 2): the caller hands over
+ * the words in that language and names it (`language`), so that the two lines the email adds
+ * under them are in it too. No language named: English, as every message before this was.
  */
 import { APP_MESSAGE_KEYS } from "@/lib/app-door/connect-message-rules";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Message } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
-import { APP_NAME } from "@/lib/home/app-name";
+import { emailFrame } from "@/lib/email-frame";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 type Writer = Pick<typeof db, "insert">;
 
@@ -39,6 +45,12 @@ export type Telling = {
   emailHeaders?: Record<string, string>;
   /** No email at all, only the message (plans/149: while there is no postal address to put under it). */
   noEmail?: boolean;
+  /**
+   * The language `subject`, `text` and the email's own words are written in: the RECEIVER's (src/lib/receiver-language.ts),
+   * never the language of whoever caused the message. The email's two lines of its own ("Read it in the app:", and
+   * where every message can be read) are then written in it too. Left out: English.
+   */
+  language?: Language;
 };
 
 /**
@@ -55,11 +67,13 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     .onConflictDoNothing()
     .returning({ id: schema.messages.id });
   if (telling.noEmail) return written.length > 0;
+  // The email's own lines, from the frame every email shares (the area "email-frame"), in the receiver's language.
+  const frame = emailFrame(telling.language ?? ENGLISH);
   const emailed = await queueEmail(tx, {
     to: telling.to.email,
     key: telling.key,
     subject: telling.subject,
-    text: `${telling.text}\n${path ? `\n${telling.emailLinkWords ?? "Read it in the app"}:\n${appUrl()}${path}\n` : ""}\nYou can read every message from ${APP_NAME} under "Messages" in the app:\n${appUrl()}/messages\n${telling.emailEnd ? `\n${telling.emailEnd}\n` : ""}`,
+    text: `${telling.text}\n${path ? `\n${frame.linkLine(telling.emailLinkWords)}\n${appUrl()}${path}\n` : ""}\n${frame.everyMessage()}\n${appUrl()}/messages\n${telling.emailEnd ? `\n${telling.emailEnd}\n` : ""}`,
     expiresAt: telling.emailExpiresAt,
     headers: telling.emailHeaders,
     calendarFile: telling.calendarFile,
