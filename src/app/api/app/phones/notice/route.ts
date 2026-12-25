@@ -18,8 +18,9 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  const target = isNoticeId(sent.notice) && isNoticeId(sent.phone) ? await noticeFor({ id: me.id, sessionId: me.sessionId }, sent.phone, sent.notice, new Date()) : null;
-  if (!target) return refuse("not_found");
+  // (The one answer that carries a sentence, "… has written to you", is said in the asker's language.)
+  const target = isNoticeId(sent.notice) && isNoticeId(sent.phone) ? await noticeFor({ id: me.id, sessionId: me.sessionId }, sent.phone, sent.notice, new Date(), asked.language) : null;
+  if (!target) return refuse("not_found", undefined, undefined, asked.language);
   const body: AppNoticeOpened = target;
   return answer(body);
 }

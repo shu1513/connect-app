@@ -5,6 +5,8 @@
  *
  * No database and no network.
  */
+import { say } from "@/lib/home/say";
+import { PAYOUT_EMAIL_IN_ENGLISH, type PayoutEmailSaid } from "./payout-email-in";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -43,8 +45,12 @@ export function readPayoutsReadyKey(key: string): { accountId: string } | null {
 /**
  * The email. The sentence is the founder's (24 December 2026). It says her hours are live only when they are: her page can be found and has hours open to everyone.
  * Otherwise it says only that the account is ready, and leads to her Hosting page.
+ *
+ * Written for the host who receives it: `said` is her words (./payout-email-in.ts), English when left out
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5h).
  */
-export function payoutsReadyWords(facts: { name: string; hoursLive: boolean; pageLink: string; hostingLink: string }): { subject: string; text: string } {
-  const lines = facts.hoursLive ? ["You can now receive payments. Your available hours are now live.", "", facts.pageLink] : ["You can now receive payments.", "", facts.hostingLink];
-  return { subject: "You can now receive payments", text: [`Hi ${facts.name},`, "", ...lines].join("\n") };
+export function payoutsReadyWords(facts: { name: string; hoursLive: boolean; pageLink: string; hostingLink: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, language } = said;
+  const lines = facts.hoursLive ? [say(email.readyHoursLive, {}, language), "", facts.pageLink] : [say(email.ready, {}, language), "", facts.hostingLink];
+  return { subject: say(email.readySubject, {}, language), text: [said.frame.hi(facts.name), "", ...lines].join("\n") };
 }

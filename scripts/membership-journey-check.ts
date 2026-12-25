@@ -154,7 +154,7 @@ async function main() {
   async function emailTo(to: string, subject: string, tries = 25) {
     for (let i = 0; i < tries; i++) {
       const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subject}%`))).orderBy(desc(schema.emailOutbox.createdAt));
-      if (found.length > 0) return { subject: found[0].subject, body: found[0].body, link: (found[0].body.match(/https?:\/\/\S+/g) ?? []).pop()?.replace(/^https?:\/\/[^/]+/, "") ?? "", count: found.length };
+      if (found.length > 0) return { subject: found[0].subject, body: found[0].body, facts: found[0].facts, link: (found[0].body.match(/https?:\/\/\S+/g) ?? []).pop()?.replace(/^https?:\/\/[^/]+/, "") ?? "", count: found.length };
       await pause(200);
     }
     return null;
@@ -523,14 +523,19 @@ async function main() {
     check("inside the three days she gets one reminder: the time left, the next payment and how to cancel", Boolean(reminder) && reminder!.body.includes("As this is written you have 1 hour 30 minutes left") && reminder!.body.includes("Your next payment: $60.00 for 2 hours") && reminder!.body.includes(`/memberships/${aliceId}`) && !/unsubscribe/i.test(reminder!.body), reminder?.body);
     await writeMembershipReminders(new Date(ends1.getTime() - DAY));
     check("it is written once, and ends with the month", (await emailTo(alice.email, "renews soon"))?.count === 1 && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${month1.id}`)))[0]?.expiresAt?.getTime() === ends1.getTime());
-    check("while nothing changed, the reminder is still true when its turn to be sent comes", (await membershipReminderProblem(month1.id, reminder!.subject, reminder!.body)) === null);
+    check("while nothing changed, the reminder is still true when its turn to be sent comes", (await membershipReminderProblem(month1.id, reminder!)) === null);
+    // The facts are kept beside the email (plans/171, part 5): the question is answered by them, not by its words.
+    check("the reminder keeps what it says as facts: a renewal, $60.00, 2 hours", reminder!.facts === JSON.stringify({ kind: "renewal", totalCents: 6000, minutes: 120, goesBack: false }), reminder!.facts);
+    check("the same reminder in other words (as a translated one would be) is still true: no word of it is read", (await membershipReminderProblem(month1.id, { subject: "Deine Mitgliedschaft verlängert sich bald", body: "Andere Worte.", facts: reminder!.facts })) === null);
+    check("a reminder from before the facts were kept (it has none) is still asked by its English words, and is true", (await membershipReminderProblem(month1.id, { ...reminder!, facts: null })) === null);
 
     const cancelPage = await page(`/memberships/${aliceId}`, alice);
     check("before she confirms, the page says what cancelling gives up", cancelPage.words.includes("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on."));
     const cancelled = await press(alice, `/memberships/${aliceId}`, "Cancel at the end of the month");
     const afterCancel = await page(`/memberships/${aliceId}`, alice);
     check("\"Cancel at the end of the month\" stops the renewal: the page says when it ends, and offers \"Keep my membership\"", cancelled.found && (await MS(aliceId)).memberStoppedAt !== null && afterCancel.words.includes("You cancelled.") && afterCancel.words.includes("Keep my membership") && afterCancel.words.includes("It does not renew"), noticeOf(cancelled));
-    check("a reminder that promised a renewal is no longer true", (await membershipReminderProblem(month1.id, reminder!.subject, reminder!.body)) !== null);
+    check("a reminder that promised a renewal is no longer true", (await membershipReminderProblem(month1.id, reminder!)) !== null);
+    check("and one from before the facts were kept is no longer true either", (await membershipReminderProblem(month1.id, { ...reminder!, facts: null })) === "the membership changed after this reminder was written");
     // The sender's own turn, with a pretend sending service: everything else to her goes out, the reminder is dropped.
     await deliverEmails(new Date(), async () => ({ ok: true, providerId: `mjourney-${randomUUID()}` }), { toLike: alice.email });
     const [dropped] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${month1.id}`));
@@ -603,9 +608,9 @@ async function main() {
     check("a paused member's resume page shows the membership as it is now, with the sentences and the tick box", resumeOld.status === 200 && resumeOld.words.includes("$60.00 a month for 2 hours of calls") && formsOf(resumeOld.text).some((f) => f.buttons.includes("Resume membership")));
     await writeMembershipReminders(new Date((await M(bobMonth2.id)).endsAt!.getTime() - 2 * DAY));
     const [bobSecond] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${bobMonth2.id}`));
-    check("a reminder for his second month is waiting, and says $60.00", Boolean(bobSecond?.body.includes("Your next payment: $60.00 for 2 hours")) && (await membershipReminderProblem(bobMonth2.id, bobSecond.subject, bobSecond.body)) === null);
+    check("a reminder for his second month is waiting, and says $60.00", Boolean(bobSecond?.body.includes("Your next payment: $60.00 for 2 hours")) && (await membershipReminderProblem(bobMonth2.id, bobSecond)) === null);
     await db.update(schema.hostProfiles).set({ displayName: "Renamed Host" }).where(eq(schema.hostProfiles.userId, host.id));
-    const renamed = await membershipReminderProblem(bobMonth2.id, bobSecond.subject, bobSecond.body);
+    const renamed = await membershipReminderProblem(bobMonth2.id, bobSecond);
     await db.update(schema.hostProfiles).set({ displayName: hostName }).where(eq(schema.hostProfiles.userId, host.id));
     check("a host who changes her name does not lose her member the reminder: what it says about the payment is unchanged", renamed === null, renamed);
     const lower = await page("/host/membership?on=1&price=6.00&minutes=120", host);
@@ -614,7 +619,7 @@ async function main() {
     check("she saves it", lowered.found && (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id)))[0].pricePer15Cents === 600, noticeOf(lowered));
     const bobAfter = await page(`/memberships/${bob.membershipId}`, bob.person);
     check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && bobAfter.words.includes("$48.00 for 2 hours") && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/My next payment[^.]*\./)?.[0]);
-    check("the waiting reminder that still says $60.00 is no longer true, and would be dropped", /no longer so/.test((await membershipReminderProblem(bobMonth2.id, bobSecond.subject, bobSecond.body)) ?? ""));
+    check("the waiting reminder that still says $60.00 is no longer true, and would be dropped", /no longer so/.test((await membershipReminderProblem(bobMonth2.id, bobSecond)) ?? "") && /no longer so/.test((await membershipReminderProblem(bobMonth2.id, { ...bobSecond, facts: null })) ?? ""));
     const stale = await press(alice, `/h/${handle}/membership`, "Resume membership", { agreed: "on" }, { drawn: resumeOld.text });
     check("a resume form drawn before the change is refused: nobody agrees to terms they did not see", stale.found && /changed the membership while this page was open/.test(noticeOf(stale)) && (await MS(aliceId)).status === "paused", noticeOf(stale));
     const resumeNew = await page(`/h/${handle}/membership`, alice);

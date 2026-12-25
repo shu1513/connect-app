@@ -19,7 +19,9 @@ import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "@/lib/n
 import { formatMoney } from "./access";
 import { hostsWithDatedShares, unsentEarnings, wouldCollect } from "./collect";
 import { earningsReminderExpiresAt, earningsReminderKey, FIRST_REMINDER_AFTER_DAYS, reminderDue, SEND_AFTER_DAYS } from "./earnings-reminder-rules";
+import { payoutEmailSaid } from "./payout-email-said";
 import { earningsReminderWords } from "./uncollected-words";
+import { receiverLanguages } from "@/lib/receiver-language";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -51,6 +53,8 @@ export async function writeEarningsReminders(now: Date, only?: { hostIds: string
   // Most rounds find every due reminder already written: one read says which.
   const keys = due.map(({ key }) => key);
   const alreadyWritten = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, keys))).map((row) => row.key));
+  // Each reminder is written in the language of the host it is for (plans/171, piece 5h): one look-up for the round.
+  const languages = receiverLanguages();
   let written = 0;
   for (const { found, kind, lastActiveAt, key } of due) {
     if (alreadyWritten.has(key)) continue;
@@ -61,11 +65,12 @@ export async function writeEarningsReminders(now: Date, only?: { hostIds: string
       const ready = (await unsentEarnings(now, found.id)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null);
       if (!wouldCollect(ready)) continue;
       const person = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
-      const words = earningsReminderWords({ name: person.name, amount: formatMoney(ready.reduce((sum, earning) => sum + earning.shareCents, 0)), link: `${appUrl()}/host` });
+      const language = await languages.of(found);
+      const words = earningsReminderWords({ name: person.name, amount: formatMoney(ready.reduce((sum, earning) => sum + earning.shareCents, 0)), link: `${appUrl()}/host` }, payoutEmailSaid(language));
       const told = await queueEmail(db, {
         to: person.email,
         subject: words.subject,
-        text: [words.text, "", reminderFooter(person)].join("\n"),
+        text: [words.text, "", reminderFooter(person, language)].join("\n"),
         key,
         // A reminder that could not be sent in its window is dropped: the next one, or the send, comes instead.
         expiresAt: earningsReminderExpiresAt(kind, lastActiveAt),

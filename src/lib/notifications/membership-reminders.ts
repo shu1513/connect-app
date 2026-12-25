@@ -7,7 +7,8 @@
  * it carries no unsubscribe footer (that would promise something this email cannot keep). It is
  * written once per month, only inside the three days, and ends with the month: it can never
  * arrive after the payment it announces. When its turn to be sent comes, the membership is looked
- * at once more (`membershipReminderProblem`), and a reminder that is no longer true is dropped.
+ * at once more (`membershipReminderProblem`), and a reminder that is no longer true is dropped: by
+ * the facts kept beside the email, never by its words (./membership-reminder-facts.ts).
  */
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -17,6 +18,7 @@ import { queueEmail } from "@/lib/email";
 import { minutesCovered, monthTotalCents, timeWords } from "@/lib/membership/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { moneyText } from "@/lib/format";
+import { reminderFactsOf, reminderProblem, type PauseReason, type ReminderKind, type ReminderNow, type Standing } from "./membership-reminder-facts";
 
 export const REMINDER_BEFORE_MS = 3 * 24 * 3_600_000;
 
@@ -28,10 +30,9 @@ function appUrl(): string {
 }
 
 /** What the end of the month brings: a payment, an offer to answer, or a pause. */
-type Kind = "renewal" | "offer" | "pause";
+type Kind = ReminderKind;
 
 // (No countdown in the subject: a reminder written late, after the helper was down, would then give the wrong one. The text names the exact moment.)
-// Each kind's subject ends in fixed words: by them a queued reminder's kind is read back, whatever the host is called by then.
 const SUBJECT_END: Record<Kind, string> = {
   renewal: " renews soon",
   offer: ": an offer to answer before your month ends",
@@ -44,17 +45,27 @@ const subjectFor = (kind: Kind, hostName: string) => `Your membership with ${hos
  * no stop from either side, the host's membership switched on, and the founder's switch covering
  * that host. Otherwise nothing is promised.
  */
-async function standing(membership: Membership): Promise<{ kind: Kind; why: string }> {
-  if (membership.memberStoppedAt) return { kind: "pause", why: "you cancelled it" };
-  if (membership.hostStoppedAt) return { kind: "pause", why: membership.pausedReason === "offer" ? "you said \"No thanks\" to the smaller time that was offered" : "the host paused it after this month" };
-  if (membership.offerStoppedAt) return { kind: "pause", why: "the host switched the membership off during this month" };
+async function standing(membership: Membership): Promise<Standing> {
+  if (membership.memberStoppedAt) return { kind: "pause", reason: "member_cancelled" };
+  if (membership.hostStoppedAt) return { kind: "pause", reason: membership.pausedReason === "offer" ? "said_no_to_offer" : "host_paused" };
+  if (membership.offerStoppedAt) return { kind: "pause", reason: "host_switched_off" };
   // Before the offer of less time: accepting it brings no renewal while the host's membership or the founder's switch is off.
   const [offer] = await db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
-  if (!offer?.on) return { kind: "pause", why: "the host is not offering a membership at the moment" };
-  if (!(await membershipsOnFor(membership.hostId))) return { kind: "pause", why: "memberships are not being renewed at the moment" };
-  if (membership.offerId && membership.offeredMinutes) return { kind: "offer", why: "" };
-  return { kind: "renewal", why: "" };
+  if (!offer?.on) return { kind: "pause", reason: "host_not_offering" };
+  if (!(await membershipsOnFor(membership.hostId))) return { kind: "pause", reason: "not_renewed" };
+  if (membership.offerId && membership.offeredMinutes) return { kind: "offer" };
+  return { kind: "renewal" };
 }
+
+/** Why the membership is paused when the month ends, as the reminder says it after "because". (What is kept and compared is the reason's name, never these words.) */
+const PAUSED_BECAUSE: Record<PauseReason, string> = {
+  member_cancelled: "you cancelled it",
+  said_no_to_offer: "you said \"No thanks\" to the smaller time that was offered",
+  host_paused: "the host paused it after this month",
+  host_switched_off: "the host switched the membership off during this month",
+  host_not_offering: "the host is not offering a membership at the moment",
+  not_renewed: "memberships are not being renewed at the moment",
+};
 
 async function hostNameOf(hostId: string): Promise<string> {
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
@@ -63,9 +74,10 @@ async function hostNameOf(hostId: string): Promise<string> {
 
 /**
  * The one sentence a reminder is about: the next payment with its amount and time, the offer with
- * its own link and numbers, or the pause with its reason. It is written into the email, and looked
- * for again when the email is about to be sent: if it would read differently by then (the host
- * lowered the price, another offer replaced this one, the reason changed), the reminder is dropped.
+ * its own link and numbers, or the pause with its reason. It is written into the email. The same
+ * facts are kept beside the email as numbers and names (`reminderFactsOf`), and those are asked
+ * again when the email is about to be sent: if they would differ by then (the host lowered the
+ * price, another offer replaced this one, the reason changed), the reminder is dropped.
  */
 function factsOf(kind: Kind, why: string, membership: Membership, month: MembershipMonth): string[] {
   const ownPrice = membership.ownPricePer15Cents ?? month.pricePer15Cents;
@@ -86,11 +98,12 @@ async function hostCallsPausedNow(hostId: string): Promise<boolean> {
   return Boolean(profile?.callsPausedAt);
 }
 
-function textFor(input: { kind: Kind; why: string; membership: Membership; month: MembershipMonth; member: { name: string; timeZone: string | null }; hostName: string }): string {
-  const { kind, membership, month, member, hostName } = input;
+function textFor(input: { standing: Standing; membership: Membership; month: MembershipMonth; member: { name: string; timeZone: string | null }; hostName: string }): string {
+  const { membership, month, member, hostName } = input;
+  const { kind } = input.standing;
   const ends = whenFor(member, month.endsAt!);
   const left = timeWords(minutesCovered(month.status === "held" ? month.totalCents : month.freeCents, month.pricePer15Cents));
-  const [fact] = factsOf(kind, input.why, membership, month);
+  const [fact] = factsOf(kind, input.standing.kind === "pause" ? PAUSED_BECAUSE[input.standing.reason] : "", membership, month);
   const page = `${appUrl()}/memberships/${membership.id}`;
   // (The time left is said as of the moment of writing: a booking made before this is read uses some of it.)
   const lines = [
@@ -134,15 +147,17 @@ export async function writeMembershipReminders(now: Date, only?: { monthIds: str
     const [member] = await db.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, membership.customerId));
     if (!member || member.closedAt) continue;
     const hostName = await hostNameOf(membership.hostId);
-    const { kind, why } = await standing(membership);
+    const stands = await standing(membership);
     await db.transaction((tx) =>
       queueEmail(tx, {
         to: member.email,
         key: keyFor(month.id),
-        subject: subjectFor(kind, hostName),
-        text: textFor({ kind, why, membership, month, member, hostName }),
+        subject: subjectFor(stands.kind, hostName),
+        text: textFor({ standing: stands, membership, month, member, hostName }),
         // It announces what happens when the month ends: after that moment it would be wrong.
         expiresAt: month.endsAt!,
+        // What it says, as facts: asked again when its turn to be sent comes, whatever language it is written in.
+        facts: reminderFactsOf(stands, membership, month),
       }),
     );
     written++;
@@ -157,21 +172,25 @@ export async function writeMembershipReminders(now: Date, only?: { monthIds: str
  * was told about the change by its own email), and when what it says about the payment or the
  * offer is no longer so (a lowered price, another offer). It does not look at the person's choice
  * about reminder emails.
+ *
+ * `email`: the outbox's row. Its `facts` are compared with the facts of this moment, and no word of
+ * its subject or body is read; only an email from before the facts were kept (it has none) is still
+ * asked by its English words (`reminderProblem`, ./membership-reminder-facts.ts).
  */
-export async function membershipReminderProblem(monthId: string, subject: string, body: string): Promise<string | null> {
+export async function membershipReminderProblem(monthId: string, email: { subject: string; body: string; facts: string | null }): Promise<string | null> {
+  return reminderProblem(email, await reminderNow(monthId));
+}
+
+/** How things stand for this month right now, as the question above needs it. */
+async function reminderNow(monthId: string): Promise<ReminderNow> {
   const [row] = await db
     .select({ membership: schema.memberships, month: schema.membershipMonths })
     .from(schema.membershipMonths)
     .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .where(eq(schema.membershipMonths.id, monthId));
-  if (!row) return "the month is gone";
+  if (!row) return "gone";
   const { membership } = row;
-  if (membership.status !== "active" || membership.currentMonthId !== monthId) return "the membership is paused, ended or in a later month";
-  if (row.month.hostCallsPausedAt) {
-    if (await hostCallsPausedNow(membership.hostId)) return "the host is not taking calls, so no new month is charged";
-    if (!body.includes(UNUSED_GOES_BACK)) return "the host was paused for missed calls after this reminder was written, so its unused time is paid back";
-  }
-  const { kind, why } = await standing(membership);
-  if (!subject.endsWith(SUBJECT_END[kind])) return "the membership changed after this reminder was written";
-  return factsOf(kind, why, membership, row.month).every((fact) => body.includes(fact)) ? null : "what this reminder says about the payment is no longer so";
+  if (membership.status !== "active" || membership.currentMonthId !== monthId) return "not current";
+  if (row.month.hostCallsPausedAt && (await hostCallsPausedNow(membership.hostId))) return "host not taking calls";
+  return reminderFactsOf(await standing(membership), membership, row.month);
 }

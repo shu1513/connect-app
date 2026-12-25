@@ -37,10 +37,12 @@ import { say } from "../../../src/lib/home/say";
  */
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
-  // Android's notification channels, before anything could be sent to this phone (lib/phone-notices.ts).
-  useEffect(() => void makeChannels(), []);
+  const language = useLanguage();
+  // Android's notification channels, before anything could be sent to this phone (lib/phone-notices.ts). Their names
+  // are in the app's language, so they are made again when it changes: a channel the phone has takes the new name.
+  useEffect(() => void makeChannels(), [language]);
   // A language written from right to left (Arabic) lays every screen out from the right (plans/171).
-  const direction = directionOf(useLanguage());
+  const direction = directionOf(language);
   return (
     <SafeAreaProvider>
       <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>

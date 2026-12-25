@@ -13,8 +13,8 @@ import * as M from "./microsoft";
 
 export type ServiceName = "google" | "microsoft";
 
-/** One call's entry for one person, as the round hands it to a service. */
-export type EntryFacts = { callId: string; userId: string; title: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
+/** One call's entry for one person, as the round hands it to a service. The title and the one sentence are in that person's language (./entry-words.ts). */
+export type EntryFacts = { callId: string; userId: string; title: string; sentence: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
 
 type Keys = { kind: "keys"; lastingKey: string; shortKey: string } | { kind: "failed"; reason: string };
 /** `lastingKey`: a new lasting key the service handed out with the short one, to be kept in place of the old (Microsoft). */
@@ -84,7 +84,7 @@ const google: CalendarService = {
     const settings = G.googleCalendarSettings();
     if (!settings) return { said: "failed" };
     const id = G.googleEntryId(entry.callId, entry.userId);
-    const said = await G.writeGoogleEntry(shortKey, settings, connection.calendarId, { id, title: entry.title, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
+    const said = await G.writeGoogleEntry(shortKey, settings, connection.calendarId, { id, title: entry.title, sentence: entry.sentence, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
     if (said === "written") return { said, entryId: id, startKnown: true };
     if (said !== "exists") return { said };
     // Google has that number already: an earlier request went through and its answer was lost. The call may
@@ -130,7 +130,7 @@ const microsoft: CalendarService = {
   async write(shortKey, connection, entry, again) {
     const settings = M.microsoftCalendarSettings();
     if (!settings) return { said: "failed" };
-    const written = await M.writeMicrosoftEvent(shortKey, settings, { transactionId: M.microsoftTransactionId(entry.callId, entry.userId, connection.connectedAt), title: entry.title, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
+    const written = await M.writeMicrosoftEvent(shortKey, settings, { transactionId: M.microsoftTransactionId(entry.callId, entry.userId, connection.connectedAt), title: entry.title, sentence: entry.sentence, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
     // Asked before, answer lost: the event Microsoft answers with may be the first request's, with an older
     // start. Its number is what matters here; the round moves it afterwards if the call has moved.
     return written.said === "written" ? { said: "written", entryId: written.eventId, startKnown: !again } : written;

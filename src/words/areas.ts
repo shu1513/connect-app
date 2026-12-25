@@ -176,6 +176,13 @@ import { BLOCKING_WORDS, BLOCK_REFUSALS, BLOCK_TERMS } from "@/lib/safety/block-
 import { BLOCK_WEB_TERMS } from "@/lib/safety/block-web-terms";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "@/lib/safety/face-sentences";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
+import { EMAIL_FRAME } from "@/lib/email-frame-words";
+import { PHONE_NOTICE } from "@/lib/notifications/phone-words";
+import { PHONE_NOTICE_APP_WORDS } from "@/lib/home/phone-notice-app-words";
+import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
+import { SHARE_WORDS } from "@/lib/share-link";
+import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
+import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -282,7 +289,7 @@ export const AREAS = {
   "ended-refusals": ENDED_REFUSALS,
   /** The public page "Become a host": what hosting is, its four steps, who can be a host, the common questions with the fees (piece 3b). Its button "Become a host" is the front page's word. Only the website says it. */
   become: BECOME,
-  /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: she posts it for other people. The phone apps say the button's words too. */
+  /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: it is the area "share". The phone apps say the button's words too. */
   "share-link": SHARE_LINK_WORDS,
   /** Hours and stretches of time inside a host's sentences: "midnight", "2 more hours and 30 minutes", "8 weeks" (piece 3a). The names of days, hours and months are the device's and are not here. The phone apps say it too. */
   time: TIME_WORDS,
@@ -564,6 +571,24 @@ export const AREAS = {
   "safety-app": SAFETY_APP_WORDS,
   /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
   "email-choices": EMAIL_CHOICES_WORDS,
+  /** The frame every email shares (part 5, piece 5a): "Hi Sam,", "Hello,", the last lines with where to write and how to stop reminders or follower emails, and the two lines an email adds under a message from the app. Written in the language of the person who receives the email. Only the server says it. */
+  "email-frame": EMAIL_FRAME,
+  /** What a notification on a person's phone says (part 5, piece 5l): one sentence for each kind, which names nobody, no amount and no time, and what the app shows once a "… has written to you" was touched (that one is answered by the door, in the asker's language). A notification is written in the language of the account it goes to, at the moment it is sent. Nothing in it names a tip, a contribution or a project. Only the server says it: the phone apps never carry it. */
+  "phone-notice": PHONE_NOTICE,
+  /** What the phone apps say by themselves about notifications (part 5, piece 5m): the little box before the phone itself asks whether notifications are allowed, the name of Android's channel "Calls right now", the sentence for a touched notification that is over, and "Someone is asking for a call now.", which the server sends to a host's phone from here too. Android's two other channels are named with the words "My calls" (the area "call") and "Messages" (the area "frame"). The phone apps carry it. */
+  "phone-notice-app": PHONE_NOTICE_APP_WORDS,
+  /** A call's entry in a person's own calendar (part 5, piece 5n): its title, "Call with Maya Lopez (Creator Blvd)", and its one sentence. The same two wherever a call reaches a calendar: the file in an email, the "Add to calendar" button, a connected Google or Outlook calendar, the list Apple's Calendar subscribes to. Written in the language of the person whose calendar it is, and kept as written. "your host" and "your customer" in a title are the areas "membership" and "delete-account". Only the server says it. */
+  "calendar-entry": CALENDAR_ENTRY_WORDS,
+  /** The sentence that is copied with a host's link by "Copy link with a sentence" (part 5, piece 5o): "Book a one-on-one video call with me: …". She posts it for other people, so it is in HER language. Only the website's menu has that line: the phone apps do not carry it. */
+  share: SHARE_WORDS,
+  /** The emails about a refund (part 5, piece 5e): a customer asked, the reminder to the host, the answer, the app's own answer, a request closed, a refund on its way, member time given back: the first lines, the subjects that name no money, and the lines over a link or over what a person typed. Written in the language of the person who receives the email. What a screen says the same is read from the areas "refund", "refund-terms" and "member-time". Only the server says it. */
+  "refund-email": REFUND_EMAIL,
+  /** What an email about a refund tells a person about money, a deadline or their rights (piece 5e): until when a host can answer a request and what happens if she does not, what an answer does to the charge, where money or member time goes back to and when the bank shows it, and that no refund is given. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "refund-email-terms": REFUND_EMAIL_TERMS,
+  /** The emails about money that goes to a host (part 5, piece 5h): the subjects and the sentences that state no rule, of "We sent you your earnings", "We could not send you your earnings", "You have $40.00 waiting", "A payment to your bank came back" with the bank's reason, "You can now receive payments", and the email about a price that came down with her top price. Written in the language of the host who receives the email. Only the server says it. */
+  "payout-email": PAYOUT_EMAIL,
+  /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the collection charge, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "payout-email-terms": PAYOUT_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

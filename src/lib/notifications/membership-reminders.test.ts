@@ -1,0 +1,207 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The database is stood in for: each read gives the next of `reads`, each write is kept in `written`. What is
+ * checked for real, on a database, is in scripts/membership-journey-check.ts and scripts/missed-calls-check.ts.
+ */
+const reads: unknown[][] = [];
+const written: Array<Record<string, unknown>> = [];
+let membershipsOn = true;
+
+/** Anything asked of the made-up database: every step gives the same thing back, and waiting for it gives `result()`. */
+function chain(result: () => unknown): unknown {
+  const self: unknown = new Proxy(function () {}, {
+    get(_target, name) {
+      if (name === "then") {
+        const value = result();
+        return (resolve: (value: unknown) => void) => resolve(value);
+      }
+      return () => self;
+    },
+  });
+  return self;
+}
+
+vi.mock("@/db", async () => {
+  const writer = {
+    select: () => chain(() => reads.shift() ?? []),
+    insert: () => ({
+      values: (values: Record<string, unknown>) => {
+        written.push(values);
+        return chain(() => [{ id: "made" }]);
+      },
+    }),
+  };
+  return { db: { ...writer, transaction: (step: (tx: typeof writer) => unknown) => step(writer) }, schema: await vi.importActual("@/db/schema") };
+});
+vi.mock("@/lib/safety/switches", () => ({ membershipsOnFor: async () => membershipsOn }));
+
+import { oldSentencesOf, readReminderFacts, reminderProblem } from "./membership-reminder-facts";
+import { membershipReminderProblem, writeMembershipReminders } from "./membership-reminders";
+
+const NOW = new Date("2026-12-10T12:00:00Z");
+const AT = new Date("2026-12-09T00:00:00Z");
+const MEMBERSHIP = { id: "m1", hostId: "h1", customerId: "c1", status: "active", currentMonthId: "mo1", memberStoppedAt: null as Date | null, hostStoppedAt: null as Date | null, offerStoppedAt: null as Date | null, pausedReason: null as string | null, offerId: null as string | null, offeredMinutes: null as number | null, ownPricePer15Cents: null as number | null, ownMinutes: null as number | null };
+const MONTH = { id: "mo1", membershipId: "m1", status: "running", endsAt: new Date("2026-12-12T15:30:00Z"), totalCents: 6000, freeCents: 4500, pricePer15Cents: 1500, includedMinutes: 60, hostCallsPausedAt: null as Date | null, hostCausedCents: 0 };
+const MEMBER = { name: "Sam Park", email: "sam@example.test", timeZone: "America/Los_Angeles", closedAt: null };
+
+type Given = { membership?: Partial<typeof MEMBERSHIP>; month?: Partial<typeof MONTH>; offerOn?: boolean; on?: boolean };
+
+/** What the look at how things stand reads, in its order: the host's membership offer, unless a stop already says it all. */
+function standingReads(membership: typeof MEMBERSHIP, given: Given): unknown[][] {
+  return membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt ? [] : [[{ on: given.offerOn ?? true }]];
+}
+
+/** Writes the reminder for one made-up month, and gives back the email as the outbox keeps it. */
+async function write(given: Given = {}) {
+  const membership = { ...MEMBERSHIP, ...given.membership };
+  const month = { ...MONTH, ...given.month };
+  membershipsOn = given.on ?? true;
+  reads.push([{ membership, month }], []);
+  if (month.hostCallsPausedAt) reads.push([{ callsPausedAt: null }]);
+  reads.push([MEMBER], [{ displayName: "Maya Lopez" }], ...standingReads(membership, given));
+  expect(await writeMembershipReminders(NOW)).toBe(1);
+  expect(reads).toEqual([]);
+  expect(written).toHaveLength(1);
+  return written[0] as { to: string; subject: string; body: string; facts: string | null; dedupeKey: string; expiresAt: Date };
+}
+
+/** Asks whether an email is still true, as things stand for a made-up month. */
+async function ask(email: { subject: string; body: string; facts: string | null }, given: Given & { gone?: boolean; hostPausedNow?: boolean } = {}) {
+  const membership = { ...MEMBERSHIP, ...given.membership };
+  const month = { ...MONTH, ...given.month };
+  membershipsOn = given.on ?? true;
+  reads.push(given.gone ? [] : [{ membership, month }]);
+  const current = !given.gone && membership.status === "active" && membership.currentMonthId === "mo1";
+  if (current && month.hostCallsPausedAt) reads.push([{ callsPausedAt: given.hostPausedNow ? AT : null }]);
+  if (current && !(month.hostCallsPausedAt && given.hostPausedNow)) reads.push(...standingReads(membership, given));
+  const problem = await membershipReminderProblem("mo1", email);
+  expect(reads).toEqual([]);
+  return problem;
+}
+
+beforeEach(() => {
+  reads.length = 0;
+  written.length = 0;
+  membershipsOn = true;
+  process.env.BETTER_AUTH_URL = "https://app.example.test";
+});
+
+describe("the reminder before a membership month ends is written with its facts beside it", () => {
+  it("a renewal: the English email to the letter, and the total and the minutes as facts", async () => {
+    const email = await write();
+    expect(email.subject).toBe("Your membership with Maya Lopez renews soon");
+    expect(email.body).toBe(
+      'Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nYour next payment: $60.00 for 1 hour, on Saturday, December 12 at 7:30 AM PST. It is first only held on your card.\n\nTo cancel before then, use "Cancel membership" here: https://app.example.test/memberships/m1\n',
+    );
+    expect(email.facts).toBe('{"kind":"renewal","totalCents":6000,"minutes":60,"goesBack":false}');
+    expect([email.to, email.dedupeKey, email.expiresAt]).toEqual(["sam@example.test", "month-reminder:mo1", MONTH.endsAt]);
+  });
+
+  it("an offer of less time: the English email to the letter, and the offer's numbers and id as facts", async () => {
+    const email = await write({ membership: { offerId: "of_1", offeredMinutes: 30 } });
+    expect(email.subject).toBe("Your membership with Maya Lopez: an offer to answer before your month ends");
+    expect(email.body).toBe(
+      "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then expires and is not paid back.\n\nMaya Lopez has offered you less time. Accept by Saturday, December 12 at 7:30 AM PST to go on with 30 minutes a month for $30.00. Otherwise your membership is paused then, and nothing is charged.\n\nAnswer here: https://app.example.test/memberships/m1?offer=of_1\n",
+    );
+    expect(email.facts).toBe('{"kind":"offer","offeredMinutes":30,"offeredTotalCents":3000,"offerId":"of_1","goesBack":false}');
+  });
+
+  it("a pause: the English email to the letter, and the reason as a name", async () => {
+    const email = await write({ membership: { memberStoppedAt: AT }, month: { hostCallsPausedAt: AT } });
+    expect(email.subject).toBe("Your membership with Maya Lopez will be paused when your month ends");
+    expect(email.body).toBe(
+      "Hi Sam Park,\n\nYour month with Maya Lopez ends on Saturday, December 12 at 7:30 AM PST. As this is written you have 45 minutes left. Time you have not used by then goes back to your card.\n\nYour membership is paused then, because you cancelled it. No payment is taken. A paused membership costs nothing, and you can resume it when there is room.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    );
+    expect(email.facts).toBe('{"kind":"pause","reason":"member_cancelled","goesBack":true}');
+  });
+
+  const EVERY: Array<[string, Given, string]> = [
+    ["member_cancelled", { membership: { memberStoppedAt: AT } }, "because you cancelled it."],
+    ["said_no_to_offer", { membership: { hostStoppedAt: AT, pausedReason: "offer" } }, 'because you said "No thanks" to the smaller time that was offered.'],
+    ["host_paused", { membership: { hostStoppedAt: AT } }, "because the host paused it after this month."],
+    ["host_switched_off", { membership: { offerStoppedAt: AT } }, "because the host switched the membership off during this month."],
+    ["host_not_offering", { offerOn: false }, "because the host is not offering a membership at the moment."],
+    ["not_renewed", { on: false }, "because memberships are not being renewed at the moment."],
+  ];
+
+  it("each reason for a pause is kept by its name, beside the English words the member reads", async () => {
+    for (const [reason, given, words] of EVERY) {
+      written.length = 0;
+      const email = await write(given);
+      expect(readReminderFacts(email.facts), reason).toEqual({ kind: "pause", reason, goesBack: false });
+      expect(email.body, reason).toContain(`Your membership is paused then, ${words} No payment is taken.`);
+    }
+  });
+
+  it("what is written today still holds the English an old reminder is asked by: nothing queued at the deploy differs from it", async () => {
+    const cases: Given[] = [{}, { membership: { ownPricePer15Cents: 1000, ownMinutes: 90 } }, { month: { hostCallsPausedAt: AT } }, { membership: { offerId: "of_1", offeredMinutes: 30 } }, ...EVERY.map(([, given]) => given)];
+    for (const given of cases) {
+      written.length = 0;
+      const email = await write(given);
+      const facts = readReminderFacts(email.facts)!;
+      for (const sentence of oldSentencesOf(facts)) expect(email.body).toContain(sentence);
+      // Asked the old way (as if it had been written before the facts were kept), and by its facts: true both ways.
+      expect(reminderProblem({ ...email, facts: null }, facts)).toBeNull();
+      expect(reminderProblem(email, facts)).toBeNull();
+    }
+  });
+});
+
+describe("the question at sending reads how things stand, and compares facts", () => {
+  it("nothing changed: it is sent, by its facts and the old way", async () => {
+    const email = await write();
+    expect(await ask(email)).toBeNull();
+    expect(await ask({ ...email, facts: null })).toBeNull();
+    // Written for a German member: the same facts, other words.
+    expect(await ask({ subject: "Deine Mitgliedschaft bei Maya Lopez verlängert sich bald", body: "Hallo Sam, …", facts: email.facts })).toBeNull();
+  });
+
+  it("each reason it gives, for an English reminder with facts, a German one, and one from before the facts", async () => {
+    const english = await write();
+    const emails = [english, { subject: "Deine Mitgliedschaft bei Maya Lopez verlängert sich bald", body: "Hallo Sam, …", facts: english.facts }, { ...english, facts: null }];
+    for (const email of emails) {
+      expect(await ask(email, { gone: true })).toBe("the month is gone");
+      expect(await ask(email, { membership: { status: "paused" } })).toBe("the membership is paused, ended or in a later month");
+      expect(await ask(email, { membership: { currentMonthId: "mo2" } })).toBe("the membership is paused, ended or in a later month");
+      expect(await ask(email, { month: { hostCallsPausedAt: AT }, hostPausedNow: true })).toBe("the host is not taking calls, so no new month is charged");
+      expect(await ask(email, { month: { hostCallsPausedAt: AT } })).toBe("the host was paused for missed calls after this reminder was written, so its unused time is paid back");
+      expect(await ask(email, { membership: { memberStoppedAt: AT } })).toBe("the membership changed after this reminder was written");
+      expect(await ask(email, { on: false })).toBe("the membership changed after this reminder was written");
+      // The price was lowered; the member's time changed.
+      expect(await ask(email, { membership: { ownPricePer15Cents: 1200 } })).toBe("what this reminder says about the payment is no longer so");
+      expect(await ask(email, { membership: { ownMinutes: 90 } })).toBe("what this reminder says about the payment is no longer so");
+    }
+  });
+
+  it("words of the email that happen to hold today's sentence do not pass for facts (a member named like a payment line)", async () => {
+    const email = await write();
+    // The price was lowered after the reminder was written. The sentence an old reminder is asked by, for today's facts:
+    const lowered = { membership: { ownPricePer15Cents: 1200 } };
+    const [todays] = oldSentencesOf(readReminderFacts(JSON.stringify({ ...JSON.parse(email.facts!), totalCents: 4800 }))!);
+    expect(todays).toContain("$48.00");
+    // It stands in the greeting, as a person's name would: the email still promises the old amount.
+    const named = { ...email, body: `Hi ${todays},\n${email.body}` };
+    expect(named.body).toContain("$60.00");
+    expect(await ask(named, lowered)).toBe("what this reminder says about the payment is no longer so");
+    // An email from before the facts is asked by its words, as it always was, and that old weakness stays with it.
+    expect(await ask({ ...named, facts: null }, lowered)).toBeNull();
+  });
+
+  it("an offer that was replaced by another, and a pause whose reason changed, are no longer so", async () => {
+    const offer = await write({ membership: { offerId: "of_1", offeredMinutes: 30 } });
+    written.length = 0;
+    const pause = await write({ membership: { hostStoppedAt: AT } });
+    for (const facts of [true, false]) {
+      const offered = facts ? offer : { ...offer, facts: null };
+      expect(await ask(offered, { membership: { offerId: "of_1", offeredMinutes: 30 } })).toBeNull();
+      expect(await ask(offered, { membership: { offerId: "of_2", offeredMinutes: 30 } })).toBe("what this reminder says about the payment is no longer so");
+      expect(await ask(offered, { membership: { offerId: "of_1", offeredMinutes: 45 } })).toBe("what this reminder says about the payment is no longer so");
+      expect(await ask(offered, {})).toBe("the membership changed after this reminder was written");
+      const paused = facts ? pause : { ...pause, facts: null };
+      expect(await ask(paused, { membership: { hostStoppedAt: AT } })).toBeNull();
+      expect(await ask(paused, { membership: { hostStoppedAt: AT, pausedReason: "offer" } })).toBe("what this reminder says about the payment is no longer so");
+      expect(await ask(paused, { membership: { memberStoppedAt: AT } })).toBe("what this reminder says about the payment is no longer so");
+    }
+  });
+});

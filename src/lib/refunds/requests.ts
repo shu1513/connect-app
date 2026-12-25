@@ -15,7 +15,6 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { memberPartOf } from "@/lib/membership/part-call";
 import { isFrozen } from "@/lib/membership/rules";
-import { partChargeLabel } from "@/lib/membership/part-words";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
@@ -28,7 +27,9 @@ import { automaticAnswer } from "@/lib/quality-member/auto-answer";
 import { loadServerRecord } from "@/lib/quality-member/save";
 import { shownGrades, summarise, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import type { StillNeeded } from "@/lib/still-needed";
-import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
+import { receiverLanguages } from "@/lib/receiver-language";
+import { answerLabel, type AnswerLine } from "./email-words";
+import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder } from "./emails";
 import { CALL_NOT_FOUND, checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { refundRowsInOrder, type RefundRow } from "@/lib/home/refund-row";
@@ -432,8 +433,8 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
       // What the record gives for this charge right now, as her screen showed it: a partial refund is taken off that.
       const { choice, maxCents } = checkedAnswer(payment, input.answers, await recordCentsOf(call, payment, input.now ?? new Date(), tx));
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
-      // plans/171, part 5. (These labels go into the email with the answer.)
-      lines.push({ label: partChargeLabel(payment, memberPartId) ?? (payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself"), choice, maxCents });
+      // What the charge is called in the email with the answer: handed over by what it IS, and written there in the customer's language.
+      lines.push({ label: answerLabel(payment, memberPartId, index + 1), choice, maxCents });
     }
     await tx
       .update(schema.refundRequests)
@@ -486,12 +487,14 @@ export async function writeAnswerReminders(now: Date): Promise<void> {
     .from(schema.refundRequests)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.refundRequests.callId))
     .where(and(eq(schema.refundRequests.status, "asked"), gt(schema.refundRequests.askedAt, new Date(now.getTime() - 3 * 24 * 3_600_000))));
+  // Each reminder is written in its host's language: one look-up of receivers' languages for the whole round.
+  const languages = receiverLanguages();
   for (const { request, call } of waiting) {
     const answerBy = (await openCharges(db, call.id)).length > 0 ? (await timingOfCall(db, call, request.askedAt))?.answerBy : null;
     if (!answerBy) continue; // the money was taken: nothing left to hurry for
     const halfway = (request.askedAt.getTime() + answerBy.getTime()) / 2;
     if (now.getTime() < halfway || now >= answerBy) continue;
-    await queueRequestReminder(db, call, request, answerBy);
+    await queueRequestReminder(db, call, request, answerBy, languages);
   }
 }
 

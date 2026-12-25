@@ -22,7 +22,8 @@
  *   "fee-terms" (./fee-terms.ts); the name of the fold the rules stand behind, "Fees and how I am paid": the area
  *   "payouts" (a sentence stands once);
  * - money she owes back and her bank disputes, listed under the box: part 4 of the plan;
- * - the email about a payment her bank sent back: part 5 (./earnings-words.ts).
+ * - the email about a payment her bank sent back: the areas "payout-email" and "payout-email-terms"
+ *   (./payout-email-words.ts), written in the language of the host who receives it.
  *
  * What goes into a blank: an amount as it is written everywhere ("$29.36", "$56.16 (A$84.93)"); `{app}`, the
  * app's name; a country's name. "<when></when>": a moment, which the website's reader's own browser writes, and

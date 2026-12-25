@@ -1,5 +1,7 @@
-import { afterFreshSignIn, CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { afterFreshSignIn, CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, type KeptPhone } from "./phone-notice-rules";
+import { wordsIn } from "./words";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { PHONE_NOTICE_APP_WORDS, whySaid } from "../../../src/lib/home/phone-notice-app-words";
 
 const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", confirmed: true, ending: false, ...over });
@@ -71,10 +73,31 @@ describe("asking the phone for permission", () => {
   });
 
   it("each sentence says what the notifications are for, and nothing about money", () => {
-    for (const words of [WHY.host, WHY.customer, WHY.writer]) {
+    for (const who of ["host", "customer", "writer"] as const) {
+      const words = whySaid(wordsIn("en", "phone-notice-app"), who, "en");
       expect(words).toMatch(/^Your phone will now ask/);
       expect(words.toLowerCase()).not.toMatch(/tip|contribut|project|diary|\$/);
     }
+  });
+
+  it("the little box before the phone's own question, in English: to the letter what the app said before there were languages (plans/171, part 5, piece 5m)", () => {
+    const words = wordsIn("en", "phone-notice-app");
+    expect(words.title).toBe("Notifications");
+    expect(whySaid(words, "host", "en")).toBe(`Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.`);
+    expect(whySaid(words, "customer", "en")).toBe(`Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when your request is answered, and when your call is about to start.`);
+    expect(whySaid(words, "writer", "en")).toBe(`Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when you have a new message, and when a call is about to start.`);
+    // Its button is the sign-in screens' word.
+    expect(wordsIn("en", "sign-in").goOn).toBe("Continue");
+  });
+
+  it("Android's three channels are named as before, each from the area its words stand in, and the app's own notification says what it said", () => {
+    expect([wordsIn("en", "phone-notice-app").channelNow, wordsIn("en", "call").myCalls, wordsIn("en", "frame").messages]).toEqual(["Calls right now", "My calls", "Messages"]);
+    expect(wordsIn("en", "phone-notice-app").askingNow).toBe("Someone is asking for a call now.");
+  });
+
+  it("the app carries the area, and says it in English in every language until it is translated", () => {
+    expect(wordsIn("en", "phone-notice-app")).toBe(PHONE_NOTICE_APP_WORDS);
+    expect(wordsIn("de", "phone-notice-app")).toEqual(PHONE_NOTICE_APP_WORDS);
   });
 });
 
@@ -131,7 +154,7 @@ describe("a touched notification", () => {
   });
 
   it("the sentence for one that is over says nothing of what it was", () => {
-    expect(OVER).toBe("That notification is no longer open.");
+    expect(wordsIn("en", "phone-notice-app").over).toBe("That notification is no longer open.");
   });
 });
 

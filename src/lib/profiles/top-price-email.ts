@@ -2,30 +2,38 @@
  * The words of the email a host gets when her price came down because the founder lowered her
  * top price (plans/48). Kept apart from the sending (see emails.ts) so they can be read and
  * tested on their own.
+ *
+ * Written for the host who receives it, never in the founder's language
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5h): the sentences are the areas
+ * "payout-email" and "payout-email-terms" (src/lib/payments/payout-email-words.ts), and `said` is her words of them
+ * (src/lib/payments/payout-email-in.ts); English when left out. The amounts are written as they always were.
  */
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { PAYOUT_EMAIL_IN_ENGLISH, type PayoutEmailSaid } from "@/lib/payments/payout-email-in";
 
 const dollars = moneyText;
 
-export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number }, url: string): { subject: string; text: string } {
+export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number }, url: string, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, language } = said;
   const top = dollars(change.topPricePer15Cents);
   return {
-    subject: `Your price on ${APP_NAME} is now ${top} per 15 minutes`,
+    subject: say(terms.topPriceSubject, { app: APP_NAME, top }, language),
     text: [
-      `Hi ${host.name},`,
+      said.frame.hi(host.name),
       "",
-      `The highest price your ${APP_NAME} page can charge has changed: it is now ${top} per 15 minutes.`,
+      say(terms.topPriceChanged, { app: APP_NAME, top }, language),
       "",
-      `Your price was ${dollars(change.priceWas)} per 15 minutes, which is more than that, so we have set it to ${top}. New requests are at the new price. Requests and calls already made keep the price they were made at.`,
+      say(terms.topPriceWas, { was: dollars(change.priceWas), top }, language),
       "",
-      `You can change your price on your Hosting page. The highest it can be is ${top} per 15 minutes:`,
+      say(terms.topPriceChange, { top }, language),
       `${url}/host`,
       "",
-      `If you have a question about this, write to ${SUPPORT_EMAIL}. A person reads it.`,
+      say(email.topPriceQuestion, { supportEmail: SUPPORT_EMAIL }, language),
       "",
-      `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
+      said.frame.footer(),
     ].join("\n"),
   };
 }

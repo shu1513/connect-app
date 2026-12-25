@@ -2,22 +2,31 @@
  * The emails around a refund request and a refund. Each is written in the
  * same database step as the thing it reports (see queueEmail), so none is
  * lost or sent twice.
+ *
+ * Each is written in the language of the person who RECEIVES it
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5e): the host's for what she is told, the
+ * customer's for what he is told, whoever pressed and also when the always-on helper writes. A person's language
+ * is read beside their time zone (`peopleOf`) and asked of `receiverLanguages`. The sentences are the areas
+ * "refund-email" and "refund-email-terms" (./email-sentences.ts); ./email-words.ts picks and fills them. An email
+ * stays as it was written: a later try sends the same words.
  */
 import { queueNotice } from "@/lib/notifications/phone-notices";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { isAnswered } from "./requests";
-import { moneyText } from "@/lib/format";
-import { autoNotice, type AutoAnswer } from "@/lib/quality-member/words";
+import type { AutoAnswer } from "@/lib/quality-member/words";
+import { receiverLanguages, type ReceiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { APP_NAME } from "@/lib/home/app-name";
+import { refundEmailSaid } from "./email-said";
+import { answerEmail, autoCustomerEmail, autoHostEmail, closedEmail, refundEmail, reminderEmail, requestEmail, timeBackEmail, type AnswerLine } from "./email-words";
+
+export type { AnswerLine };
 
 type Writer = Pick<typeof db, "insert" | "select">;
-type Person = { id: string; name: string; email: string; timeZone: string | null };
-
-const money = moneyText;
+/** `language`: the one kept on the account, read beside the time zone: what the email to this person is written in is asked of `receiverLanguages`. */
+type Person = { id: string; name: string; email: string; timeZone: string | null; language: string | null };
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -26,7 +35,7 @@ function appUrl(): string {
 /** The host and the customer of a call, with the host's name as customers know it. */
 async function peopleOf(tx: Writer, call: { hostId: string; customerId: string }): Promise<{ host: Person; customer: Person; hostName: string } | null> {
   const rows = await tx
-    .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone })
+    .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language })
     .from(schema.user)
     .where(inArray(schema.user.id, [call.hostId, call.customerId]));
   const host = rows.find((row) => row.id === call.hostId);
@@ -53,7 +62,6 @@ async function paidHow(tx: Writer, callId: string): Promise<"card" | "membership
   return own.dispute === "open" || own.dispute === "lost" ? "frozen" : "membership";
 }
 const results = (call: CallRef) => `${appUrl()}/calls/${call.id}/results`;
-const quoted = (label: string, text: string | null | undefined) => (text?.trim() ? `\n${label}\n"${text.trim()}"\n` : "");
 
 /**
  * "Your refund request has an answer", on the customer's phones (plans/45-phone-apps/12-notifications.md):
@@ -80,103 +88,78 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
   const found = await peopleOf(tx, call);
   if (!found) return;
   const { host, customer } = found;
-  const how = await paidHow(tx, call.id);
-  const deadline =
-    how === "frozen"
-      ? `This call was paid from the customer's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`
-      : how === "membership"
-        ? money === "taken"
-          ? "This call was paid from the customer's membership, and its time has already been used. You can give time back, or say no."
-          : money === "being_decided"
-            ? `This call was paid from the customer's membership. What it uses is still being decided (its record is under review at ${APP_NAME}), so there is nothing for you to answer yet. The call's page shows when there is.`
-            : `This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by ${whenFor(host, money.answerBy)}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`
-        : money === "taken"
-          ? "The money for this call has already been taken. You can give a refund, or say no."
-          : money === "being_decided"
-            ? `The charge for this call is still being decided (its record is under review at ${APP_NAME}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.`
-            : `Answer by ${whenFor(host, money.answerBy)}.`;
+  const paid = await paidHow(tx, call.id);
+  // Written for the host, in her language: the customer is the one who pressed.
+  const said = refundEmailSaid(await receiverLanguages(tx).of(host));
   const told = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
-    subject: `${customer.name} asked for a refund`,
-    text: `${customer.name} asked for a refund for your call on ${whenFor(host, call.startsAt)}.\n\nReason: ${request.reason === "connection" ? "Connection issue." : "Something else."}\n${quoted("What they wrote:", request.note)}\n${deadline}\n\nYou can collect this call's money once you have answered.\n\nAnswer here:\n${results(call)}\n`,
+    ...requestEmail(said, { host, customerName: customer.name, startsAt: call.startsAt, reason: request.reason, note: request.note, paid, money, page: results(call) }),
   });
   // On her phones too (plans/45-phone-apps/12-notifications.md): looked at again before it is sent, and not sent once answered.
   if (told) await queueNotice(tx, { to: host.id, kind: "refund_asked", key: `refund-request:${request.id}:host`, aboutId: request.id });
 }
 
-/** To the host, once, halfway through their time. */
-export async function queueRequestReminder(tx: Writer, call: CallRef, request: { id: string }, answerBy: Date): Promise<void> {
+/**
+ * To the host, once, halfway through their time. `languages`: the helper's round makes one look-up of receivers'
+ * languages and hands it to every reminder of the round; without one, this step's own.
+ */
+export async function queueRequestReminder(tx: Writer, call: CallRef, request: { id: string }, answerBy: Date, languages: ReceiverLanguages = receiverLanguages(tx)): Promise<void> {
   const found = await peopleOf(tx, call);
   if (!found) return;
-  const how = await paidHow(tx, call.id);
+  const paid = await paidHow(tx, call.id);
   // Nothing of a month that is disputed at the bank moves, so there is nothing to hurry for.
-  if (how === "frozen") return;
-  const what =
-    how === "membership"
-      ? `If you answer by ${whenFor(found.host, answerBy)}, you can still give a full or partial refund, and what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.`
-      : `Answer by ${whenFor(found.host, answerBy)}.`;
+  if (paid === "frozen") return;
+  const said = refundEmailSaid(await languages.of(found.host));
   await queueEmail(tx, {
     to: found.host.email,
     key: `refund-request:${request.id}:reminder`,
     expiresAt: answerBy,
-    subject: `A refund request is waiting for your answer`,
-    text: `${found.customer.name} asked for a refund for your call on ${whenFor(found.host, call.startsAt)}, and you have not answered yet.\n\n${what}\n\nAnswer here:\n${results(call)}\n`,
+    ...reminderEmail(said, { host: found.host, customerName: found.customer.name, startsAt: call.startsAt, paid, answerBy, page: results(call) }),
   });
 }
-
-export type AnswerLine = { label: string; choice: "full" | "less" | "nothing"; maxCents: number | null };
 
 /** To the customer: the answer given before the money was taken. */
 export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id: string }, input: { by: "host" | "admin"; lines: AnswerLine[]; message: string | null }): Promise<void> {
   const found = await peopleOf(tx, call);
   if (!found) return;
   const who = input.by === "admin" ? APP_NAME : found.hostName;
-  const said = (line: AnswerLine) =>
-    line.choice === "nothing" ? "full refund" : line.choice === "less" ? `partial refund: no more than ${money(line.maxCents ?? 0)} is charged` : "no refund";
-  const lines = input.lines.length === 1 ? `Answer: ${said(input.lines[0])}.` : input.lines.map((line) => `- ${line.label}: ${said(line)}.`).join("\n");
   // For a call paid from a membership: where what is not charged goes, said as it is.
-  const how = await paidHow(tx, call.id);
-  const membership =
-    how === "frozen"
-      ? `\nThis call was paid from your membership, and that month's payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves. The answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.\n`
-      : how === "membership"
-        ? "\nThis call was paid from your membership. What is refunded goes back to your membership as time, or to your card once that month can no longer be booked from.\n"
-        : "";
+  const paid = await paidHow(tx, call.id);
+  // Written for the customer, in his language: the host (or the founder) is the one who answered.
+  const said = refundEmailSaid(await receiverLanguages(tx).of(found.customer));
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund-request:${request.id}:answer`,
-    subject: `${who} answered your refund request`,
-    text: `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}.\n\n${lines}\n${membership}${quoted(`Message from ${who}:`, input.message)}\nThe exact amount is on the call's page:\n${results(call)}\n`,
+    ...answerEmail(said, { customer: found.customer, who, startsAt: call.startsAt, lines: input.lines, paid, message: input.message, page: results(call) }),
   });
   if (told) await answeredNotice(tx, found.customer.id, request.id);
 }
 
 /**
  * The app answered a request by itself (plans/77-bad-connection-refund.md, decision 8): both people are
- * told at once, with the reason and the record, in the same words as on the call's page. To the customer
- * under the key of an answer, to the host under the key of the invitation to answer, so that neither can
- * also be sent for this request. On their phones too: the customer's "your request has an answer", and
- * for the host a notice of its own, since nothing waits for her answer.
+ * told at once, with the reason and the record, in the same words as on the call's page, each in their own
+ * language. To the customer under the key of an answer, to the host under the key of the invitation to answer,
+ * so that neither can also be sent for this request. On their phones too: the customer's "your request has an
+ * answer", and for the host a notice of its own, since nothing waits for her answer.
  */
 export async function queueAutoAnswer(tx: Writer, call: CallRef, request: { id: string }, saved: AutoAnswer): Promise<void> {
   const found = await peopleOf(tx, call);
   if (!found) return;
   const { host, customer } = found;
   const membership = (await paidHow(tx, call.id)) !== "card";
-  const lines = (role: "host" | "customer") => autoNotice({ role, names: { host: role === "customer" ? found.hostName : host.name, customer: customer.name }, saved, membership, writeTo: SUPPORT_EMAIL }).join("\n\n");
+  const languages = receiverLanguages(tx);
+  const shared = { startsAt: call.startsAt, saved, membership, writeTo: SUPPORT_EMAIL, page: results(call), customerName: customer.name };
   const told = await queueEmail(tx, {
     to: customer.email,
     key: `refund-request:${request.id}:answer`,
-    subject: "Your refund request was answered: this call is not charged",
-    text: `About your call with ${found.hostName} on ${whenFor(customer, call.startsAt)}.\n\n${lines("customer")}\n\nThe call's page:\n${results(call)}\n`,
+    ...autoCustomerEmail(refundEmailSaid(await languages.of(customer)), { ...shared, customer, hostName: found.hostName }),
   });
   if (told) await answeredNotice(tx, customer.id, request.id);
   const toldHost = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
-    subject: `${APP_NAME}'s app decided a refund request: your call with ${customer.name} is not charged`,
-    text: `About your call with ${customer.name} on ${whenFor(host, call.startsAt)}.\n\n${lines("host")}\n\nThe call's page:\n${results(call)}\n\nTest your connection:\n${appUrl()}/connection-test\n`,
+    ...autoHostEmail(refundEmailSaid(await languages.of(host)), { ...shared, host, hostName: host.name, testPage: `${appUrl()}/connection-test` }),
   });
   if (toldHost) await queueNotice(tx, { to: host.id, kind: "refund_decided", key: `refund-decided:${request.id}:host`, aboutId: request.id });
 }
@@ -186,11 +169,11 @@ export async function queueClosedEmail(tx: Writer, call: CallRef, request: { id:
   const found = await peopleOf(tx, call);
   if (!found) return;
   const who = input.by === "admin" ? APP_NAME : found.hostName;
+  const said = refundEmailSaid(await receiverLanguages(tx).of(found.customer));
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund-request:${request.id}:${input.how}`,
-    subject: input.how === "declined" ? `${who} answered your refund request` : "Your refund request was closed",
-    text: `${input.how === "declined" ? `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}: no refund is given.` : `${APP_NAME} closed your refund request for the call on ${whenFor(found.customer, call.startsAt)}. No refund is given through this request.`}\n${quoted(`Message from ${who}:`, input.message)}\nThe call's page:\n${results(call)}\n`,
+    ...closedEmail(said, { customer: found.customer, how: input.how, who, startsAt: call.startsAt, message: input.message, page: results(call) }),
   });
   if (told) await answeredNotice(tx, found.customer.id, request.id);
 }
@@ -205,11 +188,11 @@ export async function queueRefundEmail(tx: Writer, refund: { id: string; payment
   const found = row ? await peopleOf(tx, row) : null;
   if (!row || !found) return;
   const who = refund.decidedAs === "admin" ? APP_NAME : found.hostName;
+  const said = refundEmailSaid(await receiverLanguages(tx).of(found.customer));
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
-    subject: `A refund of ${money(refund.amountCents)} is on its way to you`,
-    text: `${who} refunded ${money(refund.amountCents)} for your call on ${whenFor(found.customer, row.startsAt)}. Your bank usually shows it within 5 to 10 days.\n${quoted(`Message from ${who}:`, refund.reason)}\nThe call's page:\n${results(row)}\n`,
+    ...refundEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, startsAt: row.startsAt, message: refund.reason, page: results(row) }),
   });
   // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
   if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);
@@ -229,20 +212,11 @@ export async function queueTimeBackEmail(tx: Writer, refund: { id: string; payme
   const found = row ? await peopleOf(tx, row) : null;
   if (!row || !found) return;
   const who = refund.decidedAs === "admin" ? APP_NAME : found.hostName;
-  const amount = money(refund.amountCents);
-  const when = whenFor(found.customer, row.startsAt);
+  const said = refundEmailSaid(await receiverLanguages(tx).of(found.customer));
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
-    subject: to === "free" ? `${amount} of membership time is back in your membership` : `${amount} of your membership will be paid back to your card`,
-    text:
-      (to === "free"
-        ? `${who} gave back ${amount} of the membership time your call on ${when} used. It is back in your membership and can be booked again until your month ends.`
-        : refund.afterCollection
-          ? // Given back after the host had collected (plans/50-part-2-member-time-owed-back.md): to the card, also while the month can still be booked from.
-            `${who} gave back ${amount} of the membership time your call on ${when} used. The money for it is paid back to your card (it does not go back into your membership). Once it is sent, your bank usually shows it within 5 to 10 days.`
-          : `${who} gave back ${amount} of the membership time your call on ${when} used. That month can no longer be booked from, so the money is paid back to your card. Your bank usually shows it within 5 to 10 days.`) +
-      `\n${quoted(`Message from ${who}:`, refund.reason)}\nThe call's page:\n${results(row)}\n`,
+    ...timeBackEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, startsAt: row.startsAt, to, afterCollection: refund.afterCollection === true, message: refund.reason, page: results(row) }),
   });
   // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
   if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);

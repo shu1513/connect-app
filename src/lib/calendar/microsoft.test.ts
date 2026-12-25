@@ -12,13 +12,13 @@ describe("Connect Outlook: what Microsoft is sent (plans/145, part 4)", () => {
   });
 
   it("writes an event with no guest, no address of anybody and nothing about money, in world time", () => {
-    const body = microsoftEventBody({ transactionId: "t", title: "Call with Maya Lopez (Creator Blvd)", startsAt: new Date("2026-12-23T22:00:00Z"), endsAt: new Date("2026-12-23T22:30:00Z"), page: "https://creatorblvd.com/calls/abc" });
+    const body = microsoftEventBody({ transactionId: "t", title: "Call with Maya Lopez (Creator Blvd)", sentence: "To move or cancel this call, open it on Creator Blvd.", startsAt: new Date("2026-12-23T22:00:00Z"), endsAt: new Date("2026-12-23T22:30:00Z"), page: "https://creatorblvd.com/calls/abc" });
     expect(body.subject).toBe("Call with Maya Lopez (Creator Blvd)");
     expect(body.start).toEqual({ dateTime: "2026-12-23T22:00:00", timeZone: "UTC" });
     expect(body.end).toEqual({ dateTime: "2026-12-23T22:30:00", timeZone: "UTC" });
     expect(body.location).toEqual({ displayName: "https://creatorblvd.com/calls/abc" });
     expect(body.body.contentType).toBe("text");
-    expect(body.body.content.endsWith("\nhttps://creatorblvd.com/calls/abc")).toBe(true);
+    expect(body.body.content).toBe("To move or cancel this call, open it on Creator Blvd.\nhttps://creatorblvd.com/calls/abc");
     expect(Object.keys(body).sort()).toEqual(["body", "end", "location", "start", "subject", "transactionId"]);
     expect(JSON.stringify(body)).not.toMatch(/@|\$|attendee/i);
   });

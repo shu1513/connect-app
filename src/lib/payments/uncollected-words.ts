@@ -20,11 +20,19 @@
  * A host who deleted her account has an opening of its own and no line that sends her to a page:
  * she can no longer sign in. It names a collection charge only when one was
  * really taken (25 cents or less is sent whole, with no charge).
+ *
+ * Each is written for the host who receives it, in her language
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5h): the sentences are the areas
+ * "payout-email" and "payout-email-terms" (./payout-email-words.ts), and the last argument of each function is her
+ * words of them (./payout-email-in.ts). Left out, it is English, to the letter what these emails always wrote.
  */
 
 import { EARNINGS_IN_ENGLISH } from "./earnings-lines";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS } from "./pay-way";
+import { PAYOUT_EMAIL_IN_ENGLISH, quotedIn, type PayoutEmailSaid } from "./payout-email-in";
+import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "./payout-email-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
 
 export type UncollectedFacts = {
   /** Confirmed as sent to her Stripe payout account, written out: "$79.75". Null when nothing was. */
@@ -48,54 +56,48 @@ export type UncollectedFacts = {
   ownAccount?: boolean;
 };
 
-/** Why Connect had the earnings in a host's own Stripe account paid to her bank: a share had waited there for 75 days. */
-const WAITED_OPENING = `Some of your earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.`;
-
-/** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
-const SILENT_OPENING =
-  `You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).`;
-
-export function uncollectedWords(facts: UncollectedFacts): { subject: string; text: string } {
+export function uncollectedWords(facts: UncollectedFacts, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, box, language } = said;
   const open = Boolean(facts.checking || facts.checkingCharge);
   const lines: string[] = [];
+  // Why Connect sent them: she deleted her account; a share had waited 75 days in her own Stripe account; or she
+  // has given no sign of life for 90 days.
   lines.push(
     facts.deleted
-      ? `You deleted your ${APP_NAME} account. This is about earnings you had not collected.`
+      ? say(email.deletedOpening, { app: APP_NAME }, language)
       : facts.ownAccount
-        ? WAITED_OPENING
-        : SILENT_OPENING,
+        ? say(terms.waitedOpening, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language)
+        : say(terms.silentOpening, { app: APP_NAME }, language),
     "",
   );
   if (facts.sent) {
-    lines.push(facts.ownAccount ? `Paid to your bank from your own Stripe account: ${facts.sent}.` : `Sent to your Stripe payout account: ${facts.sent}, in US dollars.`);
-    if (facts.charge) lines.push(`The collection charge that was taken: ${facts.charge}. The amount above is what was sent after it.`);
-  } else if (open) lines.push("Nothing is confirmed as sent yet.");
-  else lines.push(facts.deleted ? "Nothing was sent." : "Nothing was sent, and no collection charge was taken.");
-  if (facts.notSent) lines.push(`Not sent in this collection: ${facts.notSent}.`);
+    lines.push(facts.ownAccount ? say(terms.paidOwn, { amount: facts.sent }, language) : say(terms.sent, { amount: facts.sent }, language));
+    if (facts.charge) lines.push(say(terms.chargeTaken, { charge: facts.charge }, language));
+  } else if (open) lines.push(say(box.nothingConfirmed, {}, language));
+  else lines.push(facts.deleted ? say(terms.nothingSent, {}, language) : say(box.nothingSent, {}, language));
+  if (facts.notSent) lines.push(say(terms.notSent, { amount: facts.notSent }, language));
   if (facts.checking) {
+    // One whole sentence for each reading: with or without the charge it carries, and where the money is if it went through.
     lines.push(
-      `Still being checked: ${facts.checking}${facts.checkingCharge ? `, with a collection charge of ${facts.checkingCharge}` : ""}. We have no clear answer from Stripe for it yet. If it went through, it is ${facts.ownAccount ? "on its way to your bank" : "in your Stripe payout account"}.`,
+      facts.checkingCharge
+        ? say(facts.ownAccount ? terms.checkingOwnWithCharge : terms.checkingWithCharge, { amount: facts.checking, charge: facts.checkingCharge }, language)
+        : say(facts.ownAccount ? terms.checkingOwn : terms.checking, { amount: facts.checking }, language),
     );
   } else if (facts.checkingCharge) {
-    lines.push(`Still being checked: a collection charge of ${facts.checkingCharge}. We do not know yet whether it is taken.`);
+    lines.push(say(terms.chargeChecking, { charge: facts.checkingCharge }, language));
   }
   if (facts.deleted) {
-    if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
+    if (facts.notSent) lines.push(say(terms.tryAgainDeleted, {}, language));
   } else {
-    if (facts.notSent) lines.push(facts.ownAccount ? "We try again by ourselves, about once a day." : "If you have not used your account by then, we try again in about 30 days.");
-    if (facts.notSent || open) lines.push('"My earnings" on your Hosting page shows what is yours to collect now.');
+    if (facts.notSent) lines.push(say(facts.ownAccount ? terms.tryAgainDaily : terms.tryAgainSilent, {}, language));
+    if (facts.notSent || open) lines.push(say(email.lookAtEarnings, { earnings: quotedIn(said, said.names.earnings, email.lookAtEarnings, PAYOUT_EMAIL.lookAtEarnings) }, language));
   }
   if ((facts.sent || facts.checking) && !facts.ownAccount) {
-    lines.push(
-      "",
-      facts.abroad
-        ? "Stripe pays what it received to your bank account. If your bank account is not in US dollars, Stripe turns the dollars into your own money when it pays your bank, at its exchange rate of that moment."
-        : "Stripe pays what it received to your bank account.",
-    );
+    lines.push("", say(facts.abroad ? terms.stripePaysAbroad : terms.stripePays, {}, language));
   }
-  if (!facts.deleted) lines.push("", 'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.');
+  if (!facts.deleted) lines.push("", say(terms.collectYourself, { button: quotedIn(said, said.names.collect, terms.collectYourself, PAYOUT_EMAIL_TERMS.collectYourself) }, language));
   return {
-    subject: facts.sent ? `We sent you your earnings: ${facts.sent}` : open ? "We are sending you your earnings" : "We tried to send you your earnings",
+    subject: facts.sent ? say(email.sentSubject, { amount: facts.sent }, language) : say(open ? email.sendingSubject : email.triedSubject, {}, language),
     text: lines.join("\n"),
   };
 }
@@ -114,16 +116,11 @@ export const STARTED_BY_CONNECT_OWN_ACCOUNT = EARNINGS_IN_ENGLISH.startedByApp(t
  * her payout account is not ready (plans/79, decision 11). Only what the app knows: `reason` says whether she has no
  * payout account at all or has one that is not ready. It asks for no address.
  */
-export function couldNotSendWords(facts: { amount: string; reason: "no_account" | "not_ready" }): { subject: string; text: string } {
+export function couldNotSendWords(facts: { amount: string; reason: "no_account" | "not_ready" }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, language } = said;
   return {
-    subject: "We could not send you your earnings",
-    text: [
-      `You have ${facts.amount} waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`,
-      "",
-      facts.reason === "no_account" ? "You have not set up a payout account yet." : "Your payout account at Stripe, the company that pays your bank, is not ready.",
-      "",
-      "The money stays yours. Sign in and look at your payout details on your Hosting page. While you do not use your account, we try again about once a month. We do not write to you about this again while nothing changes.",
-    ].join("\n"),
+    subject: say(email.couldNotSendSubject, {}, language),
+    text: [say(terms.couldNotSend, { amount: facts.amount, app: APP_NAME }, language), "", say(facts.reason === "no_account" ? email.noAccount : email.accountNotReady, {}, language), "", say(terms.staysYours, {}, language)].join("\n"),
   };
 }
 
@@ -132,9 +129,10 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
  * (plans/79-silent-host-is-sent-her-earnings.md, decision 5). It asks for nothing but a sign-in, and never for an
  * address. The same words both times. It says what happens after 90 days, as the Host Agreement does (section 7.7).
  */
-export function earningsReminderWords(facts: { name: string; amount: string; link: string }): { subject: string; text: string } {
+export function earningsReminderWords(facts: { name: string; amount: string; link: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, language } = said;
   return {
-    subject: `You have ${facts.amount} waiting at ${APP_NAME}`,
-    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at ${APP_NAME}. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents."].join("\n"),
+    subject: say(email.waitingSubject, { amount: facts.amount, app: APP_NAME }, language),
+    text: [said.frame.hi(facts.name), "", say(email.waiting, { amount: facts.amount, app: APP_NAME }, language), facts.link, "", say(terms.afterNinetyDays, {}, language)].join("\n"),
   };
 }

@@ -16,7 +16,6 @@
  * and nothing Microsoft wrote is logged either.
  */
 import { createHash } from "node:crypto";
-import { CALENDAR_SENTENCE } from "./ics";
 import { calendarKeySecret } from "./key-lock";
 import { form, notDone, send, siteOrigin, standInOf, switchedOnFor, text, withKey } from "./outside";
 
@@ -87,7 +86,7 @@ export function microsoftCalendarLoginUrl(input: { settings: MicrosoftCalendarSe
 export const microsoftTransactionId = (callId: string, userId: string, connectedAt: Date): string => createHash("sha256").update(`calendar-event:${callId}:${userId}:${connectedAt.getTime()}`).digest("hex");
 
 /** What an event says (rule 6 of the plan's overview). Nothing about money, and nobody's address. */
-export type MicrosoftEvent = { transactionId: string; title: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
+export type MicrosoftEvent = { transactionId: string; title: string; /** The one sentence of the event, in the language the title is in (./entry-words.ts). */ sentence: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
 
 /** A moment in world time, the way Microsoft takes it: the time without a zone, and the zone named beside it. */
 const moment = (at: Date) => ({ dateTime: at.toISOString().slice(0, 19), timeZone: "UTC" });
@@ -96,7 +95,7 @@ const moment = (at: Date) => ({ dateTime: at.toISOString().slice(0, 19), timeZon
 export const microsoftEventBody = (event: MicrosoftEvent) => ({
   subject: event.title,
   // The address stands under the sentence too, as in the emails' file.
-  body: { contentType: "text", content: `${CALENDAR_SENTENCE}\n${event.page}` },
+  body: { contentType: "text", content: `${event.sentence}\n${event.page}` },
   location: { displayName: event.page },
   start: moment(event.startsAt),
   end: moment(event.endsAt),

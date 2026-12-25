@@ -29,8 +29,10 @@ import { accountOfCollection, unansweredCollectionsOf } from "./collect";
 import { cameBackWords } from "./earnings-words";
 import { goneOfReturned, HELD, withTurn } from "./own-account-collect";
 import { ownMoneyText } from "./own-money";
+import { emailOnlyText } from "./payout-email-in";
+import { payoutEmailSaid } from "./payout-email-said";
 import { stripe } from "./stripe";
-import { APP_NAME } from "@/lib/home/app-name";
+import { receiverLanguages } from "@/lib/receiver-language";
 
 const collections = schema.collections;
 
@@ -104,17 +106,20 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
         .returning({ id: collections.id });
       if (written.length === 0) return;
       const [host] = await tx
-        .select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt })
+        .select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt, language: schema.user.language })
         .from(schema.user)
         .where(eq(schema.user.id, collection.hostId));
       if (!host) return;
       const key = `collection:${collection.id}:came-back:${payout.id}`;
-      const told = cameBackWords({ amount: ownMoneyText({ amount: collection.ownAmount!, currency: collection.ownCurrency! }), deleted: host.deletedAt !== null, supportEmail: SUPPORT_EMAIL });
+      // Written in HER language (plans/171, piece 5h): the helper has no reader of its own.
+      const language = await receiverLanguages(tx).of(host);
+      const said = payoutEmailSaid(language);
+      const told = cameBackWords({ amount: ownMoneyText({ amount: collection.ownAmount!, currency: collection.ownCurrency! }), deleted: host.deletedAt !== null, supportEmail: SUPPORT_EMAIL }, said);
       if (host.deletedAt) {
         // A host who deleted the account has no messages any more: an email, while the address is still kept.
-        if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
+        if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: emailOnlyText(told.text, said) });
       } else {
-        await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+        await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host", language });
       }
     });
     return;

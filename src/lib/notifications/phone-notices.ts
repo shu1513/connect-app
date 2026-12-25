@@ -7,6 +7,9 @@
  * - A notification is written in the same database step as its event, beside the event's email,
  *   at a fixed list of places and nowhere else. It holds no words: each kind's words are fixed
  *   and name nobody (phone-words.ts).
+ * - The words are chosen when a row is handed over, in the language of the account it goes to
+ *   (plans/171-the-app-in-your-language/05-emails-and-notices.md, rule 11): the person's kept
+ *   language while the founder has it open, English otherwise. A row keeps no language either.
  * - Before a row is handed over, it is looked at once more: is this still that person's phone,
  *   does the sign-in still stand, is the thing it is about still so. What is over is not sent.
  * - A message the service took is not a phone that rang. Nothing here, and nothing anywhere in
@@ -21,14 +24,17 @@ import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dueCheckInAbout } from "@/lib/people/check-ins";
 import { owedPaymentOf } from "@/lib/payments/owing";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
+import { words as wordsOf } from "@/words/areas";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
-import { isNoticeKind, MESSAGE_ALERT_WAIT_MS, NOTICE_CHANNELS, noticeWords, NOW_SOUND, WROTE_OPENED, type NoticeKind, type WroteCause } from "./phone-words";
+import { isNoticeKind, MESSAGE_ALERT_WAIT_MS, NOTICE_CHANNELS, noticeWords, NOW_SOUND, wroteOpened, type NoticeKind, type NoticeSaid, type WroteCause } from "./phone-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Writer = Pick<typeof db, "select" | "insert">;
@@ -154,16 +160,28 @@ export async function inACall(userId: string, now: Date): Promise<boolean> {
 /** How long a reminder's notification is put back for while she is in a call. */
 const IN_CALL_WAIT_MS = 2 * 60_000;
 
-/** Is the phone still that person's, and does the sign-in it was registered in still stand? */
-async function phoneStands(row: PhoneNotice, now: Date): Promise<AppPhone | null> {
+/**
+ * The words a notification is written from, in one language (the areas "phone-notice" and "phone-notice-app"):
+ * English wherever a sentence has no translation that is up to date.
+ */
+function noticeSaid(language: Language): NoticeSaid {
+  return { notice: wordsOf(language, "phone-notice"), app: wordsOf(language, "phone-notice-app"), language };
+}
+
+/**
+ * Is the phone still that person's, and does the sign-in it was registered in still stand? Answers with the phone
+ * and, read in the same look at the person's account, the language the account keeps (what the notification is
+ * written in is worked out from it by the caller).
+ */
+async function phoneStands(row: PhoneNotice, now: Date): Promise<{ phone: AppPhone; account: { language: string | null } } | null> {
   const [phone] = await db.select().from(phones).where(eq(phones.id, row.phoneId));
   if (!phone || phone.endedAt || phone.userId !== row.userId) return null;
   const [signIn] = await db
-    .select({ id: schema.session.id })
+    .select({ id: schema.session.id, language: schema.user.language })
     .from(schema.session)
     .innerJoin(schema.user, eq(schema.user.id, schema.session.userId))
     .where(and(eq(schema.session.id, phone.sessionId), eq(schema.session.userId, row.userId), gt(schema.session.expiresAt, now), isNull(schema.user.closedAt)));
-  return signIn ? phone : null;
+  return signIn ? { phone, account: { language: signIn.language } } : null;
 }
 
 /** Is what the notification is about still so, for that person? Asked before sending, and again when it is touched. */
@@ -532,6 +550,9 @@ const settle = (row: PhoneNotice, values: Partial<typeof notices.$inferInsert>) 
  * Each row is looked at and handed over by itself, at the real clock of that moment: nothing that
  * was looked at waits in memory while other rows are looked at, so a phone that changed hands or a
  * request that was answered a moment ago is not sent to. Returns how many the service took.
+ *
+ * Each is written in the language of the account it goes to, as the account keeps it at this moment. (The
+ * founder's list of open languages is read at most once in a round, and not at all for an English account.)
  */
 export async function deliverPhoneNotices(now: Date, transport?: Transport, only?: Only): Promise<number> {
   const mine = only ? inArray(notices.userId, only.userIds) : undefined;
@@ -541,6 +562,8 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
     .where(and(or(eq(notices.status, "queued"), and(eq(notices.status, "sending"), lte(notices.leaseUntil, now))), lte(notices.expiresAt, now), mine));
   if (!transport && !phoneNoticesConfigured()) return 0;
   const service = transport ?? expoTransport;
+  // The receiver's language: one look-up for this round, asked for each row outside any database step.
+  const languages = receiverLanguages();
 
   let taken = 0;
   for (let handled = 0; handled < BATCH; handled++) {
@@ -552,7 +575,8 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       await settle(row, { status: "expired" });
       continue;
     }
-    const phone = await phoneStands(row, at);
+    const stands = await phoneStands(row, at);
+    const phone = stands?.phone ?? null;
     // Her reminder to check in waits while she is in a call (plans/158; the founder, 19 December 2026): it was not
     // written during one, and one that is sent late (the service was busy) is put back, not given up.
     if (phone && row.kind === "check_in" && (await inACall(row.userId, at))) {
@@ -563,7 +587,8 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       await settle(row, { status: "not_wanted", lastError: phone ? "no longer so at the moment of sending" : "the phone or its sign-in no longer stands" });
       continue;
     }
-    const words = noticeWords(row.kind, row.variant);
+    // Written now, in the account's language: the row kept the event, not the words.
+    const words = noticeWords(row.kind, row.variant, noticeSaid(await languages.of(stands?.account)));
     const attempts = row.attempts + 1;
     let answer;
     try {
@@ -694,8 +719,11 @@ export type NoticeTarget =
  * sent to, or null. Null for somebody else's, for one sent to another registration (another
  * person has since signed in on that phone, this person signed in afresh, or it went to another
  * phone of theirs), and for one whose event is over. The caller says the same for all of these.
+ *
+ * `language`: the asker's, as the door for the apps worked it out. Only "… has written to you" answers with a
+ * sentence; it is said in that language, like everything else the app is sent to show. English when left out.
  */
-export async function noticeFor(person: { id: string; sessionId: string }, phoneId: string, noticeId: string, now: Date): Promise<NoticeTarget | null> {
+export async function noticeFor(person: { id: string; sessionId: string }, phoneId: string, noticeId: string, now: Date, language: Language = ENGLISH): Promise<NoticeTarget | null> {
   if (!IS_ID.test(noticeId) || !IS_ID.test(phoneId)) return null;
   const [found] = await db
     .select({ notice: notices, phone: phones })
@@ -766,7 +794,7 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       // Times that were proposed, and what became of them (plans/131, part 3): the proposal's own screen says how it stands.
       if (found.notice.variant === "proposed" || found.notice.variant === "proposal_none" || found.notice.variant === "call_moved" || found.notice.variant === "proposal_ran_out") return { screen: "proposal", id: found.notice.aboutId! };
       // The apps have no screen for the other messages: the app says where the message can be read.
-      return { screen: "wrote", words: WROTE_OPENED };
+      return { screen: "wrote", words: wroteOpened(noticeSaid(language)) };
     }
     case "new_message":
     case "host_available":

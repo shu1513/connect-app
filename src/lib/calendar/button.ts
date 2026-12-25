@@ -16,15 +16,20 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import { markFor } from "@/lib/app-door/mark";
-import { CALENDAR_SENTENCE, calendarFile } from "./ics";
+import { calendarFile } from "./ics";
 
-/** What the button adds: one person's own entry of one call. The same words as in the emails' file (ics.ts). */
+/**
+ * What the button adds: one person's own entry of one call. The same words as in the emails' file (ics.ts), in the
+ * person's own language (./entry-words.ts; plans/171, part 5, piece 5n).
+ */
 export type CalendarEntry = {
   /** The call's own number for this person (`calendarUid`), the same as in the emails' file. */
   uid: string;
   /** How often the call has moved. */
   count: number;
   title: string;
+  /** The one sentence of the entry, in the language the title is in. */
+  sentence: string;
   startsAt: Date;
   endsAt: Date;
   /** The web address of the call's page. */
@@ -32,7 +37,7 @@ export type CalendarEntry = {
 };
 
 /** The sentence, and the call's web address under it: what the file's entry says too. */
-const details = (entry: CalendarEntry): string => `${CALENDAR_SENTENCE}\n${entry.page}`;
+const details = (entry: CalendarEntry): string => `${entry.sentence}\n${entry.page}`;
 
 /** A moment in world time with its seconds and no thousandths: 2026-12-23T22:00:00Z. */
 const moment = (at: Date): string => at.toISOString().replace(/\.\d{3}Z$/, "Z");

@@ -22,17 +22,21 @@
  * the secret that locks the stored keys, it does nothing for that service's people.
  *
  * A calendar's answer never changes a booking or money, and nothing is read from anybody's calendar.
+ *
+ * An entry is written in the language of the person whose calendar it is, as an email to them is (plans/171,
+ * part 5, piece 5n), and kept as written: a move sets only its time anew, so its words stay what they were when it
+ * was first written, also after the person chose another language.
  */
 import { and, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { CalendarConnection } from "@/db/schema";
 import { otherNameOf } from "@/lib/call-page/other-name";
 import { appUrl } from "@/lib/messages/messages";
+import { receiverLanguages, type ReceiverLanguages } from "@/lib/receiver-language";
 import { markStopped, shortKeyFor } from "./connections";
-import { calendarTitle, otherPersonNamed } from "./ics";
 import { roundSteps } from "./round-rules";
 import { calendarSecrets, serviceOf, type CalendarService, type EntryFacts } from "./services";
-import { BOOKED_SOURCES, invitedByEmail } from "./way";
+import { BOOKED_SOURCES, entryWordsIn, invitedByEmail } from "./way";
 
 const connections = schema.calendarConnections;
 const entries = schema.calendarEntries;
@@ -56,16 +60,18 @@ export async function runCalendarRound(now: Date): Promise<void> {
   const secrets = calendarSecrets();
   if (!secrets) return;
   const working = await db.select().from(connections).where(isNull(connections.stoppedAt));
+  // One look-up of languages for the whole round: the founder's list of open languages is read at most once.
+  const languages = receiverLanguages();
   for (const connection of working) {
     const service = serviceOf(connection.service);
     // Without this service's settings nothing is asked and nothing is marked: with them back, all works as before.
     if (!service || !service.ready()) continue;
     // Never the error itself: a database error can carry a statement's values.
-    await roundFor(connection, service, secrets.keySecret, now).catch((error) => console.error(`[calendar] the round for one person failed (${error instanceof Error ? error.name : "unknown error"}); will retry`));
+    await roundFor(connection, service, secrets.keySecret, now, languages).catch((error) => console.error(`[calendar] the round for one person failed (${error instanceof Error ? error.name : "unknown error"}); will retry`));
   }
 }
 
-async function roundFor(connection: CalendarConnection, service: CalendarService, keySecret: string, now: Date): Promise<void> {
+async function roundFor(connection: CalendarConnection, service: CalendarService, keySecret: string, now: Date, languages: ReceiverLanguages): Promise<void> {
   const userId = connection.userId;
   // The person's booked calls that the round looks at: the coming ones, each with our entry if it has one, and
   // the cancelled ones that still have an entry. Never a "call now", never a call a check script made (those
@@ -132,8 +138,9 @@ async function roundFor(connection: CalendarConnection, service: CalendarService
     const facts: EntryFacts = {
       callId: row.callId,
       userId,
-      // The words of part 1: the title names the other person and holds no address; nothing about money.
-      title: calendarTitle(otherPersonNamed(await otherNameOf(row, role), role === "host" ? "customer" : "host")),
+      // The words of part 1: the title names the other person and holds no address; nothing about money. In the
+      // person's own language, read before the step that writes our row is opened.
+      ...entryWordsIn(await languages.ofId(userId), role, await otherNameOf(row, role)),
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       page: `${appUrl()}/calls/${row.callId}`,

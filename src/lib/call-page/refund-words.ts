@@ -61,7 +61,7 @@ function partsWith(said: RefundSaid, pick: (words: RefundSaid) => string, values
 
 /**
  * Every function below takes `said`: the words of a refund in the reader's language (./refund-said.ts reads them
- * for the server). Handed none, it says English: for unit tests, logs, and the emails of part 5.
+ * for the server). Handed none, it says English: for unit tests and logs.
  */
 
 /** It cannot be told what became of a step on a request. The phone app reads the request again; the website's page is loaded again. */

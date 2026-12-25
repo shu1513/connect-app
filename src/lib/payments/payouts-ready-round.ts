@@ -16,7 +16,9 @@ import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { findableWithOpenHours } from "@/lib/profiles/search";
 import { switches } from "@/lib/safety/switches";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { refreshPayoutsReady, type ReadyStep } from "./hosts";
+import { payoutEmailSaid } from "./payout-email-said";
 import { PAYOUT_CHECK, payoutCheckDue, payoutsReadyKey, payoutsReadyWords, readPayoutsReadyKey } from "./payouts-ready-rules";
 
 function appUrl(): string {
@@ -61,14 +63,16 @@ export async function refreshWaitingPayouts(now: Date, only?: { hostIds: string[
 async function writePayoutsReadyEmail(tx: ReadyStep, userId: string, accountId: string): Promise<void> {
   // Everything is read inside the step itself: it holds her settings, and must not wait for a second connection.
   const [host] = await tx
-    .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle })
+    .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language, handle: schema.hostProfiles.handle })
     .from(schema.user)
     .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .where(eq(schema.user.id, userId));
   if (!host || host.closedAt) return;
   // Her hours are not live while the founder's switch "No new requests for calls" is on: nobody can ask her then.
   const hoursLive = host.handle !== null && !(await switches(tx)).requestsOff && (await findableWithOpenHours(userId, tx));
-  const words = payoutsReadyWords({ name: host.name, hoursLive, pageLink: `${appUrl()}/h/${host.handle}`, hostingLink: `${appUrl()}/host` });
+  // Written in HER language (plans/171, piece 5h): the helper has no reader of its own. Asked inside the step, like the rest.
+  const language = await receiverLanguages(tx).of(host);
+  const words = payoutsReadyWords({ name: host.name, hoursLive, pageLink: `${appUrl()}/h/${host.handle}`, hostingLink: `${appUrl()}/host` }, payoutEmailSaid(language));
   await queueEmail(tx, { to: host.email, subject: words.subject, text: words.text, key: payoutsReadyKey(accountId) });
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { calendarFilePage, entryFile, FILE_KEY_MINUTES, fileKeyFor, fileKeyHolds, googleCalendarLink, outlookCalendarLink, type CalendarEntry } from "./button";
-import { calendarTitle, calendarUid } from "./ics";
+import { CALENDAR_SENTENCE, calendarTitle, calendarUid } from "./ics";
 
 // plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a
 
@@ -9,6 +9,7 @@ const entry: CalendarEntry = {
   uid: calendarUid(CALL, "customer"),
   count: 0,
   title: calendarTitle("Maya Lopez"),
+  sentence: CALENDAR_SENTENCE,
   startsAt: new Date("2026-12-23T22:00:00.000Z"),
   endsAt: new Date("2026-12-23T22:30:00.000Z"),
   page: `https://example.test/calls/${CALL}`,

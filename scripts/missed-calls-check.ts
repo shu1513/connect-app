@@ -437,7 +437,7 @@ async function main() {
     check("Cory is reminded of the renewal once she is back", (await writeMembershipReminders(new Date(end.getTime() - 24 * HOUR), { monthIds: [cory.monthId] })) === 1);
     const [reminder] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${cory.monthId}`));
     check("the reminder says his unused time goes back to his card, and not that it expires", Boolean(reminder?.body.includes("Time you have not used by then goes back to your card.")) && !reminder?.body.includes("expires and is not paid back"), reminder?.body.slice(0, 200));
-    check("and it is still true when its turn to be sent comes", reminder ? (await membershipReminderProblem(cory.monthId, reminder.subject, reminder.body)) === null : false, reminder ? await membershipReminderProblem(cory.monthId, reminder.subject, reminder.body) : "no reminder");
+    check("and it is still true when its turn to be sent comes", reminder ? (await membershipReminderProblem(cory.monthId, reminder)) === null : false, reminder ? await membershipReminderProblem(cory.monthId, reminder) : "no reminder");
     await closeMonth(cory.monthId, end);
     for (let tries = 0; tries < 5; tries++) {
       const owed = await db.select().from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, cory.monthId), sql`${schema.membershipRefunds.status} <> 'done'`));

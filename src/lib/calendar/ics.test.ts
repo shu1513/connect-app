@@ -11,6 +11,7 @@ const facts: CalendarFileFacts = {
   to: { name: "Tom Baker", email: "tom@example.test" },
   from: "contact@example.test",
   title: calendarTitle("Maya Lopez"),
+  sentence: CALENDAR_SENTENCE,
   startsAt: new Date("2026-12-23T22:00:00.000Z"),
   endsAt: new Date("2026-12-23T22:30:00.000Z"),
   page: `https://example.test/calls/${CALL}`,
