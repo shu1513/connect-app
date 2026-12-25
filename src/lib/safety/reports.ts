@@ -33,8 +33,17 @@ import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { Refusal } from "@/lib/home/refusal";
 
-export class ReportError extends Error {}
+/**
+ * A report was not taken, or a step of the founder's was refused, in a sentence that can be read. Nothing was changed.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class ReportError<T extends string = string> extends Refusal<T> {}
 
 export const REPORT_REASONS = [
   { key: "impersonation", label: "Pretending to be someone else", urgent: false },
@@ -48,6 +57,13 @@ export const REPORT_REASONS = [
   { key: "other", label: "Something else", urgent: false },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
+
+/**
+ * A reason as the founder's urgent email names it: its label in the table above, found by the reason's key, in
+ * small letters. The founder reads English whatever language the reporter read the form in, so the email asks this
+ * table by the key and never takes the words a form showed (plans/171, part 4, piece 4a).
+ */
+export const reasonForStaff = (key: ReportReason): string => REPORT_REASONS.find((one) => one.key === key)!.label.toLowerCase();
 
 const TEXT_MAX = REPORT_TEXT_MAX;
 const REPORTS_PER_DAY = 10;
@@ -235,7 +251,7 @@ export async function createReport(input: { reporterId: string; context: string;
         await queueEmail(tx, {
           to: admin.email,
           subject: `Urgent report R-${row.reference}`,
-          text: `An urgent report (${reason.label.toLowerCase()}) was just made. Please look at it now:\n\n${appUrl()}/admin/reports`,
+          text: `An urgent report (${reasonForStaff(reason.key)}) was just made. Please look at it now:\n\n${appUrl()}/admin/reports`,
           key: `report:${row.id}:${admin.id}`,
         });
       }

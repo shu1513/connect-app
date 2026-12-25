@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppMemberBook, AppMemberBooked } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { BookingHeading } from "@/hosts/heading";
 import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
@@ -84,7 +83,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       if (answer.code !== "paused" && answer.code !== "switched_off") void askOpening();
     } else {
       setGone(false);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [handle, time, path, askOpening]);
 
@@ -127,7 +126,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
     } else {
       // It may or may not have been made. Never said as booked, never as refused.
       setUnsure(what);
-      setSaid(answer.ok ? UNREACHABLE : answer.message);
+      setSaid(answer.ok ? unreachable() : answer.message);
     }
     busy.current = false;
     setSending(false);
@@ -141,6 +140,8 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
     );
   }
   if (gone) {
+    // plans/171, part 4 (piece 4c): the line under "Not found" is this screen's own and is still English. Once it is
+    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
       <Page title="Not found">
         <Words soft>There is no page here, or it is not open at the moment.</Words>
@@ -178,7 +179,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       {problem ? <Notice>{problem}</Notice> : null}
       {unsure ? (
         <Notice>
-          {said ?? UNREACHABLE}
+          {said ?? unreachable()}
           {"\n\n"}
           Your booking may or may not have been made. Try again to find out: it is never made twice, and it is made exactly as shown here.
         </Notice>

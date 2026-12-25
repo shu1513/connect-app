@@ -47,6 +47,14 @@ export function takenUntil(callEndsAt: Date): Date {
 export const BREAK_CHOICES_MINUTES = [AFTER_CALL_MINUTES, 5, 10, 15, 30] as const;
 
 /**
+ * How the reason begins that is written on a request for a call now whose card was a prepaid one (the whole of it
+ * is `PAY_AFTER_CARD_REFUSED`, ./bookings.ts; before plan 151 it went on otherwise). The reason is kept in the
+ * database, in English; the box of a call now finds it again by this beginning and says its own short sentence
+ * (`endedInBox`, ./now-words.ts). Written and read with this one constant (plans/171, part 4, piece 4a).
+ */
+export const PREPAID_REASON_START = "a prepaid card cannot be used for a call now";
+
+/**
  * Why a waiting request ended as "passed over": the host took another request for that time, or
  * a call the host booked for herself (as a customer) took it. The customer is told the first as
  * it is, and of the second only that the host is no longer free.

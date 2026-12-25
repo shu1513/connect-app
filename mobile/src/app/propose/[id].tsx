@@ -4,8 +4,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppBooking, AppProposeWeek } from "../../../../src/lib/app-door/types";
 import { KeepWeek } from "@/hosting/keep-week";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isBooking } from "@/lib/book-rules";
 import { proposeScreenOf, type ProposeAnswer } from "@/lib/calendar-rules";
 import { localTime } from "@/lib/home-rules";
@@ -80,7 +79,7 @@ export default function ProposeScreen() {
       setProblem(answer.message);
       if (!ABOUT_THIS.includes(answer.code)) void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id, askOpening]);
 
@@ -131,7 +130,7 @@ export default function ProposeScreen() {
       setSent(true);
       return;
     }
-    setSaid(done.ok ? UNREACHABLE : done.message);
+    setSaid(done.ok ? unreachable() : done.message);
     if (!done.ok && !ABOUT_THIS.includes(done.code)) void askOpening();
     // Refused: the form is read again, so it shows what holds now (a time zone that changed starts it again, empty).
     void read();

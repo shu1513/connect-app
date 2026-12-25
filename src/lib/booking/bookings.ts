@@ -30,7 +30,7 @@ import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, in
 // What a call asked for right now refuses with (plans/171, piece 2j): each a sentence of its own area, said in the reader's language by whoever catches it.
 import { NOW_REFUSALS, NOW_REFUSAL_VALUES } from "./now-refusal-words";
 import { hostNoteOf } from "./host-note";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, PREPAID_REASON_START, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { cardIsKnown } from "./known-card";
@@ -67,7 +67,7 @@ export const DECLINED_BY_HOST = "declined by the host";
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = refused.takenThen().message;
 /** How a request ends whose card may not pay for a call that is paid for afterwards (plans/85, decision 9). Read after "Your request ended:". */
-export const PAY_AFTER_CARD_REFUSED = "a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time";
+export const PAY_AFTER_CARD_REFUSED = `${PREPAID_REASON_START}, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time`;
 /**
  * A call now asked for with a saved card whose bank said no to the check (plans/151, part 5): said in the box, and
  * how the request that was begun ends. (The second is read after "Your request ended:".)

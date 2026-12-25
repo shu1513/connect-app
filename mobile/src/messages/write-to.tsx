@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import type { AppConversationOpened } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isConversationOpened } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
@@ -41,7 +40,7 @@ export function WriteTo({ label, says, quiet = false, ...from }: { label: string
       router.push({ pathname: "/conversations/[id]", params: { id: answer.data.id } });
       return;
     }
-    setSaid(answer.ok ? UNREACHABLE : answer.message);
+    setSaid(answer.ok ? unreachable() : answer.message);
     // Something is wrong with the sign-in, this copy of the app, or the apps' switch: the opening question says what.
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable") void askOpening();
   }

@@ -3,8 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { AppHostingPayouts, AppHostingPayoutsStart } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
 import { isPayouts, isStripePayoutPage } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
@@ -56,7 +55,7 @@ export default function HostPayoutsScreen() {
     } else {
       // What was shown before may no longer be so: it is not left standing as if it were.
       setPage(null);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable") void askOpening();
     }
   }, [askOpening]);
@@ -87,7 +86,7 @@ export default function HostPayoutsScreen() {
       // Only on the screen it was asked from: an answer that comes after the person left this screen (and perhaps
       // came back to it) opens nothing. The link is simply not used; the next press asks for a new one.
       if (still() && !(await openOutside(answer.data.url, still))) setSaid(noPage);
-    } else if (still()) setSaid(answer.ok ? UNREACHABLE : answer.message);
+    } else if (still()) setSaid(answer.ok ? unreachable() : answer.message);
     // (A refusal that comes after the person left this visit of the screen belongs to that visit: it is not said on a later one.)
     // Whatever happened on Stripe's page (an iPhone's sheet is closed by now), the server says where the account stands.
     await read();

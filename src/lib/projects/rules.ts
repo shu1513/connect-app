@@ -2,9 +2,17 @@
  * The plain rules of a project and its diary (plans/23 and plans/24). No database and no
  * network, so every line can be tested on its own.
  */
+import { Refusal } from "@/lib/home/refusal";
 
-/** Something a person asked for cannot be done, for a reason they can read. Nothing was changed. */
-export class ProjectError extends Error {}
+/**
+ * Something a person asked for cannot be done, for a reason they can read. Nothing was changed.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class ProjectError<T extends string = string> extends Refusal<T> {}
 
 export const PROJECT = {
   nameMin: 2,

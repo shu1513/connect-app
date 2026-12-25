@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
@@ -214,7 +213,7 @@ export default function HostCalendarScreen() {
         setProblem(null);
         return true;
       }
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable") void askOpening();
       return false;
     };

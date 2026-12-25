@@ -2,8 +2,8 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { AppHome } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { isHome } from "@/lib/home-rules";
 import { forgetKeptFeed, keepFeed, keptFeedRound } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
@@ -80,7 +80,7 @@ export function useHome(day: string | null) {
       if (letIn.current <= mine && refused(answer)) return;
       if (mine !== newest.current) return;
       if (!(answer.ok && isHome(answer.data))) {
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
         return;
       }
       letIn.current = mine;

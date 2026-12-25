@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ABOUT_A_POST, isAboutAPost, NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
 import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
@@ -114,6 +115,42 @@ describe("the report that someone else took the call (plan 62)", () => {
     // A payment that was under review already keeps its own reason after the sentence, and is still found.
     expect(standInReferenceOf(`${standInReviewReason(123)} The host has a "connected" message with no matching "disconnected".`)).toBe(123);
     for (const other of [null, undefined, "", "check", "The call's record changed after it was charged.", "A customer reported that someone else took this call (R-x)."]) expect(standInReferenceOf(other)).toBeNull();
+  });
+  it("the sentence is written and read with one beginning, and every text is read as before (plans/171, part 4, piece 4a)", () => {
+    // What the reading was before it shared the writer's beginning: every text below must come out the same.
+    const before = (reason: string | null | undefined) => {
+      const found = /^A customer reported that someone else took this call \(R-(\d+)\)\./.exec(reason ?? "");
+      return found ? Number(found[1]) : null;
+    };
+    const texts = [
+      null,
+      undefined,
+      "",
+      standInReviewReason(1),
+      standInReviewReason(987654),
+      `${standInReviewReason(42)} The call's record changed after it was charged.`,
+      `${standInReviewReason(42)}The call's record changed after it was charged.`,
+      // Only at the very beginning, to the letter, with a number and its closing bracket and full stop.
+      ` ${standInReviewReason(42)}`,
+      `Note: ${standInReviewReason(42)}`,
+      standInReviewReason(42).toLowerCase(),
+      "A customer reported that someone else took this call (R-42)",
+      "A customer reported that someone else took this call (R-42",
+      "A customer reported that someone else took this call (R-).",
+      "A customer reported that someone else took this call (R-4 2).",
+      "A customer reported that someone else took this call (R--42).",
+      "A customer reported that someone else took this call (R-42.5).",
+      "A customer reported that someone else took this call (R-042).",
+      "A customer reported that someone else took this call.",
+      "A customer reported that someone else took this call (R-",
+    ];
+    for (const text of texts) expect(standInReferenceOf(text), String(text)).toBe(before(text));
+    expect(texts.map((text) => standInReferenceOf(text))).toEqual([null, null, null, 1, 987654, 42, 42, null, null, null, null, null, null, null, null, null, 42, null, null]);
+    // One beginning, which the writer and the reader both use: the reading has no copy of the sentence of its own.
+    const file = readFileSync("src/lib/safety/stand-in-words.ts", "utf8");
+    expect(file).toContain("standInReviewReason = (reference: number) => `${STAND_IN_REVIEW_START}${reference}).`");
+    expect(file).toContain("reviewReason?.startsWith(STAND_IN_REVIEW_START)");
+    expect(file).not.toContain("/^A customer reported");
   });
   it("the call's page: the customer reads what he told us, the host only that Connect is looking, never who or why", () => {
     expect(STAND_IN_WORDS.waiting("customer", 5)).toBe(`You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);

@@ -1,8 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppOwed, AppOwedObjected } from "../../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
@@ -66,7 +65,7 @@ function OneOwed({ id }: { id: string }) {
       if (afterPress && !answer.ok && answer.code === "unreachable") return "not reached";
       // What was shown before may no longer be so: it is not left standing as if it were.
       setPage(null);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_found") void askOpening();
       return null;
     },
@@ -92,12 +91,12 @@ function OneOwed({ id }: { id: string }) {
     const answer = await ask<AppOwedObjected>(`${path}/object`, { body: { objection: text } });
     // Whatever came back, or nothing: what the server now says is what the screen shows.
     const now = await read(false, true);
-    const after = afterObjecting(answer, now === "not reached" ? "not reached" : now?.object ? "box" : "no box", UNREACHABLE);
+    const after = afterObjecting(answer, now === "not reached" ? "not reached" : now?.object ? "box" : "no box", unreachable());
     // Connect has her objection, and how things stand now could not be read: the old screen, with its day and its
     // box, is taken down. The confirmation is said, and the screen offers to try reading again.
     if (now === "not reached" && !after.keepScreen) {
       setPage(null);
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
     if (!after.keepText) setText("");
     // Said once the screen shows how things stand now, and only on the visit the press was made in.

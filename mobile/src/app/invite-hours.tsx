@@ -6,8 +6,7 @@ import { isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/
 import { missingInWeek } from "../../../src/lib/home/invite-hours";
 import { inviteLineSaid, inviteSendSaid, inviteTitleSaid } from "../../../src/lib/home/invite-words";
 import { HoursGrid } from "@/hosting/hours-grid";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { hoursStamp, isCalendar, savedHoursOf } from "@/lib/calendar-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { isContacts } from "@/lib/people-rules";
@@ -81,7 +80,7 @@ export default function InviteHoursScreen() {
       setProblem(null);
       return true;
     }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    setProblem(answer.ok ? unreachable() : answer.message);
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
     return false;
   }, [askOpening, readAsked]);
@@ -144,7 +143,7 @@ export default function InviteHoursScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Problem words={UNREACHABLE} onRetry={back} />
+        <Problem words={unreachable()} onRetry={back} />
       </Page>
     );
   }

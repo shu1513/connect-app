@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AVAILABLE_NOW_WORDS, cannotSaid } from "@/lib/home/available-now-words";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { HOST_REQUESTS_WORDS, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { clockOf, endedInBox, NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
+import { PREPAID_REASON_START } from "./rules";
 
 /** A sentence in parts, written out as plain words. */
 const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
@@ -111,6 +113,38 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(endedInBox("a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time")).toBe("A prepaid card cannot be used for a call now. Use a credit or debit card.");
     expect(endedInBox("the host can no longer be booked.")).toBe("The host can no longer be booked.");
     expect(endedInBox(null)).toBe("Your request could not be sent. Please try again.");
+  });
+
+  it("the prepaid card's reason is found by the one beginning it is written with, and every reason is said as before (plans/171, part 4, piece 4a)", () => {
+    expect(PREPAID_REASON_START).toBe("a prepaid card cannot be used for a call now");
+    // What the box said before the beginning had a name: every reason below must come out the same.
+    const before = (reason: string | null) => {
+      if (reason?.startsWith("a prepaid card cannot be used for a call now")) return "A prepaid card cannot be used for a call now. Use a credit or debit card.";
+      const words = (reason === "the host accepted another request" ? "the host is no longer available" : (reason ?? "")).trim().replace(/\.$/, "");
+      return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : "Your request could not be sent. Please try again.";
+    };
+    const reasons = [
+      null,
+      "",
+      // As it is written today, and as it was written before plan 151: both are still in the database.
+      "a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time",
+      "a prepaid card cannot be used for a call now: use a credit or debit card",
+      "a prepaid card cannot be used for a call now",
+      // Only at the very beginning, to the letter.
+      "A prepaid card cannot be used for a call now",
+      " a prepaid card cannot be used for a call now",
+      "your card: a prepaid card cannot be used for a call now",
+      "a prepaid card cannot be used for a call",
+      "the host accepted another request",
+      "the bank said no to this card.",
+    ];
+    for (const reason of reasons) expect(endedInBox(reason), String(reason)).toBe(before(reason));
+    expect(reasons.slice(2, 5).map((reason) => endedInBox(reason))).toEqual(Array(3).fill("A prepaid card cannot be used for a call now. Use a credit or debit card."));
+    expect(endedInBox(reasons[5])).toBe("A prepaid card cannot be used for a call now.");
+    // The reason is written with the same beginning: the long sentence, to the letter, as before.
+    const bookings = readFileSync("src/lib/booking/bookings.ts", "utf8");
+    expect(bookings).toContain("export const PAY_AFTER_CARD_REFUSED = `${PREPAID_REASON_START}, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time`;");
+    expect(readFileSync("src/lib/booking/now-words.ts", "utf8")).toContain("if (reason?.startsWith(PREPAID_REASON_START)) return prepaidInBox(said);");
   });
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {

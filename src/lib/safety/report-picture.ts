@@ -11,6 +11,7 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { Refusal } from "@/lib/home/refusal";
 import { makeCopy } from "@/lib/projects/copy";
 import { oneOf } from "@/lib/one-of";
 import { ProjectError } from "@/lib/projects/rules";
@@ -19,8 +20,15 @@ import { isAboutAPost, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture
 
 export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
-/** Refused, in a sentence the reporter can read. Nothing was kept. */
-export class ReportPictureError extends Error {}
+/**
+ * Refused, in a sentence the reporter can read. Nothing was kept.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class ReportPictureError<T extends string = string> extends Refusal<T> {}
 
 const isReference = (reference: number) => Number.isInteger(reference) && reference >= 1;
 

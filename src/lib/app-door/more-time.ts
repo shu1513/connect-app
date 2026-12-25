@@ -40,6 +40,11 @@ export const NAMES_A_MEMBERSHIP: readonly string[] = [MORE_TIME_REFUSALS.noCard,
  *
  * And as a net under that, for a refusal that is not one of more time's own (a text from another part of the
  * code): the English a refusal always keeps as its message, whatever language it is then shown in.
+ *
+ * (The net stays a look at English on purpose, plans/171, part 4, piece 4a: every refusal of more time is decided
+ * by its name above, and what the net is for has no name here. It reads `message`, which a refusal keeps in English
+ * by the way it is made (src/lib/home/refusal.ts), never the words a person is shown; and without it a sentence
+ * that names a membership could reach an app where memberships are switched off.)
  */
 export function namesMembership(error: Refusal): boolean {
   return NAMES_A_MEMBERSHIP.includes(error.sentence) || /membership/i.test(error.message);

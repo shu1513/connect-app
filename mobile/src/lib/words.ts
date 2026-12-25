@@ -60,6 +60,7 @@ import { NOTES_WORDS } from "../../../src/lib/home/notes-words";
 import { INSIGHTS_WORDS } from "../../../src/lib/home/insights-words";
 import { FEED_WORDS } from "../../../src/lib/home/feed-words";
 import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
+import { APP_PIECES_WORDS } from "../../../src/lib/home/app-pieces-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -159,6 +160,8 @@ export const APP_AREAS = {
   feed: FEED_WORDS,
   /** A host's short text posts (piece 3u): the same. The app says from here the count beside "Post", which it makes as she types, and that "Post" got no answer. */
   posts: TEXT_POST_WORDS,
+  /** The small shared pieces every screen is made of: the field that chooses a time or a day, the one button of the little box that tells something, a person's photo for a screen reader, "Show more days" (part 4, piece 4a): the same. What they share with a screen is read from that screen's area. */
+  "app-pieces": APP_PIECES_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

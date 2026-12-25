@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppMoveForm, AppMoveSent } from "../../../../src/lib/app-door/types";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { localSpan, localTime } from "@/lib/home-rules";
 import { keepSaid } from "@/lib/just-said";
 import { useWords } from "@/lib/language";
@@ -57,7 +56,7 @@ export default function MoveCallScreen() {
       setProblem(answer.message);
       void askOpening();
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id, askOpening]);
 
@@ -88,7 +87,7 @@ export default function MoveCallScreen() {
       }
       return;
     }
-    setSaid(done.ok ? UNREACHABLE : done.message);
+    setSaid(done.ok ? unreachable() : done.message);
     // Refused: the form is read again, so it shows what holds now (a time zone that changed starts it again, empty).
     void read();
   }

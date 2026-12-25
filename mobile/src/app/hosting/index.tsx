@@ -2,8 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Share } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
@@ -69,7 +68,7 @@ export default function HostingScreen() {
       setVerified(null);
       return true;
     }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    setProblem(answer.ok ? unreachable() : answer.message);
     // Not for this person as things stand (signed out, this copy too old): the opening question says where they are.
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
     return false;

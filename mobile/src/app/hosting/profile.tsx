@@ -4,8 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { AppState, Platform } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
 import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
@@ -83,7 +82,7 @@ export default function HostProfileScreen() {
         setProblem(null);
         return true;
       }
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable") void askOpening();
       return false;
     },
@@ -148,7 +147,7 @@ export default function HostProfileScreen() {
       void askOpening();
       setDone(answer.data.said);
     } else {
-      setSaid(answer.ok ? UNREACHABLE : answer.message);
+      setSaid(answer.ok ? unreachable() : answer.message);
       // The tick is cleared at once: it was for the documents as they were shown. What is allowed and which
       // documents are current is read again (what was typed stays); until that has worked, nothing can be sent.
       setForm((now) => (now ? { ...now, agreed: false } : now));
@@ -166,7 +165,7 @@ export default function HostProfileScreen() {
     setSaid(null);
     const still = watch();
     const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body: { country } });
-    setSaid(answer.ok && typeof answer.data?.said === "string" ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
+    setSaid(answer.ok && typeof answer.data?.said === "string" ? answer.data.said : answer.ok ? unreachable() : answer.message);
     setNewCountry("");
     setOpen(null);
     // A host with customers and money starts a move: Stripe's own form for her new payout account opens.
@@ -195,7 +194,7 @@ export default function HostProfileScreen() {
     if (answer.ok && typeof answer.data?.said === "string") {
       if (answer.data.said !== "") setSaid(answer.data.said);
       await openStripe(answer.data.url, still);
-    } else setSaid(answer.ok ? UNREACHABLE : answer.message);
+    } else setSaid(answer.ok ? unreachable() : answer.message);
     void askOpening();
     if (!(await read(true))) setPage(null);
     busy.current = false;

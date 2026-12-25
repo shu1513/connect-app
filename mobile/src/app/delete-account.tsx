@@ -1,8 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import type { AppDeleteAccount, AppDeleteDone } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isDeleteAccount, isDeleteDone, keepForFront } from "@/lib/delete-rules";
 import { useOpening, useStart } from "@/lib/opening";
 import { nobodySignedIn } from "@/lib/opening-rules";
@@ -56,7 +55,7 @@ export default function DeleteAccountScreen() {
     }
     // Nothing from an earlier reading stays on the screen: what deleting does is only ever shown as it stands now.
     setPage(null);
-    setFailed(answer.ok ? UNREACHABLE : answer.message);
+    setFailed(answer.ok ? unreachable() : answer.message);
     // Not for this person as things stand (signed out, switched off, this copy too old): the opening question says where they belong.
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
   }, [askOpening]);

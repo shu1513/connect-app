@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { zoneLineSaid } from "../../../src/lib/home/open-times-words";
 import { zoneName } from "../../../src/lib/home/zone-list";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dayName, phoneZone, timeOnly } from "@/lib/home-rules";
 import { byDay } from "@/lib/host-rules";
-import { useDateLocale, useWords } from "@/lib/language";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -24,15 +25,18 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
   const locale = useDateLocale();
   // The names of the time zones in the language in effect (plans/171, piece 2a).
   const zoneWords = useWords("zones");
+  // The line that names the clock is the month calendar's own (the area "open-times"), and "Show more days" one of
+  // the shared pieces' (the area "app-pieces"): in the language in effect (plans/171, part 4, piece 4a).
+  const language = useLanguage();
+  const times = useWords("open-times");
+  const { moreDays } = useWords("app-pieces");
   const [daysShown, setDaysShown] = useState(4);
   const zone = phoneZone();
   const days = byDay(starts, zone);
   const isMarked = new Set(marked ?? []);
   return (
     <View style={styles.all}>
-      <Text style={[styles.small, { color: colors.soft }]}>
-        Time zone: {zoneName(zoneWords, zone, zone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
-      </Text>
+      <Text style={[styles.small, { color: colors.soft }]}>{zoneLineSaid(times, zoneName(zoneWords, zone, zone), isMarked.size > 0 && markedLabel ? markedLabel : null, language)}</Text>
       {days.slice(0, daysShown).map(({ day, starts: times }) => {
         // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
         const plain = times.map((iso) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }));
@@ -66,7 +70,7 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
         </View>
         );
       })}
-      {days.length > daysShown ? <Button label="Show more days" kind="plain" onPress={() => setDaysShown(daysShown + 7)} /> : null}
+      {days.length > daysShown ? <Button label={moreDays} kind="plain" onPress={() => setDaysShown(daysShown + 7)} /> : null}
     </View>
   );
 }

@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversationOpened, AppFollowUp, AppHome } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { isConversationOpened } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
@@ -81,7 +81,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
     if (!out && still() && answer.ok && isConversationOpened(answer.data)) {
       router.push({ pathname: "/conversations/[id]", params: { id: answer.data.id } });
     } else if (!out && still()) {
-      setSaid({ key: one.key, words: answer.ok ? UNREACHABLE : answer.message });
+      setSaid({ key: one.key, words: answer.ok ? unreachable() : answer.message });
       // He may not be someone to write to any more: the row is read again, and the buttons wait for it.
       await changed.current();
     }

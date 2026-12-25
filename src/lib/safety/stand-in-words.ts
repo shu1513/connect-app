@@ -13,10 +13,17 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const STAND_IN = "stand_in";
 
 /**
+ * How the sentence below begins, up to the report's number. The sentence is kept in the database, in English, and
+ * read again from there: so it is written and read with this one beginning, and never changes with a reader's
+ * language (plans/171, part 4, piece 4a).
+ */
+const STAND_IN_REVIEW_START = "A customer reported that someone else took this call (R-";
+
+/**
  * The sentence written on a payment that waits because of such a report. It is how the money is
  * found again (there is no column for it): by the call, and by this sentence with the report's number.
  */
-export const standInReviewReason = (reference: number) => `A customer reported that someone else took this call (R-${reference}).`;
+export const standInReviewReason = (reference: number) => `${STAND_IN_REVIEW_START}${reference}).`;
 
 /**
  * The number of the report a payment waits for, or null when it waits for something else (or for nothing).
@@ -24,7 +31,8 @@ export const standInReviewReason = (reference: number) => `A customer reported t
  * only the beginning is read.
  */
 export function standInReferenceOf(reviewReason: string | null | undefined): number | null {
-  const found = /^A customer reported that someone else took this call \(R-(\d+)\)\./.exec(reviewReason ?? "");
+  if (!reviewReason?.startsWith(STAND_IN_REVIEW_START)) return null;
+  const found = /^(\d+)\)\./.exec(reviewReason.slice(STAND_IN_REVIEW_START.length));
   return found ? Number(found[1]) : null;
 }
 

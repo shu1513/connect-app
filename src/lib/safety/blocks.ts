@@ -17,9 +17,18 @@ import { ownPaymentOn } from "@/lib/payments/own";
 import { cleanUpEndedMemberships, endMembershipsBetween } from "@/lib/membership/state";
 import { endContributionsBetween, letGoAll } from "@/lib/contributions/ending";
 import { endFollowInBlock } from "@/lib/follows/follows";
+import { Refusal } from "@/lib/home/refusal";
 import { cancelsAsOwn } from "./block-cost";
 
-export class BlockError extends Error {}
+/**
+ * A block was refused, in a sentence the person can read. Nothing was changed.
+ *
+ * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
+ * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
+ * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
+ * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ */
+export class BlockError<T extends string = string> extends Refusal<T> {}
 
 /** What a block did to the calls still to come between the two. */
 export type Blocked = {

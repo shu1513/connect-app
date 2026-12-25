@@ -5,8 +5,8 @@ import { AppState, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text
 import { askAt } from "@/ui/ask-box";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { AppConversation, AppConversationCount, AppMessageSent } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { afterSend, beginSend, boxLook, isConversation, isConversationCount, messagePlaceText, messagesTotal, NO_DRAFT, shownToReport, Turns, type Draft, typed } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
@@ -157,7 +157,7 @@ function Conversation({ id }: { id: string }) {
     if (took === "other") {
       // Not reached: what is on the screen stays, with one quiet line saying it may be old.
       if (answer.ok || answer.code === "unreachable") setOld(true);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
     setRound((count) => count + 1);
   }, [id, path, settle, turns]);
@@ -268,12 +268,14 @@ function Conversation({ id }: { id: string }) {
     turns.endPress();
     if (!there.current) return;
     setBusy(null);
-    if (settle(answer) === "other") setSaid(answer.ok ? UNREACHABLE : answer.message);
+    if (settle(answer) === "other") setSaid(answer.ok ? unreachable() : answer.message);
     if (inFront.current) void read();
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
+    // plans/171, part 4 (piece 4e): the line under "Not found" is this screen's own and is still English. Once it is
+    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
       <Page title="Not found">
         <Words soft>There is no conversation here, or it is not yours.</Words>

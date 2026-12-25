@@ -228,9 +228,9 @@ export type Canceller = { as: "member"; memberId: string } | { as: "founder"; ad
  * The request passed every rule and is on record, but could not be finished just now. Not a refusal: calls may
  * have been cancelled already, and the helper goes on with it.
  */
-export class NotFinishedYet extends MembershipError {}
+export class NotFinishedYet<T extends string = string> extends MembershipError<T> {}
 /** Only inside this file: the second look found the membership ended this very way by another press of the same request. */
-class FinishedMeanwhile extends MembershipError {}
+class FinishedMeanwhile<T extends string = string> extends MembershipError<T> {}
 
 /** What whoever pressed is told when it could not be finished: it is on record, and what happens next. */
 export const ON_RECORD = `The request is on record with the moment it was first made, so the 14 days cannot run out on it. ${APP_NAME} keeps trying to finish it by itself; you can also press again in a minute.`;

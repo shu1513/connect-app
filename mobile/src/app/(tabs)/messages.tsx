@@ -2,8 +2,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversations } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { connectEntryOf, isConversations } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
@@ -45,7 +45,7 @@ export default function MessagesPlace() {
         void askOpening();
       } else {
         // Not reached: what is on the screen stays, and it is said beside it.
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
     },
     [askOpening],

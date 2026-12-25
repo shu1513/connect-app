@@ -2,8 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useRef, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import type { AppHostMembership } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
@@ -89,7 +88,7 @@ export default function HostMembershipScreen() {
       } else {
         // Not reached, or an answer that cannot be read. What is on the screen stays; a failed reading says nothing about a step.
         setGone(false);
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
     },
     [askOpening, show],
@@ -144,6 +143,8 @@ export default function HostMembershipScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
+    // plans/171, part 4 (piece 4d): the line under "Not found" is this screen's own and is still English. Once it is
+    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
       <Page title="Not found">
         <Words soft>There is nothing here for this account.</Words>

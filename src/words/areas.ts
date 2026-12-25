@@ -131,6 +131,7 @@ import { NOTE_REFUSALS } from "@/lib/people/note-refusals";
 import { FEED_WORDS } from "@/lib/home/feed-words";
 import { INSIGHTS_WORDS } from "@/lib/home/insights-words";
 import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
+import { APP_PIECES_WORDS } from "@/lib/home/app-pieces-words";
 import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 
 export const AREAS = {
@@ -382,6 +383,8 @@ export const AREAS = {
   posts: TEXT_POST_WORDS,
   /** Why a text post was not posted, and the line in the place of her writing line once posting is stopped for her (piece 3u). Only the server says it. */
   "posts-refusals": POST_REFUSALS,
+  /** What the small shared pieces of the phone apps say by themselves: the field that chooses a time or a day, the one button of the little box that tells something, a person's photo for a screen reader, "Show more days" (part 4, piece 4a). Only the phone apps say it. */
+  "app-pieces": APP_PIECES_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

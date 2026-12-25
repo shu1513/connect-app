@@ -224,7 +224,7 @@ export default function AccountPlace() {
     const since = edits.current;
     // An answer that cannot be read, or that never came, is "not known": the step may have been done. A refusal is
     // the server's own sentence.
-    const words = saidAfterStep(await ask<AppAccountDone>(`/api/app/account/${path}`, { body }));
+    const words = saidAfterStep(await ask<AppAccountDone>(`/api/app/account/${path}`, { body }), app.notKnown);
     // What was on the screen may no longer be so. If it cannot be read again, it is taken away: the screen then says
     // what the step answered, and offers to read again, and shows nothing from before as standing.
     if (!(await read(since))) setAccount(null);

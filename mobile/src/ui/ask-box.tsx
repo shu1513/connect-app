@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { AccessibilityInfo, Alert, BackHandler, findNodeHandle, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { asideOf, kindOf, placeOf, pressCounts, RECENT_MS, widthIn, type AskButton } from "@/lib/ask-box-rules";
+import { useWords, wordsNow } from "@/lib/language";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -17,6 +18,9 @@ import { type, useColors } from "@/ui/theme";
  *
  * A question never goes away unanswered: one that a newer question replaces, or whose area goes, is answered as its
  * X answers it. (Something may be waiting for the answer: the photo screen, the question before notifications.)
+ *
+ * What the box says by itself is in the language in effect (plans/171, part 4, piece 4a): the one button of a box
+ * that only tells something, "OK" (the area "app-pieces"), and the name of its X, "Close" (the area "home-calendar").
  */
 type Asked = { id: number; title: string; words: string | null; buttons: AskButton[]; point: { x: number; y: number } | null };
 type Area = { show: (asked: Asked) => void; aside: () => boolean };
@@ -32,7 +36,7 @@ export function askAt(title: string, words?: string | null, buttons?: AskButton[
   // (The keyboard would lie over the box's buttons; the phone's own alert put it away too.)
   Keyboard.dismiss();
   const point = pressed && Date.now() - pressed.at < RECENT_MS ? { x: pressed.x, y: pressed.y } : null;
-  area.show({ id: ++count, title, words: words ?? null, buttons: buttons && buttons.length > 0 ? buttons : [{ text: "OK" }], point });
+  area.show({ id: ++count, title, words: words ?? null, buttons: buttons && buttons.length > 0 ? buttons : [{ text: wordsNow("app-pieces").ok }], point });
 }
 
 /**
@@ -100,6 +104,8 @@ export function AskArea({ children }: { children: ReactNode }) {
 function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<ComponentRef<typeof View> | null>; /** Takes the box down; false if it was down already. */ done: () => boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { ok } = useWords("app-pieces");
+  const { close } = useWords("home-calendar");
   const [frame, setFrame] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [high, setHigh] = useState<number | null>(null);
   const title = useRef<ComponentRef<typeof Text>>(null);
@@ -157,7 +163,7 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
             <Text ref={title} accessible accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
               {asked.title}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={aside} hitSlop={8} style={styles.close}>
+            <Pressable accessibilityRole="button" accessibilityLabel={close} onPress={aside} hitSlop={8} style={styles.close}>
               <Text style={[styles.x, { color: colors.text }]}>✕</Text>
             </Pressable>
           </View>
@@ -169,7 +175,7 @@ function AskBox({ asked, area, done }: { asked: Asked; area: RefObject<Component
           <View style={styles.buttons}>
             {asked.buttons.map((button, at) => (
               <View key={at} style={styles.button}>
-                <Button label={button.text ?? "OK"} kind={kindOf(button)} onPress={() => answer(button)} />
+                <Button label={button.text ?? ok} kind={kindOf(button)} onPress={() => answer(button)} />
               </View>
             ))}
           </View>

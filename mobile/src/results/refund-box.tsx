@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
 import { isRefundAsked, isRefundLook, isRefundStep, partialOver } from "@/lib/refund-rules";
 import { Button, Card, Field, Heading, Notice, TextLink, Words } from "@/ui/pieces";
@@ -102,7 +101,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
       setReason(chosen);
       return;
     }
-    setSaid({ about: "request", words: answer.ok ? UNREACHABLE : answer.message, again: false });
+    setSaid({ about: "request", words: answer.ok ? unreachable() : answer.message, again: false });
     // No record for this person any more (the time to ask is over, or a request exists): the box is read again.
     if (!answer.ok && answer.code !== "unreachable") await onSettled();
   }
@@ -154,7 +153,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
     const first = await ask<AppRefundStep>(`${path}/${step}`, { body });
     if (!first.ok || !isRefundStep(first.data) || first.data.ask === null) {
       // Nothing was sent to be carried out: a refusal in the server's sentence, or the server could not be reached.
-      setSaid({ about, words: first.ok ? UNREACHABLE : first.message, again: false });
+      setSaid({ about, words: first.ok ? unreachable() : first.message, again: false });
       if (!first.ok && first.code !== "unreachable") await onSettled();
       return;
     }

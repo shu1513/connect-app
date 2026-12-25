@@ -2,8 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "@/lib/earnings-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
@@ -63,7 +62,7 @@ export default function HostEarningsScreen() {
     } else {
       // What was shown before may no longer be so: it is not left standing as if it were.
       setPage(null);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       if (!answer.ok && answer.code !== "unreachable") void askOpening();
     }
   }, [askOpening]);

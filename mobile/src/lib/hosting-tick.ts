@@ -21,5 +21,10 @@ export function tickSaid(form: Pick<AppHosting["form"], "tick" | "tickWhole">, a
   return pieces ? pieces.map((piece) => (typeof piece === "string" ? piece : agreements[piece.document].title)).join("") : tickWords(form.tick, agreements);
 }
 
-/** The words of the link that opens a document: the server's, or the English ones for a server from before the piece. */
+/**
+ * The words of the link that opens a document: the server's, or the English ones for a server from before the piece.
+ * (Those English words stay written here on purpose, plans/171, part 4, piece 4a: they belong to what a host agrees
+ * to, which only the server says in a language (`read`, the area "host-terms"), and a server from before the piece
+ * says the whole screen in English.)
+ */
 export const readSaid = (one: Agreements[number]): string => (typeof one.read === "string" && one.read !== "" ? one.read : `Read the ${one.title}`);
