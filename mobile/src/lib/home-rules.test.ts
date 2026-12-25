@@ -128,6 +128,11 @@ describe("the server's answer for the home page", () => {
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: 5 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: 4 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingLead: 4 } },
+      // The same sentence in parts (plans/171, part 3, piece 3r): plain words and bold words only, and never empty.
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: "4 people" } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [] } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [{ bold: 4 }, " are waiting"] } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [{ time: "2026-11-20T20:00:00.000Z" }] } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },
       { ...home, dispute: "du_1TomsDispute" },
@@ -229,6 +234,11 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, followUp: null })).toBe(true);
     expect(isHome({ ...home, followUp: { ...row, people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
     for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, says: "" }, { ...one, hide: undefined }, "Sam"]) expect(isHome({ ...home, followUp: { ...row, people: [broken] } })).toBe(false);
+    // A person's whole box as one sentence for a screen reader (plans/171, part 3, piece 3r): a text, or left out by an older server.
+    expect(isHome({ ...home, followUp: { ...row, people: [{ ...one, label: "Message Sam. First call Dec 21" }] } })).toBe(true);
+    for (const label of ["", 7, null]) expect(isHome({ ...home, followUp: { ...row, people: [{ ...one, label }] } })).toBe(false);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 Personen warten", waitingLead: null, waitingParts: ["Es warten ", { bold: "4 Personen" }] } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: null, waitingLead: null, waitingParts: null } })).toBe(true);
     expect(isHome({ ...home, followUp: { ...row, people: [] } })).toBe(false);
     expect(isHome({ ...home, followUp: { ...row, title: "", people: [one] } })).toBe(false);
     expect(isHome({ ...home, followUp: { title: "Follow up", people: [one] } })).toBe(false);

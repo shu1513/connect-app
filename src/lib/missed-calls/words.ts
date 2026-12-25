@@ -1,43 +1,32 @@
 /**
- * What a host reads when she is paused for missed calls (plans/99-host-misses-calls.md): the box on
- * her home page and her Hosting page, on the website and in the phone apps, and her emails. Plain
- * words and plain logic: nothing here reads anything.
+ * What a host is written, and what the founder reads, when she is paused for missed calls
+ * (plans/99-host-misses-calls.md): her emails and the Admin page's lines. Plain words and plain logic: nothing
+ * here reads anything.
  *
- * The box names the calls she missed. A moment is given as a part of its own, so the website writes
- * it in the browser's time zone and a phone in its own (as the member's pages do, member-words.ts).
+ * The box on her home page and her Hosting page, and what "Take calls again" answers, are the areas "calls-pause"
+ * and "calls-pause-refusals" (./pause-words.ts; plans/171, part 3, piece 3r), said in her language.
+ * `MISSED_CALLS_WORDS` below keeps their English under the names they had, for the emails, the founder's pages
+ * and the check scripts; no screen of hers reads it any more.
  */
-import type { Part } from "@/lib/booking/book-words";
 import { AWAY, AWAY_DAYS, type PauseLift } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
+import { awayRanOutSaid, CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS, onlyAppSaid, takingAgainSaid } from "./pause-words";
 
-/** A call she was not there for: who waited, and when it was to start. */
-export type MissedCall = { name: string; startsAt: Date };
-
-export type PauseBox = { title: string; paragraphs: Part[][]; button: string | null };
-
-const time = (at: Date): Part => ({ time: at.toISOString() });
-
-/** "with Dan on <moment>, and with Cory on <moment>", in parts. */
-function listed(missed: MissedCall[]): Part[] {
-  return missed.flatMap((call, index) => [index === 0 ? "" : index === missed.length - 1 ? ", and " : ", ", `with ${call.name} on `, time(call.startsAt)]).filter((part) => part !== "");
-}
-
-const WHAT_IT_MEANS = "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.";
-/** The same where members are not named: the phone apps while memberships are switched off for them. */
-const WHAT_IT_MEANS_NO_MEMBERS = "So nobody can book you, and the calls you had coming were cancelled.";
+export { pauseBox, type MissedCall, type PauseBox } from "./pause-words";
 
 export const MISSED_CALLS_WORDS = {
-  title: "You are not taking calls at the moment.",
-  button: "Take calls again",
+  title: CALLS_PAUSE_WORDS.title,
+  button: CALLS_PAUSE_WORDS.button,
   /** After the press. Only members whose membership was paused meanwhile are written to (plans/155, rule 6a), and they are named only when there are some. */
-  takingAgain: (membersTold: boolean) => (membersTold ? "You are taking calls again. Your paused members have been told." : "You are taking calls again."),
+  takingAgain: (membersTold: boolean) => takingAgainSaid(CALLS_PAUSE_WORDS, membersTold),
   /** After an admin's press. A pause for being away (`away`, plans/155) leaves her count of missed calls as it was, so nothing is said about it. */
   adminLifted: (membersTold: boolean, away = false) => `She can take calls again.${membersTold ? " Her paused members have been told." : ""}${away ? "" : " Her count of missed calls starts from zero."}`,
   /** An admin's press on a host who is taking calls already (she lifted it herself a moment ago, say). */
   adminNothing: "She is already taking calls. Nothing was changed.",
   /** A press that is refused: only Connect can lift this pause. */
-  onlyConnect: (supportEmail: string) => `Only ${APP_NAME} can start your hosting again. Write to ${supportEmail}.`,
-  accountPaused: "Your account is paused, so you cannot start taking calls again at the moment.",
+  onlyConnect: (supportEmail: string) => onlyAppSaid(CALLS_PAUSE_REFUSALS, supportEmail, ENGLISH),
+  accountPaused: CALLS_PAUSE_REFUSALS.accountPaused,
 
   /** On the Admin page's list of people. */
   adminLine: (lift: string | null, reason: string | null = null) =>
@@ -48,31 +37,11 @@ export const MISSED_CALLS_WORDS = {
         : "Not taking calls: missed two booked calls in a row. She can lift this herself.",
 
   /** The box of a host who was away (plans/155): how many requests ran out meanwhile. One sentence, and the button. */
-  awayRanOut: (ranOut: number) => (ranOut > 1 ? `${ranOut} requests ran out while you were away.` : "A request ran out while you were away."),
+  awayRanOut: (ranOut: number) => awayRanOutSaid(CALLS_PAUSE_WORDS, ranOut, ENGLISH),
   adminButton: "Let her take calls again",
 } as const;
 
-/** The box of a host who is paused, as the founder worded it (7 December 2026): why, what follows a next miss, and the way back. */
-export function pauseBox(input: { lift: PauseLift; missed: MissedCall[]; supportEmail: string; membersNamed?: boolean; /** She was away (plans/155): how many requests ran out. */ away?: { ranOut: number } | null }): PauseBox {
-  const { lift, missed, supportEmail } = input;
-  // A host who was away reads one sentence and the button: her calls stand, and she can always start again.
-  if (input.away) return { title: MISSED_CALLS_WORDS.title, paragraphs: [[MISSED_CALLS_WORDS.awayRanOut(input.away.ranOut)]], button: MISSED_CALLS_WORDS.button };
-  const WHAT = input.membersNamed === false ? WHAT_IT_MEANS_NO_MEMBERS : WHAT_IT_MEANS;
-  if (lift === "host") {
-    const why: Part[] = missed.length > 0 ? ["You were not there for two booked calls in a row: ", ...listed(missed), ". ", WHAT] : ["You were not there for two booked calls in a row. ", WHAT];
-    return {
-      title: MISSED_CALLS_WORDS.title,
-      paragraphs: [why, [`You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.`]],
-      button: MISSED_CALLS_WORDS.button,
-    };
-  }
-  const why: Part[] =
-    missed.length > 0
-      ? ["After you started taking calls again, you were not there for your next booked call: ", ...listed(missed), ". ", WHAT]
-      : ["After you started taking calls again, you were not there for your next booked call. ", WHAT];
-  return { title: MISSED_CALLS_WORDS.title, paragraphs: [why, [MISSED_CALLS_WORDS.onlyConnect(supportEmail)]], button: null };
-}
-
+// plans/171, part 5. The emails below stay English: an email is moved with the emails.
 /** The same sentence for an email: each call with its time already written out for her. */
 const listedPlain = (missed: { name: string; when: string }[]): string => missed.map((call, index) => `${index === 0 ? "" : index === missed.length - 1 ? ", and " : ", "}with ${call.name} on ${call.when}`).join("");
 

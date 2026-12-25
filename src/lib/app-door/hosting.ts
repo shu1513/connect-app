@@ -132,7 +132,7 @@ export async function hostingFor(
   return {
     // (The website's sentence without its link "Why, and what to do", which the apps do not have here.)
     paused: person.paused ? withoutStretches(said.paused, ["why"]) : null,
-    callsPause: profile ? await callsPauseFor(person, membersNamed) : null,
+    callsPause: profile ? await callsPauseFor(person, membersNamed, language) : null,
     start: steps.every((step) => step.done)
       ? null
       : {

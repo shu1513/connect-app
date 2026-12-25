@@ -1,38 +1,53 @@
 import { describe, expect, it } from "vitest";
 import { awayEmail, founderEmail, MISSED_CALLS_WORDS, pauseBox, pauseEmail } from "./words";
+import { CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS, PAUSE_ENGLISH, takingAgainSaid, type PauseSaid } from "./pause-words";
+import type { Part } from "@/lib/booking/book-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { Refusal } from "@/lib/home/refusal";
+import { AREAS, type Area } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 const dan = { name: "Dan", startsAt: new Date("2027-03-05T15:00:00Z") };
 const cory = { name: "Cory", startsAt: new Date("2027-03-08T10:00:00Z") };
 const SUPPORT = "help@connect.example";
+// A paragraph as it is read: its words in a row, each moment written as "<…>" where the device writes the time.
+// (Since plans/171, part 3, piece 3r a paragraph is cut from whole sentences, so only its moments are parts of their own.)
+const read = (parts: Part[]): string => parts.map((part) => (typeof part === "string" ? part : "time" in part ? `<${part.time}>` : part.bold)).join("");
 
 describe("the box of a host who is not taking calls (plans/99)", () => {
   it("the first pause: the calls she missed, what follows a next miss, and the button", () => {
     const box = pauseBox({ lift: "host", missed: [dan, cory], supportEmail: SUPPORT });
     expect(box.title).toBe("You are not taking calls at the moment.");
     expect(box.button).toBe("Take calls again");
-    expect(box.paragraphs[0]).toEqual([
-      "You were not there for two booked calls in a row: ",
-      "with Dan on ",
-      { time: "2027-03-05T15:00:00.000Z" },
-      ", and ",
-      "with Cory on ",
-      { time: "2027-03-08T10:00:00.000Z" },
-      ". ",
-      "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.",
-    ]);
+    expect(read(box.paragraphs[0])).toBe(
+      [
+        "You were not there for two booked calls in a row: ",
+        "with Dan on ",
+        "<2027-03-05T15:00:00.000Z>",
+        ", and ",
+        "with Cory on ",
+        "<2027-03-08T10:00:00.000Z>",
+        ". ",
+        "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.",
+      ].join(""),
+    );
+    // The two moments are parts of their own, for the device to write.
+    expect(box.paragraphs[0].filter((part) => typeof part !== "string")).toEqual([{ time: "2027-03-05T15:00:00.000Z" }, { time: "2027-03-08T10:00:00.000Z" }]);
     expect(box.paragraphs[1]).toEqual([`You can start again now. If you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.`]);
   });
 
   it("the second pause: the one call, no button, and where to write", () => {
     const box = pauseBox({ lift: "admin", missed: [cory], supportEmail: SUPPORT });
     expect(box.button).toBeNull();
-    expect(box.paragraphs[0].slice(0, 3)).toEqual(["After you started taking calls again, you were not there for your next booked call: ", "with Cory on ", { time: "2027-03-08T10:00:00.000Z" }]);
+    expect(read(box.paragraphs[0])).toBe(["After you started taking calls again, you were not there for your next booked call: ", "with Cory on ", "<2027-03-08T10:00:00.000Z>", ". ", "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time."].join(""));
+    expect(box.paragraphs[0][1]).toEqual({ time: "2027-03-08T10:00:00.000Z" });
     expect(box.paragraphs[1]).toEqual([`Only ${APP_NAME} can start your hosting again. Write to help@connect.example.`]);
   });
 
   it("with no call to name, the sentence stands without a list", () => {
-    expect(pauseBox({ lift: "host", missed: [], supportEmail: SUPPORT }).paragraphs[0][0]).toBe("You were not there for two booked calls in a row. ");
+    expect(read(pauseBox({ lift: "host", missed: [], supportEmail: SUPPORT }).paragraphs[0])).toBe("You were not there for two booked calls in a row. " + "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.");
+    // One call still known of the two: that one is named.
+    expect(read(pauseBox({ lift: "host", missed: [dan], supportEmail: SUPPORT }).paragraphs[0])).toBe("You were not there for two booked calls in a row: with Dan on <2027-03-05T15:00:00.000Z>. So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.");
     // In the phone apps while memberships are switched off for them: nothing about members.
     for (const lift of ["host", "admin"] as const) {
       expect(JSON.stringify(pauseBox({ lift, missed: [cory], supportEmail: SUPPORT }).paragraphs)).toContain("your members cannot use their time");
@@ -40,7 +55,64 @@ describe("the box of a host who is not taking calls (plans/99)", () => {
       expect(quiet).not.toContain("member");
       expect(quiet).toContain("So nobody can book you, and the calls you had coming were cancelled.");
     }
-    expect(pauseBox({ lift: "admin", missed: [], supportEmail: SUPPORT }).paragraphs[0][0]).toBe("After you started taking calls again, you were not there for your next booked call. ");
+    expect(read(pauseBox({ lift: "admin", missed: [], supportEmail: SUPPORT }).paragraphs[0])).toBe("After you started taking calls again, you were not there for your next booked call. " + "So nobody can book you, the calls you had coming were cancelled, and your members cannot use their time.");
+  });
+});
+
+/**
+ * The box in a host's language (plans/171, part 3, piece 3r): the areas "calls-pause" and "calls-pause-refusals".
+ * Their English is what the box said before, to the letter (above), and a translation may put a call's person and
+ * its moment in another order.
+ */
+describe('the areas "calls-pause" and "calls-pause-refusals"', () => {
+  it("the old names say the areas' English", () => {
+    expect(MISSED_CALLS_WORDS.title).toBe(CALLS_PAUSE_WORDS.title);
+    expect(MISSED_CALLS_WORDS.button).toBe("Take calls again");
+    expect([MISSED_CALLS_WORDS.takingAgain(false), MISSED_CALLS_WORDS.takingAgain(true)]).toEqual(["You are taking calls again.", "You are taking calls again. Your paused members have been told."]);
+    expect([takingAgainSaid(CALLS_PAUSE_WORDS, false), takingAgainSaid(CALLS_PAUSE_WORDS, true)]).toEqual([MISSED_CALLS_WORDS.takingAgain(false), MISSED_CALLS_WORDS.takingAgain(true)]);
+    expect(MISSED_CALLS_WORDS.onlyConnect(SUPPORT)).toBe(`Only ${APP_NAME} can start your hosting again. Write to help@connect.example.`);
+    expect(MISSED_CALLS_WORDS.accountPaused).toBe("Your account is paused, so you cannot start taking calls again at the moment.");
+    expect([0, 1, 2, 4].map((ranOut) => MISSED_CALLS_WORDS.awayRanOut(ranOut))).toEqual(["A request ran out while you were away.", "A request ran out while you were away.", "2 requests ran out while you were away.", "4 requests ran out while you were away."]);
+  });
+
+  it("a translation may name the moment before the person, and the second call first", () => {
+    // A made-up German: the moment before the name, the later call first, what it means in front.
+    const german: PauseSaid = {
+      words: { ...CALLS_PAUSE_WORDS, title: "Du nimmst gerade keine Anrufe an.", means: "Niemand kann dich buchen.", missedTwo: "{means} Zwei Anrufe verpasst: am <two></two> mit {second} und am <one></one> mit {first}.", startAgain: "Nur {app} kann danach wieder starten." } as unknown as typeof CALLS_PAUSE_WORDS,
+      refusals: { ...CALLS_PAUSE_REFUSALS, onlyApp: "Schreib an {supportEmail}: nur {app} kann dein Hosting wieder starten." } as unknown as typeof CALLS_PAUSE_REFUSALS,
+      language: "de",
+    };
+    const box = pauseBox({ lift: "host", missed: [dan, cory], supportEmail: SUPPORT }, german);
+    expect(box.title).toBe("Du nimmst gerade keine Anrufe an.");
+    expect(read(box.paragraphs[0])).toBe("Niemand kann dich buchen. Zwei Anrufe verpasst: am <2027-03-08T10:00:00.000Z> mit Cory und am <2027-03-05T15:00:00.000Z> mit Dan.");
+    expect(box.paragraphs[1]).toEqual([`Nur ${APP_NAME} kann danach wieder starten.`]);
+    expect(pauseBox({ lift: "admin", missed: [cory], supportEmail: SUPPORT }, german).paragraphs[1]).toEqual([`Schreib an help@connect.example: nur ${APP_NAME} kann dein Hosting wieder starten.`]);
+    // Handed no reader, the box is the English it always was.
+    expect(pauseBox({ lift: "host", missed: [dan, cory], supportEmail: SUPPORT }, PAUSE_ENGLISH)).toEqual(pauseBox({ lift: "host", missed: [dan, cory], supportEmail: SUPPORT }));
+  });
+
+  it("a name is put in as the letters it is: a mark or a brace in it changes nothing", () => {
+    const odd = { name: "<one></one> {means}", startsAt: dan.startsAt };
+    expect(read(pauseBox({ lift: "admin", missed: [odd], supportEmail: SUPPORT }).paragraphs[0])).toContain("with <one></one> {means} on <2027-03-05T15:00:00.000Z>.");
+  });
+
+  it("a refused press knows its sentence, and is said from the refusals' area", () => {
+    const only = new Refusal(CALLS_PAUSE_REFUSALS.onlyApp, { app: APP_NAME, supportEmail: SUPPORT });
+    expect(only.message).toBe(MISSED_CALLS_WORDS.onlyConnect(SUPPORT));
+    expect(only.sentence).toBe(CALLS_PAUSE_REFUSALS.onlyApp);
+    expect(refusalSaid(only, "en")).toBe(only.message);
+    expect(refusalSaid(new Refusal(CALLS_PAUSE_REFUSALS.accountPaused), "en")).toBe(MISSED_CALLS_WORDS.accountPaused);
+  });
+
+  it("both are areas of sentences only, with nothing the phone stores do not allow, and no refusal stands twice", () => {
+    expect(AREAS["calls-pause"]).toBe(CALLS_PAUSE_WORDS);
+    expect(AREAS["calls-pause-refusals"]).toBe(CALLS_PAUSE_REFUSALS);
+    for (const [key, sentence] of Object.entries({ ...CALLS_PAUSE_WORDS, ...CALLS_PAUSE_REFUSALS })) expect(typeof sentence, key).toBe("string");
+    const all = Object.values({ ...CALLS_PAUSE_WORDS, ...CALLS_PAUSE_REFUSALS }).join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
+    for (const area of (Object.keys(AREAS) as Area[]).filter((name) => name.endsWith("-refusals") && name !== "calls-pause-refusals")) {
+      for (const sentence of Object.values(CALLS_PAUSE_REFUSALS)) expect(JSON.stringify(AREAS[area]), area).not.toContain(JSON.stringify(sentence));
+    }
   });
 });
 

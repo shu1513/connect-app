@@ -35,6 +35,8 @@ import { AvailableNow, WeekBars } from "@/ui/week-bars";
  */
 export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppHome["toAnswer"]; onChanged: () => Promise<unknown> | void; /** Told the sentence that came back from the screen of "Propose another time" (null once it is gone): it stands at the top, and that screen may have been opened from the calendar far below. */ onSent?: (words: string | null) => void }) {
   const colors = useColors();
+  // The box's heading is the app's own to say (the area "home-host"; plans/171, part 3, piece 3r).
+  const hostSaid = useWords("home-host");
   const { opening, refresh: askOpening } = useOpening();
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   // (A server from before plans/143 sends no groups: no box is drawn.)
@@ -64,8 +66,7 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
     <>
       {words ? <Notice>{words}</Notice> : null}
       <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-        {/* plans/171, part 3: a host's screen, moved later. */}
-        <Heading>Requests for me</Heading>
+        <Heading>{hostSaid.requests}</Heading>
         {groups.map((group) => (
           <View key={group.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
             <RequestGroup group={group} requests={requests} availableNowOn={availableNowOn} frame={false} />

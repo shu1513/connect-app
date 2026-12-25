@@ -2,13 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppReminder, AppReminderDone, AppReminderPerson } from "../../../src/lib/app-door/types";
-import { CHECK_IN_WORDS, REMINDER, tidyReminderText } from "../../../src/lib/home/check-in";
+import { REMINDER, tidyReminderText } from "../../../src/lib/home/check-in";
+import { takeOffSaid } from "../../../src/lib/home/reminder-words";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { dayName, isReminderPeople } from "@/lib/home-rules";
 import { Button, Field, Notice, TextLink, Words } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
+import { useReminderSaid } from "./reminder-said";
 
 /**
  * What the box "Reminder" holds for a new one (plans/159-reminders-on-the-calendar.md, part 3), as on the website:
@@ -18,9 +20,12 @@ import { WhenField } from "@/ui/when";
  * "Add a person" asks the server, once, for the people a reminder of hers can be about; a field narrows them by
  * name. Whether she may, the day and the limits are decided on the server; a refusal is said here, and what she
  * typed stays. `refused`: the home screen's handler for "this person may not be here any more".
+ *
+ * Its words are the area "reminders", in the language in effect (plans/171, part 3, piece 3r).
  */
 export function ReminderForm({ day: first, today, onSaved, refused }: { day: string; /** Today on this phone: the wheels can be turned to any day, and an earlier one is not sent. */ today: string; onSaved: () => void; refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  const said = useReminderSaid();
   const [day, setDay] = useState(first);
   const [text, setText] = useState("");
   const [people, setPeople] = useState<AppReminderPerson[]>([]);
@@ -47,12 +52,12 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
     if (!here.current || refused(answer)) return;
     if (answer.ok && isReminderPeople(answer.data)) return setChoices(answer.data.people);
     setChoices(null);
-    setProblem(answer.ok ? CHECK_IN_WORDS.wentWrong : answer.message);
+    setProblem(answer.ok ? said.wentWrong : answer.message);
   }
   async function save() {
     if (busy) return;
-    if (tidyReminderText(text) === "" && people.length === 0) return setProblem(CHECK_IN_WORDS.needsSomething);
-    if (day < today) return setProblem(CHECK_IN_WORDS.notThisDay);
+    if (tidyReminderText(text) === "" && people.length === 0) return setProblem(said.words.needsSomething);
+    if (day < today) return setProblem(said.words.notThisDay);
     setBusy(true);
     setProblem(null);
     const answer = await ask<AppReminderDone>("/api/app/reminders/add", { body: { day, text, people: people.map((person) => person.key) } });
@@ -72,7 +77,7 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
   return (
     <View style={styles.form}>
       <WhenField
-        label={CHECK_IN_WORDS.day}
+        label={said.words.day}
         kind="day"
         value={day}
         onChange={(chosen) => {
@@ -82,7 +87,7 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
         disabled={busy}
       />
       <Field
-        label={CHECK_IN_WORDS.text}
+        label={said.words.text}
         value={text}
         maxLength={REMINDER.textMost}
         editable={!busy}
@@ -95,7 +100,7 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
         <View style={styles.chips}>
           {people.map((person) => (
             // The whole chip is the button that takes the person off: a "×" alone would be too small to touch.
-            <Pressable key={person.key} accessibilityRole="button" accessibilityLabel={CHECK_IN_WORDS.takeOff(person.name)} disabled={busy} onPress={() => setPeople(people.filter((one) => one.key !== person.key))} style={[styles.chip, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
+            <Pressable key={person.key} accessibilityRole="button" accessibilityLabel={takeOffSaid(said, person.name)} disabled={busy} onPress={() => setPeople(people.filter((one) => one.key !== person.key))} style={[styles.chip, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
               <Text numberOfLines={1} style={[styles.chipWords, { color: colors.text }]}>
                 {person.name}
               </Text>
@@ -104,13 +109,13 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
           ))}
         </View>
       ) : null}
-      {choices === null && !full ? <Button label={CHECK_IN_WORDS.addPerson} kind="plain" onPress={() => void openChoices()} /> : null}
+      {choices === null && !full ? <Button label={said.words.addPerson} kind="plain" onPress={() => void openChoices()} /> : null}
       {Array.isArray(choices) && !full ? (
         choices.length === 0 ? (
-          <Words soft>{CHECK_IN_WORDS.nobodyToAdd}</Words>
+          <Words soft>{said.words.nobodyToAdd}</Words>
         ) : (
           <View>
-            <Field label={CHECK_IN_WORDS.name} value={named} onChangeText={setNamed} autoCorrect={false} returnKeyType="done" onSubmitEditing={() => (left.length === 1 ? add(left[0]) : undefined)} />
+            <Field label={said.words.name} value={named} onChangeText={setNamed} autoCorrect={false} returnKeyType="done" onSubmitEditing={() => (left.length === 1 ? add(left[0]) : undefined)} />
             {left.map((one) => (
               <Pressable key={one.key} accessibilityRole="button" onPress={() => add(one)} style={styles.choice}>
                 <Text numberOfLines={1} style={[styles.choiceWords, { color: colors.text }]}>
@@ -122,7 +127,7 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
         )
       ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      <Button label={CHECK_IN_WORDS.save} busy={busy} onPress={() => void save()} />
+      <Button label={said.words.save} busy={busy} onPress={() => void save()} />
     </View>
   );
 }
@@ -133,6 +138,7 @@ export function ReminderForm({ day: first, today, onSaved, refused }: { day: str
  */
 export function ReminderShown({ reminder, busy, onPerson, onRemove }: { reminder: AppReminder; busy: boolean; onPerson: (key: string) => void; onRemove: () => void }) {
   const colors = useColors();
+  const said = useReminderSaid();
   return (
     <View style={styles.shown}>
       <Text style={[styles.small, { color: colors.soft }]}>{dayName(reminder.day, true)}</Text>
@@ -145,7 +151,7 @@ export function ReminderShown({ reminder, busy, onPerson, onRemove }: { reminder
         </View>
       ) : null}
       {/* Small grey words, not a button: taking something away is never the loud thing in a box (plans/137). */}
-      {busy ? null : <TextLink soft label={CHECK_IN_WORDS.remove} onPress={onRemove} />}
+      {busy ? null : <TextLink soft label={said.words.remove} onPress={onRemove} />}
     </View>
   );
 }

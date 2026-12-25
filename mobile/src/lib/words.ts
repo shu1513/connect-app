@@ -52,6 +52,8 @@ import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 import { PHOTO_PART_WORDS } from "../../../src/lib/home/photo-words";
 import { GETTING_PAID_WORDS } from "../../../src/lib/home/getting-paid-words";
 import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
+import { HOME_HOST_WORDS } from "../../../src/lib/home/home-host-words";
+import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -135,6 +137,10 @@ export const APP_AREAS = {
   payouts: GETTING_PAID_WORDS,
   /** A host changes her country (piece 3h): the same. The app says the question's first sentence itself; what she reads before she presses is the server's to say (the area "country-terms"). */
   country: COUNTRY_CHANGE_WORDS,
+  /** A host's half of Home (piece 3r): the same. The server sends most of it; the app says from here the heading "Requests for me" and what it says when the press of "Take calls again" got no answer. */
+  "home-host": HOME_HOST_WORDS,
+  /** A host's reminders (piece 3r): the same. The yellow row "Check in with Sam" and the box "Reminder" are the app's own to say. */
+  reminders: REMINDER_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

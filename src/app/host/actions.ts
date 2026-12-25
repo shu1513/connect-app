@@ -48,7 +48,7 @@ import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { NETWORKS } from "@/lib/profiles/social";
 import { say } from "@/lib/home/say";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
-import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
+import { takingAgainSaid } from "@/lib/missed-calls/pause-words";
 import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
@@ -314,13 +314,15 @@ export async function answerHostBoxAction(formData: FormData) {
 export async function takeCallsAgainAction(formData: FormData) {
   const user = await requireActiveUser();
   const to = formData.get("from") === "home" ? "/" : "/host";
+  // What the press answers, and what it is refused with, in her language (plans/171, part 3, piece 3r): the areas "calls-pause" and "calls-pause-refusals".
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const { membersTold } = await takeCallsAgain({ hostId: user.id, by: "host", now: new Date() });
-    notice = MISSED_CALLS_WORDS.takingAgain(membersTold > 0);
+    notice = takingAgainSaid(words(language, "calls-pause"), membersTold > 0);
   } catch (error) {
     if (!(error instanceof MissedCallsError)) throw error;
-    notice = error.message;
+    notice = refusalSaid(error, language);
   }
   redirect(withNotice(to, notice));
 }

@@ -9,12 +9,13 @@ import { CalendarError } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
-import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
+import { checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { words } from "@/words/areas";
 
 /**
  * A host's steps with one person on "People I have talked to", from the phone app
@@ -105,9 +106,9 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)), any: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
       return answer(body);
     } catch (error) {
-      if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);
+      if (error instanceof NoteError) return refuse("not_valid", words(asked.language, "reminder-refusals").notAllowed, undefined, asked.language);
       console.error(`[contacts] a reminder step failed for the app (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", CHECK_IN_WORDS.wentWrong);
+      return refuse("not_valid", words(asked.language, "reminder-refusals").wentWrong, undefined, asked.language);
     }
   }
 

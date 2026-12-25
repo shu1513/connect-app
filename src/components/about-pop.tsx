@@ -9,8 +9,11 @@ import { useEffect, useId, useRef, useState } from "react";
  * "i" again, the Escape key or a press anywhere else close it.
  *
  * The box hangs from the nearest positioned parent: put `relative` on the row the title and the "i" stand in.
+ *
+ * `close`: what a screen reader hears for the ✕, in the reader's language (the area "home-calendar", which first
+ * wrote "Close"; plans/171, part 3, piece 3r). A page whose piece has not moved yet hands none, and it is English.
  */
-export function AboutPop({ label, lead, lines }: { label: string; /** A line that leads in; the lines under it are then drawn as short points. */ lead?: string; lines: ReadonlyArray<string> }) {
+export function AboutPop({ label, lead, lines, close = "Close" }: { label: string; /** A line that leads in; the lines under it are then drawn as short points. */ lead?: string; lines: ReadonlyArray<string>; close?: string }) {
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export function AboutPop({ label, lead, lines }: { label: string; /** A line tha
               setOpen(false);
               mark.current?.focus();
             }}
-            aria-label="Close"
+            aria-label={close}
             className="absolute top-0 right-0 inline-flex size-11 items-center justify-center text-base text-[#57534e]"
           >
             ✕

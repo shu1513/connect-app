@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import type { HoursAnswer } from "@/app/host/calendar/actions";
 import { CalendarError, calendarOf, saveHours, type HoursSet } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
-import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
+import { type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
+import { viewerLanguage } from "@/lib/language";
 import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
@@ -22,7 +23,7 @@ import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
-import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
 /** What the notes page is answered when it saves (src/components/note-page.tsx). `stop`: saving again from this page cannot help. */
@@ -69,9 +70,12 @@ export async function saveNoteNow(input: { hostId: string; customerId: string; c
  */
 export async function setCheckInNow(input: { hostId: string; customerId: string; when: string }): Promise<{ ok: true; checkIn: CheckIn } | { ok: false; error: string }> {
   const given = (input ?? {}) as Record<string, unknown>;
-  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || !isCheckInWhen(given.when)) return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  // What a step is refused with, in her language (plans/171, part 3, piece 3r): the area "reminder-refusals".
+  const language = await viewerLanguage();
+  const no = words(language, "reminder-refusals");
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || !isCheckInWhen(given.when)) return { ok: false, error: no.wentWrong };
   const user = await getUser();
-  if (!user || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  if (!user || user.id !== given.hostId) return { ok: false, error: no.signedOut };
   const now = new Date();
   try {
     const checkIn = await setCheckIn({ hostId: user.id, customerId: given.customerId, when: given.when, today: checkInToday(user.timeZone, now), now });
@@ -79,9 +83,9 @@ export async function setCheckInNow(input: { hostId: string; customerId: string;
     revalidatePath("/");
     return { ok: true, checkIn };
   } catch (error) {
-    if (error instanceof NoteError) return { ok: false, error: CHECK_IN_WORDS.notAllowed };
+    if (error instanceof NoteError) return { ok: false, error: no.notAllowed };
     console.error(`[contacts] could not set a reminder (${error instanceof Error ? error.name : "unknown error"})`);
-    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+    return { ok: false, error: no.wentWrong };
   }
 }
 
@@ -93,16 +97,19 @@ export async function setCheckInNow(input: { hostId: string; customerId: string;
  */
 export async function removeCheckInNow(input: { hostId: string; customerId: string; id: string }): Promise<{ ok: true; checkIn: CheckIn | null } | { ok: false; error: string }> {
   const given = (input ?? {}) as Record<string, unknown>;
-  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || typeof given.id !== "string") return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  // What a step is refused with, in her language (plans/171, part 3, piece 3r): the area "reminder-refusals".
+  const language = await viewerLanguage();
+  const no = words(language, "reminder-refusals");
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || typeof given.id !== "string") return { ok: false, error: no.wentWrong };
   const user = await getUser();
-  if (!user || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  if (!user || user.id !== given.hostId) return { ok: false, error: no.signedOut };
   try {
     await takeOffCheckIn({ hostId: user.id, id: given.id, customerId: given.customerId });
     revalidatePath("/");
     return { ok: true, checkIn: (await checkInsAbout(user.id, [given.customerId])).get(given.customerId) ?? null };
   } catch (error) {
     console.error(`[contacts] could not remove a reminder (${error instanceof Error ? error.name : "unknown error"})`);
-    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+    return { ok: false, error: no.wentWrong };
   }
 }
 
@@ -117,18 +124,21 @@ export async function removeCheckInNow(input: { hostId: string; customerId: stri
  */
 export async function addReminderNow(input: { hostId: string; day: string; text: string; customerIds: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
   const given = (input ?? {}) as Record<string, unknown>;
+  // What a step is refused with, in her language (plans/171, part 3, piece 3r): the area "reminder-refusals".
+  const language = await viewerLanguage();
+  const no = words(language, "reminder-refusals");
   const user = await getUser();
-  if (!user || typeof given.hostId !== "string" || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  if (!user || typeof given.hostId !== "string" || user.id !== given.hostId) return { ok: false, error: no.signedOut };
   const now = new Date();
   try {
     await addReminder({ hostId: user.id, day: given.day, text: given.text, customerIds: given.customerIds, today: checkInToday(user.timeZone, now), now });
     revalidatePath("/");
     return { ok: true };
   } catch (error) {
-    if (error instanceof ReminderError) return { ok: false, error: error.message };
+    if (error instanceof ReminderError) return { ok: false, error: refusalSaid(error, language) };
     // Never the error itself: a database error carries the statement's values, which here are her words.
     console.error(`[contacts] could not save a reminder (${error instanceof Error ? error.name : "unknown error"})`);
-    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+    return { ok: false, error: no.wentWrong };
   }
 }
 

@@ -34,9 +34,6 @@ import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
-/** Said when the press of "Take calls again" got no answer that can be read. plans/171, part 3: a host's screen, moved later. */
-const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you are taking calls.";
-
 /**
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
  * website's own order (plans/69-home-page-in-order.md, decision 1). From top to bottom: the card
@@ -59,6 +56,8 @@ export default function HomePlace() {
   const pausedSaid = useWords("app");
   // The home screen's own words, of the area "home" (plans/171, part 2, piece 2c): the greeting and "My calendar".
   const homeSaid = useWords("home");
+  // A host's half of it (the area "home-host"; plans/171, part 3, piece 3r): what is said when the press of "Take calls again" got no answer that can be read.
+  const hostSaid = useWords("home-host");
   const me = start?.me;
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
@@ -107,7 +106,7 @@ export default function HomePlace() {
     // becomes of the next reading.
     if (refused(answer)) return setLifting(false);
     // An answer that never came, or cannot be read, is "not known": the step may have been done. A refusal is the server's own sentence.
-    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : LIFT_NOT_KNOWN) : answer.code === "unreachable" ? LIFT_NOT_KNOWN : answer.message;
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : hostSaid.liftNotKnown) : answer.code === "unreachable" ? hostSaid.liftNotKnown : answer.message;
     await reload();
     setLiftSaid(words);
     // The slide for calls right away comes back with the box gone: it asks how things stand. The opening question is
@@ -192,7 +191,7 @@ export default function HomePlace() {
       {/* "4 people are waiting for a time with you", a row of its own (the founder, 24 December 2026): the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
           Right under "Requests for me" (the founder, 24 December 2026): both are people who want a time with her. With no request it
           stands where they would, and there also while she has no calendar yet (plans/161, part 5). Nothing while nobody waits. */}
-      {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
+      {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} pieces={home.hosting.waitingParts ?? undefined} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} apart={setAside} onChanged={reload} refused={refused} />

@@ -252,8 +252,8 @@ export const WAIT_WORDS = {
    * ./hours-grid-words.ts): one whole sentence with the count marked for bold, and `waitingRowParts` cuts it for a
    * reader's language.
    *
-   * plans/171, part 3: her home page and the door for the apps still ask here, for English (piece 3r moves her
-   * Home). These two say that sentence in English, whole and by its bold beginning, as they always did.
+   * Her home page and the door for the apps say that sentence in her language themselves since piece 3r. These two
+   * say it in English, whole and by its bold beginning, as they always did: for the checks that read English.
    */
   waiting: (people: number): string => waitingRowParts(HOURS_GRID_WORDS, people, ENGLISH).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join(""),
   /** How that sentence begins: the part the row draws in bold. */
