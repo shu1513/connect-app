@@ -17,6 +17,11 @@ export function CalendarBox({ chosen, title, close, onClose, children }: { chose
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const open = chosen !== "";
+  // The browser tells of a closing ("close") a moment after it. By then she may have pressed another block, and that
+  // late word must not close the new box. So every closing goes through `onClose` first, the effect below then shuts
+  // the box, and the "close" of a closing it did itself is passed over: this counts the ones still on their way.
+  // (The browser sends exactly one "close" for each shutting of an open box, in order, so the count cannot slip.)
+  const ownClosings = useRef(0);
   useEffect(() => watchPresses(), []);
   useEffect(() => {
     const dialog = box.current;
@@ -25,16 +30,31 @@ export function CalendarBox({ chosen, title, close, onClose, children }: { chose
       // At the block that was pressed (the founder, 23 December 2026: no box in the middle of the screen, nothing greyed out).
       showLargeAt(dialog, pressedLast());
       heading.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
+    } else if (!open && dialog.open) {
+      ownClosings.current++;
+      dialog.close();
+    }
   }, [open]);
   return (
     <dialog
       ref={box}
       aria-labelledby="calendar-box-heading"
-      onClose={onClose}
+      // The Escape key (and the back gesture of a phone). Only this box's own: React hands the "cancel" and "close" of
+      // a box inside it up to here, and that one closing is not this one closing.
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
+      // Only a closing the browser did by itself is news here (it may shut a box without asking first).
+      onClose={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (ownClosings.current > 0) ownClosings.current--;
+        else onClose();
+      }}
       // A press beside the box: on the page around it, which is the dialog's own backdrop. (The box's inside fills the dialog, so a press inside is never on the dialog itself.)
       onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
+        if (event.target === event.currentTarget) onClose();
       }}
       className={`${POP_LOOK_LARGE} max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-start text-base text-stone-900 shadow-2xl max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none`}
       data-calendar-chosen={chosen}
@@ -45,7 +65,7 @@ export function CalendarBox({ chosen, title, close, onClose, children }: { chose
             <h2 id="calendar-box-heading" ref={heading} tabIndex={-1} className="pt-2 text-lg font-bold outline-none">
               {title}
             </h2>
-            <button type="button" onClick={() => box.current?.close()} aria-label={close} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]" data-calendar-close>
+            <button type="button" onClick={() => onClose()} aria-label={close} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]" data-calendar-close>
               ✕
             </button>
           </div>

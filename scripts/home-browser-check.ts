@@ -201,6 +201,8 @@ async function main() {
     /** The box a pressed block opens (plans/93-calendar-pop-up.md): whether it is open, and whether all of it is inside the browser's window. */
     const BOX = "dialog[data-calendar-chosen]";
     const boxPlace = () => inPage<{ open: boolean; inside: boolean }>(`(() => { const box = document.querySelector(${JSON.stringify(BOX)}); const place = box.getBoundingClientRect(); return { open: box.open, inside: box.open && place.top >= 0 && place.bottom <= window.innerHeight }; })()`);
+    /** Whether the keyboard is on this thing: when the box closes, the keyboard goes back to the block that opened it. */
+    const keyboardOn = (selector: string) => inPage<boolean>(`document.activeElement?.matches(${JSON.stringify(selector)}) === true`);
     /** Presses the box's X, and waits until the box is shut and empty again. */
     const closeBox = async () => {
       await tap("[data-calendar-close]");
@@ -250,6 +252,7 @@ async function main() {
     check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("My request: waiting for the host's answer"), plain(chosen).slice(0, 140));
     await closeBox();
     check("the X closes the box, and it then holds nothing", !(await boxPlace()).open && (await htmlOf(BOX)) === "" && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "");
+    check("and the keyboard is back on the block that opened it", await keyboardOn(own(ownSoon.id)));
     // plans/141-requests-on-the-home-page.md: the list "My requests" holds her requests of every day. plans/143: each reads "Pending" and has "Open".
     const ownRow = (id: string) => `[data-own-request="${id}"]`;
     check('"My requests" holds both of her requests, the one on a day in view and the one on a day that is not, each pressed as a whole row with no word "Open" (the founder, 23 December 2026); the line under the calendar is gone', plain(await htmlOf("[data-own-requests]")).startsWith("My requests") && !plain(await htmlOf(ownRow(ownSoon.id))).includes("Open") && !plain(await htmlOf(ownRow(ownFar.id))).includes("Open") && (await count(`${ownRow(ownSoon.id)} a[data-row-link]`)) === 1 && (await count(`${ownRow(ownFar.id)} a[data-row-link]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0 && (await count(own(ownFar.id))) === 0, plain(await htmlOf("[data-own-requests]")).slice(0, 160));
@@ -414,11 +417,24 @@ async function main() {
     for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     const closedByEscape = await until(async () => !(await boxPlace()).open);
     check("the Escape key closes it", closedByEscape);
+    check("and the keyboard is back on the block", await keyboardOn(askBlock));
+    // The browser tells the page of a closing a moment after it. A press that comes in between opens the box, and it stays
+    // open: here the block is pressed in the very moment the box shuts.
+    await tap(askBlock);
+    // (The page itself notes the press and the late word of the closing, so the check waits for both and for nothing longer.)
+    await inPage(`(() => { const box = document.querySelector("${BOX}"); window.pressedAtOnce = false; window.closeCame = false; box.addEventListener("close", () => { window.closeCame = true; }, { once: true }); new MutationObserver((_, self) => { if (box.open) return; self.disconnect(); window.pressedAtOnce = true; document.querySelector("${askBlock}").click(); }).observe(box, { attributes: true, attributeFilter: ["open"] }); })()`);
+    for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    const pressedAtOnce = await until(() => inPage<boolean>("window.pressedAtOnce && window.closeCame"));
+    // (Two pictures of the screen later, the page has done whatever that late word made it do.)
+    await chromeDo("Runtime.evaluate", { expression: "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true });
+    check("a press on a block in the moment the box shuts opens it again, and it stays open", pressedAtOnce && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 3);
+    await closeBox();
     await tap(askBlock);
     // A press beside the box, on the dimmed page: the corner of the window.
     const openAgain = (await boxPlace()).open;
     for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: 5, y: 5, button: "left", clickCount: 1 });
     check("a press beside the box closes it too", openAgain && (await until(async () => !(await boxPlace()).open)));
+    check("and the keyboard is back on the block then too", await keyboardOn(askBlock));
     check("closed, nothing was answered: all three still wait", !(await boxPlace()).open && (await Promise.all([ann, bob, cy].map(async (one) => (await row(one.id)).stage))).every((stage) => stage === "waiting"));
 
     await open(1280);
