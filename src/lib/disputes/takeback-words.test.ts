@@ -709,11 +709,31 @@ describe("what a host is told, written for a host who reads German (made-up tran
   };
   const refund = { refunded: "$50.00", shareBefore: "$80.00", shareAfter: "$40.00", reason: null, cutShort: false };
 
+  it("an amount taken in her own money is written beside the dollars as one sentence, in her language; the founder's notice glues the two in English as before", () => {
+    const english = hostTakebackWords(takebackToldEnglish((moment, written) => momentWritten({ timeZone: null }, written, moment)));
+    // English to the letter: what the code glued before.
+    expect(english.withOwn({ ...facts, amount: "$12.38", own: "€11.20" }).amount).toBe("$12.38 (about €11.20)");
+    // No own money: the facts as they are.
+    const plain = { ...facts, amount: "$12.38" };
+    expect(english.withOwn(plain)).toBe(plain);
+    expect(english.withOwn({ ...plain, own: null }).amount).toBe("$12.38");
+    // In her words: the sentence is hers, the two amounts stand in it as written.
+    const hers = hostTakebackWords(allGerman).withOwn({ ...facts, amount: "$12.38", own: "€11.20" });
+    expect(hers.amount).toMatch(/^Satz /);
+    expect(hers.amount).toContain("$12.38");
+    expect(hers.amount).toContain("€11.20");
+    expect(hers.amount).not.toContain("about");
+    // The step that writes: her facts carry the two apart, the founder's the two glued.
+    const file = readFileSync("src/lib/disputes/takeback.ts", "utf8");
+    expect(file).toContain("const hostFacts: HostDebtFacts = { ...amounts, own, what: about.thing, dueOn: debt.dueAt };");
+    expect(file).toContain("amount: own ? `${amounts.amount} (about ${own})` : amounts.amount,");
+  });
+
   it("each of the 18 messages is written in her words from its first line to its last, with its day in German and in her time zone, whoever caused it", () => {
     const said = hostTakebackWords(allGerman);
     const all = everyMessage(said, { ...facts, byHand: { assessed: "$12.38", taken: "$2.00" }, afterRefunds: { took: "$40.00", left: "$39.75" }, part: { disputed: "$25.00", of: "$50.00" }, capped: "transfer", refund }, null);
     // Every function that writes a message was asked: the 18, one of them under a second name ("settled").
-    expect(Object.keys(said).filter((key) => key !== "language").length).toBe(MESSAGES + 1);
+    expect(Object.keys(said).filter((key) => key !== "language" && key !== "withOwn").length).toBe(MESSAGES + 1);
     expect(all.length).toBe(28);
     const english = [...sentencesOf(TAKEBACK_EMAIL), ...sentencesOf(TAKEBACK_EMAIL_TERMS)];
     for (const [name, told] of all) {
@@ -848,7 +868,7 @@ describe("the two areas of these messages", () => {
     expect(AREAS["takeback-email"]).toBe(TAKEBACK_EMAIL);
     expect(AREAS["takeback-email-terms"]).toBe(TAKEBACK_EMAIL_TERMS);
     expect(words("en", "takeback-email")).toEqual(TAKEBACK_EMAIL);
-    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([23, 48]);
+    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([24, 48]);
     // No plural and no mark but the two a message fills.
     for (const area of mine) for (const { english, name } of sentencesOf(AREAS[area])) {
       expect(english, name).not.toContain("plural");
@@ -884,7 +904,8 @@ describe("the two areas of these messages", () => {
     expect(file).not.toContain("viewerLanguage");
     // Her language is read by her id, inside the step that writes the message, and handed on with the words.
     expect(file).toContain("const language = await receiverLanguages(tx).ofId(telling.people.host.id);");
-    expect(file).toContain("const told = words(takebackSaidIn(language, telling.people.host), telling.hostFacts);");
+    expect(file).toContain("const said = takebackSaidIn(language, telling.people.host);");
+    expect(file).toContain("const told = words(said, said.withOwn(telling.hostFacts));");
     expect(file).toContain("const language = await receiverLanguages(tx).ofId(people.host.id);");
     const tells = file.match(/await tell\(tx, \{.*\}\);/g) ?? [];
     expect(tells.length).toBe(2);

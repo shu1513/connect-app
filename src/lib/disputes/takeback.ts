@@ -216,9 +216,9 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
   const [paid] = debt.paymentId
     ? await tx.select({ sellerCountry: schema.payments.sellerCountry, chargedCents: schema.payments.chargedCents, arrived: schema.payments.hostArrivedAmount, currency: schema.payments.hostCurrency }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId))
     : [];
-  const inOwn = paid?.sellerCountry && paid.chargedCents && paid.arrived && paid.currency ? ` (about ${ownMoneyText({ amount: inOwnMoney(debt.amountCents, { chargedCents: paid.chargedCents, arrivedAmount: paid.arrived }), currency: paid.currency })})` : "";
+  const own = paid?.sellerCountry && paid.chargedCents && paid.arrived && paid.currency ? ownMoneyText({ amount: inOwnMoney(debt.amountCents, { chargedCents: paid.chargedCents, arrivedAmount: paid.arrived }), currency: paid.currency }) : null;
   const amounts = {
-    amount: formatMoney(debt.amountCents) + inOwn,
+    amount: formatMoney(debt.amountCents),
     sent: formatMoney(reallySent),
     afterRefunds: reallySent > sent ? { took: formatMoney(reallySent - sent), left: formatMoney(sent) } : null,
     part: whole ? null : { disputed: formatMoney(basis.disputedCents!), of: formatMoney(basis.chargeLeftCents!) },
@@ -241,8 +241,9 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
         }
       : {}),
   } satisfies Omit<DebtFacts, "what" | "dueOn">;
-  const hostFacts: HostDebtFacts = { ...amounts, what: about.thing, dueOn: debt.dueAt };
-  const founderFacts = (founder: { timeZone: string | null }): DebtFacts => ({ ...amounts, what: about.what("founder", founder, names), dueOn: debt.dueAt ? whenFor(founder, debt.dueAt) : null });
+  // Her words write the amount in her own money beside the dollars, in her language (`withOwn`).
+  const hostFacts: HostDebtFacts = { ...amounts, own, what: about.thing, dueOn: debt.dueAt };
+  const founderFacts = (founder: { timeZone: string | null }): DebtFacts => ({ ...amounts, amount: own ? `${amounts.amount} (about ${own})` : amounts.amount, what: about.what("founder", founder, names), dueOn: debt.dueAt ? whenFor(founder, debt.dueAt) : null });
   return { people, hostFacts, founderFacts };
 }
 
@@ -261,7 +262,8 @@ async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, word
   if (!telling) return null;
   // Her language is read inside this step, by her id: the row of her that is at hand here (./record.ts) carries her time zone only.
   const language = await receiverLanguages(tx).ofId(telling.people.host.id);
-  const told = words(takebackSaidIn(language, telling.people.host), telling.hostFacts);
+  const said = takebackSaidIn(language, telling.people.host);
+  const told = words(said, said.withOwn(telling.hostFacts));
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
   const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause), language });
   // Her phones too, for the notice itself and for our answer to her objection: only for a take-back the apps show, and

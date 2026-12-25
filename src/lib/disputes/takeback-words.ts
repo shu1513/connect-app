@@ -33,6 +33,12 @@ import { DISPUTE_WEB_WORDS } from "./web-words";
 type Amounts = {
   /** What is taken back, written out: "$12.38". */
   amount: string;
+  /**
+   * The same amount in the host's own money, written out ("€11.20"), for a payment made in her own name; none
+   * otherwise. The host's words write the two together in her language (`withOwn`); the founder's notices get the
+   * two glued in English in `amount` itself, and none here.
+   */
+  own?: string | null;
   /** What had been sent to the host for it. */
   sent: string;
   /**
@@ -236,8 +242,15 @@ export function hostTakebackWords(told: TakebackTold) {
     ),
   });
 
+  /**
+   * Her facts with the amount as she reads it: "$12.38 (about €11.20)" where it was taken in her own money, the
+   * dollars alone otherwise. Asked once, by the step that writes a message, before her words fill it in.
+   */
+  const withOwn = (facts: HostDebtFacts): HostDebtFacts => (facts.own ? { ...facts, amount: line(word((words) => words.amountInOwn), { amount: facts.amount, own: facts.own }), own: null } : facts);
+
   return {
     language,
+    withOwn,
     owedWords,
 
     /**
