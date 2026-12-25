@@ -174,6 +174,20 @@ describe("the question at sending reads how things stand, and compares facts", (
     }
   });
 
+  it("words of the email that happen to hold today's sentence do not pass for facts (a member named like a payment line)", async () => {
+    const email = await write();
+    // The price was lowered after the reminder was written. The sentence an old reminder is asked by, for today's facts:
+    const lowered = { membership: { ownPricePer15Cents: 1200 } };
+    const [todays] = oldSentencesOf(readReminderFacts(JSON.stringify({ ...JSON.parse(email.facts!), totalCents: 4800 }))!);
+    expect(todays).toContain("$48.00");
+    // It stands in the greeting, as a person's name would: the email still promises the old amount.
+    const named = { ...email, body: `Hi ${todays},\n${email.body}` };
+    expect(named.body).toContain("$60.00");
+    expect(await ask(named, lowered)).toBe("what this reminder says about the payment is no longer so");
+    // An email from before the facts is asked by its words, as it always was, and that old weakness stays with it.
+    expect(await ask({ ...named, facts: null }, lowered)).toBeNull();
+  });
+
   it("an offer that was replaced by another, and a pause whose reason changed, are no longer so", async () => {
     const offer = await write({ membership: { offerId: "of_1", offeredMinutes: 30 } });
     written.length = 0;
