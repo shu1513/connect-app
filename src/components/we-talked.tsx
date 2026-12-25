@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useContext, useSyncExternalStore } from "react";
 import { HostPhoto } from "@/components/host-photo";
+import { PersonPageLink } from "@/components/person-page-link";
+import { useNotesSaid } from "@/components/notes-said";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { ViewZone } from "@/components/view-zone";
-import { ENGLISH, type Language } from "@/lib/home/languages";
-import { callDayWords, lastTimeWords, pageWords, personPage, photosTogether, talkedLine, WE_TALKED_WORDS, type Talked, type WeTalkedWords } from "@/lib/home/we-talked";
+import type { Language } from "@/lib/home/languages";
+import { callDayWords, lastTimeWords, photosTogether, talkedLine, type Talked, type WeTalkedWords } from "@/lib/home/we-talked";
 
 const subscribe = () => () => {};
 
@@ -33,7 +34,8 @@ export function TwoPhotos({ ownPhotoId, photoId, name, big = false }: { ownPhoto
 
 /**
  * A call's day in the reader's own time zone, "Dec 2" (with its year when that is not this year): over her note
- * for that call. Like the lines below, by the clock of UTC until the page runs in the browser.
+ * for that call. Like the lines below, by the clock of UTC until the page runs in the browser. It stands alone, so
+ * it is written in the page's language, the browser's own way of it once the page runs there (plans/171, piece 3t).
  */
 export function CallDay({ iso }: { iso: string }) {
   const inBrowser = useSyncExternalStore(
@@ -42,10 +44,11 @@ export function CallDay({ iso }: { iso: string }) {
     () => false,
   );
   const chosen = useContext(ViewZone) ?? undefined;
+  const language = usePageLanguage();
+  const locale = useDateLocale();
   return (
     <time key={inBrowser ? "browser" : "server"} dateTime={iso} suppressHydrationWarning>
-      {/* plans/171, part 3: a host's screen, moved later. */}
-      {callDayWords(new Date(iso), new Date(), { language: ENGLISH, timeZone: inBrowser ? chosen : "UTC" })}
+      {callDayWords(new Date(iso), new Date(), { language, timeZone: inBrowser ? chosen : "UTC", locale: inBrowser ? locale : undefined })}
     </time>
   );
 }
@@ -62,10 +65,10 @@ export function CallDay({ iso }: { iso: string }) {
  * which the changed `key` does.)
  *
  * `said`, `language`: the two lines' sentences (the area "we-talked") as said to the reader, and the reader's
- * language (plans/171, piece 2k). A host's own page, which is still English, hands the English ones and English;
- * the month and the day are then written the American way, as before.
+ * language (plans/171, piece 2k). Without them they are the page's own, as the frame around all pages said them
+ * (./notes-said.tsx, piece 3t): so on a host's own pages, where these lines stand beside a call or a request.
  */
-export function WeTalkedLines({ talked, name, said, language }: { talked: Talked; name: string | null; said: WeTalkedWords; language: Language }) {
+export function WeTalkedLines({ talked, name, said: handed, language: asked }: { talked: Talked; name: string | null; said?: WeTalkedWords; language?: Language }) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
@@ -76,6 +79,9 @@ export function WeTalkedLines({ talked, name, said, language }: { talked: Talked
   // How the browser writes a date in the page's language: only for lines said in that language.
   const pageLanguage = usePageLanguage();
   const pageLocale = useDateLocale();
+  const told = useNotesSaid();
+  const said = handed ?? told.weTalked;
+  const language = asked ?? pageLanguage;
   if (talked.times <= 0 || !talked.lastAt) return null;
   const now = new Date();
   const reader = { language, timeZone, locale: inBrowser && language === pageLanguage ? pageLocale : undefined };
@@ -102,17 +108,10 @@ export function WeTalked({ talked, ownPhotoId, photoId, name, personId = null }:
     <div className="mt-3 text-sm" data-we-talked-row>
       <div className="flex items-center gap-3">
         {together && ownPhotoId && photoId && <TwoPhotos ownPhotoId={ownPhotoId} photoId={photoId} name={name} />}
-        {/* plans/171, part 3: a host's screen, moved later. */}
-        <WeTalkedLines talked={talked} name={together ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />
+        <WeTalkedLines talked={talked} name={together ? null : name} />
       </div>
       {/* The page about this customer (rule 19): in a new tab, so the page she waits on stays open. */}
-      {personId && (
-        <p>
-          <Link href={personPage(personId)} target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={personId}>
-            {pageWords(name)}
-          </Link>
-        </p>
-      )}
+      {personId && <PersonPageLink personId={personId} name={name} newTab />}
     </div>
   );
 }

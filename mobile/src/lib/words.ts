@@ -55,6 +55,8 @@ import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
 import { HOME_HOST_WORDS } from "../../../src/lib/home/home-host-words";
 import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
 import { HOST_CALENDAR_WORDS } from "../../../src/lib/home/host-calendar-words";
+import { PEOPLE_WORDS } from "../../../src/lib/home/people-words";
+import { NOTES_WORDS } from "../../../src/lib/home/notes-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -144,6 +146,10 @@ export const APP_AREAS = {
   reminders: REMINDER_WORDS,
   /** What only a host reads on "My calendar" of the home screen: a time people asked her for, a time she keeps, her notes for a day, a reminder's mark, what a call earned, the line over the days (piece 3s): the same. The line "You earned $40.00" in a call's row is the server's to say (the area "host-receipt"), and is sent whole. */
   "host-calendar": HOST_CALENDAR_WORDS,
+  /** A host's people: "People I have talked to", the screen about one person and "My followers" (piece 3t): no translation yet. The server sends most of it; the app says from here what it says by itself (a screen's title before its answer has come, "Sam's page"). */
+  people: PEOPLE_WORDS,
+  /** A host's notes about a person and about a call (piece 3t): the same. The page she writes on, "Show more" under a long note, and the calls folded away. */
+  notes: NOTES_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

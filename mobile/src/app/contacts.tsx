@@ -2,14 +2,15 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallNotes, AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
-import { ENGLISH } from "../../../src/lib/home/languages";
-import { photosTogether, WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
+import { say } from "../../../src/lib/home/say";
+import { photosTogether } from "../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { WeTalkedLines, openPerson } from "@/home/we-talked";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
+import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isCallNotes, isCheckInSaved, isContacts, reminderShown } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
@@ -22,7 +23,8 @@ import { type, useColors } from "@/ui/theme";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
-const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
+/** What a press says when nobody can tell whether it was done, in the app's language: the sentence stands once, with the screen of her hours (the area "hours"). */
+const notKnown = (): string => wordsNow("hours").app.notKnown;
 
 /**
  * "People I have talked to" (plans/45-phone-apps/17-contacts-and-following.md): everyone this
@@ -51,6 +53,9 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  */
 export default function ContactsScreen() {
   const colors = useColors();
+  // What the screen says by itself, in the app's language (plans/171, piece 3t: the area "people"); the rest comes from the server.
+  const own = useWords("people");
+  const language = useLanguage();
   const { refresh: askOpening } = useOpening();
   /** Her notes for each call with the one person this screen is about; null until they are read. */
   /** Her notes for each call with one person, and whose they are: never shown beside anyone else. */
@@ -153,7 +158,7 @@ export default function ContactsScreen() {
       void askOpening();
     } else {
       // Connect could not be reached. What is on the screen stays (a note may be half typed), with a line saying so.
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
   }, [askOpening, person, shutOut]);
 
@@ -201,7 +206,7 @@ export default function ContactsScreen() {
       await read();
       if (still()) {
         setSaidAt(key);
-        setSaid(refused ? answer.message : NOT_KNOWN);
+        setSaid(refused ? answer.message : notKnown());
       }
     }
     working.current = false;
@@ -235,7 +240,7 @@ export default function ContactsScreen() {
       if (!refused) setUnsure(true);
       if (refused && answer.code !== "not_valid") void askOpening();
       await read();
-      if (still()) setSaid(refused ? answer.message : NOT_KNOWN);
+      if (still()) setSaid(refused ? answer.message : notKnown());
     }
     working.current = false;
     setBusy(null);
@@ -277,7 +282,7 @@ export default function ContactsScreen() {
     notKnown: async () => {
       setUnsure(true);
       await read();
-      if (memberStill.current()) setSaid(NOT_KNOWN);
+      if (memberStill.current()) setSaid(notKnown());
     },
   });
   const idle = busy === null && steps.busy === null && !unsure;
@@ -299,7 +304,7 @@ export default function ContactsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      {about ? null : <Title>{page?.title ?? "People I have talked to"}</Title>}
+      {about ? null : <Title>{page?.title ?? own.title}</Title>}
       {said && saidAt === null ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
@@ -321,13 +326,13 @@ export default function ContactsScreen() {
               return (
                 <View key={one.key} style={[styles.person, { borderTopColor: colors.line }]}>
                   {one.note ? (
-                    <Pressable accessibilityRole="link" accessibilityLabel={`${one.name}, ${one.row}`} onPress={() => openPerson(one.key)} style={styles.who}>
+                    <Pressable accessibilityRole="link" accessibilityLabel={say(own.rowHeard, { name: one.name, row: one.row }, language)} onPress={() => openPerson(one.key)} style={styles.who}>
                       {who}
                     </Pressable>
                   ) : (
                     <View style={styles.who}>{who}</View>
                   )}
-                  {one.page ? <TextLink label={one.page.label} name={`${one.page.label}: ${one.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
+                  {one.page ? <TextLink label={one.page.label} name={say(own.theirPageHeard, { label: one.page.label, name: one.name }, language)} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
                 </View>
               );
             }
@@ -453,8 +458,7 @@ export default function ContactsScreen() {
                   </Card>
                 ) : null}
                 {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
-                {/* plans/171, part 3: a host's screen, moved later. */}
-                {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} said={WE_TALKED_WORDS} language={ENGLISH} /> : null}
+                {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
                 {/* "Sam paid $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
                 {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}
                 {one.note && whole ? (

@@ -2,10 +2,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppLatestNote } from "../../../src/lib/app-door/types";
-import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
-import { ENGLISH, type Language } from "../../../src/lib/home/languages";
-import { callDayWords, lastTimeWords, pageWords, talkedLine, type WeTalkedWords } from "../../../src/lib/home/we-talked";
-import { useDateLocale, useLanguage } from "@/lib/language";
+import { noteShown } from "../../../src/lib/home/note-page";
+import type { Language } from "../../../src/lib/home/languages";
+import { pageSaid } from "../../../src/lib/home/people-words";
+import { callDayWords, lastTimeWords, talkedLine, type WeTalkedWords } from "../../../src/lib/home/we-talked";
+import { ownTagNow } from "@/lib/date-locale";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -39,14 +41,16 @@ export function TwoPhotos({ ownPhotoId, photoId, name, small = false }: { ownPho
  * the other person's, where no two photos stand beside the lines ("Sam and I talked 7 times"); null where they do.
  *
  * `said`, `language`: the two lines' sentences (the area "we-talked") as said to the reader, and the reader's
- * language (plans/171, piece 2k). A host's own screen, which is still English, hands the English ones and English;
- * the month and the day are then written the American way, as before.
+ * language (plans/171, piece 2k). Without them they are the app's own (piece 3t): so on a host's own screens.
  */
-export function WeTalkedLines({ talked, name, said, language }: { talked: { times: number; firstAt: string | null; lastAt: string | null }; name: string | null; said: WeTalkedWords; language: Language }) {
+export function WeTalkedLines({ talked, name, said: handed, language: asked }: { talked: { times: number; firstAt: string | null; lastAt: string | null }; name: string | null; said?: WeTalkedWords; language?: Language }) {
   const colors = useColors();
   // How the phone writes a date in the app's language: only for lines said in that language.
   const appLanguage = useLanguage();
   const appLocale = useDateLocale();
+  const own = useWords("we-talked");
+  const said = handed ?? own;
+  const language = asked ?? appLanguage;
   if (talked.times <= 0 || !talked.lastAt) return null;
   const now = new Date();
   const reader = { language, locale: language === appLanguage ? appLocale : undefined };
@@ -65,15 +69,21 @@ export function WeTalkedLines({ talked, name, said, language }: { talked: { time
  * `open`: where she looks at one call on her own press (the box a touch on her calendar opens, the call's own
  * screen), it stands open, four lines at most, with "Show more". Elsewhere it is folded, one line that opens with a
  * touch: a list is on show for a long time, and a host may be showing her screen to someone (rule 7).
+ *
+ * In the app's language (plans/171, piece 3t): the call's day and "Show more"; and a date line inside the note is
+ * written the reader's way, since the note is only shown here.
  */
 export function LatestNote({ title, note, open = false }: { /** "My notes with Sam". */ title: string; note: AppLatestNote; open?: boolean }) {
   const colors = useColors();
+  const said = useWords("notes");
+  const language = useLanguage();
+  const locale = useDateLocale();
+  const text = noteShown(note.text, language, ownTagNow());
   const [unfolded, setUnfolded] = useState(false);
   const [all, setAll] = useState(false);
   /** How many lines the whole note takes, counted on a copy of it that is not seen. */
   const [lines, setLines] = useState(0);
-  // plans/171, part 3: a host's screen, moved later.
-  const day = note.callAt ? <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(note.callAt), new Date(), { language: ENGLISH })}</Text> : null;
+  const day = note.callAt ? <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(note.callAt), new Date(), { language, locale })}</Text> : null;
   if (!open) {
     return (
       <View style={[styles.folded, { borderColor: colors.edge }]}>
@@ -85,7 +95,7 @@ export function LatestNote({ title, note, open = false }: { /** "My notes with S
         {unfolded ? (
           <View style={styles.body}>
             {day}
-            <Text style={[styles.small, { color: colors.text }]}>{note.text}</Text>
+            <Text style={[styles.small, { color: colors.text }]}>{text}</Text>
           </View>
         ) : null}
       </View>
@@ -97,15 +107,15 @@ export function LatestNote({ title, note, open = false }: { /** "My notes with S
       {day}
       <View>
         <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" onTextLayout={(event) => setLines(event.nativeEvent.lines.length)} style={[styles.small, styles.measure]}>
-          {note.text}
+          {text}
         </Text>
         <Text style={[styles.small, { color: colors.text }]} numberOfLines={all ? undefined : LINES}>
-          {note.text}
+          {text}
         </Text>
       </View>
       {lines > LINES && !all ? (
         <Pressable accessibilityRole="button" onPress={() => setAll(true)} hitSlop={8}>
-          <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline" }]}>Show more</Text>
+          <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline" }]}>{said.showMore}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -115,9 +125,11 @@ export function LatestNote({ title, note, open = false }: { /** "My notes with S
 /** "Sam's page": the way to the screen about this customer (rule 19). */
 export function PersonLink({ person, name, onPerson = openPerson }: { person: string; name: string; /** Where the link stands in a box that must be put away first. */ onPerson?: (person: string) => void }) {
   const colors = useColors();
+  const said = useWords("people");
+  const language = useLanguage();
   return (
     <Pressable accessibilityRole="link" onPress={() => onPerson(person)} style={styles.link} hitSlop={4}>
-      <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{pageWords(name)}</Text>
+      <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{pageSaid(said, name, language)}</Text>
     </Pressable>
   );
 }
@@ -125,9 +137,10 @@ export function PersonLink({ person, name, onPerson = openPerson }: { person: st
 /** Where she has written nothing about them yet: "Add a note…", which leads to the screen about the person (rule 8). */
 export function AddNote({ person, onPerson = openPerson }: { person: string; onPerson?: (person: string) => void }) {
   const colors = useColors();
+  const said = useWords("notes");
   return (
     <Pressable accessibilityRole="link" onPress={() => onPerson(person)} style={styles.link} hitSlop={4}>
-      <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{NOTE_PAGE_WORDS.add}</Text>
+      <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{said.add}</Text>
     </Pressable>
   );
 }

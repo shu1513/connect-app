@@ -1,3 +1,9 @@
+"use client";
+
+import { notesWithSaid } from "@/lib/home/person-words";
+import { noteShown } from "@/lib/people/note-rules";
+import { useNotesSaid } from "./notes-said";
+import { usePageLanguage } from "./page-language";
 import { CallDay } from "./we-talked";
 
 const lines = (text: string) => (
@@ -25,8 +31,15 @@ const lines = (text: string) => (
  * whoever draws it gives it a key, so it closes again when it becomes a note about someone else.
  *
  * `callAt`: the text is her note of one call (plans/164-we-talked.md, rule 8), and that call's day stands over it.
+ *
+ * In the page's language (plans/171, piece 3t): the heading as the frame around all pages said it
+ * (./notes-said.tsx), and a date line inside the note the reader's way, since the note is only shown here. So it
+ * is a part that runs in the browser, wherever it is drawn.
  */
 export function AboutCustomer({ name, text, folded = false, callAt = null }: { name: string; text: string; folded?: boolean; callAt?: string | null }) {
+  const said = useNotesSaid();
+  const language = usePageLanguage();
+  const title = notesWithSaid(said.person, name, language);
   const body = (
     <>
       {callAt && (
@@ -34,13 +47,13 @@ export function AboutCustomer({ name, text, folded = false, callAt = null }: { n
           <CallDay iso={callAt} />
         </p>
       )}
-      {lines(text)}
+      {lines(noteShown(text, language))}
     </>
   );
   if (folded) {
     return (
       <details className="mt-2 rounded border border-neutral-400 px-3 text-sm" data-host-note="folded">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">My notes with {name}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{title}</summary>
         <div className="pb-3">
           {body}
         </div>
@@ -48,9 +61,9 @@ export function AboutCustomer({ name, text, folded = false, callAt = null }: { n
     );
   }
   return (
-    <section className="mt-3 rounded border border-neutral-400 p-3 text-sm" aria-label={`My notes with ${name}`} data-host-note>
+    <section className="mt-3 rounded border border-neutral-400 p-3 text-sm" aria-label={title} data-host-note>
       {/* Not a heading: this sits inside list items and under headings of different levels. The section is named above. */}
-      <p className="font-semibold">My notes with {name}</p>
+      <p className="font-semibold">{title}</p>
       {body}
     </section>
   );

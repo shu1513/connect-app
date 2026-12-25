@@ -16,6 +16,7 @@ import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * A host's steps with one person on "People I have talked to", from the phone app
@@ -119,13 +120,16 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     try {
       // That the note is still the one the box was showing is decided there, in the same step as the writing.
       const stored = await saveHostNote({ hostId: me.id, customerId: contact.userId, text: given.text, shown: given.shown, now });
-      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      // "Saved." is the word of "Notify me" (the area "notify"): a sentence stands once.
+      const body: AppNoteSaved = { text: stored, words: words(asked.language, "notify").nowSaved };
       return answer(body);
     } catch (error) {
-      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // The refusal's own sentence, in the asker's language (the area "notes-refusals", plans/171, piece 3t).
+      // plans/171, part 3: "Nothing was saved. What you typed is still in the box." is piece 3o's (its area "host-requests"), on a branch this piece does not have.
+      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app's list (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
+      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
     }
   }
 
@@ -150,5 +154,5 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
   }
   const write = asked.switches.appConversations && !asked.switches.conversationsOff;
-  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write));
+  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write, asked.language));
 }

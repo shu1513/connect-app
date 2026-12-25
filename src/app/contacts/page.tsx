@@ -3,15 +3,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HostPhoto } from "@/components/host-photo";
 import { SitePage } from "@/components/site-page";
-import { personPage, rowWords } from "@/lib/home/we-talked";
+import { rowSaid } from "@/lib/home/people-words";
+import { personPage } from "@/lib/home/we-talked";
+import { viewerLanguage } from "@/lib/language";
 import { invitingFor } from "@/lib/membership/access";
 import { readNotice } from "@/lib/notice";
 import { contactsOf } from "@/lib/people/contacts";
-import { CONTACTS_WORDS, membershipStanding, standingWord } from "@/lib/people/people-words";
+import { membershipStanding, standingWord } from "@/lib/people/people-words";
 import { openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: CONTACTS_WORDS.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "people").title };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +25,17 @@ export const dynamic = "force-dynamic";
  * "Talked 7 times · Member" (plans/164-we-talked.md, rule 18). The row of someone who was her customer opens the page
  * about that person (src/app/contacts/[id]/page.tsx), where her notes, "Message", the bell and the membership steps
  * now are. Someone who was her host keeps the link to their host page.
+ *
+ * In the reader's language (plans/171, part 3, piece 3t): the area "people". A person's name is never translated.
  */
 export default async function ContactsPage(props: PageProps<"/contacts">) {
   const params = await props.searchParams;
   // An address from before each person had a page names one: someone who must sign in first comes back to it.
   const oldKey = (["note", "at", "hours"] as const).find((key) => typeof params[key] === "string");
   const user = await requireUser(oldKey ? `/contacts?${oldKey}=${encodeURIComponent(String(params[oldKey]))}` : "/contacts");
+  const language = await viewerLanguage();
+  const said = words(language, "people");
+  // plans/171, part 4. What a step about an invitation answered, said here once the person has left her list: English until then.
   const notice = readNotice("/contacts", params);
   const now = new Date();
   const contacts = await contactsOf(user.id, now);
@@ -48,7 +58,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">{CONTACTS_WORDS.title}</h1>
+      <h1 className="text-2xl font-semibold">{said.title}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -57,11 +67,11 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
       )}
 
       {contacts.length === 0 ? (
-        <p className="mt-6 text-sm opacity-70">{CONTACTS_WORDS.none}</p>
+        <p className="mt-6 text-sm opacity-70">{said.none}</p>
       ) : (
         <ul className="mt-6 rounded border border-neutral-400 text-sm">
           {contacts.map((contact) => {
-            const standing = contact.wasMyCustomer && inviting ? standingWord(membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, false, now)) : null;
+            const standing = contact.wasMyCustomer && inviting ? standingWord(membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, false, now), said) : null;
             const who = (
               <>
                 <HostPhoto photoId={hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null} name={contact.name} small />
@@ -70,7 +80,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                     {contact.name}
                   </span>
                   <span className="block opacity-70" data-person-talked={contact.calls}>
-                    {rowWords(contact.calls, standing)}
+                    {rowSaid(said, contact.calls, standing, language)}
                   </span>
                 </span>
               </>
@@ -86,7 +96,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                 )}
                 {contact.hostHandle && (
                   <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
-                    {CONTACTS_WORDS.theirPage}
+                    {said.theirPage}
                   </Link>
                 )}
               </li>

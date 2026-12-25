@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveNoteNow, type NoteSaved } from "@/app/contacts/actions";
-import { CALL_NOTES_OPEN, type CallNote, earlierCallsWords } from "@/lib/home/we-talked";
-import { NOTE_PAGE_WORDS, tidyNote } from "@/lib/people/note-rules";
+import { earlierCallsSaid, leftSaid } from "@/lib/home/notes-words";
+import { notesWithSaid } from "@/lib/home/person-words";
+import { CALL_NOTES_OPEN, type CallNote } from "@/lib/home/we-talked";
+import { tidyNote } from "@/lib/people/note-rules";
+import { useNotesSaid } from "./notes-said";
+import { usePageLanguage } from "./page-language";
 import { CallDay } from "./we-talked";
 
 /** How long after the last key a change is saved. */
@@ -33,8 +37,17 @@ let askedAbout: Event | null = null;
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the page
  * after a call: "My note on this call", and over her lasting note "My notes with Sam").
+ *
+ * Its own words are in the page's language (plans/171, piece 3t), as the frame around all pages said them
+ * (./notes-said.tsx). What she types, and a date line an older page wrote into it, stay the letters they are: what
+ * stands in the box is what is saved.
  */
 export function NotePage({ hostId, customerId, name, text, max, call, heading }: { hostId: string; customerId: string; name: string; text: string | null; max: number; call?: Pick<CallNote, "callId" | "startsAt" | "words">; heading?: string }) {
+  const said = useNotesSaid();
+  const language = usePageLanguage();
+  /** The sentences a save and a press read later, as they are now. */
+  const wentWrong = said.signIn.wentWrong;
+  const leave = said.notes.leave;
   const [value, setValue] = useState(text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(text ? "saved" : "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -74,7 +87,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       try {
         answer = await saveNoteNow({ hostId, customerId, ...(callId ? { callId } : {}), text: next, shown: stored.current === "" ? null : stored.current });
       } catch {
-        answer = { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
+        answer = { ok: false, error: wentWrong, stop: false };
       }
       if (!answer.ok) {
         stopped.current = answer.stop;
@@ -88,7 +101,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       setProblem(null);
     }
     saving.current = false;
-  }, [hostId, customerId, callId]);
+  }, [hostId, customerId, callId, wentWrong]);
 
   /** A change: saved a moment after the last key. */
   function typed(next: string) {
@@ -165,7 +178,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       // A link opened in a new tab or window leaves this page where it is.
       if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
       askedAbout = event;
-      if (!window.confirm(NOTE_PAGE_WORDS.leave)) {
+      if (!window.confirm(leave)) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -183,16 +196,16 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       // Taken off the page (she went to another page of the site): what waits is sent at once.
       void save();
     };
-  }, [save]);
+  }, [save, leave]);
 
   const room = max - value.length;
   return (
     <div className="mt-3 rounded-[14px] bg-[#fff7ed] px-4 pt-2.5 pb-4 text-base focus-within:ring-2 focus-within:ring-[#fdba74]" data-note-page={customerId} data-call-note={callId}>
       <p className="flex justify-between text-xs opacity-70">
-        <span className="min-w-0 break-words">{heading ?? (call ? <CallDay iso={call.startsAt} /> : NOTE_PAGE_WORDS.label)}</span>
+        <span className="min-w-0 break-words">{heading ?? (call ? <CallDay iso={call.startsAt} /> : said.notes.label)}</span>
         {/* Always on the page, filled when there is something to say: a screen reader announces a change inside it. */}
         <span role="status" data-note-status>
-          {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
+          {status === "saving" ? said.signIn.saving : status === "saved" ? said.notes.saved : ""}
         </span>
       </p>
       {call?.words && (
@@ -206,8 +219,8 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
         rows={1}
         maxLength={max}
         value={value}
-        aria-label={heading ?? NOTE_PAGE_WORDS.about(name)}
-        placeholder={call ? NOTE_PAGE_WORDS.add : NOTE_PAGE_WORDS.empty}
+        aria-label={heading ?? notesWithSaid(said.person, name, language)}
+        placeholder={call ? said.notes.add : said.notes.empty}
         onChange={(event) => typed(event.target.value)}
         onFocus={entered}
         onBlur={left}
@@ -224,13 +237,13 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
             area.current?.focus();
           }}
         >
-          {NOTE_PAGE_WORDS.add}
+          {said.notes.add}
         </button>
       )}
-      {room <= SAY_ROOM_LEFT_FROM && <p className="mt-2 text-sm opacity-70">{NOTE_PAGE_WORDS.left(Math.max(0, room))}</p>}
+      {room <= SAY_ROOM_LEFT_FROM && <p className="mt-2 text-sm opacity-70">{leftSaid(said.notes, Math.max(0, room), language)}</p>}
       {problem && (
         <p role="alert" className="mt-2 rounded border border-red-600 p-3 text-sm">
-          {problem} {NOTE_PAGE_WORDS.kept}
+          {problem} {said.notes.kept}
         </p>
       )}
     </div>
@@ -254,6 +267,8 @@ export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] 
 }
 
 export function CallNotes({ hostId, customerId, name, max, calls, open = CALL_NOTES_OPEN }: { hostId: string; customerId: string; name: string; max: number; calls: CallNote[]; open?: number }) {
+  const said = useNotesSaid();
+  const language = usePageLanguage();
   const entry = (call: CallNote) =>
     call.hosted ? (
       <NotePage key={call.callId} hostId={hostId} customerId={customerId} name={name} text={call.text} max={max} call={call} />
@@ -268,7 +283,7 @@ export function CallNotes({ hostId, customerId, name, max, calls, open = CALL_NO
       {calls.slice(0, open).map(entry)}
       {earlier.length > 0 && (
         <details className="mt-3" data-earlier-calls={earlier.length}>
-          <summary className="cursor-pointer py-2 underline underline-offset-2">{earlierCallsWords(earlier.length)}</summary>
+          <summary className="cursor-pointer py-2 underline underline-offset-2">{earlierCallsSaid(said.notes, earlier.length, language)}</summary>
           {earlier.map(entry)}
         </details>
       )}

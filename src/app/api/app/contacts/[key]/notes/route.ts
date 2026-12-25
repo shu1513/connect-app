@@ -23,7 +23,8 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
   const contact = await contactByKey(me.id, key, now);
   if (!contact || !contact.wasMyCustomer) return refuse("not_found");
   // What the person has paid her in all (rule 23) has their tips in it: only while the apps may know of a tip.
-  const paidName = switchesForApps(await switches()).tips ? named(contact.name, "customer").name : null;
-  const notes = await callNotesFor(me.id, contact.userId, now, paidName);
+  // (In the asker's language, plans/171, piece 3t: a name that cannot be shown is "A customer" in it.)
+  const paidName = switchesForApps(await switches()).tips ? named(contact.name, "customer", asked.language).name : null;
+  const notes = await callNotesFor(me.id, contact.userId, now, paidName, asked.language);
   return notes ? answer(notes) : refuse("not_found");
 }

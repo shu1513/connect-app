@@ -21,7 +21,6 @@ import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
 import { callNotesOf } from "@/lib/people-rules";
 import { CallNotes, LastingNote, NotePage } from "@/requests/note-page";
-import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -62,6 +61,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   // The screen of a call that is not there says what the call's own screen says (the area "call"), and "Back" is the app's own.
   const callWords = useWords("call");
   const appWords = useWords("app");
+  // "My note on this call", over her note for this call (the area "notes", plans/171, piece 3t).
+  const notesWords = useWords("notes");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppResults | null>(null);
@@ -399,7 +400,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           were "confusing", the founder, 24 December 2026); and the calls before this one folded shut. A missed or cancelled call has no note: the lasting
           note alone. (A server from before that plan sends no call notes: a touch on her lasting note then writes
           this call's day on a new line to type under, plans/139, rule 7.) */}
-      {page.note && callNotes?.own ? <NotePage key={callNotes.own.id} path={path} step="call-note" note={{ title: page.note.title, text: callNotes.own.text, max: page.note.max }} call={{ at: callNotes.own.at, words: callNotes.own.words }} heading={NOTE_PAGE_WORDS.thisCall} onRefused={afterNote} /> : null}
+      {page.note && callNotes?.own ? <NotePage key={callNotes.own.id} path={path} step="call-note" note={{ title: page.note.title, text: callNotes.own.text, max: page.note.max }} call={{ at: callNotes.own.at, words: callNotes.own.words }} heading={notesWords.thisCall} onRefused={afterNote} /> : null}
       {page.note ? <LastingNote always={!callNotes?.own} path={path} note={page.note} callAt={page.callNotes === undefined ? page.callAt : undefined} heading={page.note.title} onRefused={afterNote} /> : null}
       {page.note && callNotes?.own ? <CallNotes title={page.note.title} max={page.note.max} calls={callNotes.earlier} open={0} onRefused={afterNote} /> : null}
 
