@@ -11,8 +11,9 @@ import { ZONE_WORDS } from "./zone-list";
  */
 describe('the area "kept-time"', () => {
   it("English is what the page said before, to the letter", () => {
-    expect(KEPT_TIME_WORDS.title).toBe("A time for one person");
-    expect(KEPT_TIME_WORDS.words).toBe("Keep a time for a past customer. They can book it without waiting for your answer.");
+    // (The heading is the founder's of 25 December 2026, and no sentence stands under it any more: until then "A time for one person" with a sentence.)
+    expect(KEPT_TIME_WORDS.title).toBe("A time set aside for one person");
+    expect("words" in KEPT_TIME_WORDS).toBe(false);
     expect(KEPT_TIME_WORDS.noPeople).toBe("There is nobody you can keep a time for right now.");
     expect([KEPT_TIME_WORDS.person, KEPT_TIME_WORDS.choose, KEPT_TIME_WORDS.keep, KEPT_TIME_WORDS.listTitle]).toEqual(["For", "Choose a person", "Keep this time", "Times I am keeping"]);
     // ("Busy" is said once, by the calendar of her hours: the area "hours-grid".)

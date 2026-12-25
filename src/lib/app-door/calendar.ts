@@ -191,7 +191,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     kept: {
       title: keptSaid.title,
-      words: keptSaid.words,
+      // (No sentence under the heading since 25 December 2026, the founder. An installed app still expects the part, so it is sent empty; the new app shows nothing for an empty one.)
+      words: "",
       none: keepFor.length === 0 ? keptSaid.noPeople : null,
       // The name with the day of the last call beside it, as finished words: an app that is already installed shows them as they come.
       people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: keptPersonSaid(language, zone, one) })),

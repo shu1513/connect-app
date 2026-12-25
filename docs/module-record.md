@@ -24916,3 +24916,21 @@ country.
 
 **To do when it goes online.** The shared test database and the live one need migration 0156; the live site needs
 "Manual Deploy" at Render.
+
+## "A time set aside for one person": the heading, and no sentence under it (25 December 2026)
+
+The founder, looking at a picture of "Available hours": "I don't like this. maybe just remove it. and the heading
+should just be. 'Make a time specific to one person' something like this", about the sentence "Keep a time for a past
+customer. They can book it without waiting for your answer." under the heading "A time for one person". Asked which
+heading, with three to choose from, he chose **"A time set aside for one person"** (it names the thing, as his other
+headings do, and matches the Home row "… set aside … just for you").
+
+**Built.** The heading is the new one on the website and in both phone apps (the area "kept-time", `title`). The
+sentence is gone: the key `words` left the area, the page draws only the heading, and the apps' door sends the part
+empty, which an installed app shows as nothing more than an empty line and the new app as nothing. Nothing else on the
+screen changed, and no rule: a kept time can still be booked without her answer.
+
+**Checked.** Unit tests, types, lint; `scripts/hosting-browser-check.ts` now looks for the new heading with no
+sentence under it. Older notes, plans and comments still say "A time for one person"; the words file names both.
+
+**For the lawyer.** docs/for-the-lawyer.md, point 92 number 3 and the list of sentences, number 38: one sentence fewer.
