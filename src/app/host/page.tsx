@@ -19,7 +19,7 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, COUNTRY_WORDS, earlierAccountWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay } from "@/lib/profiles/hosting-words";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { startReadings } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
@@ -31,7 +31,8 @@ import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
-import { connectAddress } from "@/lib/profiles/host-page-words";
+import { countryChoicesIn } from "@/lib/profiles/country-names";
+import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
@@ -101,6 +102,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).
   const terms = words(language, "host-terms");
   const sentence = readNotice("/host", query);
+  // "My host profile", the cancelling rule and "Who can ask me for a call", in the reader's language (plans/171, piece 3d).
+  const mine = await hostProfileSaid();
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
@@ -350,28 +353,28 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="profile" className="mt-8 scroll-mt-4">
-        <h2 className="text-lg font-semibold">My host profile</h2>
+        <h2 className="text-lg font-semibold">{mine.said.title}</h2>
         {!profile ? (
           <>
             <p className="mt-2 text-sm opacity-70">{say(said.applyIntro, { app: APP_NAME }, language)}</p>
             {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{said.applyConnected}</p>}
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
-                Display name (what people see)
+                {mine.said.nameApply}
                 <input name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                Handle (the address of my page: /h/my_handle)
+                {mine.said.handle}
                 <input name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
-                <span className="mt-1 block opacity-70">{HOSTING_WORDS.handleHint}</span>
+                <span className="mt-1 block opacity-70">{mine.said.handleHint}</span>
               </label>
               <label className="block text-sm">
-                About me (up to {ABOUT_MAX} characters)
+                {mine.about(ABOUT_MAX)}
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
               </label>
-              <LanguagePicker chosen={[]} />
+              <LanguagePicker chosen={[]} summary={mine.languagesChoose} legend={mine.said.languages} />
               <label className="block text-sm">
-                {HOSTING_WORDS.priceLabel}
+                {mine.priceLabel}
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
                 {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
                 <span className="mt-1 block opacity-70" data-fee-example>
@@ -379,40 +382,40 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </span>
               </label>
               <label className="block text-sm">
-                Where are you based?
+                {mine.said.countryAsk}
                 {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
                 {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
-                <CountryField countries={hostCountries(sixOpen)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
+                <CountryField choose={mine.said.countryChoose} countries={countryChoicesIn(hostCountries(sixOpen), mine.language)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
                 {guessedCountry && (
                   <span className="mt-1 block" data-country-guessed>
-                    {HOSTING_WORDS.countryGuessed}
+                    {mine.said.countryGuessed}
                   </span>
                 )}
-                <span className="mt-1 block opacity-70">{HOSTING_WORDS.countryHint}</span>
+                <span className="mt-1 block opacity-70">{mine.said.countryHint}</span>
               </label>
               {sellerChoice(null)}
               {hostAgreementTick}
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                Create my host profile
+                {mine.said.create}
               </button>
             </form>
           </>
         ) : (
           <>
             <p className="mt-2 text-sm">
-              {profile.status === "pending" && said.pending}
-              {profile.status === "declined" && said.declined}
-              {profile.status === "suspended" && said.suspended}
+              {profile.status === "pending" && mine.said.pending}
+              {profile.status === "declined" && mine.said.declined}
+              {profile.status === "suspended" && mine.said.suspended}
               {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
                 <span className="mt-1 block" data-decided-reason>
-                  {say(said.reason, { reason: profile.decidedReason }, language)}
+                  {mine.reason(profile.decidedReason)}
                 </span>
               )}
-              {profile.status === "approved" && profile.hidden && said.approvedHidden}
+              {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
                   {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
-                  {said.approvedPublic}{" "}
+                  {mine.said.approvedPublic}{" "}
                   <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
@@ -426,12 +429,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               {/* While her page is public its address stands in full just above: not a second time. */}
               {!(profile.status === "approved" && !profile.hidden) && (
                 <p className="text-sm opacity-70" data-connect-address>
-                  {connectAddress(profile.handle)}
+                  {mine.address(profile.handle)}
                 </p>
               )}
               <p className="text-sm opacity-70" data-host-country={profile.country}>
-                {COUNTRY_WORDS.basedIn} {hostCountryName(profile.country)}
-                {countryWay.is === "none" ? ` ${COUNTRY_WORDS.fixed}` : ""}
+                {mine.basedIn(profile.country, countryWay.is === "none")}
               </p>
               {countryWay.is === "refused" && (
                 <p className="text-sm opacity-70" data-move-refused>
@@ -516,21 +518,21 @@ export default async function HostPage(props: PageProps<"/host">) {
             </div>
             <form action={saveProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
-                Display name
+                {mine.said.name}
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                About me (up to {ABOUT_MAX} characters)
+                {mine.about(ABOUT_MAX)}
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
               </label>
               <p className="text-sm" data-host-languages={savedLanguages.length}>
                 {/* The ticks below say which are saved. */}
-                {savedLanguages.length > 0 ? null : HOSTING_WORDS.languagesNone}
+                {savedLanguages.length > 0 ? null : mine.said.languagesNone}
               </p>
-              <LanguagePicker chosen={profile.languages} />
+              <LanguagePicker chosen={profile.languages} summary={mine.languagesChoose} legend={mine.said.languages} />
               {sellerChoice(sellerKind)}
               <label className="block text-sm">
-                {HOSTING_WORDS.priceLabel}
+                {mine.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
@@ -547,12 +549,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
-                    {topPriceWords(formatMoney(topPriceOf(profile)))}
+                    {mine.topPrice(formatMoney(topPriceOf(profile)))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (
                   <span className="mt-1 block text-sm" data-free-no-more>
-                    {HOSTING_WORDS.freeNoMore}
+                    {mine.freeNoMore}
                   </span>
                 )}
               </label>
@@ -564,13 +566,13 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </span>
               </details>
               <button type="submit" className={smallButton}>
-                Save profile
+                {mine.said.save}
               </button>
             </form>
             <form action={setHidden} className="mt-3">
               <input type="hidden" name="hidden" value={profile.hidden ? "no" : "yes"} />
               <button type="submit" className="text-sm underline underline-offset-2">
-                {profile.hidden ? HOSTING_WORDS.stopHiding : HOSTING_WORDS.hide}
+                {profile.hidden ? mine.said.stopHiding : mine.said.hide}
               </button>
             </form>
           </>
@@ -841,34 +843,33 @@ export default async function HostPage(props: PageProps<"/host">) {
       {projectsOn && <ProjectPart hostId={user.id} />}
 
       <section id="cancelling" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{HOSTING_WORDS.cancelTitle}</h2>
-        <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.cancelIntro}</p>
+        <h2 className="text-lg font-semibold">{mine.terms.cancelTitle}</h2>
+        <p className="mt-2 text-sm opacity-70">{mine.terms.cancelIntro}</p>
         <form action={saveCancelRule} className="mt-3 space-y-2">
           {FREE_CANCEL_CHOICES_MINUTES.map((minutes) => (
             <label key={minutes} className="flex items-center gap-2 text-sm">
               <input type="radio" name="freeCancelMinutes" value={minutes} defaultChecked={settings.freeCancelMinutes === minutes} />
-              {CANCEL_RULE_LABEL[minutes]}
+              {mine.cancelChoice(minutes)}
             </label>
           ))}
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            {HOSTING_WORDS.cancelSave}
+            {mine.said.cancelSave}
           </button>
         </form>
       </section>
 
       <section id="who-can-ask" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{HOSTING_WORDS.verifiedTitle}</h2>
+        <h2 className="text-lg font-semibold">{mine.said.verifiedTitle}</h2>
         <form action={saveVerifiedOnly} className="mt-3 space-y-2">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
-            <span>{HOSTING_WORDS.verifiedLabel}</span>
+            <span>{mine.said.verifiedLabel}</span>
           </label>
           <p className="text-sm opacity-70">
-            {HOSTING_WORDS.verifiedHint}
-            {profile?.pricePer15Cents === 0 ? HOSTING_WORDS.verifiedFree : ""}
+            {mine.verifiedHint(profile?.pricePer15Cents === 0)}
           </p>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            Save
+            {mine.smallSave}
           </button>
         </form>
       </section>

@@ -15,6 +15,9 @@ import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } 
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
+import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
+import { refusalSaid } from "@/words/said";
+import { words } from "@/words/areas";
 import { ACCOUNT_WORDS, countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
@@ -127,8 +130,10 @@ export async function collectEarningsAction(formData: FormData) {
 /** The host chooses how long before the start cancelling is free. Applies to calls created from now on. */
 export async function saveCancelRule(formData: FormData) {
   const user = await requireActiveUser();
-  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(HOSTING_WORDS.cancelRuleChoose);
-  back(HOSTING_WORDS.cancelRuleSaved);
+  // Said in the reader's language (plans/171, piece 3d), as the three steps below.
+  const mine = await hostProfileSaid();
+  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(words(mine.language, "host-profile-refusals").cancelRuleChoose);
+  back(mine.said.cancelRuleSaved);
 }
 
 /** The host chooses whether only people who have confirmed their ID can ask for a call. Applies to new requests. */
@@ -136,7 +141,8 @@ export async function saveVerifiedOnly(formData: FormData) {
   const user = await requireActiveUser();
   const on = formData.get("verifiedOnly") === "on";
   await setVerifiedOnly(user.id, on);
-  back(on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
+  const mine = await hostProfileSaid();
+  back(on ? mine.said.verifiedOn : mine.said.verifiedOff);
 }
 
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */
@@ -247,6 +253,7 @@ export async function openEarlierAccount(formData: FormData) {
 
 export async function saveProfile(formData: FormData) {
   const user = await requireActiveUser();
+  const mine = await hostProfileSaid();
   let notice: string;
   try {
     await updateHostProfile(user.id, {
@@ -257,9 +264,10 @@ export async function saveProfile(formData: FormData) {
       // Business or private, when the form asked it (it always does; a form from before this existed does not).
       sellerKind: formData.has("sellerKind") ? String(formData.get("sellerKind")) : undefined,
     });
-    notice = HOSTING_WORDS.saved;
+    notice = mine.said.saved;
   } catch (error) {
-    notice = problem(error);
+    // What the profile's own rules refuse with is said in the reader's language; anything else as before.
+    notice = error instanceof ProfileError ? refusalSaid(error, mine.language) : problem(error);
   }
   back(notice);
 }
@@ -303,7 +311,8 @@ export async function setHidden(formData: FormData) {
   const user = await requireActiveUser();
   const hidden = formData.get("hidden") === "yes";
   await setProfileHidden(user.id, hidden);
-  back(hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
+  const mine = await hostProfileSaid();
+  back(hidden ? mine.said.nowHidden : mine.said.nowShown);
 }
 
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */

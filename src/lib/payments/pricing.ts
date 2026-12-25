@@ -8,6 +8,8 @@
  * All money is in whole cents. All time is in whole seconds.
  */
 import { moneyText } from "@/lib/format";
+import { Refusal } from "@/lib/home/refusal";
+import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
 
 /** The fee settings a call is created with. Fixed for the life of that call. */
 export type FeeTerms = {
@@ -53,11 +55,14 @@ export const STRIPE_MAX_CHARGE_CENTS = 99_999_999;
  *
  * And no host charges more than her top price: $1,000 for everyone, or the higher one the founder
  * gave this one host (plans/48). The caller passes that host's top price; without one it is everyone's.
+ *
+ * What is wrong comes back as a refusal that knows its sentence (the area "host-profile-refusals", plans/171, piece
+ * 3d), so that whoever shows it can say it in the reader's language; its message is the English it always was.
  */
-export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents: number = MAX_PRICE_PER_15_CENTS): string | null {
-  if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return "The price must be a whole number of cents.";
-  if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return `Your price must be at least ${moneyText(MIN_PRICE_PER_15_CENTS)} per 15 minutes.`;
-  if (pricePer15Cents > topPricePer15Cents) return `Your price can be up to ${moneyText(topPricePer15Cents)} per 15 minutes.`;
+export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents: number = MAX_PRICE_PER_15_CENTS): Refusal | null {
+  if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return new Refusal(HOST_PROFILE_REFUSALS.priceWhole);
+  if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return new Refusal(HOST_PROFILE_REFUSALS.priceAtLeast, { amount: moneyText(MIN_PRICE_PER_15_CENTS) });
+  if (pricePer15Cents > topPricePer15Cents) return new Refusal(HOST_PROFILE_REFUSALS.priceUpTo, { amount: moneyText(topPricePer15Cents) });
   return null;
 }
 
@@ -66,7 +71,7 @@ export function topPriceOf(host: { topPricePer15Cents: number | null } | null | 
   return host?.topPricePer15Cents ?? MAX_PRICE_PER_15_CENTS;
 }
 
-/** What is wrong with a top price the founder types for one host, in words for the founder, or null. */
+/** What is wrong with a top price the founder types for one host, in words for the founder, or null. (English for good: only the founder reads them.) */
 export function topPriceProblem(topPricePer15Cents: number): string | null {
   if (!Number.isInteger(topPricePer15Cents)) return "Type the top price in dollars, for example 2000 or 1500.50.";
   if (topPricePer15Cents <= MAX_PRICE_PER_15_CENTS) {

@@ -33,6 +33,7 @@ import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 
 /**
  * A problem the person can fix. Its message is safe to show them.
@@ -106,7 +107,7 @@ function isTaken(error: unknown): boolean {
 }
 
 /** Said to a host who typed "@" into her display name. */
-export const NAME_NO_AT = 'Your display name cannot contain "@". Your social media accounts are shown with it once you connect them.';
+export const NAME_NO_AT = HOST_PROFILE_REFUSALS.nameNoAt;
 
 function cleanText(typed: string): string {
   // No control, invisible or line-breaking characters; single spaces.
@@ -118,22 +119,22 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   const displayName = cleanText(input.displayName);
   const about = cleanText(input.about);
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
-    throw new ProfileError(`Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.`);
+    throw new ProfileError(HOST_PROFILE_REFUSALS.nameLength, { min: NAME_MIN, max: NAME_MAX });
   }
   // Her name is the big line wherever she is shown, with her confirmed account under it ("YouTube @mayacooks"). A name
   // typed as "@mayacooks" would read like an account that nobody confirmed (15 December 2026).
   // (Read in its plain form too: a wide "＠" from a phone keyboard, or a small "﹫", looks the same.)
   if (displayName.normalize("NFKC").includes("@")) throw new ProfileError(NAME_NO_AT);
-  if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be up to ${ABOUT_MAX} characters.`);
+  if (about.length > ABOUT_MAX) throw new ProfileError(HOST_PROFILE_REFUSALS.aboutLength, { max: ABOUT_MAX });
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
-  if (problem) throw new ProfileError(problem);
+  if (problem) throw new ProfileError(problem.sentence, problem.values);
   return { displayName, about, pricePer15Cents: input.pricePer15Cents };
 }
 
 /** The languages a host ticked, as they are saved (languages.ts): one to five, all from the list. Never guessed, never trimmed. */
 function checkedLanguages(sent: readonly string[]): string[] {
   const chosen = chosenLanguages(sent);
-  if ("problem" in chosen) throw new ProfileError(chosen.problem);
+  if ("problem" in chosen) throw new ProfileError(chosen.problem.sentence, chosen.problem.values);
   return chosen.codes;
 }
 
@@ -206,7 +207,7 @@ export async function createHostProfile(
   const agreements = input.agreements;
   const handle = tidyHandle(input.handle);
   const problem = handleProblem(handle);
-  if (problem) throw new ProfileError(problem);
+  if (problem) throw new ProfileError(problem.sentence, problem.values);
   const country = input.country;
   if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   // Someone who started payout setup before applying has a payout account in the United States (only that could be
@@ -262,17 +263,15 @@ export async function updateHostProfile(
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
     // A save that was on its way while her account was closed changes nothing: otherwise she would find another
     // price when the account is opened again, with no record of the change.
-    if (!person || person.closedAt) throw new ProfileError("Your account cannot do this at the moment.");
+    if (!person || person.closedAt) throw new ProfileError(HOST_PROFILE_REFUSALS.accountNotNow);
     const [profile] = await tx.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-    if (!profile) throw new ProfileError("You do not have a host profile yet.");
+    if (!profile) throw new ProfileError(HOST_PROFILE_REFUSALS.noProfile);
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
     // the founder's change of it takes the same two locks.
     const details = { ...checkedDetails(input, topPriceOf(profile)), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     const floor = await memberPriceFloor(tx, userId);
     if (floor > 0 && details.pricePer15Cents < floor) {
-      throw new ProfileError(
-        `Your regular price cannot be lower than your member price (${moneyText(floor)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
-      );
+      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor) });
     }
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));

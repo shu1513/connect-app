@@ -37,6 +37,8 @@ export default function HostingScreen() {
   const confirm = useWords("host-page").confirmButton;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const notKnown = useWords("app").notKnown;
+  // The card "My host profile" (piece 3d).
+  const profileSaid = useWords("host-profile");
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -169,7 +171,7 @@ export default function HostingScreen() {
       ) : null}
 
       <Card>
-        <Heading>{own.profileTitle}</Heading>
+        <Heading>{profileSaid.title}</Heading>
         {profile ? (
           <>
             <Words>
@@ -179,10 +181,8 @@ export default function HostingScreen() {
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
             {profile.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
-            <Words soft>
-              {say(own.profileLine, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}
-            </Words>
-            <Button label={own.changeProfile} kind="plain" onPress={() => router.push("/hosting/profile")} />
+            <Words soft>{say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
+            <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
           </>
         ) : (

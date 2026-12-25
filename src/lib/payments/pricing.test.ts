@@ -247,11 +247,11 @@ describe("the price a host may set", () => {
     expect(MIN_PRICE_PER_15_CENTS).toBe(100);
     expect(hostPriceProblem(100)).toBeNull();
     expect(hostPriceProblem(2000)).toBeNull();
-    expect(hostPriceProblem(99)).toBe("Your price must be at least $1.00 per 15 minutes.");
-    expect(hostPriceProblem(1)).toMatch(/at least \$1\.00/);
+    expect(hostPriceProblem(99)?.message).toBe("Your price must be at least $1.00 per 15 minutes.");
+    expect(hostPriceProblem(1)?.message).toMatch(/at least \$1\.00/);
   });
   it("is never zero: a host cannot offer free calls", () => {
-    expect(hostPriceProblem(0)).toMatch(/at least \$1\.00/);
+    expect(hostPriceProblem(0)?.message).toMatch(/at least \$1\.00/);
   });
   it("at the lowest price a quarter of an hour can be charged, 5 minutes cannot: 33 cents is under Stripe's smallest charge", () => {
     expect(bookedTotalCents(MIN_PRICE_PER_15_CENTS, 15 * 60)).toBeGreaterThanOrEqual(MIN_CHARGE_CENTS);
@@ -261,22 +261,22 @@ describe("the price a host may set", () => {
     expect(MEMBERSHIP.minPricePer15Cents).toBe(MIN_PRICE_PER_15_CENTS);
   });
   it("is a whole number of cents, and not below zero", () => {
-    expect(hostPriceProblem(500.5)).toMatch(/whole number/);
-    expect(hostPriceProblem(-500)).toMatch(/whole number/);
-    expect(hostPriceProblem(Number.NaN)).toMatch(/whole number/);
+    expect(hostPriceProblem(500.5)?.message).toMatch(/whole number/);
+    expect(hostPriceProblem(-500)?.message).toMatch(/whole number/);
+    expect(hostPriceProblem(Number.NaN)?.message).toMatch(/whole number/);
   });
   it("is at most $1,000 for a host without a top price of her own", () => {
     expect(hostPriceProblem(100_000)).toBeNull();
-    expect(hostPriceProblem(100_001)).toBe("Your price can be up to $1,000.00 per 15 minutes.");
-    expect(hostPriceProblem(250_000)).toMatch(/up to \$1,000\.00/);
-    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))).toMatch(/up to \$1,000\.00/);
+    expect(hostPriceProblem(100_001)?.message).toBe("Your price can be up to $1,000.00 per 15 minutes.");
+    expect(hostPriceProblem(250_000)?.message).toMatch(/up to \$1,000\.00/);
+    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))?.message).toMatch(/up to \$1,000\.00/);
   });
   it("goes up to the top price the founder gave that one host, and no further", () => {
     const top = topPriceOf({ topPricePer15Cents: 200_000 });
     expect(hostPriceProblem(100_001, top)).toBeNull();
     expect(hostPriceProblem(200_000, top)).toBeNull();
-    expect(hostPriceProblem(200_001, top)).toBe("Your price can be up to $2,000.00 per 15 minutes.");
-    expect(hostPriceProblem(99, top)).toMatch(/at least \$1\.00/);
+    expect(hostPriceProblem(200_001, top)?.message).toBe("Your price can be up to $2,000.00 per 15 minutes.");
+    expect(hostPriceProblem(99, top)?.message).toMatch(/at least \$1\.00/);
   });
 });
 

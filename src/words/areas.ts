@@ -85,6 +85,9 @@ import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
 import { HOST_TERMS } from "@/lib/profiles/host-terms-words";
 import { HOSTING_REFUSALS } from "@/lib/profiles/hosting-refusals";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { HOST_PROFILE_TERMS } from "@/lib/profiles/host-profile-terms";
+import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -231,6 +234,12 @@ export const AREAS = {
   "host-terms": HOST_TERMS,
   /** What applying to host and that box are refused with (piece 3c). Only the server says it. */
   "hosting-refusals": HOSTING_REFUSALS,
+  /** "My host profile" on the Hosting page, with "Save rule" and "Who can ask me for a call": where her page stands, "Based in", the profile's form, hiding her page, what each step answers with (piece 3d). The phone apps say it too. */
+  "host-profile": HOST_PROFILE_WORDS,
+  /** What a host agrees to by saving a cancelling rule or a price: what a customer who cancels late pays her, and the lowest price for a host whose price was zero (piece 3d). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-profile-terms": HOST_PROFILE_TERMS,
+  /** What the server refuses with when a host saves her profile, her price, her cancelling rule or who can ask her, or types a handle (piece 3d). Only the server says it. */
+  "host-profile-refusals": HOST_PROFILE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
