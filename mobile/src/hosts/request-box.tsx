@@ -347,7 +347,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         <View style={styles.chosen}>
           <Words>{card.saved.find((one) => one.id === chosen)?.label ?? card.useNew}</Words>
           {fixed ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${card.change}: ${card.title}`} onPress={() => setListOpen(true)} style={styles.fold}>
+            <Pressable accessibilityRole="button" accessibilityLabel={book.card.changeNamed} onPress={() => setListOpen(true)} style={styles.fold}>
               <Text style={[styles.change, { color: colors.text }]}>{card.change}</Text>
             </Pressable>
           )}

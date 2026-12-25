@@ -10,6 +10,7 @@ import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /** What the request box sends (request-form.tsx). Every part comes from the browser, and is read as such. */
 export type RequestAsked = {
@@ -51,13 +52,14 @@ const reachedHost = (stage: string) => stage === "waiting" || stage === "accepte
  * agreement about the card (there is no tick box: plans/121-saved-cards.md), so every paid request that arrives
  * here carries it, with the version of the wording the box showed.
  *
- * Its own two sentences are said in the reader's language (plans/171, piece 2g). What booking itself refuses with
- * is shown as it comes, in English, until piece 2h of that plan gives those refusals their sentences.
+ * Its own two sentences are said in the reader's language (plans/171, piece 2g), and so is what booking itself
+ * refuses with: each refusal knows its sentence (piece 2h; src/lib/booking/refusal-words.ts).
  */
 export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
   const user = await requireUser();
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const said = words(await viewerLanguage(), "booking");
+  const language = await viewerLanguage();
+  const said = words(language, "booking");
   const profile = await publicProfile(text(asked?.handle));
   if (!profile) return { ok: false, message: said.pageGone, unsure: false };
 
@@ -92,7 +94,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
     // One of the booking's own refusals, with no request found, says why nothing was sent. After anything else, and
     // whenever it could not even be looked up, it cannot be told from here whether the request was written down
     // (another sending of this same form may be finishing at this moment), so the box does not say that it was not.
-    if (error instanceof BookingError && looked !== "could not look") return { ok: false, message: error.message, unsure: false };
+    if (error instanceof BookingError && looked !== "could not look") return { ok: false, message: refusalSaid(error, language), unsure: false };
     return { ok: false, message: said.unsure, unsure: true };
   }
 }
@@ -121,6 +123,7 @@ export async function bookMember(formData: FormData) {
     const page = `/bookings/${result.booking.id}`;
     to = result.outcome === "booked" ? withNotice(page, MEMBER_BOOK_WORDS.booked) : result.message ? withNotice(page, result.message) : page;
   } catch (error) {
+    // plans/171, part 4: a member's booking is moved with memberships; until then its refusals are shown in English.
     const message = error instanceof BookingError ? error.message : MEMBER_BOOK_WORDS.wrong;
     if (!(error instanceof BookingError)) console.error("[membership] a member's booking failed", error);
     to = withNotice(`/h/${host.handle}/book?as=member&length=${length}&start=${encodeURIComponent(start)}`, message);

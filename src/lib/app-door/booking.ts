@@ -87,8 +87,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   // The two sentences beside the tick box of an app from before plans/121, and the rest of that wording.
   const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said) : null;
   const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said) : null;
-  // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md).
-  const usable = page.paid ? (await savedCardsOf(person.id, now)).filter((card) => !card.expired) : [];
+  // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md), each named in
+  // the asker's language (plans/171, piece 2h).
+  const usable = page.paid ? (await savedCardsOf(person.id, now, language)).filter((card) => !card.expired) : [];
   return {
     kind: "ok",
     kept: page.keptTimeId,

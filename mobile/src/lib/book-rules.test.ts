@@ -186,6 +186,10 @@ describe("the card on the same screen as the request, with no box to tick (plans
     expect(isCards({ ...cards, cards: [], said: "Card removed." })).toBe(true);
     expect(isCards({ ...cards, cards: [{ ...cards.cards[0], first: undefined }] })).toBe(false);
     expect(isCards({ ...cards, remove: undefined })).toBe(false);
+    // What a screen reader says for a card's buttons: left out by an older server, and taken only whole.
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: { useFirst: "Use first: Visa ending 4242", remove: "Remove: Visa ending 4242" } }] })).toBe(true);
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: { useFirst: "Use first: Visa ending 4242" } }] })).toBe(false);
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: "Remove" }] })).toBe(false);
   });
 });
 

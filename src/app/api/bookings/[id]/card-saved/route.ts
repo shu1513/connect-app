@@ -1,26 +1,35 @@
 import { bookingFor, BookingError, finishCardStep } from "@/lib/booking/bookings";
 import { endedInBox } from "@/lib/booking/now-words";
+import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * The browser calls this after Stripe's card form finishes. What the browser
  * says is never trusted: the server asks Stripe whether the card was really
  * saved, checks everything again, and only then sends the request to the host.
+ *
+ * What it refuses with is said in the reader's language (plans/171, piece 2h). "Please sign in." is the sentence the
+ * phone apps' door says for the same thing.
  */
 export async function POST(_request: Request, ctx: RouteContext<"/api/bookings/[id]/card-saved">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const language = await viewerLanguage();
+  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  const refusals = words(language, "booking-refusals");
   const { id } = await ctx.params;
   const found = await bookingFor(id, user.id);
-  if (!found || found.role !== "customer") return Response.json({ error: "Request not found." }, { status: 404 });
+  if (!found || found.role !== "customer") return Response.json({ error: refusals.requestNotFound }, { status: 404 });
   try {
     const booking = await finishCardStep({ bookingId: id, customerId: user.id, now: new Date(), live: true });
     // `ended`: a request that ended at its card (a prepaid card for a call now, say), as a sentence: the box of a
     // call now says it in place and stays open (plans/151-call-now-starts-at-accept.md, part 5).
+    // (plans/171, piece 2j: the words of a call now that ended are moved with "Call now"; English until then.)
     return Response.json({ stage: booking.stage, ...(booking.stage === "ran_out" ? { ended: endedInBox(booking.endedReason) } : {}) });
   } catch (error) {
-    if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
+    if (error instanceof BookingError) return Response.json({ error: refusalSaid(error, language) }, { status: 409 });
     console.error("[bookings] could not finish the card step", error);
-    return Response.json({ error: "Could not check your card. Please try again." }, { status: 502 });
+    return Response.json({ error: refusals.cardCheckFailed }, { status: 502 });
   }
 }

@@ -128,7 +128,9 @@ export function chosenCard(card: AppBookCard, choice: string | null): string {
 export function isCards(data: unknown): data is AppCards {
   if (!isThing(data) || ![data.title, data.intro, data.none, data.usedFirst, data.useFirst, data.remove].every(isText)) return false;
   if (data.said !== undefined && !isText(data.said)) return false;
-  return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean");
+  // `says` (what a screen reader says for a card's two buttons) is new with plans/171, piece 2h: an older server leaves it out.
+  const saysWell = (says: unknown) => says === undefined || (isThing(says) && isText(says.useFirst) && isText(says.remove));
+  return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean" && saysWell(one.says));
 }
 
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {
