@@ -438,3 +438,46 @@ screen on the iPhone and on Android.
 
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
 above covers every file).
+
+### Pieces 3o and 3q: "Requests for calls", inviting, "Available now" (one change, 25 December 2026)
+
+Built by two helpers side by side, joined by a third, looked through by me. Nothing is translated; every
+language stays closed. 89 sentences in 7 groups.
+
+**3o, requests and inviting.** The list "Requests for calls" on the website and in the apps (a request's
+lines, "Answer by …", "Accept", "Decline", what each answers, "Times I proposed"), and inviting a person
+to a call or to her hours. Groups: `host-requests` (29, the apps carry it), `host-request-terms` (3,
+server only: the question before she accepts), `invite` (14, the apps carry it), `invite-refusals` (4).
+
+**3q, "Available now".** The slide on every page, the ringing box, the "Call now" requests she answers,
+the apps' screen. Groups: `available-now` (30, the apps carry it), `available-now-terms` (2, server
+only), `available-now-refusals` (7).
+
+**Folded at the join.** "no fixed length, $20.00 per 15 minutes", "15 minutes, free" and "Declined. The
+customer has been told." stand in `host-requests` only; "Requests for calls" as a tab's title reads the
+Hosting page's; "← Hosting" reads the statement's (so `hours` has 46 sentences now). The name of the
+button "Stop hiding my profile" inside a sentence follows that sentence's language.
+
+**Wired at the join.** What earlier pieces had left for these two: the invite box's calendar and
+"Saving…", "Rating: New" and "ID confirmed" on the kept-time card, the kept-time lines the requests door
+sends, three kept-time refusals of "Propose another time", and the refusal "too little time for your
+members" on the people list and its two door addresses.
+
+**What stays English on these screens, on purpose.**
+
+- Later pieces of part 3, each marked in the code: her notes about a person, the apps' notes page and
+  the note's refusal (3t); "ID confirmed", "My member" and "First call with me" where Home and the Home
+  calendar show them (3r, 3s).
+- Part 4: member time inside a price, "Report", "Decline and block" with its question, a membership's
+  own refusal of an invitation.
+- Part 5: the subjects of messages and the phone notification of a ringing request.
+- In no group, on purpose: six short lines that the door still sends because an app's own check asks
+  for a text in their place, and that no screen draws any more.
+
+**Found, not changed: the word "free".** A request with price zero reads "30 minutes, free" and its
+question "…, for free?". No host can set a price of zero any more, so only an old request can show it.
+The founder's rule is that a call is never called free: for him to say whether these lines go.
+
+**For the lawyer:** points 39 (the question before she accepts) and 40 (what "Available now" means for
+her pay) of section 116.
+
