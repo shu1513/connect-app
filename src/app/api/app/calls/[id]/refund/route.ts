@@ -14,6 +14,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const body = await refundFor(asked.person!, id, new Date());
-  return body ? answer(body) : refuse("not_found");
+  // Every sentence in the asker's language (plans/171, part 4, piece 4f).
+  const body = await refundFor(asked.person!, id, new Date(), asked.language);
+  return body ? answer(body) : refuse("not_found", undefined, undefined, asked.language);
 }

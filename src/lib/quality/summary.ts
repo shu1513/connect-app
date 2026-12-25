@@ -18,17 +18,11 @@ export const CARRY_MS = CONFIRM_EVERY_MS * 1.5;
 
 export type Role = "host" | "customer";
 
-/** Why a connection ended, in words that do not say whose fault it was. */
+/**
+ * Why a connection ended. A name only: the sentence for each, in words that do not say whose fault it was, stands
+ * in the area "refund" (`REFUND_WORDS.record.ended`, src/lib/home/refund-words.ts; plans/171, part 4, piece 4f).
+ */
 export type EndedBecause = "own_device" | "timed_out" | "failed" | "removed" | "replaced" | "no_reason";
-
-export const ENDED_WORDS: Record<EndedBecause, string> = {
-  own_device: "The connection ended from the person's own device. This also happens when the app reconnects by itself after a stumble.",
-  timed_out: "The video service reported that the connection timed out.",
-  failed: "The video service reported that the connection failed.",
-  removed: "The video service removed the person (the room was closed, or the call was stopped).",
-  replaced: "The video service removed the person because they joined again from another tab or device.",
-  no_reason: "The video service gave no reason.",
-};
 
 /** The video service's reason names (and their numbers, in case a message carries those). */
 const REASONS: Record<string, EndedBecause> = {

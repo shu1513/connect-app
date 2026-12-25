@@ -71,7 +71,7 @@ import { RHYTHM } from "@/lib/people/rhythm";
 import { doneCheckInAction, hideFollowUpAction, hideNotLatelyAction } from "./contacts/actions";
 import { hideAvailableNowAction } from "./h/[handle]/wait-actions";
 import { openConversationAction } from "./conversations/actions";
-import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
+import { refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
 import { ENGLISH } from "@/lib/home/languages";
 import { Marked } from "@/components/marked";
 import { Sentence } from "@/components/sentence";
@@ -212,6 +212,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const language = await viewerLanguage();
   const search = words(language, "search");
   const said = words(language, "home");
+  const refundRowSaid = words(language, "refund");
   const small = words(language, "small");
   // The wait of a call asked for right now, in a row of "My requests" (piece 2j, the area "call-now").
   const callNow = nowSaid(language);
@@ -546,7 +547,6 @@ export default async function HomePage(props: PageProps<"/">) {
           people who wait for a time: it is about money, and it has a time to answer by. White, like that row: orange is
           for booking requests. A small orange "!" stands before it (the founder): this one waits for her. It stays after that time for as long as she can still refund or say no (the founder);
           only the second line goes. Whatever her page's state: a past call's request can be all she has left to host. */}
-      {/* plans/171, part 4: the refund row, moved later. */}
       {refundRows.map((row, at) => (
         <Link
           key={row.callId}
@@ -560,13 +560,13 @@ export default async function HomePage(props: PageProps<"/">) {
           </svg>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <span className="block">
-              <strong>{REFUND_ROW_WORDS.lead(row.name)}</strong> · <LocalTime iso={row.startsAt} dayOnly />
-              {REFUND_ROW_WORDS.call}
+              {/* Each sentence whole, in the reader's language; the browser writes the day (without its year) and the time. */}
+              <strong>{refundRowLead(row.name, refundRowSaid, language)}</strong> ·{" "}
+              {refundRowCall(row.startsAt, refundRowSaid, language).map((part, place) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={place} iso={part.time} dayOnly /> : part.bold))}
             </span>
             {row.answerBy && (
               <span className="block text-[#57534e]" data-refund-row-by>
-                {REFUND_ROW_WORDS.answerBy}
-                <LocalTime iso={row.answerBy} />
+                <Sentence parts={refundRowAnswerBy(row.answerBy, words(language, "host-requests"), language)} />
               </span>
             )}
           </span>

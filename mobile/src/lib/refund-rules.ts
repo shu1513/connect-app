@@ -5,7 +5,7 @@
  * shown only when it is whole, and a payment is never drawn with the words of the wrong moment.
  * Plain logic with no phone in it, so it can be tested on its own.
  */
-import type { AppPart, AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
+import type { AppPart, AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundRow, AppRefundStep } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -17,6 +17,24 @@ const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(v
 const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.length > 0 && value.every(isPart);
 const allSaid = (value: unknown): value is string[] => Array.isArray(value) && value.every(said);
 const isLimit = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
+
+/** A sentence in parts as one line of text: `moment` writes each moment in the phone's own time zone. */
+const written = (parts: AppPart[], moment: (iso: string) => string): string => parts.map((part) => (typeof part === "string" ? part : "time" in part ? moment(part.time) : part.bold)).join("");
+
+/**
+ * "Dec 24 call" in the row "Sam asked for a refund" on a host's home screen: the server's whole sentence, with the
+ * call's day where the reader's language puts it (plans/171, part 4, piece 4f). From a server that sends none, the
+ * day and then the word after it, which is the English order. `day`: how the phone writes a day without its year.
+ */
+export function refundRowCall(row: Pick<AppRefundRow, "callAt" | "call" | "callSaid">, day: (iso: string) => string): string {
+  return isSentence(row.callSaid) ? written(row.callSaid, day) : `${day(row.callAt)}${row.call}`;
+}
+
+/** "Answer by Dec 25, 11:02 AM" under it, the same way; nothing when there is no such time. `time`: how the phone writes a moment. */
+export function refundRowBy(row: Pick<AppRefundRow, "answerBy">, time: (iso: string) => string): string {
+  if (!row.answerBy) return "";
+  return isSentence(row.answerBy.said) ? written(row.answerBy.said, time) : `${row.answerBy.words}${time(row.answerBy.at)}`;
+}
 
 /** The record of a call's connection: a row for each person with as many cells as there are columns, or the sentence that there is no report; and when each was connected. */
 function isRecord(value: unknown): value is AppRefundRecord {

@@ -5,7 +5,8 @@
  * sentences (src/lib/call-page/words.ts), said in the asker's language
  * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k), for a call's customer and for its host
  * (part 3, piece 3k). What stays English here says why, at its place: a proposal to move the call (part 3), member
- * time (part 4), a refund request's status, and what follows a call that is over (piece 2n).
+ * time (part 4), and what follows a call that is over (piece 2n). A refund request's status is said in the asker's
+ * language (part 4, piece 4f).
  *
  * The answers are built field by field. No account id travels, no card or Stripe detail, and
  * nothing about a customer beyond what the home page's own rules hand a host.
@@ -219,8 +220,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
   const listed = await listCalls(person.id, calls, now, language);
   const cancelled = new Set(calls.filter((call) => call.cancelledAt).map((call) => call.id));
   // A refund request's short status stands in the place of "Finished" (the founder, 24 December 2026), as on the website's list.
-  // (It is still English: the refund box is moved by a later part of plans/171.)
-  const refundOf = await refundStatusOf(calls.map((call) => call.id));
+  const refundOf = await refundStatusOf(calls.map((call) => call.id), language);
   // "My rating" (plans/69-home-page-in-order.md, choice T), from the function the website's "Past calls" asks: the
   // stars this person gave, or "open" while they can still rate the call. Never what the other person gave.
   const ratingOf = await ownRatingsOf(person.id, calls, now);

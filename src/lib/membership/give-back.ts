@@ -32,6 +32,7 @@ import { addLedgerEntry, lockPayment, MoneyError } from "@/lib/payments/operatio
 import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { queueTimeBackEmail } from "@/lib/refunds/emails";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 import { lockMonthsOfCall } from "./locks";
 import { finishIfSettled, giveUsedBack, ownPaymentOf } from "./months";
 import { afterTheWait, isFrozen } from "./rules";
@@ -101,7 +102,7 @@ export async function giveTimeBack(input: {
     const [unfinished] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(inArray(schema.moneyOperations.paymentId, own ? [payment.id, own.id] : [payment.id]), eq(schema.moneyOperations.status, "started"))).limit(1);
     if (unfinished) throw new MoneyError("The host's share of this call is being sent right now, so nothing can be given back at the moment.");
     if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new MoneyError("Enter an amount to give back.");
-    if (input.amountCents > payment.chargedCents - payment.refundedCents) throw new MoneyError("That is more than what is left to give back.");
+    if (input.amountCents > payment.chargedCents - payment.refundedCents) throw new MoneyError(REFUND_REFUSALS.moreThanLeftGiveBack);
 
     // The fee and the host's share shrink in the same proportion, as for a card refund.
     const before = currentSplit(payment);

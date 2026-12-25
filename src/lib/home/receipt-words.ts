@@ -108,7 +108,7 @@ export const RECEIPT_WORDS = {
   /**
    * Why nothing was charged, as the step that closed the payment wrote it down. The database keeps the English
    * sentence; the receipt looks it up here and says it in the reader's language, and shows a sentence it does not
-   * find as it was stored. Written by src/lib/payments/cancel.ts, hold.ts, jobs.ts, pay-after.ts, actions.ts,
+   * find as it was stored. Written by src/lib/payments/cancel.ts, hold.ts, jobs.ts, pay-after.ts, actions.ts, take.ts,
    * src/lib/extend/extend.ts and src/app/admin/actions.ts: a test holds each of these to what is written there.
    */
   closed: {
@@ -124,6 +124,10 @@ export const RECEIPT_WORDS = {
     moreTimeNotAccepted: "The request for more time was not accepted, so nothing was charged for it.",
     moved: "The call moved to another time.",
     afterReview: "Released after a review. Nothing was charged.",
+    // A refund request was answered before the money was taken, by the host or by the app in her place
+    // (src/lib/payments/take.ts writes the two down). `{app}`: the app's name.
+    answeredByHost: "Nothing is charged: the host answered the refund request.",
+    answeredByApp: "Nothing is charged: {app} answered the refund request.",
   },
 } as const;
 

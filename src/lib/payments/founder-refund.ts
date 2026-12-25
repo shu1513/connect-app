@@ -11,6 +11,10 @@ import { currentSplit } from "./actions";
 import { refundOwes } from "@/lib/disputes/takeback-rules";
 import { splitAfterRefunds } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { REFUND_WORDS, type RefundWords } from "@/lib/home/refund-words";
+import { say } from "@/lib/home/say";
+import { REFUND_REFUSALS, type RefundRefusals } from "@/lib/refunds/refusal-words";
 
 /**
  * The grounds on which Connect decides a refund in the host's place (Host Agreement, sections 8.3 and 8.4). The
@@ -226,31 +230,47 @@ export async function refundOutcome(refundId: string): Promise<RefundOutcome | n
 }
 
 /**
+ * The sentences that say what came of a card refund, in one reader's language: those of the area "refund", and
+ * of the area "refund-refusals" where nothing was given back (plans/171, part 4, piece 4f).
+ */
+export type RefundAnswerSaid = {
+  refund: Pick<RefundWords, "refundSent" | "refundAccepted" | "refundRecorded" | "refundFailedAfter" | "refundFailedAfterWhy">;
+  refusals: Pick<RefundRefusals, "notStarted" | "stripeRefused" | "stripeRefusedWhy">;
+  language: Language;
+};
+const ENGLISH_ANSWER: RefundAnswerSaid = { refund: REFUND_WORDS, refusals: REFUND_REFUSALS, language: ENGLISH };
+
+/**
  * What the person who asked for a refund is told, from what was written down (never from what the form sent, and
  * never more than is known). `refused` is a refusal the request itself came back with, if any.
+ *
+ * `given`: the sentences in a host's language. The founder always reads English, from the same sentences: what a
+ * host and the founder are both told stands once, and what only the founder is told is written here.
  */
-export function refundAnswer(outcome: RefundOutcome | null, as: "founder" | "host", refused: string | null = null): string {
+export function refundAnswer(outcome: RefundOutcome | null, as: "founder" | "host", refused: string | null = null, given: RefundAnswerSaid = ENGLISH_ANSWER): string {
+  const { refund: W, refusals, language } = as === "founder" ? ENGLISH_ANSWER : given;
   // No line: nothing was begun and nothing was asked of Stripe.
-  if (!outcome) return refused ?? "No refund was started: another money action on this payment is still being confirmed with Stripe, or something went wrong before anything was sent. Nothing was given back. Look at the payment again in a minute.";
+  if (!outcome) return refused ?? refusals.notStarted;
   const amount = formatMoney(outcome.amountCents);
   if (outcome.status === "failed") {
     const why = outcome.failure ?? refused;
-    return `Stripe refused the refund of ${amount}${why ? ` (${why})` : ""}. Nothing was given back. You can try again.`;
+    return why ? say(refusals.stripeRefusedWhy, { amount, why }, language) : say(refusals.stripeRefused, { amount }, language);
   }
   if (outcome.status === "in_progress") {
     // With Stripe's number: Stripe has the request and has not finished it. Without: the app asked and has no answer.
+    // (A refund after collection is the founder's alone, so the sentence added to it is English.)
     return outcome.stripeRefundId
-      ? `The refund of ${amount} is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself.${outcome.afterCollection ? " What the host owes is worked out once it is confirmed." : ""}`
-      : `The refund of ${amount} was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.`;
+      ? `${say(W.refundAccepted, { amount }, language)}${outcome.afterCollection ? " What the host owes is worked out once it is confirmed." : ""}`
+      : say(W.refundRecorded, { amount }, language);
   }
   // Stripe has said that it failed after all; the app's record still says "given back" until it is undone.
-  if (outcome.failedAfterAll) return `The refund of ${amount} failed at Stripe after it had first gone through${outcome.failure ? ` (${outcome.failure})` : ""}: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.`;
+  if (outcome.failedAfterAll) return outcome.failure ? say(W.refundFailedAfterWhy, { amount, why: outcome.failure }, language) : say(W.refundFailedAfter, { amount }, language);
   // A member's call: what was given back is its time. It is in the membership again, or its money is owed to the
   // member's card (the month's own pay-back sends that, and confirms it to the member).
   const timeWent = outcome.memberTime === "card" ? (outcome.memberPaidBack ? "its money was paid back to the member's card" : "its money is owed to the member's card, and is sent there by itself") : "it is in the member's membership again";
   if (!outcome.afterCollection) {
     if (outcome.memberTime) return `${amount} of the member's time was given back: ${timeWent}.${as === "founder" ? " The host had not collected this share, so nobody owes anything." : ""}`;
-    return as === "founder" ? `${amount} was given back to the customer. The host had not collected this share, so nobody owes anything.` : `The refund of ${amount} was sent to the customer.`;
+    return as === "founder" ? `${amount} was given back to the customer. The host had not collected this share, so nobody owes anything.` : say(W.refundSent, { amount }, language);
   }
   const shrank = outcome.memberTime
     ? `${amount} of the member's time was given back: ${timeWent}, from ${APP_NAME}'s money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`

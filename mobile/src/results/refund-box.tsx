@@ -5,6 +5,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { isRefundAsked, isRefundLook, isRefundStep, partialOver } from "@/lib/refund-rules";
 import { Button, Card, Field, Heading, Notice, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -274,7 +275,7 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
         <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
         {row("nothing", charge.nothing)}
         {/* (The server's label ends in a colon for the website, where the field stands beside it.) */}
-        {row("less", charge.less.replace(/:\s*$/, ""))}
+        {row("less", charge.less.replace(/\s*[:：]\s*$/, ""))}
         {chosen === "less" ? (
           <>
             <Field label={charge.lessField} value={most[paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
@@ -409,6 +410,9 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
 /** The call's connection record (plans/173): a row for each of the two people with about how long at each grade, and when each was connected. The server says where the rows come from. */
 function Record({ record, onBack }: { record: AppRefundRecord; /** While the customer is still asking: the box's "×" at the right leads back to the two reasons (the founder, 24 December 2026), as "Do not ask" does. */ onBack?: () => void }) {
   const colors = useColors();
+  // What a screen reader hears for the two "×": the app's own words, in the reader's language (plans/171, part 4, piece 4f).
+  const back = useWords("app").back;
+  const close = useWords("home-calendar").close;
   const [aboutOpen, setAboutOpen] = useState(false);
   return (
     <View style={[styles.record, { borderColor: colors.line }]}>
@@ -423,7 +427,7 @@ function Record({ record, onBack }: { record: AppRefundRecord; /** While the cus
           </View>
         </Pressable>
         {onBack ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.aboutClose, styles.atRight]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={onBack} style={[styles.aboutClose, styles.atRight]}>
             <Ionicons name="close" size={18} color={colors.soft} />
           </Pressable>
         ) : null}
@@ -437,7 +441,7 @@ function Record({ record, onBack }: { record: AppRefundRecord; /** While the cus
               </Text>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={close} onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
             <Ionicons name="close" size={18} color={colors.soft} />
           </Pressable>
         </View>

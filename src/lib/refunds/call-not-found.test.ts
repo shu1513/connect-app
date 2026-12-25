@@ -50,7 +50,9 @@ describe('a refund step that says "Call not found." is "not found" to the phone 
     expect(source("src/lib/refunds/requests.ts").match(/throw new RequestError\(CALL_NOT_FOUND\)/g)).toHaveLength(2);
     expect(source("src/lib/refunds/requests.ts")).not.toContain('"Call not found."');
     const route = source("src/app/api/app/calls/[id]/refund/[step]/route.ts");
-    expect(route).toContain('isRefusal(error, CALL_NOT_FOUND) ? refuse("not_found") : refuse("not_valid", error.message)');
+    // Every other refusal says its own sentence in the asker's language (piece 4f).
+    expect(route).toContain('isRefusal(error, CALL_NOT_FOUND) ? notFound(language) : refuseWith("not_valid", error, language)');
+    expect(route).not.toContain("error.message");
     expect(route).not.toContain("error.message ===");
   });
 

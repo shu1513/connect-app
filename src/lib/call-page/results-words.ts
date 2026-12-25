@@ -556,8 +556,9 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
     return nothing ? sentenceParts(W.toBeNothing, {}, when, language) : sentenceParts(W.toBe, { amount }, when, language);
   };
   // The reason a closed payment keeps is English in the database: the sentences the receipt knows are said in the
-  // reader's language, any other is shown as it was stored (a member's, a refund's, a report's: parts 4 of the plan).
-  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed]], {}, language);
+  // reader's language, any other is shown as it was stored (a member's, a report's: parts 4 of the plan). One of
+  // them names the app, which answered a refund request in the host's place.
+  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed]], { app: APP_NAME }, language);
 
   return {
     title: part

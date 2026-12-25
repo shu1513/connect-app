@@ -1,9 +1,11 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { answerQuestion, declineQuestion, refundRecordFor } from "@/lib/app-door/refund";
 import { afterQuestion, answerAfterCharge, type AfterGiven } from "@/lib/call-page/answer-after";
 import type { AppRefundAsked, AppRefundStep } from "@/lib/app-door/types";
-import { REFUND_WORDS } from "@/lib/call-page/refund-words";
+import { refundSaid } from "@/lib/call-page/refund-said";
+import { giveBackButton, sureGiveBack, sureGiveBackTitle } from "@/lib/call-page/refund-words";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
+import type { Language } from "@/lib/home/languages";
 import { isRefusal } from "@/lib/home/refusal";
 import { answerRequest, askForRefund, CALL_NOT_FOUND, declineRequest, RequestError, typedCents, type GivenAnswer } from "@/lib/refunds/requests";
 
@@ -21,12 +23,15 @@ function notKnown(): Response {
 
 /**
  * A refusal of one of the request's own steps: for anyone but the right person of this call there is no such call.
- * Which refusal it is, is asked by its name, never by its English text (plans/171, part 4, piece 4a).
+ * Which refusal it is, is asked by its name, never by its English text (plans/171, part 4, piece 4a). Every other
+ * says its own sentence in the asker's language (piece 4f).
  */
-function refusalOf(error: RequestError): Response {
-  // plans/171, part 4 (piece 4f): the sentence itself is still said in English here.
-  return isRefusal(error, CALL_NOT_FOUND) ? refuse("not_found") : refuse("not_valid", error.message);
+function refusalOf(error: RequestError, language: Language): Response {
+  return isRefusal(error, CALL_NOT_FOUND) ? notFound(language) : refuseWith("not_valid", error, language);
 }
+
+/** "Not found", in the asker's language. */
+const notFound = (language: Language): Response => refuse("not_found", undefined, undefined, language);
 
 /** Never the error itself: it can carry what a person typed. Only what kind of error it was. */
 function logged(what: string, error: unknown): void {
@@ -43,12 +48,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   const { id, step } = await ctx.params;
   if (step !== "record") {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : notFound(anyone.language);
   }
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  const body = await refundRecordFor(asked.person!, id, new Date());
-  return body ? answer(body) : refuse("not_found");
+  const body = await refundRecordFor(asked.person!, id, new Date(), asked.language);
+  return body ? answer(body) : notFound(asked.language);
 }
 
 /**
@@ -87,13 +92,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   const { id, step } = await ctx.params;
   if (step !== "ask" && step !== "answer" && step !== "answer-after" && step !== "decline" && step !== "give-back") {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : notFound(anyone.language);
   }
   // Also for a paused person, as on the website's results page.
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
-  if (!UUID.test(id)) return refuse("not_found");
+  // Everything this address says is said in the asker's language (plans/171, part 4, piece 4f).
+  const { language } = asked;
+  const refundWords = refundSaid(language);
+  if (!UUID.test(id)) return notFound(language);
   const body: unknown = await request.json().catch(() => null);
   const sent = (body !== null && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const sure = sent.sure === true;
@@ -103,10 +111,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // Only the call's customer can ask, once, and only while the server's own time for it runs.
       const outcome = await askForRefund({ callId: id, customerId: me.id, reason: text(sent.reason), note: text(sent.note), seen: text(sent.seen) || null });
       // What is sent is what was seen: with a record that changed meanwhile nothing was sent, and the app shows it again.
-      const done: AppRefundAsked = outcome === "changed" ? { state: "changed", notice: REFUND_WORDS.recordChanged } : { state: "sent", notice: outcome === "answered" ? REFUND_WORDS.answeredAtOnce : REFUND_WORDS.sent };
+      const done: AppRefundAsked = outcome === "changed" ? { state: "changed", notice: refundWords.refund.recordChanged } : { state: "sent", notice: outcome === "answered" ? refundWords.refund.answeredAtOnce : refundWords.refund.sent };
       return answer(done);
     } catch (error) {
-      if (error instanceof RequestError) return refusalOf(error);
+      if (error instanceof RequestError) return refusalOf(error, language);
       logged(`asking failed for call ${id}`, error);
       return notKnown();
     }
@@ -121,18 +129,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     });
     try {
       if (!sure) {
-        const question = await answerQuestion(me, id, answers, new Date());
-        if (question === "not_found") return refuse("not_found");
-        if (question === "no_longer") return refuse("not_valid", REFUND_WORDS.noLongerSo);
+        const question = await answerQuestion(me, id, answers, new Date(), language);
+        if (question === "not_found") return notFound(language);
+        if (question === "no_longer") return refuse("not_valid", refundWords.refusals.noLongerSo, undefined, language);
         const toAsk: AppRefundStep = { ask: question, notice: null };
         return answer(toAsk);
       }
       // As the host of this very call, and as nobody else: for anyone but her there is no such call.
       await answerRequest({ callId: id, by: me.id, as: "host", answers, message: text(sent.message) });
-      const done: AppRefundStep = { ask: null, notice: REFUND_WORDS.answerSaved };
+      const done: AppRefundStep = { ask: null, notice: refundWords.refund.answerSaved };
       return answer(done);
     } catch (error) {
-      if (error instanceof RequestError) return refusalOf(error);
+      if (error instanceof RequestError) return refusalOf(error, language);
       logged(`answering failed for call ${id}`, error);
       return notKnown();
     }
@@ -145,22 +153,22 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     });
     try {
       if (!sure) {
-        const question = await afterQuestion(me, id, answers, new Date());
-        if (question === "not_found") return refuse("not_found");
-        if (question === "no_longer") return refuse("not_valid", REFUND_WORDS.noLongerSo);
+        const question = await afterQuestion(me, id, answers, new Date(), language);
+        if (question === "not_found") return notFound(language);
+        if (question === "no_longer") return refuse("not_valid", refundWords.refusals.noLongerSo, undefined, language);
         const toAsk: AppRefundStep = { ask: question, notice: null };
         return answer(toAsk);
       }
       // As the host of this very call, and as nobody else.
-      const done = await answerAfterCharge({ callId: id, userId: me.id, answers, message: text(sent.message) });
-      if (done.is === "not_found") return refuse("not_found");
-      if (done.is === "refused") return refuse("not_valid", done.words);
+      const done = await answerAfterCharge({ callId: id, userId: me.id, answers, message: text(sent.message), language });
+      if (done.is === "not_found") return notFound(language);
+      if (done.is === "refused") return refuse("not_valid", done.words, undefined, language);
       // A refund was asked for, and what came of it cannot be told yet: neither given back nor refused.
       if (done.is === "not_known") return notKnown();
       const said: AppRefundStep = { ask: null, notice: done.words };
       return answer(said);
     } catch (error) {
-      if (error instanceof RequestError) return refusalOf(error);
+      if (error instanceof RequestError) return refusalOf(error, language);
       logged(`answering after the charge failed for call ${id}`, error);
       return notKnown();
     }
@@ -169,36 +177,36 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   if (step === "decline") {
     try {
       if (!sure) {
-        const question = await declineQuestion(me, id, new Date());
-        if (question === "not_found") return refuse("not_found");
-        if (question === "no_longer") return refuse("not_valid", REFUND_WORDS.noLongerSo);
+        const question = await declineQuestion(me, id, new Date(), language);
+        if (question === "not_found") return notFound(language);
+        if (question === "no_longer") return refuse("not_valid", refundWords.refusals.noLongerSo, undefined, language);
         const toAsk: AppRefundStep = { ask: question, notice: null };
         return answer(toAsk);
       }
       await declineRequest({ callId: id, by: me.id, as: "host", message: text(sent.message) });
-      const done: AppRefundStep = { ask: null, notice: REFUND_WORDS.declineSaved };
+      const done: AppRefundStep = { ask: null, notice: refundWords.refund.declineSaved };
       return answer(done);
     } catch (error) {
-      if (error instanceof RequestError) return refusalOf(error);
+      if (error instanceof RequestError) return refusalOf(error, language);
       logged(`declining failed for call ${id}`, error);
       return notKnown();
     }
   }
 
   // Giving back. Never with an admin login, whoever asks: the founder decides here only as the host of a call of her own.
-  const input = { callId: id, paymentId: text(sent.paymentId), userId: me.id, adminLogin: false, amount: typeof sent.amount === "string" ? sent.amount : null, reason: text(sent.message), requestId: text(sent.requestId) };
+  const input = { callId: id, paymentId: text(sent.paymentId), userId: me.id, adminLogin: false, amount: typeof sent.amount === "string" ? sent.amount : null, reason: text(sent.message), requestId: text(sent.requestId), language };
   // The form's own number, as the server made it when it sent the form: anything else is not a form of ours.
-  if (!UUID.test(input.requestId)) return refuse("not_valid");
+  if (!UUID.test(input.requestId)) return refuse("not_valid", undefined, undefined, language);
   try {
     const done = sure ? await giveMoneyBack(input) : await giveMoneyBack({ ...input, onlyAsk: true });
     if (done.is === "ask") {
-      const toAsk: AppRefundStep = { ask: { title: REFUND_WORDS.sureGiveBackTitle(done.member), words: REFUND_WORDS.sureGiveBack(done.cents, done.member), yes: REFUND_WORDS.giveBackButton(done.member), no: REFUND_WORDS.sureNo }, notice: null };
+      const toAsk: AppRefundStep = { ask: { title: sureGiveBackTitle(done.member, refundWords), words: sureGiveBack(done.cents, done.member, refundWords), yes: giveBackButton(done.member, refundWords), no: refundWords.refund.sureNo }, notice: null };
       return answer(toAsk);
     }
     // Not this call's host, or not one of this call's payments: the same "not found".
-    if (done.is === "not_allowed" || done.is === "not_found") return refuse("not_found");
+    if (done.is === "not_allowed" || done.is === "not_found") return notFound(language);
     // Nothing was given back, in the money function's own sentence (a limit, a collected share, a bank dispute, Stripe's "no").
-    if (done.is === "refused") return refuse("not_valid", done.words);
+    if (done.is === "refused") return refuse("not_valid", done.words, undefined, language);
     // Asked for, and what came of it cannot be told yet: neither given back nor refused.
     if (done.is === "not_known") return notKnown();
     // What the record says: given back, or accepted by Stripe and on its way.

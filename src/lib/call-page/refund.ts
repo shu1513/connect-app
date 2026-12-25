@@ -18,7 +18,11 @@ import { qualityMemberSwitch } from "@/lib/quality-member/switch";
 import { askBy, loadSummary } from "@/lib/refunds/requests";
 import { recordVisibleTo } from "@/lib/refunds/rules";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { askWords, giveBackWords, recordWords, REFUND_WORDS, requestWords, type AskWords, type GiveBackWords, type Names, type RecordWords, type RequestWords } from "./refund-words";
+import type { Inside } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { ENGLISH_REFUND } from "@/lib/refunds/said";
+import { refundSaid } from "./refund-said";
+import { askWords, chargeLabel as chargeSaid, giveBackWords, recordWords, requestWords, type AskWords, type GiveBackWords, type Names, type RecordWords, type RequestWords } from "./refund-words";
 import type { CallResults } from "./results";
 import { paidCents } from "./results-words";
 
@@ -44,11 +48,14 @@ export type RefundReading = {
  * `founder`: a full admin login (the website only), whatever the person's role on the call.
  * `asking`: "connection" while a customer is looking at the record before asking.
  * `app`: for the phone app, which is never sent words a person at Connect typed.
+ * `language`: the reader's, in which every sentence is said (plans/171, part 4, piece 4f); English without.
  */
-export async function gatherRefund(results: CallResults, now: Date, options: { founder: boolean; asking: string | null; app?: boolean }): Promise<RefundReading> {
+export async function gatherRefund(results: CallResults, now: Date, options: { founder: boolean; asking: string | null; app?: boolean; language?: Language }): Promise<RefundReading> {
   const { call, role, payment, request: view } = results;
-  const names = { host: results.nameOf.get(call.hostId) ?? "the host", customer: results.nameOf.get(call.customerId) ?? "the customer" };
-  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, customer: names.customer, monthFrozen: receipt.monthFrozen, monthCollected: receipt.monthCollected })]));
+  const said = refundSaid(options.language ?? ENGLISH);
+  // A name that is missing: its stand-in, in the reader's words and in English. Each sentence it is put into takes the one of its own language.
+  const names: Names = { host: results.nameOf.get(call.hostId) ?? { said: said.theHost, english: ENGLISH_REFUND.theHost }, customer: results.nameOf.get(call.customerId) ?? { said: said.theCustomer, english: ENGLISH_REFUND.theCustomer } };
+  const giveBack = new Map(results.receipts.map((receipt) => [receipt.payment.id, giveBackWords({ payment: receipt.payment, role, customer: names.customer, monthFrozen: receipt.monthFrozen, monthCollected: receipt.monthCollected, said })]));
   // A free call has no money to ask about.
   if (results.payments.length === 0) return { names, ask: null, request: null, giveBack };
 
@@ -59,7 +66,7 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
     if (!until || now >= until) return { names, ask: null, request: null, giveBack };
     const mayLook = recordVisibleTo({ role, founder: options.founder, requestReason: null, canStillAsk: true });
     const record = options.asking === "connection" && mayLook ? await loadSummary(call) : null;
-    return { names, ask: { words: askWords(names, until, (await qualityMemberSwitch()) === "on"), record: record ? { words: recordWords(record.summary, names), seen: record.seen } : null }, request: null, giveBack };
+    return { names, ask: { words: askWords(names, until, (await qualityMemberSwitch()) === "on", said), record: record ? { words: recordWords(record.summary, names, said), seen: record.seen } : null }, request: null, giveBack };
   }
 
   // ---- A request exists.
@@ -67,8 +74,16 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
   // What each charge is for. On a call with member time and the rest by card (plans/169) neither is "the call
   // itself" and none was added during it: each is named by its minutes.
   const memberPart = results.payments.find((p) => p.kind === "member_call" && p.extensionId !== null && results.extensionOf.get(p.extensionId)?.kind === MEMBER_PART);
-  const chargeLabel = (p: (typeof results.payments)[number]) =>
-    partChargeLabel(p, memberPart?.id ?? null) ?? (p.extensionId ? `The ${results.extensionOf.get(p.extensionId)?.minutes ?? ""} minutes added during the call` : "The call itself");
+  // A label only ever stands inside a sentence (a legend, a question asked once more): it is handed over in the
+  // reader's words and in English, and each sentence takes the one of its own language.
+  const chargeLabel = (p: (typeof results.payments)[number]): Inside => {
+    // plans/171, part 4 (piece 4c): the label of a part paid with member time is a membership's sentence, still English.
+    // (Once it is said in the reader's language, that goes into `said` here; `english` stays, for a sentence that waits.)
+    const part = partChargeLabel(p, memberPart?.id ?? null);
+    if (part !== null) return { said: part, english: part };
+    const added = p.extensionId ? (results.extensionOf.get(p.extensionId)?.minutes ?? 0) : null;
+    return { said: chargeSaid(added, said), english: chargeSaid(added) };
+  };
   const mayOpenRecord = recordVisibleTo({ role, founder: options.founder, requestReason: request.reason, canStillAsk: false });
   const saved = mayOpenRecord ? parseSummary(request.summary) : null;
   const words = requestWords({
@@ -101,6 +116,7 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
     deciding: role === "host" || options.founder,
     app: options.app,
     writeTo: SUPPORT_EMAIL,
+    said,
   });
-  return { names, ask: null, request: { status: request.status, words, record: saved ? recordWords(saved, names) : null, recordGone: mayOpenRecord && !saved ? REFUND_WORDS.recordGone : null }, giveBack };
+  return { names, ask: null, request: { status: request.status, words, record: saved ? recordWords(saved, names, said) : null, recordGone: mayOpenRecord && !saved ? said.refund.record.gone : null }, giveBack };
 }

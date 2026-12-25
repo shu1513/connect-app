@@ -7452,6 +7452,11 @@ nobody but the founder can see any of it):**
   the eleven "not charged" sentences and the pay-backs, paying an unpaid month, and the
   notices after a step. Every one says what is charged, held or paid back, and when. The
   same two questions as for point 43.
+- 49. Refunds (piece 4f), group `refund-terms` (62 sentences,
+  `src/lib/home/refund-words.ts`): who decides a refund and until when (16), the questions
+  before an answer that cannot be changed (15), and the app's own answer with its evidence
+  from the call's connection (31). The same two questions as for point 43; and for the
+  third part, is a translated statement of the evidence safe to show?
 - 50. A bank dispute (piece 4h), group `dispute-terms` (10 sentences,
   `src/lib/disputes/page-words.ts`): the host's choice between fighting a dispute and
   giving the money back, what each means, and until when. What the bank itself reads

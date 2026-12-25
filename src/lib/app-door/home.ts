@@ -40,8 +40,8 @@ import { visitLinesFor } from "@/lib/visits/line";
 import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
-import { contactKey, inSentences, named } from "./people";
-import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
+import { contactKey, named } from "./people";
+import { REFUND_ROW_HALVES, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
 import { isBellKind, type Reminder } from "@/lib/home/check-in";
 import { aboutLines, callLineSaid, hideSaid, messageLineSaid, messageToSaid, seeAllRequestsSaid } from "@/lib/home/home-host-words";
 import { dueSaid } from "@/lib/home/reminder-words";
@@ -53,6 +53,7 @@ import { cardPrice } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { followersSaid } from "@/lib/home/people-words";
 import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 
 /** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
 export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
@@ -93,7 +94,7 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
  * the person's own requests stands by name. A host's own rows are said in it too (part 3, piece 3r): the box of a
  * host who is not taking calls, the people who wait for a time, "See all 12 requests", her reminders, and the box
  * "Follow up", a request's own rows (piece 3o), her followers (piece 3t) and "Insights" (piece 3u). What stays
- * English here says why, each at its place: member time and the refund row (part 4).
+ * English here says why, each at its place: member time (part 4).
  */
 /** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
 const reminderFor =
@@ -354,11 +355,23 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
     reminders: home.checkIns.map(reminderFor(person.id, language)),
     // "Sam asked for a refund" (the founder, 24 December 2026): the refund requests she can answer right now, as on
-    // the website's home page. A name that may not be shown is "This customer", as everywhere in the apps.
-    // plans/171, part 4.
+    // the website's home page. A name that may not be shown is "This customer", as everywhere in the apps: the
+    // sentence begins with it, so it is the stand-in's form for the start of a sentence.
+    // Each sentence whole, in the asker's language (plans/171, part 4, piece 4f): `callSaid` and `answerBy.said` in
+    // parts, with the day and the time for the phone to write. `call` and `answerBy.words` are what an app built
+    // before reads: the English halves, as it puts them in English order.
     refundRequests: home.refundRows.map((row) => {
-      const who = named(row.name, "customer");
-      return { callId: row.callId, lead: inSentences(REFUND_ROW_WORDS.lead(who.inWords), who), callAt: row.startsAt, call: REFUND_ROW_WORDS.call, answerBy: row.answerBy ? { words: REFUND_ROW_WORDS.answerBy, at: row.answerBy } : null };
+      const who = named(row.name, "customer", language);
+      const refund = words(language, "refund");
+      return {
+        callId: row.callId,
+        // The stand-in in the asker's words and in English: the row's sentence takes the one of its own language.
+        lead: refundRowLead(who.nameless ? { said: standIns(language).customer.thisFirst, english: standIns(ENGLISH).customer.thisFirst } : who.inWords, refund, language),
+        callAt: row.startsAt,
+        call: REFUND_ROW_HALVES.call,
+        callSaid: refundRowCall(row.startsAt, refund, language),
+        answerBy: row.answerBy ? { words: REFUND_ROW_HALVES.answerBy, at: row.answerBy, said: refundRowAnswerBy(row.answerBy, words(language, "host-requests"), language) } : null,
+      };
     }),
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
     nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: say(said.availableNow, { name: host.name }, language), ...(host.canHide ? { hide: say(said.hideAvailableNow, { name: host.name }, language) } : {}) })) : [],

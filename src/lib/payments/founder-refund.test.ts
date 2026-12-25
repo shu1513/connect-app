@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 vi.mock("@/lib/refunds/emails", () => ({ queueRefundEmail: async () => undefined }));
 
-import { refundAnswer, refundEstimate, refundReason, type RefundOutcome } from "./founder-refund";
+import { refundAnswer, refundEstimate, refundReason, type RefundAnswerSaid, type RefundOutcome } from "./founder-refund";
 import { APP_NAME } from "@/lib/home/app-name";
+import { REFUND_WORDS } from "@/lib/home/refund-words";
+import { translated } from "@/lib/home/translated";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 
 const done: RefundOutcome = { paymentId: "p", amountCents: 500, status: "done", stripeRefundId: "re_1", failure: null, failedAfterAll: false, afterCollection: true, hostOwesCents: 464, sentCents: 1238, takeBack: "not_yet", memberTime: null, memberPaidBack: false };
 
@@ -69,6 +72,81 @@ describe("what the founder is told about a refund (plans/46-part-3-money-owed.md
   it("before collection nobody owes anything, and a host is told only that it was sent", () => {
     expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "founder")).toBe("$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
     expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of $5.00 was sent to the customer.");
+  });
+});
+
+describe("what a host is told about her own card refund, in her language (plans/171, part 4, piece 4f)", () => {
+  // Her refund is never one after collection: she cannot give back what she has collected.
+  const hers: RefundOutcome = { ...done, afterCollection: false, hostOwesCents: 0, sentCents: 0 };
+  // Every reading a host can get, with the sentence it had before it was moved into the areas.
+  const readings: Array<[RefundOutcome | null, string | null, string]> = [
+    [null, null, "No refund was started: another money action on this payment is still being confirmed with Stripe, or something went wrong before anything was sent. Nothing was given back. Look at the payment again in a minute."],
+    [null, "That is more than what is left to refund.", "That is more than what is left to refund."],
+    [{ ...hers, status: "failed" }, null, "Stripe refused the refund of $5.00. Nothing was given back. You can try again."],
+    [{ ...hers, status: "failed", failure: "insufficient_funds" }, null, "Stripe refused the refund of $5.00 (insufficient_funds). Nothing was given back. You can try again."],
+    [{ ...hers, status: "failed" }, "This payment has nothing to refund from.", "Stripe refused the refund of $5.00 (This payment has nothing to refund from.). Nothing was given back. You can try again."],
+    [{ ...hers, status: "in_progress" }, null, "The refund of $5.00 is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself."],
+    [
+      { ...hers, status: "in_progress", stripeRefundId: null },
+      null,
+      "The refund of $5.00 was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.",
+    ],
+    [{ ...hers, failedAfterAll: true }, null, "The refund of $5.00 failed at Stripe after it had first gone through: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it."],
+    [
+      { ...hers, failedAfterAll: true, failure: "expired_or_canceled_card" },
+      null,
+      "The refund of $5.00 failed at Stripe after it had first gone through (expired_or_canceled_card): the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+    ],
+    [hers, null, "The refund of $5.00 was sent to the customer."],
+  ];
+  // A made-up German translation of some of them, the amount at another place than English has it. No translation file is read.
+  const german: RefundAnswerSaid = {
+    refund: translated(REFUND_WORDS, {
+      refundSent: [REFUND_WORDS.refundSent, "Der Kunde hat die Erstattung bekommen: {amount}."],
+      refundAccepted: [REFUND_WORDS.refundAccepted, "Stripe hat die Erstattung angenommen und noch nicht bestätigt: {amount}."],
+      refundFailedAfterWhy: [REFUND_WORDS.refundFailedAfterWhy, "Bei Stripe gescheitert ({why}): die Erstattung von {amount} kam nicht an."],
+    }),
+    refusals: translated(REFUND_REFUSALS, {
+      notStarted: [REFUND_REFUSALS.notStarted, "Es wurde keine Erstattung begonnen."],
+      stripeRefusedWhy: [REFUND_REFUSALS.stripeRefusedWhy, "Nichts wurde erstattet ({why}): Stripe hat die Erstattung von {amount} abgelehnt."],
+    }),
+    language: "de",
+  };
+
+  it("in English every reading is word for word what it was", () => {
+    for (const [outcome, refused, was] of readings) expect(refundAnswer(outcome, "host", refused)).toBe(was);
+  });
+
+  it("each sentence stands once: in the area \"refund\", or among the refusals where nothing was given back", () => {
+    expect([REFUND_WORDS.refundSent, REFUND_WORDS.refundAccepted, REFUND_WORDS.refundRecorded, REFUND_WORDS.refundFailedAfter, REFUND_WORDS.refundFailedAfterWhy]).toEqual([
+      "The refund of {amount} was sent to the customer.",
+      "The refund of {amount} is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself.",
+      "The refund of {amount} was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.",
+      "The refund of {amount} failed at Stripe after it had first gone through: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+      "The refund of {amount} failed at Stripe after it had first gone through ({why}): the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+    ]);
+    const refusals = Object.values(REFUND_REFUSALS) as string[];
+    for (const sentence of [REFUND_WORDS.refundSent, REFUND_WORDS.refundAccepted, REFUND_WORDS.refundRecorded, REFUND_WORDS.refundFailedAfter, REFUND_WORDS.refundFailedAfterWhy]) expect(refusals).not.toContain(sentence);
+  });
+
+  it("a host reads it in her language, the amount and Stripe's reason where that language puts them", () => {
+    expect(refundAnswer(hers, "host", null, german)).toBe("Der Kunde hat die Erstattung bekommen: $5.00.");
+    expect(refundAnswer({ ...hers, status: "in_progress" }, "host", null, german)).toBe("Stripe hat die Erstattung angenommen und noch nicht bestätigt: $5.00.");
+    expect(refundAnswer({ ...hers, failedAfterAll: true, failure: "expired_or_canceled_card" }, "host", null, german)).toBe("Bei Stripe gescheitert (expired_or_canceled_card): die Erstattung von $5.00 kam nicht an.");
+    expect(refundAnswer(null, "host", null, german)).toBe("Es wurde keine Erstattung begonnen.");
+    expect(refundAnswer({ ...hers, status: "failed", failure: "insufficient_funds" }, "host", null, german)).toBe("Nichts wurde erstattet (insufficient_funds): Stripe hat die Erstattung von $5.00 abgelehnt.");
+    // A refusal the request came back with was said in her language already: it is handed on as it is.
+    expect(refundAnswer(null, "host", "Das ist mehr, als noch zu erstatten ist.", german)).toBe("Das ist mehr, als noch zu erstatten ist.");
+    // A sentence that still waits for its translation reads in English, whole.
+    expect(refundAnswer({ ...hers, status: "failed" }, "host", null, german)).toBe("Stripe refused the refund of $5.00. Nothing was given back. You can try again.");
+    expect(refundAnswer({ ...hers, failedAfterAll: true }, "host", null, german)).toBe(readings[7][2]);
+  });
+
+  it("the founder reads the same sentences in English, whatever words are handed", () => {
+    for (const [outcome, refused, was] of readings.slice(0, 9)) expect(refundAnswer(outcome, "founder", refused, german)).toBe(was);
+    // What only she is told is added to the shared sentence, in English.
+    expect(refundAnswer({ ...done, status: "in_progress" }, "founder", null, german)).toBe("The refund of $5.00 is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself. What the host owes is worked out once it is confirmed.");
+    expect(refundAnswer(hers, "founder", null, german)).toBe("$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
   });
 });
 
