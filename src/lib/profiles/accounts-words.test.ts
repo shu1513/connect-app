@@ -176,6 +176,9 @@ describe("her intro video (the area \"intro\")", () => {
     const made = { ...INTRO_VIDEO_WORDS, needsSignIn: "Dann speichern. Zuerst: „{button}“.", otherChannel: "@{name}: nicht dein Kanal.", needsSignInApp: "„{button}“ auf der Website von {app}." } as unknown as typeof INTRO_VIDEO_WORDS;
     expect(introOutcomeSaid("needs_sign_in", "anna", made, accounts, "de")).toBe("Dann speichern. Zuerst: „YouTube verbinden“.");
     expect(introOutcomeSaid("other_channel", "anna", made, accounts, "de")).toBe("@anna: nicht dein Kanal.");
+    // A sentence that still waits keeps the button's ENGLISH name: never 'Press "YouTube verbinden" once more.'
+    expect(introOutcomeSaid("needs_sign_in", "anna", INTRO_VIDEO_WORDS, accounts, "de")).toBe('Press "Connect my YouTube" once more. Then save your video.');
+    expect(needsSignInAppSaid(INTRO_VIDEO_WORDS, accounts, "de")).toBe(INTRO_WORDS.needsSignInApp);
     expect(needsSignInAppSaid(made, accounts, "de")).toBe(`„YouTube verbinden“ auf der Website von ${APP_NAME}.`);
   });
 });
@@ -221,5 +224,7 @@ describe("her videos as posts (the area \"videos\")", () => {
     const accounts = { connect: "{network} verbinden" } as unknown as Pick<typeof ACCOUNTS_WORDS, "connect">;
     expect(slideSaid("on", "TikTok", "anna", true, made, accounts, "de")).toBe(`${APP_NAME}: neue Videos von TikTok erscheinen.`);
     expect(slideSaid("sign_in", "YouTube", "anna", true, made, accounts, "de")).toBe(`„YouTube verbinden“ drücken (${APP_NAME}), dann zeigen wir @anna.`);
+    // A sentence that still waits keeps the button's ENGLISH name.
+    expect(slideSaid("sign_in", "YouTube", "anna", true, VIDEO_WORDS, accounts, "de")).toBe(slideWords("sign_in", "YouTube", "anna"));
   });
 });

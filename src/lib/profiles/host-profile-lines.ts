@@ -44,6 +44,9 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
       const key = fixed ? "basedInFixed" : "basedIn";
       return say(said[key], { country: countryNameIn(country, sentenceLanguage(said[key], HOST_PROFILE_WORDS[key], language)) }, language);
     },
+    /** The apps' one line about her profile, whole: its country follows the line, like "Based in". */
+    summary: (profile: { name: string; handle: string; country: string }): string =>
+      say(said.summary, { name: profile.name, app: APP_NAME, handle: profile.handle, country: countryNameIn(profile.country, sentenceLanguage(said.summary, HOST_PROFILE_WORDS.summary, language)) }, language),
     /** Her country's name for the apps, which put it into "Based in: …" themselves: in that sentence's language. */
     basedCountry: (country: string): string => countryNameIn(country, sentenceLanguage(said.basedIn, HOST_PROFILE_WORDS.basedIn, language)),
     about: (max: number): string => say(said.about, { max }, language),

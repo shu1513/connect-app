@@ -15,6 +15,8 @@ import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { say } from "@/lib/home/say";
 import { INTRO_VIDEO_WORDS, type IntroVideoWords } from "./intro-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 export type SaveOutcome =
   | "saved"
@@ -61,12 +63,20 @@ export const connectYouTubeSaid = (accounts: Pick<typeof ACCOUNTS_WORDS, "connec
  * @. `words` and `accounts` are the areas "intro" and "accounts" in that language (English when left out).
  */
 export function introOutcomeSaid(outcome: SaveOutcome, name: string, words: IntroVideoWords = INTRO_VIDEO_WORDS, accounts: Pick<typeof ACCOUNTS_WORDS, "connect"> = ACCOUNTS_WORDS, language: string = "en"): string {
-  return say(words[OUTCOME_SENTENCE[outcome]] as string, { name, app: APP_NAME, button: connectYouTubeSaid(accounts, language) }, language);
+  const key = OUTCOME_SENTENCE[outcome];
+  return say(words[key] as string, { name, app: APP_NAME, button: buttonInside(words[key] as string, INTRO_VIDEO_WORDS[key] as string, accounts, language) }, language);
 }
+
+/**
+ * The button's name where it stands INSIDE a sentence ('Press "Connect my YouTube" once more.'): it follows that
+ * sentence, so it stays English while the sentence still waits for its translation.
+ */
+const buttonInside = (sentence: string, english: string, accounts: Pick<typeof ACCOUNTS_WORDS, "connect">, language: string): string =>
+  sentenceLanguage(sentence, english, language as Language) === language ? connectYouTubeSaid(accounts, language) : connectYouTubeSaid(ACCOUNTS_WORDS, ENGLISH);
 
 /** In the phone apps, for a channel from the days of a code in the bio: where the button is pressed once more. */
 export const needsSignInAppSaid = (words: Pick<IntroVideoWords, "needsSignInApp">, accounts: Pick<typeof ACCOUNTS_WORDS, "connect">, language: string): string =>
-  say(words.needsSignInApp, { app: APP_NAME, button: connectYouTubeSaid(accounts, language) }, language);
+  say(words.needsSignInApp, { app: APP_NAME, button: buttonInside(words.needsSignInApp, INTRO_VIDEO_WORDS.needsSignInApp, accounts, language) }, language);
 
 export const INTRO_WORDS = {
   title: INTRO_VIDEO_WORDS.title,

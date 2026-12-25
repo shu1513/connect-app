@@ -8,6 +8,8 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { TEXT_POSTS } from "./text-rules";
 import { VIDEO_WORDS, type VideoWords } from "./video-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 /**
  * The half about her videos shown as posts stands in the area "videos" now (./video-words.ts;
@@ -239,15 +241,19 @@ export function friendlyTime(then: Date, now: Date): string | null {
  * `words` and `accounts` are the areas "videos" and "accounts" in that language (English when left out).
  */
 export function slideSaid(outcome: string, networkName: string, nameKey: string, canSignIn = true, words: VideoWords = VIDEO_WORDS, accounts: Pick<AccountsWords, "connect"> = ACCOUNTS_WORDS, language: string = "en"): string {
-  const values = { network: networkName, app: APP_NAME, name: nameKey, button: say(accounts.connect, { network: networkName }, language) };
-  const sentences: Record<string, string> = {
-    on: words.slideNowOn,
-    off: words.slideNowOff,
-    sign_in: canSignIn ? words.slideSignIn : words.slideSignInClosed,
-    gone: words.slideGone,
-    taken: words.slideTaken,
-  };
-  return say(Object.hasOwn(sentences, outcome) ? sentences[outcome] : words.slideFailed, values, language);
+  const sentencesOf = (of: VideoWords): Record<string, string> => ({
+    on: of.slideNowOn,
+    off: of.slideNowOff,
+    sign_in: canSignIn ? of.slideSignIn : of.slideSignInClosed,
+    gone: of.slideGone,
+    taken: of.slideTaken,
+  });
+  const known = Object.hasOwn(sentencesOf(words), outcome);
+  const sentence = known ? sentencesOf(words)[outcome] : words.slideFailed;
+  // The button's name stands INSIDE the sentence, so it follows it: English while the sentence still waits.
+  const whole = sentenceLanguage(sentence, known ? sentencesOf(VIDEO_WORDS)[outcome] : VIDEO_WORDS.slideFailed, language as Language) === language;
+  const values = { network: networkName, app: APP_NAME, name: nameKey, button: whole ? say(accounts.connect, { network: networkName }, language) : say(ACCOUNTS_WORDS.connect, { network: networkName }, ENGLISH) };
+  return say(sentence, values, language);
 }
 
 /** The same in English, under the name it had: the check scripts read it. */

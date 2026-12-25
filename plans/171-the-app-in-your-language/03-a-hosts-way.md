@@ -320,3 +320,34 @@ about changed documents is the one piece 3g made. The door's `hostingFor` takes 
 
 **For the lawyer:** points 33 (the Host Agreement's tick and "business or private person"), 34 (price and
 cancelling rule) and 35 (the text under each "Connect my …") of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 24 December 2026).** No English difference, no change to what is
+recorded with a tick or an answer, no change to the three sign-ins, and old and new app copies each take
+the other's answer. It compared the door's Hosting answer for every state of a profile, "Getting started",
+applying, the profile's checks and the sign-ins against the code before.
+
+Taken:
+
+- The apps' one line about her profile is now sent whole by the server, so its country follows that line
+  and not "Based in" (a new optional field; an app from before fills the line itself).
+- The button's name inside a sentence ('Press "Connect my YouTube" once more.') follows that sentence: it
+  stays English while the sentence waits.
+- "Unlink" for a customer in the apps: "Not now" reads the moved sentence, and the screen reader gets one
+  whole sentence ("Unlink Instagram @anna"), as a host's screen already did.
+
+Not taken, and why:
+
+- A wrong account number or an unknown step in the door's address answers "not found" in English: no
+  screen sends either. An answer the app cannot read shows the app's English "could not reach" line in a
+  few places: these move with the apps' own leftovers in part 4.
+- "Not yet" and "Hide" stand twice each, on purpose (see above).
+
+**Checked.** Website tests 3,551, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-hosting-check`, `agreements-check`,
+`app-intro-video-check`, `intro-video-check`, `youtube-sign-in-check`, `youtube-name-check`,
+`country-change-check` pass; `accounts-check` wants the app on its usual port and was not run. Looked at
+with the test server's marks, as a German host: the whole Hosting page on the website; the Hosting screen,
+the profile screen and the accounts screen on the iPhone and on Android.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).

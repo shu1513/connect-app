@@ -158,6 +158,8 @@ export async function hostingFor(
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: mine.basedCountry(profile.country),
+          // The one line under her name on the apps' Hosting screen, whole (an app from before it fills the line itself).
+          summary: mine.summary({ name: profile.displayName, handle: profile.handle, country: profile.country }),
           countryChange:
             countryWay.is === "at_once"
               ? { open: COUNTRY_WORDS.open, hint: sixOpen && !countryWay.anyWay ? `${COUNTRY_WORDS.hint} ${MOVE_WORDS.payoutsFirstHint}` : COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: signUpCountryNotes(sixOpen && countryWay.anyWay) }
@@ -291,7 +293,8 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
       ? []
       : socials
           .filter((social) => social.confirmedAt && isNetwork(social.network))
-          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: mine.unlink, ask: mine.unlinkAsk(label(social.network)), hostVideos: hostVideosSlide(social) })),
+          // `says`: one whole sentence for a screen reader, with the account as the row names it.
+          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: mine.unlink, says: mine.unlinkSays(`${label(social.network)} @${social.nameKey}`), ask: mine.unlinkAsk(label(social.network)), hostVideos: hostVideosSlide(social) })),
   };
 }
 

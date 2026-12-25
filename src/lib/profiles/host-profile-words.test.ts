@@ -174,6 +174,10 @@ describe("the same in a made-up language that orders its words another way", () 
     // While "Based in" still waits for its translation, the country inside it stays English too (also with a test server's marks).
     const waiting = hostProfileLines(HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
     expect([waiting.basedIn("US", false), waiting.basedIn("US", true), waiting.basedCountry("US")]).toEqual(["Based in: United States", "Based in: United States (to change it, write to support)", "United States"]);
+    // The apps' one line: its country follows THAT line, whatever "Based in" is.
+    expect(waiting.summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /h/lena · Germany`);
+    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: "{country} ist mein Land" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /h/lena · Germany`);
+    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, summary: "{country} · {name} · /h/{handle} bei {app}" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Deutschland · Lena · /h/lena bei ${APP_NAME}`);
     const marked = hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: `‹${HOST_PROFILE_WORDS.basedIn}›` } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
     expect(marked.basedIn("US", false)).toBe("‹Based in: United States›");
     expect(german.about(300)).toBe("Höchstens 300 Zeichen über mich");

@@ -2634,6 +2634,8 @@ export type AppHostingProfile = {
   shareUrl: string | null;
   handle: string;
   country: string;
+  /** "Lena Fischer · My Creator Blvd address: /h/lena · Germany", whole (plans/171, part 3); a server from before sends none, and the app fills the line itself. */
+  summary?: string;
   displayName: string;
   about: string;
   languages: string[];
@@ -2747,7 +2749,7 @@ export type AppHostingPhoto = {
    * word, and the question asked before it is done ("Unlink Instagram?"). Empty for a host (hers are on her
    * accounts screen) and for a paused account. Missing from a server from before that plan.
    */
-  accounts?: Array<{ id: string; name: string; disconnect: string; ask: string; /** Their slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. */ hostVideos?: AppHostVideosSlide | null }>;
+  accounts?: Array<{ id: string; name: string; disconnect: string; /** "Unlink Instagram @anna", whole, for a screen reader; a server from before sends none. */ says?: string; ask: string; /** Their slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. */ hostVideos?: AppHostVideosSlide | null }>;
 };
 /**
  * The answer to "Use my TikTok photo" from the app: TikTok's own sign-in page for the app to open, with the id of
