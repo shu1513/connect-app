@@ -7250,6 +7250,33 @@ nobody but the founder can see any of it):**
   in each language first? Which text counts if a translation and the Host Agreement
   (English only) say a fee differently? The card a chat app makes from the page's link and
   what a search engine reads stay English.
+- 29. The ID check's page (piece 3g, 24 December 2026; nothing of it is translated yet).
+  The Identity Check Notice stays English. What a person presses and ticks under it is kept
+  in a group of its own (4 sentences), so a round of translating can leave it out: the
+  tick "I am doing this check myself, with my own ID. If I host calls, I am the person
+  customers will see on them. If someone else manages my page, they must hand this step to
+  me.", the line "By pressing the button you confirm that you have read this notice, and
+  you agree that Stripe, for Creator Blvd, compares a picture of your face with your
+  identity document as it describes.", and the buttons "I agree, continue to Stripe" and
+  "I agree, start a new check at Stripe". What is recorded with the yes is unchanged: the
+  notice's version, once per person and version, and again on the check's own line; not
+  the four sentences, not the tick, not the language they were read in. Three facts for
+  you: the tick's sentence stands word for word in the English notice, so a translated
+  tick would no longer match the text it points to; the Privacy Policy quotes the button
+  "I agree, continue to Stripe" by its English name; and the consent is to face data, which
+  some laws want given in writing a person understands. May these four be translated while
+  the notice is English? Must the notice then be translated too, and must the language be
+  recorded?
+- 30. "My yearly statement" (piece 3j; website only). Once translated, a host reads her
+  statement and its downloaded file in her language: "This is a summary for your own
+  records. It is not a tax form. You are responsible for reporting your own earnings.", the
+  column names ("Creator Blvd's fees", "Payment fees on tips", "Collection charges"), what
+  each column means (among them "such a refund now lowers your share, and you owe that
+  part back" and "a record of the year, not a balance"), and that a payment a bank took
+  back is not included. The amounts, their order and the file's name never change with the
+  language. Is a translated "It is not a tax form" enough in each country, or does a
+  country expect its own wording or its own form? Which text counts if a host's tax
+  adviser reads a translation differently from the English?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

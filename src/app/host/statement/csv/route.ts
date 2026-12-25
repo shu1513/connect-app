@@ -1,4 +1,5 @@
 import { APP_NAME_IN_ADDRESSES } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readYear, statementCsv, statementFor, statementYears } from "@/lib/payments/statement";
 import { getUser } from "@/lib/session";
@@ -22,7 +23,10 @@ export async function GET(request: Request) {
   const asked = new URL(request.url).searchParams.getAll("year");
   const year = asked.length === 1 ? readYear(asked[0], years.first, years.last) : null;
   if (year === null) return new Response(door.not_found, { status: 404 });
-  return new Response(statementCsv(await statementFor(user.id, year), words(language, "statement"), language), {
+  const file = statementCsv(await statementFor(user.id, year), words(language, "statement"), language);
+  // A spreadsheet program reads "März" or "三月" right only when the file says at its start that it is UTF-8. The
+  // English file has no letter that needs it, and stays as it always was, to the byte.
+  return new Response(language === ENGLISH ? file : `\uFEFF${file}`, {
     headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${APP_NAME_IN_ADDRESSES}-statement-${year}.csv"`, "cache-control": "no-store" },
   });
 }
