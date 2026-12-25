@@ -66,7 +66,6 @@ import { ROOM_REFUSALS } from "@/lib/video/refusal-words";
 import { ENDED_WORDS } from "@/lib/home/ended-words";
 import { END_NOW_TERMS_WORDS } from "@/lib/home/end-now-terms-words";
 import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
-import { AFTER_CALL_WEB_WORDS } from "@/lib/call-page/after-call-web-words";
 import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 
 export const AREAS = {
@@ -170,8 +169,6 @@ export const AREAS = {
   "end-now-terms": END_NOW_TERMS_WORDS,
   /** The one page after a call: the stars, "Next call with …", the follow box, how the call ended, where its record stands (piece 2n). Only the server says it. */
   "after-call": AFTER_CALL_WORDS,
-  /** What only the website's page after a call says: the link that opens the thank-you box (piece 2n). */
-  "after-call-web": AFTER_CALL_WEB_WORDS,
   /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
   "ended-refusals": ENDED_REFUSALS,
 } as const satisfies Record<string, unknown>;

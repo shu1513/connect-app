@@ -13,8 +13,8 @@
  *
  * What the call's two people read of the stars, "Next call with …", the follow box, how the call ended and where
  * its record stands is written in words objects (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
- * 2n): `AFTER_CALL_WORDS` (src/lib/home/after-call-words.ts, the area "after-call") and, for the one link the
- * phone apps must not get, `AFTER_CALL_WEB_WORDS` (./after-call-web-words.ts). The functions that fill them are in
+ * 2n): `AFTER_CALL_WORDS` (src/lib/home/after-call-words.ts, the area "after-call") and, for the stars and the
+ * rest. (The link that opens the thank-you box stands in the area "tip", piece 2p.) The functions that fill them are in
  * ./after-call.ts. `RESULTS_WORDS` below is the same in English, in the form the code had before.
  */
 import type { Payment } from "@/db/schema";
@@ -22,12 +22,12 @@ import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
 import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
+import { ENDED_WORDS, type EndedWords } from "@/lib/home/ended-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
 import { feeParts, percentText } from "@/lib/payments/fee-parts";
 import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
-import { AFTER_CALL_WEB_WORDS } from "./after-call-web-words";
 import {
   bookedParts,
   byHandSaid,
@@ -50,7 +50,7 @@ import {
   recordSaid,
   starsSaid,
 } from "./after-call";
-import { END_WORDS } from "./end-words";
+import { whyWholeSaid } from "./end-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
@@ -99,7 +99,6 @@ export const RESULTS_WORDS = {
    * In the tip box's place, for a customer who has not rated (plans/157-next-call-first.md): it opens the box.
    * "Thank-you", not "tip", as the box itself says (the founder, 23 December 2026). Only the website says it.
    */
-  tipLink: AFTER_CALL_WEB_WORDS.tipLink,
   /** Why the stars are not there (plans/125-stars-at-once.md): `rateNotYetSaid`. */
   rateNotYet: (why: "running" | "record") => rateNotYetSaid(ENGLISH_AFTER_CALL, why),
   /** The phone app asks once more before it sends a rating, because a rating is final. */
@@ -149,7 +148,7 @@ export const RESULTS_WORDS = {
   recordForTwo: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean; totals?: { togetherSeconds: number } | null }, onReceipt: boolean, inApp = false): { label: string | null; note: string | null; together: string | null } =>
     recordForTwoSaid(ENGLISH_AFTER_CALL, result, onReceipt, inApp),
   byHand: byHandSaid(ENGLISH_AFTER_CALL),
-  timeTogether: AFTER_CALL_WORDS.timeTogether,
+  timeTogether: RECEIPT_WORDS.timeTogether,
   // The founder's own view of the record: English.
   hostTime: "Host time",
   customerTime: "Customer time",
@@ -171,10 +170,10 @@ export const RESULTS_WORDS = {
  * area "booking") and "$20.00 per 15 minutes" (the area "host-card"). `receiptSaid` in ./receipt-said.ts reads
  * them for a language; this file reads nothing.
  */
-export type ReceiptSaid = { receipt: ReceiptSentences; title: string; price: string; per15: string; language: Language };
+export type ReceiptSaid = { receipt: ReceiptSentences; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; language: Language };
 
 /** The same in English: for the founder's own view, a receipt of member time, the refund box, logs and checks. */
-export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, language: ENGLISH };
+export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, language: ENGLISH };
 
 /** What was paid in the end for one payment: what was charged, less what was given back. */
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
@@ -437,8 +436,10 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
           : payment.chargeReason === "admin"
             ? W.whyReview
             : payment.chargeReason === "customer_ended"
-              ? // plans/171, part 2: `END_WORDS` is moved by piece 2n ("End call now"); read as it is until then.
-                `${END_WORDS.whyWhole(role)}${extra ? ", for these extra minutes" : ""}`
+              ? // ("You ended the call: …" stands in the area "ended", piece 2n: read from there.)
+                extra
+                ? say(W.whyForExtra, { why: whyWholeSaid(said.ended, role) }, language)
+                : whyWholeSaid(said.ended, role)
               : // (Only the founder's own view reaches this one: English.)
                 `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${part ? ", during this part of the call" : extra ? ", during these extra minutes" : ""}`,
       );

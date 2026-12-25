@@ -14,5 +14,5 @@ import { words } from "@/words/areas";
 import type { ReceiptSaid } from "./results-words";
 
 export function receiptSaid(language: Language): ReceiptSaid {
-  return { receipt: words(language, "receipt"), title: words(language, "call").headPayment, price: words(language, "booking").priceLabel, per15: words(language, "host-card").pricePer15, language };
+  return { receipt: words(language, "receipt"), title: words(language, "call").headPayment, price: words(language, "booking").priceLabel, per15: words(language, "host-card").pricePer15, ended: words(language, "ended"), language };
 }

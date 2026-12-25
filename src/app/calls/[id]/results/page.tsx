@@ -31,7 +31,7 @@ import { gatherRefund } from "@/lib/call-page/refund";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
-import { cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedParts } from "@/lib/call-page/after-call";
+import { byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedParts, recordForTwoSaid } from "@/lib/call-page/after-call";
 import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { callSaid } from "@/lib/call-page/call-said";
@@ -141,7 +141,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ? `Unknown (${identity})`
           : "—";
 
-  const forTwo = RESULTS_WORDS.recordForTwo(result, receipts.some((receipt) => receiptSaysTogether(receipt.payment)));
+  const forTwo = recordForTwoSaid(said, result, receipts.some((receipt) => receiptSaysTogether(receipt.payment)));
   const status = { ...RESULTS_WORDS.record(result), tone: { complete: "text-green-700", in_progress: "text-amber-700", needs_review: "text-red-700" }[result.status] };
 
   // The one page after a call (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026: "too much
@@ -197,7 +197,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           // A call now that is still running has no end to show yet (plans/152, part 3): its start, and that it has no length.
           callNowRuns(call, now) ? (
             <>
-              <LocalTime iso={call.startsAt.toISOString()} /> · {RESULTS_WORDS.noLength}
+              <LocalTime iso={call.startsAt.toISOString()} /> · {said.small.noLength}
             </>
           ) : (
             <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
@@ -414,7 +414,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
       {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
       <details className="mt-2" open={detailsOpen} data-call-details>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{role === "admin" ? RESULTS_WORDS.details : said.call.rowDetails}</summary>
         {call.safetyEndedAt && endedBy && (
           <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-ended-now={call.endedNowBy === "host" ? "host" : "customer"}>
             <Parts parts={role === "admin" ? RESULTS_WORDS.endedNow(endedBy, call.safetyEndedAt, endMoney) : endedNowParts(said, endedNowBy, call.safetyEndedAt, endedMoney)} />
@@ -436,10 +436,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <section className="mt-6 rounded border border-neutral-400 p-4" data-record-for-two>
           {forTwo.label && <p className={`text-lg font-semibold ${status.tone}`}>{forTwo.label}</p>}
           {forTwo.note && <p className="text-sm opacity-80">{forTwo.note}</p>}
-          {result.reasons.length > 0 && <p className="mt-2 text-sm">{RESULTS_WORDS.byHand}</p>}
+          {result.reasons.length > 0 && <p className="mt-2 text-sm">{byHandSaid(said)}</p>}
           {forTwo.together && (
             <p className="text-sm">
-              <span className="opacity-70">{RESULTS_WORDS.timeTogether}</span> <span className="font-medium">{forTwo.together}</span>
+              <span className="opacity-70">{receiptSentences.receipt.timeTogether}</span> <span className="font-medium">{forTwo.together}</span>
             </p>
           )}
         </section>

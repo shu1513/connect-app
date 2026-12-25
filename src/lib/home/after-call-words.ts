@@ -9,7 +9,7 @@
  * Not here, on purpose: what the same page says elsewhere already ("5 stars" and "Details" are the area "call";
  * "Follow", "Following" and "Unfollow" the area "host-page"; "No fixed length" the small words; a call's minutes
  * the area "home"); the one line about the money and the receipts (piece 2o); the link that opens the thank-you
- * box, which the phone apps must not get (the area "after-call-web"); "Report" and "Block", the refund request,
+ * box, which the phone apps must not get (the area "tip", piece 2p); "Report" and "Block", the refund request,
  * member time (part 4); what only a host reads: her notes, her invitation, her pay (part 3); the founder's own
  * view of a call's record (English); and what the server refuses a rating with (the area "ended-refusals").
  *
@@ -102,7 +102,6 @@ export const AFTER_CALL_WORDS = {
   recordReviewNote: "The record is incomplete or contradicts itself, so no totals are shown.",
   /** `app`: the app's name. */
   byHand: "A person at {app} looks at records like this one by hand.",
-  timeTogether: "Time together",
 } as const;
 
 export type AfterCallWords = typeof AFTER_CALL_WORDS;

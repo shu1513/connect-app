@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppEndedScreen, AppRated } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
@@ -61,7 +60,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
     } else if (!answer.ok && answer.code === "not_found") {
       setGone(true);
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id]);
 
@@ -94,7 +93,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
     setRating(false);
     if (answer.ok && isRated(answer.data)) return toResults();
     setChosen(null);
-    setRateSaid(answer.ok ? UNREACHABLE : answer.message);
+    setRateSaid(answer.ok ? unreachable() : answer.message);
     void load();
   }
 
@@ -112,7 +111,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
       void load();
     }
     // Not reached, or the server could not say whether the block stands: said, and the button stays to try again (blocking twice is safe).
-    else setSaid(answer.ok ? UNREACHABLE : answer.message);
+    else setSaid(answer.ok ? unreachable() : answer.message);
     busy.current = false;
     setBlocking(false);
   }

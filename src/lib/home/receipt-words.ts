@@ -84,6 +84,8 @@ export const RECEIPT_WORDS = {
   why: "Why this amount",
   whyLateCancel: "Cancelled after the free period: the booked price",
   whyReview: "Decided after a review",
+  /** A call the customer ended, on a payment of time that was added. `why`: the sentence about the whole booked time, which stands in the area "ended". */
+  whyForExtra: "{why}, for these extra minutes",
   timeTogether: "Time together",
   hostWaited: "Time the host waited",
   /** The label of what was given back of this payment. */

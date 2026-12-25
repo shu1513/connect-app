@@ -11,7 +11,7 @@
  */
 import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, starsSaid } from "@/lib/call-page/after-call";
+import { bookedParts, byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, recordForTwoSaid, starsSaid } from "@/lib/call-page/after-call";
 import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { hasEndedScreen } from "@/lib/call-page/ended";
@@ -82,7 +82,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
 
   // The receipt's sentences in the asker's language.
   const receiptSentences = receiptSaid(language);
-  const forTwo = RESULTS_WORDS.recordForTwo(result, results.receipts.some((receipt) => receiptSaysTogether(receipt.payment)), true);
+  const forTwo = recordForTwoSaid(said, result, results.receipts.some((receipt) => receiptSaysTogether(receipt.payment)), true);
   const receipts: AppReceipt[] = results.receipts.map((receipt) => {
     // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
     const written = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } }, receiptSentences);
@@ -124,7 +124,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     who: callTitle(words(language, "call"), otherName, language),
     // (No screen of the apps draws this one after a call; they only ask that it is there. So it is no sentence of an area.)
     roleWords: youAreWords(role),
-    booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
+    booked: bookedParts(said, call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
     ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: W.payOwed } } : {}),
     rating:
@@ -210,7 +210,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
     block: choices || gone ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
     receipts,
-    free: receipts.length === 0 ? RESULTS_WORDS.free : null,
+    free: receipts.length === 0 ? W.free : null,
     // The record, as the two people need it (the founder, 21 December 2026): nothing while it is complete, but the
     // time together where no receipt says it. Each one's own time and when each was connected stay on the website,
     // for the founder.
@@ -218,16 +218,16 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
       label: forTwo.label,
       note: forTwo.note,
       // Why a record needs review is the founder's to read; the two people are told that somebody looks at it.
-      byHand: result.reasons.length > 0 ? RESULTS_WORDS.byHand : null,
-      totals: forTwo.together ? [{ label: RESULTS_WORDS.timeTogether, value: forTwo.together }] : [],
+      byHand: result.reasons.length > 0 ? byHandSaid(said) : null,
+      totals: forTwo.together ? [{ label: receiptSentences.receipt.timeTogether, value: forTwo.together }] : [],
       small: null,
     },
     periods: null,
     summary: {
-      when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000), ...(callNowRuns(call, now) ? { noLength: RESULTS_WORDS.noLength } : {}) },
+      when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000), ...(callNowRuns(call, now) ? { noLength: said.small.noLength } : {}) },
       // (Not what the call cost a customer: the founder, 21 December 2026. It is under "Details".)
       money: money && !money.quiet ? money.words : null,
-      details: RESULTS_WORDS.details,
+      details: said.call.rowDetails,
       open: Boolean(money?.open),
       more: W.more,
       actions: gone

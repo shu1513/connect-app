@@ -37,7 +37,6 @@ import {
   starsSaid,
   type AfterCallSaid,
 } from "./after-call";
-import { AFTER_CALL_WEB_WORDS } from "./after-call-web-words";
 import { END_WORDS, endedBySaid, endMoneySaid, endRateSaid, ENGLISH_END, sureSaid, whyWholeSaid, type EndCost, type EndMoney, type EndSaid } from "./end-words";
 import { ENDED_REFUSALS } from "./ended-refusals";
 import { RESULTS_WORDS } from "./results-words";
@@ -52,15 +51,13 @@ describe("the areas of piece 2n (plans/171)", () => {
     expect(AREAS.ended).toBe(ENDED_WORDS);
     expect(AREAS["end-now-terms"]).toBe(END_NOW_TERMS_WORDS);
     expect(AREAS["after-call"]).toBe(AFTER_CALL_WORDS);
-    expect(AREAS["after-call-web"]).toBe(AFTER_CALL_WEB_WORDS);
     expect(AREAS["ended-refusals"]).toBe(ENDED_REFUSALS);
     // Every entry is a sentence, or a group of sentences: nothing the code reads, and no function.
     const count = (words: unknown): number => (typeof words === "string" ? 1 : Object.values(words as object).reduce((sum: number, one) => sum + count(one), 0));
-    for (const words of [ENDED_WORDS, END_NOW_TERMS_WORDS, AFTER_CALL_WORDS, AFTER_CALL_WEB_WORDS, ENDED_REFUSALS]) expect(sentencesOf(words)).toHaveLength(count(words));
+    for (const words of [ENDED_WORDS, END_NOW_TERMS_WORDS, AFTER_CALL_WORDS, ENDED_REFUSALS]) expect(sentencesOf(words)).toHaveLength(count(words));
   });
 
-  it("the link that opens the thank-you box is only in the website's area: the phone apps are never sent it", () => {
-    expect(AFTER_CALL_WEB_WORDS).toEqual({ tipLink: "Send a thank-you" });
+  it("nothing of a thank-you is in these areas: the link that opens the box stands in the area \"tip\", which the phone apps are never sent", () => {
     expect(JSON.stringify([ENDED_WORDS, AFTER_CALL_WORDS, END_NOW_TERMS_WORDS, ENDED_REFUSALS])).not.toMatch(/thank-you|tip|contribution|project/i);
   });
 });
@@ -244,7 +241,7 @@ describe('the page after a call (the area "after-call")', () => {
     expect(recordSaid(E, { status: "in_progress", stillConnected: false }, true).note).toBe("The call is still running or has only just ended. Pull this page down to update.");
     expect(recordForTwoSaid(E, { status: "complete", stillConnected: false, totals: { togetherSeconds: 600 } }, false)).toEqual({ label: null, note: null, together: "10:00" });
     expect(byHandSaid(E)).toBe(`A person at ${APP_NAME} looks at records like this one by hand.`);
-    expect([AFTER_CALL_WORDS.timeTogether, AFTER_CALL_WORDS.free]).toEqual(["Time together", "This was a free call. Nothing is charged."]);
+    expect(AFTER_CALL_WORDS.free).toBe("This was a free call. Nothing is charged.");
   });
 
   it("a translation moves the name, the stars and the moment to where its language puts them", () => {

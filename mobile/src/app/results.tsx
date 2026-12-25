@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
@@ -129,7 +129,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         setProblem(null);
       } else {
         // The refund box could not be read just now. What was read before stays, and the screen says that it could not reach the server.
-        setProblem(about.ok ? UNREACHABLE : about.message);
+        setProblem(about.ok ? unreachable() : about.message);
       }
     } else if (!answer.ok && answer.code === "not_found") {
       setPage(null);
@@ -157,7 +157,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         if (mine !== newest.current) return;
         if (ended.ok) return router.replace({ pathname: "/ended", params: { call: id, refused: "1" } });
       }
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id, plain, askOpening]);
 
@@ -220,7 +220,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     if (what === "block") forgetKeptFeed();
     const answer: Answer<T> = await ask<T>(address, { body });
     const heard = answer.ok ? words(answer.data) : answer.message;
-    setSaid({ about, words: heard ?? UNREACHABLE });
+    setSaid({ about, words: heard ?? unreachable() });
     // Something is wrong with the sign-in or this copy of the app: the opening question says what.
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
     await load();
@@ -239,7 +239,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     setSaid(null);
     setStars(pressed);
     const answer = await ask<AppRated>(`${path}/rate`, { body: { stars: pressed } });
-    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? UNREACHABLE : answer.message });
+    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? unreachable() : answer.message });
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
     await load();
     setStars(null);

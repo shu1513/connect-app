@@ -35,7 +35,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   // Requests for more time only exist near a call's end: the two things below are only looked up then.
   let moreTime: AppCallLive["moreTime"] = null;
   if (live.extension || live.lastExtension || live.addTime) {
-    const other = (await otherNameOf(call, role)) ?? (role === "host" ? "The customer" : "The host");
+    const other = (await otherNameOf(call, role)) ?? (role === "host" ? words(asked.language, "call").customerFirst : words(asked.language, "room").theHost);
     // Added time paid by card is a new payment: a customer who cannot start one is not offered it (plans/47, decision 9),
     // in the sentence written for the apps. Only asked for a call that has a price, while its customer can ask.
     const stopped = role === "customer" && live.addTime && live.addTime.pricePer15Cents > 0 ? await whyNoNewPayment(db, me.id, { forApp: true }) : null;

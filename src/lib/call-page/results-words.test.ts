@@ -204,7 +204,6 @@ describe("the other sentences of the page after a call", () => {
     expect(RESULTS_WORDS.nextTitle("Maya Chen")).toBe("Next call with Maya Chen");
     expect(RESULTS_WORDS.nextSkip).toBe("Skip");
     expect(RESULTS_WORDS.nextSent("Maya Chen")).toBe("Your request was sent to Maya Chen.");
-    expect(RESULTS_WORDS.tipLink).toBe("Send a thank-you");
   });
 
   it('who ended a call with "End call now", and a cancelled call', () => {

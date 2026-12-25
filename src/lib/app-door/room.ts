@@ -13,7 +13,8 @@
 import "server-only";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { gatherCallPage } from "@/lib/call-page/gather";
-import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
+import { endCostFor, sureSaid } from "@/lib/call-page/end-words";
+import { endSaid } from "@/lib/call-page/ended-said";
 import { roomSaid } from "@/lib/call-page/room-said";
 import { OLD_APP_CLOCK, PAY_AFTER_COUNTDOWN_SECONDS } from "@/lib/call-page/room-words";
 import { aboutTitle } from "@/lib/call-page/words";
@@ -40,6 +41,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date,
   if (!page) return null;
   const { call, role } = page;
   const said = roomSaid(language);
+  const ends = endSaid(language);
   const R = said.room;
   // A sentence stands once: what the call's page says too is read from its area ("call", piece 2k), the small
   // pieces every screen has from the apps' own ("app"), and "Close" from where it was first written ("home-calendar").
@@ -95,13 +97,13 @@ export async function roomFor(person: { id: string }, callId: string, now: Date,
       takenOver: R.takenOverPhone,
       takenOverSmall: R.takenOverSmall,
       useThisPhone: R.useThisPhone,
-      // plans/171, piece 2n. ("End call now", its question and its two answers: the next five.)
-      endNow: END_WORDS.button,
+      // "End call now", its question and its two answers: the areas "ended" and "end-now-terms" (plans/171, piece 2n).
+      endNow: ends.ended.button,
       // What the press costs this person, by their role on this call (plans/51-end-call-now.md, decision 18).
-      endNowSure: END_WORDS.sure(endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid })),
-      endNowSureEarly: END_WORDS.sure(endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid, beforeStart: true })),
-      endNowYes: END_WORDS.yes,
-      endNowNo: END_WORDS.no,
+      endNowSure: sureSaid(ends.terms, endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid })),
+      endNowSureEarly: sureSaid(ends.terms, endCostFor({ role, billing: call.billing, pricePer15Cents: call.pricePer15Cents, wholeBookingSaid: page.wholeBookingSaid, beforeStart: true })),
+      endNowYes: ends.ended.yes,
+      endNowNo: ends.ended.no,
       ending: R.ending,
       endFailed: R.endFailed,
       tryAgain: appWords.tryAgain,
