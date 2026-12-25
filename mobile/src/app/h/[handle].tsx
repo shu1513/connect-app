@@ -7,7 +7,8 @@ import { nextCallWords } from "@/lib/next-call-words";
 import { WriteTo } from "@/messages/write-to";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { WAY_WORDS, chosenWhole } from "../../../../src/lib/home/on-the-way";
+import { say } from "../../../../src/lib/home/say";
+import { chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
@@ -62,14 +63,16 @@ export default function HostPage() {
 /** "Next call with …": the call it comes after, and the screen's words, all the server's (through the screen after a call). */
 type NextCall = { call: string; title: string; skip: string; length?: number; mlength?: number };
 
-/** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
-const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
-
 function OneHostPage({ handle, first, next }: { handle: string; first: { start: string; minutes: number } | null; next: NextCall | null }) {
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
   const language = useLanguage();
+  // What her page itself says, in the language in effect (plans/171, piece 2e), with the two ways in for someone signed
+  // out and the app's "Back". A membership's lines on this screen are part 4 of that plan, and English until then.
+  const said = useWords("host-page");
+  const way = useWords("on-the-way");
+  const app = useWords("app");
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
   // A paused person may look, and is refused when they follow or ask: that is said at the top of the page (plans/61-walk-findings.md).
@@ -279,8 +282,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
       // Someone who came by her link is new, most likely: straight to sign-up, with the way in for the others under it.
       return (
         <>
-          <Button label={WAY_WORDS.toBook} onPress={() => wayIn("/sign-up", { start, minutes })} />
-          <TextLink label={WAY_WORDS.signInLink} onPress={() => wayIn("/sign-in", { start, minutes })} />
+          <Button label={way.toBook} onPress={() => wayIn("/sign-up", { start, minutes })} />
+          <TextLink label={way.signInLink} onPress={() => wayIn("/sign-in", { start, minutes })} />
         </>
       );
     }
@@ -320,9 +323,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const back = () => (next ? toStars(next) : router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no page here, or it is not open at the moment.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={said.notFound}>
+        <Words soft>{said.notHere}</Words>
+        <Button label={app.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -409,7 +412,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             else. It starts by itself, without sound. A new box for another video. */}
         {page.intro ? <IntroVideo key={page.intro.videoKey} intro={page.intro} /> : null}
 
-        {paused && !page.own ? <Notice>{PAUSED_HERE}</Notice> : null}
+        {paused && !page.own ? <Notice>{said.pausedHere}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}
         {notice ? <Notice>{notice}</Notice> : null}
 
@@ -440,17 +443,17 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
         <View style={styles.followRow}>
           {page.follow === "following" ? (
             <View style={styles.followLine}>
-              <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
-              <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
+              <Text style={[styles.small, styles.bold, { color: colors.text }]}>{said.following}</Text>
+              <TextLink label={said.unfollow} onPress={() => void setFollow("unfollow")} />
             </View>
           ) : page.follow === "none" || page.follow === "ended" ? (
             // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
-            <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
+            <QuietButton label={said.follow} busy={following} onPress={() => void setFollow("follow")} />
           ) : null}
           {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} quiet /> : null}
         </View>
 
-        {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
+        {page.shareUrl ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
         {membership?.invitedUntil ? (
           <Card>
@@ -512,7 +515,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           <View style={[styles.available, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
             <View style={styles.availableHead}>
               <View style={styles.dot} />
-              <Heading>Available now</Heading>
+              <Heading>{said.availableNow}</Heading>
             </View>
             {/* Nothing to read first (the founder, 19 December 2026): the price, and the button. */}
             {/* (With the box open the price stands in the box, from the very look whose price the button sends.) */}
@@ -522,15 +525,15 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               </Words>
             ) : null}
             {/* One button for each length that fits right now, with its price, as the server wrote it; or the one button of a call with no length. Not on her own page. */}
-            {page.own ? null : payAfter ? nowOpen ? <RequestBox now handle={handle} time={null} kept={null} /> : <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
+            {page.own ? null : payAfter ? nowOpen ? <RequestBox now handle={handle} time={null} kept={null} /> : <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={say(said.callNowLength, { choice: one.words }, language)} onPress={() => callNow(one.minutes)} />)}
           </View>
         ) : null}
 
         <Card>
           <Heading>{askHeading}</Heading>
           {/* Something to know before choosing a time; it stood in the price box. */}
-          {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
-          {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {page.verifiedOnly ? <Words>{say(said.verifiedOnly, { name: page.name }, language)}</Words> : null}
+          {page.confirmId && signedIn ? <Button label={said.confirmButton} kind="plain" onPress={() => router.push("/identity")} /> : null}
           {page.ask.closed ? (
             <>
               <Words soft>{page.ask.closed}</Words>
@@ -635,6 +638,7 @@ const CHOSEN_BLUE = "#2563eb";
  */
 function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["lengths"]; chosen: number | null; onChoose: (minutes: number) => void }) {
   const colors = useColors();
+  const said = useWords("host-page");
   if (lengths.length === 0) return null;
   const parts = (one: AppHostPage["ask"]["lengths"][number], color: string, bold: boolean) => (
     <>
@@ -644,7 +648,7 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
   );
   return (
     <View style={styles.gap}>
-      <Text style={[styles.small, styles.bold, { color: colors.text }]}>Call length</Text>
+      <Text style={[styles.small, styles.bold, { color: colors.text }]}>{said.callLength}</Text>
       {lengths.length === 1 ? (
         <View style={styles.lengthOnly} accessible accessibilityLabel={lengths[0].words}>
           {parts(lengths[0], colors.text, false)}

@@ -27,13 +27,15 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
   const colors = useColors();
   // The names of the time zones in the language in effect (plans/171, piece 2a).
   const zoneWords = useWords("zones");
+  // The link's own words are her page's (piece 2e); what it opens is piece 2f, and English until then.
+  const link = useWords("host-page").notify;
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
   const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
   const [busy, setBusy] = useState<"save" | "stop" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  if (onSignUp) return <TextLink label={WAIT_WORDS.link} onPress={onSignUp} />;
+  if (onSignUp) return <TextLink label={link} onPress={onSignUp} />;
 
   const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, zone, edit.at) : []);
   function begin() {
@@ -73,7 +75,7 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
         </View>
       </View>
     ) : (
-      <TextLink label={WAIT_WORDS.link} onPress={begin} />
+      <TextLink label={link} onPress={begin} />
     );
   }
 

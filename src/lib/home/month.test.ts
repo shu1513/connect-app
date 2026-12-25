@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstOpenDay, firstOpenDayIn, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, partOfDay, showMonth, timesInParts, weeksOf, whatToShow } from "./month";
+import { OPEN_TIMES_WORDS } from "./open-times-words";
 
 const LA = "America/Los_Angeles";
 const NY = "America/New_York";
@@ -180,9 +181,17 @@ describe("morning, afternoon and evening (plans/75, choice F)", () => {
 
 describe("folding the parts of a day (the founder, 23 December 2026)", () => {
   it("an open heading is its name alone; a folded one says how many times it holds", () => {
-    expect(partHeadingWords("Morning", 9, false)).toBe("Morning");
-    expect(partHeadingWords("Morning", 9, true)).toBe("Morning · 9 times");
-    expect(partHeadingWords("Evening", 1, true)).toBe("Evening · 1 time");
+    expect(partHeadingWords(OPEN_TIMES_WORDS, "Morning", 9, false, "en")).toBe("Morning");
+    expect(partHeadingWords(OPEN_TIMES_WORDS, "Morning", 9, true, "en")).toBe("Morning · 9 times");
+    expect(partHeadingWords(OPEN_TIMES_WORDS, "Evening", 1, true, "en")).toBe("Evening · 1 time");
+  });
+
+  it("the code's name of a part stays English; what a person reads is the reader's own (plans/171, piece 2e)", () => {
+    const german = { ...OPEN_TIMES_WORDS, parts: { Morning: "Vormittag", Afternoon: "Nachmittag", Evening: "Abend" }, partFolded: "{count, plural, one {# Zeit} other {# Zeiten}} · {part}" } as unknown as typeof OPEN_TIMES_WORDS;
+    expect(partHeadingWords(german, "Afternoon", 3, false, "de")).toBe("Nachmittag");
+    expect(partHeadingWords(german, "Evening", 1, true, "de")).toBe("1 Zeit · Abend");
+    // A name the list does not know is shown as it came.
+    expect(partHeadingWords(OPEN_TIMES_WORDS, "Night", 2, true, "en")).toBe("Night · 2 times");
   });
 
   it("nothing is folded at first; a press folds a heading, another opens it, and the others stay as they are", () => {

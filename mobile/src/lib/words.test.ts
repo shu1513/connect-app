@@ -69,7 +69,12 @@ describe("the app's own sentences in a language", () => {
     expect(Object.keys(BUNDLED).sort()).toEqual([...others].sort());
     // The areas that part 2 moved wait for the founder's "translate": they have no file yet, in any language. The
     // round that translates one takes it off this list: until then the check below fails, which is the reminder.
-    const waiting: string[] = ["small", "zones"];
+    const waiting: string[] = [
+      "small",
+      "zones",
+      "host-page",
+      "open-times",
+    ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());
       expect(wordsIn(code, "app").back).not.toBe(APP_WORDS.back);

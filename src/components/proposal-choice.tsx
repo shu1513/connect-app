@@ -5,6 +5,7 @@ import { SlotPicker } from "@/components/slot-picker";
 import { warm } from "@/components/warm-ui";
 import type { ProposalPage } from "@/lib/booking/proposals";
 import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { OPEN_TIMES_ENGLISH } from "@/lib/home/open-times-words";
 import { chooseMovedTimeAction, noneOfTheseAction } from "@/app/proposals/[id]/actions";
 
 type Found = Extract<ProposalPage, { kind: "found" }>;
@@ -63,7 +64,9 @@ export function ProposalChoice({ page, base, start, on, now }: { page: Found; ba
         </p>
       ) : (
         <div className={warm.slots}>
+          {/* plans/171, part 3: the times a host proposed, moved later. Until then the calendar says English here. */}
           <SlotPicker
+            said={OPEN_TIMES_ENGLISH}
             starts={page.starts.map((one) => one.startsAt.toISOString())}
             hrefBase={base}
             goOn={PROPOSAL_WORDS.chooseSend}

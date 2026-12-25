@@ -20,9 +20,11 @@ import { DOOR_WORDS } from "@/lib/app-door/door-words";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { FACEBOOK_WORDS } from "@/lib/facebook-sign-in";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
+import { HOST_WORDS } from "@/lib/home/host-words";
 import type { Language } from "@/lib/home/languages";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
+import { OPEN_TIMES_WORDS } from "@/lib/home/open-times-words";
 import { PAYMENT_LINE_WORDS } from "@/lib/home/payment-line";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { SMALL_WORDS } from "@/lib/home/small-words";
@@ -60,6 +62,10 @@ export const AREAS = {
   welcome: WELCOME_WORDS,
   /** The names of the time zones, and the words of the list they are chosen from. The phone apps say them too. */
   zones: ZONE_WORDS,
+  /** A host's public page, for someone who looks at it (piece 2e). The phone apps say it too. */
+  "host-page": HOST_WORDS,
+  /** The month calendar of a host's open times, wherever it is drawn (piece 2e). The phone apps say it too. */
+  "open-times": OPEN_TIMES_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

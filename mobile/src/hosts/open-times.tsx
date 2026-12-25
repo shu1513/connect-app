@@ -2,12 +2,14 @@ import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
+import { chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineSaid } from "../../../src/lib/home/open-times-words";
 import { dayOf } from "../../../src/lib/home/rules";
+import { say } from "../../../src/lib/home/say";
 import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
 import { dateLocaleNow } from "@/lib/date-locale";
 import { phoneZone } from "@/lib/home-rules";
-import { useDateLocale, useWords } from "@/lib/language";
-import { weekStartOf } from "@/lib/host-rules";
+import { phoneLanguages, useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { calendarWeekStart } from "@/lib/host-rules";
 import { Button, TextLink } from "@/ui/pieces";
 import { ZoneList } from "@/ui/zone-list";
 import { type, useColors } from "@/ui/theme";
@@ -58,6 +60,9 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md). `goOnWith` is said after that
  * word to a screen reader ("with your membership"), where a screen has two calendars.
  *
+ * The calendar's own sentences are said in the language in effect (plans/171, piece 2e). `markedLabel`, `goOn` and
+ * `goOnWith` are the screen's own words, as it hands them in.
+ *
  * With `under`, a touch chooses the time in the same way, and what `under` gives for it stands under the times in
  * the button's place: the request itself, with no other screen (plans/122-book-on-the-calendar.md).
  *
@@ -70,9 +75,13 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   useDateLocale();
   // The names of the time zones in the language in effect (plans/171, piece 2a).
   const zoneWords = useWords("zones");
-  // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
-  // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
-  const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
+  const words = useWords("open-times");
+  const language = useLanguage();
+  // The day a week starts on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and again when its
+  // settings change. In English the phone's own day, and Sunday when it gives none, as before; in another language
+  // that language's custom, unless it is the phone's own language too (plans/171, piece 2e). Asked here, above the
+  // line that draws nothing.
+  const firstWeekday = calendarWeekStart(language, phoneLanguages(), useCalendars()[0]?.firstWeekday);
   const { fontScale } = useWindowDimensions();
   const open = useMemo(() => openDays(starts, zone), [starts, zone]);
   // `first`: the calendar opens on that time's day with the time chosen, while it is open; on her first open day otherwise.
@@ -119,6 +128,8 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   if (!shown) return null;
 
   const isMarked = new Set(marked ?? []);
+  // What a star on a time means, in the words of the screen that marks the times; null where no time is marked.
+  const starMeans = isMarked.size > 0 && markedLabel ? markedLabel : null;
   // The phone's own zone: the short list is built around it, and it is always on the list.
   const phone = phoneZone();
   const today = dayOf(new Date(now), zone);
@@ -153,7 +164,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
     setPicked(iso);
     onPick?.();
     // The button, or the request box, appears below what was touched: a screen reader says so, since nothing else would.
-    AccessibilityInfo.announceForAccessibility(under ? `${label} chosen. The request is under the times.` : `${label} chosen. ${goOn} is under the times.`);
+    AccessibilityInfo.announceForAccessibility(chosenSaid(words, label, under ? null : (goOn ?? ""), language));
   };
 
   return (
@@ -161,21 +172,19 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
       {onZone ? (
         <>
           {/* The line is the way to the list: a visitor who will be elsewhere on the day looks at the times as they are there. */}
-          <TextLink label={`Time zone: ${zoneName(zoneWords, zone, phone)}`} name={`Time zone: ${zoneName(zoneWords, zone, phone)}. ${choosing ? "Close the list" : "Change"}`} onPress={() => setChoosing(!choosing)} />
+          <TextLink label={zoneLineSaid(words, zoneName(zoneWords, zone, phone), null, language)} name={say(choosing ? words.zoneClose : words.zoneChange, { zone: zoneName(zoneWords, zone, phone) }, language)} onPress={() => setChoosing(!choosing)} />
           {choosing ? <ZoneList common={zoneList(zoneWords, phone)} value={zone} onPick={(next) => (setChoosing(false), onZone(next))} /> : null}
-          {isMarked.size > 0 && markedLabel ? <Text style={[styles.small, { color: colors.soft }]}>★ {markedLabel}</Text> : null}
+          {starMeans ? <Text style={[styles.small, { color: colors.soft }]}>★ {starMeans}</Text> : null}
         </>
       ) : (
-        <Text style={[styles.small, { color: colors.soft }]}>
-          Time zone: {zoneName(zoneWords, zone, phone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
-        </Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{zoneLineSaid(words, zoneName(zoneWords, zone, phone), starMeans, language)}</Text>
       )}
       <View>
         <View style={styles.head}>
           {/* Off is said, and the arrow does nothing; it stays where the screen reader stands, so it can be pressed again later. */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Previous month"
+            accessibilityLabel={words.previousMonth}
             accessibilityState={{ disabled: !earlier }}
             onPress={() => (earlier ? move(monthBefore(shown.month)) : undefined)}
             style={({ pressed: down }) => [styles.arrow, earlier ? { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface } : { borderColor: colors.line }]}
@@ -190,7 +199,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
           {/* Filled while a later month has open days, and off otherwise. */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Next month"
+            accessibilityLabel={words.nextMonth}
             accessibilityState={{ disabled: !later }}
             onPress={() => (later ? move(monthAfter(shown.month)) : undefined)}
             style={({ pressed: down }) => [styles.arrow, later ? { borderColor: down ? colors.accentDeep : colors.accent, backgroundColor: down ? colors.accentDeep : colors.accent } : { borderColor: colors.line }]}
@@ -220,7 +229,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
               // differ by weight and shape, not by colour alone. Each is a seventh of the width and 44 points tall.
               if (count === 0) {
                 return (
-                  <View key={day} style={styles.day} accessible accessibilityLabel={`${dayName(day)}, no open times${isToday ? ", today" : ""}`} accessibilityState={{ disabled: true }}>
+                  <View key={day} style={styles.day} accessible accessibilityLabel={daySaid(words, dayName(day), 0, isToday, language)} accessibilityState={{ disabled: true }}>
                     <Text maxFontSizeMultiplier={1.5} style={[styles.number, { color: colors.soft }]}>
                       {number}
                     </Text>
@@ -234,7 +243,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
                 <Pressable
                   key={day}
                   accessibilityRole="button"
-                  accessibilityLabel={`${dayName(day)}, ${count === 1 ? "1 open time" : `${count} open times`}${isToday ? ", today" : ""}`}
+                  accessibilityLabel={daySaid(words, dayName(day), count, isToday, language)}
                   accessibilityState={{ selected: chosen }}
                   onPress={() => choose(day)}
                   style={({ pressed: down }) => [styles.day, styles.openDay, chosen ? { backgroundColor: CHOSEN.fill, borderColor: CHOSEN.fill } : { backgroundColor: down ? OPEN.down : OPEN.fill, borderColor: down ? OPEN.down : OPEN.fill }]}
@@ -262,7 +271,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded.includes(part.heading) }} hitSlop={8} onPress={() => setFolded(foldedAfterPress(folded, part.heading!))}>
                   <Text maxFontSizeMultiplier={1.5} style={[styles.partName, { color: colors.soft }]}>
                     {folded.includes(part.heading) ? "▸ " : "▾ "}
-                    {partHeadingWords(part.heading, part.starts.length, folded.includes(part.heading))}
+                    {partHeadingWords(words, part.heading, part.starts.length, folded.includes(part.heading), language)}
                   </Text>
                 </Pressable>
               ) : null}
@@ -270,9 +279,9 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
               <View style={styles.times}>
                 {part.starts.map((iso) => {
                   const label = labelOf.get(iso);
-                  const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
+                  const said = timeSaid(words, chosenName, label ?? "", isMarked.has(iso) && markedLabel ? markedLabel : null, language);
                   const on = iso === chosenTime;
-                  const words = (
+                  const shownTime = (
                     <Text style={[styles.small, styles.timeWords, { color: on ? CHOSEN.ink : colors.text }, on ? styles.bold : null]}>
                       {label}
                       {isMarked.has(iso) ? " ★" : ""}
@@ -287,11 +296,11 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
                       onPress={() => (chooses ? pick(iso, label ?? "") : onChoose?.(iso))}
                       style={({ pressed: down }) => [styles.time, styles.touch, oneWidth, on ? { borderColor: CHOSEN.fill, backgroundColor: CHOSEN.fill } : { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}
                     >
-                      {words}
+                      {shownTime}
                     </Pressable>
                   ) : (
                     <View key={iso} style={[styles.time, oneWidth, { borderColor: colors.edge }]} accessible accessibilityLabel={said}>
-                      {words}
+                      {shownTime}
                     </View>
                   );
                 })}
@@ -304,12 +313,13 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
           {under && chosenTime ? (
             under(chosenTime)
           ) : goOn && onChoose && chosenTime ? (
-            <Button label={goOn} says={`${goOn}${goOnWith ? ` ${goOnWith}` : ""}: ${chosenName}, ${labelOf.get(chosenTime) ?? ""}${isMarked.has(chosenTime) && markedLabel ? `, ${markedLabel}` : ""}`} onPress={() => onChoose(chosenTime)} />
+            // (`goOnWith` is a member's calendar's own addition to its button's name: plans/171, part 4, joined on as it always was.)
+            <Button label={goOn} says={goOnSaid(words, goOnWith ? `${goOn} ${goOnWith}` : goOn, chosenName, labelOf.get(chosenTime) ?? "", isMarked.has(chosenTime) && markedLabel ? markedLabel : null, language)} onPress={() => onChoose(chosenTime)} />
           ) : null}
         </View>
       ) : (
         // One rare case: a month with no open day between two that have some. The filled arrow leads on.
-        <Text style={[styles.small, { color: colors.soft }]}>No open times in {named(`${shown.month}-15`, { month: "long" })}.</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{say(words.noneInMonth, { month: named(`${shown.month}-15`, { month: "long" }) }, language)}</Text>
       )}
     </View>
   );

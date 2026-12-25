@@ -9,14 +9,17 @@ import { BlockSure } from "./block-sure";
  *
  * `other`: who would be blocked, a host or a customer of the person who reads this. The sentence differs: a customer
  * who blocks a host is told that his calls with her are cancelled as his own cancellations.
+ *
+ * `label`: the link's own words in the reader's language, from a page that has moved them (a host's page: plans/171,
+ * piece 2e). The box that asks first is part 4 of that plan, and English until then.
  */
-export function BlockButton({ userId, name, back, other }: { userId: string; name: string; back: string; other: "host" | "customer" }) {
+export function BlockButton({ userId, name, back, other, label }: { userId: string; name: string; back: string; other: "host" | "customer"; label?: string }) {
   return (
     <form action={blockAction} className="inline">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="back" value={back} />
       <BlockSure
-        label={BLOCK_WORDS.label(name)}
+        label={label ?? BLOCK_WORDS.label(name)}
         className="underline underline-offset-2"
         sure={{ title: BLOCK_WORDS.title(name), words: END_WORDS.blockWhat(name, undefined, other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }}
       />
