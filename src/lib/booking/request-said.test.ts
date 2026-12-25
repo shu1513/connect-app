@@ -48,8 +48,6 @@ describe("the request's page, in English as before", () => {
       cardStillNeeded: "This request has not been sent yet. It still needs your card.",
       keptNotBooked: "This call was not booked.",
       hearBy: "You will hear by",
-      week: "The week of this time in your calendar, {from} to {to}. {count, plural, =0 {Nothing else is booked that week.} one {One other time is taken that week.} other {# other times are taken that week.}}",
-      weekTaken: "The week of this time in your calendar, {from} to {to}. {count, plural, =0 {Nothing else is booked that week.} one {One other time is taken that week.} other {# other times are taken that week.}} Part of the time asked for is already taken.",
       takeBack: "Cancel request",
       takeBackAskTitle: "Cancel this request?",
       takeBackAsk: "Are you sure you want to cancel this request with {host}? Cancelling this request is free.",
@@ -187,15 +185,6 @@ describe("the request's page, in English as before", () => {
     for (const nobody of [undefined, null, ""]) expect(cancelQuestion(REQUEST_PAGE_WORDS, nobody, "en").words).toBe("Are you sure you want to cancel this request with this person? Cancelling this request is free.");
   });
 
-  it("what a screen reader says for the small week beside a request, to the letter what the picture glued before", () => {
-    // What the picture said before the move.
-    const before = (inWeek: number, atOnce: boolean) => `The week of this time in your calendar, Dec 6 to Dec 12. ${inWeek === 0 ? "Nothing else is booked that week." : inWeek === 1 ? "One other time is taken that week." : `${inWeek} other times are taken that week.`}${atOnce ? " Part of the time asked for is already taken." : ""}`;
-    for (const count of [0, 1, 2, 7, 21]) {
-      expect(say(REQUEST_PAGE_WORDS.week, { from: "Dec 6", to: "Dec 12", count }, "en")).toBe(before(count, false));
-      expect(say(REQUEST_PAGE_WORDS.weekTaken, { from: "Dec 6", to: "Dec 12", count }, "en")).toBe(before(count, true));
-    }
-  });
-
   it("what a step is refused with", () => {
     expect(REQUEST_REFUSALS.wentWrong).toBe("Something went wrong. Nothing was changed. Please try again.");
     expect(REQUEST_REFUSALS.cardNotNeeded).toBe("This request does not need a card any more.");
@@ -245,7 +234,6 @@ describe("the request's page in another language", () => {
       takeBackAskNobody: [REQUEST_PAGE_WORDS.takeBackAskNobody, "Das Stornieren ist kostenlos. Möchten Sie diese Anfrage wirklich stornieren?"],
       takeBack: [REQUEST_PAGE_WORDS.takeBack, "Anfrage stornieren"],
       "app.labelled": [REQUEST_PAGE_WORDS.app.labelled, "{words} ({label})"],
-      week: [REQUEST_PAGE_WORDS.week, "{count, plural, =0 {Sonst ist nichts gebucht} one {Eine andere Zeit ist belegt} other {# andere Zeiten sind belegt}} in der Woche vom {from} bis {to}"],
     }),
     refusals: translated(REQUEST_REFUSALS, {
       "reason.cardNotInTime": [REQUEST_REFUSALS.reason.cardNotInTime, "Grund: Die Karte wurde nicht rechtzeitig eingegeben."],
@@ -262,8 +250,6 @@ describe("the request's page in another language", () => {
     expect(cancelQuestion(german.request, "Maya", "de")).toEqual({ label: "Anfrage stornieren", title: "Cancel this request?", words: "Das Stornieren ist kostenlos. Möchten Sie diese Anfrage bei Maya wirklich stornieren?", yes: "Cancel request", no: "Keep it" });
     expect(cancelQuestion(german.request, "", "de").words).toBe("Das Stornieren ist kostenlos. Möchten Sie diese Anfrage wirklich stornieren?");
     expect(say(german.request.app.labelled, { label: "Preis", words: "$20.00" }, "de")).toBe("$20.00 (Preis)");
-    expect(say(german.request.week, { from: "6. Dez.", to: "12. Dez.", count: 3 }, "de")).toBe("3 andere Zeiten sind belegt in der Woche vom 6. Dez. bis 12. Dez.");
-    expect(say(german.request.week, { from: "6. Dez.", to: "12. Dez.", count: 0 }, "de")).toBe("Sonst ist nichts gebucht in der Woche vom 6. Dez. bis 12. Dez.");
     expect(requestPrice(asked, "customer", german)).toEqual({ label: "Preis", words: "$20.00" });
     expect(requestPrice({ ...asked, totalCents: 0 }, "customer", german)).toEqual({ label: "Preis", words: "Kostenlos" });
   });

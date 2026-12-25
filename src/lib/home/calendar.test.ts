@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, firstMinuteShown, hoursToDraw, inLanes, lineIn, linesIn, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
+import { HOME_CALENDAR_WORDS, homeCalendarSaid } from "./home-calendar-words";
+import { HOME_WORDS } from "./home-words";
 import { dayOf } from "./rules";
+import { SEARCH_WORDS } from "./search-words";
 
 const at = (iso: string) => new Date(iso);
 const call = (startsAt: string, endsAt: string) => ({ startsAt: at(startsAt), endsAt: at(endsAt) });
@@ -16,8 +19,9 @@ describe("the short grid of days that hold nothing (plans/76)", () => {
     expect(hoursToDraw([])).toEqual({ from: 9, to: 18 });
   });
   it("says the founder's words in its box, and names the button for someone with no link to share", () => {
-    expect(EMPTY_GRID.words).toBe("Nothing booked this week");
-    expect(EMPTY_GRID.findHost).toBe("Find a host");
+    // (The words are with the calendar's other sentences, and the button is the search page's name: plans/171, piece 2d.)
+    expect(HOME_CALENDAR_WORDS.nothingBooked).toBe("Nothing booked this week");
+    expect(homeCalendarSaid("en", HOME_CALENDAR_WORDS, HOME_WORDS, SEARCH_WORDS).findHost).toBe("Find a host");
   });
 });
 

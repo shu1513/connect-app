@@ -390,7 +390,12 @@ export type AppAsk = { startsAt: string; endsAt: string; count: number };
  * A request this person sent themselves that is still alive, for their calendar (plans/69-home-page-in-order.md,
  * choice F): whom they asked, by the name on her page, when, and how it stands in words. `id` opens its own screen.
  */
-export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
+/**
+ * `standing` (plans/171, piece 2d): how it stands, by name; the app says the sentence of that name in the
+ * language in effect ("My request: waiting for the host's answer"). Null, or a name the app does not know, or
+ * nothing from a server from before it: the app says `words`, the server's English words, after "My request: ".
+ */
+export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; standing?: "card" | "waiting" | "keptCard" | null };
 
 /**
  * One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end.

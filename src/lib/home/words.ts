@@ -4,6 +4,7 @@
  * it. The home page's sentences themselves are in ./home-words.ts.
  */
 import { PASSED_OVER, TIME_TAKEN } from "@/lib/booking/rules";
+import type { OwnStanding } from "./calendar";
 import type { HomeWords } from "./home-words";
 
 const REQUEST_LABEL: Record<string, string> = {
@@ -22,12 +23,27 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
 };
 
 /**
- * How one of a person's own requests stands, in English words that begin with a small letter: the calendar puts
- * them after "My request: " (plans/171, part 2: the calendar is moved by piece 2d). A row of "My requests" says
- * how a request ended through `requestEndedSaid` below.
+ * How one of a person's own requests stands, in English words that begin with a small letter. The calendar said
+ * them after "My request: "; since plans/171, piece 2d, it says a whole sentence in the reader's language, chosen
+ * by `requestStandingName` below, and these words only where that names nothing, and to a phone app built before.
+ * A row of "My requests" says how a request ended through `requestEndedSaid` below.
  */
 export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed || booking.endedReason === PASSED_OVER.memberTime ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
+}
+
+/**
+ * Which of the calendar's sentences says how a request stands (plans/171, piece 2d): the table from the English
+ * words above to a sentence's name. Null for a standing the calendar has no sentence for: a request that has
+ * ended (the calendar never shows one), and a member's booking (part 4).
+ */
+const STANDING_NAME: Record<string, OwnStanding> = {
+  [REQUEST_LABEL.card]: "card",
+  [REQUEST_LABEL.waiting]: "waiting",
+};
+export function requestStandingName(booking: { source: string; stage: string; endedReason: string | null }): OwnStanding | null {
+  const english = requestWords(booking);
+  return Object.hasOwn(STANDING_NAME, english) ? STANDING_NAME[english] : null;
 }
 
 /**

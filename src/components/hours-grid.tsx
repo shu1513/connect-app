@@ -855,7 +855,8 @@ function Painter({
       </p>
       <SaidLine said={said} />
 
-      <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""} onClose={closeBoxes}>
+      {/* plans/171, part 3: a host's screen, moved later. (The box is the home calendar's too, which names its X in the reader's language.) */}
+      <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""} close="Close" onClose={closeBoxes}>
         {box && (
           <form onSubmit={done} className="text-sm" data-hours-box={box.ref ? "change" : "new"}>
             {box.pickDay ? (

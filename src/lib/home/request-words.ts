@@ -64,14 +64,7 @@ export const REQUEST_PAGE_WORDS = {
   /** The label before the moment by which the host answers. */
   hearBy: "You will hear by",
 
-  /**
-   * What a screen reader says for the small picture of a week beside a request: where the time asked for falls in
-   * the reader's week, and how much they already have that week. `from`, `to`: the week's first and last day
-   * ("Dec 7"). `count`: how many other times are taken that week.
-   */
-  week: "The week of this time in your calendar, {from} to {to}. {count, plural, =0 {Nothing else is booked that week.} one {One other time is taken that week.} other {# other times are taken that week.}}",
-  /** The same when something already stands at the very time asked for. */
-  weekTaken: "The week of this time in your calendar, {from} to {to}. {count, plural, =0 {Nothing else is booked that week.} one {One other time is taken that week.} other {# other times are taken that week.}} Part of the time asked for is already taken.",
+  // (What a screen reader says for the small picture of a week beside a request: the area "home-calendar", piece 2d.)
 
   // "Cancel request": on a request opened from the home page, and in a row of "My requests" there.
   takeBack: "Cancel request",

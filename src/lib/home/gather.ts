@@ -36,7 +36,7 @@ import { availableNowFor } from "@/lib/waits/waits";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { weeksOf } from "@/lib/follows/week";
 import type { WeekDay } from "@/lib/follows/week-rules";
-import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
+import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, type OwnStanding, parseDay, viewRange } from "@/lib/home/calendar";
 import { checkInToday } from "@/lib/home/check-in";
 import type { FollowUp } from "@/lib/home/follow-up";
 import type { Language } from "@/lib/home/languages";
@@ -46,7 +46,7 @@ import { earnedAllTime } from "@/lib/home/earned-all-time";
 import { listedCall } from "@/lib/home/list-calls";
 import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
-import { requestEndedSaid, requestWords } from "@/lib/home/words";
+import { requestEndedSaid, requestStandingName, requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
 import { homeReminders } from "@/lib/people/check-ins";
 import { followUp } from "@/lib/people/follow-up";
@@ -71,16 +71,19 @@ const UPCOMING_SHOWN = 5;
  * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
  * booked (nobody left it unanswered).
  *
- * plans/171, part 2: only the calendar says these words (after "My request: "); it is moved by piece 2d.
+ * Only the calendar says these: a whole sentence in the reader's language, chosen by `standing` (plans/171, piece
+ * 2d; src/lib/home/home-calendar-words.ts). The English `words` stay for a phone app built before that, which
+ * puts them after "My request: ", and for a standing with no name (null).
  */
 
-export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
+export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; standing: OwnStanding | null; over: boolean }> {
   if (booking.keptTimeId && booking.stage === "card") {
     const over = await keptTimeOver(booking.keptTimeId, now);
-    return { words: over ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it", over };
+    // (A kept time that is over is not on the calendar: its words are never said.)
+    return { words: over ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it", standing: over ? null : "keptCard", over };
   }
-  if (booking.keptTimeId && booking.stage === "ran_out") return { words: "not booked", over: false };
-  return { words: requestWords(booking), over: false };
+  if (booking.keptTimeId && booking.stage === "ran_out") return { words: "not booked", standing: null, over: false };
+  return { words: requestWords(booking), standing: requestStandingName(booking), over: false };
 }
 
 /**
@@ -150,7 +153,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
     if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, standing: standing.standing, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
   }
   // What waits for this person's own choice (plans/142, rule C): the top rows of "My requests" and "Requests for me".
   const choices = await choicesWaitingFor(user.id, now, askedKept);

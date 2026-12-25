@@ -17,6 +17,7 @@ import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
+import { slotStripSaid } from "@/lib/home/home-calendar-words";
 import { words } from "@/words/areas";
 import { takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
@@ -147,7 +148,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           {/* The same small week the home page has beside a waiting request, under the time and the price (plans/143; the founder, 17 December 2026). The home page hides it on a phone, where the row would only get taller; this page has the room, so it is shown at every width. */}
           {ownWeek && (
             <div className="my-4 w-56" data-opened-week>
-              <SlotStrip start={booking.startsAt.toISOString()} ends={[booking.endsAt.toISOString()]} taken={ownWeek(booking.startsAt.toISOString())} words={{ week: request.week, weekTaken: request.weekTaken }} />
+              <SlotStrip start={booking.startsAt.toISOString()} ends={[booking.endsAt.toISOString()]} taken={ownWeek(booking.startsAt.toISOString())} said={slotStripSaid(language, words(language, "home-calendar"))} />
             </div>
           )}
           {/* "Pending" is the home page's word for a request that waits: the row that led here says it too. */}

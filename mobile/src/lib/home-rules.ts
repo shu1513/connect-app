@@ -49,8 +49,8 @@ const isCents = (value: unknown): boolean => typeof value === "number" && Number
  * A call's length as a row says it: its minutes, or the server's own words for a call now that is still running
  * and has no length (plans/152, part 3; a server from before it sends none, and the minutes stand).
  *
- * `words`: the area "home" in the language in effect (plans/171, part 2, piece 2c). Without them the minutes are
- * said in English: the calendar's rows (piece 2d) do not hand them over yet.
+ * `words`: the area "home" in the language in effect (plans/171, part 2, pieces 2c and 2d). Without them the
+ * minutes are said in English.
  */
 export function lengthOf(call: Pick<AppCall, "minutes" | "noLength">, words: Pick<HomeWords, "minutes"> = HOME_WORDS, language: Language = ENGLISH): string {
   return typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : minutesSaid(words, call.minutes, language);
@@ -120,7 +120,8 @@ export function isHome(data: unknown): data is AppHome {
   if (calendar.day !== null && (!isText(calendar.day) || parseDay(calendar.day) !== calendar.day)) return false;
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
   // Her own requests that are still alive (plans/69-home-page-in-order.md, choice F).
-  if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words))) return false;
+  // How each stands, by name (plans/171, piece 2d): a server from before it sends none; none, null and a name this copy does not know are all said in the server's own words.
+  if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words) && (ask.standing === undefined || ask.standing === null || isText(ask.standing)))) return false;
   // A host's dated notes, each on a real calendar day, and the times she is keeping for one person (plans/69, part 6).
   if (!isListOf(calendar.notes, (note) => isText(note.id) && isText(note.day) && parseDay(note.day) === note.day && isText(note.name) && isText(note.text) && isText(note.key) && note.key !== "")) return false;
   if (calendar.reminders !== undefined && !isListOf(calendar.reminders, isReminder)) return false;

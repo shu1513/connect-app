@@ -10,9 +10,10 @@ import { POP_LOOK_LARGE, pressedLast, showLargeAt, watchPresses } from "./pop-at
  * that opened it. The X and a press beside the box close it too. When it opens, its heading has the keyboard, not a
  * button: a key she was about to press on the page behind cannot answer a request.
  *
- * `chosen` names what it holds, and is empty while it is closed: then it holds nothing at all.
+ * `chosen` names what it holds, and is empty while it is closed: then it holds nothing at all. `close`: what a screen
+ * reader says for the X, in the language of the screen that opens the box (plans/171, piece 2d).
  */
-export function CalendarBox({ chosen, title, onClose, children }: { chosen: string; title: string; onClose: () => void; children: ReactNode }) {
+export function CalendarBox({ chosen, title, close, onClose, children }: { chosen: string; title: string; close: string; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const open = chosen !== "";
@@ -44,7 +45,7 @@ export function CalendarBox({ chosen, title, onClose, children }: { chosen: stri
             <h2 id="calendar-box-heading" ref={heading} tabIndex={-1} className="pt-2 text-lg font-bold outline-none">
               {title}
             </h2>
-            <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]" data-calendar-close>
+            <button type="button" onClick={() => box.current?.close()} aria-label={close} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]" data-calendar-close>
               ✕
             </button>
           </div>

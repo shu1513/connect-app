@@ -48,6 +48,7 @@ import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { REQUEST_PAGE_WORDS } from "@/lib/home/request-words";
 import { REQUEST_REFUSALS } from "@/lib/booking/request-refusals";
+import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -114,6 +115,8 @@ export const AREAS = {
   request: REQUEST_PAGE_WORDS,
   /** What the server refuses a step on a request with, and why a request ended before it was sent (piece 2i). Only the server says it. */
   "request-refusals": REQUEST_REFUSALS,
+  /** "My calendar" on the home page: its arrows, blocks, key, list view and box, and "Nothing booked this week" (piece 2d). The phone apps say it too. */
+  "home-calendar": HOME_CALENDAR_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
