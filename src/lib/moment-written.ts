@@ -13,8 +13,8 @@
  *   "Tuesday, December 1 at 2:15 AM EST"   every `whenFor(person, moment)`: the weekday, the day, the time and the
  *                                          zone's short name, no year. About 60 places in the emails. The form
  *                                          when none is named.
- *   "Tue, Dec 1, 2:15 AM EST"              `{ day: "short" }`: a line of "Maya has a time open" (`timeLine`,
- *                                          src/lib/waits/rules.ts).
+ *   "Tue, Dec 1, 2:15 AM EST"              `{ day: "short" }`: a line of "Maya has a time open"
+ *                                          (`waitMessage`, src/lib/waits/rules.ts).
  *   "2:15 AM EST"                          `{ day: "none" }`: a time alone, in the subject "You have a call with
  *                                          Maya today at …" (`hourReminderSubject`, notifications/reminder-rules.ts).
  *   "2026-12-01"                           no moment but a plain day, as it was typed: the day a written request

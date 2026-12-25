@@ -35,8 +35,12 @@ describe("a moment written for the receiver, in English", () => {
   it("the short form is a line of \"Maya has a time open\" to the letter", () => {
     for (const timeZone of ZONES.filter((zone): zone is string => zone !== null)) {
       for (const moment of MOMENTS) {
+        // The email's line as it was written before this helper existed (the old `timeLine` of src/lib/waits/rules.ts),
+        // and the email's own line today, which is written with the helper.
+        const before = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(moment);
         const line = waitMessage("Maya", [moment.getTime()], timeZone).text.split("\n").at(-1);
-        expect(momentWritten({ timeZone }, "en", moment, { day: "short" }), `${timeZone} ${moment.toISOString()}`).toBe(line);
+        expect(momentWritten({ timeZone }, "en", moment, { day: "short" }), `${timeZone} ${moment.toISOString()}`).toBe(before);
+        expect(line, `${timeZone} ${moment.toISOString()}`).toBe(before);
       }
     }
     expect(momentWritten({ timeZone: "America/New_York" }, "en", MOMENTS[0], { day: "short" })).toBe("Tue, Dec 1, 2:15 AM EST");
