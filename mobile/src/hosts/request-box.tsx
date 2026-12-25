@@ -10,7 +10,7 @@ import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary
 import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
-import { languageNow, useLanguage, useWords, wordsNow } from "@/lib/language";
+import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
@@ -81,7 +81,6 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   const draft = useRef<string | null>(null);
   /** The terms the box showed last (price, cancelling rule, wording, time): a request begun on others is not gone on with. */
   const shownTerms = useRef<string | null>(null);
-  const shownIn = useRef<string | null>(null);
   // Stripe could not be set up for the card field: said, with a way to try again.
   const [fieldFailed, setFieldFailed] = useState(false);
   const [fieldTries, setFieldTries] = useState(0);
@@ -109,16 +108,15 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       if (answer.data.kind === "ok" || answer.data.kind === "now") {
         const terms =
           answer.data.kind === "ok"
-            ? `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.price} ${answer.data.startsAt} ${answer.data.minutes}`
+            ? // Only what the terms ARE, never how a line reads (plans/171, piece 2g): the price line is said in the reader's
+              // language, and a change of language alone is no new request. Her price, her rule, the wording's version,
+              // the time, the length, and the two parts of a call paid partly with member time.
+              `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.startsAt} ${answer.data.minutes} ${answer.data.part ? `${answer.data.part.memberMinutes}/${answer.data.part.cardCents}` : ""}`
             : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
-              `now ${answer.data.seen.price} ${nowBox(answer.data)?.version ?? ""} ${answer.data.price} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
+              `now ${answer.data.seen.price} ${answer.data.minutes} ${answer.data.payAfter ? "after" : ""} ${nowBox(answer.data)?.version ?? ""} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
-        // A change of language alone changes the words of the price line, not the terms (plans/171, piece 2g): the
-        // request begun here stays. The server still checks what it is handed back (`seen`).
-        const saidIn = languageNow();
-        if (draft.current && terms !== shownTerms.current && saidIn === shownIn.current) draft.current = null;
+        if (draft.current && terms !== shownTerms.current) draft.current = null;
         shownTerms.current = terms;
-        shownIn.current = saidIn;
         if (!draft.current) key.current = answer.data.requestKey;
       }
       setSummary(answer.data);
