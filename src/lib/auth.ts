@@ -17,6 +17,7 @@ import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 import { APP_NAME } from "./home/app-name";
 import { say } from "./home/say";
+import { SIGN_IN_WORDS } from "./home/sign-in-words";
 import { languageOfAccount, languageOfSignUp, learnLanguageQuietly } from "./language-kept";
 import { resetEmail } from "./sign-in-emails";
 import { words } from "@/words/areas";
@@ -372,7 +373,9 @@ export const auth = betterAuth({
   // Refuses passwords that appear in the public list of leaked passwords.
   plugins: [
     haveIBeenPwned({
-      customPasswordCompromisedMessage: "This password has appeared in a data leak, so it is not safe. Please choose a different one.",
+      // The forms say this in the reader's language by the code that comes with it ("PASSWORD_COMPROMISED": the area
+      // "sign-in"); the text sent along is that sentence in English, for a caller that shows it as it comes.
+      customPasswordCompromisedMessage: SIGN_IN_WORDS.passwordLeaked,
     }),
     // The second login step: a 6-digit code from an authenticator app. "Trust this device" is off,
     // so the code is asked for at every login.

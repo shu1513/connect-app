@@ -801,7 +801,7 @@ async function main() {
       const finishingWords = flat(finishing.fourteen[0]?.words);
       check(
         "asked on day 13 and opened on day 20: the membership's words for a request on record, no day that is over, \"on the membership's page\" and not \"here\", and to wait until it shows finished",
-        finishing.fourteen.length === 1 && finishingWords.startsWith(MEMBER_WORDS.fourteenFor("", asked, W.fourteenPlace)) && finishingWords.includes(`on ${asked.day} (UTC), in time`) && !finishingWords.includes("until the end of") && !finishingWords.includes("again here") && finishing.fourteen[0].then === W.fourteenFinishing && finishing.fourteen[0].membershipId === dans.membershipId,
+        finishing.fourteen.length === 1 && finishingWords.startsWith(W.fourteenAsked(asked)) && finishingWords.includes(`on ${asked.day} (UTC), in time`) && !finishingWords.includes("until the end of") && !finishingWords.includes("again here") && finishing.fourteen[0].then === W.fourteenFinishing && finishing.fourteen[0].membershipId === dans.membershipId,
         finishing.fourteen,
       );
 

@@ -160,6 +160,10 @@ import { CONTRIBUTION_TERMS } from "@/lib/contributions/contribution-terms-words
 import { CONTRIBUTION_WORDS } from "@/lib/contributions/contribution-words";
 import { TIP_PAGE_WORDS } from "@/lib/contributions/tip-page-words";
 import { DIARY_NEWS_WORDS } from "@/lib/diary/news-words";
+import { DELETE_ACCOUNT_REFUSALS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WORDS } from "@/lib/profiles/delete-words";
+import { DELETE_ACCOUNT_WEB_TERMS } from "@/lib/profiles/delete-web-terms";
+import { PAUSED_ACCOUNT_TERMS } from "@/lib/safety/paused-words";
+import { EMAIL_CHOICES_WORDS } from "@/lib/notifications/unsubscribe-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -486,6 +490,18 @@ export const AREAS = {
   "tip-page": TIP_PAGE_WORDS,
   /** A project's diary outside the project's own pages: "News from my hosts" on the home page, and what a picture of a diary says to someone who cannot see it (piece 4k). Only the website says it: the phone apps never carry it. */
   "diary-news": DIARY_NEWS_WORDS,
+  /** "Delete my account": the name of the website's page and the apps' screen and of the button that leads there, the labels of its form, its ways on, and what the app says when no answer to the press came back (part 4, piece 4i). "Password", "My earnings" and "Your account is deleted. …" are other areas' sentences. Only the server says it; the phone apps are sent each sentence. */
+  "delete-account": DELETE_ACCOUNT_WORDS,
+  /** What a person goes ahead on when they delete their account: that it cannot be undone, what the press does to their calls, requests, memberships, page and photo, what becomes of a host's earnings and of money owed, what is removed and what is kept and for how long, the box they tick and the button (piece 4i). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "delete-account-terms": DELETE_ACCOUNT_TERMS,
+  /** What only the website says before an account is deleted: what happens to monthly contributions and to a contribution or a tip that is only held, and what becomes of a host's project (piece 4i). The same kind of sentence as "delete-account-terms", so a round of translating can leave it out too. The phone apps must never show such a word: they do not carry it, and no file of their door reads it. */
+  "delete-account-web-terms": DELETE_ACCOUNT_WEB_TERMS,
+  /** Why a press of "Delete my account for good" deleted nothing: the box, a wrong password or code, too many tries, no password, the founder's switch (piece 4i). Only the server says it. */
+  "delete-account-refusals": DELETE_ACCOUNT_REFUSALS,
+  /** The page of a paused account: that it is paused, what the person can still do, where to write, and why, with the reasons a pause keeps in the database as a person reads them (the app's own pauses, a rule's title, the check under 18) (piece 4i). What is saved stays English; `pauseReasonSaid` looks the sentence up when it is shown. The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the website says it. */
+  "paused-account-terms": PAUSED_ACCOUNT_TERMS,
+  /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
+  "email-choices": EMAIL_CHOICES_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

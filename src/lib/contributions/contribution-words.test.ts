@@ -354,8 +354,10 @@ describe("contributions, the tip's own pages and the diary's news: five areas, t
     expect(CONTRIBUTION_WORDING_VERSION).toBe("2026-12-24");
   });
 
-  it("the five areas stand at the end of the list, in the order they were added", () => {
-    expect(Object.keys(AREAS).slice(-5)).toEqual(["contribution", "contribution-terms", "contribution-refusals", "tip-page", "diary-news"]);
+  it("the five areas stand together in the list, in the order they were added", () => {
+    // (Not "at the end": later pieces add their areas after these.)
+    const names = Object.keys(AREAS);
+    expect(names.slice(names.indexOf("contribution"), names.indexOf("contribution") + 5)).toEqual(["contribution", "contribution-terms", "contribution-refusals", "tip-page", "diary-news"]);
   });
 
   it("a sentence stands once: none of the five areas repeats a sentence of another area, but for three of the terms", () => {

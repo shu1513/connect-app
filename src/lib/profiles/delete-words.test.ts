@@ -1,7 +1,22 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { DELETE_WORDS, deletedEmail, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS } from "./delete-words";
+import { describe, expect, it, vi } from "vitest";
+
+// Only words are tried here. A member's own sentences, which the lines about "Cancel within 14 days" are said with,
+// stand in a file that also writes money, and that file knows the database: nothing here asks it.
+vi.mock("@/db", () => ({ db: {}, schema: {} }));
+
+import { DELETE_ACCOUNT_REFUSALS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WORDS, DELETE_WORDS, deletedEmail, deleteSaid, ENGLISH_DELETE, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS } from "./delete-words";
+import { earningsSentence, fourteenLines, generalSentences, happensNow, type WhatDeletingDoes } from "./delete-lines";
+import { DELETE_ACCOUNT_WEB_TERMS } from "./delete-web-terms";
 import { APP_NAME } from "@/lib/home/app-name";
+import { isRefusal, Refusal } from "@/lib/home/refusal";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { FOURTEEN_DAYS_TERMS } from "@/lib/membership/fourteen-days-words";
+import { MEMBER_TERMS } from "@/lib/membership/member-sentences";
+import { ENGLISH_MEMBER, MEMBER_WORDS, memberSaid } from "@/lib/membership/member-words";
+import { SUPPORT_EMAIL } from "@/lib/terms";
+import { AREAS, type Area } from "@/words/areas";
+import { refusalAreas, refusalSaid } from "@/words/said";
 
 describe("the sentences about deleting an account, as the website and the app both say them", () => {
   it("the file names nothing the apps do not have: no project, contribution, diary or tip, anywhere in it", () => {
@@ -105,5 +120,254 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(forHost).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
     expect(email.text).toContain("name this reference: account-123");
     expect(email.text).toContain("support@connect.example");
+  });
+});
+
+// Since plans/171, part 4, piece 4i the sentences stand in areas, each written whole. English is what the website's
+// page and the app's screen said before, to the letter: the tests above still read it under its old name.
+describe("deleting an account: the sentences as areas, to the letter", () => {
+  const source = (path: string) => readFileSync(path, "utf8");
+  const said = DELETE_WORDS;
+  const when = new Date("2026-12-04T18:00:00.000Z");
+  const asked = { day: "2026-12-05", inWriting: false };
+  const written = { day: "2026-12-05", inWriting: true };
+
+  it("names, labels and ways on (the area \"delete-account\")", () => {
+    expect(DELETE_ACCOUNT_WORDS).toEqual({
+      title: "Delete my account",
+      toMembership: "Open the membership's page",
+      codeLabel: "A code from my authenticator app",
+      noAnswer: "We could not confirm that your account was deleted. Check your email, or write to {supportEmail}.",
+      back: "Back to my account",
+      logIn: "Sign in to delete my account",
+      cannotLogIn: "If you cannot sign in, write to {supportEmail} from the account's email address.",
+      yourCustomer: "your customer",
+    });
+    expect([said.title, said.link, said.toMembership, said.codeLabel, said.back, said.logIn]).toEqual(["Delete my account", "Delete my account", "Open the membership's page", "A code from my authenticator app", "Back to my account", "Sign in to delete my account"]);
+    expect(said.cannotLogIn("support@connect.example")).toBe("If you cannot sign in, write to support@connect.example from the account's email address.");
+    // What stands in another area already is read from there: a sentence stands once.
+    expect([said.passwordLabel, said.toEarnings, said.done]).toEqual(["Password", "My earnings", "Your account is deleted. We have sent you an email that says so."]);
+    expect(sentencesOf(DELETE_ACCOUNT_WORDS).map((one) => one.english)).not.toEqual(expect.arrayContaining(["Password"]));
+  });
+
+  it("why nothing was deleted (the area \"delete-account-refusals\")", () => {
+    expect(DELETE_ACCOUNT_REFUSALS).toEqual({
+      noTick: "Please tick the box first.",
+      wrongPassword: "That password is not right. Nothing was deleted.",
+      wrongCode: "That code is not right. Nothing was deleted.",
+      tooManyTries: "Too many wrong tries. Please try again in an hour. Nothing was deleted.",
+      noPassword: 'You sign in with Google or Facebook, so there is no password to confirm with. To add one, sign out and use "Forgot password" on the sign-in page. Then come back here.',
+      off: "Deleting an account is not available right now. Nothing was deleted.",
+      failed: "Something went wrong. Nothing was deleted. Please try again.",
+    });
+    // The press hands back a refusal that knows its sentence (a ProfileError, which is one); its English is the sentence, as before.
+    const refused = new Refusal(DELETE_ACCOUNT_REFUSALS.wrongPassword);
+    expect(refused.message).toBe("That password is not right. Nothing was deleted.");
+    expect(isRefusal(refused, DELETE_ACCOUNT_REFUSALS.wrongPassword)).toBe(true);
+    expect(refusalAreas()).toContain("delete-account-refusals");
+    expect(refusalSaid(refused, "de")).toBe(refused.message);
+  });
+
+  it("what the website alone says (the area \"delete-account-web-terms\")", () => {
+    expect(DELETE_ACCOUNT_WEB_TERMS).toEqual({
+      supportsEnd: "Your monthly contributions end, and a contribution or a tip that is only held is let go.",
+      projectDown: "Your project is taken down.",
+      projectRemoved: "Your project's name, posts and pictures are removed. Contributions that were paid are kept as payment records.",
+    });
+  });
+
+  it("a request to cancel within 14 days that is on record: the membership page's own sentence, with the place of its button", () => {
+    // What the screen glued before: the member's sentence, with "here." made "on the membership's page.".
+    expect(said.fourteenAsked(asked)).toBe(MEMBER_WORDS.fourteenFor("", asked, "on the membership's page"));
+    expect(said.fourteenAsked(written)).toBe(MEMBER_WORDS.fourteenFor("", written, "on the membership's page"));
+    expect(DELETE_ACCOUNT_TERMS.fourteenPressedThere).toBe(MEMBER_TERMS.fourteenPressed.replace(/here\.$/, "on the membership's page."));
+    expect(DELETE_ACCOUNT_TERMS.fourteenWrittenThere).toBe(MEMBER_TERMS.fourteenWritten.replace(/here\.$/, "on the membership's page."));
+    expect(said.fourteenAsked(asked)).toBe(
+      "You pressed \"Cancel within 14 days\" on 2026-12-05 (UTC), in time, and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again on the membership's page.",
+    );
+    expect([said.fourteenOpen, said.fourteenFinishing, said.fourteenStopped("support@connect.example")]).toEqual([
+      "If you want that, do it first, on the membership's page.",
+      "Wait until the membership's page shows it finished. Deleting now ends the membership the ordinary way.",
+      "Deleting your account does not finish it. Write to support@connect.example about it.",
+    ]);
+  });
+
+  const nothing: WhatDeletingDoes = { inCall: false, calls: [], waitingRequests: 0, memberships: [], fourteen: [], host: null, photo: false };
+
+  it("what happens now, line by line and in order, as the screen wrote it before", () => {
+    expect(happensNow(nothing, said)).toEqual([["You are signed out everywhere and cannot sign in again."]]);
+    const everything: WhatDeletingDoes = {
+      inCall: true,
+      calls: [
+        { otherName: "Maya", other: "host", startsAt: when },
+        { otherName: null, other: "host", startsAt: when },
+        { otherName: null, other: "customer", startsAt: when },
+      ],
+      waitingRequests: 2,
+      memberships: [
+        { id: "m1", hostName: "Maya" },
+        { id: "m2", hostName: null },
+      ],
+      fourteen: [],
+      host: { members: 3, readyCents: 2936, waitingCents: 3116, payoutReady: true },
+      photo: true,
+    };
+    expect(happensNow(everything, said)).toEqual([
+      ["You are in a call right now. Deleting takes you out of it at once."],
+      ["Your call with Maya on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
+      ["Your call with your host on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
+      ["Your call with your customer on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
+      ["2 requests that are waiting are ended."],
+      ["Your membership with Maya ends now. Membership time you had paid for and not used is paid back to your card."],
+      ["Your membership with your host ends now. Membership time you had paid for and not used is paid back to your card."],
+      ["Your host page is taken down. Your membership ends for your 3 members, and they are told."],
+      ["Your photo is deleted."],
+      ["You are signed out everywhere and cannot sign in again."],
+    ]);
+    expect(happensNow({ ...nothing, waitingRequests: 1, host: { members: 0, readyCents: 0, waitingCents: 0, payoutReady: false } }, said)).toEqual([["1 request that is waiting is ended."], ["Your host page is taken down."], ["You are signed out everywhere and cannot sign in again."]]);
+    expect(happensNow({ ...nothing, host: { members: 1, readyCents: 0, waitingCents: 0, payoutReady: false } }, said)[0]).toEqual(["Your host page is taken down. Your membership ends for your 1 member, and they are told."]);
+    // The earnings sentence, and the sentences for everyone and for a host.
+    const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+    expect(earningsSentence(everything, said, money)).toBe(DELETE_WORDS.earnings("$29.36", "$31.16", true));
+    expect(earningsSentence(nothing, said, money)).toBeNull();
+    expect(earningsSentence({ ...nothing, host: { members: 0, readyCents: 0, waitingCents: 0, payoutReady: true } }, said, money)).toBeNull();
+    expect(generalSentences(nothing, said)).toEqual([
+      "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
+      `If ${APP_NAME} has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, ${APP_NAME} answers for you.`,
+    ]);
+    expect(generalSentences(everything, said)[2]).toBe(`After deleting you can still tell us that you think a take-back is wrong: write to ${SUPPORT_EMAIL} from the account's email address.`);
+  });
+
+  it("the lines about \"Cancel within 14 days\" read as the screen glued them before", () => {
+    const member = memberSaid(ENGLISH_MEMBER, "en");
+    // Nothing on record yet: the membership page's own words, whole.
+    const open: WhatDeletingDoes = { ...nothing, fourteen: [{ is: "open", membershipId: "m1", hostName: "Maya", lastDay: "2027-01-05", asked: null, held: true }] };
+    expect(fourteenLines(open, said, member)).toEqual([{ words: [`${MEMBER_WORDS.fourteenFor("2027-01-05", null, "on the membership's page")} `, ...MEMBER_WORDS.fourteenWhat("Maya", true)], then: "If you want that, do it first, on the membership's page.", membershipId: "m1" }]);
+    expect(fourteenLines(open, said, member)[0].words[0]).toBe('"Cancel within 14 days" is for a new membership, until the end of Jan 5, 2027 (UTC). ');
+    // A request the helper is finishing, for a host who may not be named.
+    const finishing: WhatDeletingDoes = { ...nothing, fourteen: [{ is: "open", membershipId: "m1", hostName: null, lastDay: "2027-01-05", asked, held: false }] };
+    expect(fourteenLines(finishing, said, member)).toEqual([
+      { words: [`${MEMBER_WORDS.fourteenFor("2027-01-05", asked, "on the membership's page")} `, ...MEMBER_WORDS.fourteenWhat("your host", false)], then: "Wait until the membership's page shows it finished. Deleting now ends the membership the ordinary way.", membershipId: "m1" },
+    ]);
+    // A request a rule stops for now: the membership page's own sentence with the rule's, and where to write.
+    const stopped: WhatDeletingDoes = { ...nothing, fourteen: [{ is: "stopped", asked: written, blockedBy: FOURTEEN_DAYS_TERMS.bank, blockedWhy: "bank" }] };
+    expect(fourteenLines(stopped, said, member)).toEqual([{ words: [MEMBER_WORDS.fourteenBlocked(written, FOURTEEN_DAYS_TERMS.bank)], then: `Deleting your account does not finish it. Write to ${SUPPORT_EMAIL} about it.`, membershipId: null }]);
+  });
+
+  // A made-up German: its entries stand in another order than the English ones, and so do the blanks inside them.
+  const TERMS_DE = translated(DELETE_ACCOUNT_TERMS, {
+    members: [DELETE_ACCOUNT_TERMS.members, "{count, plural, one {# Mitglied wird} other {# Mitglieder werden}} informiert, und deine Mitgliedschaft endet."],
+    call: [DELETE_ACCOUNT_TERMS.call, "Am <when></when> fällt dein Gespräch mit {name} aus. Niemand zahlt dafür."],
+    earningsReady: [DELETE_ACCOUNT_TERMS.earningsReady, "Noch nicht abgeholt: {waiting} noch nicht bereit und {ready} bereit."],
+    lead: [DELETE_ACCOUNT_TERMS.lead, "Für immer: dein Konto bei {app} wird gelöscht."],
+    "wiped.0": [DELETE_ACCOUNT_TERMS.wiped[0], "Wir entfernen deinen Namen binnen {days, plural, one {# Tag} other {# Tagen}}."],
+    fourteenStopped: [DELETE_ACCOUNT_TERMS.fourteenStopped, "Schreib an {supportEmail}: Löschen schließt es nicht ab."],
+  });
+  const WORDS_DE = translated(DELETE_ACCOUNT_WORDS, { yourCustomer: [DELETE_ACCOUNT_WORDS.yourCustomer, "deinem Kunden"], title: [DELETE_ACCOUNT_WORDS.title, "Mein Konto löschen"] });
+  const german = deleteSaid({ ...ENGLISH_DELETE, words: WORDS_DE, terms: TERMS_DE, yourHost: "deinem Host", password: "Passwort" }, "de");
+
+  it("a translated sentence may put its moment, its count and its blanks elsewhere; a sentence that waits stays English", () => {
+    expect([german.title, german.link, german.passwordLabel]).toEqual(["Mein Konto löschen", "Mein Konto löschen", "Passwort"]);
+    expect(german.lead).toBe(`Für immer: dein Konto bei ${APP_NAME} wird gelöscht.`);
+    expect(german.call("Maya", when)).toEqual(["Am ", { time: "2026-12-04T18:00:00.000Z" }, " fällt dein Gespräch mit Maya aus. Niemand zahlt dafür."]);
+    expect([german.members(1), german.members(3)]).toEqual(["1 Mitglied wird informiert, und deine Mitgliedschaft endet.", "3 Mitglieder werden informiert, und deine Mitgliedschaft endet."]);
+    expect(german.earnings("$29.36", "$31.16", true)).toBe("Noch nicht abgeholt: $31.16 noch nicht bereit und $29.36 bereit.");
+    expect(german.wiped[0]).toBe("Wir entfernen deinen Namen binnen 30 Tagen.");
+    expect(german.fourteenStopped("support@connect.example")).toBe("Schreib an support@connect.example: Löschen schließt es nicht ab.");
+    // Waiting: English, with its count read the English way.
+    expect([german.requests(1), german.requests(0)]).toEqual(["1 request that is waiting is ended.", "0 requests that are waiting are ended."]);
+    expect(german.wiped.slice(1)).toEqual(said.wiped.slice(1));
+    expect(german.earnings("$29.36", "$31.16", false)).toBe(said.earnings("$29.36", "$31.16", false));
+  });
+
+  it("a stand-in for a name follows the language of the sentence it stands in", () => {
+    // The call's sentence is translated: the reader's own stand-ins.
+    expect([german.callOther("host"), german.callOther("customer")]).toEqual(["deinem Host", "deinem Kunden"]);
+    // The membership's sentence still waits: the English stand-in, so nobody reads half of each.
+    expect(german.membershipHost).toBe("your host");
+    expect(happensNow({ ...nothing, calls: [{ otherName: null, other: "customer", startsAt: when }], memberships: [{ id: "m1", hostName: null }] }, german).slice(0, 2)).toEqual([
+      ["Am ", { time: "2026-12-04T18:00:00.000Z" }, " fällt dein Gespräch mit deinem Kunden aus. Niemand zahlt dafür."],
+      ["Your membership with your host ends now. Membership time you had paid for and not used is paid back to your card."],
+    ]);
+    // A test server marks what waits: the stand-in inside a marked sentence is the English one.
+    const marked = deleteSaid({ ...ENGLISH_DELETE, words: translated(DELETE_ACCOUNT_WORDS, {}, true), terms: translated(DELETE_ACCOUNT_TERMS, {}, true), yourHost: "‹your host›" }, "de");
+    expect([marked.callOther("host"), marked.callOther("customer"), marked.membershipHost]).toEqual(["your host", "your customer", "your host"]);
+    expect(marked.membership(marked.membershipHost)).toBe("‹Your membership with your host ends now. Membership time you had paid for and not used is paid back to your card.›");
+  });
+
+  it("the lines about the 14 days are said with a member's own sentences in the reader's language", () => {
+    const memberDe = memberSaid({ ...ENGLISH_MEMBER, terms: translated(MEMBER_TERMS, { fourteenBlockedWritten: [MEMBER_TERMS.fourteenBlockedWritten, "Deine Anfrage vom {day} (UTC) ist vermerkt."] }), fourteen: translated(FOURTEEN_DAYS_TERMS, { bank: [FOURTEEN_DAYS_TERMS.bank, "Die Bank prüft eine Zahlung."] }) }, "de");
+    const stopped: WhatDeletingDoes = { ...nothing, fourteen: [{ is: "stopped", asked: written, blockedBy: FOURTEEN_DAYS_TERMS.bank, blockedWhy: "bank" }] };
+    expect(fourteenLines(stopped, german, memberDe)).toEqual([{ words: ["Deine Anfrage vom 2026-12-05 (UTC) ist vermerkt. Die Bank prüft eine Zahlung."], then: `Schreib an ${SUPPORT_EMAIL}: Löschen schließt es nicht ab.`, membershipId: null }]);
+  });
+});
+
+describe("deleting an account: where the sentences stand", () => {
+  const source = (path: string) => readFileSync(path, "utf8");
+  const mine: Area[] = ["delete-account", "delete-account-terms", "delete-account-web-terms", "delete-account-refusals"];
+
+  it("the areas are these objects, hold sentences only, and stand together in the order they were added", () => {
+    expect(mine.map((area) => AREAS[area])).toEqual([DELETE_ACCOUNT_WORDS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WEB_TERMS, DELETE_ACCOUNT_REFUSALS]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([8, 27, 3, 7]);
+    const names = Object.keys(AREAS);
+    expect(names.slice(names.indexOf("delete-account"), names.indexOf("delete-account") + 5)).toEqual([...mine, "paused-account-terms"]);
+  });
+
+  it("what the person goes ahead on stands in the areas a round of translating can leave out, and nowhere else", () => {
+    // That it cannot be undone, what is removed and kept, what happens to money, memberships and calls, the box and the button.
+    const terms = sentencesOf(DELETE_ACCOUNT_TERMS).map((one) => one.english);
+    for (const sentence of [DELETE_WORDS.tick, DELETE_WORDS.button, DELETE_WORDS.general[0], DELETE_WORDS.hostPage, DELETE_WORDS.photo, DELETE_WORDS.signedOut, ...DELETE_WORDS.wiped.slice(1)]) expect(terms, sentence).toContain(sentence);
+    expect(sentencesOf(DELETE_ACCOUNT_WORDS).filter((one) => /cannot be undone|removed|kept|ends|cancelled|paid back|for good/.test(one.english))).toEqual([]);
+  });
+
+  it("each sentence stands once: but for the page's name and one refusal that repeats a label", () => {
+    const found: string[] = [];
+    for (const area of mine) {
+      for (const { name, english } of sentencesOf(AREAS[area])) {
+        for (const other of Object.keys(AREAS) as Area[]) {
+          if (other === area) continue;
+          for (const theirs of sentencesOf(AREAS[other])) if (theirs.english === english) found.push(`${area}.${name} = ${other}.${theirs.name}`);
+        }
+      }
+    }
+    // "Delete my account" is also the last link of the website's account page, in an area the door never reads;
+    // "Please tick the box first." is a refusal here and a label of the identity check (refusals are looked up in their own areas only).
+    expect(found).toEqual(["delete-account.title = account-web.deleteLink", "delete-account-refusals.noTick = id-check.app.tickFirst"]);
+    // No refusal of it stands in another area made for refusals.
+    const others = new Set(refusalAreas().filter((area) => area !== "delete-account-refusals").flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english)));
+    expect(sentencesOf(DELETE_ACCOUNT_REFUSALS).filter((one) => others.has(one.english))).toEqual([]);
+  });
+
+  it("nothing the phone apps are sent names a project, a contribution, a diary or a tip; the website's three sentences are the website's alone", () => {
+    for (const { english } of [...sentencesOf(DELETE_ACCOUNT_WORDS), ...sentencesOf(DELETE_ACCOUNT_TERMS), ...sentencesOf(DELETE_ACCOUNT_REFUSALS)]) expect(english).not.toMatch(/project|contribut|diary|\btips?\b/i);
+    // The door, its address and what makes the sentences for it never read the website's area or its file.
+    for (const file of ["src/lib/app-door/delete-account.ts", "src/app/api/app/account/delete/route.ts", "src/lib/app-door/start.ts", "src/lib/profiles/delete-said.ts", "src/lib/profiles/delete-lines.ts", "src/lib/profiles/deleting.ts", "src/lib/profiles/delete-words.ts"]) {
+      expect(source(file), file).not.toMatch(/delete-account-web-terms"\)|delete-web-terms"|DELETE_ACCOUNT_WEB_TERMS/);
+    }
+    // The apps carry none of these areas: every sentence reaches them through the door.
+    const carried = source("mobile/src/lib/words.ts");
+    for (const piece of ["delete-account", "delete-words", "delete-web-terms", "DELETE_ACCOUNT"]) expect(carried, piece).not.toContain(piece);
+    expect(source("mobile/src/app/delete-account.tsx")).not.toMatch(/useWords|wordsNow/);
+  });
+
+  it("the website's page, its press, the door and its address say them in the reader's language, and write no sentence themselves", () => {
+    const page = source("src/app/account/delete/page.tsx");
+    for (const piece of ['words(await viewerLanguage(), "delete-account").title', "const { said, member } = deleteSaidIn(language);", 'const web = words(language, "delete-account-web-terms");', "happensNow(what, said)", "fourteenLines(what, said, member)", "generalSentences(what, said)", "{web.supportsEnd}", "{web.projectDown}", "{web.projectRemoved}", 'words(language, "delete-account-refusals").noPassword', "{said.back}"]) expect(page, piece).toContain(piece);
+    expect(page).not.toMatch(/DELETE_WORDS|Your project|Your monthly|Back to my account/);
+    const press = source("src/app/account/delete/actions.ts");
+    for (const piece of ["const language = await viewerLanguage();", "refusalSaid(outcome.refused, language)", 'words(language, "delete-account-refusals").failed']) expect(press, piece).toContain(piece);
+    const door = source("src/lib/app-door/delete-account.ts");
+    for (const piece of ["deleteSaidIn(language)", "happensNow(what, said)", "fourteenLines(what, said, member)", 'words(language, "sign-in").accountDeleted']) expect(door, piece).toContain(piece);
+    expect(door).not.toMatch(/DELETE_WORDS/);
+    const address = source("src/app/api/app/account/delete/route.ts");
+    for (const piece of ["deleteAccountFor(asked.person!, asked.language)", 'refuseWith("not_valid", outcome.refused, asked.language)', 'words(asked.language, "delete-account-refusals").off, undefined, asked.language)', 'words(asked.language, "delete-account-refusals").failed, undefined, asked.language)']) expect(address, piece).toContain(piece);
+    // The name of the button that leads to the screen, in the apps' opening answer.
+    expect(source("src/lib/app-door/start.ts")).toContain('deleteAccountLabel: asked.switches.accountDeletion ? words(asked.language, "delete-account").title : null');
+  });
+
+  it("what is saved stays English: the names a removed account leaves behind, and the reason of a deleted account", () => {
+    expect(source("src/lib/profiles/wiped-names.ts")).toContain('export const DELETED_NAME = "A deleted account";');
+    expect(source("src/lib/profiles/wiped-names.ts")).toContain('export const DELETED_PROJECT = "A deleted project";');
+    expect(source("src/lib/profiles/closing.ts")).toContain('export const DELETED_BY_OWNER = "Deleted by its owner.";');
   });
 });

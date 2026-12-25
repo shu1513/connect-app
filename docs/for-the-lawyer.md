@@ -7487,6 +7487,21 @@ nobody but the founder can see any of it):**
   sentences read the same as three of `tip-terms` and are kept apart, because each agreed
   wording has its own version. If a person reads the recorded wording in a translation and
   ticks, which text did they agree to?
+- 60. Deleting an account (piece 4i), groups `delete-account-terms` (27 sentences,
+  `src/lib/profiles/delete-words.ts`, lines 88 to 153) and `delete-account-web-terms` (3
+  sentences, `src/lib/profiles/delete-web-terms.ts`, website only: contributions and a
+  project): what is removed at once, what is kept and for how long, what happens to calls
+  still to come, to a membership and its members, to earnings not yet collected and to a
+  request under "Cancel within 14 days", the tick and the button of the step that cannot
+  be undone. Nothing is recorded when "Delete my account for good" is pressed. The same
+  two questions as for point 43.
+- 61. A paused account (piece 4i), group `paused-account-terms` (21 sentences,
+  `src/lib/safety/paused-words.ts`, lines 36 to 64, website only): what a paused person
+  can still do, the reason of the pause as a person reads it (five saved reasons and the
+  twelve rule titles, looked up; the record keeps its English), and how to say it was a
+  mistake. A reason the founder typed is shown as she typed it. The twelve rule titles also
+  stand in the rules of the terms: once translated, a reader sees a rule's title in their
+  language beside English terms. Is that acceptable until the legal pages are translated?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
