@@ -838,7 +838,9 @@ async function main() {
       type Handed = { allTimeCents?: number; calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>>; kept: Array<Record<string, unknown>> };
       const handedTo = (raw: string): Handed | null => {
         const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
-        const from = data.indexOf('{"calls":[');
+        // The calendar is handed its words first since plans/171, piece 2d (`"said":{…}`), then the calls.
+  const calls = data.indexOf('"calls":[');
+  const from = calls < 0 ? -1 : data[calls - 1] === "{" ? calls - 1 : data.lastIndexOf('{"said":{', calls);
         if (from < 0) return null;
         let depth = 0;
         let inWords = false;
@@ -1039,7 +1041,7 @@ async function main() {
         const ownOf = (id: string) => handed?.own.find((one) => one.id === id);
         check("someone who has nothing but requests of their own gets the calendar, with no call on it, and no welcome line", home.html.includes("data-calendar") && handed?.calls.length === 0 && !home.html.includes("data-welcome") && !home.html.includes("data-next-call"));
         const one = ownOf(waits.id);
-        check("it is handed her waiting request: the host's name as on her page, the time, how it stands, where it stands (plans/141), and nothing else", Boolean(one) && Object.keys(one!).sort().join() === "answerBy,endsAt,id,name,stage,startsAt,words" && one!.stage === "waiting" && one!.answerBy === null && one!.name === asked.displayName && one!.startsAt === waits.startsAt.toISOString() && one!.endsAt === waits.endsAt.toISOString() && one!.words === "waiting for the host's answer", JSON.stringify(one ?? null));
+        check("it is handed her waiting request: the host's name as on her page, the time, how it stands, where it stands (plans/141), and nothing else", Boolean(one) && Object.keys(one!).sort().join() === "answerBy,endsAt,id,name,stage,standing,startsAt,words" && (one as { standing?: string }).standing === "waiting" && one!.stage === "waiting" && one!.answerBy === null && one!.name === asked.displayName && one!.startsAt === waits.startsAt.toISOString() && one!.endsAt === waits.endsAt.toISOString() && one!.words === "waiting for the host's answer", JSON.stringify(one ?? null));
         check("also one that waits for her card, and a member's booking that waits for its month's payment", ownOf(atCard.id)?.words === "card details needed to send it" && ownOf(paying.id)?.words === "this month's payment is being taken; open it to finish the booking", `${ownOf(atCard.id)?.words} | ${ownOf(paying.id)?.words}`);
         // (plans/141-requests-on-the-home-page.md: a request the host declined stays in the list "My requests" for 24 hours, and is never on the calendar.)
         const endedRow = home.html.match(new RegExp(`<li[^>]*data-own-ended="${ended.id}"[\\s\\S]*?</li>`))?.[0] ?? "";

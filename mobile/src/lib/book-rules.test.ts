@@ -1,4 +1,4 @@
-import { approveOf, bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, nowBox, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
+import { approveOf, bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, nowBox, nowLength, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -186,6 +186,10 @@ describe("the card on the same screen as the request, with no box to tick (plans
     expect(isCards({ ...cards, cards: [], said: "Card removed." })).toBe(true);
     expect(isCards({ ...cards, cards: [{ ...cards.cards[0], first: undefined }] })).toBe(false);
     expect(isCards({ ...cards, remove: undefined })).toBe(false);
+    // What a screen reader says for a card's buttons: left out by an older server, and taken only whole.
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: { useFirst: "Use first: Visa ending 4242", remove: "Remove: Visa ending 4242" } }] })).toBe(true);
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: { useFirst: "Use first: Visa ending 4242" } }] })).toBe(false);
+    expect(isCards({ ...cards, cards: [{ ...cards.cards[0], says: "Remove" }] })).toBe(false);
   });
 });
 
@@ -458,6 +462,21 @@ describe("a call now with no length (plans/85)", () => {
     expect(isBookSummary({ ...nowSummary, payAfter: true })).toBe(true);
     expect(isBookSummary({ ...nowSummary, payAfter: false })).toBe(false);
     expect(isBookSummary({ ...nowSummary, payAfter: "yes" })).toBe(false);
+  });
+});
+
+describe("the length of a call right now, in words (plans/171, piece 2j)", () => {
+  it("is the server's own, in the reader's language, and the summary is still a summary with it", () => {
+    expect(isBookSummary({ ...nowSummary, length: "30 Minuten" })).toBe(true);
+    expect(nowLength({ ...nowSummary, length: "30 Minuten" } as never)).toBe("30 Minuten");
+  });
+
+  it("is not there for a server from before, for words that are no words, or for a call with a time", () => {
+    expect(nowLength(null)).toBeNull();
+    expect(nowLength(nowSummary as never)).toBeNull();
+    expect(nowLength({ ...nowSummary, length: "  " } as never)).toBeNull();
+    expect(nowLength({ ...nowSummary, length: 30 } as never)).toBeNull();
+    expect(nowLength({ ...summary, length: "30 Minuten" } as never)).toBeNull();
   });
 });
 

@@ -5,8 +5,42 @@
  *
  * Plain words and plain rules, in the folder the phone apps read too, so the website and the apps can never say it
  * differently. Nothing here decides who may be told: whoever draws these has been handed the numbers already.
+ *
+ * The two lines are said in the reader's language (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
+ * 2k): their sentences are `WE_TALKED_WORDS`, the area "we-talked", and whoever draws them hands the sentences as
+ * said to the reader, and the reader's language. What only a host reads on her own pages (a person's row, "Sam's
+ * page", what he paid, her folded notes) is still built here in English, and moves with part 3.
  */
+import { ENGLISH } from "./languages";
 import { moneyText } from "./money";
+import { say } from "./say";
+
+/**
+ * The sentences of the two lines. Sentences only: the functions that fill one stand below.
+ *
+ * `times`: how many calls the two had (never 0). "once" and "twice" are said as a person would. `month`: a month
+ * as the reader's language writes it, with its year when that is not this year ("March", "March 2025"). `day`: a
+ * day the same way ("Dec 2", "Dec 2, 2025").
+ */
+export const WE_TALKED_WORDS = {
+  /** Beside the two photos, which say who "we" are. */
+  weTalked: "{times, plural, one {We talked once} =2 {We talked twice} other {We talked # times}}",
+  /** Where no two photos stand beside the line: the other person by name. */
+  namedTalked: "{times, plural, one {{name} and I talked once} =2 {{name} and I talked twice} other {{name} and I talked # times}}",
+  since: "Since {month}",
+  lastTime: "Last time {day}",
+  /** The first line whole, from the second call on: "We talked 7 times · Since March". */
+  line: "{talked} · {since}",
+} as const;
+
+export type WeTalkedWords = typeof WE_TALKED_WORDS;
+
+/**
+ * Who reads: their language, their time zone, and how their device writes a date in that language (`locale`, where
+ * it has a way of its own: an Austrian phone that reads German). An English reader's dates are American, as they
+ * always were here, whatever the device.
+ */
+export type TalkedReader = { language: string; timeZone?: string; locale?: string };
 
 /** How often and when two people have talked, as it is handed to a page: by the rule of "People I have talked to". */
 export type Talked = {
@@ -18,7 +52,7 @@ export type Talked = {
   lastAt: string | null;
 };
 
-/** "once", "twice", "3 times". */
+/** "once", "twice", "3 times": for a person's row on a host's own page (`rowWords`), which is still English. */
 export function timesWords(times: number): string {
   return times === 1 ? "once" : times === 2 ? "twice" : `${times} times`;
 }
@@ -33,30 +67,52 @@ export function photosTogether(times: number, ownPhotoId: string | null | undefi
 }
 
 /** "We talked 7 times", or with a name, where no photos say who "we" are: "Sam and I talked 7 times". */
-export function talkedWords(times: number, name: string | null): string {
-  return `${name ? `${name} and I` : "We"} talked ${timesWords(times)}`;
+export function talkedWords(words: Pick<WeTalkedWords, "weTalked" | "namedTalked">, times: number, name: string | null, language: string): string {
+  return name ? say(words.namedTalked, { times, name }, language) : say(words.weTalked, { times }, language);
 }
 
-const partOf = (moment: Date, timeZone: string | undefined, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(moment);
-const yearOf = (moment: Date, timeZone: string | undefined) => partOf(moment, timeZone, { year: "numeric" });
+/**
+ * How a date inside one of these sentences is written. English the American way, to the letter as before. Another
+ * language its own way, but only once its sentence is translated: while the sentence still waits in English, its
+ * date is English too, so nobody reads "Since März" (the same rule as a person's average, ./small-words.ts).
+ */
+function dateWay(said: string, english: string, reader: TalkedReader): string {
+  if (reader.language === ENGLISH || said.includes(english)) return "en-US";
+  return reader.locale ?? reader.language;
+}
+
+function partOf(moment: Date, way: string, timeZone: string | undefined, options: Intl.DateTimeFormatOptions): string {
+  try {
+    return new Intl.DateTimeFormat(way, { ...options, timeZone }).format(moment);
+  } catch {
+    // A device that does not know this language's dates: the American way, which every device knows.
+    return new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(moment);
+  }
+}
+/** The year a moment falls in, where the reader is: only ever compared, never shown. */
+const yearOf = (moment: Date, timeZone: string | undefined) => new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(moment);
 
 /** "Since March"; with its year when the first call was not in this year: "Since March 2025" (the founder: no dot before the year). */
-export function sinceWords(firstAt: Date, now: Date, timeZone?: string): string {
-  const month = partOf(firstAt, timeZone, { month: "long" });
-  const year = yearOf(firstAt, timeZone);
-  return `Since ${month}${year === yearOf(now, timeZone) ? "" : ` ${year}`}`;
+export function sinceWords(words: Pick<WeTalkedWords, "since">, firstAt: Date, now: Date, reader: TalkedReader): string {
+  const thisYear = yearOf(firstAt, reader.timeZone) === yearOf(now, reader.timeZone);
+  const month = partOf(firstAt, dateWay(words.since, WE_TALKED_WORDS.since, reader), reader.timeZone, thisYear ? { month: "long" } : { month: "long", year: "numeric" });
+  return say(words.since, { month }, reader.language);
 }
 
-/** A call's day, "Dec 2"; with its year when that was not in this year: "Dec 2, 2025". */
-export function callDayWords(at: Date, now: Date, timeZone?: string): string {
-  const day = partOf(at, timeZone, { month: "short", day: "numeric" });
-  const year = yearOf(at, timeZone);
-  return `${day}${year === yearOf(now, timeZone) ? "" : `, ${year}`}`;
+/** A day as `way` writes it, "Dec 2"; with its year when that was not in this year: "Dec 2, 2025". */
+function dayIn(way: string, at: Date, now: Date, timeZone: string | undefined): string {
+  const thisYear = yearOf(at, timeZone) === yearOf(now, timeZone);
+  return partOf(at, way, timeZone, thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** A call's day, "Dec 2"; with its year when that was not in this year: "Dec 2, 2025". It stands alone, over a note or a video, so it follows the reader's language as every date on a page does. */
+export function callDayWords(at: Date, now: Date, reader: TalkedReader): string {
+  return dayIn(reader.language === ENGLISH ? "en-US" : (reader.locale ?? reader.language), at, now, reader.timeZone);
 }
 
 /** "Last time Dec 2"; with its year when that was not in this year: "Last time Dec 2, 2025". */
-export function lastTimeWords(lastAt: Date, now: Date, timeZone?: string): string {
-  return `Last time ${callDayWords(lastAt, now, timeZone)}`;
+export function lastTimeWords(words: Pick<WeTalkedWords, "lastTime">, lastAt: Date, now: Date, reader: TalkedReader): string {
+  return say(words.lastTime, { day: dayIn(dateWay(words.lastTime, WE_TALKED_WORDS.lastTime, reader), lastAt, now, reader.timeZone) }, reader.language);
 }
 
 /**
@@ -76,6 +132,7 @@ export type NotesWith = { lasting: string | null; calls: CallNote[] };
 export type LatestNote = { text: string; callAt: string | null };
 
 /** Over the calls of her notes that stand folded away: "1 earlier call", "4 earlier calls" (rule 11). */
+// plans/171, part 3: a host's screen, moved later.
 export const earlierCallsWords = (count: number): string => `${count} earlier ${count === 1 ? "call" : "calls"}`;
 
 /** How many calls of her notes about a person stand open; the rest are behind "4 earlier calls". */
@@ -85,9 +142,10 @@ export const CALL_NOTES_OPEN = 3;
  * The first line whole: "We talked 7 times · Since March". "Since" follows from the second call on: after one call
  * it would only say the month of "Last time" again.
  */
-export function talkedLine(talked: Talked, name: string | null, now: Date, timeZone?: string): string {
-  const since = talked.times > 1 && talked.firstAt ? ` · ${sinceWords(new Date(talked.firstAt), now, timeZone)}` : "";
-  return `${talkedWords(talked.times, name)}${since}`;
+export function talkedLine(words: Pick<WeTalkedWords, "weTalked" | "namedTalked" | "since" | "line">, talked: Talked, name: string | null, now: Date, reader: TalkedReader): string {
+  const said = talkedWords(words, talked.times, name, reader.language);
+  if (talked.times <= 1 || !talked.firstAt) return said;
+  return say(words.line, { talked: said, since: sinceWords(words, new Date(talked.firstAt), now, reader) }, reader.language);
 }
 
 /**
@@ -95,6 +153,7 @@ export function talkedLine(talked: Talked, name: string | null, now: Date, timeZ
  * founder, 23 December 2026: "Show what he paid", "with tips and membership". One number and no list of what it is
  * made of, so the phone apps, which are told nothing about a tip, say the same as the website.
  */
+// plans/171, part 3: a host's screen, moved later.
 export const paidWords = (name: string, cents: number): string => `${name} paid ${moneyText(cents)} in total`;
 
 /**
@@ -104,12 +163,14 @@ export const paidWords = (name: string, cents: number): string => `${name} paid 
 export const personPage = (personId: string): string => `/contacts/${encodeURIComponent(personId)}`;
 
 /** The link to that page beside a call: "Sam's page". */
+// plans/171, part 3: a host's screen, moved later.
 export const pageWords = (name: string): string => `${name}'s page`;
 
 /**
  * A person's row on "People I have talked to" (rule 18): "Talked 7 times", and where they stand with her
  * membership in a word or two, when there is something between the two: "Talked 7 times · Member".
  */
+// plans/171, part 3: a host's screen, moved later.
 export function rowWords(times: number, standing: string | null): string {
   return `Talked ${timesWords(times)}${standing ? ` · ${standing}` : ""}`;
 }

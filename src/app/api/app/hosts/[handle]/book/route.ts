@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { bookSummaryFor } from "@/lib/app-door/booking";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -29,7 +29,7 @@ import { publicProfile } from "@/lib/profiles/profiles";
  * call, that the box about the card was ticked. Nothing is held or charged by either address.
  *
  * The summary's sentences, and the door's own refusals, are said in the language the app asked in (plans/171,
- * piece 2g). What booking itself refuses with is sent as it comes, in English, until piece 2h of that plan.
+ * piece 2g). So is what booking itself refuses with: each refusal knows its sentence (piece 2h).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/book">) {
   const asked = await appRequest(request, "active");
@@ -90,7 +90,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 async function send(
   me: { id: string; name: string; email: string },
   handle: string,
-  /** The asker's language, for the door's own refusals. */
+  /** The asker's language, for the door's own refusals and for booking's. */
   language: Language,
   given: { savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number }; /** `part` was sent where the apps may not book with member time. */ partOff?: boolean; /** With member time and the rest by card (plans/169): what the member was shown. */ part?: { memberMinutes: number; cardCents: number } | null },
 ): Promise<Response> {
@@ -158,7 +158,7 @@ async function send(
     // No request with this key was made. After one of the booking's own refusals that is certain, and the sentence
     // says why. After anything else (the database, Stripe, the unforeseen) the answer is "it cannot be told".
     if (!(error instanceof BookingError)) return notKnown();
-    // (Booking's own sentence, as it comes: English until plans/171, piece 2h.)
-    return refuse("not_valid", error.message);
+    // Booking's own sentence, in the asker's language.
+    return refuseWith("not_valid", error, language);
   }
 }

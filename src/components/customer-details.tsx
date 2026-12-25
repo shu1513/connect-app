@@ -3,7 +3,8 @@ import { AboutCustomer } from "@/components/about-customer";
 import { AddNote, LatestNote } from "@/components/latest-note";
 import { WeTalkedLines } from "@/components/we-talked";
 import { type CustomerDetails } from "@/lib/home/rules";
-import { pageWords, personPage, photosTogether } from "@/lib/home/we-talked";
+import { ENGLISH } from "@/lib/home/languages";
+import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
@@ -51,7 +52,8 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
       )}
       {!first && (
         <div className="mt-1" data-customer-before={about.callsBefore}>
-          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} />
+          {/* plans/171, part 3: a host's screen, moved later. */}
+          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />
         </div>
       )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}

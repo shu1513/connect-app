@@ -30,14 +30,13 @@ export const CALENDAR = {
 
 /**
  * The short grid drawn when the days in view hold nothing (plans/76-empty-week-grid.md): daytime hours only, rows
- * lower than usual, and a small box in the middle with these words and one button. A host with a link to share
- * gets "Share my link" in it; everybody else gets "Find a host".
+ * lower than usual, and a small box in the middle with a few words and one button. A host with a link to share
+ * reads only the words; everybody else gets "Find a host". (The words, "Nothing booked this week", are with the
+ * calendar's other sentences since plans/171, piece 2d: ./home-calendar-words.ts. The button is the search page's name.)
  */
 export const EMPTY_GRID = {
   hours: { from: 9, to: 17 },
   hourPixels: 40,
-  words: "Nothing booked this week",
-  findHost: "Find a host",
 } as const;
 
 /** A day as the address carries it, "2026-11-23", or null when it is not a real day. */
@@ -226,7 +225,16 @@ export type Ask = { startsAt: string; endsAt: string; count: number };
  * sent; "paying": a member's month is being paid). `answerBy`: for a call asked for right now that waits, until when
  * the host may answer.
  */
-export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; stage: "card" | "waiting" | "paying"; answerBy: string | null };
+export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; /** How it stands, by name, for the sentence the calendar says in the reader's language; null where it has no such sentence yet (see `OwnStanding`). */ standing: OwnStanding | null; stage: "card" | "waiting" | "paying"; answerBy: string | null };
+
+/**
+ * How a request the person sent stands, by a name the code reads (plans/171, piece 2d): its card was not saved
+ * ("card"), it waits for the host's answer ("waiting"), or it is for a time the host keeps for the person and
+ * needs a card to be booked ("keptCard"). The calendar says each as a whole sentence in the reader's language
+ * (./home-calendar-words.ts). The server's English words (`words`) stay beside it: a phone app built before
+ * this says them, and so does every screen for a standing that has no name here (a member's booking: part 4).
+ */
+export type OwnStanding = "card" | "waiting" | "keptCard";
 
 /**
  * A time this host is keeping for one person and that is still open (plans/56), a time she proposed in place of a
@@ -288,6 +296,8 @@ export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; 
  *   when no call of hers is in view.
  *
  * Null when there is nothing to say at all.
+ *
+ * plans/171, part 3: a host's screen, moved later. Only someone who hosts or has earned reads this line.
  */
 export function totalWords(
   total: HostedTotal | null,

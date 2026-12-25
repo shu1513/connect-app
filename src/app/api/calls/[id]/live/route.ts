@@ -1,5 +1,7 @@
 import { liveFor } from "@/lib/call-page/live";
+import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
+import { words } from "@/words/areas";
 
 /**
  * Where a call stands, from our own record (no call to Stripe). The call page
@@ -10,9 +12,10 @@ import { getUser } from "@/lib/session";
  */
 export async function GET(_request: Request, ctx: RouteContext<"/api/calls/[id]/live">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  // (The two refusals are sentences of the call's page, in the language of that page.)
+  if (!user) return Response.json({ error: words(await viewerLanguage(), "door").not_signed_in }, { status: 401 });
   const { id } = await ctx.params;
   const live = await liveFor(user.id, id);
-  if (!live) return Response.json({ error: "Call not found." }, { status: 404 });
+  if (!live) return Response.json({ error: words(await viewerLanguage(), "call").notFound }, { status: 404 });
   return Response.json(live, { headers: { "cache-control": "no-store" } });
 }

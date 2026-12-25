@@ -6,7 +6,7 @@ import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../../src/lib/home/say";
 import { BookingHeading } from "@/hosts/heading";
 import { RequestBox } from "@/hosts/request-box";
-import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
+import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, nowLength, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
@@ -437,16 +437,19 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
 function When({ summary }: { summary: Ready }) {
   const colors = useColors();
   const book = useWords("booking");
+  const hostPage = useWords("host-page");
   const language = useLanguage();
   if (summary.kind === "now") {
     // No length to show: the call goes on until one of the two ends it (plans/85-call-now-pay-after.md).
     if (summary.payAfter) return null;
     return (
-      // plans/171, piece 2j: "Call now", moved later. Its two words here are English until then.
+      // "Length" is the word her page has over the same choice (the area "host-page"); the length in words comes
+      // from the server, in the reader's language (plans/171, piece 2j). Only a server from before that piece sends
+      // none: the screen then writes it as it always did, like the rest of what such a server sends.
       <View>
-        <Text style={[styles.label, { color: colors.soft }]}>Length</Text>
+        <Text style={[styles.label, { color: colors.soft }]}>{hostPage.nowLength}</Text>
         <Words>
-          <Text style={styles.bold}>{summary.minutes} minutes</Text>
+          <Text style={styles.bold}>{nowLength(summary) ?? `${summary.minutes} minutes`}</Text>
         </Words>
       </View>
     );

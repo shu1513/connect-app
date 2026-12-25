@@ -2,8 +2,11 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
 import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
-import { photosTogether } from "../../../src/lib/home/we-talked";
+import { say } from "../../../src/lib/home/say";
+import { ENGLISH } from "../../../src/lib/home/languages";
+import { photosTogether, WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -21,6 +24,8 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  * place of "7 calls before" (with the customer's name where the two photos do not stand beside the call), and her
  * latest note. `box`: in the box of one call, which opens only on her press, that note stands open, and "Sam's
  * page" leads to the screen about the customer.
+ *
+ * plans/171, part 3: a host's screen, moved later.
  */
 export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
@@ -36,7 +41,8 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
           </Text>
         ) : null}
         {top ? <Text style={[styles.small, { color: colors.soft }]}>{top}</Text> : null}
-        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} />}
+        {/* plans/171, part 3: a host's screen, moved later. */}
+        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />}
         {about.latestNote ? <LatestNote title={NOTE_PAGE_WORDS.about(name)} note={about.latestNote} open={box} /> : null}
         {box && !about.latestNote && about.person ? <AddNote person={about.person} onPerson={onPerson} /> : null}
         {(box || link) && about.person ? <PersonLink person={about.person} name={name} onPerson={onPerson} /> : null}
@@ -81,12 +87,19 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
  * `onOpen`: a press anywhere on the row leads to the call (its own page: paying, cancelling, the room) or, once it
  * is over, to its results; a small grey "›" at the end says so (`RowPress`). `box`: the row is all of a box about this one
  * call; `onPerson`: what leads from there to the screen about its customer.
+ *
+ * Its own words are said in the language in effect (plans/171, piece 2d: the areas "home-calendar" and "home"), in
+ * the calendar's list and box and in the Calls place alike. What only the call's host reads (what it earned, and
+ * the lines about the customer) stays English until part 3.
  */
 export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, box = false, onPerson, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; box?: boolean; onPerson?: (person: string) => void; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
-  const facts = [lengthOf(call), call.payment, (call.sayHosting ?? call.hosting) ? "I host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
+  const language = useLanguage();
+  const words = useWords("home-calendar");
+  const home = useWords("home");
+  const facts = [lengthOf(call, home, language), call.payment, (call.sayHosting ?? call.hosting) ? home.hosting : null, call.open && !call.finished ? words.openNow : null, status ?? (call.finished ? words.finished : null)].filter(Boolean).join(" · ");
   return (
-    <RowPress onPress={onOpen} label={call.finished ? `Details of my call with ${call.name}` : `Open my call with ${call.name}`} style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
+    <RowPress onPress={onOpen} label={say(call.finished ? words.detailsOfCall : words.openCall, { name: call.name }, language)} style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
       {/* The two photos side by side, for a host and a customer who have talked before (plans/164, rule 3). */}
       {call.about?.ownPhotoId && call.photoId && photosTogether(call.about.callsBefore, call.about.ownPhotoId, call.photoId) ? <TwoPhotos ownPhotoId={call.about.ownPhotoId} photoId={call.photoId} name={call.name} small /> : <Photo photoId={call.photoId} name={call.name} small />}
       <View style={styles.rowWords}>
@@ -96,6 +109,7 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request, wherever the photo is. */}
         <Accounts accounts={call.accounts} />
         <Text style={[styles.small, { color: colors.soft }]}>{facts}</Text>
+        {/* plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone. */}
         {call.earned ? (
           <Text style={[styles.small, styles.bold, { color: colors.text }]}>
             You earned {call.earned.text}

@@ -5,14 +5,17 @@ import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings"
 import { CalendarError } from "@/lib/booking/calendar";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
 import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
-import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
+// plans/171, part 3: a host's screen, moved later. (Accepting, declining and proposing are the host's steps: what they are refused with is said in English.)
 function problem(error: unknown): string {
   if (error instanceof BookingError || error instanceof CalendarError) return error.message;
   console.error("[bookings] action failed", error);
@@ -24,15 +27,22 @@ function origin(formData: FormData, bookingId: string): string {
   return backTo(formData.get("from"), bookingId);
 }
 
+/**
+ * "Cancel request", the customer's own step. What it has to say travels to the next page in its address, already
+ * in the reader's language (plans/171, piece 2i): the home page need not know the request's sentences, and what
+ * cancelling is refused with may hold a name or a number, which cannot be said again from finished English.
+ */
 export async function takeBackAction(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await takeBack({ bookingId: id, customerId: user.id, now: new Date() });
-    notice = REQUEST_WORDS.takenBack;
+    notice = words(language, "request").takenBack;
   } catch (error) {
-    notice = problem(error);
+    if (!(error instanceof BookingError)) console.error("[bookings] action failed", error);
+    notice = error instanceof BookingError ? refusalSaid(error, language) : words(language, "request-refusals").wentWrong;
   }
   // Back to the page the button was on: the home page's list of requests (plans/141), or the request's own page.
   redirect(withNotice(origin(formData, id), notice));

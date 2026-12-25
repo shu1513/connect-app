@@ -22,13 +22,16 @@ import { SuggestedHosts } from "@/components/suggested-hosts";
 import { MakeSuggestions } from "@/components/suggestions-watch";
 import { RowLink } from "@/components/row-link";
 import { warm } from "@/components/warm-ui";
+import { nowSaid } from "@/lib/booking/now-said";
 import { nowSlideOf } from "@/lib/booking/now-slide";
+import { askingSaid, nowWaitWords } from "@/lib/booking/now-words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
 import { INVITE_WORDS } from "@/lib/booking/proposal-words";
+import { homeCalendarSaid, slotStripSaid } from "@/lib/home/home-calendar-words";
 import { minutesSaid, noCallWords, seeAllSaid } from "@/lib/home/home-words";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
@@ -46,14 +49,14 @@ import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/reques
 import { moreFeedAction } from "./posts/actions";
 import { WritePost } from "./h/[handle]/write-post";
 import { continueMemberAction, takeBackAction } from "./bookings/[id]/actions";
-import { NowWaiting } from "./bookings/[id]/now-waiting";
+import { NowWaiting } from "@/components/now-waiting";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { SlotStrip } from "@/components/slot-strip";
 import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { openRequestPath } from "@/lib/booking/request-onward";
-import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { cancelQuestion } from "@/lib/home/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
 import { AboutPop } from "@/components/about-pop";
@@ -200,16 +203,21 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   // The reader's language (plans/171, part 2). The page's own sentences are said in it: the search box's and
   // "Suggested hosts" (piece 2b), and the greeting, the card of the next call, "Upcoming calls", "My requests", the
-  // green row and "Hosts I follow" (piece 2c, `said`). What stays English below says why, each at its place: the
-  // calendar (piece 2d), what only a host reads (part 3), member time, the refund row and the diary (part 4).
+  // green row and "Hosts I follow" (piece 2c, `said`), the calendar (piece 2d), and the wait of a call asked for
+  // right now (piece 2j). What stays English below says why, each at its place: what only a host reads (part 3),
+  // member time, the refund row and the diary (part 4).
   const language = await viewerLanguage();
   const search = words(language, "search");
   const said = words(language, "home");
   const small = words(language, "small");
+  // The wait of a call asked for right now, in a row of "My requests" (piece 2j, the area "call-now").
+  const callNow = nowSaid(language);
+  const waitWords = (({ theyHave, theirTimeUp, keepOpen, row }) => ({ theyHave, theirTimeUp, keepOpen, row }))(nowWaitWords(callNow, "website"));
   // A notice travels in the address as finished English. Where it is one of this page's own sentences it is said
   // again in the reader's language: so far the two after the X on a suggested host. None of the sentences of the
-  // area "home" travels as a notice. A notice another page's step sent here (a request taken back, a follow) is
-  // shown as it came until that page's piece says it again here.
+  // area "home" travels as a notice. A notice another page's step sent here is shown as it came: a request taken
+  // back and how a request ended are written in the reader's language before they travel (piece 2i), as a follow
+  // is (piece 2f).
   // (With the request box's sentences since piece 2g: "Your request was sent." lands here after a request.)
   const again = saidAgain(
     [
@@ -219,6 +227,8 @@ export default async function HomePage(props: PageProps<"/">) {
     {},
     language,
   );
+  // "Cancel request" in a row of "My requests", with the question that names the host: the request's own words.
+  const cancelAsk = (hostName: string) => cancelQuestion(words(language, "request"), hostName, language);
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
@@ -654,9 +664,8 @@ export default async function HomePage(props: PageProps<"/">) {
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="text-base font-bold">{ask.name}</p>
                     {/* A call asked for right now: who is being asked and the countdown, and the way into the call when the host accepts. Any other request: its day and time. */}
-                    {/* plans/171, part 2: the wait of a call asked for right now is moved by piece 2j ("Call now"). */}
                     {ask.answerBy ? (
-                      <NowWaiting plain bookingId={ask.id} respondBy={ask.answerBy} hostName={ask.name} />
+                      <NowWaiting plain bookingId={ask.id} respondBy={ask.answerBy} words={{ asking: askingSaid(callNow, ask.name), ...waitWords }} language={language} />
                     ) : (
                       <p>
                         <LocalTime iso={ask.startsAt} />
@@ -679,8 +688,8 @@ export default async function HomePage(props: PageProps<"/">) {
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
                       {/* Small grey text, not a button, and a question first (the founder, 16 December 2026). */}
-                      {/* plans/171, part 2: "Cancel request" and its question are the request's own words, moved by piece 2i. */}
-                      <CancelRequestLink label={REQUEST_WORDS.takeBack} sure={{ title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo }} />
+                      {/* "Cancel request" and its question are the request's own words (plans/171, piece 2i; the area "request"). */}
+                      <CancelRequestLink label={cancelAsk(ask.name).label} sure={cancelAsk(ask.name)} />
                     </form>
                   ) : ask.stage === "card" ? (
                     // The card step is on the request's old page, which Stripe leads back to as well.
@@ -699,7 +708,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   {/* Only where there is room beside the request, as on a host's list of requests: on a phone the row would only get taller. Not for a call asked for right now. */}
                   {ownWeeks && !ask.answerBy && (
                     <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
-                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} />
+                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} said={slotStripSaid(language, words(language, "home-calendar"))} />
                     </div>
                   )}
                 </li>
@@ -725,11 +734,11 @@ export default async function HomePage(props: PageProps<"/">) {
       {hasCalendar && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>{said.calendar}</h2>
-          {/* plans/171, part 2: the calendar itself, with its box and its list, is moved by piece 2d. */}
+          {/* The calendar's own sentences, in the reader's language (plans/171, piece 2d). What only a host reads on it stays English until part 3. */}
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
-            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
+            <CallsCalendar said={homeCalendarSaid(language, words(language, "home-calendar"), said, search)} calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
           </div>
         </section>
       )}

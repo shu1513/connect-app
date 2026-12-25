@@ -10,7 +10,8 @@ import { CallNotes, NotePage } from "@/components/note-page";
 import { SitePage } from "@/components/site-page";
 import { WeTalkedLines } from "@/components/we-talked";
 import { WriteTo } from "@/components/write-to";
-import { paidWords, personPage, photosTogether } from "@/lib/home/we-talked";
+import { ENGLISH } from "@/lib/home/languages";
+import { paidWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
 import { invitingFor } from "@/lib/membership/access";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
@@ -131,7 +132,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         )}
         <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} />
         <div className="mt-4">
-          <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} />
+          {/* plans/171, part 3: a host's screen, moved later. */}
+          <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={WE_TALKED_WORDS} language={ENGLISH} />
           {/* "Sam paid $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
           {paidCents > 0 && (
             <p className="opacity-70" data-paid={paidCents}>

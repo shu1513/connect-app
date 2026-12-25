@@ -44,6 +44,16 @@ import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { HOME_WORDS } from "@/lib/home/home-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
+import { CARDS_WORDS } from "@/lib/home/cards-words";
+import { REQUEST_PAGE_WORDS } from "@/lib/home/request-words";
+import { REQUEST_REFUSALS } from "@/lib/booking/request-refusals";
+import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
+import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -102,6 +112,26 @@ export const AREAS = {
   booking: BOOKING_WORDS,
   /** What a person agrees to about the card by pressing the box's button (piece 2g): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "card-terms": CARD_TERMS_WORDS,
+  /** What the server refuses with when someone asks a host for a call, at a time or right now (piece 2h). Only the server says it. */
+  "booking-refusals": BOOKING_REFUSALS,
+  /** "My cards": the cards a person keeps in their account for calls (piece 2h). The phone apps say it too. */
+  cards: CARDS_WORDS,
+  /** The page of one request for a call, for its customer and (in English until part 3) its host: where it stands, "Cancel request", the card step (piece 2i). The phone apps say it too. */
+  request: REQUEST_PAGE_WORDS,
+  /** What the server refuses a step on a request with, and why a request ended before it was sent (piece 2i). Only the server says it. */
+  "request-refusals": REQUEST_REFUSALS,
+  /** "My calendar" on the home page: its arrows, blocks, key, list view and box, and "Nothing booked this week" (piece 2d). The phone apps say it too. */
+  "home-calendar": HOME_CALENDAR_WORDS,
+  /** "Call now", as a customer reads it: the button and the price on her page, the box, the points, the wait while it rings for her (piece 2j). Only the server says it. */
+  "call-now": CALL_NOW_WORDS,
+  /** What a person agrees to about the card by pressing "Call now" (piece 2j): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "now-card-terms": NOW_CARD_TERMS_WORDS,
+  /** One call's page before the call, and the lists of calls: the step to confirm the card, the countdown, cancelling, "Past calls" (piece 2k). The phone apps say it too. */
+  call: CALL_WORDS,
+  /** What the server refuses with when a card is confirmed for a call or a call is cancelled (piece 2k). Only the server says it. */
+  "call-refusals": CALL_REFUSALS,
+  /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
+  "we-talked": WE_TALKED_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

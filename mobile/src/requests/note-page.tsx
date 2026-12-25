@@ -3,12 +3,17 @@ import { useCallback, useEffect, useRef, useState, type ElementRef } from "react
 import { AppState, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppCallNote, AppNoteSaved } from "../../../src/lib/app-door/types";
 import { NOTE_PAGE_WORDS, noteDayLine, noteToSave, tidyNote, withDayLine } from "../../../src/lib/home/note-page";
+import { ENGLISH } from "../../../src/lib/home/languages";
 import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords } from "../../../src/lib/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isNoteSaved } from "@/lib/book-rules";
 import { Button, Notice, TextLink, useKeepInSight } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+
+// plans/171, part 3: a host's screen, moved later.
+/** Her notes are a host's own screen: a call's day is written in English, in the phone's own time zone. */
+const HOST_READS = { language: ENGLISH };
 
 /** How long after the last key a change is saved. */
 const WAIT_MS = 800;
@@ -239,7 +244,7 @@ export function NotePage({
       ]}
     >
       <View style={styles.top}>
-        <Text style={[styles.small, styles.topWords, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label)}</Text>
+        <Text style={[styles.small, styles.topWords, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date(), HOST_READS) : NOTE_PAGE_WORDS.label)}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.soft }]}>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
         </Text>
@@ -326,7 +331,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
         key={call.id}
         path={`/api/app/calls/${call.id}`}
         step="call-note"
-        note={{ title: `${title}, ${callDayWords(new Date(call.at), new Date())}`, text: call.text, max }}
+        note={{ title: `${title}, ${callDayWords(new Date(call.at), new Date(), HOST_READS)}`, text: call.text, max }}
         call={{ at: call.at, words: call.words }}
         shut={shut}
         onRefused={(answer) => {
@@ -340,7 +345,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
       />
     ) : (
       <Text key={call.id} style={[styles.small, styles.dayOnly, { color: colors.soft }]}>
-        {callDayWords(new Date(call.at), new Date())}
+        {callDayWords(new Date(call.at), new Date(), HOST_READS)}
       </Text>
     );
   const earlier = calls.slice(open);

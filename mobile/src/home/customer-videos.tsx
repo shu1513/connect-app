@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCustomerVideos } from "../../../src/lib/app-door/types";
 import { videoAddress } from "../../../src/lib/home/customer-videos";
+import { ENGLISH } from "../../../src/lib/home/languages";
 import { callDayWords } from "../../../src/lib/home/we-talked";
 import { ask } from "@/lib/api";
 import { isCustomerVideos, rowAddress } from "@/lib/customer-videos-rules";
@@ -68,7 +69,8 @@ export function CustomerVideos(props: { call: string } | { contact: string }) {
               <Text numberOfLines={2} style={[styles.tiny, { color: colors.text }]}>
                 {video.title}
               </Text>
-              <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(video.at), now)}</Text>
+              {/* plans/171, part 3: a host's screen, moved later. */}
+              <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(video.at), now, { language: ENGLISH })}</Text>
             </Pressable>
           );
         })}

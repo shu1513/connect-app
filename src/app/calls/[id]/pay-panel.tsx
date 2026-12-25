@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApproveStep, type Approve } from "@/components/approve-step";
 import { LocalTime } from "@/components/local-time";
+import { usePageLanguage } from "@/components/page-language";
+import { stripeLocaleOf } from "@/lib/payments/stripe-language";
 
 /** A piece of a sentence: plain words, words to stress, or a moment, shown in the reader's own time (src/lib/booking/book-words.ts). */
 type Part = string | { bold: string } | { time: string };
 
 /**
- * The words are handed in by the page: this file runs in the browser, and the sentences are kept in one place
- * for the website and the phone app (src/lib/call-page/words.ts).
+ * The words are handed in by the page, in the reader's language: this file runs in the browser, and the sentences
+ * are kept in one place for the website and the phone app (src/lib/home/call-words.ts, src/lib/call-page/words.ts).
  */
 type Props = {
   callId: string;
@@ -25,6 +27,9 @@ type Props = {
   notHeld: string;
   notConfirmed: string;
   notStarted: string;
+  /** While the card form is asked for, and when the server cannot be reached. */
+  loading: string;
+  unreachable: string;
 };
 
 /** Whatever the browser thinks happened, the server asks Stripe for the truth. True when the money is held. */
@@ -50,6 +55,8 @@ export function PayPanel(props: Props) {
   /** The saved card is being tried first: the server's sentence, while this panel asks again by itself. */
   const [waiting, setWaiting] = useState<string | null>(null);
   const router = useRouter();
+  // Stripe's form is told the page's language, as in the request box (plans/171, piece 2h); nothing for English, as before.
+  const locale = stripeLocaleOf(usePageLanguage());
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +70,7 @@ export function PayPanel(props: Props) {
             setWaiting(null);
             if (!response.ok) return setError(body.error ?? props.notStarted);
             if (body.alreadyHeld) return router.refresh();
-            return setSetup({ stripe: loadStripe(body.publishableKey), clientSecret: body.clientSecret, approve: body.approve ?? null });
+            return setSetup({ stripe: loadStripe(body.publishableKey, locale ? { locale } : undefined), clientSecret: body.clientSecret, approve: body.approve ?? null });
           }
           // No card form before the saved card's own try is over (plans/64). Asked again in a few seconds.
           setWaiting(body.error ?? null);
@@ -71,13 +78,13 @@ export function PayPanel(props: Props) {
           if (cancelled) return;
         }
       } catch {
-        if (!cancelled) setError("Could not reach the server. Check your internet connection and reload the page.");
+        if (!cancelled) setError(props.unreachable);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [props.callId, props.notStarted, router]);
+  }, [props.callId, props.notStarted, props.unreachable, router]);
 
   /**
    * An approval did not go through. The server is asked anew what it offers: a card its bank refused outright is
@@ -126,7 +133,7 @@ export function PayPanel(props: Props) {
           </Elements>
         </div>
       ) : (
-        !error && <p className="mt-4 text-sm opacity-70">{waiting ?? "Loading the secure card form…"}</p>
+        !error && <p className="mt-4 text-sm opacity-70">{waiting ?? props.loading}</p>
       )}
     </section>
   );

@@ -90,6 +90,15 @@ export function nowBox(summary: AppBookSummary | null): { card: AppBookCard; not
   return { card, nothing: box.nothing as string, button: box.button as string, version: box.version as string };
 }
 /**
+ * The length of a call right now that has one, in words and in the reader's language, as the server wrote it
+ * ("30 minutes"). Null when it did not come: a server from before plans/171, piece 2j.
+ */
+export function nowLength(summary: AppBookSummary | null): string | null {
+  if (!summary || summary.kind !== "now") return null;
+  const length: unknown = summary.length;
+  return isText(length) && length.trim() !== "" ? length : null;
+}
+/**
  * What the app needs to show a bank's own step for a saved card, when the answer to a sending carries it: Stripe's
  * secret of a card set-up (never of a payment: nothing is held by it) and Stripe's public key. Null otherwise.
  */
@@ -128,7 +137,9 @@ export function chosenCard(card: AppBookCard, choice: string | null): string {
 export function isCards(data: unknown): data is AppCards {
   if (!isThing(data) || ![data.title, data.intro, data.none, data.usedFirst, data.useFirst, data.remove].every(isText)) return false;
   if (data.said !== undefined && !isText(data.said)) return false;
-  return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean");
+  // `says` (what a screen reader says for a card's two buttons) is new with plans/171, piece 2h: an older server leaves it out.
+  const saysWell = (says: unknown) => says === undefined || (isThing(says) && isText(says.useFirst) && isText(says.remove));
+  return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean" && saysWell(one.says));
 }
 
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {

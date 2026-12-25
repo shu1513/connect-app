@@ -118,8 +118,9 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
   // amount, the card, and the two folds with the full words.
   // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
   const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
-  // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen.
-  const cards = paid ? await savedCardsOf(person.id, now) : [];
+  // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen. Each is
+  // named in the reader's language ("Visa ending 4242": plans/171, piece 2h).
+  const cards = paid ? await savedCardsOf(person.id, now, language) : [];
 
   return (
     <section className={box} data-request-box="ok">

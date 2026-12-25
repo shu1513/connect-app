@@ -8,8 +8,12 @@ import { type ReactNode, useState } from "react";
 import { makeRequest, type RequestAsked } from "@/app/h/[handle]/book/actions";
 import { makeNowRequest, type NowAsked } from "@/app/h/[handle]/now/actions";
 import { markAskedHere } from "@/lib/call-page/straight-in";
+import { usePageLanguage } from "@/components/page-language";
 import { warm } from "@/components/warm-ui";
 import type { CardShown } from "@/lib/booking/saved-card-rules";
+import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { stripeLocaleOf } from "@/lib/payments/stripe-language";
 
 type Words = {
   /** The line over the box for a message to the host, or null where no message is asked for (a time out of a proposal: plans/131). */
@@ -17,6 +21,7 @@ type Words = {
   noteMax: number;
   button: string;
   idLine: string | null;
+  /** `expired`: a whole sentence with a blank for the card's name, "{card} (expired)". */
   card: { title: string; savedLine: string; change: string; useNew: string; expired: string; full: string; yourCards: string };
   /** What the form says while it sends, and when a press did not go through, in the reader's language (`formWords` in book-words.ts). */
   form: { sending: string; unsure: string; wentWrong: string; checkCard: string; cardNotSaved: string; cardNotConfirmed: string; bankNotConfirmed: string };
@@ -58,9 +63,18 @@ type Props = {
 
 const NEW = "new";
 
-// Stripe's own script is loaded once, and only for someone who types a card.
-let stripeOnce: Promise<Stripe | null> | null = null;
-const stripeFor = (key: string) => (stripeOnce ??= loadStripe(key));
+// Stripe's own script is loaded once, and only for someone who types a card. It is told the page's language
+// (plans/171, piece 2h), so its card field and the bank's check speak it; for English it is told nothing, as before.
+// (Once for each language: a person can change theirs without the page being loaded anew.)
+const stripeOnce = new Map<string, Promise<Stripe | null>>();
+function stripeFor(key: string, language: Language): Promise<Stripe | null> {
+  const locale = stripeLocaleOf(language);
+  const kept = stripeOnce.get(`${locale ?? ""} ${key}`);
+  if (kept) return kept;
+  const loading = loadStripe(key, locale ? { locale } : undefined);
+  stripeOnce.set(`${locale ?? ""} ${key}`, loading);
+  return loading;
+}
 
 /**
  * The form of the request box (request-box.tsx): the message, the card, and the one button. One press makes the
@@ -70,6 +84,7 @@ const stripeFor = (key: string) => (stripeOnce ??= loadStripe(key));
  */
 export function RequestForm({ asked, now, notHere, paid, cards, full, publishableKey, words, sentTo, details }: Props) {
   const router = useRouter();
+  const language = usePageLanguage();
   const usable = cards.filter((card) => !card.expired && !notHere?.ids.includes(card.id));
   // Every place for a card is taken, and none of the cards can be used here: nothing can be sent until one is removed.
   const stuck = paid && full && usable.length === 0;
@@ -152,8 +167,8 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
                     <label key={card.id} className={`flex min-h-11 items-center gap-2${off ? " opacity-60" : ""}`}>
                       <input type="radio" name="card" checked={choice === card.id} disabled={off} onChange={() => choose(card.id)} />
                       <span>
-                        {card.label}
-                        {card.expired ? ` (${words.card.expired})` : off ? ` (${notHere!.words})` : ""}
+                        {/* (What stands in brackets after a card a call now cannot use is the box's of "Call now": plans/171, piece 2j.) */}
+                        {card.expired ? say(words.card.expired, { card: card.label }, language) : off ? `${card.label} (${notHere!.words})` : card.label}
                       </span>
                     </label>
                   );
@@ -208,7 +223,7 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
   if (typed && publishableKey) {
     return (
       // Cards only, and no request exists yet: Stripe's field is drawn for "a card to be saved", and the request's own card step is made at the press.
-      <Elements stripe={stripeFor(publishableKey)} options={{ mode: "setup", currency: "usd", allowedPaymentMethodTypes: ["card"] }}>
+      <Elements stripe={stripeFor(publishableKey, language)} options={{ mode: "setup", currency: "usd", allowedPaymentMethodTypes: ["card"] }}>
         <WithTypedCard send={send} finish={finish} pageAfter={pageAfter} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} form={words.form} />
       </Elements>
     );
@@ -244,6 +259,7 @@ function Send({ busy, error, button, off, sending }: { busy: boolean; error: str
  */
 function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fields, after, button, off, form }: { send: () => Promise<Answer>; finish: Finish; pageAfter: PageAfter; again: () => void; publishableKey: string | null; fields: React.ReactNode; after: React.ReactNode; button: string; off: boolean; form: Words["form"] }) {
   const router = useRouter();
+  const language = usePageLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -260,7 +276,7 @@ function WithNothingTyped({ send, finish, pageAfter, again, publishableKey, fiel
       if (!answer.ok) return stop(answer.message);
       // (A request that still waits for a card, which this press did not expect, shows its card field on its own page.)
       if (!answer.ok || !answer.approve || !answer.clientSecret || !publishableKey) return router.push(pageAfter(answer.bookingId, reached(answer)));
-      const stripe = await stripeFor(publishableKey);
+      const stripe = await stripeFor(publishableKey, language);
       const approved = await stripe?.handleNextAction({ clientSecret: answer.clientSecret });
       // Not approved: that check is over at the bank. The next press is a new try (it takes the place of this one),
       // with this card again or with another.

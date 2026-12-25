@@ -529,6 +529,8 @@ export function HoursGrid({
       <CalendarBox
         open={box !== null || dayBox !== null}
         title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""}
+        // plans/171, part 3: a host's screen, moved later. (The box is the home calendar's too, which names its X in the language in effect.)
+        close="Close"
         onClose={closeBoxes}
         // "Done" stays in view: with seven weekdays the box is taller than a phone's screen, and she would have to find out that it scrolls.
         foot={

@@ -7180,6 +7180,29 @@ nobody but the founder can see any of it):**
   rule: all four facts stay in every language), and the line about a host who is not a
   business ("Consumer law about buying from a business may then not apply …"). Must either
   stay English, or be read by you in each language, before that language is opened?
+- 22. "Call now" (piece 2j, 24 December 2026; nothing of it is translated yet). The
+  sentences a person agrees to about their card by pressing "Call now" are kept in a second
+  group of their own, as in point 20: that nothing is charged now, that the card is saved
+  and checked, the price for 15 minutes and by the minute, that the bank is asked during
+  the call, what happens when the bank says no, that there is no fixed length, the charge
+  after the call, what happens if it is not paid, removing the card, and the 14 days (25
+  sentences, the wording recorded as the two versions of a call paid for afterwards). The
+  three questions of point 20 are the same here.
+- 23. Promises about money that are NOT in those two groups (pieces 2h to 2k). They will
+  be translated with the rest of their screen unless you say otherwise. On the request's
+  page: "Cancelling this request is free." and "Nothing was held or charged." In the "Call
+  now" box: "If they do not, the request ends by itself and nothing is charged." and "You
+  can cancel the request for free until it is accepted." On the call's page, at the step
+  that holds the price on the card: "{price} is held on your card now. Nothing is charged
+  until after the call, and you are never charged more than that.", "You pay for the time
+  the host is in the call during the booked time. …", "If the host is late, leaves early or
+  does not show up, you do not pay for that time.", "You can cancel for free until 48 hours
+  before the call starts. After that, cancelling costs the full {price}, unless the host
+  chooses to refund you.", and before cancelling late: "Cancelling now is past the free
+  period: the full {price} is charged. The host may choose to refund you." And the
+  sentences the server refuses a request or a payment with. Must any of these stay English,
+  or be read by you in each language, before that language is opened? (Stripe's own card
+  form now speaks the reader's language on the website; those words are Stripe's.)
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

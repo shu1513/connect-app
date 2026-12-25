@@ -72,6 +72,15 @@ describe("the server's answer for the home page", () => {
     ).toBe(true);
   });
 
+  it("takes one of the person's own requests with how it stands by name, with none, and with a name it does not know yet (plans/171, piece 2d)", () => {
+    const own = { id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" };
+    for (const standing of ["waiting", "card", "keptCard", null, "somethingNew"]) expect(isHome({ ...home, calendar: { ...home.calendar, own: [{ ...own, standing }] } })).toBe(true);
+    // A server from before the piece sends no name at all.
+    expect(isHome({ ...home, calendar: { ...home.calendar, own: [own] } })).toBe(true);
+    // A name is a word, or nothing.
+    for (const standing of [1, true, {}, ["waiting"]]) expect(isHome({ ...home, calendar: { ...home.calendar, own: [{ ...own, standing }] } })).toBe(false);
+  });
+
   it("is not taken when a part is missing or is not what it should be", () => {
     for (const bad of [
       {},

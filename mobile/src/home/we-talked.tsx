@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppLatestNote } from "../../../src/lib/app-door/types";
 import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
-import { callDayWords, lastTimeWords, pageWords, talkedLine } from "../../../src/lib/home/we-talked";
+import { ENGLISH, type Language } from "../../../src/lib/home/languages";
+import { callDayWords, lastTimeWords, pageWords, talkedLine, type WeTalkedWords } from "../../../src/lib/home/we-talked";
+import { useDateLocale, useLanguage } from "@/lib/language";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -35,15 +37,23 @@ export function TwoPhotos({ ownPhotoId, photoId, name, small = false }: { ownPho
 /**
  * "We talked 7 times · Since March" and, softer, "Last time Dec 2" (rule 2), in the phone's own time zone. `name`:
  * the other person's, where no two photos stand beside the lines ("Sam and I talked 7 times"); null where they do.
+ *
+ * `said`, `language`: the two lines' sentences (the area "we-talked") as said to the reader, and the reader's
+ * language (plans/171, piece 2k). A host's own screen, which is still English, hands the English ones and English;
+ * the month and the day are then written the American way, as before.
  */
-export function WeTalkedLines({ talked, name }: { talked: { times: number; firstAt: string | null; lastAt: string | null }; name: string | null }) {
+export function WeTalkedLines({ talked, name, said, language }: { talked: { times: number; firstAt: string | null; lastAt: string | null }; name: string | null; said: WeTalkedWords; language: Language }) {
   const colors = useColors();
+  // How the phone writes a date in the app's language: only for lines said in that language.
+  const appLanguage = useLanguage();
+  const appLocale = useDateLocale();
   if (talked.times <= 0 || !talked.lastAt) return null;
   const now = new Date();
+  const reader = { language, locale: language === appLanguage ? appLocale : undefined };
   return (
     <View>
-      <Text style={[styles.small, { color: colors.text }]}>{talkedLine(talked, name, now)}</Text>
-      <Text style={[styles.small, { color: colors.soft }]}>{lastTimeWords(new Date(talked.lastAt), now)}</Text>
+      <Text style={[styles.small, { color: colors.text }]}>{talkedLine(said, talked, name, now, reader)}</Text>
+      <Text style={[styles.small, { color: colors.soft }]}>{lastTimeWords(said, new Date(talked.lastAt), now, reader)}</Text>
     </View>
   );
 }
@@ -62,7 +72,8 @@ export function LatestNote({ title, note, open = false }: { /** "My notes with S
   const [all, setAll] = useState(false);
   /** How many lines the whole note takes, counted on a copy of it that is not seen. */
   const [lines, setLines] = useState(0);
-  const day = note.callAt ? <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(note.callAt), new Date())}</Text> : null;
+  // plans/171, part 3: a host's screen, moved later.
+  const day = note.callAt ? <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(note.callAt), new Date(), { language: ENGLISH })}</Text> : null;
   if (!open) {
     return (
       <View style={[styles.folded, { borderColor: colors.edge }]}>

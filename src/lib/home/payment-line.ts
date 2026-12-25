@@ -91,6 +91,17 @@ export function paymentLine(words: typeof PAYMENT_LINE_WORDS, all: Payment[], la
   return parts.reduce((before, next) => say(words.list, { before, next }, language));
 }
 
+/**
+ * Tells a money line that says nothing but "Charged $50.00": the list of past calls leaves that one out (the
+ * founder, 21 December 2026: a row says only what is not ordinary). Made from the sentence itself, as it is said to
+ * the reader, so that it holds in every language; the amount is written "$50.00" in all of them.
+ */
+export function plainCharge(words: Pick<typeof PAYMENT_LINE_WORDS, "charged">): RegExp {
+  const letters = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // (A sentence that waits for its translation on a test server stands between two marks: they are plain letters here.)
+  return new RegExp(`^${words.charged.split(/\{\s*amount\s*\}/).map(letters).join("\\$[\\d,.]+")}$`);
+}
+
 /** The price of the call is not held on the customer's card yet: its page asks for that before anyone can enter. */
 export function notPaidYet(all: Payment[]): boolean {
   const own = all.find((p) => p.extensionId === null);

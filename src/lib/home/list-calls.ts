@@ -73,15 +73,18 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
         finished,
       )
     : 0;
+  const minutes = Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
+  // A call now that is paid for afterwards has no length while it runs: its end is only where its present part
+  // ends, 15 or 75 minutes in, then hour by hour (plans/152, part 3). Once it is over, its end is its real end.
+  const noLength = call.payAfter && !finished ? words(language, "small").noLength : null;
+  const name = context.otherOf(call);
   return {
     id: call.id,
     startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
-    minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
-    // A call now that is paid for afterwards has no length while it runs: its end is only where its present part
-    // ends, 15 or 75 minutes in, then hour by hour (plans/152, part 3). Once it is over, its end is its real end.
-    ...(call.payAfter && !finished ? { noLength: words(language, "small").noLength } : {}),
-    name: context.otherOf(call),
+    minutes,
+    ...(noLength ? { noLength } : {}),
+    name,
     // The host's photo for a call this person booked; the customer's for a call they host that is not over, when they are handed one.
     photoId: call.customerId === userId ? (context.photos.get(call.hostId) ?? null) : finished ? null : (aboutOf.get(call.id)?.photoId ?? null),
     // The customer's connected accounts, by the same rule as their photo (plans/132): only where there are any.

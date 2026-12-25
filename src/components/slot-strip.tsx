@@ -1,11 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { daysInView, segmentsOf } from "@/lib/home/calendar";
+import { SLOT_STRIP_ENGLISH, type SlotStripSaid, stripSaid } from "@/lib/home/home-calendar-words";
 import { dayOf } from "@/lib/home/rules";
-import { weekStart } from "./week-start";
+import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
 
 const subscribe = () => () => {};
 /** A calendar day ("2026-12-07") as a moment that is that day everywhere, for its name. */
@@ -26,10 +27,16 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * language), and a bar sits where the clock shows it, as on the big calendar, whose rules place it
  * (`segmentsOf`). The server knows none of that, so the picture is drawn once the page runs in the browser; until
  * then its place is kept, so nothing jumps.
+ *
+ * `said`: what a screen reader is told about the picture, as the page says it to its reader, with the reader's
+ * language, which also settles the day the week starts on (plans/171, piece 2d: the home page hands it). A page
+ * whose own sentences have not been moved yet hands nothing, and the picture speaks English as the rest of that
+ * page does: a host's list of requests (part 3) and the page of one request (piece 2i).
  */
-export function SlotStrip({ start, ends, taken }: { start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
+export function SlotStrip({ start, ends, taken, said = SLOT_STRIP_ENGLISH }: { said?: SlotStripSaid; start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
+  const pageLanguage = usePageLanguage();
   const zone = useSyncExternalStore(
     subscribe,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -39,7 +46,8 @@ export function SlotStrip({ start, ends, taken }: { start: string; /** When each
 
   const at = new Date(start);
   const askedDay = dayOf(at, zone);
-  const days = daysInView(askedDay, 7, weekStart());
+  // The day a week starts on, as on the home calendar: the browser's own on an English page, as before.
+  const days = daysInView(askedDay, 7, weekStartFor(said.language, navigator.language, weekInfoOf(navigator.language)));
   const people = ends.slice(0, SLOT_STRIP.slivers);
   const asked = segmentsOf(
     people.map((end, person) => ({ person, startsAt: at, endsAt: new Date(end) })),
@@ -62,10 +70,10 @@ export function SlotStrip({ start, ends, taken }: { start: string; /** When each
   const y = (minute: number) => ((minute - fromHour * 60) / ((toHour - fromHour) * 60)) * SLOT_STRIP.height;
   const hourName = (hour: number) => new Date(2020, 0, 1, hour % 24).toLocaleTimeString(locale, { hour: "numeric" });
   const dayName = (day: string, long = false) => plain(day).toLocaleDateString(locale, { ...(long ? { month: "short", day: "numeric" } : { weekday: "narrow" }), timeZone: "UTC" });
-  const said = `The week of this time in your calendar, ${dayName(days[0], true)} to ${dayName(days[6], true)}. ${inWeek === 0 ? "Nothing else is booked that week." : inWeek === 1 ? "One other time is taken that week." : `${inWeek} other times are taken that week.`}${atOnce ? " Part of the time asked for is already taken." : ""}`;
+  const label = stripSaid(said, { from: dayName(days[0], true), to: dayName(days[6], true), count: inWeek }, atOnce);
 
   return (
-    <div role="img" aria-label={said} data-slot-strip={start}>
+    <div role="img" aria-label={label} data-slot-strip={start}>
       <p className="text-xs font-semibold text-[#44403c]">
         {dayName(days[0], true)} – {dayName(days[6], true)}
       </p>

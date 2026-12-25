@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CUSTOMER_VIDEOS_WORDS, videoAddress, type RowVideo } from "@/lib/home/customer-videos";
+import { ENGLISH } from "@/lib/home/languages";
 import { callDayWords } from "@/lib/home/we-talked";
 
 /**
@@ -65,7 +66,8 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
                 }}
               />
               <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
-              <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now)}</span>
+              {/* plans/171, part 3: a host's screen, moved later. */}
+              <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now, { language: ENGLISH })}</span>
             </a>
           </li>
         ))}

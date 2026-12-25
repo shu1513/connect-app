@@ -11,7 +11,7 @@ import { mayStillAct } from "@/lib/safety/may-act";
 import { applyCaptured, applyReleased, type CaptureParams } from "./actions";
 import type Stripe from "stripe";
 import { CallMovedError, lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
-import { CALL_WORDS } from "@/lib/call-page/words";
+import { CALL_REFUSALS } from "./refusal-words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
 import { paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
@@ -121,26 +121,27 @@ async function holdIntentFor(input: {
   const { payment, call, customer, now } = input;
   // Before anything is made at Stripe: only a card payment ever gets a hold.
   cardPayment(payment);
-  if (customer.id !== call.customerId) throw new MoneyError("Only the customer can pay for this call.");
-  if (call.cancelledAt) throw new MoneyError("This call was cancelled.");
+  if (customer.id !== call.customerId) throw new MoneyError(CALL_REFUSALS.onlyCustomer);
+  if (call.cancelledAt) throw new MoneyError(CALL_REFUSALS.wasCancelled);
   if (payment.status === "held") return { held: true };
-  if (payment.status !== "awaiting_payment") throw new MoneyError("This call can no longer be paid for.");
+  if (payment.status !== "awaiting_payment") throw new MoneyError(CALL_REFUSALS.noLongerPaid);
   // A call that is paid for afterwards (plans/85-call-now-pay-after.md): the bank is asked for time that has been
   // used, during the call or after it. So none of the rules below, which are all about money held BEFORE a call, is
   // asked: not the call's end, not a call ended with its button, not a time to pay by. Nor whether the two may still
   // act: what was talked is owed whatever became of the accounts afterwards.
   if (!payment.payAfter) {
-    if (call.safetyEndedAt) throw new MoneyError("This call was ended, so a card can no longer be confirmed for it.");
+    if (call.safetyEndedAt) throw new MoneyError(CALL_REFUSALS.endedNoCard);
     // Both accounts open, neither paused, no block between them (plans/45-phone-apps/09a, decision 6): no money is
     // held for a call whose other person's account was closed a moment ago either. Refused before anything is asked
     // of Stripe, and as a refusal of its own kind: it is not a card that failed.
-    if (!(await mayStillAct(call.hostId, call.customerId))) throw new MayNotActError("This call can no longer be paid for.");
+    if (!(await mayStillAct(call.hostId, call.customerId))) throw new MayNotActError(CALL_REFUSALS.noLongerPaid);
     if (await tooLateToHold(db, payment, now)) {
-      throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : "The time to confirm your card for this call has passed.");
+      // (The sentence about more time is moved with the screen that asks for it: plans/171, piece 2m.)
+      throw new MoneyError(payment.extensionId ? "This request for more time is no longer open." : CALL_REFUSALS.payTimePassed);
     }
     const window = payWindow({ now, startsAt: call.startsAt, endsAt: call.endsAt });
-    if (window === "too_early") throw new MoneyError("You can confirm your card for this call from 2 days before it starts.");
-    if (window === "call_over") throw new MoneyError("This call is over.");
+    if (window === "too_early") throw new MoneyError(CALL_REFUSALS.tooEarly);
+    if (window === "call_over") throw new MoneyError(CALL_REFUSALS.over);
   }
 
   let previousIntentId: string | null = null;
@@ -150,7 +151,7 @@ async function holdIntentFor(input: {
       // Stripe has the money on hold. Whether it counts is decided where a hold is written down (a call that was
       // cancelled or stopped a moment ago takes no hold any more): only then is it said to be held.
       const synced = await syncHold(payment.id, now);
-      if (synced.status !== "held") throw new MoneyError("This call can no longer be paid for.");
+      if (synced.status !== "held") throw new MoneyError(CALL_REFUSALS.noLongerPaid);
       return { held: true };
     }
     if (intent.status !== "canceled" && intent.client_secret) return { held: false, intentId: intent.id, clientSecret: intent.client_secret, status: intent.status, keepsCard: intent.setup_future_usage === "off_session" };
@@ -210,8 +211,8 @@ async function holdIntentFor(input: {
   });
   if (saved === "held") return { held: true };
   if (saved === "unwanted") await stripe().paymentIntents.cancel(intent.id).catch(() => undefined);
-  if (saved !== "saved") throw new MoneyError("This call can no longer be paid for.");
-  if (!intent.client_secret) throw new MoneyError("Stripe did not return a card form. Please try again.");
+  if (saved !== "saved") throw new MoneyError(CALL_REFUSALS.noLongerPaid);
+  if (!intent.client_secret) throw new MoneyError(CALL_REFUSALS.noCardForm);
   return { held: false, intentId: intent.id, clientSecret: intent.client_secret, status: intent.status, keepsCard: intent.setup_future_usage === "off_session" };
 }
 
@@ -292,11 +293,11 @@ export async function startHold(input: {
 }): Promise<{ clientSecret: string; approve?: { paymentMethodId: string; brand: string; last4: string } } | { alreadyHeld: true }> {
   // A call that is paid for afterwards (plans/85-call-now-pay-after.md): nothing is held for it by hand. Refused before anything is made at Stripe.
   // Only what he owes after the bank's no is paid by hand (`unpaidAt`, plans/85, decision 8).
-  if (input.payment.payAfter && !input.payment.unpaidAt) throw new MoneyError("This call is paid for after the call. There is nothing to pay now.");
+  if (input.payment.payAfter && !input.payment.unpaidAt) throw new MoneyError(CALL_REFUSALS.paidAfter);
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
   const step = await byHandStepOf(input.payment);
-  if (step.triedFirst) throw new CardTriedFirstError(CALL_WORDS.payCardTriedFirst);
+  if (step.triedFirst) throw new CardTriedFirstError(CALL_REFUSALS.cardTriedFirst);
   // Asked of Stripe now, after the saved card's own try is over, so that it is that try's answer which is read. And
   // before the hold is changed below: Stripe forgets its answer to the last try when a hold is changed. So the
   // answer is noted on the hold in that same change (`APPROVE_NOTE`), and is still known at the next request (the

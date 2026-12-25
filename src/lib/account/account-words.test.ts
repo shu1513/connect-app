@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_WEB_WORDS } from "./account-web-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords, tidiedName } from "./account-words";
-import { YOUR_CARDS } from "@/lib/booking/saved-card-rules";
+import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { partsOf, say } from "@/lib/home/say";
 import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -148,7 +148,7 @@ describe("the account page, as the website and the app both say it", () => {
     expect(page).toContain("facebookSaid.passwordNote");
     expect(source("src/lib/app-door/account.ts")).not.toContain("account-web-words");
     // Two words of other pages, as those pages say them.
-    expect(ACCOUNT_WEB_WORDS.cardsTitle).toBe(YOUR_CARDS.title);
+    expect(ACCOUNT_WEB_WORDS.cardsTitle).toBe(CARDS_WORDS.title);
     expect(ACCOUNT_WEB_WORDS.deleteLink).toBe(DELETE_WORDS.link);
   });
 

@@ -6,17 +6,89 @@
  * Where the phone app needs other words (it has no tab to keep open, and no Hosting page), one
  * function gives both, so the two cannot drift apart unnoticed.
  *
+ * The CUSTOMER's sentences are written in two words objects (plans/171-the-app-in-your-language/02-a-customers-way.md,
+ * piece 2j): `CALL_NOW_WORDS` (src/lib/home/call-now-words.ts, the area "call-now") and `NOW_CARD_TERMS_WORDS`
+ * (src/lib/home/now-card-terms-words.ts, the area "now-card-terms": what a person agrees to about the card). A
+ * function here is handed both in the reader's language (`NowSaid`; `nowSaid` in ./now-said.ts reads them for a
+ * language), and says English when it is handed none. The HOST's sentences are still written here, in English.
+ *
  * Plain words only, with nothing of the server in them: the website's live panels run in the
  * browser and read this file too. (So an amount of money is handed in already written, "$40.00".)
  */
 import type { Part } from "./book-words";
 import { NOW, PAY_AFTER } from "./now-rules";
+import { PASSED_OVER } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
+import { say, type Values } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 
 type Where = "website" | "app";
 
+/** The words these functions say to a customer, in one reader's language: the box's own, and the card terms of a call now. */
+export type NowSaid = { now: typeof CALL_NOW_WORDS; terms: typeof NOW_CARD_TERMS_WORDS; language: string };
+
+/** The same in English: for the screens that are not moved yet (the request's own page, the host's side), and for logs and checks. */
+export const ENGLISH_NOW: NowSaid = { now: CALL_NOW_WORDS, terms: NOW_CARD_TERMS_WORDS, language: "en" };
+
+/** What stands between two sentences that follow one another in one line, as the reader's language writes it (`row`: "{before} {next}"). */
+function gapIn(row: string): string {
+  const from = row.indexOf("{before}");
+  const to = row.indexOf("{next}");
+  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
+}
+
+/**
+ * The wait while it rings for her, as a screen draws it: who is asked, the two sentences about her time (`theyHave`
+ * still has its blank `{clock}`: the screen counts down and fills it each second), and what to do meanwhile.
+ *
+ * `before`, `after` and `up` are the same sentences cut for the phone apps, which write the clock between the
+ * first two and have always been sent them so: what stands before the clock, what stands after it up to the next
+ * sentence, and "time is up" up to the next sentence. A translation that puts the clock elsewhere is cut where
+ * its own clock stands.
+ */
+export function nowWaitWords(said: NowSaid, where: Where) {
+  const { theyHave, theirTimeUp, row } = said.now;
+  const at = theyHave.indexOf("{clock}");
+  const gap = gapIn(row);
+  return {
+    theyHave,
+    theirTimeUp,
+    keepOpen: where === "app" ? said.now.keepAppOpen : said.now.keepPageOpen,
+    row,
+    before: at < 0 ? theyHave : theyHave.slice(0, at),
+    after: `${at < 0 ? "" : theyHave.slice(at + "{clock}".length)}${gap}`,
+    up: `${theirTimeUp}${gap}`,
+  };
+}
+
+/** Who is being asked, over the wait: "Asking Maya…". */
+export function askingSaid(said: NowSaid, hostName: string): string {
+  return say(said.now.asking, { host: hostName }, said.language);
+}
+
+/** In the box's place when she cannot be asked right now: "Maya is not available right now". */
+export function goneSaid(said: NowSaid, hostName: string): string {
+  return say(said.now.gone, { host: hostName }, said.language);
+}
+
+/** The button of the step with a tick box, in a phone app that still has one. (The website's box has "Call now".) */
+export function nowButton(said: NowSaid, paid: boolean): string {
+  return paid ? said.now.saveCardAndAsk : said.now.askNow;
+}
+
+const ENGLISH_WAIT = nowWaitWords(ENGLISH_NOW, "website");
+
+/**
+ * In English, in the form the code had before plans/171, piece 2j: a text, or a function that fills one. The
+ * host's side is written here itself. The customer's side reads the two words objects, for the screens that are
+ * not moved yet and for the check scripts; a moved screen reads `words(language, "call-now")`.
+ * Never listed as an area: it holds functions.
+ */
 export const NOW_WORDS = {
   // --- The host's side ---
+  // plans/171, part 3: a host's screen, moved later.
   title: "Available now",
   /** What it is, behind the "i": short (the founder, 20 December 2026: "it is still too much text"; plans/153, part 5). */
   intro: `People on your page can call you right away. You have ${NOW.answerMinutes} minutes to answer.`,
@@ -101,44 +173,48 @@ export const NOW_WORDS = {
    */
   payAfterHost: `The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.`,
   payAfterHostFee: `The fixed card fee comes out of your share for each payment. A long call can be more than one payment.`,
-  /** The one button under "Available now" on her page, where such a call is offered. */
-  callNow: "Call now",
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
   payAfterRequest: (per15: string) => `no fixed length, ${per15} per 15 minutes`,
 
-  // --- The customer's side ---
-  goneTitle: (hostName: string) => `${hostName} is not available right now`,
-  goneBack: "Back to their page",
-  callTitle: (hostName: string) => `Call ${hostName} now`,
-  pointsTitle: "How a call now works",
+  // --- The customer's side: the English of the areas "call-now" and "now-card-terms" ---
+  /** The one button under "Available now" on her page, where such a call is offered. */
+  callNow: CALL_NOW_WORDS.callNow,
+  goneTitle: (hostName: string) => goneSaid(ENGLISH_NOW, hostName),
+  goneBack: CALL_NOW_WORDS.goneBack,
+  callTitle: (hostName: string) => say(CALL_NOW_WORDS.title, { host: hostName }, "en"),
+  pointsTitle: CALL_NOW_WORDS.pointsTitle,
   /** The button of the step with a tick box, in a phone app that still has one. (The website's box has "Call now": `callNow`.) */
-  button: (paid: boolean) => (paid ? "Save my card and ask now" : "Ask now"),
+  button: (paid: boolean) => nowButton(ENGLISH_NOW, paid),
   /**
    * The website's box under "Available now" (plans/151-call-now-starts-at-accept.md, part 5): the one line in view
    * under the price, and what stands beside a saved card that cannot pay for a call now (a prepaid card).
    */
-  nothingNow: "Nothing is charged now. Your card is charged after the call.",
-  notForNow: "cannot be used for a call now",
+  nothingNow: NOW_CARD_TERMS_WORDS.nothingNow,
+  notForNow: CALL_NOW_WORDS.notForNow,
   /** The wait for the host's answer: the clock stands between the first two. */
-  asking: (hostName: string) => `Asking ${hostName}…`,
-  theyHaveBefore: "They have ",
-  theyHaveAfter: " to answer. ",
-  theirTimeUp: "Their time to answer is up; this request is ending. ",
-  whileWaiting: (where: Where) => `Keep ${where === "app" ? "the app" : "this page"} open: when they accept, the call starts and it takes you there.`,
+  asking: (hostName: string) => askingSaid(ENGLISH_NOW, hostName),
+  theyHaveBefore: ENGLISH_WAIT.before,
+  theyHaveAfter: ENGLISH_WAIT.after,
+  theirTimeUp: ENGLISH_WAIT.up,
+  whileWaiting: (where: Where) => nowWaitWords(ENGLISH_NOW, where).keepOpen,
 } as const;
+
+/** One point as a page draws it: the sentence cut at its marks, its blanks filled. */
+const partsIn = (said: NowSaid, sentence: string, values: Values = {}): Part[] => sentenceParts(sentence, values, {}, said.language);
 
 /**
  * What a customer reads before asking a host who does not charge for a call now: how it goes. (A host who
  * charges has sentences of her own, `payAfterPoints` below.)
  */
-export function nowPoints(input: { hostName: string; hostToo: boolean; where: Where }): Part[][] {
-  const { hostName } = input;
+export function nowPoints(input: { hostName: string; hostToo: boolean; where: Where }, said: NowSaid = ENGLISH_NOW): Part[][] {
+  const words = said.now.points;
   const points: Part[][] = [
-    [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is held or charged."],
-    ["When they accept, the call starts ", { bold: "at once" }, `${CAMERA_ON}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
-    ["You can cancel the request for free until it is accepted."],
+    partsIn(said, words.acceptNoCharge, { host: input.hostName, minutes: NOW.answerMinutes }),
+    // His waiting page, or the app's wait, turns into the call by itself, camera and microphone on (plans/151, parts 2 and 3): he is told before he asks.
+    partsIn(said, input.where === "app" ? words.startsApp : words.startsTab),
+    partsIn(said, words.cancel),
   ];
-  if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
+  if (input.hostToo) points.push(partsIn(said, words.hostToo));
   return points;
 }
 
@@ -150,42 +226,40 @@ export function nowPoints(input: { hostName: string; hostToo: boolean; where: Wh
  * The price wherever such a call is offered (decision 2), as the customer reads it, or as the host reads it on his
  * request. Both amounts are handed in written out: "$20.00", "$1.33".
  */
-export function payAfterPrice(per15: string, perMinute: string, role: "host" | "customer" = "customer"): string {
-  return `${per15} per 15 minutes (${perMinute} a minute). ${role === "host" ? "The customer pays" : "You pay"} for the minutes you talk.`;
+export function payAfterPrice(per15: string, perMinute: string, role: "host" | "customer" = "customer", said: NowSaid = ENGLISH_NOW): string {
+  const price = say(said.now.price, { per15, perMinute }, said.language);
+  // That the customer pays for the minutes is one of the sentences he agrees to: said once, in the card terms, and joined on as they join.
+  return role === "host" ? say(said.now.row, { before: price, next: said.now.customerPays }, said.language) : say(said.terms.row, { before: price, next: said.terms.payForMinutes }, said.language);
 }
 
 /** On the host's page, under "Available now", in place of the sentence that asks for a length. */
-export function payAfterOffer(hostName: string): string {
-  return `${hostName} can take a call right away. They answer within ${NOW.answerMinutes} minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.`;
+export function payAfterOffer(hostName: string, said: NowSaid = ENGLISH_NOW): string {
+  return say(said.now.offer, { host: hostName, minutes: NOW.answerMinutes }, said.language);
 }
 
 /**
- * His waiting page, or the app's wait, turns into the call by itself, camera and microphone on (plans/151, parts 2
- * and 3): he is told before he asks.
+ * What a customer reads before asking for such a call: how it goes, and everything about the money. The points
+ * about the money are part of the card terms (the area "now-card-terms").
  */
-const CAMERA_ON = ", with your camera and microphone on";
-
-/** What a customer reads before asking for such a call: how it goes, and everything about the money. */
-export function payAfterPoints(input: { hostName: string; per15: string; perMinute: string; hostToo: boolean; where: Where }): Part[][] {
-  const { hostName } = input;
+export function payAfterPoints(input: { hostName: string; per15: string; perMinute: string; hostToo: boolean; where: Where }, said: NowSaid = ENGLISH_NOW): Part[][] {
+  const { terms } = said;
+  const words = said.now.points;
+  const host = input.hostName;
   const points: Part[][] = [
-    [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is charged."],
-    ["When they accept, the call starts ", { bold: "at once" }, `${CAMERA_ON}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    partsIn(said, words.accept, { host, minutes: NOW.answerMinutes }),
+    // His waiting page, or the app's wait, turns into the call by itself, camera and microphone on (plans/151, parts 2 and 3): he is told before he asks.
+    partsIn(said, input.where === "app" ? words.startsApp : words.startsTab),
     // (No free minute after her yes any more, plans/151: the call has started then, as on a phone. What he pays for is said below: the time both are in it.)
-    ["You can cancel the request for free until it is accepted. After that you can end the call at any time."],
-    [
-      { bold: "There is no length to choose." },
-      ` The call goes on until one of you ends it or leaves it, for up to ${PAY_AFTER.longestMinutes / 60} hours. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,
-    ],
+    partsIn(said, words.cancelThenEnd),
+    partsIn(said, words.noLength, { host, hours: PAY_AFTER.longestMinutes / 60, gap: PAY_AFTER.gapMinutes }),
   ];
-  if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
+  if (input.hostToo) points.push(partsIn(said, words.hostToo));
   points.push(
-    [{ bold: "Nothing is charged now," }, ` and nothing when ${hostName} accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.`],
-    [`You pay ${input.per15} per 15 minutes (${input.perMinute} a minute) for the time `, { bold: `you and ${hostName} were both in the call` }, ". Time only one of you was in is not charged."],
-    [
-      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over (for the first ${PAY_AFTER.knownFirstMinutes} minutes with a known card: section 4a.5 of the Payment Terms), and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
-    ],
-    [{ bold: "If your bank says no," }, ` the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
+    // (Its last sentence, about a prepaid card, is a sentence of its own: the box says it again when a request ended at one.)
+    [...partsIn(said, terms.nothingCharged, { host }), gapIn(terms.row), ...partsIn(said, terms.noPrepaid)],
+    partsIn(said, terms.youPay, { host, per15: input.per15, perMinute: input.perMinute }),
+    partsIn(said, terms.bankAsked, FIRST_PART),
+    partsIn(said, terms.bankSaysNo),
   );
   return points;
 }
@@ -194,21 +268,24 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
  * The first part of the call, as both card wordings say it since "2026-12-pay-after-d" (plans/152, part 3): 75
  * minutes for a known card (src/lib/booking/known-card.ts; the Payment Terms, section 4a.5, say which card that is).
  */
-const FIRST_PART = `the first ${PAY_AFTER.firstMinutes} minutes, or the first ${PAY_AFTER.knownFirstMinutes} minutes with a known card (section 4a.5 of the Payment Terms)`;
+const FIRST_PART = { first: PAY_AFTER.firstMinutes, known: PAY_AFTER.knownFirstMinutes };
+
+/** The sentences of the card terms one after the other, as one paragraph. */
+function inARow(said: NowSaid, sentences: readonly string[]): string {
+  return sentences.reduce((before, next) => say(said.terms.row, { before, next }, said.language));
+}
 
 /**
  * What stands under "Card terms" in the website's box (plans/151-call-now-starts-at-accept.md, part 5): there is
  * no tick box, and pressing "Call now" is the agreement. `card`: one typed now (`"new"`), or a saved card by its
  * name ("Visa ending 4242"). Part of the wording `PAY_AFTER_CARD_VERSION` names (rules.ts): change that version
- * when these words change.
+ * when these words change. The button is named as it stands on the reader's screen.
  */
-export function payAfterCardTermsMore(per15: string, perMinute: string, card: "new" | { label: string }): string {
-  const price = `${perMinute} a minute (${per15} per 15 minutes) for the time you and the host are both in the call`;
-  const allow =
-    card === "new"
-      ? `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to save this card for your future calls and to charge it ${price}.`
-      : `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to charge your ${card.label} ${price}.`;
-  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (${FIRST_PART}, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "My cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
+export function payAfterCardTermsMore(per15: string, perMinute: string, card: "new" | { label: string }, said: NowSaid = ENGLISH_NOW): string {
+  const { terms, language } = said;
+  const button = said.now.callNow;
+  const allow = card === "new" ? say(terms.allowNew, { button, app: APP_NAME, per15, perMinute }, language) : say(terms.allowSaved, { button, app: APP_NAME, card: card.label, per15, perMinute }, language);
+  return inARow(said, [allow, terms.notHeld, terms.noFixedLength, say(terms.bankHolds, FIRST_PART, language), terms.chargedAfter, terms.ifNotPaid, terms.removeCard, terms.fourteenDays]);
 }
 
 /**
@@ -217,22 +294,33 @@ export function payAfterCardTermsMore(per15: string, perMinute: string, card: "n
  * `full`: unless the account already has all the cards it can keep, and the card is then one of this call only.
  * Part of the wording `PAY_AFTER_CARD_VERSION` names.
  */
-export function payAfterCardTickWords(per15: string, perMinute: string, full = false): string {
-  const kept = full
-    ? `I agree that ${APP_NAME} keeps my card for this call, and removes it once the call is over and my bank has been asked for all of it (my account already has all the cards it can keep).`
-    : `I allow ${APP_NAME} to save this card for my future calls. I can remove it at any time under "My cards" in my account.`;
-  return `${kept} Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (${FIRST_PART}, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+export function payAfterCardTickWords(per15: string, perMinute: string, full = false, said: NowSaid = ENGLISH_NOW): string {
+  const { terms, language } = said;
+  const kept = full ? [say(terms.tickOnce, { app: APP_NAME }, language)] : [say(terms.tickSave, { app: APP_NAME }, language), terms.tickRemove];
+  return inARow(said, [...kept, terms.tickNotHeld, say(terms.tickCosts, { per15, perMinute }, language), say(terms.tickBank, { app: APP_NAME, ...FIRST_PART }, language), terms.tickIfNotPaid, terms.tickFourteenDays]);
 }
 
-/** How a request that ended at its card is said in the box, from the reason written on it ("a prepaid card cannot…"): a whole sentence. */
-export const PREPAID_IN_BOX = "A prepaid card cannot be used for a call now. Use a credit or debit card.";
+/**
+ * How a request that ended at its card is said in the box, from the reason written on it ("a prepaid card cannot…"):
+ * the card terms' own sentence that such a card cannot be used, then which card can.
+ */
+export function prepaidInBox(said: NowSaid): string {
+  return say(said.terms.row, { before: said.terms.noPrepaid, next: said.now.otherCard }, said.language);
+}
+export const PREPAID_IN_BOX = prepaidInBox(ENGLISH_NOW);
 
-export function endedInBox(reason: string | null): string {
+/**
+ * The reason is kept in English where it is written down (the database, an email); the box looks its sentence up.
+ * One it does not know is shown as it was stored, as a whole sentence. (What a call now itself refused with is
+ * looked up before this, where the server's translation files can be read: `endedInBoxFor` in ./now-said.ts.)
+ */
+export function endedInBox(reason: string | null, said: NowSaid = ENGLISH_NOW): string {
   // The prepaid refusal is a long sentence where it is kept (it is also read in a message); in the box, under the
   // card that was just typed, the short one is enough.
-  if (reason?.startsWith("a prepaid card cannot be used for a call now")) return PREPAID_IN_BOX;
-  const words = (reason ?? "").trim().replace(/\.$/, "");
-  return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : "Your request could not be sent. Please try again.";
+  if (reason?.startsWith("a prepaid card cannot be used for a call now")) return prepaidInBox(said);
+  // A request that ended the old way, before plan 135: said in today's words, never "accepted another request".
+  const words = (reason === PASSED_OVER.anotherRequest ? PASSED_OVER.taken : (reason ?? "")).trim().replace(/\.$/, "");
+  return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : said.now.notSent;
 }
 
 /** A countdown as the pages write it: "1:05". */

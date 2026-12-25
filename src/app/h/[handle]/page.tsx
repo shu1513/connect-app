@@ -16,7 +16,8 @@ import { waitOf } from "@/lib/waits/waits";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
 import { perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, payAfterPrice } from "@/lib/booking/now-words";
+import { nowSaid } from "@/lib/booking/now-said";
+import { goneSaid, payAfterPrice } from "@/lib/booking/now-words";
 import { BlockButton } from "@/components/block-button";
 import { hasBlocked } from "@/lib/follows/follows";
 import { firstLength } from "@/lib/booking/rules";
@@ -137,10 +138,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   }
 
   // What a visitor reads on her page, in the reader's language (plans/171, piece 2e): the page's own sentences, the
-  // month calendar's, and the small words it shares with other pages. What other pieces of that plan own (the request
-  // under a chosen time, "Call now", following, a membership, her posts) and what only the website says (a project) is English still.
+  // month calendar's, and the small words it shares with other pages. What other pieces of that plan own (following,
+  // a membership, her posts) and what only the website says (a project) is English still.
   const language = await viewerLanguage();
   const said = words(language, "host-page");
+  // "Call now", its price and "… is not available right now" (piece 2j): the same words the box it opens says.
+  const callNow = nowSaid(language);
   const lengths = words(language, "lengths");
   const calendar = { language, times: words(language, "open-times"), zones: words(language, "zones") };
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/profiles/host-page.ts).
@@ -271,7 +274,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
           {together && (
             <div className="mt-1 text-sm">
-              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} />
+              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} said={words(language, "we-talked")} language={language} />
             </div>
           )}
         </div>
@@ -473,12 +476,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             ) : (
               <>
                 <p className="mt-2 font-medium" data-now-price="by-the-minute">
-                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)))}
+                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)), "customer", callNow)}
                 </p>
                 {/* A plain link, so the page is loaded again and the browser brings the open box on screen. */}
                 <p className="mt-4 text-sm">
                   <a href={`${callHere}#call-now`} className={warm.button} data-call-now>
-                    {NOW_WORDS.callNow}
+                    {callNow.now.callNow}
                   </a>
                 </p>
               </>
@@ -500,7 +503,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 </select>
               </label>
               <button type="submit" className={warm.button}>
-                {NOW_WORDS.callNow}
+                {callNow.now.callNow}
               </button>
             </form>
           )}
@@ -509,7 +512,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* She switched "Available now" off (or took the call of someone else) a moment before the press. */}
       {!now && callOpen && viewer?.id !== profile.userId && (
         <section id="call-now" className={`${warm.card} mt-6 scroll-mt-4`} role="status" data-now-box="gone">
-          <p>{NOW_WORDS.goneTitle(profile.displayName)}</p>
+          <p>{goneSaid(callNow, profile.displayName)}</p>
         </section>
       )}
 

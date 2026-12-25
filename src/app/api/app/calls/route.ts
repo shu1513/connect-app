@@ -16,6 +16,6 @@ export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
   const kind = query.get("kind");
   const page = query.get("page") ?? "1";
-  if ((kind !== "coming" && kind !== "past") || !/^[1-9]\d{0,3}$/.test(page)) return refuse("not_valid");
-  return answer(await callsFor(asked.person!, kind, Number(page), new Date()));
+  if ((kind !== "coming" && kind !== "past") || !/^[1-9]\d{0,3}$/.test(page)) return refuse("not_valid", undefined, undefined, asked.language);
+  return answer(await callsFor(asked.person!, kind, Number(page), new Date(), asked.language));
 }

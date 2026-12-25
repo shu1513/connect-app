@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Payment } from "@/db/schema";
-import { PAYMENT_LINE_WORDS, paymentLine } from "./payment-line";
+import { PAYMENT_LINE_WORDS, paymentLine, plainCharge } from "./payment-line";
 import { translated } from "./translated";
 
 /** One payment of a call, with only what the line reads. `added`: it pays for time added during the call. */
@@ -99,5 +99,25 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine(PAYMENT_LINE_WORDS, [payment({ charged: 4000 }), payment({ added: true, status: "held", booked: 1000, needsReview: true })], "en")).toBe("Charged $40.00, $10.00 held, needs review");
     // A sentence with no translation yet stands in English.
     expect(paymentLine(japanese, [], "ja")).toBe("Free");
+  });
+});
+
+describe("a line that says nothing but what was charged (\"Past calls\" leaves it out)", () => {
+  it("in English: \"Charged $50.00\" and nothing else", () => {
+    const plain = plainCharge(PAYMENT_LINE_WORDS);
+    expect(plain.test(paymentLine(PAYMENT_LINE_WORDS, [payment({ charged: 5000 })], "en"))).toBe(true);
+    expect(plain.test("Charged $1,234.50")).toBe(true);
+    expect(plain.test("Charged $40.00, $10.00 held")).toBe(false);
+    expect(plain.test("Charged $40.00 by card")).toBe(false);
+    expect(plain.test("Refunded in full")).toBe(false);
+    expect(plain.test("")).toBe(false);
+  });
+
+  it("in a language that puts the amount first, and while the sentence waits between its marks", () => {
+    const german = translated(PAYMENT_LINE_WORDS, { charged: [PAYMENT_LINE_WORDS.charged, "{amount} (abgebucht)"] });
+    expect(plainCharge(german).test(paymentLine(german, [payment({ charged: 5000 })], "de"))).toBe(true);
+    expect(plainCharge(german).test("Charged $50.00")).toBe(false);
+    const waiting = translated(PAYMENT_LINE_WORDS, {}, true);
+    expect(plainCharge(waiting).test(paymentLine(waiting, [payment({ charged: 5000 })], "de"))).toBe(true);
   });
 });

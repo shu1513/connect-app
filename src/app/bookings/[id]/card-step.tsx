@@ -4,24 +4,30 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { usePageLanguage } from "@/components/page-language";
+import { stripeLocaleOf } from "@/lib/payments/stripe-language";
 
 /**
  * The customer saves a card for a paid request, in Stripe's own form.
  * Nothing is held or charged by this step. `button`: the words on its button, which say what
  * saving the card does (it sends the request; for a time the host kept, it books the call).
  */
-export function CardStep({ bookingId, clientSecret, publishableKey, button }: { bookingId: string; clientSecret: string; publishableKey: string; button: string }) {
-  const stripe = useMemo(() => loadStripe(publishableKey), [publishableKey]);
+export function CardStep({ bookingId, clientSecret, publishableKey, button, said }: { bookingId: string; clientSecret: string; publishableKey: string; button: string; /** Its three sentences in the reader's language (plans/171, piece 2i). */ said: CardStepSaid }) {
+  // Stripe's form is told the page's language, as in the request box (plans/171, piece 2h); nothing for English, as before.
+  const locale = stripeLocaleOf(usePageLanguage());
+  const stripe = useMemo(() => loadStripe(publishableKey, locale ? { locale } : undefined), [publishableKey, locale]);
   return (
     <div className="mt-4 rounded bg-white p-4">
       <Elements stripe={stripe} options={{ clientSecret }}>
-        <CardForm bookingId={bookingId} clientSecret={clientSecret} button={button} />
+        <CardForm bookingId={bookingId} clientSecret={clientSecret} button={button} said={said} />
       </Elements>
     </div>
   );
 }
 
-function CardForm({ bookingId, clientSecret, button }: { bookingId: string; clientSecret: string; button: string }) {
+type CardStepSaid = { notSaved: string; notConfirmed: string; saving: string };
+
+function CardForm({ bookingId, clientSecret, button, said }: { bookingId: string; clientSecret: string; button: string; said: CardStepSaid }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -59,12 +65,12 @@ function CardForm({ bookingId, clientSecret, button }: { bookingId: string; clie
     setError(null);
     const result = await stripe.confirmSetup({ elements, confirmParams: { return_url: window.location.href }, redirect: "if_required" });
     if (result.error) {
-      setError(result.error.message ?? "Your card could not be saved. Please try another card.");
+      setError(result.error.message ?? said.notSaved);
       setBusy(false);
       return;
     }
     if (!(await tellServer())) {
-      setError("Your card could not be confirmed yet. Please reload the page in a moment.");
+      setError(said.notConfirmed);
       setBusy(false);
     }
   }
@@ -79,7 +85,7 @@ function CardForm({ bookingId, clientSecret, button }: { bookingId: string; clie
         </p>
       )}
       <button type="submit" disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-        {busy ? "Saving your card…" : button}
+        {busy ? said.saving : button}
       </button>
     </form>
   );

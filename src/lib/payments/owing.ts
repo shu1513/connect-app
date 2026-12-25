@@ -13,12 +13,16 @@
 import { and, eq, isNotNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 type Reader = Pick<typeof db, "select">;
 
-/** Said to a customer who owes, wherever he tries to ask for or book a call. */
-export const OWES = "You still owe for a call you had. Until it is paid, you cannot ask for or book a new call. You can pay on that call's page, under Calls.";
+/**
+ * Said to a customer who owes, wherever he tries to ask for or book a call. The sentence is written among what
+ * booking refuses with, so that a refusal thrown with it is said in the reader's language (plans/171, piece 2h).
+ */
+export const OWES = BOOKING_REFUSALS.owes;
 /** How a request for a call now ends whose card still owes on some account. Read after "Your request ended:". */
 export const CARD_OWES = `this card still owes for an earlier call now on ${APP_NAME}, so it cannot be used for another one until that is paid`;
 

@@ -508,3 +508,131 @@ difference; the consent version and what is charged are unchanged. Three points;
 of words, the function that joins the card sentences and the app's box after Astra. Nothing further.
 
 Two points for the lawyer: `docs/for-the-lawyer.md`, section 116, points 20 and 21.
+
+### Pieces 2h, 2i, 2d, 2j and 2k: built side by side, joined into one change (24 December 2026)
+
+Five helpers built these pieces at the same time, each in a copy of the code. They touch the same files
+(the request box, booking's rules, Home, the call's row), so they are joined and merged as ONE pull request.
+381 sentences in ten new areas; nothing is translated, and English reads as before.
+
+**2h. What booking refuses with, and "My cards".** Kenji asks Maya for a time that was just taken. After
+the next "translate" he reads the refusal in Japanese ("That time has just been taken. …"), and so every
+other refusal of a request for a call: 48 sentences in the area `booking-refusals`, which only the server
+says. "My cards" (the page under his account and the apps' screen) is the area `cards`, 17 sentences.
+Stripe's own card form on the website is told the page's language (in the request box, on the request's
+page and on the call's page), so its field and the bank's check speak it too; for English it is told
+nothing, as before.
+
+**2i. The request's page.** The page of one request (and the apps' screen of it): its title, "Pending",
+why it ended, "Cancel request" with its question, the card step. Area `request` (60 sentences, the apps
+say it too) and `request-refusals` (14, server only). A reason is stored in English and looked up in a
+fixed list; a reason the list does not know is shown as stored.
+
+**2d. "My calendar" on Home.** Its arrows, "Today", "Calendar" and "List", the blocks and what a screen
+reader hears for each, the key, the box a block opens, "Nothing booked this week". Area `home-calendar`
+(50 sentences, the apps say it too). The week starts on the reader's own first day (Monday for German,
+Saturday for Arabic), on the website and in the apps.
+
+**2j. "Call now", the customer's side.** The "Available now" part of a host's page, the price by the
+minute, "Full details", the wait while it rings ("They have 1:53 to answer."), and the apps' form. Area
+`call-now` (28 sentences, server only: the apps get them from the door). **The card wording a person agrees
+to by pressing "Call now" is an area of its own, `now-card-terms`** (25 sentences), for the same reason as
+`card-terms` in piece 2g: a round of translating can leave it out. No recorded version changed.
+
+**2k. The call's page before the call, the lists of calls, "We talked".** The page of a call still to
+come (the step to confirm the card and its points, the countdown, "Go to the call", "Cancel this call"
+with what it costs), "Past calls", the apps' Calls place and call screen: area `call` (120 sentences, the
+apps say it too). What confirming a card and cancelling refuse with: `call-refusals` (14, server only).
+"We talked 7 times · Since March": `we-talked` (5); the month and day are written the reader's way only
+once the sentence itself is translated.
+
+**Where the pieces met (settled in the join; a sentence stands once):**
+
+- The eight refusals of a call asked for right now were moved by 2h and by 2j: they stand in
+  `booking-refusals`.
+- The sentence a screen reader hears for the small week beside a request was moved by 2i and by 2d: it
+  stands in `home-calendar`, and the request's page hands the picture the reader's words.
+- The words of a call's row ("Open now", "Finished", "Details: Emma", "See the details") were moved by 2d
+  and by 2k: they stand in `home-calendar`; 2k's server-said copy is gone.
+- "Could not check your card. Please try again." stood in two areas of refusals: it stands in
+  `booking-refusals`.
+- The wait of a call asked for right now had an old, unused copy of its component: removed. The apps' wait
+  and the card's name in the "Call now" box are said in the asker's language.
+
+**What stays English on these screens, on purpose:**
+
+- All of it in every language, until the founder says "translate".
+- What only a host reads: her list of requests and her answer to one, the host's side of "Call now", her
+  notes and lines about a customer, the warning before she cancels a member's call, "You earned … so far",
+  moving a call, "We talked" on her own pages. Part 3. (A few host readings of a SHARED screen moved with
+  the screen, because it is one screen: "I host" in the calendar, and on the call's page "Waiting for Ben
+  to confirm their card." They will be translated with the customer's sentences.)
+- Member time and memberships, the refund status in "Past calls", report and block: part 4. The room
+  itself, more time, "End call now", the results: pieces 2l to 2o.
+- Reasons kept in the database, and a stored reason no list knows.
+- Stripe's form in the apps follows the PHONE's language, not the app's: the installed kit takes none.
+- Left as found, for the founder to decide (they clash with his rules "never free for a call" and "before
+  a call say held, never pay"): "Free call" for a call with no payment, "for free" in two refusals and in
+  "You can cancel the request for free until it is accepted.", and "You pay for the minutes you talk.",
+  "You pay for the time the host is in the call…", "Only the customer can pay for this call." The apps'
+  heading reads "Coming calls" where Home says "Upcoming calls", and the button "Cancel this call".
+
+**English that changed, on purpose (three small ones):** a call of one minute reads "1 minute" on the
+website's calendar too (it read "1 minutes"; the apps were put right in piece 2c); a count of a thousand
+or more gets its comma ("1,000 times"), as every counted sentence does since part 1.
+
+**Checked:** 224 test files with 3,266 tests on the website (the one picture test of another part that
+runs out of time on a busy Mac passes alone), 43 suites with 635 tests in the apps; types and lint. On the
+private database: `language-check`, `app-booking-check`, `app-calls-check`, `app-results-check`,
+`pay-after-check`, `saved-cards-check`, `id-before-call-check`, and after bringing three scripts up to
+date with the calendar's new form and the door's new field, `app-now-check`, `app-home-check` and
+`home-check`. Looked at with the marks on, in German: on the website "My cards", Home with its calendar, the
+request's page, the "Call now" box with "Full details" and "Card terms" open, a real test request for a
+call now (Stripe's test card) and its wait on Home; on the iPhone simulator and the Android test phone
+Home with that wait and the calendar, the request's screen, "My cards", a host's page with "Call now",
+and a refusal ("You have a request or a call of your own now…"). Every sentence stood between the marks.
+
+**Seen while looking, not changed:** in German the request's time reads "6:00 – 06:30" on the website
+(the browser writes the two halves differently; English is "6:00 AM – 6:30 AM"), and an abbreviated
+month before a full stop reads "27. Dez.." in the screen reader's sentence. Both are for the translating
+round. `app-requests-check` fails one check that fails on main too (it expects a page the website no
+longer shows a host).
+
+**Astra's reads (GPT-6.3 Astra, high; three reads, one for 2h and 2j, one for 2i and 2d, one for 2k).**
+They compared more than 100,000 forms of the pages' and the door's answers with the English before, and
+what older apps are sent: no difference beyond the points below; nothing about what is charged, held,
+refunded or recorded changed, and no consent version. Taken:
+
+1. `we-talked` wrote its count in a form the translating tool refuses, so "translate" would have stopped
+   for every language. Put right; the tool runs (804 sentences wait in each language).
+2. The apps' "Call now" with a fixed length said "1 hour" where it said "60 minutes". Minutes again.
+3. Three sentences of the website's card step ("Saving your card…" and two that say the card was not
+   saved or not confirmed) were still fixed in English. Moved.
+4. The price of a call paid for afterwards, on the request's page, was said in English to everyone. The
+   customer reads it in their language now; the host in English until part 3.
+5. A saved card's name in the "Call now" box was English. It follows the language.
+6. Stripe's form on the call's page was not told the language. It is.
+7. An old leftover: a request that ended the old way could still say "The host accepted another request"
+   in the "Call now" box (the founder's rule since plan 135: never tell a customer someone else was
+   chosen). It says today's words. This fault was older than plan 171.
+8. Three fixed English fallbacks in the apps' call screens, and a money line that would not be recognised
+   in a translation that writes its blank with spaces. Both put right.
+
+Not taken, and why:
+
+- *Two promises about money stand outside `now-card-terms`* ("…the request ends by itself and nothing is
+  charged.", "You can cancel the request for free until it is accepted."). The `-terms` areas hold exactly
+  the wording a recorded version stands for, nothing more; other sentences about money are listed for the
+  lawyer instead (section 116, point 23).
+- *A stored reason is not always read back as its translated refusal* (the apps' request screen shows some
+  in English inside a translated sentence). It needs each stored reason matched to its sentence with its
+  numbers; left for the translating round, when it first shows.
+- *Other sentences that stand in two areas* ("My card", "Check again", "← Home", "This call was
+  cancelled." and a few more). Each is translated where it stands; two translators could choose two words.
+  Worth one pass before "translate"; nothing breaks.
+
+**The second read of this pull request (Claude's own).** CodeRabbit is at its limit. I read the five
+words files, every place the pieces met, and the three joins line by line; the faults I found are the
+ones settled under "Where the pieces met".
+
+For the lawyer: `docs/for-the-lawyer.md`, section 116, points 22 and 23.
