@@ -324,6 +324,20 @@ on the take-back's page and Stripe named on a dispute's page; "Tip for the call"
 "A thank-you for {host}" as they stand; the block question names "monthly contribution" also while
 projects are switched off.
 
+**How round one went in.** As five pull requests of under 100 files each (664 memberships, 665 bank
+disputes and money owed, 666 refunds, 667 messages, 668 projects, contributions, the tip's pages and
+the diary), cut by script from the one tested tree: a file goes in with the earliest piece that
+touched it, the few shared lists have in-between versions, and the fifth has exactly the tested tree.
+Each was green by itself. CodeRabbit read 664 (two small points, not taken: the plan named lawyer
+points that arrived with a later pull request of the stack; a host whose real name is the very words
+of the stand-in "your host" would read as the stand-in inside a waiting sentence) and 668. For 665,
+666 and 667 CodeRabbit was at its hourly limit, so a helper read each whole in its place, every file,
+old against new: no fault in 665 and 667, and one in 666 that shows only once a language is
+translated: where a host answers several payments at once, each line is "{label}: {said}", a sentence
+without a word, so its translation reads the same as the English and the label would have stayed
+English for good. The label is the reader's now, like a row's label (fixed with round two's last pull
+request).
+
 ### Round two: a member's booking, a host's membership, reports and blocks, deleting and a paused account (pieces 4c, 4d, 4g, 4i; 25 December 2026)
 
 Built by four helpers side by side on top of round one, joined and looked through by me. 492 sentences

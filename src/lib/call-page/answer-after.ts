@@ -15,14 +15,13 @@
 import "server-only";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { REFUND_WORDS } from "@/lib/home/refund-words";
 import { say } from "@/lib/home/say";
 import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 import { declineRequest, REFUND_ON_ITS_WAY, refundOnItsWay, RequestError } from "@/lib/refunds/requests";
 import { AMOUNT_CHANGED, partialTooMuchRefusal } from "@/lib/refunds/rules";
 import { gatherRefund } from "./refund";
 import { refundSaid } from "./refund-said";
-import { insideSaid, type Inside } from "@/lib/home/day-names";
+import { aloneSaid, type Inside } from "@/lib/home/day-names";
 import { sureAfterLine } from "./refund-words";
 import { gatherResults } from "./results";
 
@@ -91,8 +90,10 @@ export async function answerAfterCharge(input: { callId: string; userId: string;
   for (const line of back) {
     // The first refund that goes through is the answer to the request (`isAnswered`); a payment answered with "No refund" is left as it is.
     const done = await giveMoneyBack({ callId: input.callId, paymentId: line.paymentId, userId: input.userId, adminLogin: false, amount: (line.cents / 100).toFixed(2), reason: input.message, requestId: line.requestId, language });
-    // With several payments, each sentence names its own.
-    said.push(back.length > 1 ? say(refund.paymentSaid, { label: insideSaid(line.label, refund.paymentSaid, REFUND_WORDS.paymentSaid, language), said: done.words }, language) : done.words);
+    // With several payments, each sentence names its own. The label stands before a colon like a row's label, so it
+    // is the reader's as it is: "{label}: {said}" holds no word, a translation of it reads the same as the English,
+    // and asking whether it still waits would keep the label English for good.
+    said.push(back.length > 1 ? say(refund.paymentSaid, { label: aloneSaid(line.label), said: done.words }, language) : done.words);
     if (done.is !== "said") return { is: done.is === "not_known" ? "not_known" : "refused", words: said.join(" ") };
   }
   return { is: "said", words: said.join(" ") };
