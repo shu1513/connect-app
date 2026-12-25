@@ -54,6 +54,7 @@ import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -132,6 +133,8 @@ export const AREAS = {
   "call-refusals": CALL_REFUSALS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
   "we-talked": WE_TALKED_WORDS,
+  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
+  receipt: RECEIPT_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

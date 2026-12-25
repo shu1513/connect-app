@@ -8,6 +8,7 @@ import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
@@ -58,6 +59,9 @@ const NEXT_TRIES = 15;
 
 function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh: boolean; sent: string | null }) {
   const colors = useColors();
+  // The screen of a call that is not there says what the call's own screen says (the area "call"), and "Back" is the app's own.
+  const callWords = useWords("call");
+  const appWords = useWords("app");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppResults | null>(null);
@@ -278,9 +282,9 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const coming = comingCall(page?.coming);
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no call here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={callWords.notFoundTitle}>
+        <Words soft>{callWords.notHere}</Words>
+        <Button label={appWords.back} kind="plain" onPress={back} />
       </Page>
     );
   }

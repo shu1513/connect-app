@@ -29,11 +29,12 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS, callTitle } from "@/lib/call-page/words";
+import { callSaid } from "@/lib/call-page/call-said";
+import { receiptSaid } from "@/lib/call-page/receipt-said";
+import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS, type ReceiptSaid } from "@/lib/call-page/results-words";
+import { callTitle } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
-// plans/171, part 2: this screen is moved by a later piece. Until then the follow button says English here.
-import { ENGLISH } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -54,9 +55,28 @@ const EVENT_LABEL: Record<string, string> = {
   room_finished: "Room finished",
 };
 
-/** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. */
-function Parts({ parts, seconds = false }: { parts: Part[]; seconds?: boolean }) {
-  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} seconds={seconds} /> : <strong key={at}>{part.bold}</strong>))}</>;
+/**
+ * A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone.
+ * `medium`: its stressed words are drawn a little heavier, not bold (the amount still to be charged, as it always was).
+ */
+function Parts({ parts, seconds = false, medium = false }: { parts: Part[]; seconds?: boolean; medium?: boolean }) {
+  return (
+    <>
+      {parts.map((part, at) =>
+        typeof part === "string" ? (
+          part
+        ) : "time" in part ? (
+          <LocalTime key={at} iso={part.time} seconds={seconds} />
+        ) : medium ? (
+          <span key={at} className="font-medium">
+            {part.bold}
+          </span>
+        ) : (
+          <strong key={at}>{part.bold}</strong>
+        ),
+      )}
+    </>
+  );
 }
 
 export default async function ResultsPage(props: PageProps<"/calls/[id]/results">) {
@@ -64,6 +84,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const user = await requireUser(`/calls/${id}/results`);
   const query = await props.searchParams;
   const notice = readNotice(`/calls/${id}/results`, query);
+  // The reader's language (plans/171, piece 2o): for the receipts and the line about the money, and for the three
+  // things this page reads from the call's own page ("My calls", "Call with …") and the follow button.
+  const language = await viewerLanguage();
+  const said = receiptSaid(language);
+  const callWords = callSaid(language).call;
   // The founder's login. Kept apart from the role below: a founder who was in the call is "host" or
   // "customer" there (for the rating and the receipt), and still sees the raw record.
   const founder = await isAdminSession(await getSignedIn());
@@ -126,7 +151,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           payments: receipts
             .filter((receipt) => receipt.ordinary)
             .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
-        });
+        }, said);
   // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
   // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
@@ -137,11 +162,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← My calls
+          ← {callWords.myCalls}
         </Link>
       </p>
-      {/* plans/171, part 2: this screen is moved by a later piece. */}
-      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(CALL_WORDS, otherName, ENGLISH)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>
       <p className="mt-1 text-sm opacity-70" data-call-when>
         {role === "admin" ? (
           <>
@@ -278,11 +302,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
                 </form>
               )}
               <div className="mt-1">
-                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
+                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={language} />
               </div>
             </>
           ) : (
-            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
+            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={language} />
           )}
         </section>
       )}
@@ -373,7 +397,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         )}
 
         {receipts.map((receipt) => (
-          <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
+          <Receipt key={receipt.payment.id} {...receipt} role={role} said={said} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
         ))}
 
       {/* For the two people, only what they need (the founder, 21 December 2026): a record that is not final or needs
@@ -466,10 +490,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
  * and so are the words of the form that gives money back (`giveBack`, src/lib/call-page/refund-words.ts).
  */
 function Receipt(
-  props: ResultsReceipt & { role: "host" | "customer" | "admin"; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
+  props: ResultsReceipt & { role: "host" | "customer" | "admin"; /** The receipt's sentences in the reader's language. */ said: ReceiptSaid; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
 ) {
   const { payment, giveBack } = props;
-  const words = receiptWords({ ...props, split: currentSplit(payment) });
+  const words = receiptWords({ ...props, split: currentSplit(payment) }, props.said);
 
   return (
     <section className="mt-6 rounded border border-neutral-400 p-4">
@@ -477,8 +501,7 @@ function Receipt(
       <p className="mt-1">{words.headline}</p>
       {words.toBe && (
         <p className="mt-1" data-to-be-charged>
-          {words.toBe.label}: <span className="font-medium">{words.toBe.amount}</span>
-          <Parts parts={words.toBe.after} />
+          <Parts parts={words.toBe} medium />
         </p>
       )}
       {words.amountLater && <p className="mt-1 text-sm opacity-70">{words.amountLater}</p>}
