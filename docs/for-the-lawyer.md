@@ -7638,6 +7638,19 @@ nobody but the founder can see any of it):**
   `src/lib/email-frame-words.ts`). The postal address line itself is written unchanged in
   every language. May the word "Advertisement" and the how-to-stop line be translated for
   a receiver in the United States who reads another language?
+- 71. The phone's own questions (part 7, piece 7b). When the app first needs the camera or
+  the microphone, an iPhone asks in its own box and shows our sentence that says what it is
+  for: "Creator Blvd uses the camera during a one-on-one video call, so the person you are
+  talking to can see you, and for a connection check that you start yourself, and to take
+  your profile photo if you choose to." and "Creator Blvd uses the microphone during a
+  one-on-one video call, so the person you are talking to can hear you."
+  (`src/lib/home/phone-question-words.ts`; the same two sentences stand in `mobile/app.json`).
+  A later version of the app can show a translation of them to a person whose phone is set to
+  one of the app's languages (group `phone-questions`; nothing is translated yet, and no build
+  names a language yet). They say what the Privacy Policy says about the camera and the
+  microphone, and the Privacy Policy itself stays English. May these two sentences be shown
+  in our own translation, or must a translated one be read by you first, like the wording a
+  person agrees to?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

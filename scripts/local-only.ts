@@ -5,7 +5,9 @@
 export function requireLocalDatabase(): void {
   let host = "";
   try {
-    host = new URL(process.env.DATABASE_URL ?? "").hostname;
+    const address = new URL(process.env.DATABASE_URL ?? "");
+    // The database driver takes "?host=" over the address's own host, so an address that names one is refused.
+    host = address.searchParams.has("host") || address.searchParams.has("hostaddr") ? "" : address.hostname;
   } catch {
     // handled below
   }
