@@ -12,8 +12,9 @@
  * src/lib/quality-member/words.ts (the app's own answer), src/lib/refunds/status-words.ts and ./refund-row.ts.
  * What the server refuses a step with is the area "refund-refusals" (src/lib/refunds/refusal-words.ts).
  *
- * Not here: the founder's own lines (answering in a host's place, closing a request), which stay English, and the
- * emails and the notice on a phone about a refund, which are part 5.
+ * Not here: the founder's own lines (answering in a host's place, closing a request), which stay English; the
+ * emails about a refund, which are the areas "refund-email" and "refund-email-terms"
+ * (src/lib/refunds/email-sentences.ts; they read some of the sentences here); and the notices on a phone.
  *
  * `{app}`: the app's name. A mark like `<when></when>` stands for an exact moment, which the reader's own device
  * writes in its own time zone.

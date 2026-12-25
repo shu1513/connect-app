@@ -9,7 +9,7 @@
  * The sentences themselves stand in the area "refund-terms" (`REFUND_TERMS.auto`, src/lib/home/refund-words.ts;
  * plans/171-the-app-in-your-language/04-everything-else.md, piece 4f): a person relies on them. The functions
  * here pick and fill them, in the language of the words they are handed, and in English when handed none: the
- * email copy (part 5) and the founder's own pages.
+ * founder's own pages. The email copy hands over the words of the person who receives it (src/lib/refunds/emails.ts).
  */
 import type { ConnectionRecord } from "./decide";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -94,12 +94,8 @@ function gradesSaid(grades: ReadonlyArray<"poor" | "lost" | "good" | "excellent"
   return words.slice(1).reduce((first, second) => say(auto.gradesOr, { first, second }, said.language), words[0]);
 }
 
-/** What is not a sentence of an area: a phone's notice, which is part 5 of plans/171 and stays as it is until then. */
-export const AUTO_WORDS = {
-  // plans/171, part 5.
-  /** For the host's phones: a short line that names nobody and no amount. */
-  hostNotice: `A refund request on one of your calls was decided by ${APP_NAME}'s app.`,
-};
+// (The short line for the host's phones, which names nobody and no amount, is a phone notification's sentence: it
+// stands once, with the other notifications' sentences, under the kind "refund_decided" (src/lib/notifications).)
 
 /** On the screen after "End call now", in place of the rule for a call somebody ended: the app answered the request about this call by itself. */
 export const autoAfterEnd = (said: RefundSaid = ENGLISH_REFUND): string => say(said.terms.auto.afterEnd, { app: APP_NAME }, said.language);
@@ -113,7 +109,7 @@ export type AutoNoticeInput = {
   membership: boolean;
   /** Where a person writes to have somebody at Connect look at the decision. */
   writeTo: string;
-  /** The words of a refund in the reader's language. English without: the email copy says it so (part 5). */
+  /** The words of a refund in the reader's language; for the email copy, in the language of the person who receives it. English without. */
   said?: RefundSaid;
 };
 

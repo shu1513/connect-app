@@ -4,8 +4,9 @@
  * (src/lib/call-page/refund-words.ts) and the app's own answer (src/lib/quality-member/words.ts).
  *
  * Plain: nothing here reads a translation file. `ENGLISH_REFUND` is what those functions say when they are handed
- * nothing: for the emails about a refund (part 5), the founder's own lines, logs and unit tests. The server's
- * reader for a language is src/lib/call-page/refund-said.ts.
+ * nothing: for the founder's own lines, logs and unit tests. (The emails about a refund are handed the words of
+ * the person who receives them: ./email-said.ts.) The server's reader for a language is
+ * src/lib/call-page/refund-said.ts.
  */
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";

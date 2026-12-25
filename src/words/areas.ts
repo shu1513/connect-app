@@ -181,6 +181,7 @@ import { PHONE_NOTICE } from "@/lib/notifications/phone-words";
 import { PHONE_NOTICE_APP_WORDS } from "@/lib/home/phone-notice-app-words";
 import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
 import { SHARE_WORDS } from "@/lib/share-link";
+import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -579,6 +580,10 @@ export const AREAS = {
   "calendar-entry": CALENDAR_ENTRY_WORDS,
   /** The sentence that is copied with a host's link by "Copy link with a sentence" (part 5, piece 5o): "Book a one-on-one video call with me: …". She posts it for other people, so it is in HER language. Only the website's menu has that line: the phone apps do not carry it. */
   share: SHARE_WORDS,
+  /** The emails about a refund (part 5, piece 5e): a customer asked, the reminder to the host, the answer, the app's own answer, a request closed, a refund on its way, member time given back: the first lines, the subjects that name no money, and the lines over a link or over what a person typed. Written in the language of the person who receives the email. What a screen says the same is read from the areas "refund", "refund-terms" and "member-time". Only the server says it. */
+  "refund-email": REFUND_EMAIL,
+  /** What an email about a refund tells a person about money, a deadline or their rights (piece 5e): until when a host can answer a request and what happens if she does not, what an answer does to the charge, where money or member time goes back to and when the bank shows it, and that no refund is given. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "refund-email-terms": REFUND_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
