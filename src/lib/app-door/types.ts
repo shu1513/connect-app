@@ -547,8 +547,12 @@ export type AppWeek = { label: string; days: Array<{ letter: string; open: boole
  * word after its day, which the phone writes in its own time zone. `answerBy`: the words "Answer by " and the time,
  * while that time is still to come; null when there is none, or it has passed (the row stays: she can still refund
  * or say no). A touch opens the call's screen, where the request is.
+ *
+ * `callSaid` and `answerBy.said` (plans/171, part 4, piece 4f): the same two sentences whole, in parts, in the
+ * order the reader's language puts them, with the day and the time for the phone to write. An app that knows them
+ * draws the row from them; a server from before sends none.
  */
-export type AppRefundRow = { callId: string; lead: string; callAt: string; call: string; answerBy: { words: string; at: string } | null };
+export type AppRefundRow = { callId: string; lead: string; callAt: string; call: string; callSaid?: AppPart[]; answerBy: { words: string; at: string; said?: AppPart[] } | null };
 
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
@@ -900,8 +904,12 @@ export type AppHostPage = {
  * A piece of a sentence: plain words, words to stress, or an exact moment, which the phone writes in its own time zone.
  * The screens about a host's money (her earnings, a take-back, a bank dispute) are sent no moments: the server writes
  * each time out for the time zone saved on her account, so that a screen has one zone (plans/58-one-time-zone-on-a-screen.md).
+ *
+ * `written`: the language of the sentence a moment stands in, only where the sentence itself names it: the line about a
+ * bank dispute on the home screen (plans/171, piece 4h). The phone then writes the moment in that language, in its own
+ * time zone. Everywhere else it is left out, and the phone writes the moment its own way.
  */
-export type AppPart = string | { bold: string } | { time: string };
+export type AppPart = string | { bold: string } | { time: string; written?: string };
 
 /**
  * For a host who has not passed the identity check yet (plans/82-id-check-before-the-first-call.md, part 2): the
@@ -3307,7 +3315,7 @@ export type AppDisputeLink = { id: string; read: string };
  * few that have. Each entry is the dispute's number to open its screen, the opening sentence, the
  * amount and where it stands. There is no count and no sum.
  */
-export type AppDisputeList = { title: string; entries: Array<{ id: string; about: string; amount: string; where: string }> };
+export type AppDisputeList = { title: string; entries: Array<{ id: string; about: string; amount: string; where: string; /** The amount and where it stands as one whole sentence, in her language (plans/171, piece 4h). A server from before sends none: the app then puts the two together itself. */ line?: string }> };
 
 /**
  * One bank dispute, for its own screen: what the website's page tells the host, and nothing of
@@ -3337,7 +3345,14 @@ export type AppDispute = {
   facts: Array<{ label: string; words: AppPart[] }>;
   choose: { title: string; words: AppPart[]; options: Array<{ choice: "fight" | "give_back"; label: string; words: string }>; no: string } | null;
   answered: AppPart[][];
-  means: Array<{ words: string; earnings: { link: string; after: string } | null }>;
+  /**
+   * What the dispute means for her money, a paragraph each. `earnings`: the paragraph goes on with a word that leads to
+   * her earnings screen, and with what stands after that word. `linkFirst`: a paragraph that BEGINS with that word (a
+   * translation may put it first). `words` is then the whole paragraph and `earnings` is null, which a copy of the app
+   * from before this draws as plain words without the link (it refuses a paragraph with nothing before the link); a copy
+   * that knows `linkFirst` draws the link and what stands after it.
+   */
+  means: Array<{ words: string; earnings: { link: string; after: string } | null; linkFirst?: { link: string; after: string } }>;
   write: string;
   takeBacks: { title: string; words: string; entries: Array<{ id: string; amount: string; read: string }> } | null;
 };
@@ -3706,8 +3721,12 @@ export type AppConversations = {
   alerts: { label: string; on: boolean };
   /** How to reach Connect. */
   reach: string;
-  /** The entry on top, "From Creator Blvd" (plans/142, rule D): its words, and "2 new" when some are new. A server from before sends none. */
-  connect?: { label: string; new: string | null };
+  /**
+   * The entry on top, "From Creator Blvd" (plans/142, rule D): its words, and "2 new" when some are new. A server from before sends none.
+   * `count`: how many are new, as a number, for the sentence a screen reader hears: the app says that number in the
+   * sentence's own language (plans/171, part 4). A server from before sends none.
+   */
+  connect?: { label: string; new: string | null; count?: number };
 };
 
 /**

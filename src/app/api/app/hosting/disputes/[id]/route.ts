@@ -11,11 +11,13 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
  * her answer to a bank. Whose dispute it is comes from the sign-in alone, and the app never asks
  * as a founder. One that does not exist, one that is somebody else's and one the app does not
  * show are all the same "not found". Reading it changes nothing.
+ *
+ * Said in the asker's language (plans/171-the-app-in-your-language/04-everything-else.md, piece 4h).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosting/disputes/[id]">) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const page = await disputeFor(asked.person!, id);
-  return page ? answer(page) : refuse("not_found");
+  const page = await disputeFor(asked.person!, id, asked.language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

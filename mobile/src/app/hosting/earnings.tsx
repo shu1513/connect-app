@@ -180,7 +180,6 @@ export default function HostEarningsScreen() {
                 </Card>
               ) : null}
               {box.last ? <Sentence parts={box.last} /> : null}
-              {/* plans/171, part 4. */}
               {box.owed ? (
                 // Money she owes back, or that was taken back: each entry in the server's sentence, with the way to its own screen.
                 <Card>
@@ -193,7 +192,6 @@ export default function HostEarningsScreen() {
                   ))}
                 </Card>
               ) : null}
-              {/* plans/171, part 4. */}
               {box.disputes ? (
                 // Her bank disputes: those that are open, and the latest that are over. Each entry leads to its own screen (part 16c).
                 <Card>
@@ -201,9 +199,8 @@ export default function HostEarningsScreen() {
                   {box.disputes.entries.map((entry) => (
                     <Pressable key={entry.id} accessibilityRole="link" onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: entry.id } })}>
                       <Words>{entry.about}</Words>
-                      <Words soft>
-                        {entry.amount}: {entry.where}
-                      </Words>
+                      {/* The amount and where it stands: the server's whole sentence (plans/171, piece 4h). A server from before sends the two alone. */}
+                      <Words soft>{entry.line ?? `${entry.amount}: ${entry.where}`}</Words>
                     </Pressable>
                   ))}
                 </Card>

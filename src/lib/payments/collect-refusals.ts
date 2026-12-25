@@ -4,8 +4,8 @@
  * entry here, so that whoever catches it can say it in the reader's language (`refusalSaid`), and can tell WHICH
  * refusal it caught by its sentence, never by its English text (`isRefusal`, `isRefusalOf`; part 3, rule 2).
  *
- * Not here, on purpose: what only the founder or the helper reads (a closed or deleted account's collection, "None
- * of the earnings that are ready has waited 75 days."), which stays English in ./collect.ts.
+ * Not here, on purpose: what only the founder or the helper reads ("None of the earnings that are ready has waited
+ * 75 days.", "This host's account is open, …"), which stays English in ./collect.ts.
  *
  * Sentences only, and no imports. Only the server says them.
  */
@@ -31,6 +31,10 @@ export const EARNINGS_REFUSALS = {
   disputeWaiting: "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.",
   /** A collection's number that is not one, or that is another host's. */
   notValid: "This request is not valid. Reload the page and try again.",
+  // A press of hers that arrives late, after her account was closed or deleted (plans/171, piece 4h). The apps are told the sentence `notNow`.
+  closedAccount: "This account is closed. The founder's final collection is for it.",
+  /** `{app}`: the app's name. */
+  deletedAccount: "This account was deleted by its owner. What is left is sent by {app} by itself.",
 } as const;
 
 /**

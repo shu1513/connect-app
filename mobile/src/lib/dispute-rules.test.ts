@@ -1,5 +1,6 @@
 import type { AppDispute, AppDisputeList } from "../../../src/lib/app-door/types";
-import { afterChoosing, isDispute, isDisputeLink, isDisputeList, sameDisputeId } from "./dispute-rules";
+import { afterChoosing, homeDisputeSaid, isDispute, isDisputeLink, isDisputeList, sameDisputeId } from "./dispute-rules";
+import { localTime } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "du_1TomsDispute";
@@ -45,6 +46,9 @@ describe("a host's bank disputes in the app", () => {
     for (const broken of [null, [], "x", {}, { ...list(), title: "" }, { ...list(), entries: [] }, { ...list(), entries: "one" }]) expect(isDisputeList(broken)).toBe(false);
     const [entry] = list().entries;
     for (const part of [{ id: "../x" }, { id: 7 }, { about: "" }, { amount: null }, { where: "" }]) expect(isDisputeList({ ...list(), entries: [{ ...entry, ...part }] })).toBe(false);
+    // The amount and where it stands as one whole sentence (plans/171, piece 4h): taken when it is there, and a server from before sends none.
+    expect(isDisputeList({ ...list(), entries: [{ ...entry, line: "$40.00: The bank is waiting for an answer." }] })).toBe(true);
+    for (const line of ["", 7, null, ["$40.00"]]) expect(isDisputeList({ ...list(), entries: [{ ...entry, line }] })).toBe(false);
   });
 
   it("a way to a dispute's screen is its number and the words of the way there", () => {
@@ -57,6 +61,16 @@ describe("a host's bank disputes in the app", () => {
     expect(isDispute(dispute({ choose: null, answered: [["You chose: fight it."], [`${APP_NAME} sent the bank its record of this payment`, " on ", { time: "2026-12-21T19:25:00.000Z" }, "."]] }))).toBe(true);
     expect(isDispute(dispute({ choose: null, means: [{ words: "This dispute no longer holds the money for this payment back. Your ", earnings: { link: "earnings", after: " show when it can be collected." } }] }))).toBe(true);
     expect(isDispute(dispute({ choose: null, takeBacks: { title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: DEBT, amount: "$12.38", read: "Read about this" }] } }))).toBe(true);
+  });
+
+  it("a paragraph that begins with the word that leads to her earnings is taken too, whole in plain words with the cut beside it", () => {
+    // A translation may put the link first: "<earnings>Ihre Einnahmen</earnings> zeigen, wann es geht."
+    const first = { words: "Ihre Einnahmen zeigen, wann es geht.", earnings: null, linkFirst: { link: "Ihre Einnahmen", after: " zeigen, wann es geht." } };
+    expect(isDispute(dispute({ choose: null, means: [first] }))).toBe(true);
+    // The link alone is a paragraph: nothing stands after it.
+    expect(isDispute(dispute({ choose: null, means: [{ words: "Einnahmen", earnings: null, linkFirst: { link: "Einnahmen", after: "" } }] }))).toBe(true);
+    // Never without the plain words, never with half a link.
+    for (const broken of [{ ...first, words: "" }, { ...first, linkFirst: { link: "", after: "x" } }, { ...first, linkFirst: { link: "x" } }, { ...first, linkFirst: "Ihre Einnahmen" }, { ...first, linkFirst: null }]) expect(isDispute({ ...dispute(), means: [broken] })).toBe(false);
   });
 
   it("a dispute that is not whole is treated as not reached", () => {
@@ -119,5 +133,37 @@ describe("a host's bank disputes in the app", () => {
     expect(afterChoosing(lost, "not reached", UNREACHABLE)).toBeNull();
     // An answer that cannot be read is no answer.
     expect(afterChoosing({ ok: true, data: {} }, "buttons", UNREACHABLE)).toBe(UNREACHABLE);
+  });
+});
+
+describe("the home screen's line about a dispute", () => {
+  const UNTIL = "2026-12-21T19:20:00.000Z";
+  /** The moment as "[iso the-way-it-is-written]": "own" is the app's own way. */
+  const when = (iso: string, locale?: string) => `[${iso} ${locale ?? "own"}]`;
+
+  it("a moment that names its sentence's language is written in it: English while the sentence waits, the app's way once it is translated", () => {
+    const waits = ["A bank dispute waits for your answer until ", { time: UNTIL, written: "en" }, "."];
+    // An English app: its own way, exactly as before.
+    expect(homeDisputeSaid(waits, "en", undefined, when)).toBe(`A bank dispute waits for your answer until [${UNTIL} own].`);
+    // A German app whose sentence still waits: the English sentence keeps an English date, whatever the phone speaks.
+    expect(homeDisputeSaid(waits, "de", undefined, when)).toBe(`A bank dispute waits for your answer until [${UNTIL} en-US].`);
+    expect(homeDisputeSaid(waits, "de", "de", when)).toBe(`A bank dispute waits for your answer until [${UNTIL} en-US].`);
+    // A translated sentence, in another order: the way the app writes dates in that language.
+    const translated = ["Bis ", { time: UNTIL, written: "de" }, " wartet ein Streit auf Ihre Antwort."];
+    expect(homeDisputeSaid(translated, "de", "de", when)).toBe(`Bis [${UNTIL} de] wartet ein Streit auf Ihre Antwort.`);
+    expect(homeDisputeSaid(translated, "de", undefined, when)).toBe(`Bis [${UNTIL} own] wartet ein Streit auf Ihre Antwort.`);
+  });
+
+  it("a moment from a server of before names no language and is written the app's own way; stressed words stay words", () => {
+    expect(homeDisputeSaid(["Until ", { time: UNTIL }, ": ", { bold: "$40.00" }], "de", "de", when)).toBe(`Until [${UNTIL} own]: $40.00`);
+    // Something that is no language of ours is not handed to the date tools.
+    expect(homeDisputeSaid([{ time: UNTIL, written: "xx-nonsense" }], "de", "de", when)).toBe(`[${UNTIL} own]`);
+  });
+
+  it("the app's writer of a moment takes the way to write it", () => {
+    expect(localTime(UNTIL, { zone: "UTC", locale: "en-US" })).toBe("Dec 21, 7:20 PM UTC");
+    expect(localTime(UNTIL, { zone: "UTC", locale: "de" })).toMatch(/^21\. Dez\., 19:20/);
+    // Left out: as before.
+    expect(localTime(UNTIL, { zone: "UTC" })).toBe(localTime(UNTIL, { zone: "UTC", locale: undefined }));
   });
 });

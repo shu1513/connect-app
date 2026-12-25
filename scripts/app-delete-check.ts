@@ -996,12 +996,14 @@ async function main() {
       await callShare(tiny, payer, { share: 20, readyAt: earlier });
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}tiny`, payoutsReady: true }).where(eq(schema.hostSettings.userId, tiny.id));
       const said = (accepting: Promise<unknown>) => accepting.then(() => "accepted", (error: Error) => error.message);
+      // The sentence has a blank for the app's name since plans/171, piece 4h: a refusal's message is that sentence filled in.
+      const deletedSaid = Collect.DELETED_ACCOUNT.replace("{app}", APP_NAME);
       const refusedWithCharge = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       await deleteAsOwner(tiny);
       // After she deleted, only the helper collects for her: her own press that arrives late and the founder's button are both refused.
       const ownPressLate = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       const foundersButton = await said(Collect.collectForClosedHost({ collectionId: randomUUID(), hostId: tiny.id, adminId: payer.id }));
-      check("after she deleted: her own press that arrives late is refused, and so is the founder's final collection; nothing was accepted", ownPressLate === Collect.DELETED_ACCOUNT && foundersButton === Collect.DELETED_ACCOUNT && (await collectionsOf(tiny)).length === 0, `${ownPressLate} / ${foundersButton}`);
+      check("after she deleted: her own press that arrives late is refused, and so is the founder's final collection; nothing was accepted", ownPressLate === deletedSaid && foundersButton === deletedSaid && (await collectionsOf(tiny)).length === 0, `${ownPressLate} / ${foundersButton}`);
       const whole = randomUUID();
       await Collect.acceptCollection({ collectionId: whole, hostId: tiny.id, startedBy: null });
       const wholeItems = await itemsOf(whole);

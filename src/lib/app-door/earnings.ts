@@ -85,7 +85,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   // The dispute that holds a named share back, as the website's box finds it. The way to its screen is handed on
   // only for a dispute that is her own and that the app shows (part 16c).
   const pages = await disputePagesOf(disputedShown(earnings));
-  const links = await disputeLinksFor(userId, [...pages.values()].map((page) => page.id));
+  const links = await disputeLinksFor(userId, [...pages.values()].map((page) => page.id), language);
   const disputes = new Map<string, DisputeOfShare>([...pages].map(([paymentId, page]) => [paymentId, { lost: page.lost, link: links.get(page.id) ?? null }]));
   // Every time on this screen is written here, for her account's time zone: the list of her bank disputes names a
   // call's time that way, and one screen has one zone (plans/58-one-time-zone-on-a-screen.md). In English as her
@@ -172,12 +172,10 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
-      // plans/171, part 4.
-      // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b).
-      owed: await owedListFor(person),
-      // plans/171, part 4.
-      // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
-      disputes: await disputeListFor(person),
+      // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b). In her language (plans/171, piece 4h).
+      owed: await owedListFor(person, language),
+      // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c). In her language (plans/171, piece 4h).
+      disputes: await disputeListFor(person, language),
       // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
       after: ownAccount ? terms.afterOwnAccount : abroad ? terms.afterAbroad : "",
     },

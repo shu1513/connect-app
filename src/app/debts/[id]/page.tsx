@@ -1,23 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Marked } from "@/components/marked";
 import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
 import { whenFor, zoneFor } from "@/lib/booking/emails";
-import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
+import { owedSaidIn } from "@/lib/disputes/page-said";
 import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
 import { canHold, paidBackCents, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { ENGLISH } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { answerDebtAction, cancelDebtAction, countReversalAction, holdDebtAction, objectDebtAction, sendAgainDebtAction, settleDebtAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
 
-// The same title whoever asks: nothing is given away before it is known who may see the page.
-export const metadata: Metadata = { title: "Money owed back" };
+// The same title whoever asks: nothing is given away before it is known who may see the page. In the reader's language
+// (plans/171, piece 4h), and in English for the founder's view, as the page itself is. Only a founder's login can have
+// that view, so nobody else's title depends on the take-back.
+export async function generateMetadata(props: PageProps<"/debts/[id]">): Promise<Metadata> {
+  const { id } = await props.params;
+  const signed = await getSignedIn();
+  let asFounder = false;
+  if (signed && (await isAdminSession(signed))) {
+    // A founder who is also this take-back's host has the host's view, unless she asked for the founder's.
+    const asked = (await props.searchParams).as === "founder";
+    asFounder = asked || !DEBT_ID.test(id) || (await debtForPage(id, "host", signed))?.debt.hostId !== signed.id;
+  }
+  return { title: words(asFounder ? ENGLISH : await viewerLanguage(), "dispute-titles").owed };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +65,10 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   if (!refund && asHost) redirect(pageOfDebt(debt));
   // (Read again in the founder's words for the founder's view.)
   const what = asHost ? found.what : ((await debtForPage(id, "founder", user))?.what ?? found.what);
+  // The host's own page is said in her language (plans/171, piece 4h). The founder's view stays English, and so do the
+  // few lines the two share (the title, "This refund did not go through after all.", what was taken by hand).
+  const language = asHost ? await viewerLanguage() : ENGLISH;
+  const owed = owedSaidIn(language, true);
   const notice = readNotice(`/debts/${debt.id}`, query);
   // Keeps the founder's view through a form, for a founder who is also the host.
   const view = asFounder && isHost ? <input type="hidden" name="as" value="founder" /> : null;
@@ -78,10 +98,11 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
         <Link href={asHost ? "/host" : "/admin/debts"} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {asHost ? "Hosting" : "Money hosts owe back"}
+          {/* "← Hosting" stands once, in the area that had it first (the yearly statement's). */}
+          {asHost ? words(language, "statement").back : "← Money hosts owe back"}
         </Link>
       </p>
-      <h1 className={warm.title}>{titleWords(refund !== null)}</h1>
+      <h1 className={warm.title}>{owed.title(refund !== null)}</h1>
       {isHost && founder && asHost && (
         <p className="mt-2 text-sm">
           You are also the founder.{" "}
@@ -99,10 +120,10 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
 
       {fellAway && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-fell-away>
-          <strong>{OWED_WORDS.fellAwayHead}</strong>{" "}
+          <strong>{owed.fellAwayHead}</strong>{" "}
           {asHost ? (
             // The host's side is in the shared words; the founder's stays here.
-            fellAwayWords(paid > 0 ? formatMoney(paid) : null)
+            owed.fellAway(paid > 0 ? formatMoney(paid) : null)
           ) : (
             <>
               Stripe first confirmed it and then reported that it failed{refund?.failure ? ` (${refund.failure})` : ""}: the customer&apos;s bank sent the money back. So nothing is owed for it.{" "}
@@ -122,7 +143,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <>
             <p>
               {asHost ? (
-                <OwedParts parts={refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what })} reader={user} />
+                <OwedParts parts={owed.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents), what: found.thing })} reader={user} />
               ) : (
                 <>
                   {fellAway ? `You had wanted to give ${found.customerName} ` : `You gave ${found.customerName} `}
@@ -131,12 +152,12 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               )}
             </p>
             <p className="mt-2 whitespace-pre-wrap" data-debt-reason>
-              {asHost ? OWED_WORDS.whyRefunded : "The reason I gave: "}
-              {refund.reason}
+              {/* The reason stands in the blank of the sentence, as a person at the app typed it. One that was cleared with an account leaves the label alone, for the founder too. */}
+              {asHost ? owed.whyRefunded(refund.reason) : `The reason I gave: ${refund.reason ?? ""}`}
             </p>
             <p className="mt-2" data-debt-how>
               {asHost ? (
-                <OwedParts parts={refundSumWords(debt, refund, fellAway, formatMoney)} reader={user} />
+                <OwedParts parts={owed.refundSum(debt, refund, fellAway, formatMoney)} reader={user} />
               ) : (
                 <>
                   The host&apos;s share of that payment was {formatMoney(refund.shareBeforeCents ?? 0)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0)} after it.{" "}
@@ -171,13 +192,13 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.byHandCents > 0 && (
           <p className="mt-2" data-by-hand>
-            {byHandWords(debt, fellAway, formatMoney)}
+            {owed.byHand(debt, fellAway, formatMoney)}
           </p>
         )}
         {debt.overpaidCents > 0 && (
           <p className="mt-2" data-overpaid>
             {asHost
-              ? overpaidWords(formatMoney(debt.overpaidCents))
+              ? owed.overpaid(formatMoney(debt.overpaidCents))
               : `${formatMoney(debt.overpaidCents)} was taken on top of it by a reversal made by hand at Stripe. The app does not give it back by itself: send it to the host in Stripe.`}
           </p>
         )}
@@ -185,7 +206,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         <p className="mt-3 font-medium" data-debt-state>
           {asHost ? (
             // The host's side, in every state, is in the shared words; the founder's stays here.
-            <OwedParts parts={standingWords(debt, fellAway, formatMoney)} reader={user} />
+            <OwedParts parts={owed.standing(debt, fellAway, formatMoney)} reader={user} />
           ) : (
             <>
               {debt.status === "waiting" && "The app does not take this one by itself: the host had not accepted a published Host Agreement before the customer's payment was held. Settle it with the host, then record that here, or call it off."}
@@ -221,8 +242,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         </p>
         {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection>
-            {asHost ? "What I wrote: " : "What the host wrote: "}
-            {debt.objection}
+            {asHost ? owed.whatIWrote(debt.objection) : `What the host wrote: ${debt.objection}`}
           </p>
         )}
         {/* An objection that came by email and was entered while it was being taken, or after: the founder's own note, with when the email arrived. */}
@@ -233,13 +253,12 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.answer && debt.status === "answered" && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-            {asHost ? OWED_WORDS.ourAnswer : "My answer: "}
-            {debt.answer}
+            {asHost ? owed.ourAnswer(debt.answer) : `My answer: ${debt.answer}`}
           </p>
         )}
         {(debt.status === "told" || debt.status === "answered") && debt.dueAt && debt.dueAt <= now && debt.refusedAt && (
           <p className="mt-2 opacity-80" data-refused>
-            {asHost ? OWED_WORDS.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
+            {asHost ? owed.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
           </p>
         )}
         {asFounder && debt.settledNote && debt.status === "settled" && (
@@ -252,27 +271,32 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <form action={objectDebtAction} className="mt-4 max-w-md space-y-2" data-object>
             <input type="hidden" name="debt" value={debt.id} />
             <label className="block">
-              {OWED_WORDS.objectLabel}
+              {owed.objectLabel}
               <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className={box} />
             </label>
             <button type="submit" className={button}>
-              {OWED_WORDS.objectButton}
+              {owed.objectButton}
             </button>
           </form>
         )}
         {asHost && (debt.status === "waiting" || debt.status === "answered") && (
           <p className="mt-3 opacity-70">
-            {OWED_WORDS.writeTo}{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
-              {SUPPORT_EMAIL}
-            </a>
-            .
+            <Marked
+              sentence={owed.writeTo(SUPPORT_EMAIL)}
+              marks={{
+                mail: (address) => (
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
+                    {address}
+                  </a>
+                ),
+              }}
+            />
           </p>
         )}
 
         {asHost && debt.handToldAt && (debt.status === "told" || debt.status === "answered") && (
           <p className="mt-2 opacity-80" data-hand-hold>
-            {OWED_WORDS.handHold}
+            {owed.handHold}
           </p>
         )}
 

@@ -3,12 +3,16 @@
 import { redirect } from "next/navigation";
 import { momentIn } from "@/lib/booking/calendar";
 import { zoneFor } from "@/lib/booking/emails";
-import { OWED_WORDS } from "@/lib/disputes/owed-words";
+import { owedSaidIn } from "@/lib/disputes/page-said";
 import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
 import { heldNotice } from "@/lib/disputes/takeback-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 const DEBT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -20,9 +24,14 @@ function debtOf(formData: FormData, elseTo: string): { id: string; page: string 
   return { id, page: `/debts/${id}${formData.get("as") === "founder" ? "?as=founder" : ""}` };
 }
 
-const said = (error: unknown, what: string): string => {
+/**
+ * Why a press was refused. For the host's own press, in her language (plans/171, piece 4h): a refusal by its sentence
+ * (the area "owed-refusals"), "Something went wrong. …" from the area that has it ("request-refusals"). The
+ * founder's presses name no language and are answered in English, as they are written.
+ */
+const said = (error: unknown, what: string, language: Language = ENGLISH): string => {
   if (!(error instanceof DebtError)) console.error(`[take-backs] ${what} failed`, error);
-  return error instanceof DebtError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+  return error instanceof DebtError ? refusalSaid(error, language) : words(language, "request-refusals").wentWrong;
 };
 
 /**
@@ -32,12 +41,13 @@ const said = (error: unknown, what: string): string => {
 export async function objectDebtAction(formData: FormData) {
   const user = await requireUser();
   const { id, page } = debtOf(formData, "/host");
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await objectToDebt({ debtId: id, hostId: user.id, objection: String(formData.get("objection") ?? "") });
-    notice = OWED_WORDS.objectionTaken;
+    notice = owedSaidIn(language).objectionTaken;
   } catch (error) {
-    notice = said(error, "an objection to a take-back");
+    notice = said(error, "an objection to a take-back", language);
   }
   redirect(withNotice(page, notice));
 }

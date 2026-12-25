@@ -9,6 +9,7 @@
  * sends them.
  */
 import type { AppDispute, AppDisputeLink, AppDisputeList, AppPart } from "../../../src/lib/app-door/types";
+import { isLanguage, writtenLocaleOf, type Language } from "../../../src/lib/home/languages";
 import type { Answer } from "./api-rules";
 import { isDisputeId, isUuid } from "./phone-notice-rules";
 
@@ -31,7 +32,7 @@ export function isDisputeLink(value: unknown): value is AppDisputeLink {
 /** Whether the list on the earnings screen is whole: a heading, and for each entry its number, its opening sentence, its amount and where it stands. */
 export function isDisputeList(value: unknown): value is AppDisputeList {
   if (!isThing(value) || !isWords(value.title) || !Array.isArray(value.entries) || value.entries.length === 0) return false;
-  return value.entries.every((entry) => isThing(entry) && isDisputeId(entry.id) && isWords(entry.about) && isWords(entry.amount) && isWords(entry.where));
+  return value.entries.every((entry) => isThing(entry) && isDisputeId(entry.id) && isWords(entry.about) && isWords(entry.amount) && isWords(entry.where) && (entry.line === undefined || isWords(entry.line)));
 }
 
 /** Whether the server's answer about one dispute is whole. Anything else is treated as not reached. */
@@ -39,7 +40,9 @@ export function isDispute(value: unknown): value is AppDispute {
   if (!isThing(value) || !isDisputeId(value.id) || !isWords(value.title) || !isWords(value.about) || !isWords(value.write)) return false;
   if (!Array.isArray(value.facts) || value.facts.length === 0 || !value.facts.every((fact) => isThing(fact) && isWords(fact.label) && isSentence(fact.words))) return false;
   if (!Array.isArray(value.answered) || !value.answered.every(isSentence)) return false;
-  if (!Array.isArray(value.means) || !value.means.every((line) => isThing(line) && isWords(line.words) && (line.earnings === null || (isThing(line.earnings) && isWords(line.earnings.link) && typeof line.earnings.after === "string")))) return false;
+  // A paragraph with the word that leads to her earnings: the word and what stands after it. One that begins with that word carries it as `linkFirst`, beside the whole paragraph in plain words.
+  const isLink = (link: unknown) => isThing(link) && isWords(link.link) && typeof link.after === "string";
+  if (!Array.isArray(value.means) || !value.means.every((line) => isThing(line) && isWords(line.words) && (line.earnings === null || isLink(line.earnings)) && (line.linkFirst === undefined || isLink(line.linkFirst)))) return false;
   const { choose, takeBacks } = value;
   // The buttons are only drawn with everything they need: the heading, the sentence with the moment, and for each choice its button's words and its paragraph.
   if (choose !== null) {
@@ -52,6 +55,17 @@ export function isDispute(value: unknown): value is AppDispute {
   if (takeBacks === null) return true;
   if (!isThing(takeBacks) || !isWords(takeBacks.title) || !isWords(takeBacks.words) || !Array.isArray(takeBacks.entries) || takeBacks.entries.length === 0) return false;
   return takeBacks.entries.every((entry) => isThing(entry) && isUuid(entry.id) && isWords(entry.amount) && isWords(entry.read));
+}
+
+/**
+ * The home screen's line about a dispute that waits for her choice, as plain words. `when` writes a moment out in the
+ * phone's own time. A moment that names the language of its sentence (`written`) is written that way: a sentence that
+ * still waits for its translation is English, and keeps an English date on a phone that reads another language.
+ * `language`: the language in effect; `own`: how the app writes a date right now (`dateLocaleNow`). A moment from a
+ * server of before, which names no language, is written the app's own way as always.
+ */
+export function homeDisputeSaid(parts: readonly AppPart[], language: Language, own: string | undefined, when: (iso: string, locale?: string) => string): string {
+  return parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : isLanguage(part.written) ? when(part.time, writtenLocaleOf(part.written, language, own)) : when(part.time))).join("");
 }
 
 /**

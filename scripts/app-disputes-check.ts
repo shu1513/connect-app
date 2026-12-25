@@ -142,6 +142,12 @@ const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ??
 /** What a refusal said, or what an accepted press said. */
 const said = (reply: Reply) => (reply.status === 200 ? ((reply.json as { said?: string } | null)?.said ?? "no sentence") : `refused: ${(reply.json as Refusal | null)?.error?.message ?? reply.status}`);
 /** A sentence that came in parts, as one line: a moment reads as "[2026-12-01T18:30:00.000Z]". */
+/**
+ * A sentence's parts with the plain words that stand side by side put together: since plans/171, piece 4h, a sentence
+ * is one whole sentence of an area, cut at its marks, so where its plain words are cut is no longer the same. What it
+ * says, what is stressed and where a moment stands are compared as before.
+ */
+const joined = (parts: AppPart[] | null | undefined): AppPart[] => (parts ?? []).reduce<AppPart[]>((all, part) => (typeof part === "string" && typeof all[all.length - 1] === "string" ? [...all.slice(0, -1), `${all[all.length - 1] as string}${part}`] : [...all, part]), []);
 const flat = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
 
 const MINUTE = 60_000;
@@ -462,7 +468,7 @@ async function main() {
     const question = await at({ stage: "question", status: "warning_needs_response", askUntil: null });
     check("a bank's question: its own title and opening, where it stands, and no buttons", question.title === "A bank's question about a payment" && question.about === `${tom.name}'s bank has asked about ${WHAT}.` && where(question) === "The bank is waiting for an answer to its question." && question.choose === null && question.answered.length === 0 && means(question) === OPEN, question);
     const questionAnswered = await at({ stage: "question", status: "warning_under_review", askUntil: null, answer: "proof", answeredAt: FOUGHT.answeredAt });
-    check("a question Connect has answered: what was sent and when, written out for her account's time zone; nothing about a choice", JSON.stringify(questionAnswered.answered) === JSON.stringify([[`${APP_NAME} sent the bank its record of this payment`, " on ", sentAt, "."]]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
+    check("a question Connect has answered: what was sent and when, written out for her account's time zone; nothing about a choice", JSON.stringify(questionAnswered.answered.map(joined)) === JSON.stringify([joined([`${APP_NAME} sent the bank its record of this payment`, " on ", sentAt, "."])]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
     const leftAlone = await at({ compliance: true });
     check("waiting but left alone: the sentence about the card network's own rules first, and no buttons", leftAlone.choose === null && means(leftAlone) === `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.|${OPEN}` && where(leftAlone) === "The bank is waiting for an answer.", leftAlone.means);
     const noAnswer = await at({ noAnswer: true });
@@ -535,7 +541,7 @@ async function main() {
     const fifth = await callShare(hana, tom);
     const sooner = await dispute(hana, tom, { paymentId: fifth.paymentId }, { askUntil: soonUntil });
     const line = await homeLine(hana);
-    check("two disputes wait: the line is about the one whose time ends first, with that moment as a moment and the dispute's number", JSON.stringify(line) === JSON.stringify({ id: sooner, words: ["A bank dispute waits for your answer until ", { time: soonUntil.toISOString() }, "."] }), line);
+    check("two disputes wait: the line is about the one whose time ends first, with that moment as a moment (and the language of its sentence) and the dispute's number", JSON.stringify(line) === JSON.stringify({ id: sooner, words: ["A bank dispute waits for your answer until ", { time: soonUntil.toISOString(), written: "en" }, "."] }), line);
     check("Tom, the customer, has no such line", (await homeLine(tom)) === null);
     const olgasCall = await callShare(olga, tom);
     const olgas = await dispute(olga, tom, { paymentId: olgasCall.paymentId });
@@ -554,7 +560,7 @@ async function main() {
     check("(she chooses in the dispute whose time ends first)", said(await press(hana, sooner, "fight")) === SAVED_FIGHT);
     check("touched after her choice, the notification leads nowhere", (await phone.opened(hers?.id ?? "")) === null);
     const next = await homeLine(hana);
-    check("after her choice the line is about the other dispute", JSON.stringify(next) === JSON.stringify({ id: later, words: ["A bank dispute waits for your answer until ", { time: askUntil.toISOString() }, "."] }), next);
+    check("after her choice the line is about the other dispute", JSON.stringify(next) === JSON.stringify({ id: later, words: ["A bank dispute waits for your answer until ", { time: askUntil.toISOString(), written: "en" }, "."] }), next);
     await set(later, { askUntil: new Date(Date.now() - 1000) });
     check("and once that one's time is over, the line is gone", (await homeLine(hana)) === null);
 
@@ -574,7 +580,7 @@ async function main() {
     const longRun = await dispute(olga, tom, { paymentId: olgasThird.paymentId }, { ...over("won", HOUR), openedAt: moment(200 * DAY) });
     const olgasBox = await earnings(olga);
     const shown = olgasBox.disputes;
-    check("the list has the heading \"Bank disputes\", and these parts and no other: no count and no sum", shown?.title === "Bank disputes" && Object.keys(shown).sort().join(",") === "entries,title" && shown.entries.every((entry) => Object.keys(entry).sort().join(",") === "about,amount,id,where"), shown);
+    check("the list has the heading \"Bank disputes\", and these parts and no other (with the entry's whole line, plans/171): no count and no sum", shown?.title === "Bank disputes" && Object.keys(shown).sort().join(",") === "entries,title" && shown.entries.every((entry) => Object.keys(entry).sort().join(",") === "about,amount,id,line,where" && entry.line === `${entry.amount}: ${entry.where}`), shown);
     check(
       "the open ones first, then the latest five that are over, by the day they ended: the one that ran for months and ended today leads them",
       JSON.stringify(shown?.entries.map((entry) => entry.id)) === JSON.stringify([olgas, withBankId, longRun, ...endedDaysAgo.slice(0, 4)]),
@@ -641,7 +647,9 @@ async function main() {
     const sixth = await callShare(hana, tom);
     const lostId = await dispute(hana, tom, { paymentId: sixth.paymentId }, over("lost", 2 * HOUR));
     // She owed $12.38 and all of it is paid: a person at Connect took it by hand, so the row's own remainder is nothing.
-    const [debt] = await db.insert(debts).values({ disputeId: lostId, paymentId: sixth.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 0, byHandCents: 1238, status: "taken", toldAt: now, takenAt: now }).returning();
+    // (It had its day to be taken on, as every take-back of money she had collected has: one without it is money that
+    // was still in her Stripe account and was taken at once, which reads another sentence.)
+    const [debt] = await db.insert(debts).values({ disputeId: lostId, paymentId: sixth.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 0, byHandCents: 1238, status: "taken", toldAt: now, dueAt: now, takenAt: now }).returning();
     hiddenMarks.push(debt.stripeTransferId);
     const lostPage = await one(hana, lostId);
     check(
@@ -709,7 +717,7 @@ async function main() {
     // Hana: the same two beside her own disputes. The tip's time would end before that of the dispute her home screen names.
     const hanasList = JSON.stringify(await list(hana));
     const hanasLine = JSON.stringify(await homeLine(hana));
-    check("(Hana's home screen names the dispute over her call with Ema, and her list has her disputes)", hanasLine === JSON.stringify({ id: emas, words: ["A bank dispute waits for your answer until ", { time: askUntil.toISOString() }, "."] }) && hanasList.includes(emas) && hanasList.includes(toms), hanasLine);
+    check("(Hana's home screen names the dispute over her call with Ema, and her list has her disputes)", hanasLine === JSON.stringify({ id: emas, words: ["A bank dispute waits for your answer until ", { time: askUntil.toISOString(), written: "en" }, "."] }) && hanasList.includes(emas) && hanasList.includes(toms), hanasLine);
     const waitingBefore = waitingCents(await earnings(hana));
     const hanasTip = await otherPayment(hana, gil, "tip", false);
     const hiddenTip = await dispute(hana, gil, { contributionPaymentId: hanasTip }, TIP);

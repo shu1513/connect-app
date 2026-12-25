@@ -11,6 +11,20 @@
  */
 
 /**
+ * A paragraph of "what it means for her money" as the app is sent it (types.ts, `AppDispute["means"]`). `cut`: the
+ * paragraph cut at the word that leads to her earnings, or null for a paragraph without one.
+ *
+ * A copy of the app from before this refuses the whole screen when nothing stands before the link. A translated
+ * paragraph may begin with it ("<earnings>Ihre Einnahmen</earnings> zeigen …"): that one goes out whole as plain
+ * words, which every copy can draw, with the cut beside it for a copy that knows `linkFirst`.
+ */
+export function meansLine(whole: string, cut: { before: string; earnings: string; after: string } | null): { words: string; earnings: { link: string; after: string } | null; linkFirst?: { link: string; after: string } } {
+  if (!cut || cut.earnings === "") return { words: whole, earnings: null };
+  if (cut.before !== "") return { words: cut.before, earnings: { link: cut.earnings, after: cut.after } };
+  return { words: whole, earnings: null, linkFirst: { link: cut.earnings, after: cut.after } };
+}
+
+/**
  * Is this dispute one the app shows? Yes for one over a call's card payment (time added during
  * the call included) and for one over a membership's month. No for one over a contribution's
  * payment, which is also what a tip is, and no for a record that does not name exactly one thing.
