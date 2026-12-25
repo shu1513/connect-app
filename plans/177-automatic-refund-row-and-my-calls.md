@@ -28,14 +28,14 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
 - **The way back.** The link at the top of a call's page reads "My calls" (before the call) or "← My calls" (after
   it), and both lead to Home.
 
-## Part 1: the row "Sam got an automatic refund"
+## Part 1: the row "Sam requested and got an automatic refund"
 
 1. **Where.** On Maya's home page, with the refund rows under "Requests for me", after the rows that wait for her
    answer. On the website and in both phone apps. *(The place is the founder's.)*
-2. **What it says.** One line: "**Sam got an automatic refund** · Dec 24 call". It is white like the other refund
+2. **What it says.** One line: "**Sam requested and got an automatic refund** · Dec 24 call". On a narrow phone it may run onto a second line. It is white like the other refund
    rows, with the arrow at its end, and it has no orange "!": that mark means "this waits for you", and nothing
-   waits for her here. No second line. *(Mine. Astra offered "Sam's call was automatically refunded · Dec 24"; I
-   kept the shape of the row beside it, "Sam asked for a refund · Dec 24 call".)*
+   waits for her here. Nothing stands under it. *(The words are the founder's, 25 December 2026: shown "Sam got an automatic refund", he asked for "Sam requested
+   and got an automatic refund", which also says that Sam asked. No "!" is mine.)*
 3. **Which calls.** A call Maya hosted whose refund request the app answered by itself. Never a request she answered,
    and never one the founder answered by hand.
 4. **Where it leads.** Pressed whole, it opens that call's page right at the refund notice, where the reason and the
@@ -49,7 +49,7 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
    reads the notice only there, the row stays on her other devices until she opens it on the website or in a new
    app, or the 14 days are over.
 6. **A member's call reads the same.** When Sam's call was paid with member minutes, nothing was charged and no
-   member time is used; the row still says "got an automatic refund". *(Mine.)*
+   member time is used; the row still says "requested and got an automatic refund". *(Mine.)*
 7. **Nothing new for Sam.** He has the answer and the reason on the call's page, in his email and on his phone
    already. No new email and no new notification for anybody.
 
@@ -92,7 +92,7 @@ this plan: "The home row and "My calls" with coming calls on top, in one plan".
   the app answered by itself, and only by the person who is that call's host: the founder looking at somebody's
   call leaves the row alone. After it is set, Home is read fresh, so her browser's "back" does not show the row
   again.
-- `src/lib/home/refund-row.ts` and the area "refund": one new sentence, "{name} got an automatic refund". Sam's name
+- `src/lib/home/refund-row.ts` and the area "refund": one new sentence, "{name} requested and got an automatic refund". Sam's name
   is shown exactly as the row "Sam asked for a refund" beside it shows it. This sentence waits in English in the
   other 23 languages until the founder says "translate".
 - `src/app/page.tsx`, `src/lib/home/gather.ts`: the row on the website.
@@ -145,7 +145,7 @@ the apps' list, and cutting the apps' lines, which nobody asked for (the second 
 
 ## For the founder to say yes or no
 
-1. The row's words: "Sam got an automatic refund · Dec 24 call".
+1. ~~The row's words.~~ Answered on 25 December 2026: "Sam requested and got an automatic refund · Dec 24 call".
 2. The row leaves once she has seen the notice, and after 14 days at the latest.
 3. The tab in the phone apps reads "My calls" too.
 4. A line of a past call: today the apps show the call's length, its charge and "Finished"; the website shows none of
