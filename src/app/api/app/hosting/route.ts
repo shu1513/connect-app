@@ -17,5 +17,5 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   // (Members are not named while memberships are switched off for the apps.)
-  return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers), switchesForApps(asked.switches).memberships !== "off"));
+  return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers), switchesForApps(asked.switches).memberships !== "off", asked.language));
 }

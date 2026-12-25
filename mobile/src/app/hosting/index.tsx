@@ -5,13 +5,14 @@ import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/ty
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
-import { useWords } from "@/lib/language";
+import { useLanguage, useWords } from "@/lib/language";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
+import { say } from "../../../../src/lib/home/say";
 
 /** Said when a step's answer cannot be read: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was saved. Look at what the screen shows now.";
@@ -28,6 +29,10 @@ export default function HostingScreen() {
   const { refresh: askOpening } = useOpening();
   // "Share my link" in the reader's language (plans/171, piece 3b). The rest of this screen is the server's or waits for its own piece.
   const shareLabel = useWords("share-link").button;
+  // The card "My host profile" and the small "Save" under "Who can ask me for a call" (piece 3d); "Save" is the Following screen's word.
+  const profileSaid = useWords("host-profile");
+  const profileLanguage = useLanguage();
+  const smallSave = useWords("following").save;
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -159,7 +164,7 @@ export default function HostingScreen() {
       ) : null}
 
       <Card>
-        <Heading>My host profile</Heading>
+        <Heading>{profileSaid.title}</Heading>
         {profile ? (
           <>
             <Words>
@@ -169,10 +174,8 @@ export default function HostingScreen() {
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
             {profile.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
-            <Words soft>
-              {profile.displayName}{` · My ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}
-            </Words>
-            <Button label="Change my profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
+            <Words soft>{say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, profileLanguage)}</Words>
+            <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
           </>
         ) : (
@@ -222,7 +225,7 @@ export default function HostingScreen() {
         <Heading>{rules.verified.title}</Heading>
         <Tick label={rules.verified.label} checked={chosenVerified} onChange={setVerified} />
         <Words soft>{rules.verified.hint}</Words>
-        <Button label="Save" kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
+        <Button label={smallSave} kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
       </Card>
     </Page>
   );

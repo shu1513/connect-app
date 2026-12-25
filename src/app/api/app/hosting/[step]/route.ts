@@ -1,10 +1,12 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile, profileFieldsFrom } from "@/lib/app-door/hosting";
 import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
+import { words } from "@/words/areas";
 import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
 import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
@@ -43,10 +45,14 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   const me = asked.person!;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const done = (said: string) => answer({ said } satisfies AppHostingDone);
+  // Her profile, hiding her page, the cancelling rule and who can ask: said in the asker's language (plans/171, piece 3d).
+  const mine = hostProfileSaidIn(asked.language);
+  const mineRefused = (sentence: string) => refuse("not_valid", sentence, undefined, asked.language);
+  const refusals = words(asked.language, "host-profile-refusals");
   try {
     if (step === "apply" || step === "profile") {
-      const fields = profileFieldsFrom(sent, step === "apply");
-      if ("problem" in fields) return refuse("not_valid", fields.problem);
+      const fields = profileFieldsFrom(sent, step === "apply", asked.language);
+      if ("problem" in fields) return mineRefused(fields.problem);
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
@@ -54,27 +60,27 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
         return done(made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
-      return done(HOSTING_WORDS.saved);
+      return done(mine.said.saved);
     }
     if (step === "box") {
       await answerHostBox(me.id, { sellerKind: typeof sent.sellerKind === "string" ? sent.sellerKind : "", agreements: sent.agreed === true ? shownFrom(sent.agreements) : null });
       return done(HOSTING_WORDS.boxSaved);
     }
     if (step === "hidden") {
-      if (typeof sent.hidden !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
+      if (typeof sent.hidden !== "boolean") return mineRefused(refusals.somethingMissing);
       // Only a profile can be hidden: without one the step would change nothing and say that it did.
-      if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
+      if (!(await hasProfile(me.id))) return mineRefused(refusals.noProfile);
       await setProfileHidden(me.id, sent.hidden);
-      return done(sent.hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
+      return done(sent.hidden ? mine.said.nowHidden : mine.said.nowShown);
     }
     if (step === "cancel-rule") {
-      if (!isCancelChoice(sent.minutes) || !(await saveCancelRuleFor(me.id, sent.minutes))) return refuse("not_valid", HOSTING_WORDS.cancelRuleChoose);
-      return done(HOSTING_WORDS.cancelRuleSaved);
+      if (!isCancelChoice(sent.minutes) || !(await saveCancelRuleFor(me.id, sent.minutes))) return mineRefused(refusals.cancelRuleChoose);
+      return done(mine.said.cancelRuleSaved);
     }
     if (step === "verified-only") {
-      if (typeof sent.on !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
+      if (typeof sent.on !== "boolean") return mineRefused(refusals.somethingMissing);
       await setVerifiedOnly(me.id, sent.on);
-      return done(sent.on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
+      return done(sent.on ? mine.said.verifiedOn : mine.said.verifiedOff);
     }
     // Stripe's form for a move, or nothing when it cannot be opened just now (the screen then offers it again).
     const stripePage = () =>
@@ -105,7 +111,8 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
     }
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuse("not_valid", error.message);
+    // Each of the three is a refusal that can know its sentence: said in the asker's language where its piece has moved it, as it was thrown where not.
+    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }

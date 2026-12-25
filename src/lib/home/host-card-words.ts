@@ -26,8 +26,12 @@ export function cardPrice(words: typeof HOST_CARD_WORDS, pricePer15Cents: number
   return pricePer15Cents === 0 ? words.freeCalls : say(words.pricePer15, { price: moneyText(pricePer15Cents) }, language);
 }
 
+/** Names in a row, as a card says them: "English, German". Also for the row of her languages on a host's own form (plans/171, piece 3d). */
+export function cardRow(words: Pick<typeof HOST_CARD_WORDS, "list">, names: readonly string[], language: string): string {
+  return names.slice(1).reduce((before, next) => say(words.list, { before, next }, language), names[0] ?? "");
+}
+
 /** "Languages: English, German"; `names` as they are shown, at least one. */
 export function cardLanguages(words: typeof HOST_CARD_WORDS, names: readonly string[], language: string): string {
-  const row = names.slice(1).reduce((before, next) => say(words.list, { before, next }, language), names[0] ?? "");
-  return say(words.languages, { languages: row }, language);
+  return say(words.languages, { languages: cardRow(words, names, language) }, language);
 }

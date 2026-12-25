@@ -9,6 +9,9 @@
  * Taking a language out of this list stops hosts choosing it, and it is no longer shown for the
  * hosts who had chosen it; it drops from their profile the next time they save.
  */
+import { Refusal } from "@/lib/home/refusal";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
+
 export const HOST_LANGUAGES = [
   { code: "ase", name: "American Sign Language" },
   { code: "ar", name: "Arabic" },
@@ -66,20 +69,19 @@ export const HOST_LANGUAGES = [
 /** A host chooses at least one language and at most this many. */
 export const MAX_LANGUAGES = 5;
 
-export const NO_LANGUAGE = "Choose at least one language you can hold a call in.";
-export const TOO_MANY_LANGUAGES = `Choose up to ${MAX_LANGUAGES} languages.`;
-export const UNKNOWN_LANGUAGE = "Choose your languages from the list.";
-
 /**
  * What a host ticked, as it is saved: codes of the list, each once, in the list's own order
  * whatever order they came in. Or a problem the host can read: nothing chosen, too many, or
  * something that is not in the list (the whole choice is refused then, never quietly trimmed).
+ *
+ * The problem is a refusal that knows its sentence (the area "host-profile-refusals", plans/171, piece 3d); its
+ * message is the English it always was.
  */
-export function chosenLanguages(sent: readonly unknown[]): { codes: string[] } | { problem: string } {
-  if (sent.some((code) => !HOST_LANGUAGES.some((language) => language.code === code))) return { problem: UNKNOWN_LANGUAGE };
+export function chosenLanguages(sent: readonly unknown[]): { codes: string[] } | { problem: Refusal } {
+  if (sent.some((code) => !HOST_LANGUAGES.some((language) => language.code === code))) return { problem: new Refusal(HOST_PROFILE_REFUSALS.languagesUnknown) };
   const codes = HOST_LANGUAGES.map((language) => language.code as string).filter((code) => sent.includes(code));
-  if (codes.length === 0) return { problem: NO_LANGUAGE };
-  if (codes.length > MAX_LANGUAGES) return { problem: TOO_MANY_LANGUAGES };
+  if (codes.length === 0) return { problem: new Refusal(HOST_PROFILE_REFUSALS.languagesNone) };
+  if (codes.length > MAX_LANGUAGES) return { problem: new Refusal(HOST_PROFILE_REFUSALS.languagesTooMany, { most: MAX_LANGUAGES }) };
   return { codes };
 }
 

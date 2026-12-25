@@ -20,13 +20,18 @@ import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, countryNameIn } from "@/lib/profiles/country-names";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
 import { sixCountriesOpen } from "@/lib/safety/switches";
 import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay } from "@/lib/profiles/hosting-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -54,7 +59,12 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true): Promise<AppHosting> {
+/**
+ * `language`: the asker's. The rows about her profile, her price, her cancelling rule and who can ask are said in it
+ * (plans/171, part 3, piece 3d); every other row still says English until its own piece.
+ */
+export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true, language: Language = ENGLISH): Promise<AppHosting> {
+  const mine = hostProfileSaidIn(language);
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
@@ -121,23 +131,14 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     profile: profile
       ? {
           status: profile.status,
-          words:
-            profile.status === "pending"
-              ? HOSTING_WORDS.pending
-              : profile.status === "declined"
-                ? HOSTING_WORDS.declined
-                : profile.status === "suspended"
-                  ? HOSTING_WORDS.suspended
-                  : profile.hidden
-                    ? HOSTING_WORDS.approvedHidden
-                    : HOSTING_WORDS.approvedPublic,
+          words: mine.stands(profile),
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
-          reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? HOSTING_WORDS.reasonElsewhere : null,
+          reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? mine.said.reasonElsewhere : null,
           page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
           // For "Share my link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
-          country: hostCountryName(profile.country),
+          country: countryNameIn(profile.country, language),
           countryChange:
             countryWay.is === "at_once"
               ? { open: COUNTRY_WORDS.open, hint: sixOpen && !countryWay.anyWay ? `${COUNTRY_WORDS.hint} ${MOVE_WORDS.payoutsFirstHint}` : COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: signUpCountryNotes(sixOpen && countryWay.anyWay) }
@@ -151,29 +152,29 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           languages: profile.languages,
           languageNames: languageNames(profile.languages),
           hidden: profile.hidden,
-          hide: profile.hidden ? HOSTING_WORDS.stopHiding : HOSTING_WORDS.hide,
+          hide: profile.hidden ? mine.said.stopHiding : mine.said.hide,
         }
       : null,
     form: {
       // Someone who connected an account as a customer reads that it will be public (plans/129-customers-connect-accounts.md).
       intro: !profile && socials.some(countsForLive) ? `${HOSTING_WORDS.applyIntro} ${HOSTING_WORDS.applyConnected}` : HOSTING_WORDS.applyIntro,
       tick: HOSTING_WORDS.agreementTick,
-      forGood: HOSTING_WORDS.handleForGood,
+      forGood: mine.said.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
-      handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: HOSTING_WORDS.handleHint },
+      handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: mine.said.handleHint },
       about: { max: ABOUT_MAX },
-      countries: hostCountries(sixOpen).map((country) => ({ value: country.code, label: country.name })),
+      countries: countryChoicesIn(hostCountries(sixOpen), language).map((country) => ({ value: country.code, label: country.name })),
       // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
       countryFees: signUpCountryNotes(sixOpen),
-      countryHint: HOSTING_WORDS.countryHint,
+      countryHint: mine.said.countryHint,
       // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
       countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network, sixOpen }),
-      countryStartNote: HOSTING_WORDS.countryGuessed,
+      countryStartNote: mine.said.countryGuessed,
       languages: HOST_LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
       languagesMost: MAX_LANGUAGES,
-      languagesNone: HOSTING_WORDS.languagesNone,
+      languagesNone: mine.said.languagesNone,
       price: {
-        label: HOSTING_WORDS.priceLabel,
+        label: mine.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : "20.00",
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
@@ -182,24 +183,24 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
               // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
               feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country)),
               ...(ownCurrencyWords(profile.country) ? [ownCurrencyWords(profile.country)!] : []),
-              ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
-              ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),
+              ...(profile.topPricePer15Cents !== null ? [mine.topPrice(formatMoney(topPriceOf(profile)))] : []),
+              ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),
             ]
           : [feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })],
       },
     },
     rules: {
       cancel: {
-        title: HOSTING_WORDS.cancelTitle,
-        intro: HOSTING_WORDS.cancelIntro,
-        choices: FREE_CANCEL_CHOICES_MINUTES.map((minutes) => ({ minutes, label: CANCEL_RULE_LABEL[minutes] })),
+        title: mine.terms.cancelTitle,
+        intro: mine.terms.cancelIntro,
+        choices: FREE_CANCEL_CHOICES_MINUTES.map((minutes) => ({ minutes, label: mine.cancelChoice(minutes) })),
         chosen: settings?.freeCancelMinutes ?? 0,
-        save: HOSTING_WORDS.cancelSave,
+        save: mine.said.cancelSave,
       },
       verified: {
-        title: HOSTING_WORDS.verifiedTitle,
-        label: HOSTING_WORDS.verifiedLabel,
-        hint: `${HOSTING_WORDS.verifiedHint}${profile?.pricePer15Cents === 0 ? HOSTING_WORDS.verifiedFree : ""}`,
+        title: mine.said.verifiedTitle,
+        label: mine.said.verifiedLabel,
+        hint: mine.verifiedHint(profile?.pricePer15Cents === 0),
         on: Boolean(settings?.verifiedOnly),
       },
     },
@@ -354,15 +355,17 @@ const text = (value: unknown): string | null => (typeof value === "string" ? val
  * (a required field, a length, the handle as typed), and before anything is tidied. Gives back
  * the fields for the shared functions, or the sentence to show.
  */
-export function profileFieldsFrom(sent: Record<string, unknown>, applying: boolean): { problem: string } | { displayName: string; about: string; price: unknown; languages: string[]; sellerKind: string; handle: string; country: string; agreements: Shown | null } {
+export function profileFieldsFrom(sent: Record<string, unknown>, applying: boolean, language: Language = ENGLISH): { problem: string } | { displayName: string; about: string; price: unknown; languages: string[]; sellerKind: string; handle: string; country: string; agreements: Shown | null } {
+  // What is refused here is said in the asker's language (the area "host-profile-refusals", plans/171, piece 3d).
+  const refusals = words(language, "host-profile-refusals");
   const displayName = text(sent.displayName);
   // A value of the wrong kind is refused, never read as empty: a malformed change must not wipe what is saved.
-  if ((sent.about !== undefined && typeof sent.about !== "string") || !Array.isArray(sent.languages) || !sent.languages.every((one) => typeof one === "string")) return { problem: HOSTING_WORDS.needsYesOrNo };
+  if ((sent.about !== undefined && typeof sent.about !== "string") || !Array.isArray(sent.languages) || !sent.languages.every((one) => typeof one === "string")) return { problem: refusals.somethingMissing };
   const about = text(sent.about) ?? "";
-  if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: `Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.` };
-  if (about.length > ABOUT_MAX) return { problem: `The "about" text can be up to ${ABOUT_MAX} characters.` };
+  if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: say(refusals.nameLength, { min: NAME_MIN, max: NAME_MAX }, language) };
+  if (about.length > ABOUT_MAX) return { problem: say(refusals.aboutLength, { max: ABOUT_MAX }, language) };
   const handle = text(sent.handle) ?? "";
-  if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: HOSTING_WORDS.handleAsTyped };
+  if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: refusals.handleAsTyped };
   const languages = sent.languages as string[];
   return {
     displayName,

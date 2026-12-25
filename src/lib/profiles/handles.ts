@@ -3,6 +3,8 @@
  * Plain logic only, so it can be tested on its own.
  */
 import { APP_NAME_IN_ADDRESSES } from "@/lib/home/app-name";
+import { Refusal } from "@/lib/home/refusal";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 30;
@@ -38,17 +40,22 @@ export function handleKey(handle: string): string {
   return handle.replace(/_/g, "");
 }
 
-/** Says what is wrong with a tidied handle, or null when it is fine. Does not check whether it is taken. */
-export function handleProblem(handle: string): string | null {
+/**
+ * Says what is wrong with a tidied handle, or null when it is fine. Does not check whether it is taken.
+ *
+ * What is wrong comes back as a refusal that knows its sentence (the area "host-profile-refusals", plans/171, piece
+ * 3d); its message is the English it always was. Many places only ask whether there is one.
+ */
+export function handleProblem(handle: string): Refusal | null {
   if (handle.length < HANDLE_MIN || handle.length > HANDLE_MAX) {
-    return `A handle must be ${HANDLE_MIN} to ${HANDLE_MAX} characters long.`;
+    return new Refusal(HOST_PROFILE_REFUSALS.handleLength, { min: HANDLE_MIN, max: HANDLE_MAX });
   }
   // Plain English letters and numbers, with single underscores between them. No other alphabets,
   // no look-alike or invisible characters.
   if (!/^[a-z0-9]+(_[a-z0-9]+)*$/.test(handle)) {
-    return "A handle can only use the letters a to z, numbers, and single underscores between them.";
+    return new Refusal(HOST_PROFILE_REFUSALS.handleLetters);
   }
-  if (handleKey(handle).length < HANDLE_MIN) return `A handle needs at least ${HANDLE_MIN} letters or numbers.`;
-  if (BLOCKED.has(handleKey(handle))) return "That handle is not available.";
+  if (handleKey(handle).length < HANDLE_MIN) return new Refusal(HOST_PROFILE_REFUSALS.handleTooFew, { min: HANDLE_MIN });
+  if (BLOCKED.has(handleKey(handle))) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
   return null;
 }

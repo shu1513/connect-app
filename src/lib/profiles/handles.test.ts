@@ -39,6 +39,6 @@ describe("handleProblem", () => {
   });
 
   it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe"])("blocks %s", (handle) => {
-    expect(handleProblem(handle)).toBe("That handle is not available.");
+    expect(handleProblem(handle)?.message).toBe("That handle is not available.");
   });
 });

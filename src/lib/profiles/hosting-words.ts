@@ -10,10 +10,6 @@
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
-import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
-
-/** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. */
-const LOWEST = `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS / 100 : (MIN_PRICE_PER_15_CENTS / 100).toFixed(2)}`;
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
@@ -33,64 +29,21 @@ export const HOSTING_WORDS = {
    * (plans/129-customers-connect-accounts.md): until now it was shown to nobody, and a host's accounts are public.
    */
   applyConnected: "The accounts you have connected and your photo will be shown on your page.",
-  handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
-  countryHint:
-    "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
-  languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
-  priceLabel: `Price per 15 minutes, in US dollars (at least ${LOWEST})`,
-  freeNoMore: `You can no longer set a price of zero. Saving this form sets your price for new requests to at least ${LOWEST} per 15 minutes. Requests and calls already made keep their price.`,
-  hide: "Hide my profile (calls already booked still happen)",
-  stopHiding: "Stop hiding my profile",
-
-  // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
-  // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
-  declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
-  suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
-  approvedHidden: "Your page is ready, but hidden by you. Nobody can find it.",
-  approvedPublic: "Your page is public:",
 
   // What each step answers with.
   applied: "Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
   /** In place of the sentence above for someone who had connected an account before: their page is live already. */
   appliedLive: "Your host profile is saved.",
-  saved: "Your host profile was saved.",
   boxSaved: "Thank you. That is saved.",
-  nowHidden: "Your profile is now hidden. Calls already booked still happen.",
-  nowShown: "Your profile is no longer hidden.",
-  cancelRuleChoose: "Choose one of the listed cancelling rules.",
-  cancelRuleSaved: "Your cancelling rule was saved. It applies to calls created from now on.",
-  verifiedOn: "Saved. From now on, only people who have confirmed their ID can ask you for a call.",
-  verifiedOff: "Saved. Anyone can ask you for a call again.",
   wentWrong: "Something went wrong. Nothing was changed. Please try again.",
 
-  // The two rules a host sets.
-  // Short (the founder, 21 December 2026). What a late cancelling costs the customer stays: she chooses a money rule here.
-  cancelTitle: "Customers can cancel for free",
-  cancelIntro: "After that they pay the full booked price. You can refund them.",
-  cancelSave: "Save rule",
-  verifiedTitle: "Who can ask me for a call",
-  verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
-  verifiedHint: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.",
-  verifiedFree: " Your calls are free, so everyone who asks already has to confirm their ID.",
   paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.",
 
   // Said by the phone app only (plans/45-phone-apps/14-becoming-a-host.md).
-  /** In place of what a person at Connect typed when a profile was declined or suspended (decision 6a). */
-  reasonElsewhere: "The reason is in the email we sent you, and on the website.",
   /** For a step whose screen the app does not have yet. */
   onWebsite: `This is done on ${APP_NAME}'s website for now, under "Hosting".`,
   payoutsLastKnown: `This shows what ${APP_NAME} last knew about your payout account.`,
   agreementTick: "I have read and accept the",
-  /**
-   * Under the list of countries of someone who was given a guess (country-guess.ts). True whatever she chooses
-   * afterwards: the website keeps it there, the app takes it away once she has chosen another country.
-   */
-  countryGuessed: "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in.",
-  handleForGood: "Your handle cannot be changed later. Your country can be changed at once only until your first request or booking; after that a change needs a new payout account at Stripe.",
-  // What the website's form itself will not let a person send.
-  handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",
-  needsYesOrNo: "Something was missing. Nothing was changed. Please try again.",
 } as const;
 
 /**
@@ -98,7 +51,6 @@ export const HOSTING_WORDS = {
  * (plans/83-a-host-changes-her-country.md, part 1). On the website and, through the app's door, in the phone apps.
  */
 export const COUNTRY_WORDS = {
-  basedIn: "Based in:",
   open: "Change my country",
   hint: `You can change this at once because you have not been paid through ${APP_NAME} yet. If you have started payout setup, it starts again from the beginning for the new country.`,
   label: "The country I am based in",
@@ -177,17 +129,6 @@ export const moveSwitched = (to: string, across?: { from: string; fromWay: "conn
 /** Under "Getting paid", for each earlier payout account that is kept open. */
 export const earlierAccountWords = (country: string) =>
   `Your earlier payout account (${country}) stays open. Money you collected before your move is paid to its bank, and a refund after collecting is taken back from it.`;
-
-/** The cancelling rule's choices, in words. */
-export const CANCEL_RULE_LABEL: Record<number, string> = {
-  0: "Any time before the start (our default)",
-  60: "Until 1 hour before the start",
-  720: "Until 12 hours before the start",
-  1440: "Until 24 hours before the start",
-};
-
-/** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
-export const topPriceWords = (amount: string) => `Your price can be up to ${amount} per 15 minutes.`;
 
 /**
  * The box at the top of the Hosting page, for a host who must still accept the Host Agreement or
