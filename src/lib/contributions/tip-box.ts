@@ -1,0 +1,159 @@
+/**
+ * What the tip box after a call and the line of a tip on the call's results say, picked and filled from the
+ * reader's words (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2p). The sentences are in
+ * ./tip-words.ts (the area "tip", which only the website reads); src/app/calls/[id]/results/tip.tsx draws them.
+ *
+ * Plain: no database, no page. A test compares every reading with the page as it wrote them before the sentences
+ * moved (./tip-words.test.ts).
+ */
+import { moneyText } from "@/lib/format";
+import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
+import { say, type Values } from "@/lib/home/say";
+import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
+import { MAX_TIP_CENTS, TIP, type TipChoice, type TipSaid } from "./tip-rules";
+import { TIP_WORDS } from "./tip-words";
+import type { PaymentState } from "./views";
+
+const money = moneyText;
+
+/** The box that asks: its heading, the sentence under it, the label of the field for another amount, its button and the words beside it. */
+export function askWords(said: TipSaid, hostName: string): { title: string; youPay: string; other: string; goOn: string; nextPage: string } {
+  const { tip, language } = said;
+  return {
+    title: say(tip.askTitle, { host: hostName }, language),
+    youPay: tip.youPay,
+    // The smallest and the largest tip, in whole dollars: "$2", "$500".
+    other: say(tip.other, { smallest: `$${TIP.minCents / 100}`, largest: `$${MAX_TIP_CENTS / 100}` }, language),
+    goOn: said.goOn,
+    nextPage: say(tip.nextPage, { host: hostName }, language),
+  };
+}
+
+/** One amount the box offers, as its label reads: "$10.00", or with its share of the call's price, "10% ($12.00)". */
+export function choiceWords(said: TipSaid, choice: TipChoice): string {
+  return choice.percent === null ? money(choice.cents) : say(said.tip.percentChoice, { percent: choice.percent, amount: money(choice.cents) }, said.language);
+}
+
+/**
+ * The host's sentences as the founder reads them on the same page, where they differ: "the host's" and "her" in
+ * place of "yours" and "you". English only, like the founder's own pages (plans/171: "Admin" stays English), so
+ * they are not part of the area and nobody translates them.
+ */
+export const TIP_FOUNDER_WORDS = {
+  hostTitle: "A tip of {amount}",
+  hostHeld: "It is held on the customer's card and taken on <when></when>. Until then they can cancel it. A payment fee of {fee} comes out of it, and {reaches} is the host's.",
+  hostShare: "The host's share: {amount}.",
+  sent: "{amount} was sent to her.",
+  sentAfter: "{amount} was sent to her, after {charge} of the collection charge.",
+  among: "It is among her earnings; the earliest day to collect it is <when></when>.",
+  hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for the host yet.",
+} as const;
+
+/** What is known of a tip, for its line. Moments are ISO texts: the reader's browser writes them. */
+export type TipLineFacts = {
+  role: "host" | "customer" | "admin";
+  /** The other person of the call: the host for the customer, the customer for everyone else. */
+  otherName: string;
+  state: PaymentState;
+  /** What the customer pays: the tip. */
+  paidCents: number;
+  /** What of it reaches the host, once the payment fee has come out. */
+  tipCents: number;
+  /** When held money is taken, and when it was. */
+  takeAt: string | null;
+  takenAt: string | null;
+  /** What was taken, where that is recorded. */
+  takenCents: number | null;
+  /** A hold was once in place. */
+  everHeld: boolean;
+  problem: boolean;
+  refundedCents: number;
+  refundUnderWayCents: number;
+  disputed: boolean;
+  /** The host's share, once the money was taken: what it is now, and what became of it. */
+  share: { cents: number; sent: boolean; transferCents: number; /** Collected by the host herself, in a country where the card is charged in her own name. */ ownAccount: boolean; payoutFeeCents: number; dueAt: string | null } | null;
+};
+
+/** What stands between two sentences of one paragraph, as the reader's language writes it (`row`: "{before} {next}"). */
+function gapIn(row: string): string {
+  const from = row.indexOf("{before}");
+  const to = row.indexOf("{next}");
+  return from >= 0 && to > from ? row.slice(from + "{before}".length, to) : " ";
+}
+
+/**
+ * The line of a tip: its heading, its paragraphs (each a sentence in parts: a moment is drawn by the browser), and
+ * for the customer the words of the link to the tip's own page. The founder reads the host's sentences, in English.
+ */
+export function tipLineWords(said: TipSaid, facts: TipLineFacts): { title: string; paragraphs: SentencePart[][]; link: string | null } {
+  const { role, state, otherName, share } = facts;
+  const language = role === "admin" ? ENGLISH : said.language;
+  const words: Readonly<Record<keyof typeof TIP_WORDS, string>> = role === "admin" ? { ...TIP_WORDS, ...TIP_FOUNDER_WORDS } : said.tip;
+  const parts = (sentence: string, values: Values = {}, moments: Record<string, string> = {}) => sentenceParts(sentence, values, moments, language);
+  const gap = gapIn(words.row);
+  /** Sentences that follow one another in one paragraph. */
+  const inRow = (sentences: SentencePart[][]) => sentences.flatMap((sentence, place) => (place === 0 ? sentence : [gap, ...sentence]));
+  const paid = money(facts.paidCents);
+  const fee = money(facts.paidCents - facts.tipCents);
+  const reaches = money(facts.tipCents);
+  const paragraphs: SentencePart[][] = [];
+
+  if (role === "customer") {
+    const host = otherName;
+    if (state === "to_pay") paragraphs.push(parts(words.waitsForCard));
+    if (state === "failed" || state === "confirm") paragraphs.push(parts(words.notThrough));
+    // The middle sentence is one of the terms the person agreed to: said once, by the terms' own area.
+    if (state === "held" && facts.takeAt) paragraphs.push(inRow([parts(words.heldOnCard, { amount: paid }), parts(said.feeOut, { fee, host, reaches }), parts(words.takenOn, {}, { when: facts.takeAt })]));
+    if (state === "cancelling") paragraphs.push(parts(words.cancelling));
+    if (state === "cancelled") paragraphs.push(parts(facts.everHeld ? words.cancelledHeld : words.cancelled));
+    if (state === "problem") paragraphs.push(parts(words.problem, { app: APP_NAME }));
+    // What is said about a taken tip is read from what is recorded: the host's share, a problem, what went back. Nothing is claimed beyond that.
+    if (state === "taken" && facts.takenAt) {
+      const row = [parts(words.taken, { amount: money(facts.takenCents ?? facts.paidCents) }, { when: facts.takenAt })];
+      if (facts.problem) row.push(parts(words.takenProblem, { app: APP_NAME }));
+      else if (!share) row.push(parts(words.takenCancelled));
+      else if (facts.refundedCents === 0 && facts.refundUnderWayCents === 0 && !facts.disputed) row.push(parts(words.feeAndReceives, { fee, host, reaches }));
+      else row.push(parts(words.feeCameOut, { fee }));
+      if (facts.refundedCents > 0) row.push(parts(words.paidBack, { amount: money(facts.refundedCents) }));
+      if (facts.refundUnderWayCents > 0) row.push(parts(words.onItsWay, { amount: money(facts.refundUnderWayCents) }));
+      paragraphs.push(inRow(row));
+    }
+    const link = state === "to_pay" || state === "failed" || state === "confirm" ? words.toCardStep : state === "held" ? words.seeOrCancel : words.see;
+    return { title: say(words.mine, { host, amount: paid }, language), paragraphs, link };
+  }
+
+  if (state === "held" && facts.takeAt) paragraphs.push(parts(words.hostHeld, { fee, reaches }, { when: facts.takeAt }));
+  if (state === "cancelling") paragraphs.push(parts(words.hostCancelling));
+  if (state === "cancelled") paragraphs.push(parts(words.hostCancelled));
+  if (state === "problem") paragraphs.push(parts(words.problem, { app: APP_NAME }));
+  if (state === "taken" && facts.takenAt) {
+    const row = [parts(words.hostTaken, {}, { when: facts.takenAt })];
+    if (share) {
+      row.push(parts(words.hostShare, { amount: money(share.cents) }));
+      // What was really sent is said from the sending itself. Whether a share can be collected right now is the Hosting page's to say: here only its earliest day, and only for a share that is there and not disputed.
+      if (share.sent) {
+        const after = share.payoutFeeCents > 0;
+        row.push(parts(share.ownAccount ? (after ? words.collectedAfter : words.collected) : after ? words.sentAfter : words.sent, { amount: money(share.transferCents), charge: money(share.payoutFeeCents) }));
+      } else if (share.cents > 0 && !facts.disputed && share.dueAt) row.push(parts(words.among, {}, { when: share.dueAt }));
+    } else row.push(parts(facts.problem ? words.hostProblem : words.hostTakenCancelled, { app: APP_NAME }));
+    paragraphs.push(inRow(row));
+  }
+  if (facts.refundedCents > 0) paragraphs.push(parts(words.backToCustomer, { amount: money(facts.refundedCents) }));
+  if (facts.refundUnderWayCents > 0) paragraphs.push(parts(words.onWayToCustomer, { amount: money(facts.refundUnderWayCents) }));
+  if (facts.disputed) paragraphs.push(parts(words.disputed));
+  return { title: say(words.hostTitle, { amount: paid, customer: otherName }, language), paragraphs, link: null };
+}
+
+/** What stands beside the host's two steps on a tip: letting a held one go, and giving back a taken one. */
+export function hostStepWords(said: TipSaid, facts: { takenCents: number | null; paidCents: number }): { letGo: string; letGoNote: string; giveBack: string; refund: string; refundNote: string; collectedOnly: string } {
+  const { tip, language } = said;
+  return {
+    letGo: tip.letGo,
+    letGoNote: tip.letGoNote,
+    giveBack: tip.giveBack,
+    refund: tip.refund,
+    refundNote: say(tip.refundNote, { amount: money(facts.takenCents ?? facts.paidCents) }, language),
+    collectedOnly: say(tip.collectedOnly, { app: APP_NAME }, language),
+  };
+}

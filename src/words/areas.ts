@@ -58,6 +58,9 @@ import { MORE_TIME_WORDS } from "@/lib/extend/more-time-words";
 import { MORE_TIME_TERMS } from "@/lib/extend/more-time-terms";
 import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
 import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
+import { TIP_WORDS } from "@/lib/contributions/tip-words";
+import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
+import { TIP_REFUSALS } from "@/lib/contributions/tip-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -144,6 +147,12 @@ export const AREAS = {
   "more-time-refusals": MORE_TIME_REFUSALS,
   /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
   receipt: RECEIPT_WORDS,
+  /** The tip after a call: the box that asks, the small link that opens it, and the line of a tip on the call's results, for its customer and its host (piece 2p). Only the website says it: the phone apps show nothing of a tip. */
+  tip: TIP_WORDS,
+  /** What a person agrees to before the card step of a tip (piece 2p): an area of its own, so that a round of translating can leave it out. Only the website says it. */
+  "tip-terms": TIP_TERMS_WORDS,
+  /** What the server refuses a tip with: an amount too small or too large, a call a tip cannot be given for (piece 2p). Only the server says it, and only to the website. */
+  "tip-refusals": TIP_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
