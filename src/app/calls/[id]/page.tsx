@@ -1,5 +1,5 @@
 import { ConnectionTest } from "@/components/connection-test";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddNote, LatestNote } from "@/components/latest-note";
@@ -26,6 +26,9 @@ import { PayPanel } from "./pay-panel";
 import { RefreshWhenPaid } from "./refresh-when-paid";
 
 export const metadata: Metadata = { title: "Call" };
+// During a call the picture reaches the edges of the screen, also beside the notch of a phone held sideways
+// (plans/174-full-window-call.md). What is not the picture keeps clear of the notch by itself (`env(safe-area-inset-…)`).
+export const viewport: Viewport = { viewportFit: "cover" };
 
 /**
  * The connection check starts by itself only when the call is this close: a check a day ahead
@@ -65,7 +68,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
     ) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-6 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         {/* No "(you are the customer)" beside it (the founder, 21 December 2026: less to read). */}
         <h1 className="text-xl font-semibold">{CALL_WORDS.title(other?.name ?? "Unknown")}</h1>

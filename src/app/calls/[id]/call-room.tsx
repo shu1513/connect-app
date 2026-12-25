@@ -793,12 +793,15 @@ export function CallRoom(props: Props) {
   }
 
   return (
-    <section className="mt-4 flex flex-1 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    // The call takes the whole window (plans/174-full-window-call.md): the page around it is out of sight for as long
+    // as this box is on it (`.call-full` in globals.css), and what must be seen during a call lies over the top of the
+    // video: the countdown of the last 2 minutes and "add time" by themselves, the clock on a press of its button.
+    <section className="call-full">
+      <div className="call-over">
         {lastMinute ? (
-          clockLine
+          <div className="call-over-box">{clockLine}</div>
         ) : (
-          <div data-call-clock={looking ? "shown" : "hidden"}>
+          <div className="call-over-clock" data-call-clock={looking ? "shown" : "hidden"}>
             <div className="flex min-h-8 items-center gap-3">
               <button
                 type="button"
@@ -816,7 +819,7 @@ export function CallRoom(props: Props) {
                     clockHadKeys.current = document.activeElement === button;
                   };
                 }}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current opacity-60 hover:opacity-100 focus-visible:opacity-100"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="10" />
@@ -832,9 +835,10 @@ export function CallRoom(props: Props) {
             </span>
           </div>
         )}
+        {/* Empty for most of a call: the style sheet draws the box only when something is in it. */}
+        <div className="call-over-box">{addTimePanel}</div>
       </div>
-      {addTimePanel}
-      <div className="mt-3 h-[72vh] min-h-[320px] overflow-hidden rounded" data-lk-theme="default">
+      <div className="h-full" data-lk-theme="default">
         <LiveKitRoom
           token={connection.token}
           serverUrl={connection.serverUrl}
