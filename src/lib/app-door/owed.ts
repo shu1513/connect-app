@@ -1,7 +1,10 @@
 /**
  * Money a host owes back, for the phone app (plans/45-phone-apps/16b-money-owed-back.md): the list
  * on her earnings screen, the screen of one take-back, and "I think this is wrong", all on the
- * website's own functions and in the website's own sentences (owed-words.ts).
+ * website's own functions and in the website's own sentences (owed-words.ts), said in the asker's
+ * language (plans/171-the-app-in-your-language/04-everything-else.md, piece 4h): the areas "owed" and
+ * "owed-terms". Never the area "dispute-web": what a payment is called that the phone apps never
+ * name is the website's alone, and this file does not read it.
  *
  * Two things are decided here and nowhere else.
  *
@@ -17,28 +20,17 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Dispute, Refund } from "@/db/schema";
-import {
-  byHandWords,
-  disputeEntryWords,
-  disputeOverpaidWords,
-  fellAwayWords,
-  leftoverWords,
-  listEntryWords,
-  lostAtFirstWords,
-  overpaidWords,
-  OWED_WORDS as W,
-  refundedWords,
-  refundSumWords,
-  standingWords,
-  titleWords,
-  type OwedPart,
-} from "@/lib/disputes/owed-words";
+import { owedSaidIn } from "@/lib/disputes/page-said";
+import type { OwedPart } from "@/lib/disputes/said-parts";
 import { debtForPage, DebtError, debtsOfHost, objectToDebt } from "@/lib/disputes/takeback";
 import { canObject, OBJECTION, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
-import { lostWords } from "@/lib/disputes/takeback-words";
+import type { Language } from "@/lib/home/languages";
+import type { Refusal } from "@/lib/home/refusal";
+import { partsOf } from "@/lib/home/say";
 import { debtMayReachApps } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { words } from "@/words/areas";
 import { inWords, type Account } from "./account-time";
 import { disputeLinksFor } from "./disputes";
 import { shownName } from "./host-membership";
@@ -47,19 +39,21 @@ import type { AppOwed, AppOwedList, AppPart } from "./types";
 
 const debts = schema.hostDebts;
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const WRONG = "Something went wrong. Nothing was changed. Please try again.";
+/** A sentence with a marked stretch in it ("<mail>…</mail>"), as plain words: the app draws no link there. */
+const plain = (sentence: string): string => partsOf(sentence).map((part) => (typeof part === "string" ? part : part.text)).join("");
 
 /**
  * The list on the earnings screen: what the website's earnings box lists (everything still open,
  * and the latest ten that were taken or settled), of the kinds the app shows. Nothing when there
  * is nothing to list. Each day in it is written for her account's time zone (account-time.ts).
  */
-export async function owedListFor(person: { id: string } & Account): Promise<AppOwedList | null> {
+export async function owedListFor(person: { id: string } & Account, language: Language): Promise<AppOwedList | null> {
   // The kinds are named to the database, so that the latest ten are picked among what the app shows.
   const list = await debtsOfHost(person.id, 10, NAMED_KINDS);
   if (list.length === 0) return null;
   // The way from an entry leads to the take-back's own screen, whatever it came from.
-  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: inWords(person, listEntryWords(debt, formatMoney)), read: W.read })) };
+  const W = owedSaidIn(language);
+  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: inWords(person, W.listEntry(debt, formatMoney)), read: W.read })) };
 }
 
 /**
@@ -74,15 +68,17 @@ async function ownShown(userId: string, id: unknown): Promise<string | null> {
 
 /**
  * One take-back, for its screen. Null for one that does not exist, is somebody else's, or is not
- * shown in the app: the caller says the same "not found" for all three.
+ * shown in the app: the caller says the same "not found" for all three. `language`: the asker's
+ * (plans/171, piece 4h).
  */
-export async function owedFor(person: { id: string; timeZone: string | null }, id: unknown, now: Date = new Date()): Promise<AppOwed | null> {
+export async function owedFor(person: { id: string; timeZone: string | null }, id: unknown, language: Language, now: Date = new Date()): Promise<AppOwed | null> {
   const debtId = await ownShown(person.id, id);
   if (!debtId) return null;
   // The customer's name goes through the apps' own check first: an email address that somebody saved as their name is never sent.
   const found = await debtForPage(debtId, "host", person, shownName);
   if (!found || found.debt.hostId !== person.id) return null;
   const { debt, cause } = found;
+  const W = owedSaidIn(language);
   // The website's words for a call's payment name the call's time, written out for her account's time zone. Every
   // other time on this screen is written the same way: one zone on the screen.
   const forApp = (parts: readonly OwedPart[]): AppPart[] => inWords(person, parts);
@@ -95,46 +91,50 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     const refund = cause as Refund;
     const fellAway = refund.failedLateAt != null;
     const paid = paidBackCents(debt);
-    if (fellAway) lines.push([{ bold: W.fellAwayHead }, ` ${fellAwayWords(paid > 0 ? formatMoney(paid) : null)}`]);
-    lines.push(forApp(refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what: found.what })));
+    if (fellAway) lines.push([{ bold: W.fellAwayHead }, ` ${W.fellAway(paid > 0 ? formatMoney(paid) : null)}`]);
+    lines.push(forApp(W.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents), what: found.thing })));
     // The reason itself was typed by a person at Connect and stays on the website and in the email.
-    lines.push([`${W.whyRefunded}${W.typedElsewhere}`]);
-    lines.push(forApp(refundSumWords(debt, refund, fellAway, formatMoney)));
-    if (debt.byHandCents > 0) lines.push([byHandWords(debt, fellAway, formatMoney)]);
-    if (debt.overpaidCents > 0) lines.push([overpaidWords(formatMoney(debt.overpaidCents))]);
-    const standing = forApp(standingWords(debt, fellAway, formatMoney));
+    lines.push([W.whyRefundedElsewhere()]);
+    lines.push(forApp(W.refundSum(debt, refund, fellAway, formatMoney)));
+    if (debt.byHandCents > 0) lines.push([W.byHand(debt, fellAway, formatMoney)]);
+    if (debt.overpaidCents > 0) lines.push([W.overpaid(formatMoney(debt.overpaidCents))]);
+    const standing = forApp(W.standing(debt, fellAway, formatMoney));
     if (standing.length > 0) lines.push(standing);
-    if (debt.answer && debt.status === "answered") lines.push([`${W.ourAnswer}${W.typedElsewhere}`]);
+    if (debt.answer && debt.status === "answered") lines.push([W.ourAnswerElsewhere()]);
     if (refusedNow) lines.push([W.refused]);
     if (debt.handToldAt && open) lines.push([W.handHold]);
   } else {
     // After a lost bank dispute: the opening of the notice, then the host's side of this take-back's paragraphs on the dispute's page.
     const lost = (cause as Dispute).outcome === "lost";
-    lines.push(forApp([(lost ? lostWords : lostAtFirstWords)(found.customerName, found.what)]));
-    lines.push(forApp(disputeEntryWords(debt, formatMoney)));
-    if (debt.overpaidCents > 0) lines.push([disputeOverpaidWords(formatMoney(debt.overpaidCents))]);
-    if (debt.answer && debt.status === "answered") lines.push([`${W.ourAnswer}${W.typedElsewhere}`]);
+    lines.push(forApp((lost ? W.lost : W.lostAtFirst)(found.customer, found.thing)));
+    lines.push(forApp(W.disputeEntry(debt, formatMoney)));
+    if (debt.overpaidCents > 0) lines.push([W.disputeOverpaid(formatMoney(debt.overpaidCents))]);
+    if (debt.answer && debt.status === "answered") lines.push([W.ourAnswerElsewhere()]);
     if (open && !debt.dueAt && debt.noticeProblemToldAt) lines.push([W.notDelivered]);
     if (refusedNow) lines.push([W.refused]);
     // What she really paid back, whichever way: never the row's own number, which can be nothing.
-    if (debt.leftoverToldAt && toGiveBackCents(debt) > 0) lines.push([leftoverWords(formatMoney(toGiveBackCents(debt)))]);
+    if (debt.leftoverToldAt && toGiveBackCents(debt) > 0) lines.push([W.leftover(formatMoney(toGiveBackCents(debt)))]);
   }
 
   // The line with the support address, where each of the two pages shows it.
-  const write = debt.refundId ? (debt.status === "waiting" || debt.status === "answered" ? W.writeTo : null) : debt.status === "answered" ? W.writeToStill : null;
+  const write = debt.refundId ? (debt.status === "waiting" || debt.status === "answered" ? W.writeTo(SUPPORT_EMAIL) : null) : debt.status === "answered" ? W.writeToStill(SUPPORT_EMAIL) : null;
   return {
     id: debt.id,
-    title: titleWords(debt.refundId !== null),
+    title: W.title(debt.refundId !== null),
     lines,
-    write: write ? `${write} ${SUPPORT_EMAIL}.` : null,
+    write: write ? plain(write) : null,
     // After a lost bank dispute: the way to that dispute's own screen, if it is hers and one the app shows (part 16c).
-    dispute: debt.disputeId ? ((await disputeLinksFor(person.id, [debt.disputeId])).get(debt.disputeId) ?? null) : null,
+    dispute: debt.disputeId ? ((await disputeLinksFor(person.id, [debt.disputeId], language)).get(debt.disputeId) ?? null) : null,
     object: canObject(debt) ? { label: W.objectLabel, button: W.objectButton, min: OBJECTION.min, max: OBJECTION.max } : null,
   };
 }
 
-/** What a press answered: the sentence for an objection that was taken, or why it was refused. Null: not found. */
-export type Objected = { said: string } | { refused: string } | null;
+/**
+ * What a press answered: the sentence for an objection that was taken, or why it was refused. Null: not found.
+ * A refusal of the library's own is handed over as it was thrown: the door's address says it in the asker's language
+ * (`refuseWith`, the area "owed-refusals").
+ */
+export type Objected = { said: string } | { refused: Refusal | string } | null;
 
 /**
  * "I think this is wrong", pressed in the app: the website's button, on the same function. Whose
@@ -142,17 +142,18 @@ export type Objected = { said: string } | { refused: string } | null;
  * checks owner and state once more, so two presses record one objection. Her text is saved as on
  * the website and is not sent back.
  */
-export async function objectFor(userId: string, id: unknown, objection: unknown): Promise<Objected> {
+export async function objectFor(userId: string, id: unknown, objection: unknown, language: Language): Promise<Objected> {
   // Before her text is looked at: is this hers, and one the app shows?
   const debtId = await ownShown(userId, id);
   if (!debtId) return null;
   try {
     await objectToDebt({ debtId, hostId: userId, objection: typeof objection === "string" ? objection : "" });
-    return { said: W.objectionTaken };
+    return { said: owedSaidIn(language).objectionTaken };
   } catch (error) {
     // The library's own refusals are said as they are: too short, too long, already objected to, answered, no longer possible.
-    if (error instanceof DebtError) return { refused: error.message };
+    if (error instanceof DebtError) return { refused: error };
     console.error("[take-backs] an objection from the app failed", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
-    return { refused: WRONG };
+    // "Something went wrong. Nothing was changed. Please try again." stands once, in the area "request-refusals".
+    return { refused: words(language, "request-refusals").wentWrong };
   }
 }

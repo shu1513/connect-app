@@ -164,7 +164,7 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     for (const code of ["US", "DE", "AU", "JP", "GI"]) expect(german.rules(feeWordsViewFor(code)), code).toEqual(ENGLISH_SAID.rules(feeWordsViewFor(code)));
     expect(earningsSaidIn("en").rules()).toEqual(ENGLISH_SAID.rules());
     // Every refusal of a collection is found by its sentence, in the area for refusals.
-    for (const refusal of Object.values(EARNINGS_REFUSALS)) expect(refusalSaid(new Refusal(refusal), "de")).toBe(refusal);
+    for (const refusal of Object.values(EARNINGS_REFUSALS)) expect(refusalSaid(new Refusal<string>(refusal), "de")).toBe(refusal);
     expect(words("de", "earnings-refusals").notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");
     // The ones the apps are told as they are stand in the area once, not twice.
     for (const [key, refusal] of Object.entries(COLLECT_REFUSALS)) expect(EARNINGS_REFUSALS[key as keyof typeof COLLECT_REFUSALS]).toBe(refusal);

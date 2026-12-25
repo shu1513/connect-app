@@ -5,6 +5,7 @@ import type { AppDispute, AppDisputeChosen } from "../../../../../src/lib/app-do
 import { ask, unreachable } from "@/lib/api";
 import { afterChoosing, isDispute, sameDisputeId } from "@/lib/dispute-rules";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -25,6 +26,9 @@ type Choice = "fight" | "give_back";
  *
  * Every time on it comes written out by the server, for the time zone saved on her account and
  * naming that zone: the screen has one zone (plans/58-one-time-zone-on-a-screen.md).
+ *
+ * The one sentence the app says by itself is the screen's name while nothing has arrived, in the
+ * person's language (the area "dispute-titles"; plans/171, piece 4h).
  */
 export default function DisputeScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -36,6 +40,7 @@ export default function DisputeScreen() {
 function OneDispute({ id }: { id: string }) {
   const { refresh: askOpening } = useOpening();
   const colors = useColors();
+  const titles = useWords("dispute-titles");
   const [page, setPage] = useState<AppDispute | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -126,7 +131,7 @@ function OneDispute({ id }: { id: string }) {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "A bank dispute"}</Title>
+      <Title>{page?.title ?? titles.dispute}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
@@ -163,7 +168,15 @@ function OneDispute({ id }: { id: string }) {
             <Sentence key={index} parts={line} />
           ))}
           {page.means.map((line, index) =>
-            line.earnings ? (
+            line.linkFirst ? (
+              // A paragraph that begins with the word that leads to her earnings (a translation may put it first).
+              <Words key={index}>
+                <Text accessibilityRole="link" style={{ color: colors.accent, textDecorationLine: "underline" }} onPress={() => router.push("/hosting/earnings")}>
+                  {line.linkFirst.link}
+                </Text>
+                {line.linkFirst.after}
+              </Words>
+            ) : line.earnings ? (
               // One word of this paragraph leads to her earnings screen, where the website's leads to her Hosting page.
               <Words key={index}>
                 {line.words}

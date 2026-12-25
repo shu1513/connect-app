@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useSyncExternalStore } from "react";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
+import { writtenLocaleOf, type Language } from "@/lib/home/languages";
 import { ViewZone } from "@/components/view-zone";
 
 const subscribe = () => () => {};
@@ -17,8 +18,12 @@ const subscribe = () => () => {};
  *
  * Under a host's calendar whose visitor picked another time zone (plans/148-time-zone-on-a-host-page.md), the
  * time is written in that zone, like the calendar's own times. Everywhere else `timeZone` is undefined: the browser's own.
+ *
+ * `written`: the language of the sentence this moment stands in, where the sentence names it (a sentence about money
+ * owed back, plans/171, piece 4h): one that still waits for its translation is English on a page of another language,
+ * and its moment is written the English way too. Left out, as everywhere else: the page's way.
  */
-export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, dayOnly = false, minutes }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; dayOnly?: boolean; minutes?: number }) {
+export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, dayOnly = false, minutes, written }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; dayOnly?: boolean; minutes?: number; written?: Language }) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
@@ -26,7 +31,9 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
   );
   const timeZone = useContext(ViewZone) ?? undefined;
   // The month's name is in the page's language (plans/171); on an English page, and where the browser speaks the page's language, the browser's own way as before.
-  const locale = useDateLocale();
+  const page = usePageLanguage();
+  const own = useDateLocale();
+  const locale = written === undefined ? own : writtenLocaleOf(written, page, own);
 
   // Only the day, with its year: for a day in the past that needs no time beside it ("the last on Nov 12, 2026").
   if (dateOnly) {

@@ -55,6 +55,8 @@ import { lockForPayment, lockShare } from "@/lib/contributions/locks";
 import { debtMayNotify, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { writeOwedByHand } from "./owed-by-hand";
 import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } from "./record";
+import { OWED_REFUSALS } from "./refusal-words";
+import type { Thing } from "./said-parts";
 import { outcomeOf } from "./status";
 import { againstBank, ownAmountToTake, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, takenWhileObjected, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
 import {
@@ -95,6 +97,7 @@ import {
   type DebtFacts,
 } from "./takeback-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { Refusal } from "@/lib/home/refusal";
 
 const debts = schema.hostDebts;
 const counts = schema.handReversalCounts;
@@ -1021,7 +1024,15 @@ export async function dateNotices(now: Date, only?: Only): Promise<void> {
 // 4. An objection, and the founder's answer
 // ---------------------------------------------------------------------------
 
-export class DebtError extends Error {}
+/**
+ * Refused for a reason a person can read. Nothing was changed.
+ *
+ * What a host is refused with ("I think this is wrong") is made from an entry of the area "owed-refusals"
+ * (./refusal-words.ts), so whoever catches it can say it in her language (`refusalSaid`; `refuseWith` at the phone
+ * apps' door; plans/171, piece 4h). What only the founder is refused with is made from a finished text and is
+ * shown as it is, in English.
+ */
+export class DebtError<T extends string = string> extends Refusal<T> {}
 
 const tidy = (text: string): string => text.replace(/\r\n/g, "\n").trim();
 
@@ -1044,14 +1055,14 @@ async function lockedDebt(tx: Tx, debtId: string): Promise<{ debt: HostDebt; dis
 export async function objectToDebt(input: { debtId: string; hostId: string; objection: string; disputeId?: string; now?: Date }): Promise<void> {
   const now = input.now ?? new Date();
   const objection = tidy(input.objection);
-  if (objection.length < OBJECTION.min) throw new DebtError("Please say in a sentence or two why you think this is wrong.");
-  if (objection.length > OBJECTION.max) throw new DebtError("Please keep it under 2,000 characters.");
+  if (objection.length < OBJECTION.min) throw new DebtError(OWED_REFUSALS.tooShort);
+  if (objection.length > OBJECTION.max) throw new DebtError(OWED_REFUSALS.tooLong);
   await db.transaction(async (tx) => {
     const found = await lockedDebt(tx, input.debtId);
     // (A take-back named together with another dispute's page is not that page's to object to.)
-    if (!found || found.debt.hostId !== input.hostId || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId)) throw new DebtError("This is not one of your take-backs.");
+    if (!found || found.debt.hostId !== input.hostId || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId)) throw new DebtError(OWED_REFUSALS.notYours);
     const { debt, dispute } = found;
-    if (!canObject(debt)) throw new DebtError(debt.status === "objected" ? "We already have your objection. Nothing is taken until we have answered you." : debt.status === "answered" ? "We have answered your objection. If you still think this is wrong, please write to us." : "This can no longer be objected to here. Please write to us.");
+    if (!canObject(debt)) throw new DebtError(debt.status === "objected" ? OWED_REFUSALS.alreadyObjected : debt.status === "answered" ? OWED_REFUSALS.alreadyAnswered : OWED_REFUSALS.noLonger);
     const [held] = await tx.update(debts).set({ status: "objected", objectedAt: now, objection, dueAt: null, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
     await tellHost(tx, held, dispute, "objected", objectedWords);
     await tellFounders(tx, held, dispute, "objected", (facts) => objectedWordsForFounder(facts, objection));
@@ -2315,7 +2326,7 @@ export async function debtForPage(
   role: "host" | "founder",
   reader: { timeZone: string | null },
   shownCustomer: (name: string | null) => string | null = (name) => name,
-): Promise<{ debt: HostDebt; cause: Cause; what: string; hostName: string; customerName: string } | null> {
+): Promise<{ debt: HostDebt; cause: Cause; what: string; hostName: string; customerName: string; /** The payment as the code knows it, and the customer's name or null where it cannot be said: for the sentences said in the host's language (plans/171, piece 4h). */ thing: Thing; customer: string | null } | null> {
   const [debt] = await db.select().from(debts).where(eq(debts.id, debtId));
   if (!debt || debt.status === "nothing") return null;
   const cause = await causeOf(db, debt);
@@ -2325,8 +2336,9 @@ export async function debtForPage(
   const [host] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, about.hostId));
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, about.customerId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, about.hostId));
-  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: shownCustomer(customer?.name ?? null) ?? "the customer" };
-  return { debt, cause, what: about.what(role, reader, names), hostName: names.host, customerName: names.customer };
+  const shown = shownCustomer(customer?.name ?? null);
+  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: shown ?? "the customer" };
+  return { debt, cause, what: about.what(role, reader, names), hostName: names.host, customerName: names.customer, thing: about.thing, customer: shown };
 }
 
 /** For the founder's list: every take-back that is open, waiting or being taken, and the latest that ended, each with its page. */

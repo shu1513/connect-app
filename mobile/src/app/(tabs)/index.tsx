@@ -22,13 +22,13 @@ import { HomeFeed, KeptFeedCards } from "@/posts/home-feed";
 import { WritePost } from "@/posts/write-post";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { ask } from "@/lib/api";
-import { plainWords } from "@/lib/book-rules";
+import { homeDisputeSaid } from "@/lib/dispute-rules";
 import { setAsideOf } from "@/lib/request-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useKeptFeed } from "@/lib/kept-feed";
 import { greetingFor } from "@/lib/kept-feed-rules";
-import { useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
@@ -53,6 +53,8 @@ export default function HomePlace() {
   const start = useStart();
   // The pause notice is one of the app's own, said in the language the server answers in (plans/171).
   const pausedLanguage = useLanguage();
+  // How the app writes a date right now: the line about a bank dispute writes its moment by it, or in the language of its sentence.
+  const dateLocale = useDateLocale();
   const pausedSaid = useWords("app");
   // The home screen's own words, of the area "home" (plans/171, part 2, piece 2c): the greeting and "My calendar".
   const homeSaid = useWords("home");
@@ -161,9 +163,9 @@ export default function HomePlace() {
       ) : null}
       {home.dispute ? (
         // A bank dispute waits for her choice (plans/45-phone-apps/16c-a-bank-disputes-page.md): the server's one line, with
-        // the moment in the phone's own time. Touching it opens the dispute's screen, which asks the server itself.
+        // the moment in the phone's own time and in the language of its sentence. Touching it opens the dispute's screen, which asks the server itself.
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: home.dispute!.id } })}>
-          <Notice>{plainWords(home.dispute.words, localTime)}</Notice>
+          <Notice>{homeDisputeSaid(home.dispute.words, pausedLanguage, dateLocale, (iso, locale) => localTime(iso, { locale }))}</Notice>
         </Pressable>
       ) : null}
       {liftSaid ? <Notice>{liftSaid}</Notice> : null}

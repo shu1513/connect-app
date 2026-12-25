@@ -35,6 +35,7 @@ import { stripe } from "@/lib/payments/stripe";
 import { mayWriteAbout, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { askUntilFor, planFor, stopsPaying, waits } from "./rules";
+import type { Thing } from "./said-parts";
 import { isAppeal, isCompliance, outcomeOf, reasonWords, stageOf, standingOf, type Outcome } from "./status";
 import { appealWords, beganWords, choiceWords, endedWords, lateWords, type Facts, type Role, type Told } from "./words";
 import { moneyText } from "@/lib/format";
@@ -76,6 +77,11 @@ type About = {
   customerId: string;
   customerPath: string | null;
   what: (role: Role, reader: { timeZone: string | null }, names: { host: string; customer: string }) => string;
+  /**
+   * The same as the code knows it, for the sentences its host reads on a page or a screen: those are said in her
+   * language, with the payment's name as a sentence of its own (plans/171, piece 4h; ./said-parts.ts).
+   */
+  thing: Thing;
 };
 
 type Reader = Pick<typeof db, "select">;
@@ -94,6 +100,8 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
       hostId: row.call.hostId,
       customerId: row.call.customerId,
       customerPath: `/calls/${row.call.id}/results`,
+      thing: { kind: "call", startsAt: row.call.startsAt, added: Boolean(row.extensionId) },
+      // plans/171, part 5. (The messages and emails about a dispute and a take-back are written from these.)
       what: (role, person, names) =>
         role === "host"
           ? `the payment for your call with ${names.customer} on ${whenFor(person, row.call.startsAt)}${added}`
@@ -114,6 +122,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
       hostId: row.membership.hostId,
       customerId: row.membership.customerId,
       customerPath: `/memberships/${row.membership.id}`,
+      thing: { kind: "month", number: row.number },
       what: (role, _person, names) =>
         role === "host"
           ? `a payment for ${names.customer}'s membership with you (month ${row.number})`
@@ -137,6 +146,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
     hostId: contribution.hostId,
     customerId: contribution.contributorId,
     customerPath: tip && contribution.callId ? `/calls/${contribution.callId}/results` : `/contributions/${contribution.id}`,
+    thing: { kind: "gift", tip, callStartsAt: tip ? tipCallStartsAt : null, project: tip ? null : project },
     what: (role, person, names) => {
       const thing = tip ? `a tip${tipCallStartsAt ? ` for the call on ${whenFor(person, tipCallStartsAt)}` : ""}` : `a contribution${project ? ` to "${project}"` : ""}`;
       return role === "host" ? `${thing} from ${names.customer}` : role === "customer" ? `${thing} you gave ${names.host}` : `${thing} from ${names.customer} to ${names.host}`;

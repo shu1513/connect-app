@@ -2,42 +2,53 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Marked } from "@/components/marked";
 import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
 import { whenFor, zoneFor } from "@/lib/booking/emails";
-import { disputeEntryWords, disputeOverpaidWords, leftoverWords, OWED_WORDS } from "@/lib/disputes/owed-words";
-import { answerWords, chooseByWords, chosenWords, DISPUTE_WORDS, giveBackWords, meansWords, openingWords, titleWords, whereWords } from "@/lib/disputes/page-words";
+import type { DisputeLines } from "@/lib/disputes/page-lines";
+import { disputeSaidIn, owedSaidIn } from "@/lib/disputes/page-said";
 import { disputeForViewer } from "@/lib/disputes/pages";
+import { whenSaid } from "@/lib/disputes/when-said";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
 import { debtsOfDispute, isGiftDebt } from "@/lib/disputes/takeback";
 import { canHold, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
-import { isAppeal, reasonWords, standingOf } from "@/lib/disputes/status";
+import { isAppeal, standingOf } from "@/lib/disputes/status";
+import { ENGLISH } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { allowPayingAction, answerObjectionAction, cancelDebtAction, chooseAction, holdDebtAction, objectAction, sendAgainAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
 
-// The same title whoever asks: nothing is given away before it is known who may see the page.
-export const metadata: Metadata = { title: "A bank dispute" };
+// The same title whoever asks: nothing is given away before it is known who may see the page. In the reader's language
+// (plans/171, piece 4h), and in English for the founder's view, as the page itself is. Only a founder's login can have
+// that view, so nobody else's title depends on the dispute.
+export async function generateMetadata(props: PageProps<"/disputes/[id]">): Promise<Metadata> {
+  const signed = await getSignedIn();
+  const asFounder = signed !== null && (await isAdminSession(signed)) && (await disputeForViewer((await props.params).id, signed, true))?.hostId !== signed.id;
+  return { title: words(asFounder ? ENGLISH : await viewerLanguage(), "dispute-titles").dispute };
+}
 
 export const dynamic = "force-dynamic";
 
 /**
  * What became of the answer to the bank, in a sentence. Null while nothing has been sent or decided.
- * The host's sentences are in the shared words (page-words.ts); the founder's are written here.
+ * The host's sentences are in the shared words (page-words.ts), said in her language; the founder's are written here.
  */
-function AnswerLine({ dispute, asHost, reader }: { dispute: Dispute; asHost: boolean; reader: { timeZone: string | null } }) {
+function AnswerLine({ dispute, asHost, reader, said }: { dispute: Dispute; asHost: boolean; reader: { timeZone: string | null }; said: DisputeLines }) {
   if (asHost) {
-    const words = answerWords(dispute);
-    return words ? (
+    const parts = said.answer(dispute);
+    return parts ? (
       <p data-answer={dispute.answer}>
-        <OwedParts parts={words} reader={reader} />
+        <OwedParts parts={parts} reader={reader} />
       </p>
     ) : null;
   }
@@ -63,6 +74,11 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const dispute = await disputeForViewer(id, user, founder);
   if (!dispute) notFound();
   const asHost = dispute.hostId === user.id;
+  // Her own dispute is said in her language (plans/171, piece 4h). What the founder reads about someone else's stays English,
+  // and so do the few lines the two share (the title, the opening sentence, the four facts).
+  const language = asHost ? await viewerLanguage() : ENGLISH;
+  const said = disputeSaidIn(language, true);
+  const owed = owedSaidIn(language, true);
   const notice = readNotice(`/disputes/${dispute.id}`, await props.searchParams);
   const now = new Date();
   // Every time on this page is written for the time zone saved on the reader's account, like the call's time in the
@@ -74,7 +90,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const [host] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, dispute.hostId));
   const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: customer?.name ?? "the customer" };
-  const what = about ? about.what(asHost ? "host" : "founder", user, names) : "a payment";
+  // What the payment is called. The host's sentence names it by itself, in her language; the founder's own words for it are handed in as they are written.
+  const opening = asHost ? said.opening(dispute.stage === "question", customer?.name ?? null, about?.thing ?? null) : said.opening(dispute.stage === "question", names.customer, about ? { written: about.what("founder", user, names) } : null);
   const question = dispute.stage === "question";
   const standing = standingOf(dispute.status);
   const plan = planFor(dispute);
@@ -84,6 +101,12 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   // A dispute over a tip or a contribution: its take-backs are never cancelled, because Connect does not carry those.
   const gift = founder && takeBacks.length > 0 && (await isGiftDebt(takeBacks[0]));
   const button = "rounded border border-neutral-500 px-4 py-2 text-sm font-medium";
+  /** The support address inside a sentence: a link to write to it. */
+  const mail = (address: string) => (
+    <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
+      {address}
+    </a>
+  );
   // What only the founder sees and can do. Shown beside the host's own view when the founder is this dispute's host.
   const founderTools = (
     <>
@@ -127,10 +150,11 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
         <Link href={asHost ? "/host" : "/admin"} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {asHost ? "Hosting" : "Admin"}
+          {/* "← Hosting" stands once, in the area that had it first (the yearly statement's). */}
+          {asHost ? words(language, "statement").back : "← Admin"}
         </Link>
       </p>
-      <h1 className={warm.title}>{titleWords(question)}</h1>
+      <h1 className={warm.title}>{said.title(question)}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -139,16 +163,18 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
       )}
 
       <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-dispute={dispute.id} data-stage={dispute.stage} data-standing={standing}>
-        <p>{openingWords(question, names.customer, what)}</p>
+        <p>
+          <OwedParts parts={opening} reader={user} />
+        </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          <dt className="opacity-70">{DISPUTE_WORDS.amount}</dt>
+          <dt className="opacity-70">{said.labels.amount}</dt>
           <dd data-amount>{formatMoney(dispute.amountCents)}</dd>
-          <dt className="opacity-70">{DISPUTE_WORDS.reason}</dt>
-          <dd>{reasonWords(dispute.reason)}</dd>
-          <dt className="opacity-70">{DISPUTE_WORDS.opened}</dt>
-          <dd data-opened>{when(dispute.openedAt)}</dd>
-          <dt className="opacity-70">{DISPUTE_WORDS.where}</dt>
-          <dd data-where>{whereWords(dispute)}</dd>
+          <dt className="opacity-70">{said.labels.reason}</dt>
+          <dd>{said.reason(dispute.reason)}</dd>
+          <dt className="opacity-70">{said.labels.opened}</dt>
+          <dd data-opened>{whenSaid(user, dispute.openedAt, said.openedWritten)}</dd>
+          <dt className="opacity-70">{said.labels.where}</dt>
+          <dd data-where>{said.where(dispute)}</dd>
           {founder && standing === "waiting" && (
             <>
               <dt className="opacity-70">The bank&apos;s deadline</dt>
@@ -160,27 +186,27 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
 
       {mayChoose && (
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-choose>
-          <h2 className="text-base font-semibold">{DISPUTE_WORDS.chooseHead}</h2>
+          <h2 className="text-base font-semibold">{said.chooseHead}</h2>
           <p className="mt-2">
-            <OwedParts parts={chooseByWords(dispute.askUntil!)} reader={user} />
+            <OwedParts parts={said.chooseBy(dispute.askUntil!)} reader={user} />
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <form action={chooseAction}>
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="fight" />
-              <p className="font-medium">{DISPUTE_WORDS.fight}</p>
-              <p className="mt-1 opacity-80">{DISPUTE_WORDS.fightWords}</p>
+              <p className="font-medium">{said.fight}</p>
+              <p className="mt-1 opacity-80">{said.fightWords}</p>
               <button type="submit" className={`${button} mt-3`}>
-                {DISPUTE_WORDS.fight}
+                {said.fight}
               </button>
             </form>
             <form action={chooseAction}>
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="give_back" />
-              <p className="font-medium">{DISPUTE_WORDS.giveBack}</p>
-              <p className="mt-1 opacity-80">{giveBackWords(formatMoney(dispute.amountCents))}</p>
+              <p className="font-medium">{said.giveBack}</p>
+              <p className="mt-1 opacity-80">{said.giveBackWords(formatMoney(dispute.amountCents))}</p>
               <button type="submit" className={`${button} mt-3`}>
-                {DISPUTE_WORDS.giveBack}
+                {said.giveBack}
               </button>
             </form>
           </div>
@@ -193,7 +219,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
             <p data-choice={dispute.choice} data-chosen-as={dispute.chosenAs ?? ""}>
               {asHost
                 ? // The host's sentence is in the shared words; the founder's stays here.
-                  chosenWords(dispute)
+                  said.chosen(dispute)
                 : dispute.chosenAs === "host"
                   ? dispute.choice === "fight"
                     ? "The host chose: fight it."
@@ -201,12 +227,12 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   : "No choice was made by the host in time (or nobody was asked), which counts as \"fight\"."}
             </p>
           )}
-          <AnswerLine dispute={dispute} asHost={asHost} reader={user} />
+          <AnswerLine dispute={dispute} asHost={asHost} reader={user} said={said} />
         </div>
       )}
       {dispute.stage === "question" && dispute.answer !== "none" && (
         <div className="mt-6 space-y-2 text-sm" data-answered>
-          <AnswerLine dispute={dispute} asHost={asHost} reader={user} />
+          <AnswerLine dispute={dispute} asHost={asHost} reader={user} said={said} />
         </div>
       )}
 
@@ -214,27 +240,29 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         {asHost ? (
           <>
             {/* What it means for her money, by state: every paragraph is in the shared words. */}
-            {meansWords(dispute, plan, formatMoney(dispute.amountCents)).map((line) =>
+            {said.means(dispute, plan, formatMoney(dispute.amountCents)).map((line) =>
               line.kind === "free" ? (
                 <p key={line.kind}>
-                  {line.before}
-                  <Link href="/host" className="underline underline-offset-2">
-                    {line.earnings}
-                  </Link>
-                  {line.after}
+                  {/* One word of the sentence leads to her earnings. */}
+                  <Marked
+                    sentence={line.sentence}
+                    marks={{
+                      earnings: (word) => (
+                        <Link href="/host" className="underline underline-offset-2">
+                          {word}
+                        </Link>
+                      ),
+                    }}
+                  />
                 </p>
               ) : (
                 <p key={line.kind} className={line.kind === "open" ? "mt-2" : undefined}>
-                  {line.words}
+                  {line.sentence}
                 </p>
               ),
             )}
             <p className="mt-3 opacity-70">
-              {DISPUTE_WORDS.writeTo}{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
-                {SUPPORT_EMAIL}
-              </a>
-              .
+              <Marked sentence={said.writeTo(SUPPORT_EMAIL)} marks={{ mail }} />
             </p>
             {founder && (
               <div className="mt-6 border-t border-neutral-300 pt-4" data-founder-tools>
@@ -289,14 +317,14 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
 
       {takeBacks.length > 0 && (
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-take-backs>
-          <h2 className="text-base font-semibold">{asHost ? DISPUTE_WORDS.takeBacksHead : "Taken back from the host"}</h2>
+          <h2 className="text-base font-semibold">{asHost ? said.takeBacksHead : "Taken back from the host"}</h2>
           <p className="mt-2 opacity-80">
             {takeBacks.every(takenAtOnce)
               ? asHost
-                ? DISPUTE_WORDS.takeBacksWordsAtOnce
+                ? said.takeBacksWordsAtOnce
                 : "The host had not collected their share of this payment when the dispute was lost. It was still in the host's own Stripe account, and the app took it back out of it at once."
               : asHost
-                ? DISPUTE_WORDS.takeBacksWords
+                ? said.takeBacksWords
                 : "The host had collected their share of this payment before the dispute was lost."}
           </p>
           <ul className="mt-3 space-y-3">
@@ -305,7 +333,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 <p>
                   {asHost ? (
                     // The host's side (what was first owed, what was already taken by hand, where it stands) is in the shared words; the founder's stays here.
-                    <OwedParts parts={disputeEntryWords(debt, formatMoney)} reader={user} />
+                    <OwedParts parts={owed.disputeEntry(debt, formatMoney)} reader={user} />
                   ) : (
                     <>
                       {/* What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it. */}
@@ -347,26 +375,25 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 {debt.overpaidCents > 0 && (
                   <p className="mt-1 opacity-80" data-overpaid>
                     {asHost
-                      ? disputeOverpaidWords(formatMoney(debt.overpaidCents))
+                      ? owed.disputeOverpaid(formatMoney(debt.overpaidCents))
                       : `${formatMoney(debt.overpaidCents)} was taken on top of this by a reversal made by hand at Stripe: send it back to the host.`}
                   </p>
                 )}
                 {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
                   <p className="mt-1 whitespace-pre-wrap opacity-80" data-objection>
-                    {asHost ? "What I wrote: " : "What the host wrote: "}
-                    {debt.objection}
+                    {/* Her own words stand in the blank of the sentence, as she typed them. */}
+                    {asHost ? owed.whatIWrote(debt.objection) : `What the host wrote: ${debt.objection}`}
                   </p>
                 )}
                 {debt.answer && debt.status === "answered" && (
                   <p className="mt-1 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-                    {asHost ? OWED_WORDS.ourAnswer : "My answer: "}
-                    {debt.answer}
+                    {asHost ? owed.ourAnswer(debt.answer) : `My answer: ${debt.answer}`}
                   </p>
                 )}
                 {(debt.status === "told" || debt.status === "answered") && !debt.dueAt && debt.noticeProblemToldAt && (
                   <p className="mt-1 opacity-80" data-not-delivered>
                     {asHost
-                      ? OWED_WORDS.notDelivered
+                      ? owed.notDelivered
                       : "The email about this did not reach the host, or its delivery was never confirmed, so nothing is taken. Send it again (once the host's address works), or cancel the take-back."}
                   </p>
                 )}
@@ -381,14 +408,14 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 )}
                 {(debt.status === "told" || debt.status === "answered") && debt.dueAt && debt.dueAt <= now && debt.refusedAt && (
                   <p className="mt-1 opacity-80" data-refused>
-                    {asHost ? OWED_WORDS.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
+                    {asHost ? owed.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
                   </p>
                 )}
                 {debt.leftoverToldAt && toGiveBackCents(debt) > 0 && (
                   <p className="mt-1 opacity-80" data-leftover>
                     {/* The amount she really paid back, whichever way: never the row's own number, which can be nothing. */}
                     {asHost
-                      ? leftoverWords(formatMoney(toGiveBackCents(debt)))
+                      ? owed.leftover(formatMoney(toGiveBackCents(debt)))
                       : `The bank has since decided the other way. The app does not give anything back by itself: send ${formatMoney(toGiveBackCents(debt))} to the host by hand.`}
                   </p>
                 )}
@@ -397,11 +424,11 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
-                      {OWED_WORDS.objectLabel}
+                      {owed.objectLabel}
                       <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>
-                      {OWED_WORDS.objectButton}
+                      {owed.objectButton}
                     </button>
                   </form>
                 )}
@@ -469,11 +496,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           </ul>
           {asHost && takeBacks.some((debt) => debt.status === "answered") && (
             <p className="mt-3 opacity-70">
-              {OWED_WORDS.writeToStill}{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
-                {SUPPORT_EMAIL}
-              </a>
-              .
+              <Marked sentence={owed.writeToStill(SUPPORT_EMAIL)} marks={{ mail }} />
             </p>
           )}
         </div>

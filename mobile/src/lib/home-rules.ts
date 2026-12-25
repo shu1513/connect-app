@@ -303,12 +303,13 @@ export function phoneZone(): string {
  * for a call's record. Written the phone's own way while the app speaks English or the phone's own language, and in
  * the language in effect otherwise (date-locale.ts), like every date and clock time below.
  */
-export function localTime(iso: string, options: { seconds?: boolean; /** Another zone than the phone's own (a visitor picked it on a host's page). */ zone?: string } = {}): string {
+export function localTime(iso: string, options: { seconds?: boolean; /** Another zone than the phone's own (a visitor picked it on a host's page). */ zone?: string; /** How to write it, for a moment whose sentence names its own language (the home line about a bank dispute); left out: the app's way. */ locale?: string } = {}): string {
   const moment = new Date(iso);
+  const locale = options.locale ?? dateLocaleNow();
   // The day and the time are written apart and joined with a comma. Asked for both at once, an iPhone puts "at"
   // between them ("Dec 1 at 6:55 PM"), which reads badly after "opens at" (plans/61-walk-findings.md).
-  const day = moment.toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: options.zone });
-  const time = moment.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
+  const day = moment.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: options.zone });
+  const time = moment.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
   return `${day}, ${time}`;
 }
 /**

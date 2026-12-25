@@ -348,7 +348,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         }
       : null,
     // A bank dispute that waits for her choice (part 16c): the apps show no messages "From Connect", so this line stands in for the one that has a deadline.
-    dispute: await waitingDisputeFor(person.id, home.drawn),
+    dispute: await waitingDisputeFor(person.id, home.drawn, language),
     // "Check in with Sam" (plans/158-check-in.md, part 2): her reminders whose day has come, each with the person's
     // mark. Only the bell's kind, one person and no words: that is what an app of before plan 159 knows a reminder as.
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).

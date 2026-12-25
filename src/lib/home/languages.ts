@@ -70,6 +70,17 @@ export function dateLocaleOf(language: Language, own: string | null | undefined)
   return own && languageOf(own) === language ? undefined : language;
 }
 
+/**
+ * How a moment is written that stands INSIDE a sentence which names its own language (`written`), on a page or a
+ * screen in `language` whose own way of writing dates is `own` (what `dateLocaleOf` gave). A sentence in the page's
+ * language: the page's way. A sentence that still waits for its translation is English on a page of another
+ * language: the American way, so nobody reads "taken back on 15. Dez.".
+ */
+export function writtenLocaleOf(written: Language, language: Language, own: string | undefined): string | undefined {
+  if (written === language) return own;
+  return written === ENGLISH ? "en-US" : written;
+}
+
 /** A language's name in that language, as the list a person chooses from shows it: "Deutsch", "日本語". */
 export function ownNameOf(language: Language): string {
   return LANGUAGES.find((one) => one.code === language)?.name ?? language;

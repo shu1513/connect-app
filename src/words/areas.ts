@@ -142,6 +142,11 @@ import { FOURTEEN_DAYS_REFUSALS, FOURTEEN_DAYS_TERMS } from "@/lib/membership/fo
 import { MEMBERSHIP_APP_WORDS } from "@/lib/home/membership-app-words";
 import { MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/membership-total";
 import { MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WEB_WORDS, MEMBERSHIP_WORDS } from "@/lib/membership/member-sentences";
+import { DISPUTE_TITLES } from "@/lib/home/dispute-titles";
+import { OWED_TERMS, OWED_WORDS } from "@/lib/disputes/owed-words";
+import { DISPUTE_TERMS, DISPUTE_WORDS } from "@/lib/disputes/page-words";
+import { DISPUTE_REFUSALS, OWED_REFUSALS } from "@/lib/disputes/refusal-words";
+import { DISPUTE_WEB_WORDS } from "@/lib/disputes/web-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -422,6 +427,22 @@ export const AREAS = {
   "membership-app": MEMBERSHIP_APP_WORDS,
   /** In the form of a host's membership, while she types its price: "Members pay $160.00 a month. Your regular price for 2 hours is $200.00." (piece 4b2). The website's form and the phone apps' screen both make the line as she types; each is handed the sentences by the server. */
   "membership-total": MEMBERSHIP_TOTAL_WORDS,
+  /** The names of two pages about a host's money: the page of one bank dispute and the page of one amount she owes back (piece 4h). The phone apps say them too, as their screens' names while the server's answer is on its way. */
+  "dispute-titles": DISPUTE_TITLES,
+  /** A bank dispute's own page and the apps' screen: the four facts, the bank's reason, where it stands, what was chosen and what became of the answer to the bank, the box of take-backs, what a payment is called, and the apps' short list and home line (piece 4h). Only the server says it. */
+  dispute: DISPUTE_WORDS,
+  /** A bank dispute's two choices, "Fight it" and "Give the money back", with what each means, until when a host may choose, and what the dispute means for her money (piece 4h). Her first choice cannot be changed, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "dispute-terms": DISPUTE_TERMS,
+  /** What only the website calls a payment a bank dispute or a take-back is about: a tip, and a contribution to her project (piece 4h). The phone apps never name such money, so they do not carry this area and no file of their door reads it. */
+  "dispute-web": DISPUTE_WEB_WORDS,
+  /** What a press of "Fight it" or "Give the money back" is refused with (piece 4h). Only the server says it. */
+  "dispute-refusals": DISPUTE_REFUSALS,
+  /** Money a host owes back: the list in her earnings box, the page of one take-back after a refund, and the take-back paragraphs of a bank dispute's page, with why it is owed, the sum, and what became of it (piece 4h). Only the server says it. */
+  owed: OWED_WORDS,
+  /** What is taken from a host's Stripe balance and from when, that nothing is taken meanwhile, and her way to object, "I think this is wrong" (piece 4h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "owed-terms": OWED_TERMS,
+  /** What "I think this is wrong" is refused with (piece 4h). Only the server says it. */
+  "owed-refusals": OWED_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

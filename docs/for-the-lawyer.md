@@ -7452,6 +7452,14 @@ nobody but the founder can see any of it):**
   the eleven "not charged" sentences and the pay-backs, paying an unpaid month, and the
   notices after a step. Every one says what is charged, held or paid back, and when. The
   same two questions as for point 43.
+- 50. A bank dispute (piece 4h), group `dispute-terms` (10 sentences,
+  `src/lib/disputes/page-words.ts`): the host's choice between fighting a dispute and
+  giving the money back, what each means, and until when. What the bank itself reads
+  (`src/lib/disputes/proof.ts`, `evidence.ts`) stays English always.
+- 51. Money owed back (piece 4h), group `owed-terms` (24 sentences,
+  `src/lib/disputes/owed-words.ts`): when an amount is taken from a host, from where, after
+  which notice, that she can object and what an objection does. The same two questions as
+  for point 43.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

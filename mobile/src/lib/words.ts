@@ -63,6 +63,7 @@ import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 import { APP_PIECES_WORDS } from "../../../src/lib/home/app-pieces-words";
 import { CONNECTION_TERMS, CONNECTION_WORDS } from "../../../src/lib/connection/words";
 import { MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/membership-app-words";
+import { DISPUTE_TITLES } from "../../../src/lib/home/dispute-titles";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -170,6 +171,8 @@ export const APP_AREAS = {
   "connection-terms": CONNECTION_TERMS,
   /** The line under "Not found" on the screen of a member's own membership (part 4, piece 4b2): the same. The one sentence of a membership the app says by itself; every other is sent by the server, filled in. */
   "membership-app": MEMBERSHIP_APP_WORDS,
+  /** The names of the screen of one bank dispute and of one amount owed back (piece 4h): the same. The server sends every sentence of those screens; the app says from here the screen's name while nothing has arrived. */
+  "dispute-titles": DISPUTE_TITLES,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

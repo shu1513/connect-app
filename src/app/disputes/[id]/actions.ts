@@ -4,19 +4,25 @@ import { redirect } from "next/navigation";
 import { momentIn } from "@/lib/booking/calendar";
 import { zoneFor } from "@/lib/booking/emails";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
-import { OWED_WORDS } from "@/lib/disputes/owed-words";
-import { DISPUTE_WORDS } from "@/lib/disputes/page-words";
+import { disputeSaidIn, owedSaidIn } from "@/lib/disputes/page-said";
 import { DISPUTE_ID } from "@/lib/disputes/pages";
 import { allowPayingAgain } from "@/lib/disputes/paying";
+import { OWED_REFUSALS } from "@/lib/disputes/refusal-words";
 import { answerObjection, cancelDebt, DebtError, holdDebt, objectToDebt, sendNoticeAgain } from "@/lib/disputes/takeback";
 import { heldNotice } from "@/lib/disputes/takeback-words";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * The host's two buttons on a dispute's page: "Fight it" and "Give the money back" (plans/47,
  * decisions 4 and 5). The library checks again that the person asking is that dispute's host, that
  * nothing was chosen before and that the time is not over; the first choice stands.
+ *
+ * What the press answers is said in her language (plans/171, piece 4h): a refusal by its sentence (the area
+ * "dispute-refusals"), "Something went wrong. …" from the area that has it ("request-refusals").
  */
 export async function chooseAction(formData: FormData) {
   const user = await requireUser();
@@ -24,13 +30,15 @@ export async function chooseAction(formData: FormData) {
   if (!DISPUTE_ID.test(id)) redirect("/host");
   const page = `/disputes/${id}`;
   const choice = String(formData.get("choice") ?? "");
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await chooseAnswer({ disputeId: id, by: user.id, choice });
-    notice = choice === "give_back" ? DISPUTE_WORDS.savedGiveBack : DISPUTE_WORDS.savedFight;
+    const said = disputeSaidIn(language);
+    notice = choice === "give_back" ? said.savedGiveBack : said.savedFight;
   } catch (error) {
     if (!(error instanceof ChoiceError)) console.error("[disputes] a host's choice failed", error);
-    notice = error instanceof ChoiceError ? error.message : DISPUTE_WORDS.wrong;
+    notice = error instanceof ChoiceError ? refusalSaid(error, language) : words(language, "request-refusals").wentWrong;
   }
   redirect(withNotice(page, notice));
 }
@@ -74,14 +82,16 @@ export async function objectAction(formData: FormData) {
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/host");
   const debtId = String(formData.get("debt") ?? "");
+  // Said in her language (plans/171, piece 4h): a refusal by its sentence (the area "owed-refusals").
+  const language = await viewerLanguage();
   let notice: string;
   try {
-    if (!DEBT_ID.test(debtId)) throw new DebtError("This is not one of your take-backs.");
+    if (!DEBT_ID.test(debtId)) throw new DebtError(OWED_REFUSALS.notYours);
     await objectToDebt({ debtId, disputeId: id, hostId: user.id, objection: String(formData.get("objection") ?? "") });
-    notice = OWED_WORDS.objectionTaken;
+    notice = owedSaidIn(language).objectionTaken;
   } catch (error) {
     if (!(error instanceof DebtError)) console.error("[disputes] an objection to a take-back failed", error);
-    notice = error instanceof DebtError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+    notice = error instanceof DebtError ? refusalSaid(error, language) : words(language, "request-refusals").wentWrong;
   }
   redirect(withNotice(`/disputes/${id}`, notice));
 }

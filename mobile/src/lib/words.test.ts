@@ -56,6 +56,9 @@ describe("the app's own sentences in a language", () => {
   it("an area that is not translated yet is said in English in every language (plans/171, part 2)", () => {
     expect(wordsIn("de", "small").justNow).toBe("just now");
     expect(wordsIn("de", "zones").names.losAngeles).toBe("Pacific Time (Los Angeles)");
+    // The names of the two screens about a host's money, which the app says while the server's answer is on its way (piece 4h): what those screens always said.
+    expect(wordsIn("en", "dispute-titles")).toEqual({ dispute: "A bank dispute", owed: "Money owed back" });
+    expect(wordsIn("de", "dispute-titles")).toEqual({ dispute: "A bank dispute", owed: "Money owed back" });
     // A counted sentence that stands in for a translation counts the English way.
     expect(wordsIn("fr", "small").minutesAgo).toBe("{minutes, plural:en, one {# minute} other {# minutes}} ago");
     // The Search screen, a host's card and "Suggested hosts" (piece 2b).
@@ -135,6 +138,7 @@ describe("the app's own sentences in a language", () => {
       "connection",
       "connection-terms",
       "membership-app",
+      "dispute-titles",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

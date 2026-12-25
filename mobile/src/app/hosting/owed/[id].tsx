@@ -4,6 +4,7 @@ import type { AppOwed, AppOwedObjected } from "../../../../../src/lib/app-door/t
 import { ask, unreachable } from "@/lib/api";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { afterObjecting, isOwed } from "@/lib/owed-rules";
 import { BackLink, Button, Field, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
@@ -21,6 +22,9 @@ import { Sentence } from "@/ui/sentence";
  *
  * Every time on it comes written out by the server, for the time zone saved on her account and
  * naming that zone: the screen has one zone (plans/58-one-time-zone-on-a-screen.md).
+ *
+ * The one sentence the app says by itself is the screen's name while nothing has arrived, in the
+ * person's language (the area "dispute-titles"; plans/171, piece 4h).
  */
 export default function OwedScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -31,6 +35,7 @@ export default function OwedScreen() {
 
 function OneOwed({ id }: { id: string }) {
   const { refresh: askOpening } = useOpening();
+  const titles = useWords("dispute-titles");
   const [page, setPage] = useState<AppOwed | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -118,7 +123,7 @@ function OneOwed({ id }: { id: string }) {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Money owed back"}</Title>
+      <Title>{page?.title ?? titles.owed}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

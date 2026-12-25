@@ -5,6 +5,8 @@
  * Stripe's statuses do not come in one fixed order, and the first time the app sees a dispute it
  * may already be past the first.
  */
+import { say } from "@/lib/home/say";
+import { DISPUTE_WORDS, type DisputeWords } from "./page-words";
 
 /** Where a dispute stands: the bank waits for an answer, the bank is deciding, or it has ended and how. */
 export type Standing = "waiting" | "with_bank" | "won" | "lost" | "closed";
@@ -73,30 +75,33 @@ export function isCompliance(dispute: { reason: string; enhanced_eligibility_typ
   return dispute.reason === "noncompliant" || (dispute.enhanced_eligibility_types ?? []).some((type) => type.endsWith("_compliance"));
 }
 
-/** The bank's reason, in words a person can read. */
-export function reasonWords(reason: string): string {
+/**
+ * The bank's reason, in words a person can read, for a reader of `language`
+ * (plans/171-the-app-in-your-language/04-everything-else.md, piece 4h). `reasons`: the reasons as the reader's
+ * words have them (the area "dispute"). Which sentence it is is decided by Stripe's own word for the reason.
+ */
+export function reasonSaid(reason: string, reasons: DisputeWords["reasons"], language: string): string {
   switch (reason) {
     case "fraudulent":
-      return "the cardholder says they did not make this payment";
     case "unrecognized":
-      return "the cardholder does not recognise this payment";
     case "product_not_received":
-      return "the cardholder says they did not get what they paid for";
     case "product_unacceptable":
-      return "the cardholder says it was not what was promised";
     case "subscription_canceled":
-      return "the cardholder says they had cancelled";
     case "duplicate":
-      return "the cardholder says they were charged twice";
     case "credit_not_processed":
-      return "the cardholder says a refund they were promised did not arrive";
     case "noncompliant":
-      return "the bank says the payment did not follow the card network's rules";
     case "general":
-      // Stripe files several of the card networks' own reasons under this one word.
-      return 'a reason Stripe only files under "general"';
+      return reasons[reason];
     default:
-      // A reason is there; this app only has no words for it yet.
-      return `a reason this app has no words for (Stripe calls it "${reason}")`;
+      return say(reasons.other, { reason }, language);
   }
+}
+
+/**
+ * The bank's reason in English: for the founder's pages, and for the messages and emails about a dispute, which
+ * put it inside their own sentences.
+ */
+// plans/171, part 5.
+export function reasonWords(reason: string): string {
+  return reasonSaid(reason, DISPUTE_WORDS.reasons, "en");
 }

@@ -58,10 +58,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * "earnings-refusals"'s (plans/171, piece 3i): whoever catches it asks which refusal it is, never what it says.
  */
 export const NOT_VALID = EARNINGS_REFUSALS.notValid;
-// plans/171, part 4.
-// (A closed account and a deleted one: only a press of hers that arrives late, after the account was closed or deleted, is answered with these two.)
-export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
-export const DELETED_ACCOUNT = `This account was deleted by its owner. What is left is sent by ${APP_NAME} by itself.`;
+// A closed account and a deleted one: a press of hers that arrives late, after the account was closed or deleted, is answered
+// with these two, so a host reads them: their sentences are the area "earnings-refusals"'s too (plans/171, piece 4h).
+// The second has a blank for the app's name, which whoever throws it fills.
+export const CLOSED_ACCOUNT = EARNINGS_REFUSALS.closedAccount;
+export const DELETED_ACCOUNT = EARNINGS_REFUSALS.deletedAccount;
 // What only the helper or the founder is answered with stays English.
 export const NO_WAITED_SHARE = "None of the earnings that are ready has waited 75 days.";
 export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
@@ -319,7 +320,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // An account its owner deleted is the helper's alone (uncollected.ts): it waits for every transfer without its
     // answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
-    if (person?.deletedAt && input.startedBy !== null) throw new MoneyError(DELETED_ACCOUNT);
+    if (person?.deletedAt && input.startedBy !== null) throw new MoneyError(DELETED_ACCOUNT, { app: APP_NAME });
     // And her own press on an account the founder closed meanwhile is refused too: a closed account's money is
     // sent by the founder's final collection.
     if (person?.closedAt && input.startedBy === input.hostId) throw new MoneyError(CLOSED_ACCOUNT);
@@ -662,7 +663,7 @@ export async function collectForClosedHost(input: { collectionId: string; hostId
   if (!host) throw new MoneyError("Host not found.");
   if (!host.closedAt) throw new MoneyError(HOST_COLLECTS);
   // (Asked again, with her row held, when the collection is accepted.)
-  if (host.deletedAt) throw new MoneyError(DELETED_ACCOUNT);
+  if (host.deletedAt) throw new MoneyError(DELETED_ACCOUNT, { app: APP_NAME });
   await collectEarnings({ collectionId: input.collectionId, hostId: input.hostId, startedBy: input.adminId, now: input.now });
 }
 

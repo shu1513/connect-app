@@ -6,7 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { TimedSentence } from "@/components/timed-sentence";
 import { formatMoney } from "@/lib/payments/access";
 import { disputePagesOf } from "@/lib/disputes/pages";
-import { listEntryWords, OWED_WORDS } from "@/lib/disputes/owed-words";
+import { owedSaidIn } from "@/lib/disputes/page-said";
 import { debtsOfHost } from "@/lib/disputes/takeback";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
@@ -75,6 +75,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
   const disputePage = await disputePagesOf(waiting.filter((e) => e.heldBack === "dispute").map((e) => e.payment));
   // A share collected before a bank dispute was lost is taken back (plans/47, part 3): what is owed, from when, and what was taken.
   const takeBacks = await debtsOfHost(hostId);
+  const owed = owedSaidIn(language);
 
   return (
     <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" data-earnings>
@@ -216,17 +217,17 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
         </p>
       )}
 
-      {/* plans/171, part 4. */}
+      {/* The list of what she owes back, in her language (plans/171, piece 4h): the areas "owed" and "owed-terms". */}
       {takeBacks.length > 0 && (
         <div className="mt-4" data-take-backs>
-          <p className="font-medium">{OWED_WORDS.listTitle}</p>
+          <p className="font-medium">{owed.listTitle}</p>
           <ul className="mt-1 space-y-1">
             {takeBacks.map((debt) => (
               <li key={debt.id} data-take-back={debt.status}>
                 {/* The amount and where it stands: every case is in the shared words. */}
-                <OwedParts parts={listEntryWords(debt, formatMoney)} />{" "}
+                <OwedParts parts={owed.listEntry(debt, formatMoney)} />{" "}
                 <Link href={debt.path} className="underline underline-offset-2">
-                  {debt.refundId ? OWED_WORDS.read : OWED_WORDS.readDispute}
+                  {debt.refundId ? owed.read : owed.readDispute}
                 </Link>
               </li>
             ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionOf, isLanguage, languageFor, languageInEffect, languageOf, LANGUAGES, openLanguagesFrom, ownNameOf, tagsOf, dateLocaleOf } from "./languages";
+import { directionOf, isLanguage, languageFor, languageInEffect, languageOf, LANGUAGES, openLanguagesFrom, ownNameOf, tagsOf, dateLocaleOf, writtenLocaleOf } from "./languages";
 
 const ALL = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
 
@@ -156,5 +156,18 @@ describe("how a date is written on a page", () => {
     expect(dateLocaleOf("ar", "")).toBe("ar");
     // Every one of our codes is a name the date tools know.
     for (const language of LANGUAGES) expect(() => new Intl.DateTimeFormat(language.code), language.code).not.toThrow();
+  });
+
+  it("a moment inside a sentence follows that sentence's language: the page's way when it is the page's, the American way while it waits", () => {
+    // The sentence is in the page's language: whatever the page writes dates with, the device's own way included.
+    expect(writtenLocaleOf("en", "en", undefined)).toBeUndefined();
+    expect(writtenLocaleOf("de", "de", undefined)).toBeUndefined();
+    expect(writtenLocaleOf("de", "de", "de")).toBe("de");
+    // A sentence that still waits for its translation is English on a German page: never the German way, whatever the device speaks.
+    expect(writtenLocaleOf("en", "de", undefined)).toBe("en-US");
+    expect(writtenLocaleOf("en", "de", "de")).toBe("en-US");
+    expect(new Date("2026-12-15T09:30:00.000Z").toLocaleDateString(writtenLocaleOf("en", "de", "de"), { month: "short", day: "numeric", timeZone: "UTC" })).toBe("Dec 15");
+    // (Never asked today: a sentence in a language that is not the page's is written in its own.)
+    expect(writtenLocaleOf("ja", "de", "de")).toBe("ja");
   });
 });
