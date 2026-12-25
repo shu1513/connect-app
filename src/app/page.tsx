@@ -53,7 +53,7 @@ import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { openRequestPath } from "@/lib/booking/request-onward";
-import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { cancelQuestion } from "@/lib/home/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
 import { AboutPop } from "@/components/about-pop";
@@ -208,8 +208,9 @@ export default async function HomePage(props: PageProps<"/">) {
   const small = words(language, "small");
   // A notice travels in the address as finished English. Where it is one of this page's own sentences it is said
   // again in the reader's language: so far the two after the X on a suggested host. None of the sentences of the
-  // area "home" travels as a notice. A notice another page's step sent here (a request taken back, a follow) is
-  // shown as it came until that page's piece says it again here.
+  // area "home" travels as a notice. A notice another page's step sent here is shown as it came: a request taken
+  // back and how a request ended are written in the reader's language before they travel (piece 2i), as a follow
+  // is (piece 2f).
   // (With the request box's sentences since piece 2g: "Your request was sent." lands here after a request.)
   const again = saidAgain(
     [
@@ -219,6 +220,10 @@ export default async function HomePage(props: PageProps<"/">) {
     {},
     language,
   );
+  // "Cancel request" in a row of "My requests", with the question that names the host: the request's own words.
+  const cancelAsk = (hostName: string) => cancelQuestion(words(language, "request"), hostName, language);
+  // What a screen reader says for the small week beside a request of the person's own: the request's words too.
+  const weekWords = { week: words(language, "request").week, weekTaken: words(language, "request").weekTaken };
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
@@ -679,8 +684,8 @@ export default async function HomePage(props: PageProps<"/">) {
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
                       {/* Small grey text, not a button, and a question first (the founder, 16 December 2026). */}
-                      {/* plans/171, part 2: "Cancel request" and its question are the request's own words, moved by piece 2i. */}
-                      <CancelRequestLink label={REQUEST_WORDS.takeBack} sure={{ title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo }} />
+                      {/* "Cancel request" and its question are the request's own words (plans/171, piece 2i; the area "request"). */}
+                      <CancelRequestLink label={cancelAsk(ask.name).label} sure={cancelAsk(ask.name)} />
                     </form>
                   ) : ask.stage === "card" ? (
                     // The card step is on the request's old page, which Stripe leads back to as well.
@@ -699,7 +704,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   {/* Only where there is room beside the request, as on a host's list of requests: on a phone the row would only get taller. Not for a call asked for right now. */}
                   {ownWeeks && !ask.answerBy && (
                     <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
-                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} />
+                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} words={weekWords} />
                     </div>
                   )}
                 </li>

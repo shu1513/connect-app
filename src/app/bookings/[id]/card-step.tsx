@@ -4,6 +4,8 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { usePageLanguage } from "@/components/page-language";
+import { stripeLocaleOf } from "@/lib/payments/stripe-language";
 
 /**
  * The customer saves a card for a paid request, in Stripe's own form.
@@ -11,7 +13,9 @@ import { useEffect, useMemo, useState } from "react";
  * saving the card does (it sends the request; for a time the host kept, it books the call).
  */
 export function CardStep({ bookingId, clientSecret, publishableKey, button }: { bookingId: string; clientSecret: string; publishableKey: string; button: string }) {
-  const stripe = useMemo(() => loadStripe(publishableKey), [publishableKey]);
+  // Stripe's form is told the page's language, as in the request box (plans/171, piece 2h); nothing for English, as before.
+  const locale = stripeLocaleOf(usePageLanguage());
+  const stripe = useMemo(() => loadStripe(publishableKey, locale ? { locale } : undefined), [publishableKey, locale]);
   return (
     <div className="mt-4 rounded bg-white p-4">
       <Elements stripe={stripe} options={{ clientSecret }}>

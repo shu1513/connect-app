@@ -25,7 +25,7 @@ import { HOME } from "@/lib/home/rules";
 import { noCallWords, setAsideSaid } from "@/lib/home/home-words";
 import { say } from "@/lib/home/say";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
-import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { cancelQuestion } from "@/lib/home/request-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
@@ -86,8 +86,8 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
  * `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it.
  * `language`: the asker's (plans/171, part 2). Said in it: "Suggested hosts" (piece 2b), and "Upcoming calls", "My
  * requests", the green row, the label of a followed host's week bars and the line when no call is coming (piece
- * 2c). What stays English here says why, each at its place: the calendar's words (piece 2d), a request's own
- * question (piece 2i), what only a host is sent (part 3), member time and the refund row (part 4).
+ * 2c), and "Cancel request" with its question (piece 2i). What stays English here says why, each at its place: the
+ * calendar's words (piece 2d), what only a host is sent (part 3), member time and the refund row (part 4).
  */
 /** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
 const reminderFor =
@@ -224,8 +224,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           now: ask.answerBy !== null,
           // Small grey words and a question first, which names the host and says that cancelling a request is free.
           // In the row only where "Open" is not (below). Still sent with every waiting request: an app built before plans/143 draws it.
-          // plans/171, part 2: "Cancel request" and its question are the request's own words, moved by piece 2i.
-          cancel: ask.stage === "waiting" ? { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
+          // ("Cancel request" and its question are the request's own words: plans/171, piece 2i, the area "request".)
+          cancel: ask.stage === "waiting" ? cancelQuestion(words(language, "request"), ask.name, language) : null,
           // "Pending" after the date and time, and "Open" where "Cancel request" stood (plans/143, rules C1 and C2; the founder, 17 December 2026).
           pending: mayOpen.has(ask.id) ? said.pending : null,
           open: mayOpen.has(ask.id) ? said.open : null,

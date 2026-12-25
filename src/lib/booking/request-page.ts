@@ -16,7 +16,8 @@ import { averageFor } from "@/lib/ratings/ratings";
 import { identityState } from "@/lib/safety/identity";
 import { mayStillAct } from "@/lib/safety/may-act";
 import type { Booking } from "@/db/schema";
-import { BOOK_WORDS } from "./book-words";
+import { REQUEST_PAGE_WORDS } from "@/lib/home/request-words";
+import { ENGLISH_BOOK, tooSoonKeptSaid, tooSoonSaid, type BookSaid } from "./book-words";
 import { bookingFor, cardStepOf } from "./bookings";
 import { cardStepOpen, keptBookableUntil, latestRequestAt, LIMITS, SHORTEST_NOTICE_MINUTES } from "./rules";
 import { keptTimeOver } from "./kept-times";
@@ -79,19 +80,26 @@ export type CardClock = { until: Date; tooSoon: string | null };
  * person who may still act with her: whoever may not reads what the page says for them anyway. It stays the reason
  * once the time has started: a card entered then could send nothing either. A call asked for "now" has no start
  * to be too close to.
+ *
+ * `said`: the request box's words in the reader's language (plans/171, piece 2i): the sentence is the box's own.
  */
-export async function cardClockOf(booking: Pick<Booking, "hostId" | "customerId" | "createdAt" | "startsAt" | "source" | "keptTimeId">, hostName: string, now: Date): Promise<CardClock> {
+export async function cardClockOf(booking: Pick<Booking, "hostId" | "customerId" | "createdAt" | "startsAt" | "source" | "keptTimeId">, hostName: string, now: Date, said: BookSaid = ENGLISH_BOOK): Promise<CardClock> {
   const byCard = new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000);
   if (booking.source === "now") return { until: byCard, tooSoon: null };
   const [calendar] = booking.keptTimeId ? [] : await db.select({ noticeMinutes: schema.hostCalendars.noticeMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, booking.hostId));
   const noticeMinutes = calendar?.noticeMinutes ?? SHORTEST_NOTICE_MINUTES;
   const askUntil = booking.keptTimeId ? keptBookableUntil({ startsAt: booking.startsAt }) : latestRequestAt({ startsAt: booking.startsAt, noticeMinutes });
   const tooClose = now > askUntil && cardStepOpen(booking.createdAt, now) && (await mayStillAct(booking.hostId, booking.customerId));
-  return { until: askUntil < byCard ? askUntil : byCard, tooSoon: tooClose ? (booking.keptTimeId ? BOOK_WORDS.tooSoonKept : BOOK_WORDS.tooSoon(hostName, noticeMinutes)) : null };
+  return { until: askUntil < byCard ? askUntil : byCard, tooSoon: tooClose ? (booking.keptTimeId ? tooSoonKeptSaid(said) : tooSoonSaid(said, hostName, noticeMinutes)) : null };
 }
 
-/** The request, for one of its two people; null for anyone else, and for a host who was never sent it. */
-export async function gatherRequest(userId: string, bookingId: string, now: Date): Promise<RequestPage | null> {
+/**
+ * The request, for one of its two people; null for anyone else, and for a host who was never sent it.
+ *
+ * `said`: the reader's words, for the one sentence that is made here (a time that has become too close, at the
+ * card step): the request box's, and "This host" for a host whose name cannot be read (plans/171, piece 2i).
+ */
+export async function gatherRequest(userId: string, bookingId: string, now: Date, said: { book: BookSaid; thisHost: string } = { book: ENGLISH_BOOK, thisHost: REQUEST_PAGE_WORDS.thisHost }): Promise<RequestPage | null> {
   const found = await bookingFor(bookingId, userId);
   if (!found) return null;
   const { booking, role } = found;
@@ -135,7 +143,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     hostPhotoId: role === "customer" && profile && !apart ? ((await openPhotosOf([booking.hostId])).get(booking.hostId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
     keptProposed: role === "host" && booking.keptTimeId !== null && Boolean((await db.select({ proposalId: schema.keptTimes.proposalId }).from(schema.keptTimes).where(eq(schema.keptTimes.id, booking.keptTimeId)))[0]?.proposalId),
-    cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? "This host", now) : null,
+    cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? said.thisHost, now, said.book) : null,
   };
 }
 

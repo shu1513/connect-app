@@ -65,6 +65,9 @@ describe("the app's own sentences in a language", () => {
     // The places at the bottom: two are the website's top bar's words, which wait too.
     expect([wordsIn("de", "frame").home, wordsIn("de", "frame").messages, wordsIn("de", "app").placeSearch, wordsIn("de", "app").placeCalls]).toEqual(["Home", "Messages", "Search", "Calls"]);
     expect(wordsIn("de", "app").account).not.toBe("Account");
+    // The screen of one request (piece 2i).
+    expect([wordsIn("de", "request").takeBack, wordsIn("de", "request").app.notYours]).toEqual(["Cancel request", "There is no request here, or it is not yours."]);
+    expect(wordsIn("fr", "request").week).toContain("{count, plural:en, =0 {Nothing else is booked that week.}");
   });
 
   it("a language the app carries nothing for, or an unknown one, is English", () => {
@@ -90,6 +93,7 @@ describe("the app's own sentences in a language", () => {
       "home",
       "booking",
       "cards",
+      "request",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

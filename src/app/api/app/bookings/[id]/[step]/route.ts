@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { bookingPageFor, detailsWithheld, mayBlockThrough, mayEnterCard } from "@/lib/app-door/booking";
 import { proposeWeekFor } from "@/lib/app-door/requests";
 import { mayInApp } from "@/lib/app-door/rules";
@@ -11,6 +11,8 @@ import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
+import { bookSaid } from "@/lib/booking/book-said";
+import { requestSaid } from "@/lib/booking/request-said";
 import { REQUEST_WORDS, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -22,6 +24,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { APP_NAME } from "@/lib/home/app-name";
 
+// plans/171, part 3: a host's screen, moved later. (To the request's customer the same is said in their language: the area "request-refusals".)
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
@@ -72,12 +75,16 @@ const FOR_EITHER = ["block"];
  * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6). What the app says happened in
  * Stripe's sheet is never believed, and nothing here holds or charges money. Every step but
  * "card", "note" and "propose-week" answers with the request's page as it stands afterwards.
+ *
+ * The customer's steps answer in the asker's language (plans/171, piece 2i): the request's own sentences, and what
+ * booking refuses with as it arrives. The host's steps and what they are refused with stay English until part 3 of
+ * that plan, a member's booking and "Block" until part 4; the door's own sentences ("not found") follow the asker.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/bookings/[id]/[step]">) {
   const { id, step } = await ctx.params;
   if (![...FOR_CUSTOMER, ...FOR_HOST, ...FOR_EITHER].includes(step)) {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : refuse("not_found", undefined, undefined, anyone.language);
   }
   // Entering a card and accepting a request are for someone who may act. Finishing what is under way, taking a
   // request back, declining, the note and blocking are also for a paused person, as on the website. So is the step
@@ -87,26 +94,34 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const now = new Date();
+  const { language } = asked;
+  // The request's words in the asker's language, for the customer's steps.
+  const said = requestSaid(language);
+  const own = said.request;
+  // The one sentence made while gathering is the customer's too (a time that has become too close, at the card step).
+  const inWords = { book: bookSaid(language), thisHost: own.thisHost };
+  const notFound = () => refuse("not_found", undefined, undefined, language);
   // The request as this person may see it: null for somebody else's, and for a host who was never sent it.
-  const found = await gatherRequest(me.id, id, now);
-  if (!found) return refuse("not_found");
+  const found = await gatherRequest(me.id, id, now, inWords);
+  if (!found) return notFound();
   const { booking, role } = found;
-  if ((FOR_CUSTOMER.includes(step) && role !== "customer") || (FOR_HOST.includes(step) && role !== "host")) return refuse("not_found");
+  if ((FOR_CUSTOMER.includes(step) && role !== "customer") || (FOR_HOST.includes(step) && role !== "host")) return notFound();
   const switches = switchesForApps(asked.switches);
   const page = async (notice: string | null = null, options: { blockAgain?: boolean } = {}) => {
-    const body = await bookingPageFor(me, id, switches, new Date(), notice, options);
-    return body ? answer(body) : refuse("not_found");
+    const body = await bookingPageFor(me, id, switches, new Date(), notice, options, language);
+    return body ? answer(body) : notFound();
   };
 
   if (step === "finish") {
     // Carrying on a member's first booking of a month takes the month's money: only where the apps may take a
     // monthly payment (the one rule, src/lib/app-door/rules.ts). The request's page offers the button by the same rule.
-    if (booking.source !== "member") return refuse("not_found");
-    if (!mayInApp(switches.memberships, "book_held")) return refuse("switched_off");
+    // plans/171, part 4: a member's booking, moved later.
+    if (booking.source !== "member") return notFound();
+    if (!mayInApp(switches.memberships, "book_held")) return refuse("switched_off", undefined, undefined, language);
     try {
       // The booking's own key and terms, on the function the website's "Finish booking" calls.
       const result = await continueMemberBooking({ customer: me, bookingId: id, now });
-      if (!result) return refuse("not_found");
+      if (!result) return notFound();
       return page(result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? MEMBER_BOOK_WORDS.notMade));
     } catch (error) {
       if (error instanceof BookingError) return refuse("not_valid", error.message);
@@ -119,35 +134,36 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   if (step === "card" || step === "card-saved") {
     // A call asked for "now" (begun on the website) is not sent on from the app while "available now" is switched
     // off for the apps. Reading the request, and taking it back, stay possible.
-    if (booking.stage === "card" && !mayEnterCard(booking, switches)) return refuse("switched_off");
+    if (booking.stage === "card" && !mayEnterCard(booking, switches)) return refuse("switched_off", undefined, undefined, language);
     if (step === "card") {
       // No card is asked for on a request that can no longer be sent (the host's account was paused or closed a
       // moment ago, say). The step itself refuses too (`cardStepFor`); here it is said in the page's own sentence.
-      if (await detailsWithheld(me, booking)) return refuse("not_valid", REQUEST_WORDS.noLongerAvailable);
+      if (await detailsWithheld(me, booking)) return refuse("not_valid", own.noLongerAvailable);
       // Nor for a time the host kept and is no longer keeping: the request can no longer become a call.
-      if (booking.stage === "card" && booking.keptTimeId && (await keptTimeOver(booking.keptTimeId, now))) return refuse("not_valid", stageWords({ ...booking, keptOver: true }, "customer"));
+      if (booking.stage === "card" && booking.keptTimeId && (await keptTimeOver(booking.keptTimeId, now))) return refuse("not_valid", stageWords({ ...booking, keptOver: true }, "customer", said));
       // Nor for a time that has meanwhile become too close to ask for (plans/101-booking-on-short-notice.md, rule 9).
       if (booking.stage === "card") {
-        const tooSoon = (await gatherRequest(me.id, id, now))?.cardClock?.tooSoon;
+        const tooSoon = (await gatherRequest(me.id, id, now, inWords))?.cardClock?.tooSoon;
         if (tooSoon) return refuse("not_valid", tooSoon);
       }
       try {
         const card = await cardStepOf({ bookingId: id, customer: me, now });
         // Past its time the request is over, also before the helper has written that down. (Saying "the card is
         // saved" then ends it, and the request's page says why.)
-        if (!card) return refuse("not_valid", booking.stage === "card" && !cardStepOpen(booking.createdAt, now) ? REQUEST_WORDS.cardTooLate : REQUEST_WORDS.cardNotNeeded);
+        if (!card) return refuse("not_valid", booking.stage === "card" && !cardStepOpen(booking.createdAt, now) ? own.cardTooLate : said.refusals.cardNotNeeded);
         const body: AppCardStep = { clientSecret: card.clientSecret, publishableKey: stripePublishableKey(), merchant: APP_NAME };
         return answer(body);
       } catch (error) {
         if (!(error instanceof BookingError)) console.error("[bookings] could not make the card step for the app", error);
-        return refuse("not_valid", REQUEST_WORDS.cardNotLoaded);
+        return refuse("not_valid", own.cardNotLoaded);
       }
     }
     try {
       await finishCardStep({ bookingId: id, customerId: me.id, now, live: true });
     } catch (error) {
       if (!(error instanceof BookingError)) console.error("[bookings] could not finish the card step for the app", error);
-      return refuse("not_valid", error instanceof BookingError ? error.message : "Could not check your card. Please try again.");
+      // What booking refuses with says its own sentence in the asker's language (from the day piece 2h names it).
+      return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.cardNotChecked);
     }
     return page();
   }
@@ -166,9 +182,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       }
     } catch (error) {
       if (!(error instanceof BookingError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
+      // "Cancel request" is the customer's step: refused in their language. (Accepting and declining are the host's: English until part 3.)
+      if (step === "take-back") return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.wentWrong);
       return refuse("not_valid", error instanceof BookingError ? error.message : WRONG);
     }
-    return page(step === "take-back" ? REQUEST_WORDS.takenBack : step === "accept" ? null : WAITING_WORDS.declined);
+    return page(step === "take-back" ? own.takenBack : step === "accept" ? null : WAITING_WORDS.declined);
   }
 
   if (step === "propose-week") {
@@ -213,6 +231,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
     // The note that hangs on a request follows the request: while its details are withheld, this address neither
     // sends the note nor takes a change to it (plans/45-phone-apps/09a, decision 6). Nothing of it is lost.
+    // plans/171, part 3: a host's screen, moved later.
     if (await detailsWithheld(me, booking)) return refuse("not_valid", `${REQUEST_WORDS.noLongerAvailable} ${WAITING_WORDS.noteNotSaved}`);
     try {
       // Who may keep a note about whom, and that the note is still the one the screen was showing, is decided there.
@@ -228,7 +247,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   }
 
   // Block: the other person of the request, once it was really sent (never from one that stopped at its card step).
-  if (!mayBlockThrough(booking)) return refuse("not_found");
+  // (plans/171, part 4: "Block", moved later.)
+  if (!mayBlockThrough(booking)) return notFound();
   try {
     const did = await block({ blockerId: me.id, blockedId: role === "host" ? booking.customerId : booking.hostId, now });
     // When a call between the two could not be cancelled yet, the sentence says to try again: the button stays for that.

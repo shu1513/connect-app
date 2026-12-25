@@ -27,6 +27,7 @@ import { BOOKING_WORDS } from "../../../src/lib/home/booking-words";
 import { BUNDLED } from "./bundled-words";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { CARDS_WORDS } from "../../../src/lib/home/cards-words";
+import { REQUEST_PAGE_WORDS } from "../../../src/lib/home/request-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -60,6 +61,8 @@ export const APP_AREAS = {
   booking: BOOKING_WORDS,
   /** "My cards": the cards a person keeps for their calls (piece 2h): the same. */
   cards: CARDS_WORDS,
+  /** The screen of one request: where it stands, "Cancel request", the card step (piece 2i): the same. Why a request ended and what a step is refused with are the server's to say (the area "request-refusals"), and are not carried here. */
+  request: REQUEST_PAGE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 
