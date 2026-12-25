@@ -134,6 +134,8 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(onlyWords(DAY, german)).toBe("Nur am Montag, 21. Dezember");
     expect(blockWords(block(540, 1440), german)).toBe("von 9:00 bis Mitternacht");
     expect(rangeWords(block(540, 725), german)).toBe("12:05 ← 9:00");
+    // A block's label has no word in it, so a translation may be the same letters as the English: its hours are the reader's all the same.
+    expect(rangeWords(block(540, 725), { ...german, words: { ...made, range: HOURS_GRID_WORDS.range } })).toBe("9:00 – 12:05");
     expect(listedWords({ ...block(540, 720), membersOnly: true }, german)).toBe("(nur Mitglieder) 9:00–12:00");
     expect(hoursLineSaid({ hoursLine: "{from} bis {to}, {day}" as never }, MITTERNACHT, { weekday: 3, ...block(540, 1020) }, "de")).toBe("9:00 bis 17:00, Mittwoch");
     expect(dateLineWords(DAY, [], LIST_WORDS, german)).toBe("geschlossen: Montag, 21. Dezember");
