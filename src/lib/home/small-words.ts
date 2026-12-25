@@ -9,6 +9,7 @@
  */
 import { ENGLISH } from "./languages";
 import { say } from "./say";
+import { markedEnglish } from "./translated";
 
 export const SMALL_WORDS = {
   /** After "You can enter": "in 3 days". Under an hour the screen shows a running clock, "12:34", which is digits in every language. */
@@ -48,7 +49,10 @@ function averageNumber(average: number, language: string): string {
 
 /** "4.8 from 21 ratings", or "New". Never one particular rating. */
 export function averageSaid(words: typeof SMALL_WORDS, shown: { average: number; count: number } | null, language: string): string {
-  return shown ? say(words.average, { average: averageNumber(shown.average, language), count: shown.count }, language) : words.averageNew;
+  if (!shown) return words.averageNew;
+  // While the sentence waits for its translation it is English, and so is its number: "4.8 from 21 ratings", never "4,8 from 21 ratings".
+  const waits = words.average.includes(markedEnglish(SMALL_WORDS.average));
+  return say(words.average, { average: averageNumber(shown.average, waits ? ENGLISH : language), count: shown.count }, language);
 }
 
 /** "Visa ending 4242"; `brand` is the brand's name as a person knows it, or nothing for a brand that has none here. */

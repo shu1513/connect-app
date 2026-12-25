@@ -125,7 +125,7 @@ The shared database is not touched.
 
 ## As built
 
-### Piece 2a: what the others stand on (25 December 2026)
+### Piece 2a: what the others stand on (24 December 2026)
 
 No screen is finished by this piece, and nothing is translated. It built the tools the fifteen pieces after
 it use.
@@ -133,8 +133,8 @@ it use.
 **A refusal that knows its sentence.** `Refusal` (`src/lib/home/refusal.ts`) carries the English sentence
 and the values of its blanks; its text is that sentence in English, as before, for logs and checks. The six
 kinds of refusal on a customer's way (booking, more time, following, "Notify me", stars, money) are now such
-refusals. `refusalSaid` and `textSaid` (`src/words/said.ts`) say one in the reader's language when its
-sentence stands in a words object; the apps' door has `refuseWith` for it. The roughly 200 places that throw
+refusals. `refusalSaid` (`src/words/said.ts`) says one in the reader's language when its sentence stands in
+an area made for refusals (a name ending in "-refusals"); the apps' door has `refuseWith` for it. The roughly 200 places that throw
 one still hand over a finished text: each later piece moves the ones of its own screens.
 
 **Marks for sentences that wait.** A test server started with `WORDS_MARKED=1` (and a test build of the
@@ -143,7 +143,7 @@ of another language. Never on the live site: the switch is ignored there. This i
 looked at: plain English outside the marks means "not moved yet".
 
 **A sentence in parts.** `sentenceParts` (`src/lib/home/sentence-parts.ts`) cuts one whole sentence with
-marks ("<b>…</b>", "<start></start>") into the parts the website's and the apps' `Sentence` already draw,
+marks ("<b>…</b>", "<start></start>"), its blanks and its moments into the parts the website's and the apps' `Sentence` already draw,
 so a translator can move the bold words and the moment.
 
 **Small shared words, three new areas and one sentence more:**
@@ -179,10 +179,34 @@ reads "Dezember 2026", "Freitag, 25. Dezember" and "06:00" on a host's page. Eng
 language; German readers expect Monday. Noted for piece 2e. In the apps, the phone's own date chooser stays
 in the phone's language (the phone draws it).
 
-**Checked:** 205 test files with 3,068 tests on the website, 43 suites with 623 tests in the apps; types and
+**Checked:** 205 test files with 3,076 tests on the website, 43 suites with 623 tests in the apps; types and
 lint on both; the full build; the apps' export for both phones; `scripts/language-check.ts` and
 `scripts/ratings-check.ts` on the private database, both "All checks passed". Looked at with the marks on:
 the website in German (sign-up way, account page, a host's page), and the iPhone simulator and the Android
 test phone (Account, the time-zone list, a host's page) in German on an English phone, then in English.
 
 No new point for the lawyer in this piece.
+
+**Astra's read of piece 2a (GPT-6.3 Astra, high).** It compared the money line over 32,768 made-up calls, the
+time-zone list and the countdown with the code before: English is the same in every one. It found eight
+points; seven were taken, one waits.
+
+1. *Marks could reach a stored email, and nothing tied them to a test database.* Now the marks show only on
+   a database whose name ends in "_check", and never in an area of emails (a name ending in "-emails").
+2. *A German reader saw "4,8 from 8 ratings":* the number followed the language while the sentence was
+   still English. The number is now English while its sentence waits.
+3. *A name with "<b>" or "<start></start>" in it could become bold words or a second moment* in a sentence
+   in parts. The marks are now cut first and the blanks filled after; a name stays the letters it is.
+4. *The lookup for a refusal took the first sentence with the same English anywhere*, and the same English is
+   sometimes two words ("Sign in" as a heading and as a button in French). **A refusal's sentence now lives
+   in an area whose name ends in "-refusals", and only those areas are looked in.** Where two of them would
+   say the same English two ways, it is shown in English, and a test fails. `textSaid` is gone: a finished
+   text that is no refusal is said again by its own page with part 1's `saidAgain`.
+5. *A blank without a value could be shown open ("{app}").* Then the refusal is shown in English.
+6. *The door's helper sent any error's text to the phone.* `refuseWith` and `refusalSaid` take a `Refusal`
+   only.
+7. *The apps kept the old date language when the phone's own language was changed while the app was open.*
+   It is read again each time the server names the language.
+8. *Waits:* the hour names of the small week ("14") and a host's time field ("14:00") do not follow a
+   phone's region the way the booking times do ("2:00 p.m." on a Mexican phone in Spanish). The hour is
+   right; only the form differs. For the piece that moves those screens (2f).

@@ -12,6 +12,7 @@
 import "server-only";
 import { errorSummary } from "@/lib/email";
 import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
+import type { Refusal as Refused } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
@@ -52,10 +53,11 @@ export function refuse(code: RefusalCode, message?: string, page?: string, langu
 }
 
 /**
- * A refusal for something that was caught (plans/171, part 2, rule 3): a `Refusal` says its own sentence in the
- * asker's language, with its own values; any other error's message is sent as it is.
+ * A refusal for a refusal that was caught (plans/171, part 2, rule 3): it says its own sentence in the asker's
+ * language, with its own values. Only for a `Refusal` (the type's own name here is "Refused"): any other error is
+ * not for a person to read, and is thrown on.
  */
-export function refuseWith(code: RefusalCode, error: unknown, language: Language, page?: string): Response {
+export function refuseWith(code: RefusalCode, error: Refused, language: Language, page?: string): Response {
   return refuse(code, refusalSaid(error, language), page, language);
 }
 

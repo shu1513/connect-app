@@ -38,9 +38,10 @@ export const languageNow = (): Language => now;
  * of the server's sentences in the old language is then thrown away by the caller.
  */
 export function languageIs(language: Language): boolean {
+  // Also when the language stays: the phone's own language may have been changed while the app was open, and dates follow both.
+  dateLocaleIs(language, phoneLanguages());
   if (language === now) return false;
   now = language;
-  dateLocaleIs(language, phoneLanguages());
   // Kept for the next opening. If the phone cannot write it, the next opening starts in the old one for a moment.
   void SecureStore.setItemAsync(KEPT_KEY, language).catch(() => {});
   for (const tell of watching) tell();

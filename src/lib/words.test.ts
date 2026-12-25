@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { say } from "./home/say";
-import { readTranslations, readTranslationsStrictly, translationsFrom, wordsIn } from "./words";
+import { onCheckDatabase, readTranslations, readTranslationsStrictly, translationsFrom, waitingMarkedIn, wordsIn } from "./words";
 
 const folder = mkdtempSync(path.join(tmpdir(), "connect-words-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -92,5 +92,21 @@ describe("an area's sentences in a language", () => {
     expect(wordsIn("de", "account", ENGLISH, folder)).toBe(first);
     const other = { title: "Your account" } as const;
     expect(wordsIn("de", "account", other, folder)).toEqual({ title: "Dein Konto" });
+  });
+});
+
+describe("where a sentence that waits may be shown between the marks", () => {
+  it("only on a database made for checking", () => {
+    expect(onCheckDatabase("postgresql://localhost:5432/influencer_app_lang_check")).toBe(true);
+    expect(onCheckDatabase("postgresql://localhost:5432/influencer_app")).toBe(false);
+    expect(onCheckDatabase("postgresql://somewhere/_check_live")).toBe(false);
+    expect(onCheckDatabase(undefined)).toBe(false);
+    expect(onCheckDatabase("not an address")).toBe(false);
+  });
+
+  it("never in an area of emails, which is written down and sent", () => {
+    expect(waitingMarkedIn("small", true)).toBe(true);
+    expect(waitingMarkedIn("sign-in-emails", true)).toBe(false);
+    expect(waitingMarkedIn("small", false)).toBe(false);
   });
 });

@@ -85,9 +85,23 @@ const kept = new Map<string, { english: unknown; words: unknown }>();
  * A test server started with WORDS_MARKED=1 writes every sentence that has no translation between two marks,
  * "‹Home›", for a reader of another language (plans/171-the-app-in-your-language/02-a-customers-way.md, rule
  * 6): a part of the plan moves sentences without translating them, and this is how a moved screen is told from
- * one that has not been moved. Never on the live site, whatever is set there.
+ * one that has not been moved. Never on the live site, whatever is set there, and only on a database made for
+ * checking (its name ends in "_check"): a marked sentence must never be kept where real people's rows are.
+ * An area of emails (its name ends in "-emails") is never marked: what it says is written down and sent.
  */
-const WAITING_MARKED = process.env.WORDS_MARKED === "1" && process.env.NODE_ENV !== "production";
+const WAITING_MARKED = process.env.WORDS_MARKED === "1" && process.env.NODE_ENV !== "production" && onCheckDatabase(process.env.DATABASE_URL);
+
+/** Whether this address is a database made for checking. Anything that cannot be read is not one. */
+export function onCheckDatabase(address: string | undefined): boolean {
+  try {
+    return new URL(address ?? "").pathname.endsWith("_check");
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a sentence of this area that waits for a translation is shown between the marks. */
+export const waitingMarkedIn = (area: string, marked: boolean = WAITING_MARKED): boolean => marked && !area.endsWith("-emails");
 
 /**
  * The English object `english` of the area `area`, in `language`: the same shape, each sentence
@@ -101,7 +115,7 @@ export function wordsIn<T>(language: Language, area: string, english: T, folder:
   const key = `${folder}\n${language}\n${area}`;
   const found = kept.get(key);
   if (found && found.english === english) return found.words as T;
-  const words = translated(english, readTranslations(language, area, folder), WAITING_MARKED);
+  const words = translated(english, readTranslations(language, area, folder), waitingMarkedIn(area));
   if (process.env.NODE_ENV !== "development") kept.set(key, { english, words });
   return words;
 }

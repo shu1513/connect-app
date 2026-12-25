@@ -55,3 +55,17 @@ describe("small things many screens say (plans/171, piece 2a)", () => {
     expect(agoWords(GERMAN, 3600, "de")).toBe("1 hour ago");
   });
 });
+
+describe("an average while its sentence waits for a translation", () => {
+  it("is English to the last letter, number and all, also between the marks of a test server", () => {
+    const waiting = translated(SMALL_WORDS, {});
+    expect(averageSaid(waiting, { average: 4.8, count: 8 }, "de")).toBe("4.8 from 8 ratings");
+    expect(averageSaid(waiting, { average: 5, count: 5 }, "de")).toBe("5.0 from 5 ratings");
+    expect(averageSaid(translated(SMALL_WORDS, {}, true), { average: 4.8, count: 8 }, "de")).toBe("‹4.8 from 8 ratings›");
+  });
+
+  it("is written the language's own way once the sentence is translated", () => {
+    const german = translated(SMALL_WORDS, { average: [SMALL_WORDS.average, "{average} aus {count, plural, one {# Bewertung} other {# Bewertungen}}"] });
+    expect(averageSaid(german, { average: 4.8, count: 8 }, "de")).toBe("4,8 aus 8 Bewertungen");
+  });
+});
