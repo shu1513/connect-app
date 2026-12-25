@@ -1,4 +1,5 @@
-import { answerFor, APP_CHECK_WORDS, checkWords, figuresFrom, onWifi, readingFrom, WORDS, type Reading } from "./connection-rules";
+import { answerFor, appCheckSaid, figuresFrom, onWifi, readingFrom, type Reading } from "./connection-rules";
+import { wordsIn } from "./words";
 
 // What the phone's video kit hands over, once a second, about the picture it is sending: a list of entries. The
 // one about the picture going out names the report the far side sent back about it.
@@ -30,13 +31,23 @@ describe("the website's own rule, on made-up reports as a phone hands them over"
     expect(answerFor(figuresFrom(true, read({ at: 1000, lost: "0", trip: "0.05" }, { at: 2000, lost: "0", trip: "0.05" })))).toBe("not_measured");
   });
   it("every answer has its sentences, and the app's own words say that the camera's picture is sent", () => {
+    // The app carries the check's two areas, and says them in the language in effect (plans/171, part 4, piece 4j).
+    const words = wordsIn("en", "connection");
     for (const answer of ["good", "weak", "no_connection", "not_measured"] as const) {
-      expect(WORDS[answer].title).not.toBe("");
-      expect(WORDS[answer].tip).not.toBe("");
+      expect(words.answers[answer].title).not.toBe("");
+      expect(words.answers[answer].tip).not.toBe("");
     }
-    expect(checkWords("app").startSmall).toMatch(/camera's picture/);
-    expect(checkWords("app").testing).toMatch(/camera's picture/);
-    expect(APP_CHECK_WORDS.mobileData).toMatch(/mobile data/);
+    const said = appCheckSaid(words, wordsIn("en", "connection-terms"), "en");
+    expect(said.before).toMatch(/camera's picture/);
+    expect(said.testing).toMatch(/camera's picture/);
+    expect(said.noCamera).toMatch(/camera's picture/);
+    expect(words.mobileData).toMatch(/mobile data/);
+  });
+  it("in a language whose translation is not written yet, the check is said in English, whole", () => {
+    const said = appCheckSaid(wordsIn("de", "connection"), wordsIn("de", "connection-terms"), "de");
+    expect(said).toEqual(appCheckSaid(wordsIn("en", "connection"), wordsIn("en", "connection-terms"), "en"));
+    expect(wordsIn("de", "connection").answers.weak.title).toBe("Your connection is weak.");
+    expect(wordsIn("de", "hosting").testConnection).toBe("Test my connection");
   });
 });
 

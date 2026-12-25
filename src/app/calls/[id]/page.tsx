@@ -17,6 +17,7 @@ import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
+import { testBoxSaid } from "@/lib/connection/words";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
@@ -258,8 +259,9 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       ) : (
         <>
         {/* Kept outside the call screen, which redraws every second and changes from the countdown to the camera
-            check: here the test is never restarted by that. It starts by itself only close to the call. */}
-        <ConnectionTest callId={call.id} autoInMs={call.startsAt.getTime() - TEST_BY_ITSELF_WITHIN_MS - now.getTime()} />
+            check: here the test is never restarted by that. It starts by itself only close to the call. Its sentences
+            are the reader's (the area "connection", plans/171, part 4, piece 4j; its name is the Hosting page's word). */}
+        <ConnectionTest said={testBoxSaid(words(language, "connection"), words(language, "hosting").testConnection)} callId={call.id} autoInMs={call.startsAt.getTime() - TEST_BY_ITSELF_WITHIN_MS - now.getTime()} />
         <CallRoom
           callId={call.id}
           userName={user.name}

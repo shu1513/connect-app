@@ -4,14 +4,12 @@ import * as Network from "expo-network";
 import { createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
-import { APP_CHECK_WORDS, checkWords, onWifi, WORDS, type Answer } from "@/lib/connection-rules";
+import { appCheckSaid, onWifi, type Answer } from "@/lib/connection-rules";
 import { isAtFront } from "@/lib/during-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { runConnectionCheck, type RunningCheck } from "@/room/connection-run";
 import { Notice, TextLink, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
-
-/** The sentences around the check: the app's own, from the one place the website's come from too. */
-const SAID = checkWords("app");
 
 /**
  * "Test my connection" (plans/45-phone-apps/09c-the-connection-check.md): a short check of this
@@ -26,6 +24,10 @@ const SAID = checkWords("app");
  * person starts it, and lets it go when the check is over.
  *
  * On a connection that is not Wi-Fi it also says what the check uses, before it starts (decision 5).
+ *
+ * Its sentences are the app's own, from the one place the website's come from too, in the language in effect
+ * (the areas "connection" and "connection-terms", plans/171, part 4, piece 4j). Its name, "Test my connection",
+ * is the Hosting screen's word.
  */
 export function ConnectionCheck({
   shared,
@@ -40,6 +42,12 @@ export function ConnectionCheck({
   joined?: boolean;
 }) {
   const colors = useColors();
+  const language = useLanguage();
+  const words = useWords("connection");
+  const terms = useWords("connection-terms");
+  const name = useWords("hosting").testConnection;
+  // What the app says about the camera's picture, with the app's name filled in.
+  const said = appCheckSaid(words, terms, language);
   const [state, setState] = useState<"idle" | "testing" | "no_camera" | Answer>("idle");
   /** The phone's own word for its connection ("WIFI", "CELLULAR", …); null until it has said. */
   const [network, setNetwork] = useState<string | null>(null);
@@ -125,23 +133,23 @@ export function ConnectionCheck({
   const answer = state === "idle" || state === "testing" || state === "no_camera" ? null : state;
   return (
     <View accessibilityLiveRegion="polite" style={[styles.box, { borderColor: colors.line }]}>
-      {state === "testing" ? <Words soft>{SAID.testing}</Words> : null}
-      {state === "no_camera" ? <Words>{APP_CHECK_WORDS.noCamera}</Words> : null}
+      {state === "testing" ? <Words soft>{said.testing}</Words> : null}
+      {state === "no_camera" ? <Words>{said.noCamera}</Words> : null}
       {answer === "weak" || answer === "no_connection" ? (
-        <Notice>{WORDS[answer].title}</Notice>
+        <Notice>{words.answers[answer].title}</Notice>
       ) : answer ? (
         <Words>
-          <Text style={styles.bold}>{WORDS[answer].title}</Text>
+          <Text style={styles.bold}>{words.answers[answer].title}</Text>
         </Words>
       ) : null}
-      {answer ? <Words soft>{WORDS[answer].tip}</Words> : null}
+      {answer ? <Words soft>{words.answers[answer].tip}</Words> : null}
       {state !== "testing" ? (
         <>
-          {state === "idle" ? <Words soft>{SAID.startSmall}</Words> : null}
+          {state === "idle" ? <Words soft>{said.before}</Words> : null}
           {/* Said before a check starts on a connection that is not Wi-Fi. */}
-          {network !== null && !onWifi(network) ? <Words soft>{APP_CHECK_WORDS.mobileData}</Words> : null}
+          {network !== null && !onWifi(network) ? <Words soft>{words.mobileData}</Words> : null}
           {/* The way to start is there once the phone has said what it is connected by (an instant), so the sentence about mobile data is always read first. */}
-          {network !== null ? <TextLink label={state === "idle" ? SAID.start : SAID.again} onPress={() => void start()} /> : null}
+          {network !== null ? <TextLink label={state === "idle" ? name : words.again} onPress={() => void start()} /> : null}
         </>
       ) : null}
     </View>

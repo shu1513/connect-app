@@ -84,7 +84,7 @@ describe("the app's own sentences in a language", () => {
   it("since the first round of translating, the app carries all its areas of that round in each of the 24 languages", () => {
     const others = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
     expect(Object.keys(BUNDLED).sort()).toEqual([...others].sort());
-    // The areas that parts 2 and 3 moved wait for the founder's "translate": they have no file yet, in any language. The
+    // The areas that parts 2, 3 and 4 moved wait for the founder's "translate": they have no file yet, in any language. The
     // round that translates one takes it off this list: until then the check below fails, which is the reminder.
     const waiting: string[] = [
       "small",
@@ -131,6 +131,8 @@ describe("the app's own sentences in a language", () => {
       "insights",
       "feed",
       "posts",
+      "connection",
+      "connection-terms",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());
