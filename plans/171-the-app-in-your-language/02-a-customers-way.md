@@ -74,7 +74,8 @@ website and in the apps.
 **2j.** "Call now", the customer's side.
 
 *The call road:*
-**2k.** The call's page before the call, and the lists of calls.
+**2k.** The call's page before the call, and the lists of calls. With it: "We talked 7 times · Since March" and "Last time Dec 2", which one file says
+on a host's page, the call's page, Home's rows and the host's pages about a person (found with piece 2e).
 **2l.** The waiting room and the call room.
 **2m.** More time during a call.
 **2n.** "End call now", the ended screen, the stars, the next call.
@@ -332,5 +333,11 @@ every first day. Five points; two taken:
 4. *Waits:* a phone that stays on her page while the language is changed on another device can show two
    languages for a minute.
 5. *Taken:* one "cannot reach" sentence in the apps was still the English one.
+
+**The second read of pull request 646 (Claude's own).** CodeRabbit had used up its reviews ("Review limit
+reached"), so I read the whole change myself after Astra: the page, the calendar, the lengths, the follow
+and block links, the signed-out box, the door's answer and the apps' screen and calendar. The two sentences
+the signed-out box now takes from the sign-up words are the same English as before. Nothing further to
+change. (CodeRabbit did read piece 2b, pull request 644: no points.)
 
 No new point for the lawyer in this piece.
