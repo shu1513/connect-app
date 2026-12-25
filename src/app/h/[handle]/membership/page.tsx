@@ -16,7 +16,7 @@ import { cardStepOver, resumeView } from "@/lib/membership/member-page";
 import { memberSaidIn } from "@/lib/membership/member-said";
 import type { MemberSaid } from "@/lib/membership/member-words";
 import { monthTotalCents } from "@/lib/membership/rules";
-import type { Language } from "@/lib/home/languages";
+import { directionOf, type Language } from "@/lib/home/languages";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
 import { readNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -132,7 +132,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
     const read = ranOut ? { secret: null, reached: true } : await secretToPay({ monthId: month.id, memberId: user.id, now }).then((secret) => ({ secret, reached: true }), () => ({ secret: null, reached: false }));
     const secret = read.secret;
     return (
-      <Frame title={said.cardTitle(hostName)} back={host ? { href: `/h/${host.handle}`, text: `← ${host.displayName}` } : undefined}>
+      <Frame title={said.cardTitle(hostName)} back={host ? { href: `/h/${host.handle}`, text: `${backArrow(language)} ${host.displayName}` } : undefined}>
         {notice && <Notice text={notice} />}
         <p className="mt-4 text-sm">
           <Parts parts={said.cardWhat(month.totalCents, month.includedMinutes, hostName, ranOut)} />
@@ -211,6 +211,9 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   );
 }
 
+/** The arrow before a host's name. It follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3). */
+const backArrow = (language: Language) => (directionOf(language) === "rtl" ? "→" : "←");
+
 /** `back.text`: the whole text of the way back, with its arrow: a host's name after the arrow, or the sentence "← My membership". */
 function Frame(props: { title: string; back?: { href: string; text: string }; children: React.ReactNode }) {
   return (
@@ -243,7 +246,7 @@ function Terms({ said, host, offer, minutes, pricePer15Cents = offer.pricePer15C
     <section className={`${warm.card} mt-5`}>
       <p className="text-lg font-semibold">{said.terms(monthly, minutes)}</p>
       <p className="mt-1 text-sm">{said.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents, monthTotalCents(host.pricePer15Cents, minutes))}</p>
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+      <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
         {/* The sentences a person agrees to (wording.ts, the area "membership-terms"), said to this reader. */}
         {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, includedMinutes: minutes }, said.language).map((sentence) => (
           <li key={sentence}>{sentence}</li>
@@ -279,7 +282,7 @@ async function Invitation(props: { said: MemberSaid; invite: string; host: HostF
   // The host's open times for the coming weeks, as a member would find them (general hours and hours for members only).
   const times = host.canBook ? await openTimesForInvited(host.userId, now) : [];
   return (
-    <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/h/${host.handle}`, text: `← ${host.displayName}` }}>
+    <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/h/${host.handle}`, text: `${backArrow(await viewerLanguage())} ${host.displayName}` }}>
       {props.notice && <Notice text={props.notice} />}
       <p className="mt-4 text-sm">
         <Parts parts={said.inviteWhat(host.displayName, props.expiresAt)} />
@@ -290,7 +293,7 @@ async function Invitation(props: { said: MemberSaid; invite: string; host: HostF
         {times.length === 0 ? (
           <p className="mt-1 opacity-70">{said.noOpenTimes(host.displayName, host.canBook, host.notTakingCalls)}</p>
         ) : (
-          <ul className="mt-1 list-disc space-y-1 pl-5">
+          <ul className="mt-1 list-disc space-y-1 ps-5">
             {times.map((time) => (
               <li key={time.toISOString()}>
                 <LocalTime iso={time.toISOString()} />

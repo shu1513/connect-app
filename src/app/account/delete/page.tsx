@@ -60,7 +60,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
       <SitePage className={page}>
         <h1 className="text-2xl font-semibold">{said.title}</h1>
         <p className="mt-2">{said.lead}</p>
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+        <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
           {[...said.general, ...said.wiped].map((sentence) => (
             <li key={sentence}>{sentence}</li>
           ))}
@@ -96,7 +96,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
       <h1 className="text-2xl font-semibold">{said.title}</h1>
       <p className="mt-2">{said.lead}</p>
 
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm" data-happens-now>
+      <ul className="mt-4 list-disc space-y-2 ps-5 text-sm" data-happens-now>
         {happensNow(what, said).map((parts, at) => (
           <li key={at}>
             <Parts parts={parts} />
@@ -129,7 +129,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
         </p>
       )}
 
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm opacity-80">
+      <ul className="mt-4 list-disc space-y-2 ps-5 text-sm opacity-80">
         {[...generalSentences(what, said), ...said.wiped].map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
@@ -151,12 +151,12 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
           </label>
           <label className="block text-sm">
             {said.passwordLabel}
-            <input type="password" name="password" required autoComplete="current-password" className={field} />
+            <input dir="ltr" type="password" name="password" required autoComplete="current-password" className={field} />
           </label>
           {person.twoFactorEnabled && (
             <label className="block text-sm">
               {said.codeLabel}
-              <input name="code" required inputMode="numeric" autoComplete="one-time-code" className={field} />
+              <input dir="ltr" name="code" required inputMode="numeric" autoComplete="one-time-code" className={field} />
             </label>
           )}
           <button type="submit" className="rounded bg-red-700 px-4 py-2 font-medium text-white">

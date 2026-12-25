@@ -138,7 +138,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
                 <button type="submit" className={button}>
                   {said.cancelTitle}
                 </button>
-                <span className="ml-2 opacity-70">{current?.status === "to_pay" ? said.cancelBetweenOpenPayment : said.cancelBetweenNotStarted}</span>
+                <span className="ms-2 opacity-70">{current?.status === "to_pay" ? said.cancelBetweenOpenPayment : said.cancelBetweenNotStarted}</span>
               </form>
             )}
           </>
@@ -164,7 +164,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
               <button type="submit" className={button}>
                 {said.cancelTitle}
               </button>
-              <span className="ml-2 opacity-70">{said.cancelUnpaid}</span>
+              <span className="ms-2 opacity-70">{said.cancelUnpaid}</span>
             </form>
           </>
         )}
@@ -387,7 +387,7 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
               </form>
             )}
           </div>
-          <ul className="mt-3 list-disc space-y-1 pl-5 opacity-80">
+          <ul className="mt-3 list-disc space-y-1 ps-5 opacity-80">
             {fourteenUntil && (
               <li>
                 {/* The words are the ones the phone app is sent. A request on record keeps its mark around how the explanation begins. */}
@@ -426,7 +426,7 @@ function Receipt({ said, month, hostName, payBacks }: { said: MemberSaid; month:
       {paid > 0 && <p className="mt-1 opacity-80">{said.receiptPlaces(month, payBacks)}</p>}
       {isFrozen(month) && <p className="mt-1">{said.receiptFrozen}</p>}
       {payBacks.length > 0 && (
-        <ul className="mt-1 list-disc space-y-1 pl-5 opacity-80">
+        <ul className="mt-1 list-disc space-y-1 ps-5 opacity-80">
           {payBacks.map((line) => (
             <li key={line.id}>
               <Parts parts={said.payBack(line, payBackState(line, month), hostName)} />

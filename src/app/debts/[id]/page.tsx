@@ -94,8 +94,13 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   const waitingForDay = (debt.status === "told" || debt.status === "answered") && !debt.dueAt;
   const cutShort = refund !== null && debt.amountCents + debt.byHandCents < refund.hostOwesCents;
 
+  // The founder's view is English, so it says so and stays laid out from the left whatever language his account has
+  // (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). The wrapper draws no box of its own.
+  const english = asFounder ? ({ dir: "ltr", lang: "en" } as const) : {};
+
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+      <div className="contents" {...english}>
       <p className="text-sm">
         <Link href={asHost ? "/host" : "/admin/debts"} className="inline-flex min-h-11 items-center underline underline-offset-2">
           {/* "← Hosting" stands once, in the area that had it first (the yearly statement's). */}
@@ -104,7 +109,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
       </p>
       <h1 className={warm.title}>{owed.title(refund !== null)}</h1>
       {isHost && founder && asHost && (
-        <p className="mt-2 text-sm">
+        <p dir="ltr" lang="en" className="mt-2 text-sm">
           You are also the founder.{" "}
           <Link href={`/debts/${debt.id}?as=founder`} className="underline underline-offset-2">
             See the founder&apos;s view of this take-back
@@ -272,7 +277,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             <input type="hidden" name="debt" value={debt.id} />
             <label className="block">
               {owed.objectLabel}
-              <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className={box} />
+              <textarea dir="auto" name="objection" required minLength={10} maxLength={2000} rows={3} className={box} />
             </label>
             <button type="submit" className={button}>
               {owed.objectButton}
@@ -328,7 +333,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                     <label className="block">
                       The part of it, in dollars
                       {/* What fits: all that is open of the reversal; for a take-back that is still open, no more than it still owes. */}
-                      <input type="text" name="part" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={((reserved ? Math.min(one.openCents, debt.amountCents) : one.openCents) / 100).toFixed(2)} className="mt-1 block w-28 rounded border border-neutral-400 p-2" />
+                      <input dir="ltr" type="text" name="part" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={((reserved ? Math.min(one.openCents, debt.amountCents) : one.openCents) / 100).toFixed(2)} className="mt-1 block w-28 rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" name="for" value={reserved ? "paid" : "twice"} className={button}>
                       {reserved ? "It paid this take-back" : debt.status === "cancelled" ? "It was taken for this take-back, after it was called off" : "It was meant for this take-back: the host has paid twice"}
@@ -349,7 +354,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             {view}
             <label className="block">
               Your answer to the host, if it is taken after all. The host reads it as written. It is then taken no earlier than the first day, and no earlier than 3 days after this answer has arrived.
-              <textarea name="answer" required minLength={10} maxLength={2000} rows={3} className={box} />
+              <textarea dir="auto" name="answer" required minLength={10} maxLength={2000} rows={3} className={box} />
             </label>
             <button type="submit" className={button}>
               Answer, and take it after all
@@ -366,7 +371,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                 : debt.status === "taking"
                   ? "The host objected by email? Note what they said. Stripe is being asked for this money right now: nothing is sent to Stripe again, and what happens next depends on Stripe's answer."
                   : 'The host objected by email? Note what they said. If the email arrived before the money was taken, this goes onto the list "Owed by hand" for you to look at.'}
-              <input type="text" name="note" maxLength={2000} className={box} />
+              <input dir="auto" type="text" name="note" maxLength={2000} className={box} />
             </label>
             <label className="block">
               When the host&apos;s email arrived ({zoneFor(user)} time, like every time on this page). This is what counts, not when you read it.
@@ -395,11 +400,11 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               <p className="font-medium">Settled outside the app</p>
               <label className="block">
                 {`What the host paid back to ${APP_NAME} outside Stripe, in dollars (0 if nothing). The rest is carried by ${APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.`}
-                <input type="text" name="repaid" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" className={box} />
+                <input dir="ltr" type="text" name="repaid" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" className={box} />
               </label>
               <label className="block">
                 How it was settled (when, and how the host paid)
-                <input type="text" name="note" required minLength={5} maxLength={2000} className={box} />
+                <input dir="auto" type="text" name="note" required minLength={5} maxLength={2000} className={box} />
               </label>
               <button type="submit" className={button}>
                 Record as settled
@@ -420,6 +425,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             )}
           </>
         )}
+      </div>
       </div>
     </SitePage>
   );

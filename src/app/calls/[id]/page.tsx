@@ -96,19 +96,21 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       </>
     ) : null;
 
+  // (The two side paddings keep "right" and "left": each is the room for the notch on that side of the screen, which does not turn
+  // with the language. Plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2.)
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-6 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         {/* No "(you are the customer)" beside it (the founder, 21 December 2026: less to read). */}
         <h1 className="text-xl font-semibold">{callTitle(W, other?.name ?? said.small.unknown, language)}</h1>
         <p className="text-sm">
-          <Link href="/" className="mr-4 underline underline-offset-2">
+          <Link href="/" className="me-4 underline underline-offset-2">
             {W.myCalls}
           </Link>
           {/* Before the start there are no results yet, and the rules are in the page's foot: only the way back. */}
           {beforeStart ? null : (
             <>
-              <Link href={`/calls/${call.id}/results`} className="mr-4 underline underline-offset-2">
+              <Link href={`/calls/${call.id}/results`} className="me-4 underline underline-offset-2">
                 {W.results}
               </Link>
               <Link href="/rules" target="_blank" className="underline underline-offset-2 opacity-70">

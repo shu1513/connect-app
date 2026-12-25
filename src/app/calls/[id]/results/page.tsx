@@ -22,6 +22,7 @@ import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
 import { cardPaidCents } from "@/lib/contributions/tip-rules";
 import { tipSaid } from "@/lib/contributions/tip-said";
+import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { firstLines } from "@/lib/projects/rules";
@@ -192,11 +193,19 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
   const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
 
+  // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
+  const backArrow = directionOf(language) === "rtl" ? "→" : "←";
+  // The founder's view of somebody else's call is English, so it says so and stays laid out from the left whatever language
+  // his account has (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). The wrapper draws no box of its own.
+  // What only the founder reads on a call of his own is marked the same way, piece by piece (their classes are not turned).
+  const english = role === "admin" ? ({ dir: "ltr", lang: "en" } as const) : {};
+
   return (
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
+      <div className="contents" {...english}>
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {role === "admin" ? CALL_WORDS.myCalls : callWords.myCalls}
+          {role === "admin" ? "←" : backArrow} {role === "admin" ? CALL_WORDS.myCalls : callWords.myCalls}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>
@@ -340,7 +349,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
                     {emailWhenOnlineSaid(said, otherName)}
                   </button>
-                  <span className="ml-2 opacity-70">{emailWhenOnlineSmallSaid(said)}</span>
+                  <span className="ms-2 opacity-70">{emailWhenOnlineSmallSaid(said)}</span>
                 </form>
               )}
               <div className="mt-1">
@@ -358,7 +367,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           <h2 className="text-base font-semibold">
             {say(words(language, "project-diary").hostWorkingOn, { host: ask.hostName, project: ask.project.name }, language)}
           </h2>
-          {ask.project.description && <p className="mt-1 opacity-80">{firstLines(ask.project.description, 200)}</p>}
+          {ask.project.description && <p dir="auto" className="mt-1 opacity-80">{firstLines(ask.project.description, 200)}</p>}
           <p className="mt-2">
             <Link href={ask.href} className="inline-flex min-h-11 items-center underline underline-offset-2">
               {words(language, "project-diary").see}
@@ -387,7 +396,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           >
             <span aria-hidden>⋯</span>
           </summary>
-          <div className="absolute left-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col rounded border border-neutral-400 bg-white p-2 text-stone-900 shadow-lg">
+          <div className="absolute start-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col rounded border border-neutral-400 bg-white p-2 text-stone-900 shadow-lg">
             {/* "Ask for a refund" is here too (the founder, 21 December 2026: "should be tucked away somewhere"): it opens the box under the page. */}
             {refund.ask && (
               // (A plain link, so the page is read afresh and this menu is closed again over the box it opens: Astra's read.)
@@ -460,7 +469,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {/* The whole record, for the founder: each one's time, and when each was connected. */}
       {founder && (
       <>
-      <section className="mt-6 rounded border border-neutral-400 p-4">
+      <section dir="ltr" lang="en" className="mt-6 rounded border border-neutral-400 p-4">
         <p className={`text-lg font-semibold ${status.tone}`}>{status.label}</p>
         <p className="text-sm opacity-80">{status.note}</p>
         {result.reasons.length > 0 && founder && (
@@ -481,8 +490,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       </section>
 
-      <h2 className="mt-8 text-lg font-semibold">{RESULTS_WORDS.periodsTitle}</h2>
-      <div className="mt-2 grid gap-4 sm:grid-cols-3">
+      <h2 dir="ltr" lang="en" className="mt-8 text-lg font-semibold">{RESULTS_WORDS.periodsTitle}</h2>
+      <div dir="ltr" lang="en" className="mt-2 grid gap-4 sm:grid-cols-3">
         <Periods title={RESULTS_WORDS.periodsHost} intervals={result.hostIntervals} />
         <Periods title={RESULTS_WORDS.periodsCustomer} intervals={result.customerIntervals} />
         <Periods title={RESULTS_WORDS.periodsTogether} intervals={result.togetherIntervals} />
@@ -492,11 +501,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       </details>
 
       {/* The raw record, with connection codes: for the founder only. The two people see the totals and the periods above. */}
-      {founder && <h2 className="mt-8 text-lg font-semibold">Messages received from the video service</h2>}
+      {founder && <h2 dir="ltr" lang="en" className="mt-8 text-lg font-semibold">Messages received from the video service</h2>}
       {!founder ? null : events.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">None yet.</p>
+        <p dir="ltr" lang="en" className="mt-2 text-sm opacity-70">None yet.</p>
       ) : (
-        <div className="mt-2 overflow-x-auto">
+        <div dir="ltr" lang="en" className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-400">
               <tr>
@@ -521,6 +530,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           </table>
         </div>
       )}
+      </div>
     </SitePage>
   );
 }
@@ -584,6 +594,7 @@ function Receipt(
           <label>
             {giveBack.label}
             <input
+              dir="ltr"
               name="amount"
               type="number"
               min={0.01}
@@ -595,7 +606,7 @@ function Receipt(
           </label>
           <label>
             {giveBack.messageLabel}
-            <input name="reason" type="text" maxLength={300} className="mt-1 block w-64 rounded border border-neutral-400 bg-transparent px-3 py-1.5" />
+            <input dir="auto" name="reason" type="text" maxLength={300} className="mt-1 block w-64 rounded border border-neutral-400 bg-transparent px-3 py-1.5" />
           </label>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
             {giveBack.button}
@@ -612,7 +623,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-neutral-300/30 py-1">
       <dt className="min-w-24 opacity-70">{label}</dt>
-      <dd className="text-right tabular-nums">{value}</dd>
+      <dd className="text-end tabular-nums">{value}</dd>
     </div>
   );
 }

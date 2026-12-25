@@ -27,6 +27,7 @@ export function PartialRefund({ paymentId, label, fieldLabel, unit, mostCents, o
       <label className="mt-1 flex flex-wrap items-center gap-2">
         <input ref={radio} type="radio" name={`choice:${paymentId}`} value="less" /> {label}
         <input
+          dir="ltr"
           name={`refund:${paymentId}`}
           // (A plain field: an amount left in it never keeps another choice from being sent, as a number field's own check would.)
           type="text"

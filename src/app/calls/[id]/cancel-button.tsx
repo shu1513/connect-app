@@ -41,7 +41,7 @@ export function CancelCallButton({ label, sure }: { label: string; sure: { title
           ref={box}
           aria-labelledby="cancel-sure-title"
           aria-describedby="cancel-sure-sentence"
-          onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
+          onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-start text-base text-stone-900 shadow-2xl`}
           data-cancel-sure
         >
           <h2 id="cancel-sure-title" className="text-lg font-bold">

@@ -57,6 +57,7 @@ export function WritePost({ owner, locked, name, photoId, page, said, children }
       <div className="min-w-0 flex-1">
         <fieldset disabled={locked} className="contents">
           <textarea
+            dir="auto"
             name="words"
             rows={1}
             aria-label={ask}

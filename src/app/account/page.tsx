@@ -160,7 +160,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
             {said.name}
-            <input name="name" type="text" defaultValue={user.name} required minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax} className={field} />
+            <input dir="auto" name="name" type="text" defaultValue={user.name} required minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax} className={field} />
           </label>
           <label className="block text-sm">
             {said.zone}

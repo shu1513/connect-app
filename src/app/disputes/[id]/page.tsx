@@ -146,8 +146,14 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
     </>
   );
 
+  // The founder's view is English, so it says so and stays laid out from the left whatever language his account has
+  // (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). The wrapper draws no box of its own.
+  // What only the founder reads on the host's own view is marked the same way, piece by piece.
+  const english = asHost ? {} : ({ dir: "ltr", lang: "en" } as const);
+
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+      <div className="contents" {...english}>
       <p className="text-sm">
         <Link href={asHost ? "/host" : "/admin"} className="inline-flex min-h-11 items-center underline underline-offset-2">
           {/* "← Hosting" stands once, in the area that had it first (the yearly statement's). */}
@@ -177,8 +183,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           <dd data-where>{said.where(dispute)}</dd>
           {founder && standing === "waiting" && (
             <>
-              <dt className="opacity-70">The bank&apos;s deadline</dt>
-              <dd data-due>{dispute.noAnswer ? "The bank takes no answer to this one." : dispute.dueBy ? when(dispute.dueBy) : "Stripe gives no date."}</dd>
+              <dt dir="ltr" lang="en" className="opacity-70">The bank&apos;s deadline</dt>
+              <dd dir="ltr" lang="en" data-due>{dispute.noAnswer ? "The bank takes no answer to this one." : dispute.dueBy ? when(dispute.dueBy) : "Stripe gives no date."}</dd>
             </>
           )}
         </dl>
@@ -265,7 +271,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
               <Marked sentence={said.writeTo(SUPPORT_EMAIL)} marks={{ mail }} />
             </p>
             {founder && (
-              <div className="mt-6 border-t border-neutral-300 pt-4" data-founder-tools>
+              <div dir="ltr" lang="en" className="mt-6 border-t border-neutral-300 pt-4" data-founder-tools>
                 <p className="font-medium">For you as the founder</p>
                 {founderTools}
               </div>
@@ -398,7 +404,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   </p>
                 )}
                 {founder && (debt.status === "told" || debt.status === "answered") && !debt.dueAt && debt.noticeProblemToldAt && (
-                  <form action={sendAgainAction} className="mt-2" data-send-again>
+                  <form dir="ltr" lang="en" action={sendAgainAction} className="mt-2" data-send-again>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <button type="submit" className={button}>
@@ -425,7 +431,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
                       {owed.objectLabel}
-                      <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
+                      <textarea dir="auto" name="objection" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>
                       {owed.objectButton}
@@ -433,12 +439,12 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   </form>
                 )}
                 {founder && debt.status === "objected" && (
-                  <form action={answerObjectionAction} className="mt-2 max-w-md space-y-2" data-answer-objection>
+                  <form dir="ltr" lang="en" action={answerObjectionAction} className="mt-2 max-w-md space-y-2" data-answer-objection>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
                       Your answer to the host, if it is taken after all. The host reads it as written. It is then taken no earlier than the first day, and no earlier than 3 days after this answer has gone out.
-                      <textarea name="answer" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
+                      <textarea dir="auto" name="answer" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>
                       Answer, and take it after all
@@ -446,12 +452,12 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   </form>
                 )}
                 {founder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
-                  <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
+                  <p dir="ltr" lang="en" className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
                     The host objected by email, which arrived {when(debt.objectedAt)}: {debt.objection}
                   </p>
                 )}
                 {founder && canHold(debt) && (
-                  <form action={holdDebtAction} className="mt-2 max-w-md space-y-2" data-hold-take-back>
+                  <form dir="ltr" lang="en" action={holdDebtAction} className="mt-2 max-w-md space-y-2" data-hold-take-back>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
@@ -460,7 +466,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                         : debt.status === "taking"
                           ? "The host objected by email? Note what they said. Stripe is being asked for this money right now: nothing is sent to Stripe again, and what happens next depends on Stripe's answer."
                           : 'The host objected by email? Note what they said. If the email arrived before the money was taken, this goes onto the list "Owed by hand" for you to look at.'}
-                      <input type="text" name="note" maxLength={2000} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
+                      <input dir="auto" type="text" name="note" maxLength={2000} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <label className="block">
                       When the host&apos;s email arrived ({zoneFor(user)} time, like every time on this page). This is what counts, not when you read it.
@@ -472,7 +478,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   </form>
                 )}
                 {founder && !gift && (debt.status === "told" || debt.status === "objected" || debt.status === "answered") && (
-                  <form action={cancelDebtAction} className="mt-2" data-cancel-take-back>
+                  <form dir="ltr" lang="en" action={cancelDebtAction} className="mt-2" data-cancel-take-back>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <button type="submit" className={button}>
@@ -481,7 +487,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   </form>
                 )}
                 {founder && (
-                  <p className="mt-2 text-sm">
+                  <p dir="ltr" lang="en" className="mt-2 text-sm">
                     <Link href={`/debts/${debt.id}?as=founder`} className="underline underline-offset-2">
                       {debt.status === "told" || debt.status === "objected" || debt.status === "answered"
                         ? "The host paid it back outside the app, or you reversed it by hand at Stripe: record that"
@@ -501,6 +507,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           )}
         </div>
       )}
+      </div>
     </SitePage>
   );
 }

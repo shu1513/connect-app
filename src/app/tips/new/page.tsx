@@ -120,7 +120,7 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
           <p className="text-base">
             <strong>{strongAmount({ kind: "once", amountCents: tipCents }, said)}</strong>
           </p>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-3 list-disc space-y-2 ps-5">
             {/* The day of the call stands inside the first sentence, so it is written in that sentence's language. */}
             {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt, sentenceLanguage(terms.terms.pay, TIP_TERMS_WORDS.pay, language)), terms: feeTerms }, terms).map((sentence) => (
               <li key={sentence}>{sentence}</li>

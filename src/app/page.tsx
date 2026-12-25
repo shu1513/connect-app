@@ -124,7 +124,8 @@ async function FrontPage() {
       </header>
 
       <main className="mx-auto max-w-[760px] px-6 pt-12 pb-10 text-center sm:pt-[72px]">
-        <div aria-hidden="true" className="mb-7 flex justify-center">
+        {/* The app's mark is a picture: it does not turn in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 2). */}
+        <div aria-hidden="true" dir="ltr" className="mb-7 flex justify-center">
           <div className="size-16 rounded-full border-4 border-[#fffbf7] bg-[#fdba74]" />
           <div className="-ml-4 size-16 rounded-full border-4 border-[#fffbf7] bg-[#c2410c]" />
         </div>
@@ -144,7 +145,7 @@ async function FrontPage() {
         {/* Not drawn any more (the founder, 21 December 2026: less to read): the grey words in the box say it. A screen reader still hears it. */}
         <p id="front-search-hint" className="sr-only">{said.searchHint}</p>
         {explore.length > 0 && (
-          <section className="mt-10 text-left" aria-labelledby="hosts-to-explore" data-hosts-to-explore>
+          <section className="mt-10 text-start" aria-labelledby="hosts-to-explore" data-hosts-to-explore>
             <h2 id="hosts-to-explore" className="text-lg font-bold">
               {search.exploreTitle}
             </h2>
@@ -446,10 +447,10 @@ export default async function HomePage(props: PageProps<"/">) {
         <ul className="mt-6 space-y-2" data-available-for-you>
           {nowForYou.map((host) => (
             <li key={host.hostId} className="flex items-center rounded-2xl border border-[#86efac] bg-[#dcfce7] text-sm">
-              <Link href={`/h/${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pl-4 font-bold" data-available-for-you-host={host.handle}>
+              <Link href={`/h/${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 ps-4 font-bold" data-available-for-you-host={host.handle}>
                 <HostPhoto photoId={photos.get(host.hostId) ?? null} name={host.name} small />
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{say(said.availableNow, { name: host.name }, language)}</span>
-                {/* The small arrow of every row that is pressed whole (the founder, 24 December 2026: "is this clickable?"). Decoration: the link is read by its words. */}
+                {/* The small arrow of every row that is pressed whole (the founder, 24 December 2026: "is this clickable?"). Decoration: the link is read by its words. It points the way the page is read (plans/171, part 6, rule 3), here and on the three drawn ones below. */}
                 <span aria-hidden className="shrink-0 text-2xl leading-none font-normal text-[#57534e]" data-available-for-you-arrow>
                   ›
                 </span>
@@ -489,7 +490,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {/* One sentence in parts: her name in bold, and the moment written by the reader's own browser. */}
             <Sentence parts={sentenceParts(said.setAside, { name: kept.name }, { when: kept.startsAt! }, language)} />
           </span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 rtl:-scale-x-100">
             <path d="M6 3l5 5-5 5" />
           </svg>
         </Link>
@@ -573,7 +574,7 @@ export default async function HomePage(props: PageProps<"/">) {
               </span>
             )}
           </span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 rtl:-scale-x-100">
             <path d="M6 3l5 5-5 5" />
           </svg>
         </Link>
@@ -600,7 +601,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {/* One sentence of the area "hours-grid", with the count marked for bold wherever her language puts it (plans/171, part 3, pieces 3m and 3r). */}
             <Sentence parts={waitingRowParts(words(language, "hours-grid"), waitingCount, language)} />
           </span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 rtl:-scale-x-100">
             <path d="M6 3l5 5-5 5" />
           </svg>
         </Link>
@@ -719,7 +720,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   )}
                   {/* Only where there is room beside the request, as on a host's list of requests: on a phone the row would only get taller. Not for a call asked for right now. */}
                   {ownWeeks && !ask.answerBy && (
-                    <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+                    <div className="hidden w-56 shrink-0 border-s border-[#e7e5e4] ps-4 md:block">
                       <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} said={slotStripSaid(language, words(language, "home-calendar"))} />
                     </div>
                   )}
@@ -788,9 +789,9 @@ export default async function HomePage(props: PageProps<"/">) {
                   </button>
                 </form>
                 {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
-                <form action={one.first ? hideFollowUpAction : hideNotLatelyAction} className="absolute top-0 right-0">
+                <form action={one.first ? hideFollowUpAction : hideNotLatelyAction} className="absolute top-0 end-0">
                   <input type="hidden" name="customerId" value={one.customerId} />
-                  <button type="submit" aria-label={hideSaid(hostSaid, one.name, language)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
+                  <button type="submit" aria-label={hideSaid(hostSaid, one.name, language)} className="flex size-11 items-start justify-end pt-1 pe-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
                     ×
                   </button>
                 </form>
@@ -928,7 +929,7 @@ export default async function HomePage(props: PageProps<"/">) {
                       <DiaryPicture id={picture.id} width={picture.width} height={picture.height} />
                     </p>
                   )}
-                  <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
+                  <p dir="auto" className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
                   <p className="text-sm">
                     <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
                       {words(language, "project-diary").read}

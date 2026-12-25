@@ -8,6 +8,7 @@ import { LegalText } from "@/legal/legal-text";
 import { parse } from "@/legal/parse";
 import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
+import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { returnPath } from "@/lib/safe-next";
@@ -52,11 +53,14 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   const noticeName = DOCUMENTS["identity-check-notice"].title;
   const refused = refusalWords(said, state.refused, language);
 
+  // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
+  const backArrow = directionOf(language) === "rtl" ? "→" : "←";
+
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
         <Link href={next ?? "/account"} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {next ? said.backWhere : words(language, "frame").account}
+          {backArrow} {next ? said.backWhere : words(language, "frame").account}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{idCheckTitle(language)}</h1>
@@ -110,7 +114,7 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {startButton(terms, state.pending)}
               </button>
-              <span className="ml-3 text-sm opacity-70">
+              <span className="ms-3 text-sm opacity-70">
                 {triesSaid(said, state.triesLeft, language)}
               </span>
             </form>

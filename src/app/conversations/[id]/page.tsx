@@ -102,7 +102,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
           {messages.map((message) => {
             const mine = message.senderId === user.id;
             return (
-              <li key={message.id} className={`rounded border border-neutral-400 p-3 text-sm ${mine ? "ml-8" : "mr-8"}`} data-message-number={message.number} data-from={mine ? "me" : "them"}>
+              <li key={message.id} className={`rounded border border-neutral-400 p-3 text-sm ${mine ? "ms-8" : "me-8"}`} data-message-number={message.number} data-from={mine ? "me" : "them"}>
                 <p className="opacity-70">
                   <span className="font-semibold">{mine ? words(language, "room").chatYou : other.name}</span> · <LocalTime iso={message.createdAt.toISOString()} />
                   {/* A report is made from one message of the other person. It works while messages are switched off, and for a paused person. */}
@@ -116,7 +116,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
                   )}
                 </p>
                 {/* The words as they were written, spaces and line ends included, as plain text: a web address in them is never a link. */}
-                <p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>
+                <p dir="auto" className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>
               </li>
             );
           })}

@@ -46,6 +46,10 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
 
   return (
     <SitePage className={warm.document}>
+      {/* The document is in English, whatever language the page around it is in: it says so and is laid out from the left, so that
+          its full stops and numbers stand right on a page read from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md,
+          rule 2). The wrapper draws no box of its own. */}
+      <div dir="ltr" lang="en" className="contents">
       <h1 className={warm.title}>{title}</h1>
       <p className="mt-2 text-sm opacity-70" data-legal-version={shown.version}>
         Version of {dayWords(shown.version)}
@@ -100,6 +104,7 @@ export async function LegalDocumentPage({ name, searchParams }: { name: Document
           </ul>
         </section>
       )}
+      </div>
     </SitePage>
   );
 }

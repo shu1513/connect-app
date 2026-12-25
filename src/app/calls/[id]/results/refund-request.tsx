@@ -33,7 +33,7 @@ function QualityRecord({ record, back, said }: { record: RecordWords; /** While 
         <p className="font-medium">{record.title}</p>
         <AboutPop label={record.about.label} lines={record.about.lines} close={said.close} />
         {back && (
-          <Link href={back} aria-label={said.back} className="-my-3 -mr-2 ml-auto inline-flex size-11 shrink-0 items-center justify-center text-base text-[#57534e]" data-refund-back>
+          <Link href={back} aria-label={said.back} className="-my-3 -me-2 ms-auto inline-flex size-11 shrink-0 items-center justify-center text-base text-[#57534e]" data-refund-back>
             ✕
           </Link>
         )}
@@ -46,12 +46,13 @@ function QualityRecord({ record, back, said }: { record: RecordWords; /** While 
       )}
       {record.rows.length > 0 && (
         <div className="mt-2 overflow-x-auto">
-          <table className="text-left" data-record-table>
+          {/* A heading cell stands in the middle by itself unless it is told its side: "left" on the table told it, "start" does not. */}
+          <table className="text-start [&_th]:text-start" data-record-table>
             <thead>
               <tr className="border-b border-neutral-400">
-                <th className="py-1 pr-3 font-medium">{record.gradesTitle}</th>
+                <th className="py-1 pe-3 font-medium">{record.gradesTitle}</th>
                 {record.columns.map((column, at) => (
-                  <th key={column} className={`py-1 font-medium${at < record.columns.length - 1 ? " pr-3" : ""}`}>
+                  <th key={column} className={`py-1 font-medium${at < record.columns.length - 1 ? " pe-3" : ""}`}>
                     {column}
                   </th>
                 ))}
@@ -60,11 +61,11 @@ function QualityRecord({ record, back, said }: { record: RecordWords; /** While 
             <tbody>
               {record.rows.map((row) => (
                 <tr key={row.label} className="border-b border-neutral-300/30">
-                  <th scope="row" className="py-1 pr-3 text-left font-normal">
+                  <th scope="row" className="py-1 pe-3 text-start font-normal">
                     {row.label}
                   </th>
                   {row.cells.map((cell, at) => (
-                    <td key={at} className={`py-1 tabular-nums${at < row.cells.length - 1 ? " pr-3" : ""}`}>
+                    <td key={at} className={`py-1 tabular-nums${at < row.cells.length - 1 ? " pe-3" : ""}`}>
                       {cell}
                     </td>
                   ))}
@@ -172,7 +173,7 @@ export function RefundRequest(props: {
             {record && <input type="hidden" name="seen" value={record.seen} />}
             <label className="block">
               {chosen.noteLabel}
-              <textarea name="note" rows={2} maxLength={NOTE_MAX} required={chosen.reason === "other"} className={field} />
+              <textarea dir="auto" name="note" rows={2} maxLength={NOTE_MAX} required={chosen.reason === "other"} className={field} />
             </label>
             <div className="mt-3 flex flex-wrap items-center gap-4">
               <button type="submit" className={button}>
@@ -198,7 +199,11 @@ export function RefundRequest(props: {
       <p className="mt-1">
         <Parts parts={words.asked} />
       </p>
-      {words.note && <p className="mt-1">{words.note}</p>}
+      {words.note && (
+        <p className="mt-1">
+          <bdi>{words.note}</bdi>
+        </p>
+      )}
 
       {words.decided &&
         (words.decided.small ? (
@@ -206,7 +211,7 @@ export function RefundRequest(props: {
             <p className="font-medium">
               <Parts parts={words.decided.head} />
             </p>
-            <ul className="mt-1 list-disc pl-5">
+            <ul className="mt-1 list-disc ps-5">
               {words.decided.lines.map((line, index) => (
                 <li key={view.answers[index]?.paymentId ?? index}>{line}</li>
               ))}
@@ -240,7 +245,7 @@ export function RefundRequest(props: {
               <Choices charges={answer.charges} chosen={(paymentId) => view.answers.find((a) => a.paymentId === paymentId)?.choice} />
               <label className="mt-3 block">
                 {answer.messageLabel}
-                <textarea name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
+                <textarea dir="auto" name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
               </label>
               <button type="submit" className={`mt-3 ${button}`}>
                 {answer.send}
@@ -259,7 +264,7 @@ export function RefundRequest(props: {
               ))}
               <label className="mt-3 block">
                 {after.messageLabel}
-                <textarea name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
+                <textarea dir="auto" name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
               </label>
               <button type="submit" className={`mt-3 ${button}`}>
                 {after.send}
@@ -272,7 +277,7 @@ export function RefundRequest(props: {
               <p>{decline.intro}</p>
               <label className="mt-3 block">
                 {decline.messageLabel}
-                <textarea name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
+                <textarea dir="auto" name="message" rows={2} maxLength={MESSAGE_MAX} className={field} />
               </label>
               <button type="submit" className="mt-3 rounded border border-neutral-500 px-3 py-1.5">
                 {decline.button}

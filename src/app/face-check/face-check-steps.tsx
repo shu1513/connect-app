@@ -115,7 +115,7 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
           <button type="button" onClick={start} disabled={busy || (!props.agreed && !ticked)} className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
             {words.start}
           </button>
-          <span className="ml-3 opacity-70">{tries}</span>
+          <span className="ms-3 opacity-70">{tries}</span>
         </>
       )}
     </div>

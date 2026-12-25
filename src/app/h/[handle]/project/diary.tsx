@@ -10,6 +10,7 @@ import { warm } from "@/components/warm-ui";
 import { suggestedOf } from "@/lib/contributions/rules";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
+import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/payments/access";
 import { contributionOf } from "@/lib/projects/ask";
@@ -69,11 +70,14 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
   const { language, diary: said, project: hers, terms } = await projectSaid();
   const canReport = Boolean(viewer && viewer.id !== profile.userId);
 
+  // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
+  const backArrow = directionOf(language) === "rtl" ? "→" : "←";
+
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
         <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {profile.displayName}
+          {backArrow} {profile.displayName}
         </Link>
       </p>
       <h1 className={`${warm.title} mt-2`}>{project.name}</h1>
@@ -85,7 +89,7 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
           {said.ended}
         </p>
       )}
-      {project.description && <p className="mt-4 whitespace-pre-line text-[#57534e]">{project.description}</p>}
+      {project.description && <p dir="auto" className="mt-4 whitespace-pre-line text-[#57534e]">{project.description}</p>}
 
       {own && (
         <p className="mt-8 rounded border border-neutral-300 p-4 text-sm" data-own-line={own.is}>
@@ -119,7 +123,7 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
                 </ul>
                 <label className="mt-2 block">
                   {said.other}
-                  <input type="text" name="other" inputMode="decimal" maxLength={12} placeholder="25.00" className="mt-1 w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
+                  <input dir="ltr" type="text" name="other" inputMode="decimal" maxLength={12} placeholder="25.00" className="mt-1 w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
                 </label>
                 <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
                   {kind === "monthly" ? said.contributeMonthly : said.contributeOnce}
@@ -145,7 +149,7 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
                   <LocalTime iso={post.createdAt.toISOString()} />
                 </p>
                 {/* Shown as plain text: an address typed into a post is never made into a link. */}
-                <p className="mt-2 whitespace-pre-line break-words">{post.text}</p>
+                <p dir="auto" className="mt-2 whitespace-pre-line break-words">{post.text}</p>
                 {shown.length > 0 && (
                   <ul className="mt-3 space-y-3" data-post-pictures>
                     {shown.map((picture) => (

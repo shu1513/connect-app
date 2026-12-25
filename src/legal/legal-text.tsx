@@ -37,7 +37,9 @@ function Words({ parts }: { parts: Inline[] }) {
 
 export function LegalText({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="text-sm leading-relaxed">
+    // English on purpose, so from the left on every page (plans/171, part 6, rule 2): the whole legal pages, and the
+    // notices that stand inside a translated page (the identity check, the face check).
+    <div className="text-sm leading-relaxed" dir="ltr" lang="en">
       {blocks.map((block, index) => {
         if (block.t === "heading") {
           // The page draws the document's own title itself (level 1), above the lines about its version.

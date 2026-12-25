@@ -40,13 +40,13 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
   // A year in which she moved to another country says so, with the day (plans/83, part 2).
   const based = basedInLine(said, await movesInYear(user.id, year), language);
   const all = Array.from({ length: years.last - years.first + 1 }, (_, index) => years.last - index);
-  const cell = "border border-neutral-400 px-2 py-1 text-right tabular-nums";
-  const head = "border border-neutral-400 px-2 py-1 text-left align-bottom";
+  const cell = "border border-neutral-400 px-2 py-1 text-end tabular-nums";
+  const head = "border border-neutral-400 px-2 py-1 text-start align-bottom";
 
   // What each column means: folded on the screen, written out on a printed page (21 December 2026). One sentence
   // for each column, in the columns' order, and a last one for what no column holds.
   const columns = (
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+      <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
         {COLUMNS.map((column) => (
           <li key={column.key}>
             <Sentence parts={sentenceParts(said.means[column.key], meaningValues(said.means[column.key], STATEMENT_WORDS.means[column.key], language, words(language, "hosting").app.earnings), {}, language)} />
@@ -79,14 +79,14 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       <p className="mt-3 text-sm print:hidden">
         {said.year}{" "}
         {all.map((one) => (
-          <Link key={one} href={`/host/statement?year=${one}`} className={`mr-3 underline underline-offset-2 ${one === year ? "font-bold" : ""}`} aria-current={one === year ? "page" : undefined}>
+          <Link key={one} href={`/host/statement?year=${one}`} className={`me-3 underline underline-offset-2 ${one === year ? "font-bold" : ""}`} aria-current={one === year ? "page" : undefined}>
             {one}
           </Link>
         ))}
-        <a href={`/host/statement/csv?year=${year}`} className="ml-2 underline underline-offset-2" data-statement-file>
+        <a href={`/host/statement/csv?year=${year}`} className="ms-2 underline underline-offset-2" data-statement-file>
           {say(said.download, { year }, language)}
         </a>
-        <span className="ml-3 opacity-70">{said.keepCopy}</span>
+        <span className="ms-3 opacity-70">{said.keepCopy}</span>
       </p>
 
       <div className="mt-4 overflow-x-auto">
@@ -134,7 +134,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       </div>
 
       <h2 className="mt-6 text-lg font-semibold">{said.paidForHeading}</h2>
-      <ul className="mt-2 list-disc pl-5 text-sm">
+      <ul className="mt-2 list-disc ps-5 text-sm">
         {sourcesShown(statement).map((source) => (
           <li key={source} data-paid-by={source}>
             {paidRowSaid(said, source, formatMoney(statement.paidBy[source]), language)}

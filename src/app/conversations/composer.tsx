@@ -57,6 +57,7 @@ export function Composer({ conversationId, said, max, open }: { conversationId: 
       <label className="block">
         <span className="block font-semibold">{open ? said.label : said.kept}</span>
         <textarea
+          dir="auto"
           name="text"
           rows={3}
           maxLength={max}

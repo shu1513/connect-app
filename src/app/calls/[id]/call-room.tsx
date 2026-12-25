@@ -138,6 +138,7 @@ function AddTime(props: { said: MoreTimeSaid; fits: number; pricePer15Cents: num
         ) : (
           <span className="flex items-center gap-2 text-sm">
             <input
+              dir="ltr"
               type="number"
               inputMode="numeric"
               min={MIN_EXTENSION_MINUTES}
@@ -770,7 +771,7 @@ export function CallRoom(props: Props) {
         ) : (
           <p role="alert" className="text-red-600">
             {W.endFailed}{" "}
-            <button type="button" onClick={endNow} className="ml-2 rounded border border-red-600 px-3 py-1.5 text-sm">
+            <button type="button" onClick={endNow} className="ms-2 rounded border border-red-600 px-3 py-1.5 text-sm">
               {props.said.tryAgain}
             </button>
           </p>

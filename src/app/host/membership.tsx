@@ -88,7 +88,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
             </label>
             <label>
               {said.formPrice(regular)}
-              <input name="price" type="number" min={MEMBERSHIP.minPricePer15Cents / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
+              <input dir="ltr" name="price" type="number" min={MEMBERSHIP.minPricePer15Cents / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
             </label>
             <label>
               {said.formTime}
@@ -161,7 +161,7 @@ function Member({ member, said }: { member: HostMember; said: HostSaid }) {
     <li className="rounded border border-neutral-400 p-3 text-sm">
       <p className="font-medium">
         {member.name ?? said.aMember}
-        {member.paused && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{said.pausedMark}</span>}
+        {member.paused && <span className="ms-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{said.pausedMark}</span>}
       </p>
       <MemberDetails member={member} said={said} />
     </li>

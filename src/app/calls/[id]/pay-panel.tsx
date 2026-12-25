@@ -112,7 +112,7 @@ export function PayPanel(props: Props) {
   return (
     <section className="mt-6 max-w-xl rounded border border-neutral-400 p-4">
       <h2 className="text-lg font-semibold">{props.title}</h2>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+      <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
         {props.points.map((point, index) => (
           <li key={index}>{point.map((part, at) => (typeof part === "string" ? part : "bold" in part ? <strong key={at}>{part.bold}</strong> : <LocalTime key={at} iso={part.time} />))}</li>
         ))}

@@ -127,7 +127,7 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
                   {said.payNowButton}
                 </button>
                 {/* Not when the bank only wants an approval: the next step may then ask for no card at all. */}
-                {!toPay.needsAction && <span className="ml-2 opacity-70">{said.payNowSmall}</span>}
+                {!toPay.needsAction && <span className="ms-2 opacity-70">{said.payNowSmall}</span>}
               </form>
               <PaymentCheck membershipId={membership.id} monthId={toPay.id} said={check} />
             </>

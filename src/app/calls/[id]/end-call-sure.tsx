@@ -41,7 +41,7 @@ export function EndCallSure({ disabled, words, onYes }: { disabled: boolean; /**
       <dialog
         ref={box}
         aria-labelledby={`${id}-title`}
-        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-start text-base text-stone-900 shadow-2xl`}
         data-end-call-sure
       >
         <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
