@@ -90,6 +90,15 @@ export function nowBox(summary: AppBookSummary | null): { card: AppBookCard; not
   return { card, nothing: box.nothing as string, button: box.button as string, version: box.version as string };
 }
 /**
+ * The length of a call right now that has one, in words and in the reader's language, as the server wrote it
+ * ("30 minutes"). Null when it did not come: a server from before plans/171, piece 2j.
+ */
+export function nowLength(summary: AppBookSummary | null): string | null {
+  if (!summary || summary.kind !== "now") return null;
+  const length: unknown = summary.length;
+  return isText(length) && length.trim() !== "" ? length : null;
+}
+/**
  * What the app needs to show a bank's own step for a saved card, when the answer to a sending carries it: Stripe's
  * secret of a card set-up (never of a payment: nothing is held by it) and Stripe's public key. Null otherwise.
  */

@@ -1,9 +1,12 @@
 "use server";
 
 import { askNow, BookingError, requestWithKey } from "@/lib/booking/bookings";
-import { endedInBox } from "@/lib/booking/now-words";
+import { endedInBoxFor } from "@/lib/booking/now-said";
+import { viewerLanguage } from "@/lib/language";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /** What the box under "Available now" sends (now-box.tsx, request-form.tsx). Every part comes from the browser, and is read as such. */
 export type NowAsked = {
@@ -28,19 +31,24 @@ export type NowAnswer =
   /** `unsure`: it could not be told whether a request was made. The same press may then be tried again, and makes nothing twice. */
   | { ok: false; message: string; unsure: boolean };
 
-const UNSURE = "Something went wrong, and we could not tell whether your request was sent. Please try again.";
-
 /**
  * A customer asks a host who is available now for a call right away, from the box under "Available now" on her
  * page (plans/151-call-now-starts-at-accept.md, part 5). It answers the box, and leads nowhere by itself: a refusal
  * is shown where the person is. Pressing the box's button is the agreement about the card (there is no tick box),
  * so every request that arrives here carries it, with the version of the wording the box showed.
+ *
+ * What it answers with is said in the reader's language (plans/171, piece 2j): a refusal by its own sentence
+ * (`refusalSaid`: one of booking's that is not moved yet is shown as it comes, in English), and the reason a
+ * request ended with, which is kept in English, by the sentence the box has for it.
  */
 export async function makeNowRequest(asked: NowAsked): Promise<NowAnswer> {
   const user = await requireUser();
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   const profile = await publicProfile(text(asked?.handle));
-  if (!profile) return { ok: false, message: "This page is no longer available.", unsure: false };
+  const language = await viewerLanguage();
+  // (The request box under a chosen time says the same when her page is gone: the area "booking".)
+  if (!profile) return { ok: false, message: words(language, "booking").pageGone, unsure: false };
+  const UNSURE = words(language, "call-now").unsure;
 
   const requestKey = text(asked.requestKey);
   const length = Number(asked.length);
@@ -58,7 +66,7 @@ export async function makeNowRequest(asked: NowAsked): Promise<NowAnswer> {
       now: new Date(),
     });
     // It ended at its card (a prepaid card, a card that still owes, the host gone meanwhile): said in the box.
-    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "accepted") return { ok: false, message: endedInBox(booking.endedReason), unsure: false };
+    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "accepted") return { ok: false, message: endedInBoxFor(booking.endedReason, language), unsure: false };
     return { ok: true, bookingId: booking.id, clientSecret: booking.stage === "card" ? clientSecret : null, approve: booking.stage === "card" && Boolean(booking.stripePaymentMethodId) };
   } catch (error) {
     if (!(error instanceof BookingError)) console.error("[bookings] instant request failed", error);
@@ -69,14 +77,14 @@ export async function makeNowRequest(asked: NowAsked): Promise<NowAnswer> {
     );
     if (looked === "could not look") return { ok: false, message: UNSURE, unsure: true };
     const made = looked.made;
-    if (!made) return error instanceof BookingError ? { ok: false, message: error.message, unsure: false } : { ok: false, message: UNSURE, unsure: true };
+    if (!made) return error instanceof BookingError ? { ok: false, message: refusalSaid(error, language), unsure: false } : { ok: false, message: UNSURE, unsure: true };
     // Sent after all: its page shows the wait for the host's answer.
     if (made.stage === "waiting" || made.stage === "accepted") return { ok: true, bookingId: made.id, clientSecret: null };
     // Ended (the bank said no to the saved card, say): the reason, in the box.
-    if (made.stage !== "card") return { ok: false, message: error instanceof BookingError ? error.message : endedInBox(made.endedReason), unsure: false };
+    if (made.stage !== "card") return { ok: false, message: error instanceof BookingError ? refusalSaid(error, language) : endedInBoxFor(made.endedReason, language), unsure: false };
     // Still at its card. With a saved card the same press asks the same question again; with a card typed now its
     // own page has the card field.
-    if (made.stripePaymentMethodId) return { ok: false, message: error instanceof BookingError ? error.message : UNSURE, unsure: true };
+    if (made.stripePaymentMethodId) return { ok: false, message: error instanceof BookingError ? refusalSaid(error, language) : UNSURE, unsure: true };
     return { ok: true, bookingId: made.id, clientSecret: null };
   }
 }

@@ -21,7 +21,8 @@ import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { words } from "@/words/areas";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
+import { nowSaid } from "@/lib/booking/now-said";
+import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
@@ -121,8 +122,8 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
  *
  * `language`: the one the app asked in (plans/171, piece 2e). The page's own sentences are said in it: the links
  * to report and to block, the heading over her calendar and the notes in its place, her call lengths, and the box
- * of a time she keeps for the viewer. What other pieces of that plan own is English still: "Call now" and its
- * price, a membership, her posts and her introduction video, the box that asks before a block. So are `price` and
+ * of a time she keeps for the viewer, and "Call now" with its price (piece 2j). What other pieces of that plan own
+ * is English still: a membership, her posts and her introduction video, the box that asks before a block. So are `price` and
  * `callWords`, which only a copy of the app from before 14 December 2026 shows.
  */
 export async function hostPageFor(
@@ -137,6 +138,7 @@ export async function hostPageFor(
 ): Promise<AppHostPage | null> {
   const said = words(language, "host-page");
   const lengths = words(language, "lengths");
+  const callNow = nowSaid(language);
   /** One length as the app writes it: with its price in one line, the length alone, and the price alone. */
   const lengthLine = (minutes: number, pricePer15Cents: number) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents) });
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
@@ -233,7 +235,7 @@ export async function hostPageFor(
           // price by the minute, one button, in the website's own sentences. (`lengths` is then empty, so a copy of
           // the app from before this shows the box without a button.)
           ...(now.payAfter
-            ? { payAfter: { words: payAfterOffer(profile.displayName), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents))), button: NOW_WORDS.callNow } }
+            ? { payAfter: { words: payAfterOffer(profile.displayName, callNow), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)), "customer", callNow), button: callNow.now.callNow } }
             : {}),
         }
       : null,

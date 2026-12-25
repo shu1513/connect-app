@@ -27,6 +27,8 @@ import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
+// What a call asked for right now refuses with (plans/171, piece 2j): each a sentence of its own area, said in the reader's language by whoever catches it.
+import { NOW_REFUSALS, NOW_REFUSAL_VALUES } from "./now-refusal-words";
 import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
@@ -1074,7 +1076,7 @@ async function savedCardStepFor(found: Booking, customer: Person, now: Date): Pr
       .update(schema.bookings)
       .set({ stage: "ran_out", endedReason: CARD_NOT_CHECKED_REASON, endedAt: new Date(), ...(setupId ? { stripeSetupIntentId: setupId } : {}) })
       .where(and(eq(schema.bookings.id, booking.id), eq(schema.bookings.stage, "card")));
-    throw new BookingError(CARD_NOT_CHECKED);
+    throw new BookingError(NOW_REFUSALS.cardNotChecked);
   };
   let setup: Stripe.SetupIntent;
   try {

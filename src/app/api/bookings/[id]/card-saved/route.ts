@@ -1,5 +1,5 @@
 import { bookingFor, BookingError, finishCardStep } from "@/lib/booking/bookings";
-import { endedInBox } from "@/lib/booking/now-words";
+import { endedInBoxFor } from "@/lib/booking/now-said";
 import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -24,9 +24,9 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/bookings/[
   try {
     const booking = await finishCardStep({ bookingId: id, customerId: user.id, now: new Date(), live: true });
     // `ended`: a request that ended at its card (a prepaid card for a call now, say), as a sentence: the box of a
-    // call now says it in place and stays open (plans/151-call-now-starts-at-accept.md, part 5).
-    // (plans/171, piece 2j: the words of a call now that ended are moved with "Call now"; English until then.)
-    return Response.json({ stage: booking.stage, ...(booking.stage === "ran_out" ? { ended: endedInBox(booking.endedReason) } : {}) });
+    // call now says it in place and stays open (plans/151-call-now-starts-at-accept.md, part 5). In the reader's
+    // language (plans/171, piece 2j); what else this address answers with is English until booking's own refusals move.
+    return Response.json({ stage: booking.stage, ...(booking.stage === "ran_out" ? { ended: endedInBoxFor(booking.endedReason, await viewerLanguage()) } : {}) });
   } catch (error) {
     if (error instanceof BookingError) return Response.json({ error: refusalSaid(error, language) }, { status: 409 });
     console.error("[bookings] could not finish the card step", error);

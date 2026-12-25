@@ -20,7 +20,8 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
-import { NOW_WORDS } from "@/lib/booking/now-words";
+import { nowSaid } from "@/lib/booking/now-said";
+import { NOW_WORDS, askingSaid, nowWaitWords } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { requestSaid } from "@/lib/booking/request-said";
@@ -231,6 +232,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // A call asked for "now" that waits for its answer, read by its customer: the wait is counted down, from the
   // server's own clock (plans/45-phone-apps/11-available-now.md, decision 7).
   const asking = mine && waiting && booking.source === "now" && booking.respondBy !== null;
+  const nowWait = nowWaitWords(nowSaid(language), "app");
   // The card can be entered from the app while the card step is open, and, for a call asked for "now" (begun on the
   // website), only while "available now" is switched on for the apps. The request itself can always be read.
   // Past the card step's time the request is over, also in the moments before the helper has ended it.
@@ -293,9 +295,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           heading: null,
         }
       : null,
-    // (plans/171, part 2: the wait of a call asked for right now is moved by piece 2j.)
+    // The wait of a call asked for right now, in the asker's language (plans/171, piece 2j; only the asker waits so).
     countdown: asking
-      ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
+      ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: askingSaid(nowSaid(language), found.otherName ?? "the host"), before: nowWait.before, after: nowWait.after, up: nowWait.up, words: nowWait.keepOpen }
       : null,
     // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
     // No paragraph under a request that waits (plans/120, decision 26, the founder): the page before said it. The part stays for apps built before.

@@ -1145,6 +1145,8 @@ export type AppBookSummary =
       heading: AppHeading;
       title: string;
       minutes: number;
+      /** A call with a length: that length in words, in the asker's language ("30 minutes"). Not sent by a server from before plans/171, piece 2j. */
+      length?: string;
       /**
        * A call without a length that is paid for after the call (plans/85-call-now-pay-after.md): no length is
        * shown and none is sent with the request. `minutes` then only stands for the call's first part. `price` is

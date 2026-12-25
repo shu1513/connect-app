@@ -49,6 +49,8 @@ import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { REQUEST_PAGE_WORDS } from "@/lib/home/request-words";
 import { REQUEST_REFUSALS } from "@/lib/booking/request-refusals";
 import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -117,6 +119,10 @@ export const AREAS = {
   "request-refusals": REQUEST_REFUSALS,
   /** "My calendar" on the home page: its arrows, blocks, key, list view and box, and "Nothing booked this week" (piece 2d). The phone apps say it too. */
   "home-calendar": HOME_CALENDAR_WORDS,
+  /** "Call now", as a customer reads it: the button and the price on her page, the box, the points, the wait while it rings for her (piece 2j). Only the server says it. */
+  "call-now": CALL_NOW_WORDS,
+  /** What a person agrees to about the card by pressing "Call now" (piece 2j): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "now-card-terms": NOW_CARD_TERMS_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
