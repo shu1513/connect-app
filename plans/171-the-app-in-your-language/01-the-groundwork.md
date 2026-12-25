@@ -554,6 +554,21 @@ phone (the names in order), and a long password under the Hungarian button on al
 button). All tests, the language check and the tip check (`scripts/tip-check.ts`, because the account page's
 tip lines changed) pass.
 
+## The second read of pull request 641 (Claude's own, 24 December 2026)
+
+CodeRabbit did not read it: "Too many files", 287 against its limit of 100 (and its answer says the
+subscription is cancelled). So I read the whole change myself.
+
+- **The code** (seven files), line by line: the tip's three lines and the three places that say them; the
+  measured room for "Show"; the kept direction of a marked stretch; the link quoted on the account page; the
+  apps' list of bundled files and its test. Nothing further found.
+- **The translations** cannot be read by one reader who knows all 24 languages. What stands in for that:
+  Astra's read above (three areas whole in every language); the test of every file (blanks, plural forms,
+  marks); a scan for letters of a wrong script, straight quotation marks and glued blanks; and a scan for
+  sentences left word for word in English or of an odd length. That last scan showed only words that are the
+  same on purpose ("Email" in Italian, "Code" in French, "Hosting" in German) and three short Asian lines
+  that are right.
+
 ## Astra's read of piece 1c's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Six points; it found no copy of the app that breaks and no number whose plural form is wrong (it compared
