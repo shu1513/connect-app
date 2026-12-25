@@ -4,10 +4,16 @@
  * is read from where it is kept (the request for a "no", the proposal for proposed times and an invitation), never
  * from the message, whose words stay Creator Blvd's own. Each comes with the id of the request it belongs to: the
  * small "Report" beside it opens that request's report form, and the report copies the note.
+ *
+ * On a proposal's own page the line is said in the reader's language (plans/171, part 3, piece 3o; the area
+ * "host-requests"). Her words themselves are shown as she wrote them.
  */
 import "server-only";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { hostWroteSaid } from "@/lib/home/host-requests-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
 import { HOST_NOTE_WORDS } from "./host-note";
 import { proposalOfMessage } from "./proposals";
 
@@ -16,6 +22,7 @@ export type ShownHostNote = { words: string; bookingId: string };
 const DECLINED = /^declined:([0-9a-f-]{36}):customer$/;
 
 /** By message id: the host's note under that message, for the messages of this person that have one. */
+// plans/171, part 5. (Under a message from the app, which is English until then.)
 export async function hostNotesFor(customerId: string, messages: Array<{ id: string; key: string | null }>): Promise<Map<string, ShownHostNote>> {
   const declined = new Map<string, string>();
   const proposed = new Map<string, string>();
@@ -46,6 +53,6 @@ export async function hostNotesFor(customerId: string, messages: Array<{ id: str
 }
 
 /** The same for one proposal's own page: her note with these times, for the person who chooses. Null when she wrote none. */
-export function hostNoteOfProposal(proposal: { note: string | null; bookingId: string | null }, hostName: string): ShownHostNote | null {
-  return proposal.note && proposal.bookingId ? { words: HOST_NOTE_WORDS.wrote(hostName, proposal.note), bookingId: proposal.bookingId } : null;
+export function hostNoteOfProposal(proposal: { note: string | null; bookingId: string | null }, hostName: string, language: Language = ENGLISH): ShownHostNote | null {
+  return proposal.note && proposal.bookingId ? { words: hostWroteSaid(words(language, "host-requests"), hostName, proposal.note, language), bookingId: proposal.bookingId } : null;
 }

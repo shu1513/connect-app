@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AboutCustomer } from "@/components/about-customer";
 import { AddNote, LatestNote } from "@/components/latest-note";
 import { WeTalkedLines } from "@/components/we-talked";
+import { HOST_REQUESTS_WORDS, type HostRequestsWords } from "@/lib/home/host-requests-words";
 import { type CustomerDetails } from "@/lib/home/rules";
 import { ENGLISH } from "@/lib/home/languages";
 import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
@@ -25,8 +26,12 @@ import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/ho
  *
  * It draws what it is given and decides nothing: the server makes these details for the host of
  * the call only (src/lib/home/customer-details.ts), and a call without them draws nothing here.
+ *
+ * `said`: "ID confirmed", "My member" and "First call with me" as the page says them to its reader (the area
+ * "host-requests", which wrote them first; plans/171, part 3, piece 3o).
  */
-export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false, noteOpen = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean; noteOpen?: boolean }) {
+// plans/171, part 3: the pages that draw this (the home page and the box of one call on her calendar) hand `said` in with their own pieces (3r and 3s); until then it is English.
+export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false, noteOpen = false, said = HOST_REQUESTS_WORDS }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean; noteOpen?: boolean; said?: Pick<HostRequestsWords, "idConfirmed" | "myMember" | "firstCall"> }) {
   const first = about.callsBefore <= 0;
   const together = photosTogether(about.callsBefore, about.ownPhotoId, photoId);
   return (
@@ -41,13 +46,13 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
         <p className="mt-1 text-[#57534e]">
           {about.idConfirmed && (
             <span className="text-green-700" data-customer-id>
-              ID confirmed
+              {said.idConfirmed}
             </span>
           )}
           {about.idConfirmed && (about.member || first) && " · "}
-          {about.member && <span data-customer-member>My member</span>}
+          {about.member && <span data-customer-member>{said.myMember}</span>}
           {about.member && first && " · "}
-          {first && <span data-customer-before={0}>First call with me</span>}
+          {first && <span data-customer-before={0}>{said.firstCall}</span>}
         </p>
       )}
       {!first && (

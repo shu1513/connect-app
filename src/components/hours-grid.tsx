@@ -35,7 +35,8 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
-import { INVITE_HOURS_WORDS, missingInWeek } from "@/lib/home/invite-hours";
+import { missingInWeek } from "@/lib/home/invite-hours";
+import { type InviteHoursSaid, inviteLineSaid, inviteSendSaid } from "@/lib/home/invite-words";
 import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
@@ -110,8 +111,9 @@ export function HoursGrid({
    * The calendar stands in the box "Invite Sam" (plans/163-add-time-then-invite.md): her hours have no room for one
    * more member. One line says how much to add to her week (`week`: what it must hold in all, in minutes), and the
    * one button, "Save and invite Sam", is grey until that much is painted. `save` then saves and invites.
+   * `said`: those two lines as the page says them to its reader (plans/171, part 3, piece 3o).
    */
-  invite?: { name: string; week: number };
+  invite?: { name: string; week: number; said: InviteHoursSaid };
   /** What Save sends to, in place of the save of her hours page. */
   save?: (owner: string, set: HoursToSave) => Promise<HoursAnswer>;
   /** What she is taken for from now on, each with its break (plans/162): drawn grey, and an hour under it is not one to open. */
@@ -279,7 +281,7 @@ function Painter({
   onTouched,
   onSave,
 }: {
-  invite?: { name: string; week: number };
+  invite?: { name: string; week: number; said: InviteHoursSaid };
   waiting: Record<number, number>;
   taken: Array<{ startsAt: string; endsAt: string }>;
   land: boolean;
@@ -588,7 +590,7 @@ function Painter({
         // The box "Invite Sam" says one thing over the calendar: what to add. It counts down as she paints, and goes when it is enough.
         missing > 0 && (
           <p className="mt-2 font-semibold" role="status" data-invite-hours-line={missing}>
-            {INVITE_HOURS_WORDS.line(invite.name, missing)}
+            {inviteLineSaid(invite.said.words, invite.said.time, invite.name, missing, invite.said.language)}
           </p>
         )
       ) : (
@@ -820,7 +822,7 @@ function Painter({
         {/* In the box "Invite Sam" the one button saves and invites: always there, grey until she has painted enough. */}
         {invite && (
           <button type="button" className={`${warm.button} disabled:opacity-40`} disabled={pending || missing > 0} onClick={() => onSave(setOf(saved, draft))} data-invite-hours-send>
-            {pending ? GRID_WORDS.saving : INVITE_HOURS_WORDS.send(invite.name)}
+            {pending ? GRID_WORDS.saving : inviteSendSaid(invite.said.words, invite.name, invite.said.language)}
           </button>
         )}
         <button type="button" className={plainButton} onClick={() => openBox(firstToChange, null, { startMinute: 540, endMinute: 600, membersOnly: startMembers }, true)} data-hours-add>

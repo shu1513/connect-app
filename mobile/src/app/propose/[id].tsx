@@ -148,6 +148,8 @@ export default function ProposeScreen() {
       <Words soft>
         {screen.asked}
         {localTime(form.askedFor)}
+        {/* What follows the moment in a language that puts it first; a server from before piece 3o sends none. */}
+        {screen.askedAfter ?? ""}
       </Words>
       {problem ? <Notice>{problem}</Notice> : null}
       {times ? (

@@ -7,6 +7,8 @@
  * and checks the room again when it invites; this file only says what the screen shows meanwhile.
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
+import { INVITE_PAGE_WORDS, inviteLineSaid, inviteSendSaid, inviteTitleSaid } from "./invite-words";
+import { TIME_WORDS } from "./time-words";
 
 /** A whole week, in minutes: a host's members can never need more of her than this. */
 export const WHOLE_WEEK_MINUTES = 7 * 24 * 60;
@@ -40,25 +42,15 @@ export function missingInWeek(weekNeeded: number, weekly: ReadonlyArray<{ weekda
   return Math.max(0, weekNeeded - weekMinutes(weekly));
 }
 
-/** 30 → "30 more minutes", 60 → "1 more hour", 90 → "1 more hour and 30 minutes". */
-export function moreWords(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const m = `${rest} ${rest === 1 ? "minute" : "minutes"}`;
-  if (hours === 0) return `${rest} more ${rest === 1 ? "minute" : "minutes"}`;
-  const h = `${hours} more ${hours === 1 ? "hour" : "hours"}`;
-  return rest === 0 ? h : `${h} and ${m}`;
-}
-
+/**
+ * The box's sentences in English, in the form they had before the box could be said in a language, for the check
+ * scripts. The box and the app's screen read the area "invite" in the reader's language (./invite-words.ts;
+ * plans/171, part 3, piece 3o), and what the server refuses with is the area "invite-refusals". Never listed as an
+ * area: it holds functions.
+ */
 export const INVITE_HOURS_WORDS = {
-  title: (name: string) => `Invite ${name}`,
+  title: (name: string) => inviteTitleSaid(INVITE_PAGE_WORDS, name, "en"),
   /** The one line over the calendar, while something is missing (the founder's words, 22 December 2026). */
-  line: (name: string, missingMinutes: number) => `To invite ${name}, add ${moreWords(missingMinutes)} to your week.`,
-  send: (name: string) => `Save and invite ${name}`,
-  close: "Close",
-  /** What she changed would leave her members too little time: nothing was saved (the step for her members is on her hours page). */
-  tooLittle: "That would leave too little time for your members. Nothing was saved.",
-  notSent: "That could not be sent. Check your connection, then try again.",
-  leave: "Leave without inviting?",
-  leaveAsk: "The time you marked will be lost.",
+  line: (name: string, missingMinutes: number) => inviteLineSaid(INVITE_PAGE_WORDS, TIME_WORDS, name, missingMinutes, "en"),
+  send: (name: string) => inviteSendSaid(INVITE_PAGE_WORDS, name, "en"),
 } as const;

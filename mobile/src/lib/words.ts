@@ -39,6 +39,8 @@ import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
 import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
+import { HOST_REQUESTS_WORDS } from "../../../src/lib/home/host-requests-words";
+import { INVITE_PAGE_WORDS } from "../../../src/lib/home/invite-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -96,6 +98,10 @@ export const APP_AREAS = {
   "id-check": ID_CHECK_WORDS,
   /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** "Requests for calls" (piece 3o): the same. The server sends most of it with the list; the app says from here what it says by itself ("Answer by …", "ID confirmed", "3 calls before, the last on …"). The question before she accepts and what a step is refused with are the server's to say, each in an area of its own, and are not carried here. */
+  "host-requests": HOST_REQUESTS_WORDS,
+  /** Inviting a person (piece 3o): the same. The app says from here the screen "Invite Sam" with the calendar of her hours; the invitation after a request comes from the server. */
+  invite: INVITE_PAGE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

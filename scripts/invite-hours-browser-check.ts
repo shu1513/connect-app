@@ -110,6 +110,7 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   const { INVITE_HOURS_WORDS } = await import("../src/lib/home/invite-hours");
+  const { INVITE_REFUSALS } = await import("../src/lib/booking/invite-refusals");
   const { CONTACTS_WORDS } = await import("../src/lib/people/people-words");
   const { GRID_WORDS } = await import("../src/lib/home/hours-draft");
   const { setSwitches } = await import("../src/lib/safety/switches");
@@ -416,7 +417,7 @@ async function main() {
     const all = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maya.id));
     const weekBefore = await week();
     reply = await asApp(danaStep, maya.jar, { hours: { remove: all.map((one) => one.id), add: [], dates: [] } });
-    check("taking hours away so that her members no longer fit is one sentence, and nothing is saved", refusal(reply) === "not_valid" && sentence(reply) === INVITE_HOURS_WORDS.tooLittle && (await week()) === weekBefore && (await invitedOf(dana.id)) === 0, `${refusal(reply)} ${sentence(reply)}`);
+    check("taking hours away so that her members no longer fit is one sentence, and nothing is saved", refusal(reply) === "not_valid" && sentence(reply) === INVITE_REFUSALS.tooLittle && (await week()) === weekBefore && (await invitedOf(dana.id)) === 0, `${refusal(reply)} ${sentence(reply)}`);
     // From the screen after a call: ten more hours on Friday, and Dana is invited.
     reply = await asApp(danaStep, maya.jar, { hours: { remove: [], add: [{ weekday: 5, startMinute: 0, endMinute: 600, membersOnly: false }], dates: [] } });
     check("from the screen after a call: her hours are saved and the call's customer is invited", reply.status === 200 && (reply.json as { notice?: string }).notice === CONTACTS_WORDS.invited && (await week()).includes("5:0-600") && (await invitedOf(dana.id)) === 1, `${reply.status} ${sentence(reply)}`);

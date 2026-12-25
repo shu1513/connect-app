@@ -7,6 +7,7 @@ import { ENGLISH } from "../../../src/lib/home/languages";
 import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords } from "../../../src/lib/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { useWords } from "@/lib/language";
 import { isNoteSaved } from "@/lib/book-rules";
 import { Button, Notice, TextLink, useKeepInSight } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -72,6 +73,8 @@ export function NotePage({
   onStored?: (hasNote: boolean) => void;
 }) {
   const colors = useColors();
+  // The one sentence here that is the words of "Requests for calls" (plans/171, part 3, piece 3o); the page's own are moved later, as the mark above says.
+  const showStored = useWords("host-requests").noteShowStored;
   const [value, setValue] = useState(note.text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(note.text ? "saved" : "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -295,7 +298,7 @@ export function NotePage({
       ) : null}
       {room <= SAY_ROOM_LEFT_FROM ? <Text style={[styles.small, { color: colors.soft }]}>{NOTE_PAGE_WORDS.left(Math.max(0, room))}</Text> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      {refused ? <Button label="Show the note as it is stored now" kind="plain" onPress={takeStored} /> : null}
+      {refused ? <Button label={showStored} kind="plain" onPress={takeStored} /> : null}
     </View>
   );
 }

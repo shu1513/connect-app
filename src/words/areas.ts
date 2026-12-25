@@ -82,6 +82,10 @@ import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
 import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
 import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
+import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
+import { HOST_REQUEST_TERMS } from "@/lib/booking/host-request-terms";
+import { INVITE_PAGE_WORDS } from "@/lib/home/invite-words";
+import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -222,6 +226,14 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** "Requests for calls": the list of the requests a host has to answer, what she reads about the person who asks, the box "Decline" opens, and her own words with a "no" or with times she proposes (piece 3o). Its buttons "Accept" and "Decline" are the words of more time (the area "more-time"). The phone apps say it too. */
+  "host-requests": HOST_REQUESTS_WORDS,
+  /** The question a host is asked before she accepts a request, with the call's length, time and price, which she agrees to with a press (piece 3o): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-request-terms": HOST_REQUEST_TERMS,
+  /** Inviting a person: "Earlier requests" and the invitation after a request that ended, for the host who sends it and the person who is invited, and the box "Invite Sam" with the calendar of her hours (piece 3o). The phone apps say it too. */
+  invite: INVITE_PAGE_WORDS,
+  /** What the server refuses with when a host proposes or invites under a time zone her calendar no longer has, when a person can no longer be invited, and when the hours she painted to invite would leave her members too little time (piece 3o). Only the server says it. */
+  "invite-refusals": INVITE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
