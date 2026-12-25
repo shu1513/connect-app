@@ -112,7 +112,7 @@ async function main() {
     check("Hana is now among the hosts people are shown", (await hostsWhoFit(null)).includes(hana.id));
     const hanaEmails = await emailsTo(hana.email);
     check("Hana got one email, labelled by her account", hanaEmails.length === 1 && hanaEmails[0].dedupeKey === payoutsReadyKey(hanaAccount), hanaEmails.map((one) => one.dedupeKey));
-    check("it says her account is ready and her hours are live, and leads to her page", hanaEmails[0]?.subject === "Your payout account is ready" && hanaEmails[0]?.body.startsWith("Hi Hana,\n\nYour payout account is ready. Your available hours are now live.\n\n") && hanaEmails[0]?.body.endsWith(`/h/${hana.handle}`), hanaEmails[0]?.body);
+    check("it says her account is ready and her hours are live, and leads to her page", hanaEmails[0]?.subject === "You can now receive payments" && hanaEmails[0]?.body.startsWith("Hi Hana,\n\nYou can now receive payments. Your available hours are now live.\n\n") && hanaEmails[0]?.body.endsWith(`/h/${hana.handle}`), hanaEmails[0]?.body);
     check("the last look before sending lets it go", (await payoutsReadyEmailProblem(hanaEmails[0])) === null);
     const mayaNow = await settingsOf(maya.id);
     check("Maya's unfinished account is not ready, the look is written down, and she got no email", mayaNow.payoutsReady === false && mayaNow.payoutsCheckedAt !== null && mayaNow.payoutsReadyFirstAt === null && (await emailsTo(maya.email)).length === 0, mayaNow);
@@ -148,7 +148,7 @@ async function main() {
     await db.update(schema.hostSettings).set({ stripeAccountId: hanaAccount, payoutsReady: false, payoutsCheckedAt: null, payoutsReadyFirstAt: null }).where(eq(schema.hostSettings.userId, hana.id));
     await round(new Date(), [hana.id]);
     const plain = await emailsTo(hana.email);
-    check("one email, without the sentence about her hours, leading to her Hosting page", plain.length === 1 && plain[0].body.startsWith("Hi Hana,\n\nYour payout account is ready.\n\n") && plain[0].body.endsWith("/host"), plain[0]?.body);
+    check("one email, without the sentence about her hours, leading to her Hosting page", plain.length === 1 && plain[0].body.startsWith("Hi Hana,\n\nYou can now receive payments.\n\n") && plain[0].body.endsWith("/host"), plain[0]?.body);
 
     console.log("\n8. With the founder's switch \"No new requests for calls\" on, her hours are not called live");
     const [before] = await db.select({ requestsOff: schema.siteSwitches.requestsOff }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
@@ -164,7 +164,7 @@ async function main() {
       else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
     }
     const switched = await emailsTo(hana.email);
-    check("she has hours, but the email says only that her account is ready", switched.length === 1 && switched[0].body.startsWith("Hi Hana,\n\nYour payout account is ready.\n\n") && switched[0].body.endsWith("/host"), switched[0]?.body);
+    check("she has hours, but the email says only that her account is ready", switched.length === 1 && switched[0].body.startsWith("Hi Hana,\n\nYou can now receive payments.\n\n") && switched[0].body.endsWith("/host"), switched[0]?.body);
 
   } finally {
     await db.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, people.map((one) => one.email)));

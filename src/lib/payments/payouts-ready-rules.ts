@@ -41,10 +41,10 @@ export function readPayoutsReadyKey(key: string): { accountId: string } | null {
 }
 
 /**
- * The email. It says her hours are live only when they are: her page can be found and has hours open to everyone.
+ * The email. The sentence is the founder's (24 December 2026). It says her hours are live only when they are: her page can be found and has hours open to everyone.
  * Otherwise it says only that the account is ready, and leads to her Hosting page.
  */
 export function payoutsReadyWords(facts: { name: string; hoursLive: boolean; pageLink: string; hostingLink: string }): { subject: string; text: string } {
-  const lines = facts.hoursLive ? ["Your payout account is ready. Your available hours are now live.", "", facts.pageLink] : ["Your payout account is ready.", "", facts.hostingLink];
-  return { subject: "Your payout account is ready", text: [`Hi ${facts.name},`, "", ...lines].join("\n") };
+  const lines = facts.hoursLive ? ["You can now receive payments. Your available hours are now live.", "", facts.pageLink] : ["You can now receive payments.", "", facts.hostingLink];
+  return { subject: "You can now receive payments", text: [`Hi ${facts.name},`, "", ...lines].join("\n") };
 }

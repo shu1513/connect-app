@@ -24875,7 +24875,8 @@ payout setup" (`host_settings.payout_setup_at`), hourly up to a month, daily aft
 one asked longest ago first; a question that fails sends that host to the back of the line. The answer is written by
 `refreshPayoutsReady` as always. That function now also marks the first time an account is found ready
 (`host_settings.payouts_ready_first_at`), and when the helper is the one that finds it, her one email is written in
-that same database step ("Your payout account is ready. Your available hours are now live." with her page's web
+that same database step ("You can now receive payments. Your available hours are now live." (the first sentence is
+the founder's, changed the same day from my "Your payout account is ready.") with her page's web
 address; without the second sentence, and with her Hosting page's address, when her page cannot be found, has no hours
 open to everyone, is paused, or the founder's switch "No new requests for calls" is on). At sending it is held back
 when the account is no longer hers, is no longer ready, or her account here is closed. Accounts ready before this part
