@@ -36,11 +36,11 @@ export function typedClockWords(typed: string, end = false): string {
 export const CALENDAR_WORDS = {
   /**
    * The page of her hours: "Available hours" since the founder renamed it (7 December 2026, plans/94); before that "Hours and
-   * time off". "Your calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S).
+   * time off". "My calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S).
    * (The page's opening sentence went with the old name: the phone app is sent an empty `intro`.)
    */
   title: "Available hours",
-  hoursTitle: "Your weekly hours",
+  hoursTitle: "My weekly hours",
   noHours: "You have no hours yet, so nobody can book you.",
   membersOnly: "Members only",
   remove: "Remove",
@@ -53,10 +53,10 @@ export const CALENDAR_WORDS = {
   midnight: 'To end at midnight, enter 00:00 as the "to" time.',
   membersHint:
     'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
-  ownTitle: "Taken by your own bookings",
+  ownTitle: "Taken by my own bookings",
   offTitle: "Time off",
   addOff: "Add time off",
-  choicesTitle: "Your choices",
+  choicesTitle: "My choices",
   zoneLabel: "Calendar time zone",
   /**
    * Her call lengths (plans/146-three-typed-call-lengths.md): one to three, each typed as minutes, with the price of
@@ -73,7 +73,7 @@ export const CALENDAR_WORDS = {
   longest: "Longest call",
   // (Until 18 December 2026 this was "Shortest notice" with a grey sentence under it. The founder: a heading that says it, and no sentence. The grey sentences under the time zone, the break, "Time off" and her own bookings went the same day.)
   noticeLabel: "How soon before a call it can be booked",
-  horizonLabel: "How far ahead you can be booked",
+  horizonLabel: "How far ahead I can be booked",
   breakLabel: "Break after each call",
 
   // What the forms answer.
@@ -139,7 +139,7 @@ const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** The step for a cut in hours: what happens to her members. */
 export const CUT_WORDS = {
-  title: "Fewer hours: what happens to your members",
+  title: "Fewer hours: what happens to my members",
   heading: "Choose for each member",
   allFit: "Everyone still fits. You can keep them all.",
   notAllFit: 'Your newest members start on "Pause". Change it as you like. The members you keep must fit in your new hours.',

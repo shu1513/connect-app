@@ -11,7 +11,7 @@ describe("where a host's payout account stands, as the website and the app both 
     expect(PAYOUT_WORDS.notStarted).toBe("To host paid calls, set up a payout account. Stripe collects your identity and bank details on its own secure pages; we never see them.");
     expect(PAYOUT_WORDS.lastKnown).toBe("We could not check your payout account with Stripe just now. What is shown here is what we last knew.");
     expect(PAYOUT_WORDS.off).toBe("Paid calls are switched off because Stripe is not set up.");
-    expect([PAYOUT_WORDS.setUp, PAYOUT_WORDS.goOn, PAYOUT_WORDS.update]).toEqual(["Set up payouts", "Continue payout setup", "Update your payout details at Stripe"]);
+    expect([PAYOUT_WORDS.setUp, PAYOUT_WORDS.goOn, PAYOUT_WORDS.update]).toEqual(["Set up payouts", "Continue payout setup", "Update my payout details at Stripe"]);
   });
 
   it("is only about the account: nothing about earnings, collecting them, the fee, a project, a contribution or a tip", () => {

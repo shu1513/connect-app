@@ -110,7 +110,7 @@ export const BECOME = {
   /** The same for someone who is signed in already and has no host profile yet. */
   afterMember: (names: string) => `You fill in your host profile. Then you connect your ${names} account, so followers know the page is really yours.`,
 
-  // (What "Create your account" says to a person on her way to the Hosting page is with that page's own sentences: `hostingNext`, src/lib/home/sign-in-words.ts.)
+  // (What "Create my account" says to a person on her way to the Hosting page is with that page's own sentences: `hostingNext`, src/lib/home/sign-in-words.ts.)
 } as const;
 
 /**
@@ -123,5 +123,5 @@ export function countriesLine(countries: readonly HostCountry[]): string {
   return `${[...home, ...others].map((country) => country.name).join(", ")}.`;
 }
 
-/** Whether a page a person is carried to after signing up is the Hosting page: then "Create your account" says what comes next. */
+/** Whether a page a person is carried to after signing up is the Hosting page: then "Create my account" says what comes next. */
 export const leadsToHosting = (next: string) => next === HOSTING;

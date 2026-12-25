@@ -83,7 +83,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
           </Text>
           <Text style={[styles.small, { color: colors.soft }]}>
             {call.payment}
-            {(call.sayHosting ?? call.hosting) ? " · You host this call" : ""}
+            {(call.sayHosting ?? call.hosting) ? " · I host this call" : ""}
           </Text>
         </View>
       </View>

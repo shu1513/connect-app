@@ -651,7 +651,7 @@ async function main() {
           const box = withPost.text.match(/<section[^>]*data-home-feed[\s\S]*?<\/section>/)?.[0] ?? "";
           const cards = [...box.matchAll(/<li[^>]*data-feed-post="[^"]*"[^>]*>/g)].map((m) => m[0]);
           check("the home page's feed holds the suggested host's new video, marked \"Suggested\"", cards.length === 1 && cards[0].includes(`data-feed-host="${david.handle}"`) && cards[0].includes("data-feed-suggested") && words(box).includes("Suggested") && words(box).includes(`Suggested video ${RUN}`), `${cards.length} card(s): ${cards.join(" ").slice(0, 200)}`);
-          check("with nothing new from the host they follow, the box is named for suggested hosts", words(box).includes("New from hosts you might like") && !words(box).includes("New from your hosts"));
+          check("with nothing new from the host they follow, the box is named for suggested hosts", words(box).includes("New from hosts I might like") && !words(box).includes("New from my hosts"));
           check("a suggested post in the feed does not count as the host's card having been seen", (await written(row.id)).shows.every((s) => s.seenAt === null));
           check("and nothing about it says why she is suggested", !/\b\d+ (people|followers?)\b/i.test(words(box)));
         } finally {

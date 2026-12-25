@@ -8,7 +8,7 @@
  */
 import { moneyText } from "./money";
 
-/** How often and when two people have talked, as it is handed to a page: by the rule of "People you have talked to". */
+/** How often and when two people have talked, as it is handed to a page: by the rule of "People I have talked to". */
 export type Talked = {
   /** The calls the two really had. */
   times: number;
@@ -107,7 +107,7 @@ export const personPage = (personId: string): string => `/contacts/${encodeURICo
 export const pageWords = (name: string): string => `${name}'s page`;
 
 /**
- * A person's row on "People you have talked to" (rule 18): "Talked 7 times", and where they stand with her
+ * A person's row on "People I have talked to" (rule 18): "Talked 7 times", and where they stand with her
  * membership in a word or two, when there is something between the two: "Talked 7 times · Member".
  */
 export function rowWords(times: number, standing: string | null): string {

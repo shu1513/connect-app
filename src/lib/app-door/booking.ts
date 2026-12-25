@@ -248,7 +248,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     card: atCard
       ? {
           title: REQUEST_WORDS.cardTitle,
-          // No sentence under "Your card" (plans/120, decision 22). The field stays, empty, for an app built before.
+          // No sentence under "My card" (plans/120, decision 22). The field stays, empty, for an app built before.
           words: "",
           // For a time the host kept, saving the card books the call: nothing is sent for an answer.
           button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,

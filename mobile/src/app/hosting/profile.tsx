@@ -98,7 +98,7 @@ export default function HostProfileScreen() {
   if (done) {
     return (
       <Page>
-        <Title>Your host profile</Title>
+        <Title>My host profile</Title>
         <Notice>{done}</Notice>
         <Button label="Back to Hosting" onPress={back} />
       </Page>
@@ -108,7 +108,7 @@ export default function HostProfileScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Your host profile</Title>
+        <Title>My host profile</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read(true)} /> : <Loading />}
       </Page>
@@ -201,7 +201,7 @@ export default function HostProfileScreen() {
   return (
     <Page said={said}>
       <BackLink onBack={back} />
-      <Title>Your host profile</Title>
+      <Title>My host profile</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {applying ? <Words soft>{rules.intro}</Words> : null}
@@ -211,12 +211,12 @@ export default function HostProfileScreen() {
 
       {applying ? (
         <>
-          <Field label="Handle (the address of your page: /h/your_handle)" value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Handle (the address of my page: /h/my_handle)" value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
           <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
         <>
-          <Words soft>{`Your ${APP_NAME} address: /h/`}{page.profile?.handle}. It cannot be changed.</Words>
+          <Words soft>{`My ${APP_NAME} address: /h/`}{page.profile?.handle}. It cannot be changed.</Words>
           <Card>
             <Heading>Based in: {page.profile?.country}</Heading>
             {countryChange ? (
@@ -280,10 +280,10 @@ export default function HostProfileScreen() {
         </>
       )}
 
-      <Field label={`About you (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
+      <Field label={`About me (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
 
       <Card>
-        <Heading>Languages you can hold a call in</Heading>
+        <Heading>Languages I can hold a call in</Heading>
         <Words>{form.languages.length > 0 ? form.languages.map((code) => labelOf(rules.languages, code)).join(", ") : rules.languagesNone}</Words>
         <TextLink label={open === "languages" ? "Close the list" : `Choose (up to ${rules.languagesMost})`} onPress={() => setOpen(open === "languages" ? null : "languages")} />
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
@@ -297,7 +297,7 @@ export default function HostProfileScreen() {
       {applying ? (
         <Card>
           <Heading>Where are you based?</Heading>
-          <Words>{form.country ? labelOf(rules.countries, form.country) : "Choose your country"}</Words>
+          <Words>{form.country ? labelOf(rules.countries, form.country) : "Choose my country"}</Words>
           <TextLink label={open === "countries" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "countries" ? null : "countries")} />
           {open === "countries"
             ? rules.countries.map((one) => (

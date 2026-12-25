@@ -5,7 +5,7 @@ import { APP_NAME } from "../../../src/lib/home/app-name";
 const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
 const UNREACHABLE = `Cannot reach ${APP_NAME}. Check your connection and try again.`;
 const list = (over: Partial<AppOwedList> = {}): AppOwedList => ({
-  title: "Money you owe back, or that was taken back",
+  title: "Money I owe back, or that was taken back",
   entries: [{ id: ID, words: [`$12.38 is owed back: you had collected your share of a payment that ${APP_NAME} then refunded. ${APP_NAME} asks Stripe to take it from your Stripe balance from `, { time: "2026-12-14T18:00:00.000Z" }, "."], read: "Read about this" }],
   ...over,
 });

@@ -352,10 +352,10 @@ async function main() {
 
       check("she finishes the step, with what the page carried", (await welcome(petra, got.html)) === "done");
       got = await page(petras, "/account");
-      check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Dein Konto", "Deine Angaben", "Dein Name", "Zeitzone", "Speichern", "Deine Bewertungen", "Dein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
+      check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Mein Konto", "Meine Angaben", "Name", "Zeitzone", "Speichern", "Meine Bewertungen", "Mein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
       // (From the page's own title on: the bar on top moves in part 4 of the plan. The photo part and the names of the time zones move with the pages that share them.)
-      const own = got.said.slice(got.said.indexOf("Dein Konto Deine Angaben"));
-      const left = ["Your account", "Your details", "Change password", "Notifications", "Your ratings", "Your ID", "Save", "Time zone", "Sign out", "Hosting", "Password"].filter((piece) => own.includes(piece));
+      const own = got.said.slice(got.said.indexOf("Mein Konto Meine Angaben"));
+      const left = ["My account", "My details", "Change password", "Notifications", "My ratings", "My ID", "Save", "Time zone", "Sign out", "Hosting", "Password"].filter((piece) => own.includes(piece));
       check("nothing of the page's own sentences is left in English", own.length > 500 && left.length === 0, left.join(" | "));
       check("the \"Language\" row: \"Deutsch\", and the way to the page \"Language\", which leads back to the row", /data-account-language="de"/.test(got.html) && /<span lang="de">Deutsch<\/span>/.test(got.html) && got.html.includes('href="/language?next=%2Faccount%23language"') && got.said.includes("Sprache") && got.said.includes("Ändern"), "");
       got = await page(petras, "/account?notice=saved");
@@ -378,13 +378,13 @@ async function main() {
       check("an English browser: the welcome step word for word as before, with the same three links", got.said.includes("One last step") && got.said.includes("Welcome, Language olaf. Your email address is confirmed.") && english === 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.' && linksOf(englishDrawn).join(" | ") === dueLinks.join(" | "), english);
       check("he finishes the step, with what the page carried", (await welcome(olaf, got.html)) === "done");
       got = await page(olafs, "/account");
-      check("his account page is in English, and has the \"Language\" row while a language is open", got.said.includes("Your account") && got.said.includes("Change password") && /data-account-language="en"/.test(got.html) && /<span lang="en">English<\/span>/.test(got.html), `${got.status} ${got.to}`);
+      check("his account page is in English, and has the \"Language\" row while a language is open", got.said.includes("My account") && got.said.includes("Change password") && /data-account-language="en"/.test(got.html) && /<span lang="en">English<\/span>/.test(got.html), `${got.status} ${got.to}`);
 
       await setSwitches({ openLanguages: [] });
       got = await page(olafs, "/account");
       check("with no language open there is no \"Language\" row", got.status === 200 && !got.html.includes("data-account-language"), "");
       got = await page(petras, "/account");
-      check("and Petra's page is in English again, at once", got.said.includes("Your account") && !got.said.includes("Dein Konto") && !got.html.includes("data-account-language"), "");
+      check("and Petra's page is in English again, at once", got.said.includes("My account") && !got.said.includes("Mein Konto") && !got.html.includes("data-account-language"), "");
       console.log("\n9. What the phone app is answered (piece 1c): the opening answer, sign-up, the welcome step, the Account screen, choosing a language");
       const { SIGN_IN_HEADER } = await import("../src/lib/app-door/rules");
       const { agreementPieces } = await import("../src/lib/home/welcome-words");
@@ -465,11 +465,11 @@ async function main() {
       // Her Account screen.
       app = await asApp(ritas, "account", { language: GERMAN_PHONE });
       const screen = app.json ?? {};
-      check("the Account screen in German: every sentence of the account page's own", app.status === 200 && screen.details?.title === "Deine Angaben" && screen.details?.save === "Speichern" && screen.identity?.words?.startsWith("Nicht bestätigt.") && screen.password?.button === "Passwort ändern" && screen.blocked?.unblock === "Blockierung aufheben" && screen.close === `Um dein Konto zu schließen, schreibe an ${SUPPORT_EMAIL}.`, JSON.stringify([screen.details?.title, screen.identity?.words, screen.password?.button, screen.close]));
-      const englishLeft = ["Your details", "Your name", "Save", "Your ratings", "Your ID", "Change password", "Notifications", "People you have blocked", "To close your account", "Not confirmed", "Email me"].filter((piece) => JSON.stringify(screen).includes(piece));
+      check("the Account screen in German: every sentence of the account page's own", app.status === 200 && screen.details?.title === "Meine Angaben" && screen.details?.save === "Speichern" && screen.identity?.words?.startsWith("Nicht bestätigt.") && screen.password?.button === "Passwort ändern" && screen.blocked?.unblock === "Blockierung aufheben" && screen.close === `Um dein Konto zu schließen, schreibe an ${SUPPORT_EMAIL}.`, JSON.stringify([screen.details?.title, screen.identity?.words, screen.password?.button, screen.close]));
+      const englishLeft = ["My details", "Save", "My ratings", "My ID", "Change password", "Notifications", "People I have blocked", "To close your account", "Not confirmed", "Email me"].filter((piece) => JSON.stringify(screen).includes(piece));
       check("none of those sentences is left in English", englishLeft.length === 0, englishLeft.join(" | "));
       check("the \"Language\" row: its name, \"Deutsch\", and \"Change\", all in German", same(screen.language, { title: "Sprache", name: "Deutsch", change: "Ändern" }), JSON.stringify(screen.language));
-      check("the photo card's name too, as the website's heading over the same part", screen.photo?.title === "Dein Foto", String(screen.photo?.title));
+      check("the photo card's name too, as the website's heading over the same part", screen.photo?.title === "Mein Foto", String(screen.photo?.title));
       app = await asApp(ritas, "account/reminders", { language: GERMAN_PHONE, body: { on: true } });
       check("a step answers in German", app.status === 200 && app.json?.said === "Deine Auswahl für Benachrichtigungen wurde gespeichert.", app.json?.said);
       app = await asApp(ritas, "account/details", { language: GERMAN_PHONE, body: { name: "R", timeZone: "Europe/Berlin" } });
@@ -477,7 +477,7 @@ async function main() {
       app = await asApp(ritas, "account/nothing-like-this", { language: GERMAN_PHONE, body: {} });
       check("a step that does not exist: \"Not found.\" in German", app.status === 404 && app.json?.error?.message === "Nicht gefunden.", app.json?.error?.message);
       app = await asApp(ritas, "account");
-      check("the same account, asked by a copy of the app that names no language: English, with the row", app.json?.details?.title === "Your details" && app.json?.photo?.title === "Your photo" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
+      check("the same account, asked by a copy of the app that names no language: English, with the row", app.json?.details?.title === "My details" && app.json?.photo?.title === "My photo" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
 
       // The "Language" screen.
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE });
@@ -491,7 +491,7 @@ async function main() {
       app = await asApp(ritas, "start", { language: GERMAN_PHONE });
       check("from then on the opening answer says English, whatever the phone says", app.json?.language === "en" && app.json?.me?.id === rita, app.json?.language);
       app = await asApp(ritas, "account", { language: GERMAN_PHONE });
-      check("and her Account screen is in English, with the row still there", app.json?.details?.title === "Your details" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
+      check("and her Account screen is in English, with the row still there", app.json?.details?.title === "My details" && same(app.json?.language, { title: "Language", name: "English", change: "Change" }), JSON.stringify(app.json?.language));
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
       check("she chooses German again", app.json?.language === "de" && (await keptOf(rita)) === "de true", await keptOf(rita));
 
@@ -510,7 +510,7 @@ async function main() {
       app = await asApp(ritas, "start", { language: GERMAN_PHONE });
       check("German closed again: the opening answer says English, also to someone who chose German", app.json?.language === "en", app.json?.language);
       app = await asApp(ritas, "account", { language: GERMAN_PHONE });
-      check("her Account screen in English, word for word, and without the \"Language\" row", app.json?.details?.title === "Your details" && app.json?.close === `To close your account, write to ${SUPPORT_EMAIL}.` && app.json?.language === undefined, JSON.stringify(app.json?.language));
+      check("her Account screen in English, word for word, and without the \"Language\" row", app.json?.details?.title === "My details" && app.json?.close === `To close your account, write to ${SUPPORT_EMAIL}.` && app.json?.language === undefined, JSON.stringify(app.json?.language));
       app = await asApp(ritas, "account/language", { language: GERMAN_PHONE, body: { language: "de" } });
       check("and German cannot be chosen", app.status === 400 && app.json?.error?.message === "That could not be used. Please try again.", app.json?.error?.message);
       // Nor English: while nothing is open nobody's account is marked as having chosen English, or the day German

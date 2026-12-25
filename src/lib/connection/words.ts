@@ -18,7 +18,7 @@ const TESTING = "Testing your connection… This takes about 12 seconds. You do 
 export function checkWords(where: "website" | "app"): { start: string; startSmall: string; testing: string; again: string } {
   const app = where === "app";
   return {
-    start: "Test your connection",
+    start: "Test my connection",
     startSmall: app
       ? `About 12 seconds. The check sends your camera's picture to the video service. Nobody sees it, and ${APP_NAME} does not keep it. Your microphone is not used.`
       : "",

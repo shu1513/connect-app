@@ -4,7 +4,7 @@
  *
  * Who gets what is decided here, on the server, and nowhere else: the details are made for the
  * calls the database says this person hosts, and only those calls are in the answer. How a row
- * looks ("You host this call") never decides it.
+ * looks ("I host this call") never decides it.
  *
  * Nothing at all about a customer while either has blocked the other, or once the customer's
  * account is closed or paused: such a call can still be on the list (a block, and a pause, cancel
@@ -66,7 +66,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
 
   const [idConfirmed, members, before, notes, callNotes, photos, accounts, own] = await Promise.all([
     verifiedAmong(customers),
-    // "Your member": a month is held or running. Not an invitation, a pause or a failed payment.
+    // "My member": a month is held or running. Not an invitation, a pause or a failed payment.
     db
       .select({ customerId: schema.memberships.customerId })
       .from(schema.memberships)

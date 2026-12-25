@@ -16,7 +16,7 @@ import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 
 /**
- * A host's steps with one person on "People you have talked to", from the phone app
+ * A host's steps with one person on "People I have talked to", from the phone app
  * (plans/45-phone-apps/17-contacts-and-following.md), on the very functions the website's page
  * uses:
  *

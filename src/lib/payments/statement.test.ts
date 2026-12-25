@@ -12,7 +12,7 @@ describe("a host's yearly statement", () => {
   it("keeps what was sent as it was, and shows what went back in a column of its own, in the month it was recorded", () => {
     const s = buildStatement([line("host_transfer", -4435, "2026-03-20T09:00:00Z"), line("payout_fee", 25, "2026-03-20T09:00:00Z"), line("host_takeback", 4435, "2026-05-02T09:00:00Z")], 2026);
     expect(s.months[2].sentCents).toBe(4435);
-    // May's "Sent to you" is not a minus: the money that went back is beside it.
+    // May's "Sent to me" is not a minus: the money that went back is beside it.
     expect(s.months[4].sentCents).toBe(0);
     expect(s.months[4].takenBackCents).toBe(4435);
     expect(s.total.sentCents).toBe(4435);
@@ -119,7 +119,7 @@ describe("the file and the year", () => {
   it("is a file a spreadsheet reads: a line of titles, twelve months and the year", () => {
     const csv = statementCsv(buildStatement([line("customer_charge", 5000, "2026-03-10T12:00:00Z"), line("customer_refund", -500, "2026-04-01T12:00:00Z")], 2026)).split("\r\n");
     expect(csv[0]).toContain("Not a tax form");
-    expect(csv[1]).toBe(`Month,"Paid by customers","Given back (refunds)","Carried by ${APP_NAME}","${APP_NAME}'s fees","Payment fees on tips","Your share","Sent to you","Taken back or paid back","Collection charges"`);
+    expect(csv[1]).toBe(`Month,"Paid by customers","Given back (refunds)","Carried by ${APP_NAME}","${APP_NAME}'s fees","Payment fees on tips","My share","Sent to me","Taken back or paid back","Collection charges"`);
     expect(csv[4]).toBe("March,50.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[5]).toBe("April,0.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[14]).toBe("Year 2026,50.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
@@ -135,7 +135,7 @@ describe("the file and the year", () => {
     expect(sourcesShown(without)).toEqual(["call", "membership", "tip"]);
     expect(statementCsv(without)).not.toContain("Contributions");
     expect(sourcesShown(withSome)).toEqual(["call", "membership", "contribution", "tip"]);
-    expect(statementCsv(withSome)).toContain('"Contributions to your project",25.00');
+    expect(statementCsv(withSome)).toContain('"Contributions to my project",25.00');
     expect(withSome.total.paidCents).toBe(7500);
   });
 

@@ -3,13 +3,13 @@ import { calendarStart, isAccount, isLanguages, languageChosen, NOT_KNOWN, saidA
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
-  title: "Your photo",
+  title: "My photo",
   locked: null,
   intro: "You can add a photo. Hosts you ask for a call see it beside your name.",
   id: null,
   from: ["You have no photo yet. Hosts see the first letter of your name."],
   consent: { title: "Before your photo is checked", words: "Do you agree to that?", agree: "I agree", no: "Not now" },
-  upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from your pictures", fromCamera: "Take a picture" },
+  upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from my pictures", fromCamera: "Take a picture" },
   instagram: null,
   remove: null,
   after: null,
@@ -19,18 +19,18 @@ const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
 
 const account = (over: Partial<AppAccount> = {}): AppAccount => ({
   details: {
-    title: "Your details",
+    title: "My details",
     email: "Email: hana@example.test. To change your email address, write to support@connect.example.",
-    name: { label: "Your name", value: "Hana", min: 2, max: 50 },
+    name: { label: "Name", value: "Hana", min: 2, max: 50 },
     zone: { label: "Your time zone (used for the times in your emails)", saved: "America/New_York", zones: ["America/New_York", "Europe/Berlin", "UTC"], common: [{ zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }, { zone: "Europe/Berlin", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }] },
     save: "Save",
   },
-  photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove your photo" },
-  ratings: { title: "Your ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
-  identity: { title: "Your ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Confirm who you are", small: "They never see your ID or the name on it." },
+  photo: { title: "My photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove my photo" },
+  ratings: { title: "My ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
+  identity: { title: "My ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Confirm who I am", small: "They never see your ID or the name on it." },
   password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been signed out.", notKnown: "We could not tell whether your password was changed." },
   notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me a reminder before my calls", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },
-  blocked: { title: "People you have blocked", none: "Nobody. You can block someone from a request or a call's page.", list: [], unblock: "Unblock" },
+  blocked: { title: "People I have blocked", none: "Nobody. You can block someone from a request or a call's page.", list: [], unblock: "Unblock" },
   close: "To close your account, write to support@connect.example.",
   ...over,
 });
@@ -38,11 +38,11 @@ const account = (over: Partial<AppAccount> = {}): AppAccount => ({
 describe("the Account screen's answer", () => {
   it("a whole answer is taken: someone with no host profile, a host, a locked photo, a confirmed ID, people blocked", () => {
     expect(isAccount(account())).toBe(true);
-    expect(isAccount(account({ photo: { title: "Your photo", onHosting: "Your photo is on your Hosting page.", own: null, open: null } }))).toBe(true);
-    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`, upload: null }), open: null } }))).toBe(true);
-    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ id: "photo-1", from: ["Uploaded ", { time: "2026-11-29T18:00:00.000Z" }, "."], remove: "Remove", after: "Your photo stays as it is until a new one has passed the check." }), open: "Add, change or remove your photo" } }))).toBe(true);
-    expect(isAccount(account({ identity: { title: "Your ID", confirmed: true, words: "Confirmed.", button: null, small: "…" } }))).toBe(true);
-    expect(isAccount(account({ blocked: { title: "People you have blocked", none: null, list: [{ id: "user-1", name: "Maya Hours" }], unblock: "Unblock" } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "My photo", onHosting: "Your photo is on your Hosting page.", own: null, open: null } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "My photo", onHosting: null, own: ownPhoto({ locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`, upload: null }), open: null } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "My photo", onHosting: null, own: ownPhoto({ id: "photo-1", from: ["Uploaded ", { time: "2026-11-29T18:00:00.000Z" }, "."], remove: "Remove", after: "Your photo stays as it is until a new one has passed the check." }), open: "Add, change or remove my photo" } }))).toBe(true);
+    expect(isAccount(account({ identity: { title: "My ID", confirmed: true, words: "Confirmed.", button: null, small: "…" } }))).toBe(true);
+    expect(isAccount(account({ blocked: { title: "People I have blocked", none: null, list: [{ id: "user-1", name: "Maya Hours" }], unblock: "Unblock" } }))).toBe(true);
     // An account with no time zone saved yet.
     expect(isAccount(account({ details: { ...account().details, zone: { ...account().details.zone, saved: null } } }))).toBe(true);
     // With the second switch, "Email me calendar invitations for my calls" (plans/145, part 1); a server from before it sends none, as above.
@@ -81,12 +81,12 @@ describe("the Account screen's answer", () => {
 
   it("the photo is either a host's sentence or the person's own photo part: never both, never neither", () => {
     const whole = account();
-    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: null, open: null } })).toBe(false);
-    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: "", own: null, open: null } })).toBe(false);
-    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: "Your photo is on your Hosting page.", own: ownPhoto(), open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "My photo", onHosting: null, own: null, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "My photo", onHosting: "", own: null, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "My photo", onHosting: "Your photo is on your Hosting page.", own: ownPhoto(), open: null } })).toBe(false);
     // A photo part that is not whole (no words for the yes that is asked before the first photo).
-    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: { ...ownPhoto(), consent: null }, open: null } })).toBe(false);
-    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: 3 } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "My photo", onHosting: null, own: { ...ownPhoto(), consent: null }, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "My photo", onHosting: null, own: ownPhoto(), open: 3 } })).toBe(false);
   });
 
   it("the password form is only taken with both labels, both limits, its button and its three sentences", () => {
@@ -154,8 +154,8 @@ describe("what the screen says after a step", () => {
   });
 });
 
-describe("\"Your calendar\" on the Account screen (plans/145, part 3)", () => {
-  const part = { title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: "Google's page could not be opened on this phone. Nothing was changed. Please try again." };
+describe("\"My calendar\" on the Account screen (plans/145, part 3)", () => {
+  const part = { title: "My calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: "Google's page could not be opened on this phone. Nothing was changed. Please try again." };
 
   it("takes an answer with none, and each way the part can stand", () => {
     expect(isAccount(account())).toBe(true);

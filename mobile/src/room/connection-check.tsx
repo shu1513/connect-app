@@ -14,7 +14,7 @@ import { useColors } from "@/ui/theme";
 const SAID = checkWords("app");
 
 /**
- * "Test your connection" (plans/45-phone-apps/09c-the-connection-check.md): a short check of this
+ * "Test my connection" (plans/45-phone-apps/09c-the-connection-check.md): a short check of this
  * phone's connection to the video service, with a plain answer and a tip. It only ever warns: it
  * takes no button away and never stops anyone from joining, and nobody else sees the answer.
  *

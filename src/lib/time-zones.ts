@@ -51,7 +51,7 @@ export function isTimeZone(value: string): boolean {
  * the browser or the phone sends its own. A zone the person has saved already stays (someone who
  * comes back to accept new terms keeps theirs). Otherwise the sent zone is kept if it is one we
  * accept. Otherwise none: emails then use the zone they use for anyone without one, and the person
- * can choose one under "Your account".
+ * can choose one under "My account".
  */
 export function zoneAtSignUp(saved: string | null, sent: string): string | null {
   return saved ?? (isTimeZone(sent) ? sent : null);

@@ -31,7 +31,7 @@ describe("what a host is told when a share is owed back", () => {
   it("names no day while the day is not known: it counts from the email really going out", () => {
     const told = owedWords({ ...facts, dueOn: null }).text;
     expect(told).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.`);
-    expect(told).toContain('"Your earnings" on your Hosting page shows the day.');
+    expect(told).toContain('"My earnings" on your Hosting page shows the day.');
     expect(owedWordsForFounder({ ...facts, dueOn: null }).text).toContain("from 14 days after that notice arrived by email it asks Stripe");
   });
 

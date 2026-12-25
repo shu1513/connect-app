@@ -77,8 +77,8 @@ function add(sums: Sums, line: StatementLine): void {
   } else if (line.kind === "host_share") sums.shareCents += line.amountCents;
   else if (line.kind === "host_transfer") sums.sentCents -= line.amountCents;
   // What went back from her (plans/46-part-3-money-owed.md, decision 8): taken back out of a transfer, or paid back
-  // by her outside the app. In a column of its own, in the month it was written into the books: "Sent to you" stays what was sent,
-  // so a share sent in December and taken back in January no longer makes January's "Sent to you" a minus.
+  // by her outside the app. In a column of its own, in the month it was written into the books: "Sent to me" stays what was sent,
+  // so a share sent in December and taken back in January no longer makes January's "Sent to me" a minus.
   else if (line.kind === "host_takeback" || line.kind === "host_repaid") sums.takenBackCents += line.amountCents;
   else if (line.kind === "payout_fee") sums.collectionChargesCents += line.amountCents;
   // What Connect carried of a refund given after the host had collected, with its sign.
@@ -124,8 +124,8 @@ export const COLUMNS: readonly { key: keyof Sums; title: string }[] = [
   { key: "paidByConnectCents", title: `Carried by ${APP_NAME}` },
   { key: "feesCents", title: `${APP_NAME}'s fees` },
   { key: "tipFeesCents", title: "Payment fees on tips" },
-  { key: "shareCents", title: "Your share" },
-  { key: "sentCents", title: "Sent to you" },
+  { key: "shareCents", title: "My share" },
+  { key: "sentCents", title: "Sent to me" },
   { key: "takenBackCents", title: "Taken back or paid back" },
   { key: "collectionChargesCents", title: "Collection charges" },
 ];
@@ -138,10 +138,10 @@ export function plainDollars(cents: number): string {
 }
 
 /** What "Paid by customers" was paid for, in the words of the page and the file. */
-export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to your project", tip: "Tips, as the customers paid them (the payment fee is part of it)" };
+export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to my project", tip: "Tips, as the customers paid them (the payment fee is part of it)" };
 
 /**
- * The lines under "What customers paid for", for the page and the file. "Contributions to your project" is left
+ * The lines under "What customers paid for", for the page and the file. "Contributions to my project" is left
  * out while it is $0.00 (plans/69, part 1: projects are switched off, and a host who never had one is not told
  * of them). With money on it the line stays, whatever the switch says; the sums never change.
  */
@@ -151,7 +151,7 @@ export const sourcesShown = (statement: Statement): Source[] => SOURCES.filter((
 export function statementCsv(statement: Statement): string {
   const row = (label: string, sums: Sums) => [label, ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
   return [
-    `"${APP_NAME}: summary of ${statement.year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into ${APP_NAME}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to you' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month ${APP_NAME} recorded it."`,
+    `"${APP_NAME}: summary of ${statement.year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into ${APP_NAME}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month ${APP_NAME} recorded it."`,
     ["Month", ...COLUMNS.map((column) => `"${column.title}"`)].join(","),
     ...statement.months.map((sums, index) => row(MONTH_NAMES[index], sums)),
     row(`Year ${statement.year}`, statement.total),

@@ -4,7 +4,7 @@ import { Button, Words } from "@/ui/pieces";
 
 /**
  * For a host who has not passed the identity check yet (plans/82-id-check-before-the-first-call.md, part 2): the
- * server's line, and the button to the app's own "Confirm who you are" screen. It stands in the place of Accept
+ * server's line, and the button to the app's own "Confirm who I am" screen. It stands in the place of Accept
  * (`main`), or beside something drawn greyed out. Each screen that shows it reads the server again when she comes
  * back, so it goes away by itself once she has passed.
  */

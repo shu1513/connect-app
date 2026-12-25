@@ -383,7 +383,7 @@ async function main() {
     const confirmation = await emailTo(sam.person.email, "4 hours a month from your next month");
     check("Sam gets a confirmation with the new amount, and Maya is told", Boolean(confirmation?.body.includes("you pay $120.00 a month") && confirmation.body.includes("Nothing is charged today")) && Boolean(await emailTo(maya.email, "accepted more time")), confirmation?.body);
     const afterYes = await page(samPage, sam.person);
-    check("his page shows the next payment as $120.00 for 4 hours, and this month's time as it was", afterYes.words.includes("$120.00 for 4 hours") && !afterYes.words.includes("offers you more time"), afterYes.words.match(/Your next payment[^.]*\./)?.[0]);
+    check("his page shows the next payment as $120.00 for 4 hours, and this month's time as it was", afterYes.words.includes("$120.00 for 4 hours") && !afterYes.words.includes("offers you more time"), afterYes.words.match(/My next payment[^.]*\./)?.[0]);
     check("her page shows his 4 hours, and her hours are full", (await page("/host", maya)).words.includes("4 hours a month at $7.50 per 15 minutes.") && (await R.roomLeft(db, maya.id, new Date())) === 0);
 
     // ----------------------------------------------------------------------

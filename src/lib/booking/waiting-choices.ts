@@ -1,7 +1,7 @@
 /**
  * What waits for a person's own choice (plans/142-what-waits-is-on-top.md, rule C): the times someone proposed to
- * them, and a time a host keeps for them. Each is the top row of a list that exists: "Your requests" for the one who
- * asked, "Requests for you" and the requests page for a host. It only reads.
+ * them, and a time a host keeps for them. Each is the top row of a list that exists: "My requests" for the one who
+ * asked, "Requests for me" and the requests page for a host. It only reads.
  *
  * A row is here only while the page it opens would offer something: the proposal's page asks that itself
  * (`proposalPage`), and a kept time is asked of the one rule for booking it (`keptTimeToBook`). So a block, a pause,
@@ -25,7 +25,7 @@ import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null; callId: string | null; askedAt: string | null; /** An invitation after a request that ended (plans/155): it stands in place of no time, so it names none. */ invited?: boolean };
 
 /**
- * `atCardStep`: the kept times this person has a request at its card step for, which is in "Your requests" already
+ * `atCardStep`: the kept times this person has a request at its card step for, which is in "My requests" already
  * ("Finish"). Neither that kept time nor the proposal it was chosen from is listed a second time.
  */
 export async function choicesWaitingFor(personId: string, now: Date, atCardStep: ReadonlySet<string> = new Set()): Promise<{ own: WaitingChoice[]; asHost: WaitingChoice[]; /** For each of the person's own rows, the host it is about: for her small picture beside her name. Never handed to a page. */ hostOf: Map<string, string> }> {

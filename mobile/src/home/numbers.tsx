@@ -9,10 +9,10 @@ import { useColors } from "@/ui/theme";
 
 /**
  * A host's numbers on her home screen (plans/161-post-results.md, part 5, F18), as on the website: "Last 30 days"
- * with the link "Insights" beside it, the one graph, "Share your link", and at most three of her posts that
+ * with the link "Insights" beside it, the one graph, "Share my link", and at most three of her posts that
  * brought requests. Under everything of today, and right over the box for writing a post.
  *
- * The home page does not wait for it. Until the numbers' own answer is there, "Share your link" stands alone. With
+ * The home page does not wait for it. Until the numbers' own answer is there, "Share my link" stands alone. With
  * a server from before part 5, or when no answer could be read at all, her button and the two links the home
  * screen had before stand here ("5 followers", "Insights"), so she is never without a way to them.
  *
@@ -25,7 +25,7 @@ export function HomeNumbers({ hosting, answer, failed, stale, paused }: { /** He
   const toInsights = () => router.push("/hosting/insights");
   // Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R).
   const shareUrl = hosting?.shareUrl ?? null;
-  const share = shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
+  const share = shareUrl ? <Button label="Share my link" kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
   if (kind !== "new" || !answer?.home) {
     const links =
       kind === "old" ? (

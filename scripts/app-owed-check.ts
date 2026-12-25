@@ -356,7 +356,7 @@ async function main() {
     check("one after a refund has no way to a bank dispute", page.dispute === null);
     check("what was refunded: the amount stressed, and the call's time written out for her account's time zone, as in her email", JSON.stringify(page.lines[0]) === JSON.stringify([`${APP_NAME} has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}${when(first.call.startsAt)}. You had already collected your share of that payment, so the money came from ${APP_NAME}.`]) && /\b(EST|EDT)\. You had/.test(flat(page.lines[0])), page.lines[0]);
     check("the reason a person at Connect typed is not sent: the fixed sentence stands in its place", lines(page)[1] === `Why ${APP_NAME} decided this refund: The reason is in the email we sent you, and on the website.`, lines(page)[1]);
-    check("her share before and after, and what she owes", lines(page)[2] === "Your share of that payment was $24.76 before this refund and is $12.38 after it. What you owe back: $12.38.", lines(page)[2]);
+    check("her share before and after, and what she owes", lines(page)[2] === "Your share of that payment was $24.76 before this refund and is $12.38 after it. What I owe back: $12.38.", lines(page)[2]);
     check("where it stands, with no day yet; and nothing after it", lines(page)[3] === `${APP_NAME} asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken.` && page.lines.length === 4, lines(page));
     check("the box is offered with the website's label and button and the two lengths; no line about writing to Connect", JSON.stringify(page.object) === JSON.stringify({ label: W.objectLabel, button: "I think this is wrong", min: 10, max: 2000 }) && page.write === null, page.object);
 
@@ -376,7 +376,7 @@ async function main() {
     check("Stripe could not take it yet, and a person at Connect is checking something: the website's two sentences, without what Stripe said", refused.includes(W.refused) && refused.includes(W.handHold) && refused.length === 6, refused);
     await set(told.id, { dueAt: due, refusedAt: null, firstRefusedAt: null, refusal: null, handToldAt: null, amountCents: 738, byHandCents: 500 });
     const byHand = lines(await one(maya, told.id));
-    check("a part a person at Connect took by hand: what is still owed, and the website's paragraph about that part", byHand[2].endsWith("What you still owe back: $7.38.") && byHand[3] === `$5.00 more was owed and has been taken already, by a reversal a person at ${APP_NAME} made at Stripe.`, byHand);
+    check("a part a person at Connect took by hand: what is still owed, and the website's paragraph about that part", byHand[2].endsWith("What I still owe back: $7.38.") && byHand[3] === `$5.00 more was owed and has been taken already, by a reversal a person at ${APP_NAME} made at Stripe.`, byHand);
     await set(told.id, { amountCents: 1238, byHandCents: 0 });
 
     // ----------------------------------------------------------------------
@@ -413,7 +413,7 @@ async function main() {
     await set(told.id, { status: "taken", takenAt, stripeReversalId: `trr_appowed${RUN}`, overpaidCents: 100 });
     hidden.push(`trr_appowed${RUN}`);
     const taken = await one(maya, told.id);
-    check("taken: the day it was taken, in the list and on the screen", (await entryOf(maya, told.id)) === `$12.38 was taken back from your Stripe balance on ${when(takenAt)}. Another $1.00 was taken on top of it: a person at ${APP_NAME} gives that back to you.` && lines(taken).includes(`Taken back from your Stripe balance on ${when(takenAt)}. Nothing more is owed for it.`) && lines(taken)[2].endsWith("What you owed back: $12.38."), lines(taken));
+    check("taken: the day it was taken, in the list and on the screen", (await entryOf(maya, told.id)) === `$12.38 was taken back from your Stripe balance on ${when(takenAt)}. Another $1.00 was taken on top of it: a person at ${APP_NAME} gives that back to you.` && lines(taken).includes(`Taken back from your Stripe balance on ${when(takenAt)}. Nothing more is owed for it.`) && lines(taken)[2].endsWith("What I owed back: $12.38."), lines(taken));
     check("money that was taken on top is hers: the website's sentence", lines(taken).includes(`$1.00 was taken from your Stripe balance on top of what you owed. That money is yours: a person at ${APP_NAME} gives it back to you.`) && taken.object === null && taken.write === null);
     check("an objection after the money was taken is refused in the website's words", said(await object(maya, told.id, "This was taken, and I think it is wrong.")) === "refused: This can no longer be objected to here. Please write to us.");
     // The refund failed at Stripe after all: nothing was owed.

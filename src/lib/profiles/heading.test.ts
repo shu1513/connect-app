@@ -25,7 +25,7 @@ describe("a host's heading: her name first (the founder, 15 December 2026)", () 
     expect(accountFirstHeading("Mia", null)).toEqual({ main: "Mia", below: null });
   });
   it("a host is told her Connect handle as an address, never as \"@handle\"", () => {
-    expect(connectAddress("mia_cooks")).toBe(`Your ${APP_NAME} address: /h/mia_cooks`);
+    expect(connectAddress("mia_cooks")).toBe(`My ${APP_NAME} address: /h/mia_cooks`);
     expect(connectAddress("mia_cooks")).not.toContain("@");
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The plain logic of the app's screen "Your earnings"
+ * The plain logic of the app's screen "My earnings"
  * (plans/45-phone-apps/16-a-hosts-earnings.md): checking the server's answer before the screen
  * reads it, and choosing what to say after a press. No phone in it, so it can be tested on its own.
  *

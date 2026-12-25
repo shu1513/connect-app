@@ -240,9 +240,9 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
 
   if (made) {
     return (
-      <Page title="Your request">
+      <Page title="My request">
         <Words>Your request was made.</Words>
-        <Button label="Open your request" onPress={() => router.replace(`/bookings/${made}`)} />
+        <Button label="Open my request" onPress={() => router.replace(`/bookings/${made}`)} />
       </Page>
     );
   }
@@ -282,7 +282,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           <Card>
             {was.kind === "ok" ? (
               <View>
-                <Text style={[styles.label, { color: colors.soft }]}>Your note</Text>
+                <Text style={[styles.label, { color: colors.soft }]}>My note</Text>
                 <Words>{sentView.note.trim() ? sentView.note : "None."}</Words>
               </View>
             ) : null}

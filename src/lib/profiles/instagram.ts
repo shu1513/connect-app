@@ -1,5 +1,5 @@
 /**
- * "Connect your Instagram": the parts that are plain logic, so they can be tested on their own.
+ * "Connect my Instagram": the parts that are plain logic, so they can be tested on their own.
  * The settings, where the host is sent, reading Meta's answers, and the rule for which of the
  * shared accounts is taken. Meta's name for this sign-in is "Instagram API with Unified Login"
  * (Facebook Login for Business). See plans/28-connect-your-instagram.md.
@@ -28,7 +28,7 @@ export type InstagramSettings = {
 };
 
 /**
- * The settings, or null while "Connect your Instagram" is switched off. It is on only when the
+ * The settings, or null while "Connect my Instagram" is switched off. It is on only when the
  * Meta app's number, its secret and the configuration's number are there and the site's own
  * address is a plain https address (Meta accepts no other for the return).
  */

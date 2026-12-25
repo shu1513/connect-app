@@ -76,7 +76,7 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
 
 describe("a member in her list, word for word as the website's page had it", () => {
   it("the list's heading, the name's stand-in, the mark, and the member's own terms", () => {
-    expect(HOST_WORDS.membersTitle).toBe("Your members");
+    expect(HOST_WORDS.membersTitle).toBe("My members");
     expect(HOST_WORDS.noMembers).toBe("No members yet.");
     expect(HOST_WORDS.aMember).toBe("A member");
     expect(HOST_WORDS.pausedMark).toBe("Paused");

@@ -1,5 +1,5 @@
 /**
- * Following a host (plans/30): following and unfollowing, the list "Hosts you follow", and the
+ * Following a host (plans/30): following and unfollowing, the list "Hosts I follow", and the
  * follow that comes by itself after a call that really took place.
  *
  * Only the follower ever reads their own lines. Nothing here tells a host who follows them, or
@@ -175,7 +175,7 @@ export type FollowedHost = {
 };
 
 /**
- * "Hosts you follow", in the order of the list. A host whose page is not open stays, by name
+ * "Hosts I follow", in the order of the list. A host whose page is not open stays, by name
  * and without a link, so they can be taken off; a host whose account is closed is left out.
  * A host who has blocked this person stays exactly as they were and is never available.
  */
@@ -264,7 +264,7 @@ export async function asksForOnline(followerId: string, hostId: string): Promise
 export type DiaryNews = { postId: string; hostId: string; hostName: string; handle: string; projectId: string; projectName: string; text: string; writtenAt: Date };
 
 /**
- * "News from your hosts" (plans/31, decision 9; the numbers are from plans/36, decision 6): the
+ * "News from my hosts" (plans/31, decision 9; the numbers are from plans/36, decision 6): the
  * latest posts of the hosts this person follows, at most ten, from the last 30 days
  * (`FOLLOW.newsPosts`, `FOLLOW.newsDays`). Exactly what anyone could read by opening the diary: the
  * post is not removed and not hidden, and the host's page is open to everyone. So it is the same

@@ -1,5 +1,5 @@
 /**
- * "Connect your TikTok": the parts that are plain logic, so they can be tested on their own.
+ * "Connect my TikTok": the parts that are plain logic, so they can be tested on their own.
  * Where the host is sent, the signed note that remembers who started, the settings, and reading
  * TikTok's answers. TikTok's name for this sign-in is "Login Kit for Web".
  */
@@ -31,7 +31,7 @@ export type TikTokSettings = {
 };
 
 /**
- * The settings, or null while "Connect your TikTok" is switched off. It is on only when both of
+ * The settings, or null while "Connect my TikTok" is switched off. It is on only when both of
  * TikTok's keys are there and the site's own address is a plain https address (TikTok accepts no
  * other for the return).
  */
@@ -220,7 +220,7 @@ export type TikTokLookup = (code: string, settings: TikTokSettings) => Promise<T
  * function.
  *
  * `withPicture`: the one question also asks where the account's profile picture is. Only a
- * sign-in a host started to take their photo asks that; an ordinary "Connect your TikTok" reads
+ * sign-in a host started to take their photo asks that; an ordinary "Connect my TikTok" reads
  * the number and the name and nothing else.
  */
 export async function tiktokAccountFor(code: string, settings: TikTokSettings, transport: TikTokSend = send, options: { withPicture?: boolean } = {}): Promise<TikTokAccount> {

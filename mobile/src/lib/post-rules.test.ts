@@ -41,7 +41,7 @@ describe("a suggested card (plans/103, part 7)", () => {
     expect(isFeedCard({ ...card(1), suggested: 1 })).toBe(false);
   });
 });
-const feed = (more: Record<string, unknown> = {}) => ({ title: "New from your hosts", note: "n", cards: [card(1)], rest: [id(2)], atATime: 10, hosts: ["anna"], available: [], report: "Report", callNow: "Call now", book: "Book a call", loading: "Loading more…", end: "e", more: "Show more", ...more });
+const feed = (more: Record<string, unknown> = {}) => ({ title: "New from my hosts", note: "n", cards: [card(1)], rest: [id(2)], atATime: 10, hosts: ["anna"], available: [], report: "Report", callNow: "Call now", book: "Book a call", loading: "Loading more…", end: "e", more: "Show more", ...more });
 
 describe("the app's name for the player", () => {
   it("is the name both stores know the app by", () => {
@@ -229,9 +229,9 @@ describe("a host's short text posts (plans/144, part 4)", () => {
   it("takes the line she writes in, open, closed, and on Home", () => {
     expect(isWriteBox(box())).toBe(true);
     expect(isWriteBox(box({ closed: "You cannot post at the moment." }))).toBe(true);
-    expect(isWriteBox(box({ idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who you are" } }))).toBe(true);
-    expect(isWriteBox(box({ see: { label: "See your post", handle: "anna" } }))).toBe(true);
-    expect(isWriteBox(box({ see: { label: "See your post", handle: "../admin" } }))).toBe(false);
+    expect(isWriteBox(box({ idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who I am" } }))).toBe(true);
+    expect(isWriteBox(box({ see: { label: "See my post", handle: "anna" } }))).toBe(true);
+    expect(isWriteBox(box({ see: { label: "See my post", handle: "../admin" } }))).toBe(false);
     expect(isWriteBox(box({ max: 0 }))).toBe(false);
     expect(isWriteBox(box({ ask: null }))).toBe(false);
   });

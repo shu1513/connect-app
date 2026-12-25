@@ -1,6 +1,6 @@
 /**
  * Testing tool: "Add time, then invite" (plans/163-add-time-then-invite.md) as a real browser draws it. A host whose
- * hours have no room for one more member presses "Invite … to your membership": the box "Invite …" opens with the
+ * hours have no room for one more member presses "Invite … to my membership": the box "Invite …" opens with the
  * calendar of her hours, one line says how much to add to her week, and one button saves and invites.
  *
  * It opens the pages in a hidden Chrome, steered over Chrome's own debugging port (as scripts/hosting-browser-check.ts

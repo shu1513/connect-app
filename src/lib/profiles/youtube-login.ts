@@ -1,5 +1,5 @@
 /**
- * "Connect your YouTube" (plans/104-connect-your-youtube.md): starting the sign-in and finishing it. A host
+ * "Connect my YouTube" (plans/104-connect-your-youtube.md): starting the sign-in and finishing it. A host
  * signs in at Google and allows Connect to see her YouTube account, Google tells us which channel that is,
  * and the channel is confirmed for her. Connect never sees her Google password. The key Google gives us is
  * used once and never kept; our secret travels in the body of a request and the key in a header, never in

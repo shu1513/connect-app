@@ -1,12 +1,12 @@
 /**
- * The sentences of "Confirm who you are", kept in one place so that the website's page and the
+ * The sentences of "Confirm who I am", kept in one place so that the website's page and the
  * phone app say the same (plans/45-phone-apps/06-asking-for-a-call.md).
  */
 import { IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 export const IDENTITY_WORDS = {
-  title: "Confirm who you are",
+  title: "Confirm who I am",
   passed: "Done. Your identity is confirmed.",
   /** One line (the founder, 21 December 2026: less to read). The Identity Check Notice under it says the rest, before the tick. */
   what: "Stripe checks your photo ID and a selfie to confirm that you are 18 or older.",
@@ -59,9 +59,9 @@ export const HOST_ID_WORDS = {
   /** A check was started and has no result yet: Stripe is still looking, or she left Stripe's pages before the end. */
   pending: "Your ID check is not finished yet.",
   noTries: `You have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
-  button: "Confirm who you are",
+  button: "Confirm who I am",
   /** The check's own page says where it stands, and lets her start again if she left it unfinished. */
-  buttonPending: "See where your check stands",
+  buttonPending: "See where my check stands",
   // What the server answers a press with.
   refusedAccept: "Confirm who you are before you accept a request.",
   refusedNow: "Confirm who you are before you switch on Available now.",

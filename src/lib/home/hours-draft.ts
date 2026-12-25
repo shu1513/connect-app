@@ -119,7 +119,7 @@ export const GRID_WORDS = {
   closedShort: "Closed",
   notSent: "That could not be sent. Check your connection, then press Save again.",
   needsScripts: "The calendar you set your hours on appears here in a moment. If it does not, scripts (JavaScript) are switched off in your browser, and the calendar needs them.",
-  usualTitle: "Your usual week",
+  usualTitle: "My usual week",
   ownTitle: "Dates with their own hours",
   leave: "You have changes that are not saved. Leave this page without saving them?",
   /** The same question under a heading that already says what is not saved (the phone's own box). */

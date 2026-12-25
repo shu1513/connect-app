@@ -128,7 +128,7 @@ describe("a refund request", () => {
     // (Read by the host who answered: "You", not her own name.)
     expect(said(words.decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>:`);
     expect(words.decided?.lines).toEqual(["Charge 1: no refund", "Charge 2: partial refund: no more than $7.00 is charged"]);
-    expect(words.message).toBe('Your message: "Sorry."');
+    expect(words.message).toBe('My message: "Sorry."');
     expect(words.standing).toBeNull();
     expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>: no refund.`);
     expect(said(requestWords(input({ answered: true }, { status: "closed", decidedAt: answeredAt, decidedAs: "admin" })).decided?.head)).toBe(`${APP_NAME} closed this request on <${answeredAt.toISOString()}>.`);
@@ -138,7 +138,7 @@ describe("a refund request", () => {
     const byConnect = { status: "declined", decidedAt: ASKED, decidedAs: "admin", message: "We looked at the record." };
     expect(requestWords(input({ answered: true }, byConnect)).message).toBe(`Message from ${APP_NAME}: "We looked at the record."`);
     expect(requestWords(input({ answered: true, app: true }, byConnect)).message).toBe(REFUND_WORDS.reasonElsewhere);
-    expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('Your message: "We looked at the record."');
+    expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('My message: "We looked at the record."');
     expect(refundLineWords(`Refund of $5.00 by ${APP_NAME}: sent`, { reason: "A typed reason.", decidedAs: "admin" })).toBe(`Refund of $5.00 by ${APP_NAME}: sent. Message: "A typed reason."`);
     expect(refundLineWords(`Refund of $5.00 by ${APP_NAME}: sent`, { reason: "A typed reason.", decidedAs: "admin" }, true)).toBe(`Refund of $5.00 by ${APP_NAME}: sent. ${REFUND_WORDS.reasonElsewhere}`);
     expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: "Sorry about the noise.", decidedAs: "host" }, true)).toBe('Refund of $5.00 by the host: sent. Message: "Sorry about the noise."');

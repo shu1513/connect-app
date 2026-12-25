@@ -1,6 +1,6 @@
 /**
  * The plain logic of the app's two lists of people
- * (plans/45-phone-apps/17-contacts-and-following.md): "People you have talked to" and "Hosts you
+ * (plans/45-phone-apps/17-contacts-and-following.md): "People I have talked to" and "Hosts you
  * follow". Checking the server's answer before a screen reads it, and putting together what a
  * press sends. No phone in it, so it can be tested on its own.
  *
@@ -43,7 +43,7 @@ export function inviteHoursOf(value: unknown): AppInviteHours | null {
   return { week: value.week, name: value.name };
 }
 
-/** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
+/** Whether the server's answer really is the list "People I have talked to", with the parts the screen reads. Anything else is treated as not reached. */
 /** One call of her notes (plans/164): whole, or not read. */
 const isCallNote = (one: unknown): boolean => isThing(one) && isLabel(one.id) && isText(one.at) && !Number.isNaN(Date.parse(one.at)) && typeof one.hosted === "boolean" && isTextOrNull(one.words) && isTextOrNull(one.text);
 
@@ -102,7 +102,7 @@ export function isContacts(value: unknown): value is AppContacts {
   });
 }
 
-/** Whether the server's answer really is the list "Hosts you follow", with the parts the screen reads. */
+/** Whether the server's answer really is the list "Hosts I follow", with the parts the screen reads. */
 export function isFollowing(value: unknown): value is AppFollowing {
   if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.said) || !Array.isArray(value.hosts)) return false;
   if (typeof value.refreshSeconds !== "number" || !(value.refreshSeconds > 0)) return false;
@@ -136,7 +136,7 @@ const isPageNumber = (value: unknown): value is number => typeof value === "numb
 const isPageLink = (value: unknown, to: number): boolean => value === null || (isThing(value) && value.page === to && isLabel(value.label));
 
 /**
- * Whether the server's answer really is one page of "Your followers" (plans/98-your-followers.md,
+ * Whether the server's answer really is one page of "My followers" (plans/98-your-followers.md,
  * part 2), with the parts the screen reads. A follower who asked this host for a call carries
  * more: checked piece by piece, so a card is never drawn half.
  */

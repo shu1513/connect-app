@@ -582,7 +582,7 @@ async function main() {
     const [agreement] = await db.select().from(schema.contributionAgreements).where(eq(schema.contributionAgreements.contributionId, tipId));
     check("what she agreed to is kept, with the version of the wording", agreement?.version === TIP_WORDING_VERSION && agreement.kind === "tip" && agreement.amountCents === 500);
     const cardStep = await page(`/contributions/${tipId}`, cara);
-    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`Your tip for ${host.displayName}`) && cardStep.words.includes("$5.00, once: a tip for") && cardStep.words.includes(`Of it, $4.55 is for ${host.displayName} and $0.45 is the payment fee.`) && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
+    check("the tip's own page is the card step, in a tip's words, and hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes(`My tip for ${host.displayName}`) && cardStep.words.includes("$5.00, once: a tip for") && cardStep.words.includes(`Of it, $4.55 is for ${host.displayName} and $0.45 is the payment fee.`) && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
     check("at the card step her results show the tip as waiting for her card, and no second box", tipLine(await results(goodCall, cara)) === "to_pay" && noBox(await results(goodCall, cara)));
     check("the host is shown nothing of a tip that has no hold yet, and is sent nothing", tipLine(await results(goodCall, host)) === null && (await emailCount(host.email, "sent you a tip")) === 0);
     check("a second tip for the same call is refused while the first is being paid", (await page(`/tips/new?call=${goodCall}&amount=2`, cara)).words.includes(TIP_THERE) && (await refused(T.startTip({ customerId: cara.id, callId: goodCall, amount: "2", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))) === TIP_THERE);
@@ -593,10 +593,10 @@ async function main() {
     check("she is sent the receipt, in a tip's words", (await emailsTo(cara.email, `Your tip for ${host.displayName}: $5.00`)) === 1);
     check("the host is told, once: a tip of $5.00, of which $4.55 is hers once it is taken", (await emailsTo(host.email, `${cara.name} sent you a tip of $5.00`)) === 1 && (await db.select({ text: schema.emailOutbox.body }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, host.email), like(schema.emailOutbox.subject, "%sent you a tip of $5.00%"))))[0]?.text.includes("A payment fee of $0.45 comes out of it, and $4.55 is yours once the money has been taken."));
     const account = await page("/account", cara);
-    check("\"Your account\" lists it under \"Tips you gave\", as held, and not under \"Projects you support\"", account.words.includes("Tips you gave") && account.text.includes(`/contributions/${tipId}`) && account.words.includes("Held on your card") && !account.words.includes("Projects you support"));
+    check("\"My account\" lists it under \"Tips I gave\", as held, and not under \"Projects I support\"", account.words.includes("Tips I gave") && account.text.includes(`/contributions/${tipId}`) && account.words.includes("Held on your card") && !account.words.includes("Projects I support"));
     const hostHeld = await results(goodCall, host);
     check("the host now sees the tip on the call's results, held, with \"Let it go\"", tipLine(hostHeld) === "held" && hostHeld.words.includes(`A tip of $5.00 from ${cara.name}`) && formsOf(hostHeld.text).some((f) => f.buttons.some((b) => b.words === "Let it go")));
-    check("her own results show it as held, with the way to cancel", tipLine(await results(goodCall, cara)) === "held" && (await results(goodCall, cara)).words.includes("See your tip, or cancel it"));
+    check("her own results show it as held, with the way to cancel", tipLine(await results(goodCall, cara)) === "held" && (await results(goodCall, cara)).words.includes("See my tip, or cancel it"));
 
     // Three days later. (Taken by the app's own function for this one payment, with the later clock: a round of the
     // helper with a clock three days ahead would take every hold in this computer's test database, not only ours.
@@ -608,7 +608,7 @@ async function main() {
     check("the host's share is the tip less its payment fee: $4.55, as the page said, and the fee is the 45 cents", share?.originalHostShareCents === 455 && share.originalFeeCents === 45 && share.kind === "contribution" && share.callId === null, { share: share?.originalHostShareCents, fee: share?.originalFeeCents });
     check("the tip is complete", (await CO(tipId)).status === "ended" && (await CO(tipId)).endedHow === "paid");
     const hostTaken = await results(goodCall, host);
-    check("the host's results say the money was taken, her share of $4.55, and offer \"Refund\"", tipLine(hostTaken) === "taken" && hostTaken.words.includes("Your share: $4.55") && formsOf(hostTaken.text).some((f) => f.buttons.some((b) => b.words === "Refund")));
+    check("the host's results say the money was taken, her share of $4.55, and offer \"Refund\"", tipLine(hostTaken) === "taken" && hostTaken.words.includes("My share: $4.55") && formsOf(hostTaken.text).some((f) => f.buttons.some((b) => b.words === "Refund")));
     const earning = (await unsentEarnings(new Date(), host.id)).find((one) => one.payment.contributionPaymentId === paymentId);
     check("among her earnings it is a tip for that call, $4.55, not ready for one reason alone: its 7 days", earning?.shareCents === 455 && earning.tip?.callId === goodCall && earning.heldBack === "not_yet" && earning.project === null, { share: earning?.shareCents, tip: earning?.tip, why: earning?.heldBack });
     check("the tip's page says it was taken, and that giving it back is the host's decision", (await page(`/contributions/${tipId}`, cara)).words.includes("$5.00 was taken") && (await page(`/contributions/${tipId}`, cara)).words.includes("This tip is complete."));
@@ -635,7 +635,7 @@ async function main() {
         await give(seeded.id, host.id);
         try {
           const pressAt = (now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
-          // (The "Your earnings" part of the Hosting page is only drawn for a host with a payout account, which she has for this step.)
+          // (The "My earnings" part of the Hosting page is only drawn for a host with a payout account, which she has for this step.)
           const hosting = await page("/host", host);
           check("her Hosting page lists it among her earnings as \"Tip for the call on ...\", $4.55, with a link to that call and the day it is ready", hosting.status === 200 && hosting.text.includes(`href="/calls/${goodCall}/results"`) && /Tip for the call on .{0,120}, \$4\.55: ready on/.test(hosting.words), hosting.words.match(/Not ready yet.{0,300}/)?.[0]);
           const before = (await unsentEarnings(new Date(taken.takenAt!.getTime() + 7 * DAY - MIN), host.id)).find((one) => one.payment.contributionPaymentId === paymentId);
@@ -802,7 +802,7 @@ async function main() {
     await db.update(pays).set({ cardStepExpiresAt: new Date(Date.now() - MIN) }).where(eq(pays.id, abandoned.paymentId));
     await helper(new Date());
     check("a card step that ran out undoes the tip: nothing was held, and her page says so", (await PM(abandoned.paymentId)).status === "given_up" && (await PM(abandoned.paymentId)).endedHow === "card_step" && (await page(`/contributions/${abandoned.contributionId}`, fay)).words.includes("The card step was not finished in time."));
-    check("the host never saw it and was sent nothing; the customer is asked again, and it is not listed under \"Tips you gave\"", tipLine(await results(fayCall, host)) === null && (await emailCount(host.email, `${fay.name} sent you a tip`)) === 0 && boxShown(await results(fayCall, fay)) && !(await page("/account", fay)).words.includes("Tips you gave"));
+    check("the host never saw it and was sent nothing; the customer is asked again, and it is not listed under \"Tips I gave\"", tipLine(await results(fayCall, host)) === null && (await emailCount(host.email, `${fay.name} sent you a tip`)) === 0 && boxShown(await results(fayCall, fay)) && !(await page("/account", fay)).words.includes("Tips I gave"));
     // A hold placed in time, heard of only after the card step's time.
     const inTime = await atCardStep(fay, fayCall);
     const confirmed = await stripe().paymentIntents.confirm((await PM(inTime.paymentId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: RETURN, expand: ["latest_charge"] });

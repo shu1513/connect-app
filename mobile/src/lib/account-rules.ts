@@ -42,7 +42,7 @@ export function isAccount(value: unknown): value is AppAccount {
   // The second switch (plans/145, part 1): a server from before it sends none. One that is sent must be whole.
   if (notifications.calendar !== undefined && (!isThing(notifications.calendar) || !isWords(notifications.calendar.label) || typeof notifications.calendar.on !== "boolean")) return false;
 
-  // "Your calendar" (plans/145, part 3): a server from before it, or one where connecting is not open for this
+  // "My calendar" (plans/145, part 3): a server from before it, or one where connecting is not open for this
   // person, sends none. One that is sent must be whole.
   if (value.yourCalendar !== undefined && !isYourCalendar(value.yourCalendar)) return false;
 
@@ -69,7 +69,7 @@ export function languageChosen(data: unknown): string | null {
   return isThing(data) && typeof data.language === "string" && /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(data.language) ? data.language : null;
 }
 
-/** "Your calendar" as the server sent it: a title, a line or none, a button's words or none, "Unlink" with its question or none. */
+/** "My calendar" as the server sent it: a title, a line or none, a button's words or none, "Unlink" with its question or none. */
 function isYourCalendar(value: unknown): value is NonNullable<AppAccount["yourCalendar"]> {
   if (!isThing(value) || !isWords(value.title) || !isWords(value.notOpened)) return false;
   if ((value.line !== null && !isWords(value.line)) || (value.connect !== null && !isWords(value.connect))) return false;

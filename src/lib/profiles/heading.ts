@@ -65,4 +65,4 @@ export function headingInOneLine(heading: HostHeading): string {
 }
 
 /** Where a host is told her own Connect handle: as an address, never as "@handle", which would read like a social media account. */
-export const connectAddress = (handle: string) => `Your ${APP_NAME} address: /h/${handle}`;
+export const connectAddress = (handle: string) => `My ${APP_NAME} address: /h/${handle}`;

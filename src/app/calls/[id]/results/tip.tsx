@@ -75,7 +75,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip={state}>
       {/* The tip is what the customer pays; `tipCents` is what of it reaches the host (plans/117-tip-fee-out-of-the-tip.md). */}
-      <h2 className="text-base font-semibold">{role === "customer" ? `Your tip for ${otherName}: ${formatMoney(payment.amountCents)}` : `A tip of ${formatMoney(payment.amountCents)}${role === "host" ? ` from ${otherName}` : ""}`}</h2>
+      <h2 className="text-base font-semibold">{role === "customer" ? `My tip for ${otherName}: ${formatMoney(payment.amountCents)}` : `A tip of ${formatMoney(payment.amountCents)}${role === "host" ? ` from ${otherName}` : ""}`}</h2>
 
       {role === "customer" ? (
         <>
@@ -106,7 +106,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
           )}
           <p className="mt-1">
             <Link href={page} className="inline-flex min-h-11 items-center underline underline-offset-2">
-              {state === "to_pay" || state === "failed" || state === "confirm" ? "Go to the card step" : state === "held" ? "See your tip, or cancel it" : "See your tip"}
+              {state === "to_pay" || state === "failed" || state === "confirm" ? "Go to the card step" : state === "held" ? "See my tip, or cancel it" : "See my tip"}
             </Link>
           </p>
         </>
@@ -125,7 +125,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
               The money was taken on <LocalTime iso={payment.takenAt.toISOString()} />.{" "}
               {share ? (
                 <>
-                  {role === "host" ? "Your share" : "The host's share"}: {formatMoney(shareCents)}.{" "}
+                  {role === "host" ? "My share" : "The host's share"}: {formatMoney(shareCents)}.{" "}
                   {/* What was really sent is said from the sending itself. Whether a share can be collected right now is the Hosting page's to say: here only its earliest day, and only for a share that is there and not disputed. */}
                   {sent ? (
                     <>

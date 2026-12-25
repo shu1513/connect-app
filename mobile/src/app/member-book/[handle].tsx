@@ -135,8 +135,8 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
 
   if (made) {
     return (
-      <Page title="Your booking">
-        <Button label="Open your booking" onPress={() => router.replace(`/bookings/${made}`)} />
+      <Page title="My booking">
+        <Button label="Open my booking" onPress={() => router.replace(`/bookings/${made}`)} />
       </Page>
     );
   }

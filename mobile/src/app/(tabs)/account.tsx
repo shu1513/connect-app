@@ -56,9 +56,9 @@ const ASK_AGAIN_TIMES = 20;
 /**
  * Account (plans/45-phone-apps/18-the-account-page.md): the website's account page on a phone, in
  * the website's order. A person's details, photo, ratings and ID; the way to a new password, to
- * their memberships and to Hosting; reminders and calendar invitations by email; "Your calendar", where a Google
+ * their memberships and to Hosting; reminders and calendar invitations by email; "My calendar", where a Google
  * Calendar is connected without leaving the app (plans/145, part 3); the people they blocked; signing out; and, while
- * the server says it is switched on, the way to "Delete your account" (part 19).
+ * the server says it is switched on, the way to "Delete my account" (part 19).
  *
  * Every sentence and every limit is the server's. A step is sent, the server's sentence about it
  * is shown, and the screen reads everything again: nothing here is worked out on the phone.
@@ -330,7 +330,7 @@ export default function AccountPlace() {
   // "Email me calendar invitations for my calls" (plans/145, part 1). A server from before it sends no such switch, and none is shown.
   const calendarSwitch = account?.notifications.calendar ?? null;
   const calendarOn = calendar ?? calendarSwitch?.on ?? false;
-  // "Your calendar" (plans/145, part 3): only where the server sends it. Every word is the server's.
+  // "My calendar" (plans/145, part 3): only where the server sends it. Every word is the server's.
   const yourCalendar = account?.yourCalendar ?? null;
 
   return (

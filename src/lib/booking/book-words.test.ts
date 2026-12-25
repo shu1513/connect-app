@@ -177,14 +177,14 @@ describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-s
     // A time the host keeps is booked when the card is saved: nothing of a request being accepted.
     expect(cardTermsWords(5000, true)).toContain("to save this card for my future calls and to charge up to $50.00 after the call.");
     expect(cardTermsMore(5000)).toBe(
-      'If your request is accepted, up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "Your cards" in your account.',
+      'If your request is accepted, up to $50.00 is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "My cards" in your account.',
     );
   });
   it("no tick box on the website (plans/121-saved-cards.md): \"Card terms\" names the button, the card and the price", () => {
     expect(BOOK_WORDS.cardTermsTitle).toBe("Card terms");
     const typed = cardTermsMore(5000, false, { button: "Request to book", card: "new" });
     expect(typed.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls and, if your request is accepted, to charge up to $50.00 after the call.`)).toBe(true);
-    expect(typed).toContain('You can remove the card at any time under "Your cards" in your account.');
+    expect(typed).toContain('You can remove the card at any time under "My cards" in your account.');
     expect(typed).toContain("14-day right to cancel");
     const saved = cardTermsMore(5000, false, { button: "Request to book", card: { label: "Visa ending 4242" } });
     expect(saved.startsWith(`By pressing "Request to book" you allow ${APP_NAME}, if your request is accepted, to charge your Visa ending 4242 up to $50.00 after the call.`)).toBe(true);

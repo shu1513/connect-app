@@ -51,9 +51,9 @@ export const RESULTS_WORDS = {
   /** Under the one line about the money: opens the payments, the record and when each of them was connected. */
   details: "Details",
   /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
-  payOwed: "Pay what you owe for this call",
+  payOwed: "Pay what I owe for this call",
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
-  partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
+  partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"My earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
   booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] =>
     now && callNowRuns(call, now)
@@ -123,7 +123,7 @@ export const RESULTS_WORDS = {
   nextTitle: (hostName: string) => `Next call with ${hostName}`,
   nextTab: "Next call",
   /** Over the stars, for a customer who already has a call booked with her; the day and time follow, as a link to that call. */
-  nextBooked: (name: string) => `Your next call with ${name} is on`,
+  nextBooked: (name: string) => `My next call with ${name} is on`,
   nextSkip: "Skip",
   /** Said on the call's page once a request made on that screen has reached her. */
   nextSent: (hostName: string) => `Your request was sent to ${hostName}.`,
@@ -408,7 +408,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     // (Asked of what was used, not of what is left of it: a call whose time was all given back afterwards still says so.)
     const partOfOwnMonth = isPartOfOwnMonth(payment);
     if (role !== "customer" && partOfOwnMonth) {
-      row(role === "host" ? "Your share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
+      row(role === "host" ? "My share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
     } else if (role !== "customer") {
       const parts = feeParts({ paidCents: paid, feeCents: split.feeCents, percentBps: payment.feePercentBps });
       // Each figure with what part of the payment it is. Nothing was paid after a full refund, and then there is no percentage to say.
@@ -423,7 +423,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
       );
       row(`${APP_NAME}'s fee for hosting`, withPercent(parts.connectCents));
       row("The fee in total", withPercent(split.feeCents));
-      row(role === "host" ? "Your share" : "Host's share", withPercent(split.hostShareCents));
+      row(role === "host" ? "My share" : "Host's share", withPercent(split.hostShareCents));
       row(
         "Payout",
         ...(input.monthFrozen && payment.transferStatus !== "sent"

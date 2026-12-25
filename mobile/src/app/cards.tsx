@@ -12,7 +12,7 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title,
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
 
 /**
- * "Your cards" (plans/121-saved-cards.md): the website's page /account/cards on a phone. The cards the person
+ * "My cards" (plans/121-saved-cards.md): the website's page /account/cards on a phone. The cards the person
  * keeps for their calls, the one a new call uses on top, with "Use first" and "Remove". Never more of a card than
  * Stripe's own words for it ("Visa ending 4242"), and every sentence is the server's. A card gets into the list
  * when it is typed for a call; none is typed here.

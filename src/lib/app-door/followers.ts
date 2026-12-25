@@ -1,5 +1,5 @@
 /**
- * "Your followers", for the phone app (plans/98-your-followers.md, part 2): what the website's
+ * "My followers", for the phone app (plans/98-your-followers.md, part 2): what the website's
  * page /host/followers shows a host, from the very same two functions
  * (src/lib/follows/followers.ts). Who counts as a follower, what a card may hold and the order are
  * decided there, once for both.
@@ -19,7 +19,7 @@ import type { AppFollowers, AppSwitches } from "./types";
  * the address (`followersPageAsked`). Every day is written here, in the time zone saved on her
  * account, as on the website: only the day goes out, never the moment.
  *
- * "Your member" is left out while memberships are off for the apps, as in the lines about visits
+ * "My member" is left out while memberships are off for the apps, as in the lines about visits
  * to her page.
  */
 export async function followersFor(person: { id: string; timeZone: string | null }, page: number, switches: AppSwitches, now: Date): Promise<AppFollowers> {

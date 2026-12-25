@@ -92,7 +92,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       {ownBookings.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-lg font-semibold">Taken by your own bookings</h2>
+          <h2 className="text-lg font-semibold">Taken by my own bookings</h2>
           <ul className="mt-3 space-y-1 text-sm">
             {ownBookings.map((own) => (
               <li key={own.bookingId}>
@@ -181,7 +181,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Your choices</h2>
+        <h2 className="text-lg font-semibold">My choices</h2>
         <form action={saveChoices} className="mt-3 max-w-md space-y-4 text-sm">
           <label className="block">
             Calendar time zone
@@ -201,7 +201,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             </select>
           </label>
           <label className="block">
-            How far ahead you can be booked
+            How far ahead I can be booked
             <select name="horizonWeeks" defaultValue={calendar.horizonWeeks} className={`${field} block`}>
               {HORIZON_CHOICES_WEEKS.map((weeks) => (
                 <option key={weeks} value={weeks}>

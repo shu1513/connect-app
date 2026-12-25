@@ -274,7 +274,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     return (
       <Page>
         <BackLink onBack={onBack} />
-        <Title>Your photo</Title>
+        <Title>My photo</Title>
         {said ? <Notice>{said}</Notice> : null}
         {page ? <Words>{page.none}</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>

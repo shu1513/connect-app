@@ -3,7 +3,7 @@ import { contactsFor } from "@/lib/app-door/people";
 import { switchesForApps } from "@/lib/app-door/start";
 
 /**
- * "People you have talked to", for the phone app
+ * "People I have talked to", for the phone app
  * (plans/45-phone-apps/17-contacts-and-following.md): what the website's Contacts page shows.
  *
  *   GET /api/app/contacts

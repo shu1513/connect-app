@@ -46,7 +46,7 @@ describe("the words of an answer the app gave by itself", () => {
       "Maria ended the call after 5 minutes. It was booked for 30 minutes.",
       "These grades were given by the video service itself during the call. They did not come from either person's phone or browser.",
       `If you think this is wrong, write to help@example.test within 14 days and tell us why. A person at ${APP_NAME} will look at the record and answer you.`,
-      'You can test your connection before your next call on the page "Test your connection".',
+      'You can test your connection before your next call on the page "Test my connection".',
     ]);
   });
 

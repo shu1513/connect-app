@@ -61,7 +61,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(dateLocaleNow(),
 const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
 
 /**
- * "Your calendar" on the home page (plans/43, and plans/45-phone-apps/04-the-home-page.md,
+ * "My calendar" on the home page (plans/43, and plans/45-phone-apps/04-the-home-page.md,
  * decision 3): three days across, the hours down, and a block for every call at its time, laid out
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
  * they booked and the calls that are over each have their look, named in words underneath, each only
@@ -95,7 +95,7 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
  * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
  * this week", with the button "Find a host", which opens the Search place (`findHost`). A host who
- * has a link to share reads only the words: her one "Share your link" is under her numbers
+ * has a link to share reads only the words: her one "Share my link" is under her numbers
  * (plans/161-post-results.md, part 5). No key under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
@@ -231,7 +231,7 @@ export function Calendar({
     <Pressable
       key={note.id}
       accessibilityRole="button"
-      accessibilityLabel={`Your note about ${note.name} for ${dayName(note.day, true)}`}
+      accessibilityLabel={`My note about ${note.name} for ${dayName(note.day, true)}`}
       accessibilityState={{ expanded: chosen === note.id }}
       onPress={() => {
         setNoteSaid(null);
@@ -294,7 +294,7 @@ export function Calendar({
   // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
-    [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, lengthOf(call), call.name, call.hosting ? "you host" : "you booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
+    [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, lengthOf(call), call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
   const inBox: { title: string; body: ReactNode } | null = newFor
     ? {
@@ -325,7 +325,7 @@ export function Calendar({
         }
       : chosenAsk
     ? {
-        title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
+        title: `${requestsWords(chosenAsk.count)} waiting for my answer`,
         body: (
           <RequestsAt
             key={chosenAsk.startsAt}
@@ -348,7 +348,7 @@ export function Calendar({
       }
     : chosenCall
       ? {
-          title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call you host" : "A call you booked",
+          title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call I host" : "A call I booked",
           body: (
             <>
               {/* The details of the next call are in the card above, once: its row here goes without them, but for "We talked 7 times" and her note, which stand open in every call's box (plans/164, rule 6). (Only while the card is shown: then `nextId` is set.) */}
@@ -359,21 +359,21 @@ export function Calendar({
         }
       : chosenOwn
         ? {
-            title: "A call you asked for",
+            title: "A call I asked for",
             body: (
               <>
                 <View style={styles.ownWords}>
                   <Text style={[styles.ownTitle, { color: colors.text }]}>
                     {localTime(chosenOwn.startsAt)} · {chosenOwn.name}
                   </Text>
-                  <Text style={[styles.small, { color: colors.soft }]}>Your request: {chosenOwn.words}</Text>
+                  <Text style={[styles.small, { color: colors.soft }]}>My request: {chosenOwn.words}</Text>
                 </View>
               </>
             ),
           }
         : chosenKept
           ? {
-              title: "A time you are keeping",
+              title: "A time I am keeping",
               body: (
                 <>
                   <View style={styles.ownWords}>
@@ -528,7 +528,7 @@ export function Calendar({
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${words} waiting for your answer`}
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${words} waiting for my answer`}
                           onPress={() => setChosen(`ask:${time.startsAt}`)}
                           hitSlop={6}
                           style={[styles.block, place, sides, { backgroundColor: ASK.fill }]}
@@ -546,7 +546,7 @@ export function Calendar({
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}`}
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time I am keeping for ${time.name}`}
                           onPress={() => setChosen(`kept:${time.id}`)}
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
@@ -564,7 +564,7 @@ export function Calendar({
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, you asked ${ask.name} for a call, ${ask.words}`}
+                          accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, I asked ${ask.name} for a call, ${ask.words}`}
                           onPress={() => setChosen(ask.id)}
                           hitSlop={6}
                           style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }]}
@@ -620,11 +620,11 @@ export function Calendar({
           {empty ? null : (
               <View style={styles.keys}>
                 {/* A kind of call is named only when one is in view. */}
-                {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="You host" /> : null}
-                {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="I host" /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="I booked" /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
-                {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for your answer" /> : null}
-                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="Your request, not booked yet" /> : null}
+                {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for my answer" /> : null}
+                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="My request, not booked yet" /> : null}
                 {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
               </View>
           )}
@@ -673,17 +673,17 @@ export function Calendar({
 /** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
 const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
 
-/** A request this person sent herself, as a row: when, whom she asked, how it stands. What can be done with it is in "Your requests", over the calendar (plans/141). */
+/** A request this person sent herself, as a row: when, whom she asked, how it stands. What can be done with it is in "My requests", over the calendar (plans/141). */
 function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
   const colors = useColors();
   const when = withTimeOnly ? timeOnly(ask.startsAt) : localTime(ask.startsAt);
   return (
-    <View accessible accessibilityLabel={`${when}, ${ask.name}. Your request: ${ask.words}.`} style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}>
+    <View accessible accessibilityLabel={`${when}, ${ask.name}. My request: ${ask.words}.`} style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}>
       <View style={styles.ownWords}>
         <Text style={[styles.ownTitle, { color: colors.text }]}>
           {when} · {ask.name}
         </Text>
-        <Text style={[styles.small, { color: colors.soft }]}>Your request: {ask.words}</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>My request: {ask.words}</Text>
       </View>
     </View>
   );

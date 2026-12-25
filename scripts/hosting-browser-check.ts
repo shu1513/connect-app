@@ -209,8 +209,8 @@ async function main() {
     check('on the Hosting page, the links to the page of weekly hours are called "Available hours": the one at the top and the checklist\'s', fromHosting.length === 2 && fromHosting[0] === "Available hours (and call lengths)" && fromHosting[1] === "Available hours", fromHosting.join(" | "));
     await open(1280, "/", "[data-host-shortcuts]");
     const shortcuts = await inPage<string[]>(`[...document.querySelectorAll("[data-host-shortcuts] p:first-child a")].map((a) => a.textContent.trim())`);
-    // "Your page" stands in the same row since 22 December 2026, when "Share your link" left the top (plans/161-post-results.md, part 5).
-    check('the home page\'s shortcuts say "Available hours" and "Hosting settings", and no longer "Your calendar" or "Settings"', shortcuts.join() === "Available hours,Earnings,Hosting settings,Your page" && (await linksTo("/host/calendar")).join() === "Available hours" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
+    // "Your page" stands in the same row since 22 December 2026, when "Share my link" left the top (plans/161-post-results.md, part 5).
+    check('the home page\'s shortcuts say "Available hours" and "Hosting settings", and no longer "My calendar" or "Settings"', shortcuts.join() === "Available hours,Earnings,Hosting settings,Your page" && (await linksTo("/host/calendar")).join() === "Available hours" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
     await open(1280, "/host/calendar", "[data-kept-times]");
     const named = await inPage<{ title: string; heading: string }>(`({ title: document.title, heading: document.querySelector("h1").textContent.trim() })`);
     check('the page itself is called "Available hours", in its heading and in the browser\'s tab', named.heading === "Available hours" && named.title.startsWith("Available hours"), `${named.heading} / ${named.title}`);
@@ -282,7 +282,7 @@ async function main() {
 
     await open(1280, "/host/calendar", "[data-hours-window]");
     const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; oldForm: boolean }>(
-      `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["Your weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
+      `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["My weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
     );
     check("on a computer the calendar shows seven days, and today is today in her calendar's time zone (New York), whatever the browser's is", first.columns === "7" && first.days.split(",").includes(today) && first.todayBold, `${first.columns} ${first.days} today ${today}`);
     check("the opening sentence and the old form with its list are gone, and the page says which time zone its times are in", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && first.words.includes("Times are in your calendar's time zone (America/New York)."), `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
@@ -366,7 +366,7 @@ async function main() {
     await press("[data-hours-save]");
     await there("[data-hours-cut]");
     const step = await wordsOf("[data-hours-cut]");
-    check("removing her only hours while she has a member does not save: the step for her members is shown on the same page", step.includes("Fewer hours: what happens to your members") && step.includes(`The change to your usual week: ${weekdayName(weekday)}, 9:00 AM to 1:00 PM is removed.`) && step.includes("Your members need 2 hours a month. Your new hours give") && step.includes(`${NAME}: 2 hours a month`) && (await week()) === `${weekday}:540-780`, step.slice(0, 300));
+    check("removing her only hours while she has a member does not save: the step for her members is shown on the same page", step.includes("Fewer hours: what happens to my members") && step.includes(`The change to your usual week: ${weekdayName(weekday)}, 9:00 AM to 1:00 PM is removed.`) && step.includes("Your members need 2 hours a month. Your new hours give") && step.includes(`${NAME}: 2 hours a month`) && (await week()) === `${weekday}:540-780`, step.slice(0, 300));
     await press("[data-hours-cut-cancel]");
     check('"Do not change anything" brings her back to her calendar, with what she painted still there and still unsaved', (await gone("[data-hours-cut]")) && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null && document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block]') === null`)) && (await week()) === `${weekday}:540-780`);
     await press("[data-hours-save]");

@@ -39,7 +39,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is charged now.", button: "Save card and send request", publishableKey: "pk_test_x", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Maya", below: "Instagram @mayamakes" } },
+  card: { title: "My card", words: "Nothing is charged now.", button: "Save card and send request", publishableKey: "pk_test_x", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Maya", below: "Instagram @mayamakes" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,
@@ -75,7 +75,7 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ ...summary, kept: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71" })).toBe(true);
     expect(isBookSummary({ ...summary, kept: "not an id" })).toBe(false);
     expect(isBookSummary({ ...summary, kept: undefined })).toBe(false);
-    expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a request or a call at that time.", button: "See your calls and requests" })).toBe(true);
+    expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a request or a call at that time.", button: "See my calls and requests" })).toBe(true);
     expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a call then." })).toBe(false);
     expect(isBookSummary(summary)).toBe(true);
     // With the member's time left and the rest by card (plans/169): both parts, which go back with the request.
@@ -152,7 +152,7 @@ describe('the box about the card in two parts: beside the box, and under "Card t
 
 describe("the card on the same screen as the request, with no box to tick (plans/121, plans/122)", () => {
   const visa = { id: "3f0e2f8e-7d0a-4c53-9e1c-2f0a8c1d9b11", label: "Visa ending 4242", terms: "…charge your Visa ending 4242 up to $50.00 after the call." };
-  const part = { title: "Your card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
+  const part = { title: "My card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
   const paid = { ...summary, cardTerms: "I allow…", cardTermsVersion: "2026-12-h" };
 
   it("is read when it came whole, with the person's cards", () => {
@@ -180,8 +180,8 @@ describe("the card on the same screen as the request, with no box to tick (plans
     expect(chosenCard(part as never, other.id)).toBe(visa.id);
     expect(chosenCard({ ...part, full: "You have 5 saved cards." } as never, NEW_CARD)).toBe(visa.id);
   });
-  it('"Your cards" is taken whole, and not with a card that has a part missing', () => {
-    const cards = { title: "Your cards", intro: "…", none: "…", usedFirst: "used first", useFirst: "Use first", remove: "Remove", cards: [{ id: visa.id, label: visa.label, line: "expires 12/34", expired: false, first: true }] };
+  it('"My cards" is taken whole, and not with a card that has a part missing', () => {
+    const cards = { title: "My cards", intro: "…", none: "…", usedFirst: "used first", useFirst: "Use first", remove: "Remove", cards: [{ id: visa.id, label: visa.label, line: "expires 12/34", expired: false, first: true }] };
     expect(isCards(cards)).toBe(true);
     expect(isCards({ ...cards, cards: [], said: "Card removed." })).toBe(true);
     expect(isCards({ ...cards, cards: [{ ...cards.cards[0], first: undefined }] })).toBe(false);
@@ -259,7 +259,7 @@ describe("a request's page", () => {
   it("refuses an answer with a part missing or of the wrong kind", () => {
     expect(isBooking({ ...booking, id: "../start" })).toBe(false);
     expect(isBooking({ ...booking, card: { ...booking.card, deadline: "soon" } })).toBe(false);
-    expect(isBooking({ ...booking, card: { title: "Your card" } })).toBe(false);
+    expect(isBooking({ ...booking, card: { title: "My card" } })).toBe(false);
     // The host's heading comes with the card step: her confirmed account, or nothing when her page shows none (plans/62-stand-in-hosts.md, decision 28).
     expect(isBooking({ ...booking, card: { ...booking.card, heading: null } })).toBe(true);
     expect(isBooking({ ...booking, card: { ...booking.card, heading: undefined } })).toBe(false);
@@ -323,9 +323,9 @@ describe("a request's page for its host, and her list", () => {
     // A host who has not passed the identity check gets a line and the way to the check in Accept's place (plans/82,
     // part 2): the line is never empty, and the button may be missing only as a plain "none".
     const needed = { ...host.answer, accept: null, propose: null };
-    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request.", button: "Confirm who you are" } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request.", button: "Confirm who I am" } } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "You have used all 3 tries of the ID check. Please write to us.", button: null } } } })).toBe(true);
-    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Confirm who you are" } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Confirm who I am" } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request." } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: undefined } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, note: { title: "About Ann" } } })).toBe(false);
@@ -334,7 +334,7 @@ describe("a request's page for its host, and her list", () => {
   });
   const one = { id: ID, kind: "booked", name: "Ann", minutes: 30, price: "free", respondBy: "2026-11-21T14:18:00.913Z", known: true, rating: { average: 4.5, count: 6 }, ratingWords: null, idConfirmed: true, words: "", note: null, photoId: null, callsBefore: 0, lastCallAt: null, answer: host.answer };
   const requests = { title: "Requests for calls (1)", intro: ["Several people may ask…"], empty: null, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [one] }], refreshSeconds: 15 };
-  it("takes the same groups for \"Requests for you\" on the home screen, whole or not at all (plans/143, rule B)", () => {
+  it("takes the same groups for \"Requests for me\" on the home screen, whole or not at all (plans/143, rule B)", () => {
     expect(requestGroupsOf(requests.groups)).toBe(requests.groups);
     expect(requestGroupsOf([])).toEqual([]);
     // A server from before the plan sends none; and one request that is not whole takes the groups away, never half of them.
@@ -395,7 +395,7 @@ describe("what the card sheet is given", () => {
 describe("where an identity check stands", () => {
   it("takes the answer, and refuses one with a part missing", () => {
     const notice = { name: "identity-check-notice", version: "2026-11-20", title: "Identity Check Notice", href: "/identity-notice?version=2026-11-20", open: "open it on its own page", blocks: [{ t: "paragraph", c: [{ t: "text", v: "…" }] }], agree: "By pressing the button you agree." };
-    const identity = { passed: false, pending: true, title: "Confirm who you are", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, own: "I am doing this check myself, with my own ID.", small: "…" };
+    const identity = { passed: false, pending: true, title: "Confirm who I am", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, own: "I am doing this check myself, with my own ID.", small: "…" };
     // The button is the agreement to the notice: one without the other is no answer.
     expect(isIdentity({ ...identity, notice: null })).toBe(false);
     expect(isIdentity({ ...identity, notice: { ...notice, blocks: [] } })).toBe(false);
@@ -463,7 +463,7 @@ describe("a call now with no length (plans/85)", () => {
 
 describe("the box of a call right now, with the card and no box to tick (plans/151, part 5b)", () => {
   const visa = { id: "3f0e2f8e-7d0a-4c53-9e1c-2f0a8c1d9b11", label: "Visa ending 4242", terms: "…charge your Visa ending 4242 $2.67 a minute…" };
-  const card = { title: "Your card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
+  const card = { title: "My card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
   const box = { card, nothing: "Nothing is charged now. Your card is charged after the call.", button: "Call now", version: "2026-12-pay-after-d" };
   const paid = { ...nowSummary, payAfter: true, cardTerms: "I allow…", cardTermsVersion: "2026-12-pay-after-d" };
 

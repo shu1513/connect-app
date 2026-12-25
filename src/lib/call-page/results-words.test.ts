@@ -56,12 +56,12 @@ describe("a receipt, by who reads it", () => {
     const words = receiptWords(input());
     expect(words.title).toBe("Payment");
     expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
-    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Total", "Stripe's payment processing fee", `${APP_NAME}'s fee for hosting`, "The fee in total", "Your share", "Payout"]);
+    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Total", "Stripe's payment processing fee", `${APP_NAME}'s fee for hosting`, "The fee in total", "My share", "Payout"]);
     // The fee of $1.96 in its two parts (plans/78, part 1): Connect's 2% of the $40.00, and the rest is Stripe's.
     expect(words.rows.find((row) => row.label === "Stripe's payment processing fee")?.value).toEqual(["$1.16 (2.9% of the payment)"]);
     expect(words.rows.find((row) => row.label === `${APP_NAME}'s fee for hosting`)?.value).toEqual(["$0.80 (2%)"]);
     expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.96 (4.9%)"]);
-    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04 (95.1%)"]);
+    expect(words.rows.find((row) => row.label === "My share")?.value).toEqual(["$38.04 (95.1%)"]);
     expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
     // While a refund request waits for her answer, no date is promised: she cannot collect before she has answered.
     const payout = (role: "host" | "admin") => receiptWords(input({ role, awaitsAnswer: true })).rows.find((row) => row.label === "Payout")?.value;
@@ -99,7 +99,7 @@ describe("a receipt, by who reads it", () => {
     // After a full refund nothing is left paid: the rows say $0.00, with no percentage and no "includes".
     const refunded = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { cardCountry: "DE", refundedCents: 4000 }));
     expect(refunded.rows.find((row) => row.label === "Stripe's payment processing fee")?.value).toEqual(["$0.00"]);
-    expect(refunded.rows.find((row) => row.label === "Your share")?.value).toEqual(["$0.00"]);
+    expect(refunded.rows.find((row) => row.label === "My share")?.value).toEqual(["$0.00"]);
   });
 });
 
@@ -239,10 +239,10 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     // The call's payment carries the month's percentages and the member's card, and no money of its own (plans/78, part 5).
     const call = { kind: "member_call", feePercentBps: 565, feeFixedCents: 0, feeForeignCardBps: 185, cardCountry: "US", bookedCents: 1500, chargedCents: 1500, originalFeeCents: 0, originalHostShareCents: 0, transferStatus: "not_owed" } as Partial<Payment>;
     const words = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, call));
-    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Paid from the membership", "Your share"]);
-    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual([RESULTS_WORDS.partOfOwnMonth]);
+    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Paid from the membership", "My share"]);
+    expect(words.rows.find((row) => row.label === "My share")?.value).toEqual([RESULTS_WORDS.partOfOwnMonth]);
     // Also once all of its time was given back afterwards: it never gets a fee, a share or a payout of its own.
-    expect(labels(receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { ...call, refundedCents: 1500 })))).toEqual(["Price", "Time together", "Time the host waited", "Given back afterwards", "Paid from the membership", "Your share"]);
+    expect(labels(receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { ...call, refundedCents: 1500 })))).toEqual(["Price", "Time together", "Time the host waited", "Given back afterwards", "Paid from the membership", "My share"]);
     // The member reads what she always reads.
     expect(labels(receiptWords(input({ role: "customer", split: { feeCents: 0, hostShareCents: 0 } }, call)))).toEqual(["Price", "Time together", "Time the host waited", "Paid from the membership"]);
   });

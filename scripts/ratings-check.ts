@@ -318,7 +318,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5. People you have talked to, and a host's private notes");
+    console.log("\n5. People I have talked to, and a host's private notes");
     {
       const hostA = await host("hosta", "Host Alpha", `rt${RUN}alpha`);
       const hostB = await host("hostb", "Host Beta", `rt${RUN}beta`, { hidden: true });

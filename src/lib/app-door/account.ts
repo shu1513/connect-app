@@ -3,13 +3,13 @@
  * website's account page reads, gathered field by field, in the website's own sentences.
  *
  * It only reads, and writes nothing. It never looks up a project, a contribution, a diary or a
- * tip: the website's two lists of them ("Projects you support", "Tips you gave") have no reader
+ * tip: the website's two lists of them ("Projects I support", "Tips I gave") have no reader
  * here, so there is no heading, no count, no amount and no empty place for them in the answer.
  * It reads no membership either (part 13 has its own list), not the reason an account was paused
  * (a person at Connect types it, and it can be about anything), and not the switch for emails
  * about hosts a person follows (it also rules emails about a diary, so it stays on the website).
  *
- * "Your calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md) is here as on the website:
+ * "My calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md) is here as on the website:
  * whether a Google Calendar or Outlook is connected, and the words of its buttons. Never the key, and never which calendar.
  */
 import "server-only";
@@ -59,7 +59,7 @@ export async function accountFor(
     // What Connect has saved about the ID check. Stripe is not asked: that is the ID screen's own doing.
     identityState(person.id),
     hasProfile(person.id),
-    // "Your calendar" (plans/145, parts 3 and 4), as on the website.
+    // "My calendar" (plans/145, parts 3 and 4), as on the website.
     yourCalendarOf(db, person),
   ]);
   const googleButton = calendar?.buttons.find((one) => one.service === "google");

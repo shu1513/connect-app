@@ -77,7 +77,7 @@ export async function requestStanding(booking: { source: string; stage: string; 
 }
 
 /**
- * "Your member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
+ * "My member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
  * with that they can book from, with minutes left. "Can book from" is `memberBookingView`, with the two things the
  * host's page adds to it: no block either way between the two, and at least one of her lengths still fits in what
  * is left, or her shortest call can be asked for with it and the rest by card (plans/169). Without both, no line. By the host's name. `held`: the month's money is only held so far, which the phone
@@ -143,7 +143,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
     if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
   }
-  // What waits for this person's own choice (plans/142, rule C): the top rows of "Your requests" and "Requests for you".
+  // What waits for this person's own choice (plans/142, rule C): the top rows of "My requests" and "Requests for me".
   const choices = await choicesWaitingFor(user.id, now, askedKept);
   // A proposal to move a booked call is on that call, under "Upcoming calls" (plans/143, rule A), whoever of the two
   // has to choose. Such a call can be later than the calls read above: it is then read by its id.
@@ -223,12 +223,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // arrows are her way to that note (plans/69, choice F2). Asked only then.
   const datedNotes: DayNote[] = notesRead.map(({ id, day, name, text }) => ({ id, day, name, text }));
   const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
-  // The requests that got a "no" in the last 24 hours, for the list "Your requests" (plans/141; which ones: `gotANo`).
+  // The requests that got a "no" in the last 24 hours, for the list "My requests" (plans/141; which ones: `gotANo`).
   // In the words the phone app has for them (`requestWords`), which never say that someone else was chosen (plans/135).
   const ownEnded = requests
     .filter(({ booking }) => gotANo(booking, now))
     .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
-  // The host of each row of "Your requests", for her small picture beside her name (the founder, 23 December 2026).
+  // The host of each row of "My requests", for her small picture beside her name (the founder, 23 December 2026).
   // Only her photo is handed to the page, never who she is.
   const rowHost = new Map<string, string>(choices.hostOf);
   for (const { booking } of requests) if (ownAsks.some((ask) => ask.id === booking.id) || ownEnded.some((ended) => ended.id === booking.id)) rowHost.set(booking.id, booking.hostId);
@@ -244,9 +244,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const language = ENGLISH;
   const otherOf = (call: (typeof every)[number]) => (call.hostId === user.id ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? words(language, "small").unknown;
 
-  // "Hosts you follow": the first few in the list's own order (available now first). The rest are behind "See all".
+  // "Hosts I follow": the first few in the list's own order (available now first). The rest are behind "See all".
   const shownHosts = followed.slice(0, HOME.hostsShown);
-  // "News from your hosts" (plans/31, decision 9, and plans/36, decision 6): what anyone could read in those diaries.
+  // "News from my hosts" (plans/31, decision 9, and plans/36, decision 6): what anyone could read in those diaries.
   const news = options.diary && followed.length > 0 ? await diaryNews(user.id, now) : [];
   const [photos, pictures, suggested, weeks] = await Promise.all([
     // A photo is fetched from its own address, which decides afresh who may see it; a followed host whose page is not open is shown by name only.
@@ -267,7 +267,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,
   // so the time the reads took is not lost. (Which calls are not over was asked at `now`, a moment earlier.)
   const drawn = new Date();
-  // The photo of each row of "Your requests", by the row's own id. A host with no photo to show has none here, and is drawn by her letter.
+  // The photo of each row of "My requests", by the row's own id. A host with no photo to show has none here, and is drawn by her letter.
   const rowPhotos = new Map<string, string>();
   for (const [id, hostId] of rowHost) {
     const photoId = photos.get(hostId);
@@ -337,7 +337,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
     ownEnded,
     /**
-     * The top rows of "Your requests" (plans/142, rule C): times a host proposed in place of a request, and a time a
+     * The top rows of "My requests" (plans/142, rule C): times a host proposed in place of a request, and a time a
      * host keeps for this person, that wait for their choice. Not a proposal to move a booked call, whoever has to
      * choose: that has its line on the call, under "Upcoming calls" (plans/143, rule A; `move` in `upcoming`).
      */

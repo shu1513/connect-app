@@ -20,7 +20,7 @@ export const PAYOUT_WORDS = {
   notCheckedOnReturn: "We could not check your payout account with Stripe just now. Please try again in a minute.",
   setUp: "Set up payouts",
   goOn: "Continue payout setup",
-  update: "Update your payout details at Stripe",
+  update: "Update my payout details at Stripe",
   notStartedNow: "Payout setup could not be started. Please try again.",
   // Said by the phone app only.
   needsProfile: "To host paid calls you set up a payout account at Stripe. First send your host profile: the account is opened for the country you are based in.",

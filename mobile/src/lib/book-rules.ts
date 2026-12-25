@@ -124,7 +124,7 @@ export function chosenCard(card: AppBookCard, choice: string | null): string {
   return card.saved.some((one) => one.id === choice) ? choice : fallback;
 }
 
-/** Whether an answer really is "Your cards", with the parts the screen reads. */
+/** Whether an answer really is "My cards", with the parts the screen reads. */
 export function isCards(data: unknown): data is AppCards {
   if (!isThing(data) || ![data.title, data.intro, data.none, data.usedFirst, data.useFirst, data.remove].every(isText)) return false;
   if (data.said !== undefined && !isText(data.said)) return false;
@@ -207,7 +207,7 @@ function isWaitingOne(value: unknown): value is AppWaitingOne {
 
 /**
  * The requests of a host grouped by the time asked for, as the server sent them, or null when they are not whole.
- * Read in two places: her list of requests, and "Requests for you" on the home screen, which draws the same groups
+ * Read in two places: her list of requests, and "Requests for me" on the home screen, which draws the same groups
  * (plans/143-home-rows-say-what-they-are.md, rule B). A server from before that plan sends the home screen none.
  */
 export function requestGroupsOf(value: unknown): AppRequests["groups"] | null {

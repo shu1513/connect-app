@@ -74,7 +74,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
       expect(source).not.toContain("People can ask you for a call in the hours you set here.");
     }
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain('intro: "",');
-    // "Your calendar" as a name is the calendar of calls on the home page, and nothing here.
+    // "My calendar" as a name is the calendar of calls on the home page, and nothing here.
     for (const source of [page, grid, ...Object.values(CALENDAR_WORDS), ...Object.values(CUT_WORDS).flat()]) {
       expect(source).not.toContain("Your calendar (");
       expect(source).not.toContain("your calendar page");
@@ -120,7 +120,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask)");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswerForSet(person.id, set, answer.ask)");
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("cutAnswer(person.id, cutChange(removed, change.add), cut)");
-    expect(CUT_WORDS.title).toBe("Fewer hours: what happens to your members");
+    expect(CUT_WORDS.title).toBe("Fewer hours: what happens to my members");
     expect(CUT_WORDS.save).toBe("Save the new hours and these choices");
     expect(CUT_WORDS.cancel).toBe("Do not change anything");
     expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, undefined)).toBe("The change: Tuesday, 10:00 AM to 12:00 PM is removed.");

@@ -109,7 +109,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
             {!on ? (
               <span>
                 <Link href="/connection-test" className="underline underline-offset-2">
-                  Test your connection
+                  Test my connection
                 </Link>{" "}
                 <span className="opacity-70">before you switch it on.</span>
               </span>

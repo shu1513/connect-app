@@ -58,7 +58,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
 }
 
 /**
- * "Your calendar" on the home page (plans/43-calendar-on-the-home-page.md): the days across, the
+ * "My calendar" on the home page (plans/43-calendar-on-the-home-page.md): the days across, the
  * hours down, and a block for every call at its time. The calls this person hosts, the calls they
  * booked, and the calls that are over (with what a hosted one earned) each have their look, named
  * in words under the calendar, each only while a call of that kind is in view. A time people have
@@ -89,7 +89,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
  * choices F and F3) is a dashed block, "Request: Maria" (the founder, 16 December 2026; before: "Asked: Maria"); its box says how it stands. Such a request is
- * also in the list view. What can be done with it ("Cancel request", "Finish") is in the list "Your requests" over
+ * also in the list view. What can be done with it ("Cancel request", "Finish") is in the list "My requests" over
  * the calendar (plans/141-requests-on-the-home-page.md), which holds the requests of every day.
  *
  * A note a host wrote for a day about one customer (plans/69, decision 3 and choice G) sits in a thin row at the
@@ -109,7 +109,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
  * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
  * lightly shaded, and in the middle a small box, "Nothing booked this week", with the button "Find a host" (`findHost`);
- * a host who has a link to share reads only the words (her one "Share your link" is under her numbers, plans/161, part 5). The box is left out for someone
+ * a host who has a link to share reads only the words (her one "Share my link" is under her numbers, plans/161, part 5). The box is left out for someone
  * with a call coming on a day that is not in view (`callComing`, plans/141). It is all in sight, so it has no
  * window that scrolls; and no key under it.
  *
@@ -300,7 +300,7 @@ export function CallsCalendar({
   const chosenCall = chosenInView && (given.find((call) => call.id === chosenInView.id) ?? chosenInView);
   const chosenAsk = asks.find((ask) => `ask:${ask.startsAt}` === chosen) ?? null;
   const chosenKept = kept.find((time) => `kept:${time.id}` === chosen) ?? null;
-  // Her own requests the same way: the first day in view each has a part in. (One with no part in these days is in "Your requests", over the calendar.)
+  // Her own requests the same way: the first day in view each has a part in. (One with no part in these days is in "My requests", over the calendar.)
   const firstDayOfOwn = new Map<string, string>();
   for (const segment of [...ownSegments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
   const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
@@ -363,7 +363,7 @@ export function CallsCalendar({
       `${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${new Date(call.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`,
       call.noLength ?? `${call.minutes} minutes`,
       call.name,
-      call.hosting ? "you host" : "you booked",
+      call.hosting ? "I host" : "I booked",
       ...(call.finished ? ["finished"] : []),
       ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : []),
     ].join(", ");
@@ -380,7 +380,7 @@ export function CallsCalendar({
       ? { title: CHECK_IN_WORDS.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
       : chosenAsk
         ? {
-            title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
+            title: `${requestsWords(chosenAsk.count)} waiting for my answer`,
             body: (
               // (A form sent from inside this box is written down, whichever button sent it.)
               <div onSubmit={() => setPressed((was) => was && { ...was, answered: true })}>
@@ -405,7 +405,7 @@ export function CallsCalendar({
           }
         : chosenCall
           ? {
-              title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call you host" : "A call you booked",
+              title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call I host" : "A call I booked",
               body: (
                 <div data-call={chosenCall.id}>
                   <div className="flex items-start gap-3">
@@ -422,22 +422,22 @@ export function CallsCalendar({
             }
           : chosenOwn
             ? {
-                title: "A call you asked for",
+                title: "A call I asked for",
                 body: (
                   <div data-own-ask={chosenOwn.id}>
                     <p className="font-bold">
                       <LocalTime iso={chosenOwn.startsAt} /> · {chosenOwn.name}
                     </p>
-                    {/* No link (plans/141): what can be done with a request is in "Your requests", right over the calendar. */}
-                    <p className="text-sm text-[#57534e]">Your request: {chosenOwn.words}</p>
+                    {/* No link (plans/141): what can be done with a request is in "My requests", right over the calendar. */}
+                    <p className="text-sm text-[#57534e]">My request: {chosenOwn.words}</p>
                   </div>
                 ),
               }
             : chosenNote
-              ? { title: "Your note", body: <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} /> }
+              ? { title: "My note", body: <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} /> }
               : chosenKept
                 ? {
-                    title: "A time you are keeping",
+                    title: "A time I am keeping",
                     body: (
                       <div data-kept={chosenKept.id}>
                         <p className="font-bold">
@@ -468,7 +468,7 @@ export function CallsCalendar({
       type="button"
       // In the calendar a press opens the note's box; in the list its text unfolds under its day, and folds again.
       {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === note.id })}
-      aria-label={`Your note about ${note.name} for ${dayName(note.day, true)}`}
+      aria-label={`My note about ${note.name} for ${dayName(note.day, true)}`}
       onClick={small ? press(note.id) : () => choose(chosen === note.id ? null : note.id)}
       data-calendar-note={note.id}
       className={
@@ -561,7 +561,7 @@ export function CallsCalendar({
           )}
         </p>
       )}
-      <div className="mt-3 flex gap-2" role="group" aria-label="How to show your calls">
+      <div className="mt-3 flex gap-2" role="group" aria-label="How to show my calls">
         <button type="button" className={tab(view === "calendar")} aria-pressed={view === "calendar"} onClick={() => showAs("calendar")}>
           Calendar
         </button>
@@ -638,7 +638,7 @@ export function CallsCalendar({
                             type="button"
                             aria-haspopup="dialog"
                             // The day it starts on, also for the part of it that is drawn in the day after.
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for your answer`}
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for my answer`}
                             onClick={press(`ask:${ask.startsAt}`)}
                             data-calendar-ask={ask.count}
                             data-ask-at={ask.startsAt}
@@ -657,7 +657,7 @@ export function CallsCalendar({
                             key={`kept-${time.id}-${one}`}
                             type="button"
                             aria-haspopup="dialog"
-                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
+                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, a time I am keeping for ${time.name}`}
                             onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
@@ -674,7 +674,7 @@ export function CallsCalendar({
                           <button
                             key={`own-${ask.id}-${one}`}
                             type="button"
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, I asked ${ask.name} for a call, ${ask.words}`}
                             aria-haspopup="dialog"
                             onClick={press(ask.id)}
                             data-calendar-own={ask.id}
@@ -750,11 +750,11 @@ export function CallsCalendar({
           {!empty && (
             <>
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
-                {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
-                {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
+                {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="I host" />}
+                {looks.has("booked") && <Key look="bg-[#99f6e4]" words="I booked" />}
                 {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
-                {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for your answer" />}
-                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="Your request, not booked yet" />}
+                {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for my answer" />}
+                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="My request, not booked yet" />}
                 {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
               </p>
             </>
@@ -802,7 +802,7 @@ export function CallsCalendar({
           })}
         </div>
       )}
-      {/* (A request of hers on a day that is not in view is in "Your requests", over the calendar: plans/141.) */}
+      {/* (A request of hers on a day that is not in view is in "My requests", over the calendar: plans/141.) */}
       <CalendarBox chosen={inBox ? (chosen ?? "") : ""} title={inBox?.title ?? ""} onClose={() => choose(null)}>
         {inBox?.body}
       </CalendarBox>
@@ -832,7 +832,7 @@ function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
           )}{" "}
           · {ask.name}
         </p>
-        <p className="text-[#57534e]">Your request: {ask.words}</p>
+        <p className="text-[#57534e]">My request: {ask.words}</p>
       </div>
     </li>
   );

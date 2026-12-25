@@ -88,10 +88,10 @@ export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "a
     : status === "unpaid"
       ? "Pay now"
       : status === "paused"
-        ? "See your membership, or resume it"
+        ? "See my membership, or resume it"
         : status === "active"
           ? "Manage membership"
-          : "See your membership";
+          : "See my membership";
 }
 
 // The heading of a host wherever a customer chooses or books (her name, and her first account below it) is plain

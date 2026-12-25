@@ -79,7 +79,7 @@ export type AppStart = {
   updateNeeded: boolean;
   switches: AppSwitches;
   /**
-   * The name of the button that leads to "Delete your account" (plans/45-phone-apps/19), on the Account screen
+   * The name of the button that leads to "Delete my account" (plans/45-phone-apps/19), on the Account screen
    * and on the "18 and terms" step; null while deleting is switched off. A copy of the app that finds no such
    * field shows no button.
    */
@@ -194,7 +194,7 @@ export type AppAbout = {
    * "We talked 7 times" (plans/164-we-talked.md, part 4). All four are left out by a server from before it, and an
    * app from before it reads none of them (it still draws `callsBefore`, `lastCallAt` and `note`).
    * `firstCallAt`: when the first of their calls started, for "Since March". `ownPhotoId`: her own photo, to stand
-   * beside the customer's. `person`: the customer's mark on her "People you have talked to", when she has a
+   * beside the customer's. `person`: the customer's mark on her "People I have talked to", when she has a
    * screen about them; null otherwise. `latestNote`: her note of their newest call that has one, with that call's
    * start; her lasting note (`callAt` null) when no call has one; null when she has written nothing.
    */
@@ -238,7 +238,7 @@ export type AppCall = {
   accounts?: AppShownAccount[];
   /** This person hosts the call. */
   hosting: boolean;
-  /** Whether a row says "You host this call": only in a list of both kinds (21 December 2026). A server from before sends none: the row then goes by `hosting`. */
+  /** Whether a row says "I host this call": only in a list of both kinds (21 December 2026). A server from before sends none: the row then goes by `hosting`. */
   sayHosting?: boolean;
   /** The room is open now. */
   open: boolean;
@@ -402,7 +402,7 @@ export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: st
 export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean; move?: { id: string; words: string } | null };
 
 /**
- * One request this person sent that is still alive, as a row of "Your requests" on the home screen (plans/141,
+ * One request this person sent that is still alive, as a row of "My requests" on the home screen (plans/141,
  * part 3). What can be done with it is in the row:
  *  - `cancel`: a request that waits for the host's answer can be cancelled, after the question in it.
  *  - `card`: a request whose card is not saved yet has the way to its card step, under this label.
@@ -433,7 +433,7 @@ export type AppOwnRequest = {
 };
 
 /**
- * What waits for this person's own choice (plans/142, rule C): a top row of "Your requests".
+ * What waits for this person's own choice (plans/142, rule C): a top row of "My requests".
  * `kind` "proposal": times a host proposed in place of a request; the row opens the proposal's screen by `id`. "kept":
  * a time a host keeps for them; the row opens its booking screen by `handle` and `id`. Under the name: `before`, then
  * the moment `at` on the phone's clock when there is one, then `after`. `button`: the words of the way on.
@@ -449,7 +449,7 @@ export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: st
 export type AppOwnEnded = { id: string; name: string; startsAt: string; words: string; handle: string | null; /** The host's photo, as on `AppOwnRequest`. */ photoId?: string | null };
 
 /**
- * One line of "Your member time" (plans/69, choice X): a host this person has a month with that still has time in it.
+ * One line of "My member time" (plans/69, choice X): a host this person has a month with that still has time in it.
  * `left`: "45 minutes left". `until`: when the month ends. `book`: the app may offer a booking from it, as the apps'
  * switch for memberships stands (with "use only", not from a month whose money is only held).
  */
@@ -546,10 +546,10 @@ export type AppHome = {
   firstName: string;
   /**
    * Null for someone with no hosting to do. `page`: her page's handle while it is open to everyone. `shareUrl`: that
-   * page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`.
-   * `visits`: the lines about visits to her page, written by the server and shown as they are under "Share your link"
+   * page's full address on the web, for "Share my link" (plans/70-open-times-calendar.md, choice R); null with `page`.
+   * `visits`: the lines about visits to her page, written by the server and shown as they are under "Share my link"
    * (plans/72-page-visits.md, part 2); null with `page`, and while the founder's switch for counting visits is off.
-   * `followers`: "5 followers", the way to the screen "Your followers" (plans/98-your-followers.md, part 2); null while
+   * `followers`: "5 followers", the way to the screen "My followers" (plans/98-your-followers.md, part 2); null while
    * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
    * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
@@ -592,7 +592,7 @@ export type AppHome = {
    */
   upcoming?: { title: string; open: string; hosting: string; more: string | null; calls: AppUpcomingCall[] };
   /**
-   * "Your requests": the requests this person sent that are still alive, by the time asked for, and then the ones
+   * "My requests": the requests this person sent that are still alive, by the time asked for, and then the ones
    * that got a "no" in the last 24 hours (plans/141). A server from before the plan sends none. (Not named
    * `requests`: an older list of that name was taken out of this answer, and apps built before it went still know it.)
    */
@@ -605,7 +605,7 @@ export type AppHome = {
    * draws. `choices` is empty since the plan: times a customer proposed for a booked call are on that call (rule A).
    */
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[]; groups?: AppRequests["groups"]; all?: string | null };
-  /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
+  /** "My member time": one line for each host. Empty while memberships are off for the apps. */
   memberTime: AppMemberTime[];
   /** `week` (plans/154): the seven days from today for a host who is not available now and has a time to book in them; null otherwise. A server from before the plan sends none. */
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null; week?: AppWeek | null }> };
@@ -617,7 +617,7 @@ export type AppHome = {
    * otherwise. Only ever about a call's payment or a membership's month.
    */
   dispute: { id: string; words: AppPart[] } | null;
-  /** "New from your hosts" (plans/103, part 3). Null while there is nothing to show; a server from before it sends none. */
+  /** "New from my hosts" (plans/103, part 3). Null while there is nothing to show; a server from before it sends none. */
   feed?: AppFeed | null;
   /** The line a host writes a post in, over the feed (plans/144, part 4). Only sent to a copy that knows text posts; null for anyone who may not post right now. */
   write?: AppWriteBox | null;
@@ -640,7 +640,7 @@ export type AppHome = {
   nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string; hide?: string }>;
   /**
    * "Sam asked for a refund": the refund requests about her own calls that she can answer right now, in the screen's
-   * order, right under "Requests for you". Empty for nearly everyone. Sent whatever her page's state (not inside
+   * order, right under "Requests for me". Empty for nearly everyone. Sent whatever her page's state (not inside
    * `hosting`: a past call's request can be all she has left to host). Left out by a server from before the rows.
    */
   refundRequests?: AppRefundRow[];
@@ -744,7 +744,7 @@ export type AppIntroVideo = {
 };
 
 /**
- * The part "Your intro video" on a host's accounts screen (plans/136-host-intro-video.md, part 3). The link is
+ * The part "My intro video" on a host's accounts screen (plans/136-host-intro-video.md, part 3). The link is
  * pasted in the app; connecting a YouTube channel is done on the website, as for every account.
  */
 export type AppHostingIntro = {
@@ -885,7 +885,7 @@ export type AppPart = string | { bold: string } | { time: string };
 /**
  * For a host who has not passed the identity check yet (plans/82-id-check-before-the-first-call.md, part 2): the
  * line that stands where a button would be, or beside something drawn greyed out, and the words of the button to
- * the app's own "Confirm who you are" screen. `button` is null once she has used every try: the line then says
+ * the app's own "Confirm who I am" screen. `button` is null once she has used every try: the line then says
  * to write to us. The server refuses the press anyway; this says so before it.
  */
 export type AppIdNeeded = { line: string; button: string | null };
@@ -989,7 +989,7 @@ export type AppProposeTimes = {
     included: string;
     /** How to mark: a tap marks an hour. Shown by those older apps only. */
     how: string;
-    /** The key, over the calendar: two short names ("Your open hours", "Extra time for Maya"). */
+    /** The key, over the calendar: two short names ("My open hours", "Extra time for Maya"). */
     keyOpen: string;
     keyExtra: string;
     /** Under the calendar while nothing is marked: how a time is added ("Tap the calendar to add extra time."). */
@@ -1181,7 +1181,7 @@ export type AppBookCard = {
 
 /**
  * The answer of GET /api/app/cards, and of POST /api/app/cards/[id]/first and …/remove (then with `said`):
- * "Your cards" (plans/121-saved-cards.md). Never more of a card than Stripe's own words for it.
+ * "My cards" (plans/121-saved-cards.md). Never more of a card than Stripe's own words for it.
  */
 export type AppCards = {
   title: string;
@@ -1552,7 +1552,7 @@ export type AppRequests = {
   groups: Array<{ startsAt: string; /** "3 people asked for this time. Choose one." */ many: string | null; /** Where several people asked for one time: "propose before you accept" (plans/69, choice O3). Null otherwise. */ proposeFirst: string | null; requests: AppWaitingOne[] }>;
   /** How often the app asks again while the list is in front. */
   refreshSeconds: number;
-  /** "Times you proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
+  /** "Times I proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
   proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
   /** "Earlier requests" (plans/155, part 3): the people whose request to her ended without a call, each with "Invite". Absent when there is nobody, and from a server before it. */
   earlier?: { title: string; rows: AppEarlierOne[] };
@@ -1808,7 +1808,7 @@ export type AppFeedCard = {
   suggested?: string | null;
 };
 /**
- * The home feed, "New from your hosts". `cards`: the first ones. `rest`: the numbers of the posts that follow, in
+ * The home feed, "New from my hosts". `cards`: the first ones. `rest`: the numbers of the posts that follow, in
  * their order; the app asks for them `atATime` at a time (GET /api/app/feed?ids=…) as the person nears the end.
  * `hosts`: the handles of the hosts of whom the person may see posts now; a screen that stays open drops the cards
  * of any other host. `available`: the handles of those who are available now.
@@ -2060,7 +2060,7 @@ export type AppResults = {
   afterEnd: { label: string } | null;
   /**
    * For the customer of a call that was paid for afterwards, while a part of it is owed (plans/85-call-now-pay-after.md,
-   * decision 8): the way to the call's page, where it is paid ("Pay what you owe for this call").
+   * decision 8): the way to the call's page, where it is paid ("Pay what I owe for this call").
    */
   payOwed?: { label: string };
   /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. Both null when the other person's details have been removed. */
@@ -2564,7 +2564,7 @@ export type AppNoticeOpened =
   | { screen: "conversation"; id: string }
   /** Times that were proposed (plans/131): the proposal's own screen, which says how it stands. */
   | { screen: "proposal"; id: string }
-  /** "People you have talked to", at the person this mark stands for, with her notes about them open (plans/158, part 2). An app from before it says the notification is no longer open. */
+  /** "People I have talked to", at the person this mark stands for, with her notes about them open (plans/158, part 2). An app from before it says the notification is no longer open. */
   | { screen: "people"; key: string }
   /** The home screen: for a reminder about nobody or about several people (plans/159, part 3), whose row is there. An app from before it says the notification is no longer open. */
   | { screen: "home" };
@@ -2588,7 +2588,7 @@ export type AppHostingProfile = {
   reason: string | null;
   /** Her public page, when it is public. */
   page: string | null;
-  /** That page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`. */
+  /** That page's full address on the web, for "Share my link" (plans/70-open-times-calendar.md, choice R); null with `page`. */
   shareUrl: string | null;
   handle: string;
   country: string;
@@ -2737,7 +2737,7 @@ export type AppHostingAccounts = {
    */
   elsewhere: string[];
   list: AppHostingAccount[];
-  /** The part "Your intro video" (plans/136-host-intro-video.md, part 3). A server from before it sends none. */
+  /** The part "My intro video" (plans/136-host-intro-video.md, part 3). A server from before it sends none. */
   introVideo?: AppHostingIntro | null;
   /** Said under the list: one account per network. Always sent; the app also takes an answer without it, from a server before plans/106. */
   hint?: string;
@@ -2793,7 +2793,7 @@ export type AppHostingPayoutsStart = { url: string };
 export type AppEarningsLine = { words: AppPart[]; callId: string | null; dispute: AppDisputeLink | null };
 
 /**
- * What the website's earnings box tells a host, for the app's screen "Your earnings". Every amount
+ * What the website's earnings box tells a host, for the app's screen "My earnings". Every amount
  * is a true total and every sentence is the server's: the app holds no rule about money.
  *
  * Either `none` (there is no box: paid calls are switched off, or no payout account was begun) or
@@ -2870,7 +2870,7 @@ export type AppOwedObjected = { said: string };
 // ---------------------------------------------------------------------------
 
 /**
- * One person on "People you have talked to". `key` is a mark the server made of the asker and this
+ * One person on "People I have talked to". `key` is a mark the server made of the asker and this
  * person together: it goes back as it came to name the person in a step, it is no account id, and
  * it is of no use to anyone else.
  *
@@ -2992,7 +2992,7 @@ export type AppReminderDone = { done: true };
 export type AppContacts = { title: string; intro: string | null; none: string | null; said: string | null; people: AppContact[]; /** The asker's own photo, to stand small on the corner of a customer's (plans/164); left out by a server from before it. */ ownPhotoId?: string | null };
 
 /**
- * One host on "Hosts you follow". `key`: a mark, as on the list of contacts. `handle`: her page,
+ * One host on "Hosts I follow". `key`: a mark, as on the list of contacts. `handle`: her page,
  * while it is open to everyone; a host whose page is not open is a name only, and `notTaking` is
  * said. `available`: "Available now" with "Call now". `nextCall`: the asker's next call with her,
  * as a sentence with its moment, and the words of the way to it. `emails`: the asker's choice for
@@ -3044,7 +3044,7 @@ export type AppFollowing = {
  *
  * `asked` is there only for a follower who really asked her for a call: what stands beside a
  * request of theirs. `line`: "2 calls with you, the last on Dec 3, 2026", or "Has asked you for a
- * call". `member`: "Your member", or null (always null while memberships are off for the apps).
+ * call". `member`: "My member", or null (always null while memberships are off for the apps).
  * `note`: her own private note about them, to read.
  *
  * `hostPage` (part 3): for a follower whose own host page is open to everyone, that page's handle
@@ -3106,7 +3106,7 @@ export type AppInsights = {
   orders?: { most: { label: string; posts: AppInsightsPost[] } | null; newest: { label: string; posts: AppInsightsPost[] } };
   home?: { link: string | null; posts: AppInsightsPost[] };
   /**
-   * Part 7: "People you talked with" (first "Your customers"), the people she earned from or talked with in the graph's days. `rows` come with the
+   * Part 7: "People I talked with" (first "My customers"), the people she earned from or talked with in the graph's days. `rows` come with the
    * one she earned the most from first; `byTime` is the same list by the time talked, as places in `rows`. Each
    * row: `key` opens the screen about that person (null where there is none), `member` is the word "Member" for a
    * member of hers (only while memberships are on for the apps), and "$312.40" / "4 hours 15 minutes" / "9 calls",
@@ -3170,7 +3170,7 @@ export type AppInsightsGraph = {
 };
 
 /**
- * "Your followers", for a host (plans/98-your-followers.md, part 2): one page of the list, the
+ * "My followers", for a host (plans/98-your-followers.md, part 2): one page of the list, the
  * newest first. `count`: "5 followers", or null while nobody follows her. `none`: said on the
  * first page of an empty list. `newer` and `older`: the pages beside this one, each as the number
  * to ask for and the words of its link; a page is named by its number only.
@@ -3492,7 +3492,7 @@ export type AppAccount = {
   notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; calendar?: { label: string; on: boolean }; save: string };
   blocked: { title: string; none: string | null; list: Array<{ id: string; name: string }>; unblock: string };
   /**
-   * "Your calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md): connecting a Google
+   * "My calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md): connecting a Google
    * Calendar from inside the app. `line`: "Connected to Google Calendar.", or that it is no longer connected; null
    * with nothing connected. `connect`: the words of the button that starts connecting ("Connect Google Calendar",
    * or "Connect again"); null when connected, for a paused account, and while connecting is not open for this

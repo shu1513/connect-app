@@ -31,7 +31,7 @@ describe("approving the hold with the saved card, in place of typing a card agai
   it("says which card, with one button to approve and the way to the card form", () => {
     const step = approveWords({ brand: "visa", last4: "3184" });
     expect(step.words).toBe("Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.");
-    expect(step.button).toBe("Approve with your bank");
+    expect(step.button).toBe("Approve with my bank");
     expect(step.otherCard).toBe("Use a different card");
     expect(step.notApproved).toBe("Your bank did not approve the hold. Please try again, or use a different card.");
     expect(step.givenUp).toBe("You closed your bank's approval before the hold was placed. Nothing is held.");

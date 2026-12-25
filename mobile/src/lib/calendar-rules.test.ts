@@ -7,7 +7,7 @@ const calendar: AppCalendar = {
   title: "Available hours",
   intro: "People can ask you for a call in the hours you set here.",
   hours: {
-    title: "Your weekly hours",
+    title: "My weekly hours",
     zoneWords: "Times are in your calendar's time zone (Europe/Berlin).",
     none: null,
     list: [{ id: "h1", words: "Monday, 6:00 PM to 9:00 PM", weekday: 1, from: "18:00", to: "21:00", membersOnly: false, tag: null, locked: null }],
@@ -34,11 +34,11 @@ const calendar: AppCalendar = {
     labels: { person: "For", start: "Start (Europe/Berlin)", length: "Length", keep: "Keep this time", remove: "Remove" },
     lengths: [choice(15, "15 minutes"), choice(60, "1 hour")],
     lengthStart: 15,
-    listTitle: "Times you are keeping",
+    listTitle: "Times I am keeping",
     list: [{ id: "t1", words: "Thu, Dec 24, 2026, 9:00 AM, 15 minutes, for Ben" }],
   },
   choices: {
-    title: "Your choices",
+    title: "My choices",
     zone: { label: "Calendar time zone", hint: "Changing this moves your future open times.", saved: "Europe/Berlin", zones: ["UTC", "Europe/Berlin"], common: [{ zone: "America/New_York", name: "Eastern Time (New York, Toronto)" }, { zone: "Europe/Berlin", name: "Central Europe (Paris, Berlin, Madrid, Rome)" }] },
     lengths: { label: "Call lengths you offer", shortestLabel: "Shortest call", longestLabel: "Longest call", hint: "A customer picks any length.", choices: [choice(15, "15 minutes"), choice(60, "1 hour")], shortest: 15, longest: 60 },
     notice: { label: "Shortest notice", hint: "How close to its start a time can still be asked for.", choices: [choice(10, "10 minutes"), choice(1440, "1 day")], saved: 10 },

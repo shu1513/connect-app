@@ -410,7 +410,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     return (
       <View style={styles.all}>
         <Words>Your request was made.</Words>
-        <Button label="Open your request" kind="plain" onPress={() => router.push(`/bookings/${made}`)} />
+        <Button label="Open my request" kind="plain" onPress={() => router.push(`/bookings/${made}`)} />
       </View>
     );
   }

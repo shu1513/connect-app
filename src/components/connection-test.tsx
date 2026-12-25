@@ -34,7 +34,7 @@ function keep(key: string, value: string) {
 }
 
 /**
- * "Test your connection": a short check of this device's connection to the
+ * "Test my connection": a short check of this device's connection to the
  * video service, with a plain answer and a tip. It only ever warns; it never
  * stops anyone from joining, and nobody else sees the answer.
  *

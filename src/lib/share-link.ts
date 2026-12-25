@@ -1,5 +1,5 @@
 /**
- * "Share your link" on the website: the words of the button and of its menu, the six services the menu names, and
+ * "Share my link" on the website: the words of the button and of its menu, the six services the menu names, and
  * the plain rule behind "More…", with nothing of the browser in it.
  *
  * A press opens Connect's own small menu (plans/87-share-menu.md): "Copy link", "Copy link with a sentence",
@@ -13,7 +13,7 @@
  */
 
 export const SHARE_LINK_WORDS = {
-  button: "Share your link",
+  button: "Share my link",
   copied: "Link copied. Paste it in your bio.",
   notCopied: "Could not copy. Your link:",
   /** The menu's lines that are not a service (plans/87-share-menu.md). */
@@ -42,14 +42,14 @@ export const shareSentence = (link: string) => `Book a one-on-one video call wit
 export const SHARE_PLACES: readonly { key: string; name: string; note: string; opens: (link: string) => string; said: string | null }[] = [
   // YouTube's own steps (its help page "Manage your YouTube channel's profile", read 22 December 2026): in YouTube
   // Studio, Customization, Profile, under Links "Add link", then Publish. Studio opens at her own channel.
-  { key: "youtube", name: "YouTube", note: "Copies your link, then opens YouTube Studio", opens: () => "https://studio.youtube.com/", said: "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish." },
+  { key: "youtube", name: "YouTube", note: "Copies my link, then opens YouTube Studio", opens: () => "https://studio.youtube.com/", said: "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish." },
   // Instagram's website shows the links of a bio but changes them only in its phone app.
-  { key: "instagram", name: "Instagram", note: "Copies your link, then opens Instagram", opens: () => "https://www.instagram.com/accounts/edit/", said: "Link copied. In the Instagram app, open Edit profile, then Links, and paste it." },
+  { key: "instagram", name: "Instagram", note: "Copies my link, then opens Instagram", opens: () => "https://www.instagram.com/accounts/edit/", said: "Link copied. In the Instagram app, open Edit profile, then Links, and paste it." },
   // TikTok gives the "Website" line only to some accounts; everybody can paste into the bio's text.
-  { key: "tiktok", name: "TikTok", note: "Copies your link, then opens TikTok", opens: () => "https://www.tiktok.com/profile", said: "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio." },
-  { key: "x", name: "X (Twitter)", note: "Write a post with your link", opens: (link) => `https://x.com/intent/post?url=${encodeURIComponent(link)}`, said: null },
-  { key: "facebook", name: "Facebook", note: "Write a post with your link", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, said: null },
-  { key: "linktree", name: "Linktree", note: "Copies your link, then opens Linktree", opens: () => "https://linktr.ee/admin", said: "Link copied. In Linktree, press Add and paste it." },
+  { key: "tiktok", name: "TikTok", note: "Copies my link, then opens TikTok", opens: () => "https://www.tiktok.com/profile", said: "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio." },
+  { key: "x", name: "X (Twitter)", note: "Write a post with my link", opens: (link) => `https://x.com/intent/post?url=${encodeURIComponent(link)}`, said: null },
+  { key: "facebook", name: "Facebook", note: "Write a post with my link", opens: (link) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, said: null },
+  { key: "linktree", name: "Linktree", note: "Copies my link, then opens Linktree", opens: () => "https://linktr.ee/admin", said: "Link copied. In Linktree, press Add and paste it." },
 ];
 
 /** For how long "Link copied. Paste it in your bio." stays (choice D). */

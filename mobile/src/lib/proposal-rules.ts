@@ -65,7 +65,7 @@ export function moveOf(value: unknown): NonNullable<AppCallPage["move"]> | null 
   return propose || theirs || mine ? { propose, theirs, mine } : null;
 }
 
-/** "Times you proposed" on a host's list of requests, or null. */
+/** "Times I proposed" on a host's list of requests, or null. */
 export function proposedOf(value: unknown): NonNullable<AppRequests["proposed"]> | null {
   if (!isThing(value) || !isText(value.title) || !Array.isArray(value.rows) || value.rows.length === 0) return null;
   return value.rows.every((one) => hasTexts(one, ["words", "open"]) && isId(one.id) && isMoment(one.until)) ? (value as unknown as NonNullable<AppRequests["proposed"]>) : null;

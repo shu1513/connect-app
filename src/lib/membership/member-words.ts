@@ -88,7 +88,7 @@ const fourteenAsked = (asked: FourteenAsked) => (asked.inWriting ? `Your request
 export const MEMBER_WORDS = {
   // ---- What it is called.
   /** The website's heading. */
-  title: (hostName: string) => `Your membership with ${hostName}`,
+  title: (hostName: string) => `My membership with ${hostName}`,
   /** The phone app's name for it, wherever the app names a membership (decision 5): what it is, and no benefit beside it. */
   appName: (hostName: string) => `Membership: monthly talk time with ${hostName}`,
   /** Where the host can no longer be named as this member may see her. */
@@ -139,10 +139,10 @@ export const MEMBER_WORDS = {
   /** She takes calls again, in a month in which she was paused: what is not used still goes back. */
   unusedGoesBack: (hostName: string, endsAt: Date): Part[] => [`${hostName} was not taking calls for part of this month. So whatever you have not used by `, time(endsAt), " goes back to your card."],
   noNextWhileNotTaking: (hostName: string) => `No new month is charged while ${hostName} is not taking calls. If that is still so when this month ends, your membership is paused then, and you can resume once ${hostName} takes calls again.`,
-  book: "Book a call with your membership",
+  book: "Book a call with my membership",
 
   // ---- Whether it renews.
-  nextTitle: (stopped: boolean) => (stopped ? "It does not renew" : "Your next payment"),
+  nextTitle: (stopped: boolean) => (stopped ? "It does not renew" : "My next payment"),
   notRenewing: "Memberships are not being renewed at the moment. If that is still so when this month ends, yours is paused then and nothing is charged.",
   renewsIfAccepted: (hostName: string) => `Your membership renews on that day only if you accept the smaller time ${hostName} offered (below). Otherwise it is paused then.`,
   nextPayment: (nextCents: number, timeAMonth: string, price: string) => `${formatMoney(nextCents)} for ${timeAMonth}, at ${price} per 15 minutes, is held on your card when this month ends.`,
@@ -338,7 +338,7 @@ export const MEMBER_WORDS = {
     ` of calls with ${hostName}.${over ? "" : " Enter your card: the first month's amount is then held on it, and your membership starts at that moment."}`,
   ],
   cardOver:
-    "The time for the card step is over. We are checking with the bank what became of your payment. If your card was held in time, your membership has started and this page shows it in a moment. If not, you are not a member and nothing is charged; a hold your bank may show is let go, though it can still be shown for a few days. You can then start again from your invitation, or from \"Your account\" if you were a member before.",
+    "The time for the card step is over. We are checking with the bank what became of your payment. If your card was held in time, your membership has started and this page shows it in a moment. If not, you are not a member and nothing is charged; a hold your bank may show is let go, though it can still be shown for a few days. You can then start again from your invitation, or from \"My account\" if you were a member before.",
   cardOpenUntil: (until: Date): Part[] => ["This step is open until ", time(until), ". After that your place is given up and nothing is charged."],
   cardButton: (totalCents: number) => `Hold ${formatMoney(totalCents)} and start my membership`,
   cardSmall: "The amount is only held now. It is taken when you make your first booking of the month, or after 72 hours, whichever comes first. Your card is kept for the monthly payment.",
@@ -348,7 +348,7 @@ export const MEMBER_WORDS = {
   cardContinue: "Continue to the card step",
 
   // ---- Resuming.
-  resumeTitle: (hostName: string) => `Resume your membership with ${hostName}`,
+  resumeTitle: (hostName: string) => `Resume my membership with ${hostName}`,
   resumePaused: "Your membership is paused. It costs nothing and gives no member time.",
   resumeNotOffered: (hostName: string) => `${hostName} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book ${hostName} like any customer.`,
   /** The email is promised only to a membership that was paused for this reason: only those are written to. */
@@ -362,7 +362,7 @@ export const MEMBER_WORDS = {
   resumeSmall: (hostName: string) => `The next page asks for your card. Nothing is held before that. Resuming needs room in ${hostName}'s hours; if there is none right now, you are told and nothing changes.`,
 
   // ---- Paying a month that did not go through.
-  payTitle: "Pay for your membership",
+  payTitle: "Pay for my membership",
   payOver:
     "The time to pay for this month is over. We are checking with the bank what became of your payment. If your card was held in time, your membership goes on and this page shows it in a moment. If not, your membership is paused and nothing is charged; you can resume it from its page.",
   nothingToPay: (status: string) =>
@@ -422,7 +422,7 @@ export const MEMBER_WORDS = {
   sheetNotConfirmed: "The payment could not be confirmed yet. Please look again in a moment.",
   sheetCheckAgain: "Check again",
   /** The app's list of a person's memberships. */
-  listTitle: "Your memberships",
+  listTitle: "My memberships",
   listEmpty: "You have no membership.",
 } as const;
 
@@ -451,9 +451,9 @@ const MEMBER_CANCEL_RULE: Record<number, string> = {
 export const MEMBER_BOOK_WORDS = {
   title: (hostName: string) => `Book a call with ${hostName}`,
   membersOnly: "a time for members only",
-  paidLabel: "Paid from your membership",
+  paidLabel: "Paid from my membership",
   paid: (minutes: number, cents: number, freeCents: number) => `Uses ${minutes} minutes of your membership (${formatMoney(cents)} of the ${formatMoney(freeCents)} you have left)`,
-  pointsTitle: "What happens when you press \"Book\"",
+  pointsTitle: "What happens when I press \"Book\"",
   points: (input: { hostName: string; minutes: number; /** The month's whole amount, when it is only held so far: this booking takes it. */ heldCents: number | null; freeCancelMinutes: number; monthEndsAt: Date; hostToo: boolean; /** The time for free cancelling has passed already for this start (plans/101, rule 4). */ cancelPassed?: boolean }): Part[][] => [
     [bold("The call is booked at once."), ` ${input.hostName} does not need to accept it.`],
     ...(input.heldCents !== null

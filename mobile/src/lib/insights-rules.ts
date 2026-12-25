@@ -16,7 +16,7 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 /** Whether the server's answer really is "Insights", with the parts the screen reads. */
-/** "People you talked with": at least one row, each with a name and something to say; `byTime` names every row once. */
+/** "People I talked with": at least one row, each with a name and something to say; `byTime` names every row once. */
 function isCustomers(value: unknown): boolean {
   if (!isThing(value) || !isLabel(value.title) || !isThing(value.orders) || !isLabel(value.orders.earned) || !isLabel(value.orders.time) || !isThing(value.words) || !isLabel(value.words.earned) || !isLabel(value.words.talked)) return false;
   const { rows, byTime } = value;
@@ -146,7 +146,7 @@ export function barParts(requests: number, fromPosts: number, most: number): { w
 
 /**
  * What a host's home screen shows of her numbers (plans/161-post-results.md, part 5, point 4):
- * - "waiting": no answer yet. "Share your link" stands alone.
+ * - "waiting": no answer yet. "Share my link" stands alone.
  * - "new": the answer of a server with part 5. The graph (if there is one), the link, her button, her best posts.
  * - "old": the answer of a server from before part 5, or no answer at all after a failed reading: her button and
  *   the two links the home screen had before ("5 followers", "Insights"), so she is never left without a way.

@@ -57,7 +57,7 @@ export const CONVERSATION_WORDS = {
   wrong: "Something went wrong. Your message was not sent. Please try again.",
   /** The way into the conversation of a pair, and the label over its box. ("Write to Sam" until 24 December 2026: under her private notes it did not say that this is the one thing Sam receives.) */
   write: (name: string) => `Message ${name}`,
-  /** The same button where the person's name stands right above it ("People you have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
+  /** The same button where the person's name stands right above it ("People I have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
   message: "Message",
   messageTo: (name: string) => `Message ${name}`,
   mute: (name: string) => `Stop messages from ${name} between calls`,
@@ -72,7 +72,7 @@ export const CONVERSATION_WORDS = {
   noMessagesYet: "No messages yet.",
   noneRemain: "No messages remain. Messages are deleted 12 months after they were sent.",
   /** Above one's own message. */
-  you: "You",
+  you: "Me",
   /** The box for writing. */
   send: "Send",
   sending: "Sending…",

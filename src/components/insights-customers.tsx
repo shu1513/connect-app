@@ -11,7 +11,7 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
 export type CustomerRow = { id: string; name: string; href: string | null; photoId: string | null; member: boolean; earned: string | null; talked: string | null; calls: string | null };
 
 /**
- * "People you talked with" on "Insights" (plans/161-post-results.md, part 7): the people she earned from or talked
+ * "People I talked with" on "Insights" (plans/161-post-results.md, part 7): the people she earned from or talked
  * with in the graph's days, each with their small round picture, or the first letter of their name. `rows` come with the one she earned the most from first; `byTime` is the same list by the time
  * talked, as places in `rows`. The first few are shown, and "Show all 23" brings the rest. Each time the page is
  * opened it starts with "Most earned". The two-way choice is only there with more than one person.

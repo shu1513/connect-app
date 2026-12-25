@@ -4,7 +4,7 @@ import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
 import { useId, useRef } from "react";
 
 /**
- * "Cancel request" in a row of "Your requests" on the home page (plans/141), and the box that asks first (the
+ * "Cancel request" in a row of "My requests" on the home page (plans/141), and the box that asks first (the
  * founder, 16 December 2026: "Are you sure you want to cancel this request with {host name}?").
  *
  * Small grey text, not a button (the founder: a big button looks like an invitation to cancel). The box is the

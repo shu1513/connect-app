@@ -353,13 +353,13 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 )}
                 {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
                   <p className="mt-1 whitespace-pre-wrap opacity-80" data-objection>
-                    {asHost ? "What you wrote: " : "What the host wrote: "}
+                    {asHost ? "What I wrote: " : "What the host wrote: "}
                     {debt.objection}
                   </p>
                 )}
                 {debt.answer && debt.status === "answered" && (
                   <p className="mt-1 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-                    {asHost ? OWED_WORDS.ourAnswer : "Your answer: "}
+                    {asHost ? OWED_WORDS.ourAnswer : "My answer: "}
                     {debt.answer}
                   </p>
                 )}

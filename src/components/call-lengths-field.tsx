@@ -7,7 +7,7 @@ import { moneyText } from "@/lib/format";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 
 /**
- * A host's call lengths in "Your choices" (plans/146-three-typed-call-lengths.md): one to three rows, each a
+ * A host's call lengths in "My choices" (plans/146-three-typed-call-lengths.md): one to three rows, each a
  * number box for the minutes (the browser's own, with its up and down arrows), the price of such a call beside it
  * as she types, and a × that takes the row away. "Add length" stands under the rows while there are fewer than three.
  *

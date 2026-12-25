@@ -19,7 +19,7 @@ export function youtubeKey(): string | null {
 }
 
 /**
- * True while a photo can be taken from YouTube: "Connect your YouTube" is switched on and Connect's
+ * True while a photo can be taken from YouTube: "Connect my YouTube" is switched on and Connect's
  * own key is set. While either is missing, the button is out of sight.
  */
 export function youtubePhotoOn(): boolean {

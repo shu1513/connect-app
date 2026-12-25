@@ -14,7 +14,7 @@ const times: AppProposeTimes = {
   words: {
     included: "Your open hours are already included.",
     how: "Tap the calendar to add another hour, for this person only.",
-    keyOpen: "Your open hours",
+    keyOpen: "My open hours",
     keyExtra: "Added for this person",
     noExtra: "No other times added.",
     remove: "Remove",
@@ -46,7 +46,7 @@ const proposal: AppProposal = {
   book: null,
   none: { button: "None of these work" },
   takeBack: null,
-  link: { label: "See your call", call: ID },
+  link: { label: "See my call", call: ID },
   notice: null,
 };
 
@@ -87,7 +87,7 @@ describe("one proposal", () => {
     expect(isProposal({ ...proposal, role: "sender", state: "ran_out", starts: [], move: null, none: null, lines: [{ words: "Sam did not choose in time." }] })).toBe(true);
   });
   it("is refused when something is missing or not as it should be", () => {
-    for (const broken of [{ ...proposal, state: "later" }, { ...proposal, starts: ["soon"] }, { ...proposal, move: null }, { ...proposal, lines: [{ at: "2026-12-18T14:00:00.000Z" }] }, { ...proposal, book: { handle: "../x" } }, { ...proposal, link: { label: "See your call" } }, { ...proposal, id: "7" }]) {
+    for (const broken of [{ ...proposal, state: "later" }, { ...proposal, starts: ["soon"] }, { ...proposal, move: null }, { ...proposal, lines: [{ at: "2026-12-18T14:00:00.000Z" }] }, { ...proposal, book: { handle: "../x" } }, { ...proposal, link: { label: "See my call" } }, { ...proposal, id: "7" }]) {
       expect(isProposal(broken)).toBe(false);
     }
   });
@@ -105,7 +105,7 @@ describe("what other screens say about a proposal", () => {
     });
   });
   it("a host's list of requests, and a customer's request", () => {
-    const proposed = { title: "Times you proposed", rows: [{ id: ID, words: "Sam can choose until ", until: "2026-12-17T12:00:00.000Z", open: "Open" }] };
+    const proposed = { title: "Times I proposed", rows: [{ id: ID, words: "Sam can choose until ", until: "2026-12-17T12:00:00.000Z", open: "Open" }] };
     expect(proposedOf(proposed)).toEqual(proposed);
     expect(proposedOf({ ...proposed, rows: [] })).toBeNull();
     expect(proposedOf({ ...proposed, rows: [{ ...proposed.rows[0], id: "x" }] })).toBeNull();

@@ -565,11 +565,11 @@ async function main() {
     const said = offer ? approveOffer(offer) : null;
     check(
       "in words: which card, one button to approve, and the way to the card form; of the card nothing but its brand and last 4 digits",
-      said?.paymentMethodId === old && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with your bank" && said.otherCard === "Use a different card" && !/[0-9]{5,}/.test(JSON.stringify(said).replace(old, "")) && !JSON.stringify(said).includes("exp_"),
+      said?.paymentMethodId === old && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with my bank" && said.otherCard === "Use a different card" && !/[0-9]{5,}/.test(JSON.stringify(said).replace(old, "")) && !JSON.stringify(said).includes("exp_"),
       JSON.stringify(said),
     );
 
-    // The press on "Approve with your bank", as far as a script can go: the same payment is confirmed with the saved
+    // The press on "Approve with my bank", as far as a script can go: the same payment is confirmed with the saved
     // card, the member being there. Stripe then waits for the bank's own step, which only a person can take.
     const begun = await stripe().paymentIntents.confirm(marked.id, { payment_method: old, return_url: "https://example.com/return" });
     month = await C.syncMonth(renewal.id, new Date());

@@ -348,14 +348,14 @@ export const LEAVE_WORDS = {
 };
 
 export const PICTURE_WORDS = {
-  choices: "Choices for your picture",
+  choices: "Choices for my picture",
   bigger: "Bigger",
   smaller: "Smaller",
   moveCorner: "Move to another corner",
   hideMine: "Hide my picture",
   stillSeesYou: (other: string) => `${other} still sees you.`,
   showMine: "Show my picture",
-  closeChoices: "Close the choices for your picture",
+  closeChoices: "Close the choices for my picture",
 };
 
 /** What one's own picture has to keep clear of: the band at the top, the buttons at the bottom, the open chat. */

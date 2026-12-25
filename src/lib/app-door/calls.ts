@@ -195,7 +195,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
   const cancelled = new Set(calls.filter((call) => call.cancelledAt).map((call) => call.id));
   // A refund request's short status stands in the place of "Finished" (the founder, 24 December 2026), as on the website's list.
   const refundOf = await refundStatusOf(calls.map((call) => call.id));
-  // "Your rating" (plans/69-home-page-in-order.md, choice T), from the function the website's "Past calls" asks: the
+  // "My rating" (plans/69-home-page-in-order.md, choice T), from the function the website's "Past calls" asks: the
   // stars this person gave, or "open" while they can still rate the call. Never what the other person gave.
   const ratingOf = await ownRatingsOf(person.id, calls, now);
   const ownRating = (callId: string) => {

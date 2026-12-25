@@ -10,7 +10,7 @@ import { type, useColors } from "@/ui/theme";
 /** How many lines of her latest note stand open beside a call; "Show more" opens the rest. */
 const LINES = 4;
 
-/** The screen about one person on her "People you have talked to": by their mark, never an account id. */
+/** The screen about one person on her "People I have talked to": by their mark, never an account id. */
 export const openPerson = (person: string) => router.push({ pathname: "/contacts", params: { person } });
 
 /**

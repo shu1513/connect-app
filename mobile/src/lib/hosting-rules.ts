@@ -22,7 +22,7 @@ const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(v
 const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every((one) => Array.isArray(one) && one.every(isPart));
 
 /**
- * For the two fields of "Use as my heading", and the address for "Share your link" (plans/70): a server from before
+ * For the two fields of "Use as my heading", and the address for "Share my link" (plans/70): a server from before
  * them sends none, and its answer must still be taken (the website put back to an earlier state while this app is out).
  * The screen draws nothing for a missing one.
  */
@@ -39,7 +39,7 @@ const isHostVideosOrAbsent = (value: unknown): boolean => value === undefined ||
  */
 function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !(value.hint === undefined || isText(value.hint))) return false;
-  // The part "Your intro video" (plans/136, part 3): a server from before it sends none.
+  // The part "My intro video" (plans/136, part 3): a server from before it sends none.
   if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
   // (`ask`, the question before "Unlink", came with plans/137: a server from before it sends none.)
   return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)) && isHostVideosOrAbsent(one.hostVideos));

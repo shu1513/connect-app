@@ -2,7 +2,7 @@ import { cardsFor } from "@/lib/app-door/cards";
 import { answer, appRequest } from "@/lib/app-door/gate";
 
 /**
- * "Your cards", for the phone app (plans/121-saved-cards.md): the cards the person keeps for their calls.
+ * "My cards", for the phone app (plans/121-saved-cards.md): the cards the person keeps for their calls.
  *
  *   GET /api/app/cards
  *

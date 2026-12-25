@@ -13,7 +13,7 @@ import { type, useColors } from "@/ui/theme";
  *
  * "Invite" opens the screen of "Propose another time" (plans/156-propose-in-its-own-box.md, `app/propose/[id].tsx`),
  * with her open hours already in its calendar; what she marks goes to the invitation's own step. Back here the list
- * is read again: the person is then under "Times you proposed", where she can take the invitation back.
+ * is read again: the person is then under "Times I proposed", where she can take the invitation back.
  */
 export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<AppRequests["earlier"]>; requests: RequestList }) {
   const colors = useColors();

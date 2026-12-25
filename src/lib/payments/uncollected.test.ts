@@ -56,7 +56,7 @@ describe("what the host is told", () => {
     const told = uncollectedWords({ ...nothing, sent: "$12.38", notSent: "$12.38", checking: "$12.38" });
     expect(told.text).toContain("Not sent in this collection: $12.38.");
     expect(told.text).toContain("Still being checked: $12.38. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.");
-    expect(told.text).toContain('"Your earnings" on your Hosting page shows what is yours to collect now.');
+    expect(told.text).toContain('"My earnings" on your Hosting page shows what is yours to collect now.');
     expect(told.text).not.toContain("The collection charge that was taken");
     // Why it did not go is not always known, and what is hers by the time she reads this is not ours to promise.
     expect(told.text).not.toContain("refused");

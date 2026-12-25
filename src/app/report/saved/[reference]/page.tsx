@@ -11,7 +11,7 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { requireUser } from "@/lib/session";
 import { blockReportedAction } from "../../actions";
 
-export const metadata: Metadata = { title: "Your report" };
+export const metadata: Metadata = { title: "My report" };
 
 export const dynamic = "force-dynamic";
 

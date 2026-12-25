@@ -24,13 +24,13 @@ export function requestWords(booking: { source: string; stage: string; endedReas
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed || booking.endedReason === PASSED_OVER.memberTime ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
-/** The words of the home page's boxes "Upcoming calls" and "Your requests" (plans/141-requests-on-the-home-page.md), for the website and the phone apps. */
+/** The words of the home page's boxes "Upcoming calls" and "My requests" (plans/141-requests-on-the-home-page.md), for the website and the phone apps. */
 export const HOME_LIST_WORDS = {
   upcoming: "Upcoming calls",
   open: "Open",
-  hosting: "You host this call",
+  hosting: "I host this call",
   more: "More calls are on your calendar.",
-  requests: "Your requests",
+  requests: "My requests",
   /** A request still at its card step: it was not sent (or, for a time the host kept, not booked). The card may even be saved at Stripe and only not confirmed here yet, so the words say no more than this. */
   cardNotSaved: "Not finished yet",
   finishCard: "Finish",
@@ -62,7 +62,7 @@ export const HOME_LIST_WORDS = {
   /** On a booked call the other person proposed to move (rule A): after that person's name. The sentence itself is the link to the times (the founder, 17 December 2026). */
   asksToMove: " asks to move this call",
   /**
-   * Under the first few times of "Requests for you", when a host has more (rule B): the way to all of them. The
+   * Under the first few times of "Requests for me", when a host has more (rule B): the way to all of them. The
    * website's page writes the same sentence itself (src/app/page.tsx); the phone apps are sent this one.
    */
   seeAllRequests: (count: number) => `See all ${count} requests`,

@@ -131,7 +131,7 @@ export default function HostingScreen() {
               {!one.done && one.where === "website" ? `\n${start.onWebsite}` : ""}
             </Words>
           ))}
-          {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
           {start.steps.some((one) => one.where === "payouts") ? <Button label="Getting paid" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
           {start.steps.some((one) => one.where === "calendar") && profile ? <Button label="Available hours" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
           {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
@@ -156,7 +156,7 @@ export default function HostingScreen() {
       ) : null}
 
       <Card>
-        <Heading>Your host profile</Heading>
+        <Heading>My host profile</Heading>
         {profile ? (
           <>
             <Words>
@@ -164,12 +164,12 @@ export default function HostingScreen() {
               {profile.page ? ` ${profile.page}` : ""}
             </Words>
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
-            {profile.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+            {profile.shareUrl ? <Button label="Share my link" kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
-              {profile.displayName}{` · Your ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}
+              {profile.displayName}{` · My ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}
             </Words>
-            <Button label="Change your profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
+            <Button label="Change my profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
           </>
         ) : (
@@ -186,7 +186,7 @@ export default function HostingScreen() {
         <Card>
           <Heading>{page.accounts.title}</Heading>
           {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>None yet.</Words>}
-          <Button label={page.accounts.list.length > 0 ? "Your accounts" : "How to connect an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+          <Button label={page.accounts.list.length > 0 ? "My accounts" : "How to connect an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
         </Card>
       ) : null}
 
@@ -194,7 +194,7 @@ export default function HostingScreen() {
         <Card>
           <Heading>{page.photo.title}</Heading>
           <Photo photoId={page.photo.id} name={profile?.displayName ?? ""} />
-          <Button label={page.photo.locked ? "About your photo" : page.photo.id ? "Change or remove your photo" : "Choose a photo"} kind="plain" onPress={() => router.push("/hosting/photo")} />
+          <Button label={page.photo.locked ? "About my photo" : page.photo.id ? "Change or remove my photo" : "Choose a photo"} kind="plain" onPress={() => router.push("/hosting/photo")} />
         </Card>
       ) : null}
 
@@ -202,9 +202,9 @@ export default function HostingScreen() {
       {/* Her requests, always: the home screen shows the way only while one waits, and "Earlier requests" with "Invite" are there too (plans/155, part 3). */}
       {profile ? <Button label="Requests for calls" kind="plain" onPress={() => router.push("/requests")} /> : null}
       {profile ? <Button label="Available hours" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-      {profile ? <Button label="Getting paid: your payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+      {profile ? <Button label="Getting paid: my payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
       {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
-      {profile ? <Button label="Your earnings" kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
+      {profile ? <Button label="My earnings" kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
 
       <Card>
         <Heading>{rules.cancel.title}</Heading>

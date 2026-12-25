@@ -19,8 +19,8 @@ const page: AppMembership = {
   title: "Membership: monthly talk time with Maya",
   status: "active",
   lines: [{ words: [{ bold: "2 hours left this month" }, ", until ", { time: "2026-12-31T10:00:00.000Z" }, "."] }],
-  book: { label: "Book a call with your membership", handle: "maya" },
-  renewal: { title: "Your next payment", lines: [["$60.00 for 2 hours is held on your card when this month ends."]] },
+  book: { label: "Book a call with my membership", handle: "maya" },
+  renewal: { title: "My next payment", lines: [["$60.00 for 2 hours is held on your card when this month ends."]] },
   keep: null,
   cancel: { title: "Cancel membership", intro: "Your price is yours.", atEnd: { button: "Cancel at the end of the month", words: ["It stops the renewal."], sure: null }, now: { button: "Cancel now, nothing is charged", words: ["The hold is let go."], month: MONTH, sure }, fourteen: null },
   offer: null,
@@ -55,7 +55,7 @@ describe("the server's answers about a membership", () => {
     expect(isMembership(page)).toBe(true);
     expect(isMembership({ ...page, status: "invited", cancel: null, book: null, renewal: null, join })).toBe(true);
     expect(isMembership({ ...page, status: "paused", cancel: null, book: null, renewal: null, resume })).toBe(true);
-    expect(isMembership({ ...page, status: "unpaid", book: null, renewal: null, pay: { title: "Pay for your membership", lines: [["$60.00 for 2 hours"]], small: "Only held at first.", button: "Pay now: $60.00", month: MONTH, givenUp: "a", failed: "b", notConfirmed: "c", checkAgain: "Check again" } })).toBe(true);
+    expect(isMembership({ ...page, status: "unpaid", book: null, renewal: null, pay: { title: "Pay for my membership", lines: [["$60.00 for 2 hours"]], small: "Only held at first.", button: "Pay now: $60.00", month: MONTH, givenUp: "a", failed: "b", notConfirmed: "c", checkAgain: "Check again" } })).toBe(true);
     expect(isMembership({ ...page, offer: { title: "Maya offers you less time", words: ["They offer you 1 hour."], small: "The smaller time stays.", offerId: MONTH, accept: null, decline: { button: "No thanks", sure } } })).toBe(true);
     // A host's offer of more time (plans/133): "Accept" with its question and the amount; an older server sends none.
     const more = { title: "Maya offers you more time", words: ["Maya offers you 4 hours a month instead of 2 hours."], offerId: MONTH, amount: 12000, accept: { button: "Accept 4 hours a month", sure }, decline: { button: "No thanks" } };
@@ -66,8 +66,8 @@ describe("the server's answers about a membership", () => {
     expect(isMembership({ ...page, more: { ...more, amount: "12000" } })).toBe(false);
     expect(isMembership({ ...page, keep: { button: "Keep my membership", words: ["Nothing is charged at that moment."], amount: 12000 } })).toBe(true);
     expect(isMembership({ ...page, keep: { button: "Keep my membership", words: ["Nothing is charged at that moment."] } })).toBe(true);
-    expect(isMembershipList({ title: "Your memberships", empty: null, memberships: [{ id: ID, title: "Membership: monthly talk time with Maya", standing: "Running" }] })).toBe(true);
-    expect(isMembershipList({ title: "Your memberships", empty: "You have no membership.", memberships: [] })).toBe(true);
+    expect(isMembershipList({ title: "My memberships", empty: null, memberships: [{ id: ID, title: "Membership: monthly talk time with Maya", standing: "Running" }] })).toBe(true);
+    expect(isMembershipList({ title: "My memberships", empty: "You have no membership.", memberships: [] })).toBe(true);
   });
 
   it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
@@ -84,7 +84,7 @@ describe("the server's answers about a membership", () => {
     ]) {
       expect(isMembership(bad)).toBe(false);
     }
-    expect(isMembershipList({ title: "Your memberships", empty: null, memberships: [{ id: "x", title: "t", standing: "s" }] })).toBe(false);
+    expect(isMembershipList({ title: "My memberships", empty: null, memberships: [{ id: "x", title: "t", standing: "s" }] })).toBe(false);
   });
 
   it("never takes a step that cannot be taken back without the question to ask first", () => {
@@ -235,7 +235,7 @@ describe("what Stripe's sheet is handed for a month", () => {
   });
 
   it("may come with the offer to approve with the saved card, read by the rule a call's hold has (plans/66-approve-the-membership-month.md)", () => {
-    const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with your bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
+    const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with my bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
     expect(isMembershipPay({ ...step, approve })).toBe(true);
     expect(approveOf({ ...step, approve })).toEqual(approve);
     // Without one, and with one that is not whole, the card sheet is shown, as before.
@@ -259,7 +259,7 @@ describe("what a member reads before booking from their membership", () => {
     minutes: 30,
     membersOnly: "a time for members only",
     hostTime: "For Maya: Wednesday, 2 December, 11:00",
-    paid: { label: "Paid from your membership", words: "Uses 30 minutes of your membership ($15.00 of the $60.00 you have left)" },
+    paid: { label: "Paid from my membership", words: "Uses 30 minutes of your membership ($15.00 of the $60.00 you have left)" },
     pointsTitle: "What happens when you press \"Book\"",
     seller: null,
     points: [[{ bold: "The call is booked at once." }, " Maya does not need to accept it."]],

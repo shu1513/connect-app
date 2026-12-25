@@ -8,7 +8,7 @@ import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { saveMembershipAction } from "../membership-actions";
 
-export const metadata: Metadata = { title: "Your membership: what this change does" };
+export const metadata: Metadata = { title: "My membership: what this change does" };
 
 export const dynamic = "force-dynamic";
 

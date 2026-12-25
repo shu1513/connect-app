@@ -58,7 +58,7 @@ const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items
 const MENU_GAP = 8;
 
 /**
- * "Share your link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
+ * "Share my link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
  * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
  * link" copies it, "Copy link with a sentence" copies it with the words that say what it is for
  * (plans/165-found-by-google-and-ai.md, rule 21). X and Facebook open their own "write a post" with the link in it.

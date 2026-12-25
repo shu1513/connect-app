@@ -390,7 +390,7 @@ describe("one's own picture in a call (plans/113)", () => {
   });
 
   it("says the website's own words", () => {
-    expect(PICTURE_WORDS).toMatchObject({ choices: "Choices for your picture", bigger: "Bigger", smaller: "Smaller", moveCorner: "Move to another corner", hideMine: "Hide my picture", showMine: "Show my picture" });
+    expect(PICTURE_WORDS).toMatchObject({ choices: "Choices for my picture", bigger: "Bigger", smaller: "Smaller", moveCorner: "Move to another corner", hideMine: "Hide my picture", showMine: "Show my picture" });
     expect(PICTURE_WORDS.stillSeesYou("Hana Host")).toBe("Hana Host still sees you.");
   });
 });

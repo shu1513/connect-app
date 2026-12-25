@@ -34,7 +34,7 @@ function HourChooser({ label, change, hours, anyTime, value, open, onToggle, onP
 }
 
 /**
- * "Hosts you follow" (plans/45-phone-apps/17-contacts-and-following.md): the website's list on a
+ * "Hosts I follow" (plans/45-phone-apps/17-contacts-and-following.md): the website's list on a
  * phone. For each host: her name (her page, while it is open), at the right "Available now" or
  * her week bars (plans/154), the next call with her, and, while emails about hosts are switched
  * on, the choice "email me when she is available now" with its hours. No paragraph under the
@@ -190,7 +190,7 @@ export default function FollowingScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Hosts you follow"}</Title>
+      <Title>{page?.title ?? "Hosts I follow"}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

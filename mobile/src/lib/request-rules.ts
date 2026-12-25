@@ -70,7 +70,7 @@ export function upcomingOf(value: unknown): NonNullable<AppHome["upcoming"]> | n
   return value.calls.every(whole) ? (value as unknown as NonNullable<AppHome["upcoming"]>) : null;
 }
 
-/** "Your requests" as the server sent it, or null: the same. */
+/** "My requests" as the server sent it, or null: the same. */
 export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"]> | null {
   if (!isThing(value) || !isText(value.title) || !isText(value.chooseAnother) || !Array.isArray(value.rows) || !Array.isArray(value.ended)) return null;
   const sure = (cancel: unknown) => cancel === null || (isThing(cancel) && isText(cancel.label) && isText(cancel.title) && isText(cancel.words) && isText(cancel.yes) && isText(cancel.no));

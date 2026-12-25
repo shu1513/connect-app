@@ -10,14 +10,14 @@ const collection = (over: Partial<CollectionFacts> = {}): CollectionFacts => ({ 
 
 describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
-    expect(EARNINGS_WORDS.title).toBe("Your earnings");
+    expect(EARNINGS_WORDS.title).toBe("My earnings");
     expect(EARNINGS_WORDS.rules).toBe(
       `Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
     expect(EARNINGS_WORDS.payoutNotReady).toBe("Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.");
-    expect([EARNINGS_WORDS.collectAgain, EARNINGS_WORDS.collectButton, EARNINGS_WORDS.lastHead]).toEqual(["You can collect again from", "Collect earnings", "Your last collection, on"]);
+    expect([EARNINGS_WORDS.collectAgain, EARNINGS_WORDS.collectButton, EARNINGS_WORDS.lastHead]).toEqual(["You can collect again from", "Collect earnings", "My last collection, on"]);
     expect([EARNINGS_WORDS.callOn, EARNINGS_WORDS.addedTime, EARNINGS_WORDS.expiredTime, EARNINGS_WORDS.monthTo, EARNINGS_WORDS.expiredPiece]).toEqual(["Call on", " (added time)", "Expired member time", ", month to", "expired member time"]);
     expect([EARNINGS_WORDS.readyOn, EARNINGS_WORDS.refundOnItsWay, EARNINGS_WORDS.request, EARNINGS_WORDS.answerApplying, EARNINGS_WORDS.beingSent, EARNINGS_WORDS.disputeOpen, EARNINGS_WORDS.disputeLost, EARNINGS_WORDS.notYet]).toEqual([
       "ready on",

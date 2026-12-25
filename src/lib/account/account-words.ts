@@ -7,7 +7,7 @@
  * A plain file with nothing of the server in it: the website's password form runs in the browser
  * and reads it too.
  *
- * Not here, on purpose: the website's lists "Projects you support" and "Tips you gave", its list
+ * Not here, on purpose: the website's lists "Projects I support" and "Tips I gave", its list
  * of memberships, its note for accounts made with Google, and its switch for emails about hosts a
  * person follows (that switch also rules emails about a diary, so it stays on the website).
  */
@@ -15,14 +15,14 @@ import { say } from "@/lib/home/say";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 
 export const ACCOUNT_WORDS = {
-  title: "Your account",
+  title: "My account",
 
   // Your details.
-  detailsTitle: "Your details",
+  detailsTitle: "My details",
   emailLead: "Email:",
   /** How an email address is changed: with the address to write to (`supportEmail`). */
   emailChange: "To change your email address, write to {supportEmail}.",
-  name: "Your name",
+  name: "Name",
   zone: "Time zone",
   save: "Save",
   saved: "Your details were saved.",
@@ -30,7 +30,7 @@ export const ACCOUNT_WORDS = {
   zoneWrong: "Please choose your time zone from the list.",
 
   // Your ratings.
-  ratingsTitle: "Your ratings",
+  ratingsTitle: "My ratings",
   // One line (the founder, 21 December 2026: less to read). It stays because the average is from recent ratings only.
   ratings: "From recent ratings of up to about 50 people.",
   asHost: "As a host:",
@@ -38,11 +38,11 @@ export const ACCOUNT_WORDS = {
   notEnough: "not enough ratings yet",
 
   // Your ID.
-  idTitle: "Your ID",
+  idTitle: "My ID",
   idConfirmed: "Confirmed.",
   idNot: "Not confirmed.",
   // Nothing more here (the founder, 21 December 2026): the page behind the button says what the check is and what hosts see.
-  idButton: "Confirm your ID",
+  idButton: "Confirm my ID",
 
   // Password.
   passwordTitle: "Password",
@@ -66,7 +66,7 @@ export const ACCOUNT_WORDS = {
 
   // Your calendar (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md). No sentence explains the
   // button (the founder, 17 December 2026: no explaining text on screens): what connecting does is on the privacy page.
-  yourCalendarTitle: "Your calendar",
+  yourCalendarTitle: "My calendar",
   calendarConnect: "Connect Google Calendar",
   calendarConnected: "Connected to Google Calendar.",
   // Small and grey beside the line, as beside a connected social account (plans/137). The phone app asks first.
@@ -100,7 +100,7 @@ export const ACCOUNT_WORDS = {
   appleNotOpened: "Apple's Calendar could not be opened on this phone. Nothing was changed. Please try again.",
 
   // People you have blocked.
-  blockedTitle: "People you have blocked",
+  blockedTitle: "People I have blocked",
   unblock: "Unblock",
   // Said to a host about a customer and to a customer about a host alike: it does not say who asks whom.
   unblocked: "Unblocked. You can have calls with each other again.",
@@ -129,7 +129,7 @@ export function tidiedName(sent: string): string | null {
   return name.length < ACCOUNT_LIMITS.nameMin || name.length > ACCOUNT_LIMITS.nameMax ? null : name;
 }
 
-/** The line under "Your details": the person's own email address, and how it is changed. */
+/** The line under "My details": the person's own email address, and how it is changed. */
 export function emailWords(email: string, supportEmail: string, said: Pick<AccountWords, "emailLead" | "emailChange"> = ACCOUNT_WORDS, language: string = "en"): string {
   return `${said.emailLead} ${email}. ${say(said.emailChange, { supportEmail }, language)}`;
 }

@@ -78,8 +78,8 @@ export function owedWords(facts: DebtFacts): Told {
     text:
       `${lostWords(facts.customerName, facts.what)}\n\n` +
       `${how(facts)} The bank's own fees are not charged to you.\n\n` +
-      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
-      `If you think this is wrong, say so before that day: press "I think this is wrong" on this dispute's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
+      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "My earnings" on your Hosting page shows the day.\n\n` +
+      `If you think this is wrong, say so before that day: press "I think this is wrong" on this dispute's page in the app (it is linked from this message and from "My earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
       `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
   };
 }
@@ -198,7 +198,7 @@ export function answeredWords(facts: DebtFacts, answer: string): Told {
     subject: `Our answer to your objection: ${facts.amount} is taken back after all`,
     text:
       `We have looked at what you wrote about the ${facts.amount} for ${facts.what}. Our answer:\n\n${answer}\n\n` +
-      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance after all: not before 3 days after this message reached you by email, and not before the day the first notice named. "Your earnings" shows the day.\n\n` +
+      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance after all: not before 3 days after this message reached you by email, and not before the day the first notice named. "My earnings" shows the day.\n\n` +
       `If you still think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -235,7 +235,7 @@ export function noticeAgainWords(facts: DebtFacts, answer: string | null): Told 
         ? `${refundStory(facts)}\n\n${refundHow(facts)}\n\n`
         : `${lostWords(facts.customerName, facts.what)}\n\n` + `${how(facts)} The bank's own fees are not charged to you.\n\n`) +
       `You told us this is wrong, and we answered:\n\n${answer}\n\n` +
-      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance: not before 14 days after this message reached you by email. "Your earnings" on your Hosting page shows the day.\n\n` +
+      `So ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance: not before 14 days after this message reached you by email. "My earnings" on your Hosting page shows the day.\n\n` +
       `If you still think this is wrong, write to us at ${facts.supportEmail}.`,
   };
 }
@@ -264,8 +264,8 @@ export function refundOwedWords(facts: DebtFacts): Told {
     subject: `${APP_NAME} will ask Stripe to take back ${facts.amount}: a payment you had collected was refunded`,
     text:
       `${refundStory(facts)}\n\n${refundHow(facts)}\n\n` +
-      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
-      `If you think this is wrong, say so before that day: press "I think this is wrong" on this take-back's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
+      `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, ${APP_NAME} will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "My earnings" on your Hosting page shows the day.\n\n` +
+      `If you think this is wrong, say so before that day: press "I think this is wrong" on this take-back's page in the app (it is linked from this message and from "My earnings"). From the moment you press it, nothing is taken until a person at ${APP_NAME} has looked at it and answered you.\n\n` +
       `You can also write to us at ${facts.supportEmail}. An email does not stop the taking by itself: it stops only when a person at ${APP_NAME} has put a hold on it, which can take a working day or longer. If the day is near, use the button.`,
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Where TikTok sends a person back after "Connect your TikTok", and after "Use my TikTok photo"
+ * Where TikTok sends a person back after "Connect my TikTok", and after "Use my TikTok photo"
  * (plans/33). This one address is registered with TikTok. Which of the two it is, is read from the
  * signed note the person's browser kept, never from the address. Whatever happens, a host ends on
  * the Hosting page with a message, or on the Account page when she asked for her photo there.

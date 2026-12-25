@@ -11,7 +11,7 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title
 import { Sentence } from "@/ui/sentence";
 
 /**
- * "Your earnings" (plans/45-phone-apps/16-a-hosts-earnings.md): what a host has earned and not
+ * "My earnings" (plans/45-phone-apps/16-a-hosts-earnings.md): what a host has earned and not
  * collected yet, the button to collect it, and what her last collection really did, as the
  * website's Hosting page shows it.
  *
@@ -106,7 +106,7 @@ export default function HostEarningsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Your earnings"}</Title>
+      <Title>{page?.title ?? "My earnings"}</Title>
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

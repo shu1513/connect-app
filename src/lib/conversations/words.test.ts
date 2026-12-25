@@ -13,7 +13,7 @@ describe("the sentences of a conversation, as the website and the app both say t
     expect(CONVERSATION_WORDS.backToLatest).toBe("These are older messages. Back to the latest");
     expect(CONVERSATION_WORDS.noMessagesYet).toBe("No messages yet.");
     expect(CONVERSATION_WORDS.noneRemain).toBe("No messages remain. Messages are deleted 12 months after they were sent.");
-    expect(CONVERSATION_WORDS.you).toBe("You");
+    expect(CONVERSATION_WORDS.you).toBe("Me");
     // The box.
     expect([CONVERSATION_WORDS.send, CONVERSATION_WORDS.sending]).toEqual(["Send", "Sending…"]);
     expect(CONVERSATION_WORDS.notConfirmed).toBe("We could not confirm that this was sent. Press Send again: it will not be sent twice.");

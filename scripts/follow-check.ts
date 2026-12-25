@@ -551,7 +551,7 @@ async function main() {
         const notMine = await call({ hostId: stranger.id, customerId: (await person("pageother")).id });
         check("the results of a call the viewer was not in are 'not found'", (await get(`/calls/${notMine.id}/results`)).status === 404);
         check("the list needs a login", [302, 303, 307].includes((await get("/following", false)).status));
-        // plans/98: "Your followers" is the signed-in person's own, whatever the address names.
+        // plans/98: "My followers" is the signed-in person's own, whatever the address names.
         const famous = await host("pagefamous", "Page Famous");
         const fan = await person("pagefan");
         await F.follow({ followerId: fan.id, handle: famous.handle, now });

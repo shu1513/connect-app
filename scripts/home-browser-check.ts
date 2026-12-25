@@ -11,7 +11,7 @@
  *   - plans/131-propose-all-free-times.md: "Propose another time" on a request opens a week of her calendar; her open
  *     hours go by themselves, a press of the mouse adds an hour for that person, "Remove" takes it out, and "Send to …"
  *     ends the request and leaves a proposal for the person to choose from, which keeps nothing on her calendar;
- *   - a request the person sent herself is a dashed block; its box says how it stands; the list "Your requests"
+ *   - a request the person sent herself is a dashed block; its box says how it stands; the list "My requests"
  *     over the calendar holds the requests of every day, each with "Pending" and "Open"; the request's page that
  *     "Open" shows has "Cancel request", which asks first (plans/141-requests-on-the-home-page.md,
  *     plans/143-home-rows-say-what-they-are.md);
@@ -29,7 +29,7 @@
  *     a tall block that is a third of its day wide says its words over several lines.
  *   - plans/76-empty-week-grid.md: days that hold nothing are a short grid (the day names, the hours 9 to 17, about
  *     320 pixels high, today's column shaded) with a box in the middle, "Nothing booked this week" and one button:
- *     "Find a host" for someone whose calls are all over, only the words for a host (her one "Share your link" is
+ *     "Find a host" for someone whose calls are all over, only the words for a host (her one "Share my link" is
  *     under her numbers, plans/161-post-results.md, part 5). The List view of such days
  *     still says "No calls in these days.", and the arrows still lead to the week of a call, with its full grid.
  *
@@ -247,12 +247,12 @@ async function main() {
       return { grey: getComputedStyle(box, "::backdrop").backgroundColor, top: Math.abs(b.top - top) < 2, left: Math.abs(b.left - left) < 2, middle: Math.abs(b.left + b.width / 2 - innerWidth / 2) < 2 && Math.abs(b.top + b.height / 2 - innerHeight / 2) < 2 };
     })())`).then((text) => JSON.parse(text) as { grey: string; top: boolean; left: boolean; middle: boolean });
     check("the box stands at the pressed block, not in the middle of the screen, and nothing behind it is greyed out", atBlock.grey === "rgba(0, 0, 0, 0)" && atBlock.top && atBlock.left && !atBlock.middle, JSON.stringify(atBlock));
-    check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
+    check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("My request: waiting for the host's answer"), plain(chosen).slice(0, 140));
     await closeBox();
     check("the X closes the box, and it then holds nothing", !(await boxPlace()).open && (await htmlOf(BOX)) === "" && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "");
-    // plans/141-requests-on-the-home-page.md: the list "Your requests" holds her requests of every day. plans/143: each reads "Pending" and has "Open".
+    // plans/141-requests-on-the-home-page.md: the list "My requests" holds her requests of every day. plans/143: each reads "Pending" and has "Open".
     const ownRow = (id: string) => `[data-own-request="${id}"]`;
-    check('"Your requests" holds both of her requests, the one on a day in view and the one on a day that is not, each pressed as a whole row with no word "Open" (the founder, 23 December 2026); the line under the calendar is gone', plain(await htmlOf("[data-own-requests]")).startsWith("Your requests") && !plain(await htmlOf(ownRow(ownSoon.id))).includes("Open") && !plain(await htmlOf(ownRow(ownFar.id))).includes("Open") && (await count(`${ownRow(ownSoon.id)} a[data-row-link]`)) === 1 && (await count(`${ownRow(ownFar.id)} a[data-row-link]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0 && (await count(own(ownFar.id))) === 0, plain(await htmlOf("[data-own-requests]")).slice(0, 160));
+    check('"My requests" holds both of her requests, the one on a day in view and the one on a day that is not, each pressed as a whole row with no word "Open" (the founder, 23 December 2026); the line under the calendar is gone', plain(await htmlOf("[data-own-requests]")).startsWith("My requests") && !plain(await htmlOf(ownRow(ownSoon.id))).includes("Open") && !plain(await htmlOf(ownRow(ownFar.id))).includes("Open") && (await count(`${ownRow(ownSoon.id)} a[data-row-link]`)) === 1 && (await count(`${ownRow(ownFar.id)} a[data-row-link]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0 && (await count(own(ownFar.id))) === 0, plain(await htmlOf("[data-own-requests]")).slice(0, 160));
     check('a waiting request reads "Pending" after its time, and has no "Cancel request" on its row (plans/143)', plain(await htmlOf(ownRow(ownSoon.id))).includes("· Pending") && !plain(await htmlOf(ownRow(ownSoon.id))).includes("Cancel request") && (await count(`${ownRow(ownSoon.id)} button`)) === 0, plain(await htmlOf(ownRow(ownSoon.id))));
     // A press on the row's words, not on its arrow, shows the request, and "Cancel request" is there (plans/143, rule C1):
     // a real press of the mouse at the middle of the host's name, so what lies on top there is what takes it.
@@ -273,7 +273,7 @@ async function main() {
     check('"Keep it" closes the question and the request is still there', (await count("[data-cancel-request-sure][open]")) === 0 && (await count("[data-opened-request]")) === 1);
     // Back on the home page, for what follows.
     await open(1280, weekOf(ownSoon));
-    check("and it is still in \"Your requests\" on the home page", (await count(ownRow(ownFar.id))) === 1);
+    check("and it is still in \"My requests\" on the home page", (await count(ownRow(ownFar.id))) === 1);
     await tapView("List");
     const list = await htmlOf("[data-calendar-list]");
     check("the List view holds her request, without a link", list.includes(`data-own-ask="${ownSoon.id}"`) && !list.includes("/bookings/"));
@@ -294,7 +294,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");
     await open(1280, weekOf(ownFar));
-    check('moved to the far request\'s week, that one is the block, and the near one is still in "Your requests" over the calendar (plans/141)', (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await count(`[data-own-request="${ownSoon.id}"]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0);
+    check('moved to the far request\'s week, that one is the block, and the near one is still in "My requests" over the calendar (plans/141)', (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await count(`[data-own-request="${ownSoon.id}"]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0);
     // Three days are the day asked for and the two after it: her request's own day is always the first of them.
     await open(390, weekOf(ownSoon));
     check("phone-sized: three days, her request's block is there, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(own(ownSoon.id))) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
@@ -366,7 +366,7 @@ async function main() {
           extra: [...root.querySelectorAll("[data-mark-extra]")].map((one) => one.closest("[data-mark-column]").dataset.markColumn + ":" + one.dataset.markExtra),
           lines: [...root.querySelectorAll("[data-mark-line]")].map((one) => one.dataset.markLine),
           listWords: root.querySelector("[data-mark-list]")?.textContent.trim() ?? "",
-          key: (root.querySelector("[data-mark-key]")?.textContent ?? "") === "Your open hoursExtra time for Bob Person",
+          key: (root.querySelector("[data-mark-key]")?.textContent ?? "") === "My open hoursExtra time for Bob Person",
           refused: root.querySelector("[data-propose-refused]")?.textContent ?? "",
           send: root.querySelector("[data-propose-send]")?.textContent.trim() ?? "",
           fold: document.querySelector('[data-propose-fold="${bookingId}"]')?.open ?? false,
@@ -399,9 +399,9 @@ async function main() {
     const askBlock = "[data-calendar-ask]";
     await open(1280, weekOf({ startsAt: slot }));
     const askLook = await inPage<{ words: string; fill: string; weight: string }>(`(() => { const block = document.querySelector("${askBlock}"); const look = getComputedStyle(block); return { words: block.textContent.trim(), fill: look.backgroundColor, weight: look.fontWeight }; })()`);
-    check('the time three people asked for is a block in the colour of the Accept button with bold words, "3 requests", and the key says "Waiting for your answer"', askLook.words === "3 requests" && askLook.fill === "rgb(194, 65, 12)" && Number(askLook.weight) >= 700 && plain(await htmlOf("[data-calendar-key]")).includes("Waiting for your answer"), JSON.stringify(askLook));
+    check('the time three people asked for is a block in the colour of the Accept button with bold words, "3 requests", and the key says "Waiting for my answer"', askLook.words === "3 requests" && askLook.fill === "rgb(194, 65, 12)" && Number(askLook.weight) >= 700 && plain(await htmlOf("[data-calendar-key]")).includes("Waiting for my answer"), JSON.stringify(askLook));
     await tap(askBlock);
-    check('a press opens a box over the calendar with the three people, each with Accept, Decline and "Propose another time"; she is still on the home page', (await boxPlace()).inside && plain(await htmlOf(`${BOX} h2`)) === "3 requests waiting for your answer" && (await count(`${BOX} [data-request]`)) === 3 && (await count(`${BOX} [data-propose]`)) === 3 && (await inPage<string>("location.pathname")) === "/", plain(await htmlOf(`${BOX} h2`)));
+    check('a press opens a box over the calendar with the three people, each with Accept, Decline and "Propose another time"; she is still on the home page', (await boxPlace()).inside && plain(await htmlOf(`${BOX} h2`)) === "3 requests waiting for my answer" && (await count(`${BOX} [data-request]`)) === 3 && (await count(`${BOX} [data-propose]`)) === 3 && (await inPage<string>("location.pathname")) === "/", plain(await htmlOf(`${BOX} h2`)));
     // "Propose another time" in that box opens its own box over it (plans/156); closing that one leaves the calendar's box open.
     await inPage(`document.querySelector(${JSON.stringify(`${BOX} [data-propose-open]`)}).click()`);
     await pause(300);
@@ -558,7 +558,7 @@ async function main() {
     // The page is scrolled down to the calendar, as she would have it when she presses a block.
     await inPage(`document.querySelector("[data-calendar]").scrollIntoView()`);
     await tap(askAt(slot2));
-    check("the box holds the two who asked", (await count(`${BOX} [data-request]`)) === 2 && plain(await htmlOf(`${BOX} h2`)) === "2 requests waiting for your answer");
+    check("the box holds the two who asked", (await count(`${BOX} [data-request]`)) === 2 && plain(await htmlOf(`${BOX} h2`)) === "2 requests waiting for my answer");
     // Decline is the second of a request's two buttons. It asks first (plans/155, rule 30): a box over the calendar's
     // box, and nothing is declined until that box's own "Decline" is pressed, which takes no press in its first half second.
     const sureOf = (id: string) => `${BOX} [data-request="${id}"] dialog[data-decline-sure]`;
@@ -575,7 +575,7 @@ async function main() {
     check('"Cancel" closes that box only: the calendar\'s box stays open with both, and nobody is declined', !(await inPage<boolean>(`document.querySelector(${JSON.stringify(sureOf(dee.id))}).open`)) && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 2 && (await row(dee.id)).stage === "waiting");
     await declineInBox(dee.id);
     const oneLeft = await until(async () => (await count(`${BOX} [data-request]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 1);
-    check('Decline in the box: it stays open with the one who is left, says "Declined." itself, and she is on the same days', oneLeft && (await boxPlace()).inside && plain(await htmlOf(`${BOX} [data-calendar-said]`)).startsWith("Declined.") && plain(await htmlOf(`${BOX} h2`)) === "1 request waiting for your answer" && (await row(dee.id)).stage === "declined" && (await row(eli.id)).stage === "waiting" && (await daysInView()) === daysBefore && (await inPage<string>("location.search")).includes("in=calendar"), `${plain(await htmlOf(BOX)).slice(0, 120)} / ${await inPage<string>("location.search")}`);
+    check('Decline in the box: it stays open with the one who is left, says "Declined." itself, and she is on the same days', oneLeft && (await boxPlace()).inside && plain(await htmlOf(`${BOX} [data-calendar-said]`)).startsWith("Declined.") && plain(await htmlOf(`${BOX} h2`)) === "1 request waiting for my answer" && (await row(dee.id)).stage === "declined" && (await row(eli.id)).stage === "waiting" && (await daysInView()) === daysBefore && (await inPage<string>("location.search")).includes("in=calendar"), `${plain(await htmlOf(BOX)).slice(0, 120)} / ${await inPage<string>("location.search")}`);
     await tap(`${BOX} [data-request="${eli.id}"] form button`);
     const closedByItself = await until(async () => !(await boxPlace()).open && (await count("[data-calendar-notice]")) === 1 && (await count(askAt(slot2))) === 0);
     const bookedFromBox = await row(eli.id);
@@ -597,7 +597,7 @@ async function main() {
     await open(1280, weekOf(later), 700);
     const narrowest = await inPage<number>(`Math.min(...[...document.querySelectorAll("[data-calendar-day]")].map((day) => day.getBoundingClientRect().width))`);
     check("at 1280 pixels each of the seven days is at least 100 pixels wide", (await count("[data-calendar-day]")) === 7 && narrowest >= 100, `${Math.round(narrowest)} pixels`);
-    check('no box is open before a press, nothing is drawn under the key, and the key names "You host" for the call she hosts', !(await boxPlace()).open && !(await textOf("[data-calendar]")).includes("Choose a call to see it.") && (await textOf("[data-calendar-key]")).includes("You host"), await textOf("[data-calendar-key]"));
+    check('no box is open before a press, nothing is drawn under the key, and the key names "I host" for the call she hosts', !(await boxPlace()).open && !(await textOf("[data-calendar]")).includes("Choose a call to see it.") && (await textOf("[data-calendar-key]")).includes("I host"), await textOf("[data-calendar-key]"));
     const scrolledBefore = await inPage<number>("window.scrollY");
     await tap(`[data-calendar-call="${later.id}"]`);
     const boxInSight = await until(async () => (await boxPlace()).inside);
@@ -666,7 +666,7 @@ async function main() {
     const atOpening = await notes();
     check('when it opens, a note at its lower edge says "↓ 1 later" (the 10:00 PM call), and there is none at its upper edge', atOpening.later === "↓ 1 later" && atOpening.earlier === "" && !(await inWindow(block(night.id))).inside, JSON.stringify(atOpening));
     // The page is scrolled down to the calendar, as she has it when she presses a note at the edge of the hours. The lists
-    // "Your requests" and "Upcoming calls" stand over the calendar (plans/141-requests-on-the-home-page.md), and in a
+    // "My requests" and "Upcoming calls" stand over the calendar (plans/141-requests-on-the-home-page.md), and in a
     // window this short the hours begin far under the screen's lower edge. A note brings a block to where she can see
     // it, so with the hours off the screen there is nowhere to bring it.
     await inPage(`document.querySelector("[data-calendar]").scrollIntoView()`);
@@ -765,16 +765,16 @@ async function main() {
     const setAside = await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date()))).returning({ id: schema.calls.id });
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     const hostBox = await textOf("[data-calendar-empty]");
-    // Her one "Share your link" is under her numbers since 22 December 2026 (plans/161-post-results.md, part 5): the box of an empty week has only its words.
-    check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says only "Nothing booked this week": no "Share your link" in it and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week" && (await count("[data-calendar-empty] [data-share-link]")) === 0 && (await count("[data-calendar-empty] a")) === 0, await seen());
+    // Her one "Share my link" is under her numbers since 22 December 2026 (plans/161-post-results.md, part 5): the box of an empty week has only its words.
+    check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says only "Nothing booked this week": no "Share my link" in it and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week" && (await count("[data-calendar-empty] [data-share-link]")) === 0 && (await count("[data-calendar-empty] a")) === 0, await seen());
     // A stand-in clipboard, and no share menu, as in scripts/share-link-check.ts: what the press hands over is written down.
     await inPage(`(() => { window.__copied = []; Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } } }); return true; })()`);
     /** "Copy link" in the menu a press on the button opens (plans/87-share-menu.md). The menu is drawn at the end of the page. */
     const copyLink = async () => {
-      if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share your link" did not open the menu.');
+      if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share my link" did not open the menu.');
       await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="copy"]').click()`);
     };
-    // "Share your link" is there from the first moment, and stays the same button when her numbers arrive around it: the page has it exactly once, in that part, under her calendar and before the hosts beside.
+    // "Share my link" is there from the first moment, and stays the same button when her numbers arrive around it: the page has it exactly once, in that part, under her calendar and before the hosts beside.
     await until(async () => (await count('[data-home-numbers="true"] [data-share-link]')) === 1);
     const placed = await inPage<{ buttons: number; inPart: number; top: number; order: boolean }>(`(() => {
       const part = document.querySelector('[data-home-numbers="true"]');
@@ -787,7 +787,7 @@ async function main() {
         order: after(calendar, part) && after(part, document.querySelector("[data-home-side]")) && calendar.closest("[data-home-main]") === part.closest("[data-home-main]"),
       };
     })()`);
-    check('her home page has "Share your link" exactly once: in the part with her numbers, which stands under her calendar in the main column, and not at the top', placed.buttons === 1 && placed.inPart === 1 && placed.top === 0 && placed.order, JSON.stringify(placed));
+    check('her home page has "Share my link" exactly once: in the part with her numbers, which stands under her calendar in the main column, and not at the top', placed.buttons === 1 && placed.inPart === 1 && placed.top === 0 && placed.order, JSON.stringify(placed));
     await tap('[data-home-numbers="true"] [data-share-link]');
     await copyLink();
     await until(async () => (await inPage<number>("window.__copied.length")) === 1);
@@ -814,7 +814,7 @@ async function main() {
     const today = dayOf(new Date(), ZONE);
     check('this week: the short grid with seven day names and the hours 9 to 17, about 320 pixels high and all in sight; no key and no block; "No calls in these days." is nowhere', await shortGrid(7), await seen());
     check("today's column is shaded, and no other", (await shaded()) === today, `${(await shaded()) || "none"}, today is ${today}`);
-    check('the box says "Nothing booked this week", and its "Find a host" leads to /search; "You host" and "You booked" are nowhere on the page', (await findHostBox()) && !(await said("You host")) && !(await said("You booked")), await textOf("[data-calendar-empty]"));
+    check('the box says "Nothing booked this week", and its "Find a host" leads to /search; "I host" and "I booked" are nowhere on the page', (await findHostBox()) && !(await said("I host")) && !(await said("I booked")), await textOf("[data-calendar-empty]"));
     const thisWeek = await textOf("[data-calendar-heading]");
     check("the heading names the first and the last day, as before", thisWeek === datesHeading(await daysShown()), thisWeek);
     check('the arrows, "Today", "Calendar" and "List" are still there', (await count('[data-calendar] a[aria-label="The week before"]')) === 1 && (await count('[data-calendar] a[aria-label="The week after"]')) === 1 && (await calendarWords()).includes("Today") && (await calendarWords()).includes("Calendar List"));

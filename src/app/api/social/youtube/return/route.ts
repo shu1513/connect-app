@@ -1,5 +1,5 @@
 /**
- * Where Google sends a host back after "Connect your YouTube" (plans/104-connect-your-youtube.md). This one
+ * Where Google sends a host back after "Connect my YouTube" (plans/104-connect-your-youtube.md). This one
  * address is registered with Google. Whatever happens, a host ends on the Hosting page with a message. Someone
  * with no host profile ends in the photo part of the Account page, where they connect, with a sentence only when
  * something went wrong (plans/129-customers-connect-accounts.md).

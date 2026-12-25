@@ -5,7 +5,7 @@
  *   - a host sets a reminder about someone who asked her for a call, "Next week" or "Next month", counted from the
  *     day where she is; a second one takes the place of the first, with a number of its own, so the old number
  *     removes nothing; nobody can set one about someone they never had a call with, and another host cannot remove hers;
- *   - her "People you have talked to" shows the line and the dot on the bell, and her home page shows the row
+ *   - her "People I have talked to" shows the line and the dot on the bell, and her home page shows the row
  *     "Check in with …" from the reminder's day on (by her own time zone), and not before;
  *   - the customer's own pages never contain any of it;
  *   - across a block, or with the customer's account closed, it is on none of her pages, cannot be set and cannot be
@@ -596,7 +596,7 @@ async function main() {
     await closeBox();
 
     // The list view.
-    await inPage(`[...document.querySelectorAll('[aria-label="How to show your calls"] button')].find((b) => b.textContent.trim() === "List").click()`);
+    await inPage(`[...document.querySelectorAll('[aria-label="How to show my calls"] button')].find((b) => b.textContent.trim() === "List").click()`);
     const inList = `[data-calendar-reminders="${lastDay}"]`;
     check("in the list the reminder stands under its day, folded: her words are not said", (await until(`document.querySelectorAll(${JSON.stringify(`${inList} [data-calendar-reminder]`)}).length === 1`)) && !(await textOf("[data-calendar-list]")).includes(paper), await textOf(inList));
     await click(`${inList} [data-calendar-reminder]`);

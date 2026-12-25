@@ -53,7 +53,7 @@ export const ZONE_WORDS = {
   /** The same way to every zone in the phone apps, where it opens a search. */
   moreInApp: "More time zones",
   closeSearch: "Close the search",
-  find: "Find your time zone",
+  find: "Find my time zone",
   findExample: "A city, for example London",
   noneFound: "No time zone with that name. Try the nearest large city.",
 } as const;

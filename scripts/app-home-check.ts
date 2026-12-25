@@ -19,7 +19,7 @@
  * And the home rows that say what they are (plans/143-home-rows-say-what-they-are.md, part 2): a move
  * of a booked call is on its call for both people and in neither box of requests, also on a later
  * call; times a host proposed carry the time that was asked for; a waiting request reads "Pending",
- * opens, and is cancelled from its own screen; "Requests for you" is sent the very groups of the
+ * opens, and is cancelled from its own screen; "Requests for me" is sent the very groups of the
  * host's list of requests.
  *
  * It empties the table of attempt limits as it goes, so it only runs against a database made for
@@ -315,7 +315,7 @@ async function main() {
       check("nothing scheduled on a call they booked, and an all-time total of nothing: they hosted no call", one !== undefined && !("scheduled" in one) && body?.calendar.allTimeCents === 0, `${body?.calendar.allTimeCents}`);
       const mine = body?.calendar.own.find((r) => r.id === asked.id);
       check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
-      // "Upcoming calls" and "Your requests" (plans/141, part 3), field by field.
+      // "Upcoming calls" and "My requests" (plans/141, part 3), field by field.
       const coming = body?.upcoming?.calls.find((c) => c.id === booked.id);
       check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, no move waiting, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && coming.move === null && Object.keys(coming).sort().join(",") === "hosting,id,minutes,move,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
       const row = body?.ownRequests?.rows.find((r) => r.id === asked.id);
@@ -323,11 +323,11 @@ async function main() {
         // The host's photo beside her name (the founder, 23 December 2026): the row carries it by its id, as a call of "Upcoming calls" does; before she has one, null.
         const hostBPhoto = await photoOf(hostB.id);
         const withPhoto = (await home(cust.jar)).body?.ownRequests?.rows.find((r) => r.id === asked.id);
-        check("\"Your requests\" carries the host's photo for the row, and none while she has no photo", row?.photoId === null && withPhoto?.photoId === hostBPhoto, JSON.stringify([row?.photoId, withPhoto?.photoId]));
+        check("\"My requests\" carries the host's photo for the row, and none while she has no photo", row?.photoId === null && withPhoto?.photoId === hostBPhoto, JSON.stringify([row?.photoId, withPhoto?.photoId]));
         await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.id, hostBPhoto));
       }
       // plans/143, rules C1 and C2: "Pending" after its time, and "Open" where "Cancel request" stood. ("Cancel request" is still sent: an app built before the plan draws it.)
-      check("\"Your requests\" has the request that waits: \"Pending\" and \"Open\", no other line, not a call now; and still \"Cancel request\" with a question that names the host and says it is free, for an app built before", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.pending === "Pending" && row.open === "Open" && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling this request is free.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,open,pending,photoId,startsAt", JSON.stringify(row ?? null));
+      check("\"My requests\" has the request that waits: \"Pending\" and \"Open\", no other line, not a call now; and still \"Cancel request\" with a question that names the host and says it is free, for an app built before", body?.ownRequests?.title === "My requests" && row?.name === hostB.displayName && row.pending === "Pending" && row.open === "Open" && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling this request is free.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,open,pending,photoId,startsAt", JSON.stringify(row ?? null));
       check("nothing has ended with a \"no\"", body?.ownRequests?.ended.length === 0);
       // plans/143, rule C1: what "Open" shows, which rows have no "Open", and cancelling from the request's own screen.
       {
@@ -416,10 +416,10 @@ async function main() {
       const hosted = body?.calls.find((c) => c.id === coming.id);
       const finished = body?.calls.find((c) => c.id === past.id);
       check("she has hosting to do, and her page is named", body?.hosting?.page === hostC.handle);
-      // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
+      // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,insights,page,shareUrl,visits,waiting,waitingLead", JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,insights,page,shareUrl,visits,waiting,waitingLead", JSON.stringify(body?.hosting));
       // "1 person is waiting for a time with you" (plans/162, "The row on her Home"): the sentence, and how it begins for the row's bold; nothing of either while nobody waits (Astra, 24 December 2026).
       check("nobody waits for a time with her: no sentence, and nothing to draw in bold", body?.hosting?.waiting === null && body.hosting.waitingLead === null, JSON.stringify(body?.hosting));
       {
@@ -498,7 +498,7 @@ async function main() {
         const [fresh, list] = [await home(hostC.jar), await asApp("/api/app/requests", { jar: hostC.jar })];
         const onList = list.status === 200 ? (list.json as AppRequests).groups : null;
         const onHome = fresh.body?.toAnswer.groups;
-        check("\"Requests for you\" is sent the very groups of her list of requests: one time, both people", onList !== null && onList.length === 1 && onList[0].requests.length === 2 && JSON.stringify(onHome) === JSON.stringify(onList), `${JSON.stringify(onHome).length} / ${JSON.stringify(onList).length}`);
+        check("\"Requests for me\" is sent the very groups of her list of requests: one time, both people", onList !== null && onList.length === 1 && onList[0].requests.length === 2 && JSON.stringify(onHome) === JSON.stringify(onList), `${JSON.stringify(onHome).length} / ${JSON.stringify(onList).length}`);
         check("each with \"Decline\"; and, for a host who still needs the ID check, that line in the place of \"Accept\" and no \"Propose another time\"", onHome?.[0]?.requests.every((r) => r.answer.kind === "booked" && r.answer.decline === "Decline" && r.answer.accept === null && r.answer.idNeeded !== null && r.answer.propose === null) === true, JSON.stringify(onHome?.[0]?.requests[0]?.answer ?? null).slice(0, 200));
         check("while every time is shown there is no link to her list, there is no row for a proposed time, and the old parts are still sent for an app built before", fresh.body?.toAnswer.all === "" && fresh.body.toAnswer.choices?.length === 0 && fresh.body.toAnswer.shown.length === 2 && Object.keys(fresh.body.toAnswer).sort().join(",") === "all,choices,count,groups,shown,times", Object.keys(fresh.body?.toAnswer ?? {}).sort().join(","));
         // Once she has passed the ID check: "Accept", with its question, and "Propose another time".
@@ -838,7 +838,7 @@ async function main() {
       const inApp = seen.app?.toAnswer.shown.map((r) => r.id) ?? [];
       // (The website's sentence "You have 3 requests …" went with plans/143, part 1: the requests are right under the heading.)
       const inGroups = seen.app?.toAnswer.groups?.flatMap((group) => group.requests.map((r) => r.id)) ?? [];
-      check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first; the rows with the buttons are the same ones", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && inGroups.join() === inApp.join() && seen.app?.toAnswer.count === 3 && !seen.site.words.includes("waiting for your answer"), `app ${inApp.length}, with buttons ${inGroups.length}, website ${onSite.length}`);
+      check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first; the rows with the buttons are the same ones", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && inGroups.join() === inApp.join() && seen.app?.toAnswer.count === 3 && !seen.site.words.includes("waiting for my answer"), `app ${inApp.length}, with buttons ${inGroups.length}, website ${onSite.length}`);
       check("no welcome line once she has requests to answer, on either", seen.app?.noCall === null && !seen.site.html.includes("data-welcome"));
       // Plans/100: the customer who asked last has had one call with her that both joined. He now stands first for the
       // time he shares, in the app and on the website, and his request says so; the other's says nothing.
@@ -870,13 +870,13 @@ async function main() {
       const ownParts = ["id", "name", "startsAt", "endsAt", "words"];
       check(
         "and the same requests of her own: the one in three days and the one far ahead, each with the host's name and how it stands; never the one that has ended",
-        // (The ended one is in "Your requests", among those that got a "no": checked below. It is never in the calendar.)
+        // (The ended one is in "My requests", among those that got a "no": checked below. It is never in the calendar.)
         seen.app?.calendar.own.length === 2 && seen.app.calendar.own.map((ask) => ask.id).sort().join() === [mineSoon.id, mineFar.id].sort().join() && asLines(seen.app.calendar.own, ownParts) === asLines(handed?.own, ownParts) && seen.app.calendar.own.every((ask) => ask.name === hostB.displayName && ask.words === "waiting for the host's answer") && !JSON.stringify(seen.app.calendar).includes(mineEnded.id),
         asLines(seen.app?.calendar.own, ["id", "words"]),
       );
       // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended, and no host to open (plans/142: the link "Choose another time" is gone, also for apps built before).
       const gotNo = seen.app?.ownRequests?.ended ?? [];
-      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,photoId,startsAt,words", JSON.stringify(gotNo));
+      check("\"My requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,photoId,startsAt,words", JSON.stringify(gotNo));
       // plans/142, rule C, as plans/143 left it: what waits for a person's own choice is sent as the top rows of "Your
       // requests", and a move of a booked call is on its call.
       {
@@ -907,7 +907,7 @@ async function main() {
         const keys = (one: object | undefined) => Object.keys(one ?? {}).sort().join(",");
         // Rule C3: the row names the time the host cannot do, the one that was asked for, with its hour.
         check(
-          "\"Your requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, a full stop, the link \"Proposed other times\", and nothing else",
+          "\"My requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, a full stop, the link \"Proposed other times\", and nothing else",
           own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === "." && own[0].button === "Proposed other times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name,photoId",
           JSON.stringify(own),
         );
@@ -922,7 +922,7 @@ async function main() {
           JSON.stringify(asHost ?? null),
         );
         check("the same the other way round: a move her host proposed is on the call she booked, by the name on the host's page", asCustomer?.hosting === false && asCustomer.move?.id === fromHost.id && asCustomer.move.words === `${hostB.displayName} asks to move this call`, JSON.stringify(asCustomer ?? null));
-        check("and in neither box of requests: not in \"Your requests\", not in \"Requests for you\"", !own.some((one) => one.id === toMove.id || one.id === fromHost.id) && top?.toAnswer.choices?.length === 0 && !JSON.stringify(top.toAnswer).includes(toMove.id) && !JSON.stringify(top.ownRequests).includes(fromHost.id), JSON.stringify(top?.toAnswer.choices));
+        check("and in neither box of requests: not in \"My requests\", not in \"Requests for me\"", !own.some((one) => one.id === toMove.id || one.id === fromHost.id) && top?.toAnswer.choices?.length === 0 && !JSON.stringify(top.toAnswer).includes(toMove.id) && !JSON.stringify(top.ownRequests).includes(fromHost.id), JSON.stringify(top?.toAnswer.choices));
         const number = (title: string | undefined) => Number(title?.match(/\((\d+)\)/)?.[1] ?? NaN);
         check("nor on top of her list of requests, whose title counts only requests again", listReply.status === 200 && Array.isArray(listBefore.groups) && !("withChoices" in listBefore) && !listReply.text.includes(toMove.id) && number(listBefore.title) === waitingListed, `${waitingListed} | ${listBefore.title}`);
         // The one who proposed has no such line: the customer who asked to move the call sees the call, and nothing to choose.
@@ -962,7 +962,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n10. Your member time, by the apps' own rule (plans/69, choice X)");
+    console.log("\n10. My member time, by the apps' own rule (plans/69, choice X)");
     {
       const club = await asHost(await person("club"), "club", `Club ${RUN}`);
       await goOnline(club.id);
@@ -1069,7 +1069,7 @@ async function main() {
       check("the host sees her own stars on the same calls, never his 5", hers.of(bothRated.id) === 2 && hers.of(onlyHost.id) === 3 && hers.of(open.id) === "open" && !hers.list.some((c) => c.ownRating === 5));
       const site = await (await inBrowser(rater))("/calls");
       const markOf = (id: string) => (site.html.match(new RegExp(`<tr[^>]*data-call="${id}"[\\s\\S]*?</tr>`))?.[0] ?? "").match(/data-own-rating="([^"]*)"/)?.[1];
-      check('each of the five is what the website\'s "Past calls" shows in "Your rating"', [bothRated, onlyHost, open, cancelled, tooLate].every((row) => markOf(row.id) === String(his.of(row.id) ?? "")), [bothRated, onlyHost, open, cancelled, tooLate].map((row) => `${markOf(row.id)}=${his.of(row.id)}`).join(" "));
+      check('each of the five is what the website\'s "Past calls" shows in "My rating"', [bothRated, onlyHost, open, cancelled, tooLate].every((row) => markOf(row.id) === String(his.of(row.id) ?? "")), [bothRated, onlyHost, open, cancelled, tooLate].map((row) => `${markOf(row.id)}=${his.of(row.id)}`).join(" "));
       await rateCall({ callId: open.id, raterId: rater.id, stars: 1, now: new Date() });
       check('once he has rated it, "open" gives way to the star he gave', (await past(rater.jar)).of(open.id) === 1);
       const coming = await asApp("/api/app/calls?kind=coming&page=1", { jar: hostC.jar });
@@ -1087,7 +1087,7 @@ async function main() {
       const sam = await newPerson("sam");
       const ben = await person("ben");
       const rival = await asHost(await newPerson("rival"), "rival", `Rival Host ${RUN}`);
-      /** A call that happened: both were in it from its start to its end. Only such a call puts a person on "People you have talked to". */
+      /** A call that happened: both were in it from its start to its end. Only such a call puts a person on "People I have talked to". */
       const tookPlace = async (hostId: string, customerId: string, startsInMinutes: number) => {
         const row = await call({ hostId, customerId, startsInMinutes });
         for (const identity of [hostId, customerId]) {
@@ -1159,7 +1159,7 @@ async function main() {
       const norasPeople = (await people(nora.jar)).body?.people ?? [];
       const samThere = norasPeople.find((one) => one.datedNotes?.list.length === 2);
       const benThere = norasPeople.find((one) => one !== samThere);
-      check('"People you have talked to" has them under Sam, by the same mark the calendar sends; under Ben the form with no note', norasPeople.length === 2 && samThere !== undefined && appNotes.every((note) => note.key === samThere.key) && benThere?.datedNotes?.list.length === 0 && benThere.datedNotes.add === DATED_NOTE_WORDS.add && benThere.key !== samThere.key, JSON.stringify(norasPeople.map((one) => one.datedNotes?.list.length)));
+      check('"People I have talked to" has them under Sam, by the same mark the calendar sends; under Ben the form with no note', norasPeople.length === 2 && samThere !== undefined && appNotes.every((note) => note.key === samThere.key) && benThere?.datedNotes?.list.length === 0 && benThere.datedNotes.add === DATED_NOTE_WORDS.add && benThere.key !== samThere.key, JSON.stringify(norasPeople.map((one) => one.datedNotes?.list.length)));
 
       // Nobody but their host is ever sent a note.
       const others = await Promise.all([
@@ -1228,7 +1228,7 @@ async function main() {
       const blockedSays = await websiteSays(D, "across a block");
       const [blockedWrite, blockedOnList, blockedRemove, blockedHome, blockedResults] = await Promise.all([
         asApp(`${viaCall}/dated-note`, { body: { day: D, text: "across a block" }, jar: nora.jar }),
-        // From "People you have talked to", left open: he is no longer on her list, so that address answers as it does for her notepad about him.
+        // From "People I have talked to", left open: he is no longer on her list, so that address answers as it does for her notepad about him.
         asApp(`/api/app/contacts/${samThere?.key}/dated-note`, { body: { day: D, text: "across a block" }, jar: nora.jar }),
         asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar }),
         home(nora.jar, D),

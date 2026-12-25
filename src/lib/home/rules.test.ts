@@ -131,7 +131,7 @@ describe("days", () => {
 
 describe("the words for the calls a host has had with a customer before", () => {
   it("says it is the first call when there was none", () => {
-    expect(callsBeforeWords(0)).toBe("First call with you");
+    expect(callsBeforeWords(0)).toBe("First call with me");
   });
   it("leads up to one date for one call, and to the last date for several", () => {
     expect(callsBeforeWords(1)).toBe("1 call before, on");
@@ -146,7 +146,7 @@ describe("the card of a call whose price is not held on the customer's card yet"
   });
 
   it("tells the customer that it is their card, and leads them to the card step", () => {
-    expect(notHeldWords(false, "Hana")).toEqual({ title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm your card" });
+    expect(notHeldWords(false, "Hana")).toEqual({ title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm my card" });
   });
 
   it("never speaks of paying: nothing is paid before a call", () => {

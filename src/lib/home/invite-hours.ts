@@ -1,6 +1,6 @@
 /**
  * "Add time, then invite" (plans/163-add-time-then-invite.md): the plain part, for the website's box and the phone
- * app's screen alike. A host presses "Invite Sam to your membership" and her hours have no room for one more member:
+ * app's screen alike. A host presses "Invite Sam to my membership" and her hours have no room for one more member:
  * she is shown how much to add to her week, on the calendar of her hours, and one button saves and invites.
  *
  * Room is counted from her usual week only (plans/19-memberships.md, row 9). The server decides who may be invited,

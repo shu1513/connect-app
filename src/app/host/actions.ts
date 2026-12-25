@@ -307,7 +307,7 @@ export async function setVideos(formData: FormData) {
   back(notice);
 }
 
-/** "Save" in the part "Your intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
+/** "Save" in the part "My intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
 export async function saveIntro(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
@@ -401,7 +401,7 @@ export async function removeOwnPhoto() {
 }
 
 /**
- * "Connect your Instagram": sends the person to Meta to log in there and share their Instagram
+ * "Connect my Instagram": sends the person to Meta to log in there and share their Instagram
  * account. A host presses it on her Hosting page, anyone else in the photo part of the Account page
  * (plans/129-customers-connect-accounts.md); the same holds for TikTok and YouTube below. A note of who started is kept in a cookie only this server can read and that is sent
  * only to the return address.
@@ -462,7 +462,7 @@ export async function useTikTokPhoto(formData: FormData) {
 }
 
 /**
- * "Connect your YouTube" (plans/104-connect-your-youtube.md): sends the host to Google to sign in there and
+ * "Connect my YouTube" (plans/104-connect-your-youtube.md): sends the host to Google to sign in there and
  * allow Connect to see her YouTube account. A note of who started is kept in a cookie only this server can
  * read and that is sent only to the return address.
  */
@@ -483,7 +483,7 @@ export async function connectYouTube() {
 }
 
 /**
- * "Connect your TikTok": sends the host to TikTok to log in there. A note of who started is kept
+ * "Connect my TikTok": sends the host to TikTok to log in there. A note of who started is kept
  * in a cookie only this server can read and that is sent only to the return address.
  */
 export async function connectTikTok() {

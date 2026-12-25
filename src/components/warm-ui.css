@@ -718,7 +718,8 @@
   }
 
   .warm-calls [data-cell="role"]::before {
-    content: "· you were the ";
+    content: "· I was the ";
+    text-transform: none;
   }
 
   .warm-calls :is([data-cell="status"], [data-cell="payment"]) {
@@ -744,7 +745,7 @@
   }
 
   .warm-calls [data-cell="rating"]:not(:empty)::before {
-    content: "Your rating: ";
+    content: "My rating: ";
   }
 }
 

@@ -29,7 +29,7 @@ export type ListedCall = {
   accounts?: Array<{ label: string; name: string; url: string }>;
   /** This person hosts the call. */
   hosting: boolean;
-  /** False: the row does not say "You host this call" (said only in a list of both kinds: the founder, 21 December 2026). */
+  /** False: the row does not say "I host this call" (said only in a list of both kinds: the founder, 21 December 2026). */
   sayHosting?: boolean;
   /** "Open now", or nothing while the room is not open yet. */
   open: boolean;
@@ -90,7 +90,7 @@ export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; 
         {call.hosting && call.sayHosting !== false && (
           <>
             {" "}
-            · <span data-hosting>You host this call</span>
+            · <span data-hosting>I host this call</span>
           </>
         )}
         {call.open && !call.finished && (

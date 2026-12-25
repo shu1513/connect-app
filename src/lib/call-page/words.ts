@@ -202,7 +202,7 @@ export const CALL_WORDS = {
   /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
   owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
   owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. ${APP_NAME} does not pay it in their place.`,
-  payTitle: "Confirm your card",
+  payTitle: "Confirm my card",
   /**
    * For the customer, once the time to confirm the card is over and before the helper has cancelled the call. It
    * does not say "is cancelled" outright: a card confirmed in the last seconds may not be written down yet.
@@ -220,7 +220,7 @@ export const CALL_WORDS = {
   payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
   /** In place of the card form, when the saved card only waits for the cardholder's approval at the bank (plans/65). */
   approveWhat: (card: string) => `Your bank wants you to approve this hold yourself. Your saved card: ${card}.`,
-  approveButton: "Approve with your bank",
+  approveButton: "Approve with my bank",
   approveOtherCard: "Use a different card",
   approveNotApproved: "Your bank did not approve the hold. Please try again, or use a different card.",
   /** For the phone app, where the bank's approval can be closed. */
