@@ -270,8 +270,8 @@ async function main() {
     check("signed out, the answer is refused with \"Please sign in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please sign in.");
     check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please sign in."));
     check("a step that does not exist is not found", refusal(await post(hana, "anything", {})) === "not_found");
-    // "Your calendar" (plans/145-calls-in-your-own-calendar, part 3): its three steps have an address of their own.
-    check("signed out, the three steps of \"Your calendar\" are refused the same way", (await Promise.all(["start", "done", "unlink"].map((step) => post(null, `google-calendar/${step}`, {})))).every((reply) => refusal(reply) === "not_signed_in"));
+    // "My calendar" (plans/145-calls-in-your-own-calendar, part 3): its three steps have an address of their own.
+    check("signed out, the three steps of \"My calendar\" are refused the same way", (await Promise.all(["start", "done", "unlink"].map((step) => post(null, `google-calendar/${step}`, {})))).every((reply) => refusal(reply) === "not_signed_in"));
     check("there is no step for the emails about hosts a person follows: not found, whatever is sent", refusal(await post(hana, "follow-emails", { on: false })) === "not_found" && refusal(await post(hana, "follows", { on: false })) === "not_found" && (await rowOf(hana)).followEmails === true);
 
     // ----------------------------------------------------------------------
@@ -286,12 +286,12 @@ async function main() {
     // The second switch (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day.
     check("the second switch, \"Email me calendar invitations for my calls\": its label, and on to begin with", keys(first.notifications.calendar ?? {}) === "label,on" && first.notifications.calendar?.label === "Email me calendar invitations for my calls" && first.notifications.calendar.label === ACCOUNT_WORDS.calendar && first.notifications.calendar.on === true && before.calendarEmails === true);
     const after = await rowOf(hana);
-    // "Your calendar" (plans/145, part 3). Whether connecting is open for her is read from this script's own settings,
+    // "My calendar" (plans/145, part 3). Whether connecting is open for her is read from this script's own settings,
     // which are the website's own when both read the same settings file: closed, unless the founder switched it on.
     {
       const open = calendarConnectOpenFor(hana.email);
       const part = first.yourCalendar;
-      check(open ? "\"Your calendar\": connecting is open, so the answer has the part with its button and nothing connected" : "\"Your calendar\": connecting is not open for her, so the answer has no such part", open ? JSON.stringify(part) === JSON.stringify({ title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened }) : part === undefined, JSON.stringify(part));
+      check(open ? "\"My calendar\": connecting is open, so the answer has the part with its button and nothing connected" : "\"My calendar\": connecting is not open for her, so the answer has no such part", open ? JSON.stringify(part) === JSON.stringify({ title: "My calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened }) : part === undefined, JSON.stringify(part));
       if (!open) check("and the step that starts connecting is refused", refusal(await post(hana, "google-calendar/start", {})) === "not_found");
       const asked = await post(hana, "google-calendar/done", { tryId: randomUUID() });
       const unlinked = await post(hana, "google-calendar/unlink", {});
@@ -426,7 +426,7 @@ async function main() {
     // Who sees her connected accounts is still said with the photo locked (plans/132): hosts are shown them all the same.
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const lockedWithAccount = (await read(hana)).photo.own;
-    check("and the Account screen then leads to the photo's screen, where the account can be disconnected", (await read(hana)).photo.open === "Your connected accounts");
+    check("and the Account screen then leads to the photo's screen, where the account can be disconnected", (await read(hana)).photo.open === "My connected accounts");
     check("beside a locked photo her connected account is still listed, with \"Unlink\"", lockedWithAccount?.accounts?.length === 1 && lockedWithAccount.accounts[0].disconnect === "Unlink" && lockedWithAccount.accounts[0].ask === "Unlink YouTube?", JSON.stringify(lockedWithAccount?.accounts));
     check("a locked photo: no sentence above it, with or without an account connected", locked.own?.intro === "" && lockedWithAccount?.intro === "", JSON.stringify({ before: locked.own?.intro, after: lockedWithAccount?.intro }));
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
@@ -460,7 +460,7 @@ async function main() {
     }
     const rated = (await read(hana)).ratings.lines;
     check("an average that can be shown: \"As a customer: ★ 4.6 from 5 ratings\", and still no line as a host", JSON.stringify(rated) === JSON.stringify(["As a customer: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
-    check("her ID is not confirmed: two words, with the button that leads to the ID screen", keys(first.identity) === "button,confirmed,small,title,words" && first.identity.confirmed === false && first.identity.words === "Not confirmed." && first.identity.button === "Confirm your ID" && first.identity.small === "");
+    check("her ID is not confirmed: two words, with the button that leads to the ID screen", keys(first.identity) === "button,confirmed,small,title,words" && first.identity.confirmed === false && first.identity.words === "Not confirmed." && first.identity.button === "Confirm my ID" && first.identity.small === "");
     await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_check_${RUN}_hana`, status: "verified", adult: true, checkedAt: now });
     const confirmed = (await read(hana)).identity;
     check("marked confirmed: \"Confirmed.\", and no button", confirmed.confirmed === true && confirmed.words === "Confirmed." && confirmed.button === null);

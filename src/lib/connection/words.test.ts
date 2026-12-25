@@ -4,7 +4,7 @@ import { APP_CHECK_WORDS, checkWords } from "./words";
 describe("the sentences around the connection check", () => {
   it("the website's are word for word what its test box always said", () => {
     expect(checkWords("website")).toEqual({
-      start: "Test your connection",
+      start: "Test my connection",
       // Nothing beside the button on the website since 21 December 2026 (less to read). The app keeps its camera sentence.
       startSmall: "",
       testing: "Testing your connection… This takes about 12 seconds. You do not have to wait for it.",

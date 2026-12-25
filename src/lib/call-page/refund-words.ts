@@ -356,7 +356,7 @@ export function requestWords(input: RequestInput): RequestWords {
           : request.status === "closed"
             ? { head: [`${APP_NAME} closed this request on `, when, "."], lines: [], small: null }
             : null,
-    message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `${answeredBy === "You" ? "Your message" : `Message from ${decidedBy}`}: "${request.message}"`,
+    message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `${answeredBy === "You" ? "My message" : `Message from ${decidedBy}`}: "${request.message}"`,
     standing: standing(),
     answer:
       open && input.deciding && input.charges.length > 0

@@ -26,24 +26,24 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
   page: null,
   membership: null,
   manage: null,
-  invite: "Invite Ben to your membership",
+  invite: "Invite Ben to my membership",
   write: "Write to Ben",
   note,
   datedNotes,
   ...over,
 });
-const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: null, none: null, said: null, people: [person()], ...over });
+const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People I have talked to", intro: null, none: null, said: null, people: [person()], ...over });
 
 const hours = Array.from({ length: 24 }, (_, hour) => ({ value: hour * 60, words: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
 const form = { note: "You can get an availability email from a host no more than once every 20 hours.", accountOff: null, online: "When they are available now", between: "only between", and: "and", anyTime: "any time", save: "Save", hours };
 const host = (over: Partial<AppFollowedHost> = {}): AppFollowedHost => ({ key: "mark-of-ben-and-maya", name: "Maya", handle: "maya", available: false, notTaking: null, nextCall: null, emails: null, ...over });
 const following = (over: Partial<AppFollowing> = {}): AppFollowing => ({
-  title: "Hosts you follow",
+  title: "Hosts I follow",
   intro: "Only you see this list.",
   none: null,
   said: null,
   refreshSeconds: 60,
-  labels: { available: "Available now", callNow: "Call now", unfollow: "Unfollow", contacts: "People you have talked to" },
+  labels: { available: "Available now", callNow: "Call now", unfollow: "Unfollow", contacts: "People I have talked to" },
   emails: null,
   hosts: [host()],
   ...over,
@@ -238,10 +238,10 @@ describe("hosts you follow, in the app", () => {
   });
 });
 
-const asked: NonNullable<AppFollower["asked"]> = { line: "2 calls with you, the last on Dec 3, 2026", rating: { average: 4.8, count: 6 }, ratingWords: null, idConfirmed: true, member: "Your member", note: { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings." } };
+const asked: NonNullable<AppFollower["asked"]> = { line: "2 calls with you, the last on Dec 3, 2026", rating: { average: 4.8, count: 6 }, ratingWords: null, idConfirmed: true, member: "My member", note: { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings." } };
 const follower = (over: Partial<AppFollower> = {}): AppFollower => ({ name: "Ben", photoId: null, since: "Follows you since Dec 1, 2026", asked: null, ...over });
 const followers = (over: Partial<AppFollowers> = {}): AppFollowers => ({
-  title: "Your followers",
+  title: "My followers",
   count: "2 followers",
   intro: "The people who follow you.",
   none: null,
@@ -249,7 +249,7 @@ const followers = (over: Partial<AppFollowers> = {}): AppFollowers => ({
   page: 1,
   newer: null,
   older: null,
-  labels: { note: "Your notes", closeNote: "Close your notes" },
+  labels: { note: "My notes", closeNote: "Close my notes" },
   ...over,
 });
 
@@ -269,7 +269,7 @@ describe("your followers, in the app", () => {
   });
 
   it("an answer that is not whole is treated as not reached", () => {
-    for (const broken of [null, [], "x", {}, { ...followers(), title: "" }, { ...followers(), intro: 3 }, { ...followers(), count: 2 }, { ...followers(), people: "nobody" }, { ...followers(), page: 0 }, { ...followers(), page: 1.5 }, { ...followers(), labels: { note: "Your notes" } }])
+    for (const broken of [null, [], "x", {}, { ...followers(), title: "" }, { ...followers(), intro: 3 }, { ...followers(), count: 2 }, { ...followers(), people: "nobody" }, { ...followers(), page: 0 }, { ...followers(), page: 1.5 }, { ...followers(), labels: { note: "My notes" } }])
       expect(isFollowers(broken)).toBe(false);
     // An empty first page that does not say so, and a list with someone on it that says "nobody".
     expect(isFollowers(followers({ people: [], none: null }))).toBe(false);
@@ -310,8 +310,8 @@ describe("the calendar before an invitation (plans/163)", () => {
     for (const bad of [null, undefined, "150", { week: 150 }, { week: 150, name: "" }, { week: 0, name: "Ben" }, { week: -15, name: "Ben" }, { week: 1.5, name: "Ben" }, { week: Number("x"), name: "Ben" }, { week: 7 * 24 * 60 + 1, name: "Ben" }]) expect(inviteHoursOf(bad)).toBeNull();
   });
   it("is taken with the list of people, and left out by an older server", () => {
-    const one = { key: "k1", name: "Ben", calls: ["2 calls, the last on ", { time: "2026-11-20T18:00:00.000Z" }], page: null, membership: null, manage: null, invite: "Invite Ben to your membership", write: null, note: null, datedNotes: null };
-    const list = (person: object) => ({ title: "People you have talked to", intro: null, none: null, said: null, people: [person] });
+    const one = { key: "k1", name: "Ben", calls: ["2 calls, the last on ", { time: "2026-11-20T18:00:00.000Z" }], page: null, membership: null, manage: null, invite: "Invite Ben to my membership", write: null, note: null, datedNotes: null };
+    const list = (person: object) => ({ title: "People I have talked to", intro: null, none: null, said: null, people: [person] });
     expect(isContacts(list(one))).toBe(true);
     expect(isContacts(list({ ...one, inviteHours: null }))).toBe(true);
     expect(isContacts(list({ ...one, inviteHours: { week: 150, name: "Ben" } }))).toBe(true);

@@ -31,7 +31,7 @@ export const CALENDAR = {
 /**
  * The short grid drawn when the days in view hold nothing (plans/76-empty-week-grid.md): daytime hours only, rows
  * lower than usual, and a small box in the middle with these words and one button. A host with a link to share
- * gets "Share your link" in it; everybody else gets "Find a host".
+ * gets "Share my link" in it; everybody else gets "Find a host".
  */
 export const EMPTY_GRID = {
   hours: { from: 9, to: 17 },
@@ -221,7 +221,7 @@ export type Ask = { startsAt: string; endsAt: string; count: number };
  * stands in words, and nothing else. Its page, where "Finish booking" is, is `/bookings/<id>`.
  */
 /**
- * For the list "Your requests" on the home page (plans/141-requests-on-the-home-page.md): `stage` is where it stands
+ * For the list "My requests" on the home page (plans/141-requests-on-the-home-page.md): `stage` is where it stands
  * ("waiting": sent and not answered yet, so it can still be cancelled; "card": its card was never saved, so it was not
  * sent; "paying": a member's month is being paid). `answerBy`: for a call asked for right now that waits, until when
  * the host may answer.

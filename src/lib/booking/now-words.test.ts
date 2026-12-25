@@ -67,7 +67,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     const words = payAfterCardTickWords("$20.00", "$1.33");
     expect(words.startsWith("I allow ")).toBe(true);
     expect(words).toContain("to save this card for my future calls.");
-    expect(words).toContain('I can remove it at any time under "Your cards" in my account.');
+    expect(words).toContain('I can remove it at any time under "My cards" in my account.');
     expect(words).toContain("Nothing is held on it when I ask or when the host accepts.");
     expect(words).toContain("$20.00 per 15 minutes ($1.33 a minute) for the time we were both in it");
     expect(words).toContain("the first 15 minutes, or the first 75 minutes with a known card (section 4a.5 of the Payment Terms), then each further hour");
@@ -94,7 +94,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
       expect(words).toContain("the first 15 minutes, or the first 75 minutes with a known card (section 4a.5 of the Payment Terms), then each further hour");
       expect(words).toContain("also for a part your bank was not asked about during the call");
       expect(words).toContain("If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid.");
-      expect(words).toContain('You can remove the card at any time under "Your cards" in your account.');
+      expect(words).toContain('You can remove the card at any time under "My cards" in your account.');
       expect(words).toContain("14-day right to cancel");
     }
     // One short line stays in view, under the price.

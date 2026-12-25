@@ -27,7 +27,7 @@ const debt = (over: Record<string, unknown> = {}) => ({
 
 describe("money a host owes back, as the website and the app both say it", () => {
   it("the fixed sentences, to the letter", () => {
-    expect(OWED_WORDS.listTitle).toBe("Money you owe back, or that was taken back");
+    expect(OWED_WORDS.listTitle).toBe("Money I owe back, or that was taken back");
     expect([OWED_WORDS.read, OWED_WORDS.readDispute]).toEqual(["Read about this", "Read about this dispute"]);
     expect(OWED_WORDS.fellAwayHead).toBe("This refund did not go through after all.");
     expect([OWED_WORDS.whyRefunded, OWED_WORDS.ourAnswer]).toEqual([`Why ${APP_NAME} decided this refund: `, "Our answer: "]);
@@ -79,14 +79,14 @@ describe("money a host owes back, as the website and the app both say it", () =>
 
     const refund = { shareBeforeCents: 2476, shareAfterCents: 1238, hostOwesCents: 1238 };
     const lead = "Your share of that payment was $24.76 before this refund and is $12.38 after it. ";
-    expect(refundSumWords(debt(), refund, false, money)).toEqual([`${lead}What you owe back: `, { bold: "$12.38" }, "."]);
-    expect(flat(refundSumWords(debt({ amountCents: 738, byHandCents: 500 }), refund, false, money))).toBe(`${lead}What you still owe back: $7.38.`);
-    expect(flat(refundSumWords(debt({ status: "taken", amountCents: 738, byHandCents: 500 }), refund, false, money))).toBe(`${lead}What you owed back: $12.38.`);
-    expect(flat(refundSumWords(debt({ status: "settled" }), refund, false, money))).toBe(`${lead}What you owed back: $12.38.`);
+    expect(refundSumWords(debt(), refund, false, money)).toEqual([`${lead}What I owe back: `, { bold: "$12.38" }, "."]);
+    expect(flat(refundSumWords(debt({ amountCents: 738, byHandCents: 500 }), refund, false, money))).toBe(`${lead}What I still owe back: $7.38.`);
+    expect(flat(refundSumWords(debt({ status: "taken", amountCents: 738, byHandCents: 500 }), refund, false, money))).toBe(`${lead}What I owed back: $12.38.`);
+    expect(flat(refundSumWords(debt({ status: "settled" }), refund, false, money))).toBe(`${lead}What I owed back: $12.38.`);
     expect(flat(refundSumWords(debt({ status: "cancelled" }), refund, false, money))).toBe(`${lead}What had been written as owed back: $12.38.`);
     expect(flat(refundSumWords(debt({ status: "taken" }), refund, true, money))).toBe(`${lead}What had been written as owed back: $12.38.`);
     // Less is asked for than her share lost: no more was left of what was really sent.
-    expect(flat(refundSumWords(debt({ amountCents: 1000 }), refund, false, money))).toBe(`${lead}What you owe back: $10.00. (It is less than the difference: no more than that is left of what was really sent for this payment.)`);
+    expect(flat(refundSumWords(debt({ amountCents: 1000 }), refund, false, money))).toBe(`${lead}What I owe back: $10.00. (It is less than the difference: no more than that is left of what was really sent for this payment.)`);
   });
 
   it("the page of one take-back after a refund: the smaller paragraphs", () => {

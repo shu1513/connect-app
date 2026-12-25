@@ -56,7 +56,7 @@ export async function requestTimesFor(hostId: string, booking: { startsAt: Date;
   };
 }
 
-/** "Times you proposed" on a host's list of requests: what the website's page lists, by the same function. */
+/** "Times I proposed" on a host's list of requests: what the website's page lists, by the same function. */
 export async function proposedByHost(hostId: string, now: Date): Promise<NonNullable<AppRequests["proposed"]> | null> {
   const open = await openProposalsOfHost(hostId, now);
   if (open.length === 0) return null;

@@ -56,9 +56,9 @@ export function cardsShown(cards: Array<{ id: string; brand: string; last4: stri
   });
 }
 
-/** The page "Your cards" (the website's, and through the app door the phone apps'). */
+/** The page "My cards" (the website's, and through the app door the phone apps'). */
 export const YOUR_CARDS = {
-  title: "Your cards",
+  title: "My cards",
   /** One line: what the list is for, and how a card gets into it. */
   intro: "The first card is used when you ask for a call. A card is added when you type it for a call.",
   none: "No saved card.",

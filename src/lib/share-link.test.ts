@@ -58,13 +58,13 @@ describe("the six services of the menu (plans/87-share-menu.md; YouTube since pl
   it("the other four take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
     expect(place("youtube").opens(LINK)).toBe("https://studio.youtube.com/");
     expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish.");
-    expect(place("youtube").note).toBe("Copies your link, then opens YouTube Studio");
+    expect(place("youtube").note).toBe("Copies my link, then opens YouTube Studio");
     expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
     expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");
     expect(place("linktree").opens(LINK)).toBe("https://linktr.ee/admin");
     for (const key of ["instagram", "tiktok", "linktree"]) {
       expect(place(key).said).toMatch(/^Link copied\. In .+ paste it/);
-      expect(place(key).note).toBe(`Copies your link, then opens ${place(key).name}`);
+      expect(place(key).note).toBe(`Copies my link, then opens ${place(key).name}`);
     }
   });
 });
@@ -154,7 +154,7 @@ describe("where the button stands", () => {
   });
 
   it("says the words the founder accepted", () => {
-    expect(SHARE_LINK_WORDS.button).toBe("Share your link");
+    expect(SHARE_LINK_WORDS.button).toBe("Share my link");
     expect(SHARE_LINK_WORDS.copied).toBe("Link copied. Paste it in your bio.");
     expect("tip" in SHARE_LINK_WORDS).toBe(false);
   });

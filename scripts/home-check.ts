@@ -117,7 +117,7 @@ async function main() {
   const made: string[] = [];
   const calls: string[] = [];
   const projects: string[] = [];
-  // "News from your hosts" needs projects switched on, and the founder's switch starts off (plans/69, decision 6).
+  // "News from my hosts" needs projects switched on, and the founder's switch starts off (plans/69, decision 6).
   // Unless it is on for everyone, the one host with a diary here is named on it for this run; what was found is put back at the end.
   const switchBefore = await switches();
   // (Off keeps the founder's old list of named hosts. It is only carried along when the switch already stood at "named": from Off, nobody else's project is opened.)
@@ -249,7 +249,7 @@ async function main() {
       const welcome = home.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
       check('nothing yet: the search box alone, with the hint "Search creator by name or @handle" and no line over it, and no card of a call', welcome.includes('action="/search"') && welcome.includes('placeholder="Search creator by name or @handle"') && !welcome.includes("<p") && !home.words.includes("Welcome to") && !home.html.includes("data-next-call"));
       check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-requests-to-answer") && !home.html.includes("data-member-time"));
-      check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("Your calls"));
+      check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("My calls"));
       check("their past calls page is empty", (await page("/calls", cust.jar)).words.includes("No past calls yet."));
       const visitor = await page("/");
       check("a visitor still gets the front page", visitor.status === 200 && visitor.words.includes("Go from following to talking."));
@@ -301,7 +301,7 @@ async function main() {
       check("it says when the booked start is, not that anyone has joined", /The call starts in [0-2]:\d\d\./.test(home.words), home.words.match(/The call starts[^.]*\./)?.[0] ?? "");
       await db.insert(schema.payments).values({ callId: soon.id, coversFrom: soon.startsAt, coversUntil: soon.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 });
       home = await page("/", cust.jar);
-      check("a call whose price is not held yet says so in place of the open room, and its button leads the customer to the card step", home.html.includes('data-countdown="not-held"') && home.html.includes('data-enter="not-held"') && !home.words.includes("Enter the room") && !home.words.includes("The room is open") && home.words.includes("$40.00, not held yet") && home.words.includes("Your card is not confirmed yet") && home.words.includes("Confirm your card"));
+      check("a call whose price is not held yet says so in place of the open room, and its button leads the customer to the card step", home.html.includes('data-countdown="not-held"') && home.html.includes('data-enter="not-held"') && !home.words.includes("Enter the room") && !home.words.includes("The room is open") && home.words.includes("$40.00, not held yet") && home.words.includes("Your card is not confirmed yet") && home.words.includes("Confirm my card"));
       await db.delete(schema.payments).where(eq(schema.payments.callId, soon.id));
     }
 
@@ -311,24 +311,24 @@ async function main() {
     const hosted = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 300 });
     {
       const hers = await page("/", hostess.jar);
-      check("a host with a call five hours away has no card: the call is in her calendar's list, with no label while she only hosts", !hers.html.includes("data-next-call") && listed(hers.html, hosted.id) && !hers.words.includes("You host this call"));
+      check("a host with a call five hours away has no card: the call is in her calendar's list, with no label while she only hosts", !hers.html.includes("data-next-call") && listed(hers.html, hosted.id) && !hers.words.includes("I host this call"));
       check("and the customer by their account name", hers.words.includes(cust.name));
       const hostedSoon = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 12 });
       const cardOf = (html: string) => html.match(/<section[^>]*data-next-call[\s\S]*?<\/section>/)?.[0] ?? "";
       const soonHers = await page("/", hostess.jar);
-      check("a call she hosts that starts in 12 minutes brings the card, with no label while she only hosts", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && !words(cardOf(soonHers.html)).includes("You host this call") && words(cardOf(soonHers.html)).includes(cust.name));
+      check("a call she hosts that starts in 12 minutes brings the card, with no label while she only hosts", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && !words(cardOf(soonHers.html)).includes("I host this call") && words(cardOf(soonHers.html)).includes(cust.name));
       // The price of that call is not held on the customer's card yet: she can only wait, and is told for whom.
       await db.insert(schema.payments).values({ callId: hostedSoon.id, coversFrom: hostedSoon.startsAt, coversUntil: hostedSoon.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 });
       const waitsHers = words(cardOf((await page("/", hostess.jar)).html));
       check(
         "while its price is not held on the customer's card, her card says whom she waits for, in place of a countdown or an open room, and never speaks of paying",
-        waitsHers.includes(`Waiting for ${cust.name} to confirm their card`) && waitsHers.includes("Nobody can enter until the price of the call is held on their card.") && waitsHers.includes("$40.00, not held yet") && waitsHers.includes("Open the call") && !waitsHers.includes("You can enter") && !waitsHers.includes("The room is open") && !waitsHers.includes("Confirm your card") && !/\bpa(y|id|yment)/i.test(waitsHers),
+        waitsHers.includes(`Waiting for ${cust.name} to confirm their card`) && waitsHers.includes("Nobody can enter until the price of the call is held on their card.") && waitsHers.includes("$40.00, not held yet") && waitsHers.includes("Open the call") && !waitsHers.includes("You can enter") && !waitsHers.includes("The room is open") && !waitsHers.includes("Confirm my card") && !/\bpa(y|id|yment)/i.test(waitsHers),
         waitsHers,
       );
       await db.delete(schema.payments).where(eq(schema.payments.callId, hostedSoon.id));
       const bookedSooner = await call({ hostId: anna.id, customerId: hostess.id, startsInMinutes: 8 });
       const both = await page("/", hostess.jar);
-      check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("You host this call") && both.words.includes("You host this call"));
+      check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("I host this call") && both.words.includes("I host this call"));
       await remove(hostedSoon.id);
       await remove(bookedSooner.id);
       const his = await page("/", cust.jar);
@@ -337,7 +337,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5. Hosts you follow");
+    console.log("\n5. Hosts I follow");
     const online = await host("online", `Online Olga ${RUN}`);
     const blocker = await host("blocker", `Blocking Bea ${RUN}`);
     await goOnline(online.id);
@@ -555,15 +555,15 @@ async function main() {
       check('in words: "{name} and I talked twice", since when, and "Last time"', words(card).includes(`${regular.name} and I talked twice · Since `) && words(card).includes("Last time ") && !words(card).includes("calls before"), words(card).slice(0, 260));
       check("no two photos together while either has none", !hers.html.includes("data-two-photos"));
       const contact = (await contactsOf(bri.id, new Date())).find((c) => c.userId === regular.id);
-      check('the same number as "People you have talked to"', contact?.calls === 2, String(contact?.calls));
+      check('the same number as "People I have talked to"', contact?.calls === 2, String(contact?.calls));
       check("her own note, folded", card.includes('data-host-note="folded"') && words(card).includes(noteText) && words(card).includes(`My notes with ${regular.name}`));
       check("never the customer's email or the name from their ID", !hers.text.includes(regular.email) && !hers.text.includes(legalName));
       check("no star rating beside a booked call", !card.includes("data-rating") && !/ratings?\b/.test(words(card)), words(card).slice(0, 200));
 
       const firstRow = detailsOf(hers.html, withFirst.id);
-      check("a first-time customer: their words and \"First call with you\", nothing else", words(firstRow).includes(`Sponsors question ${RUN}`) && firstRow.includes('data-customer-before="0"') && words(firstRow).includes("First call with you") && !firstRow.includes("data-customer-id") && !firstRow.includes("data-customer-member") && !firstRow.includes("data-host-note"), words(firstRow).slice(0, 160));
+      check("a first-time customer: their words and \"First call with me\", nothing else", words(firstRow).includes(`Sponsors question ${RUN}`) && firstRow.includes('data-customer-before="0"') && words(firstRow).includes("First call with me") && !firstRow.includes("data-customer-id") && !firstRow.includes("data-customer-member") && !firstRow.includes("data-host-note"), words(firstRow).slice(0, 160));
       const pausedRow = detailsOf(hers.html, withPaused.id);
-      check("a paused membership is not \"Your member\", and a call right now has no words", pausedRow !== "" && !pausedRow.includes("data-customer-member") && !pausedRow.includes("data-customer-words"), words(pausedRow).slice(0, 160));
+      check("a paused membership is not \"My member\", and a call right now has no words", pausedRow !== "" && !pausedRow.includes("data-customer-member") && !pausedRow.includes("data-customer-words"), words(pausedRow).slice(0, 160));
       check("a test call shows no details", listed(hers.html, testCall.id) && detailsOf(hers.html, testCall.id) === "" && !hers.text.includes(`Words of a test call ${RUN}`));
       check("also when its customer is a real customer of hers too: not their note, nor their photo", !hers.text.includes(`A note about the tester ${RUN}`) && !hers.text.includes(testersPhoto.id));
       check("the photo of a real customer is asked for beside their call", hers.html.includes(`/host-photos/${regularsPhoto.id}`));
@@ -590,7 +590,7 @@ async function main() {
       const herPageForGuest = await page(`/h/${bri.handle}`);
       check("someone not signed in sees her page without any of it", herPageForGuest.status === 200 && herPageForGuest.html.includes("data-host-heading") && !herPageForGuest.html.includes("data-we-talked"), String(herPageForGuest.status));
       const his = await page("/", regular.jar);
-      check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("Your member") && !his.text.includes("calls before") : false);
+      check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("My member") && !his.text.includes("calls before") : false);
       check("and no shortcuts and no slide for someone who only books calls, who is greeted in the top bar all the same", !his.html.includes("data-host-shortcuts") && !his.html.includes("data-site-now") && his.html.includes('class="warm-hello"'));
       // What a page hands to the parts that run in the browser travels inside the page itself. So the whole reply is
       // searched, not only what is drawn. The minute's refresh is made by the same code with the same data, but it is
@@ -723,7 +723,7 @@ async function main() {
         check("one new request moves its whole time up, and inside a time two new people stand in the order they asked", home.order[1] === sameTime[0].id && home.order[2] === sameTime[1].id);
         const list = home.html.slice(home.html.indexOf("data-request-list="));
         check("each with who asked", [asking[0].name, asking[1].name, regular.name].every((name) => words(list).includes(name)));
-        check('under the heading "Requests for you", above the calendar', home.html.includes("data-requests-to-answer") && words(home.html).includes("Requests for you") && home.html.indexOf("data-requests-to-answer") < home.html.indexOf("data-calendar") && home.html.indexOf("data-next-call") < home.html.indexOf("data-requests-to-answer") && home.html.indexOf("data-next-call") >= 0);
+        check('under the heading "Requests for me", above the calendar', home.html.includes("data-requests-to-answer") && words(home.html).includes("Requests for me") && home.html.indexOf("data-requests-to-answer") < home.html.indexOf("data-calendar") && home.html.indexOf("data-next-call") < home.html.indexOf("data-requests-to-answer") && home.html.indexOf("data-next-call") >= 0);
         const all = await shownOn("/host/requests");
         check("the requests page uses the same order, for all eight", all.order.length === 8 && all.order.slice(0, 3).join() === [more[4].id, sameTime[0].id, sameTime[1].id].join() && all.order.slice(3).join() === [fromRegular.id, more[0].id, more[1].id, more[2].id, more[3].id].join(), all.order.map((id) => id.slice(0, 4)).join());
         await db.update(schema.bookings).set({ requestedAt: now }).where(inArray(schema.bookings.id, [more[4].id, sameTime[1].id]));
@@ -970,7 +970,7 @@ async function main() {
           check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes('data-request-box="ok"') && words(openLink.html).includes("Book this call") && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
           // The box on her page says until when a proposed time is kept (plans/69, part 6: the same sentence the phone apps are sent).
           const hostPage = await page(`/h/${handle}`, guest.jar);
-          check('the box on her page says "Kept for you until" and the moment it expires, for him and for nobody signed out', hostPage.html.includes("data-kept-until") && words(hostPage.html).includes("Kept for you until") && !(await page(`/h/${handle}`)).html.includes("data-kept-until"), words(hostPage.html).slice(0, 200));
+          check('the box on her page says "Kept for me until" and the moment it expires, for him and for nobody signed out', hostPage.html.includes("data-kept-until") && words(hostPage.html).includes("Kept for me until") && !(await page(`/h/${handle}`)).html.includes("data-kept-until"), words(hostPage.html).slice(0, 200));
           await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
           const expiredLink = await page(link, guest.jar);
           check('once it has expired, the same link says "That time is no longer open", with no booking form and no button', words(expiredLink.html).includes("That time is no longer open") && !expiredLink.html.includes('data-request-box="ok"') && !expiredLink.html.includes("data-request-send") && !words(expiredLink.html).includes("Book this call"), words(expiredLink.html).slice(0, 200));
@@ -1041,17 +1041,17 @@ async function main() {
         const one = ownOf(waits.id);
         check("it is handed her waiting request: the host's name as on her page, the time, how it stands, where it stands (plans/141), and nothing else", Boolean(one) && Object.keys(one!).sort().join() === "answerBy,endsAt,id,name,stage,startsAt,words" && one!.stage === "waiting" && one!.answerBy === null && one!.name === asked.displayName && one!.startsAt === waits.startsAt.toISOString() && one!.endsAt === waits.endsAt.toISOString() && one!.words === "waiting for the host's answer", JSON.stringify(one ?? null));
         check("also one that waits for her card, and a member's booking that waits for its month's payment", ownOf(atCard.id)?.words === "card details needed to send it" && ownOf(paying.id)?.words === "this month's payment is being taken; open it to finish the booking", `${ownOf(atCard.id)?.words} | ${ownOf(paying.id)?.words}`);
-        // (plans/141-requests-on-the-home-page.md: a request the host declined stays in the list "Your requests" for 24 hours, and is never on the calendar.)
+        // (plans/141-requests-on-the-home-page.md: a request the host declined stays in the list "My requests" for 24 hours, and is never on the calendar.)
         const endedRow = home.html.match(new RegExp(`<li[^>]*data-own-ended="${ended.id}"[\\s\\S]*?</li>`))?.[0] ?? "";
-        check('one that the host declined is not on the calendar; "Your requests" holds it for a day, with what happened and no link (plans/142)', !ownOf(ended.id) && handed?.own.length === 5 && words(endedRow).includes(asked.displayName) && words(endedRow).includes("The host could not take it") && !words(endedRow).includes("Choose another time") && !endedRow.includes("<a ") && !endedRow.includes("Cancel request"), `${handed?.own.length} | ${words(endedRow).slice(0, 120)}`);
+        check('one that the host declined is not on the calendar; "My requests" holds it for a day, with what happened and no link (plans/142)', !ownOf(ended.id) && handed?.own.length === 5 && words(endedRow).includes(asked.displayName) && words(endedRow).includes("The host could not take it") && !words(endedRow).includes("Choose another time") && !endedRow.includes("<a ") && !endedRow.includes("Cancel request"), `${handed?.own.length} | ${words(endedRow).slice(0, 120)}`);
         check("a request at the card step for a time the host keeps for her says that a card books it, as the phone app does", ownOf(forKept.id)?.words === "card details needed to book it", String(ownOf(forKept.id)?.words));
         check("a request on a day far from the days in view is handed over too, so the calendar can name it under itself with its link", Boolean(ownOf(farOff.id)));
         const rowOf = (id: string) => home.html.match(new RegExp(`<li[^>]*data-own-ask="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
-        check("the plain list, shown before the calendar is drawn, holds each of them, without a link (plans/141)", [waits, atCard, paying, farOff].every((b) => rowOf(b.id) !== "" && !rowOf(b.id).includes("/bookings/")) && words(rowOf(waits.id)).includes(asked.displayName) && words(rowOf(waits.id)).includes("Your request: waiting for the host's answer"), words(rowOf(waits.id)).slice(0, 120));
-        // plans/141: the list "Your requests" over the calendar, where each request has what can be done with it.
+        check("the plain list, shown before the calendar is drawn, holds each of them, without a link (plans/141)", [waits, atCard, paying, farOff].every((b) => rowOf(b.id) !== "" && !rowOf(b.id).includes("/bookings/")) && words(rowOf(waits.id)).includes(asked.displayName) && words(rowOf(waits.id)).includes("My request: waiting for the host's answer"), words(rowOf(waits.id)).slice(0, 120));
+        // plans/141: the list "My requests" over the calendar, where each request has what can be done with it.
         const listRow = (id: string) => home.html.match(new RegExp(`<li[^>]*data-own-request="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
         // plans/143, rules C1 and C2: a request that waits says "Pending" after its time, and has "Open" where "Cancel request" stood.
-        check('"Your requests" holds every request that is alive; one that waits reads "Pending" after its time, its whole row is the way to the request with no word "Open" on it (the founder, 23 December 2026), and no "Cancel request" on the row (plans/143)', home.words.includes("Your requests") && [waits, atCard, paying, farOff].every((b) => listRow(b.id) !== "") && [waits, farOff].every((b) => /<\/time>[^<]*· Pending/.test(unescape(listRow(b.id))) && !words(listRow(b.id)).includes("Open") && listRow(b.id).includes("warm-row") && listRow(b.id).includes("data-row-link") && listRow(b.id).includes(`href="/bookings/${b.id}?open=1"`) && !words(listRow(b.id)).includes("Cancel request") && !listRow(b.id).includes("data-cancel-request-sure")) && !words(listRow(atCard.id)).includes("Pending") && !words(listRow(paying.id)).includes("Pending"), words(listRow(waits.id)).slice(0, 160));
+        check('"My requests" holds every request that is alive; one that waits reads "Pending" after its time, its whole row is the way to the request with no word "Open" on it (the founder, 23 December 2026), and no "Cancel request" on the row (plans/143)', home.words.includes("My requests") && [waits, atCard, paying, farOff].every((b) => listRow(b.id) !== "") && [waits, farOff].every((b) => /<\/time>[^<]*· Pending/.test(unescape(listRow(b.id))) && !words(listRow(b.id)).includes("Open") && listRow(b.id).includes("warm-row") && listRow(b.id).includes("data-row-link") && listRow(b.id).includes(`href="/bookings/${b.id}?open=1"`) && !words(listRow(b.id)).includes("Cancel request") && !listRow(b.id).includes("data-cancel-request-sure")) && !words(listRow(atCard.id)).includes("Pending") && !words(listRow(paying.id)).includes("Pending"), words(listRow(waits.id)).slice(0, 160));
         check('one at its card step says "Not finished yet" and has "Finish", the way to the card step; a member\'s month that is being paid has "Finish booking"; neither has "Cancel request"', words(listRow(atCard.id)).includes("Not finished yet") && listRow(atCard.id).includes(`href="/bookings/${atCard.id}"`) && words(listRow(paying.id)).includes("This month's payment is being taken") && words(listRow(paying.id)).includes("Finish booking") && !listRow(atCard.id).includes("data-cancel-request-sure") && !listRow(paying.id).includes("data-cancel-request-sure"), `${words(listRow(atCard.id)).slice(0, 80)} | ${words(listRow(paying.id)).slice(0, 80)}`);
         check("the host is never named by her account name", !home.text.includes(asked.name));
         // plans/141, part 2: a request's old address sends its customer on to the home page. (The card step that stays on
@@ -1068,7 +1068,7 @@ async function main() {
         {
           const opened = await page(`/bookings/${waits.id}?open=1`, asker.jar);
           const box = opened.html.match(/<section[^>]*data-opened-request[\s\S]*?<\/section>/)?.[0] ?? "";
-          check('"Open" shows the request: the host by the name on her page, when, how long, the price and "Pending"', opened.status === 200 && opened.words.includes(`Call request to ${asked.displayName}`) && opened.html.includes(`dateTime="${waits.startsAt.toISOString()}"`) && opened.words.includes("(30 minutes)") && opened.words.includes("Free") && words(box).includes("Pending") && !opened.words.includes("Your card") && !opened.text.includes(asked.name), opened.words.slice(0, 240));
+          check('"Open" shows the request: the host by the name on her page, when, how long, the price and "Pending"', opened.status === 200 && opened.words.includes(`Call request to ${asked.displayName}`) && opened.html.includes(`dateTime="${waits.startsAt.toISOString()}"`) && opened.words.includes("(30 minutes)") && opened.words.includes("Free") && words(box).includes("Pending") && !opened.words.includes("My card") && !opened.text.includes(asked.name), opened.words.slice(0, 240));
           check('under them "Cancel request", which asks first, by the host\'s name, says that cancelling is free, and leads to the home page', words(box).includes("Cancel request") && box.includes("data-cancel-request-sure") && words(box).includes(`Are you sure you want to cancel this request with ${asked.displayName}?`) && words(box).includes("Cancelling this request is free.") && /<input[^>]*name="from"[^>]*value="home"/.test(box), words(box).slice(0, 240));
           // The small week of the request (plans/143; the founder, 17 December 2026): the home page's own picture, above
           // "Pending", and not hidden on a phone as the home page hides it (its holder there has the class "hidden").
@@ -1118,7 +1118,7 @@ async function main() {
           const order = [...ownList.matchAll(/data-(waiting-choice|own-request|own-ended)="/g)].map((m) => m[1]);
           const proposedRow = choiceRow(withChoices.html, proposal.id);
           const keptRow = choiceRow(withChoices.html, keptOpen.id);
-          check('times a host proposed are the top row of "Your requests": her name, "Cannot do" with the time that was asked for, and the link "Proposed other times" to the page for choosing (plans/143, rule C3)', order[0] === "waiting-choice" && words(proposedRow).includes(asked.displayName) && /Cannot do <time dateTime="[^"]*"[^>]*>[^<]*<\/time>\./.test(unescape(proposedRow).replace(/<!--.*?-->/g, "")) && proposedRow.includes(`dateTime="${ended.startsAt.toISOString()}"`) && words(proposedRow).includes("Proposed other times") && !words(proposedRow).includes("See the times") && !words(proposedRow).includes("Choose a time") && proposedRow.includes(`href="/proposals/${proposal.id}"`), `${order.slice(0, 3).join()} | ${words(proposedRow).slice(0, 120)}`);
+          check('times a host proposed are the top row of "My requests": her name, "Cannot do" with the time that was asked for, and the link "Proposed other times" to the page for choosing (plans/143, rule C3)', order[0] === "waiting-choice" && words(proposedRow).includes(asked.displayName) && /Cannot do <time dateTime="[^"]*"[^>]*>[^<]*<\/time>\./.test(unescape(proposedRow).replace(/<!--.*?-->/g, "")) && proposedRow.includes(`dateTime="${ended.startsAt.toISOString()}"`) && words(proposedRow).includes("Proposed other times") && !words(proposedRow).includes("See the times") && !words(proposedRow).includes("Choose a time") && proposedRow.includes(`href="/proposals/${proposal.id}"`), `${order.slice(0, 3).join()} | ${words(proposedRow).slice(0, 120)}`);
           check('a time a host keeps for her is there too, with "Book it" to its booking page', words(keptRow).includes(asked.displayName) && words(keptRow).includes("Keeping") && words(keptRow).includes("for you") && words(keptRow).includes("Book it") && keptRow.includes(`/h/${asked.handle}/book?kept=${keptOpen.id}`), words(keptRow).slice(0, 160));
           // She chooses one of the proposed times and leaves at its card step: that request is in the list already.
           const [chosen] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, proposalId: proposal.id, startsAt: new Date(Math.floor((Date.now() + 8 * DAY) / 1000) * 1000), lengthMinutes: 30, expiresAt: new Date(Date.now() + 30 * MINUTE) }).returning();
@@ -1142,7 +1142,7 @@ async function main() {
           const [answered] = await db.insert(schema.bookings).values({ hostId: asked.id, customerId: onlyChoice.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "passed_over", endedAt: new Date(), endedReason: "the host proposed another time", requestKey: randomUUID(), requestedAt: now }).returning();
           await db.update(schema.timeProposals).set({ bookingId: answered.id }).where(eq(schema.timeProposals.id, alone.id));
           const onlyHome = await page("/", onlyChoice.jar);
-          check('a list with only such a row is not empty: "Your requests" is drawn for it, and the welcome box is not', choiceRow(onlyHome.html, alone.id) !== "" && onlyHome.words.includes("Your requests") && !onlyHome.html.includes("data-welcome"), words(choiceRow(onlyHome.html, alone.id)).slice(0, 120));
+          check('a list with only such a row is not empty: "My requests" is drawn for it, and the welcome box is not', choiceRow(onlyHome.html, alone.id) !== "" && onlyHome.words.includes("My requests") && !onlyHome.html.includes("data-welcome"), words(choiceRow(onlyHome.html, alone.id)).slice(0, 120));
           // plans/143, rule A: times a customer proposed for a booked call are on that call, under "Upcoming calls", and in neither box of requests.
           const callRow = (html: string, id: string) => html.match(new RegExp(`<li[^>]*data-upcoming-call="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
           await openAllWeek(cal.id);
@@ -1158,7 +1158,7 @@ async function main() {
           const forYou = hostHome.html.match(/<section[^>]*data-requests-to-answer[\s\S]*?<\/section>/)?.[0] ?? "";
           const movedRow = callRow(hostHome.html, coming.id);
           check('a host finds times a customer proposed for a booked call on that call, under "Upcoming calls": "… asks to move this call" as the link to the page for choosing, and the whole row as the way to the call, with no word "Open" (plans/143; the founder, 23 December 2026)', words(movedRow).includes(`${guest.name} asks to move this call`) && !words(movedRow).includes("See the times") && movedRow.includes(`data-call-move="${toMove.id}"`) && movedRow.includes(`href="/proposals/${toMove.id}"`) && movedRow.includes(`href="/calls/${coming.id}"`) && movedRow.includes("data-row-link") && !words(movedRow).includes("Open"), words(movedRow).slice(0, 200));
-          check('it is not in "Requests for you", nor a row of its own anywhere on her home page', forYou !== "" && !forYou.includes(toMove.id) && !hostHome.html.includes(`data-waiting-choice="${toMove.id}"`) && count(hostHome.html, `href="/proposals/${toMove.id}"`) === 1, words(forYou).slice(0, 200));
+          check('it is not in "Requests for me", nor a row of its own anywhere on her home page', forYou !== "" && !forYou.includes(toMove.id) && !hostHome.html.includes(`data-waiting-choice="${toMove.id}"`) && count(hostHome.html, `href="/proposals/${toMove.id}"`) === 1, words(forYou).slice(0, 200));
           const requestsPage = await page("/host/requests", cal.jar);
           check("nor on her requests page, whose title counts only requests: the same number as without it", !requestsPage.html.includes(toMove.id) && !requestsPage.html.includes("data-waiting-choice") && countBefore >= 0 && (await countOn()) === countBefore, `${countBefore} | ${requestsPage.words.slice(0, 120)}`);
           // A kept time at which she already has a request of her own: its booking page would have no button, so it gets no row.
@@ -1178,7 +1178,7 @@ async function main() {
           const chooser = (await page("/", guest.jar)).html;
           const chooserRow = callRow(chooser, coming.id);
           const chooserOwn = chooser.match(/<section[^>]*data-own-requests[\s\S]*?<\/section>/)?.[0] ?? "";
-          check('the same the other way round: the customer finds "… asks to move this call" on the call, by the name on the host\'s page, and nothing in "Your requests"', words(chooserRow).includes(`${cal.displayName} asks to move this call`) && !words(chooserRow).includes("See the times") && chooserRow.includes(`href="/proposals/${hostMove.id}"`) && !chooserOwn.includes(hostMove.id) && !chooser.includes(`data-waiting-choice="${hostMove.id}"`) && !chooser.includes(cal.name), words(chooserRow).slice(0, 200));
+          check('the same the other way round: the customer finds "… asks to move this call" on the call, by the name on the host\'s page, and nothing in "My requests"', words(chooserRow).includes(`${cal.displayName} asks to move this call`) && !words(chooserRow).includes("See the times") && chooserRow.includes(`href="/proposals/${hostMove.id}"`) && !chooserOwn.includes(hostMove.id) && !chooser.includes(`data-waiting-choice="${hostMove.id}"`) && !chooser.includes(cal.name), words(chooserRow).slice(0, 200));
           check("and the host who proposed has no such line", callRow((await page("/", cal.jar)).html, coming.id) !== "" && !(await page("/", cal.jar)).html.includes("data-call-move"));
           await db.delete(schema.timeProposals).where(eq(schema.timeProposals.id, hostMove.id));
           check("with no proposal left, the call's row is as it was: no line about a move", !(await page("/", guest.jar)).html.includes("data-call-move"));
@@ -1222,7 +1222,7 @@ async function main() {
       }
 
       // ----------------------------------------------------------------------
-      console.log("\n11. Your member time (plans/69, choice X)");
+      console.log("\n11. My member time (plans/69, choice X)");
       {
         const club = await host("club", `Club Display ${RUN}`);
         await goOnline(club.id);
@@ -1307,7 +1307,7 @@ async function main() {
           return { mark: row.match(/data-own-rating="([^"]*)"/)?.[1] ?? "missing", said: words(row.match(/<td[^>]*data-own-rating[\s\S]*?<\/td>/)?.[0] ?? "").trim(), row };
         };
         const his = (await page("/calls", rater.jar)).html;
-        check('"Past calls" has the column "Your rating"', words(his).includes("Your rating"));
+        check('"Past calls" has the column "My rating"', words(his).includes("My rating"));
         check("a call he rated shows the stars he gave, never the 2 stars the host gave him", ratingCell(his, both.id).mark === "5" && ratingCell(his, both.id).said === "5 stars" && !words(ratingCell(his, both.id).row).includes("2 stars"), ratingCell(his, both.id).said);
         check('a call he can still rate says "Rate", which leads to the call\'s results', ratingCell(his, open.id).mark === "open" && ratingCell(his, open.id).said === "Rate" && new RegExp(`<td[^>]*data-own-rating[^>]*>\\s*<a[^>]*href="/calls/${open.id}/results"`).test(ratingCell(his, open.id).row));
         check('a call only the host has rated says "Rate" to him too, and nothing of her 3 stars', ratingCell(his, onlyHost.id).mark === "open" && !words(his).includes("3 stars"));
@@ -1419,12 +1419,12 @@ async function main() {
         // A new host: nothing to draw.
         const fresh = await whole(nina.jar);
         check(
-          'a new host with no follower and no request has no graph, no heading and no "Insights": "Share your link" stands in that place, and the box for writing a post after it',
+          'a new host with no follower and no request has no graph, no heading and no "Insights": "Share my link" stands in that place, and the box for writing a post after it',
           // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone over the button.)
-          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share your link" : "Share your link") && !fresh.words.includes("Last 30 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
+          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share my link" : "Share my link") && !fresh.words.includes("Last 30 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
           words(numbersOf(fresh.html)),
         );
-        check('the links at the top are her four ways and nothing else: no "Share your link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
+        check('the links at the top are her four ways and nothing else: no "Share my link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
 
         // Six followers (two of them new), three requests in these days of which two came from a post, five posts, and a new price.
         const fans = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`fan${n}`)));
@@ -1449,12 +1449,12 @@ async function main() {
         check('"6 followers" opens her list of followers', tagWith(part, ['href="/host/followers"', "data-followers-line"], "6 followers") && !full.html.includes("data-follower-count"), said);
         check('"3 requests" with "2 from posts", and no word about "Available now" when none came that way', said.includes("3 requests") && said.includes("2 from posts") && !said.includes("from Available now") && !/\b0 /.test(said), said);
         check('the change of her price: one mark under its day, and the line "… · $50.00 → $60.00 for 30 minutes"', count(part, "data-price-mark=") === 1 && count(part, "data-price-line") === 1 && said.includes("· $50.00 → $60.00 for 30 minutes") && said.includes("your price changed from $50.00 to $60.00 for 30 minutes"), said);
-        check('"Share your link" is on the page once, in that part: not at the top; and every part of the page has arrived', count(said, "Share your link") === 1 && count(full.words, "Share your link") === 1 && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share your link"), `${count(full.words, "Share your link")} on the page / ${topOf(full.html)}`);
+        check('"Share my link" is on the page once, in that part: not at the top; and every part of the page has arrived', count(said, "Share my link") === 1 && count(full.words, "Share my link") === 1 && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share my link"), `${count(full.words, "Share my link")} on the page / ${topOf(full.html)}`);
         const posts = postsOf(part);
         check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
         check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
 
-        // "2 people are waiting for a time with you": out of the top, right under "Requests for you", as a row of its own.
+        // "2 people are waiting for a time with you": out of the top, right under "Requests for me", as a row of its own.
         // (Not looked at while "tell me when a time opens" is switched off: the line is then not there at all.)
         if (!switchBefore.timeWaitsOff) {
           const clean = markup(full.html);
@@ -1463,14 +1463,14 @@ async function main() {
           const withCalendar = markup((await whole(nina.jar)).html);
           const at = (html: string, mark: string) => html.indexOf(mark);
           check('with a call on her calendar, the line stands above "Upcoming calls", and those above the calendar', at(withCalendar, "data-waiting-count=") > withCalendar.indexOf("</nav>", at(withCalendar, "data-host-shortcuts")) && at(withCalendar, "data-waiting-count=") < at(withCalendar, "data-upcoming-calls") && at(withCalendar, "data-upcoming-calls") < at(withCalendar, 'data-calendar="true"'), `${at(withCalendar, "data-waiting-count=")} / ${at(withCalendar, "data-upcoming-calls")} / ${at(withCalendar, 'data-calendar="true"')}`);
-          // With a request for her and one she sent herself, the line stands right under "Requests for you" (the founder,
-          // 24 December 2026: both are people who want a time with her), above "Upcoming calls" and "Your requests".
+          // With a request for her and one she sent herself, the line stands right under "Requests for me" (the founder,
+          // 24 December 2026: both are people who want a time with her), above "Upcoming calls" and "My requests".
           const dana = await asHost(await signUp("numbers2"), "numbers2", `Dana Display ${RUN}`);
           const own = await waitingRequest(dana.id, nina.id, 6 * 24 * 60, "");
           const forHer = await waitingRequest(nina.id, dana.id, 7 * 24 * 60, "");
           const withOwn = markup((await whole(nina.jar)).html);
           const [asked, line, coming, ownList, calendarAt] = [at(withOwn, "data-requests-to-answer"), at(withOwn, "data-waiting-count="), at(withOwn, "data-upcoming-calls"), at(withOwn, "data-own-requests"), at(withOwn, 'data-calendar="true"')];
-          // Where the part "Requests for you" really ends: its own closing tag, whatever parts are inside it (Astra, 24 December 2026).
+          // Where the part "Requests for me" really ends: its own closing tag, whatever parts are inside it (Astra, 24 December 2026).
           const partEnd = (html: string, from: number) => {
             let depth = 0;
             for (const tag of html.slice(html.lastIndexOf("<section", from)).matchAll(/<section\b|<\/section>/g)) {
@@ -1482,7 +1482,7 @@ async function main() {
           const askedEnd = partEnd(withOwn, asked);
           // Between that end and the row's own link there is nothing: no other part, no other element.
           const between = withOwn.slice(askedEnd, line).replace(/<!--[\s\S]*?-->/g, "").trim();
-          check('the line stands right under "Requests for you": above "Upcoming calls", "Your requests" and her calendar, with nothing between the requests and the line', asked > 0 && askedEnd > asked && askedEnd < line && line < coming && coming < ownList && ownList < calendarAt && /^<a\b[^<>]*$/.test(between), `${asked} / ${askedEnd} / ${line} / ${coming} / ${ownList} / ${calendarAt} / ${between.slice(0, 160)}`);
+          check('the line stands right under "Requests for me": above "Upcoming calls", "My requests" and her calendar, with nothing between the requests and the line', asked > 0 && askedEnd > asked && askedEnd < line && line < coming && coming < ownList && ownList < calendarAt && /^<a\b[^<>]*$/.test(between), `${asked} / ${askedEnd} / ${line} / ${coming} / ${ownList} / ${calendarAt} / ${between.slice(0, 160)}`);
           await db.delete(schema.bookings).where(eq(schema.bookings.id, forHer.id));
           await db.delete(schema.bookings).where(eq(schema.bookings.id, own.id));
           await remove(hers.id);
@@ -1492,25 +1492,25 @@ async function main() {
         await setSwitches({ postResults: false });
         const off = numbersOf((await whole(nina.jar)).html);
         await setSwitches({ postResults: true });
-        check("with the counting switched off: the graph, her requests and her price change stay; no word about posts and no list of posts", words(off).includes("3 requests") && !words(off).includes("from posts") && postsOf(off).length === 0 && !off.includes("data-home-posts") && words(off).includes("$50.00 → $60.00") && words(off).includes("Share your link"), words(off));
+        check("with the counting switched off: the graph, her requests and her price change stay; no word about posts and no list of posts", words(off).includes("3 requests") && !words(off).includes("from posts") && postsOf(off).length === 0 && !off.includes("data-home-posts") && words(off).includes("$50.00 → $60.00") && words(off).includes("Share my link"), words(off));
 
         // Her page hidden: her numbers, and nothing that sends people to her page.
         await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nina.id));
         const hidden = await whole(nina.jar);
         await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nina.id));
-        check('with her page hidden: her numbers and "Insights", no "Share your link" anywhere, no posts, no box for writing', words(numbersOf(hidden.html)).includes("6 followers") && numbersOf(hidden.html).includes("data-insights") && !hidden.words.includes("Share your link") && postsOf(numbersOf(hidden.html)).length === 0 && !markup(hidden.html).includes("data-home-write"), words(numbersOf(hidden.html)));
+        check('with her page hidden: her numbers and "Insights", no "Share my link" anywhere, no posts, no box for writing', words(numbersOf(hidden.html)).includes("6 followers") && numbersOf(hidden.html).includes("data-insights") && !hidden.words.includes("Share my link") && postsOf(numbersOf(hidden.html)).length === 0 && !markup(hidden.html).includes("data-home-write"), words(numbersOf(hidden.html)));
 
         // Her account paused: her numbers and her button, and nothing about posting.
         await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, nina.id));
         const paused = await whole(nina.jar);
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nina.id));
-        check('with her account paused: her numbers and "Share your link", no posts, no box for writing', words(numbersOf(paused.html)).includes("6 followers") && words(numbersOf(paused.html)).includes("Share your link") && postsOf(numbersOf(paused.html)).length === 0 && !markup(paused.html).includes("data-home-write"), words(numbersOf(paused.html)));
+        check('with her account paused: her numbers and "Share my link", no posts, no box for writing', words(numbersOf(paused.html)).includes("6 followers") && words(numbersOf(paused.html)).includes("Share my link") && postsOf(numbersOf(paused.html)).length === 0 && !markup(paused.html).includes("data-home-write"), words(numbersOf(paused.html)));
 
         // Only posts, nothing to draw: the link stands alone.
         await db.delete(schema.follows).where(eq(schema.follows.hostId, nina.id));
         await db.delete(schema.bookings).where(eq(schema.bookings.hostId, nina.id));
         const onlyPosts = numbersOf((await whole(nina.jar)).html);
-        check('with posts but no follower and no request: no graph and no heading, the link "Insights" alone, and "Share your link"', words(onlyPosts).trim() === "Insights Share your link" && !onlyPosts.includes("data-insights-graph") && !onlyPosts.includes("data-price-line"), words(onlyPosts));
+        check('with posts but no follower and no request: no graph and no heading, the link "Insights" alone, and "Share my link"', words(onlyPosts).trim() === "Insights Share my link" && !onlyPosts.includes("data-insights-graph") && !onlyPosts.includes("data-price-line"), words(onlyPosts));
 
         // Someone who does not host has no such part.
         const his = await whole(cust.jar);

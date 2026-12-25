@@ -300,7 +300,7 @@ async function main() {
       check("then its look records the ending, and the mark is gone", row.outcome === "won" && row.endedAt !== null && row.lookAgain === false);
       check("the money is no longer held back", (await reload(second.payment.id)).disputeOpen === false);
       const ended = (await messagesAbout(d2.id)).filter((m) => m.key.includes(":ended:won:"));
-      check("the host is told this dispute no longer holds the money and where to look, the customer that the payment stands", ended.length === both && ended.some((m) => m.userId === host.id && m.body.includes("no longer holds the money back") && m.body.includes("Your earnings")) && ended.some((m) => m.userId === customer.id && m.body.includes("let the payment stand")));
+      check("the host is told this dispute no longer holds the money and where to look, the customer that the payment stands", ended.length === both && ended.some((m) => m.userId === host.id && m.body.includes("no longer holds the money back") && m.body.includes("My earnings")) && ended.some((m) => m.userId === customer.id && m.body.includes("let the payment stand")));
       check("the host is not told outright that it can be collected (another dispute or another reason may still hold it)", ended.filter((m) => m.userId === host.id).every((m) => !/can be collected again/.test(m.body)));
       check("it has left the founder's list of open disputes", (await disputesForFounder()).open.every((d) => d.id !== d2.id));
     }

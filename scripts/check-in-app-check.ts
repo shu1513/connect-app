@@ -2,7 +2,7 @@
  * Testing tool: "Remind me to check in" in the phone apps (plans/158-check-in.md, part 2), through the app's own
  * addresses and the helper's job. It checks that
  *
- *   - a host's list "People you have talked to" carries the bell for someone who was her customer, and nobody
+ *   - a host's list "People I have talked to" carries the bell for someone who was her customer, and nobody
  *     else's list carries one; "Next week", "Next month" and "Remove" answer with the reminder she has now; a
  *     second one takes the first one's place with a number of its own, so the old number removes nothing; a wrong
  *     choice, a mark that is not on her list and a customer about his host are refused;

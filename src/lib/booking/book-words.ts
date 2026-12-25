@@ -82,14 +82,14 @@ export const BOOK_WORDS = {
   /** The line that opens the points that are not in view at first (`pointsInView`). */
   fullDetails: "Full details",
   /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
-  keptTitle: (hostName: string) => `Book the time ${hostName} kept for you`,
-  keptPointsTitle: "What happens when you book this time",
+  keptTitle: (hostName: string) => `Book the time ${hostName} kept for me`,
+  keptPointsTitle: "What happens when I book this time",
   /** The website's one button for a kept time; and the phone app's, which leads on to the card for a paid call until its own part of plan 122. */
   keptSend: "Book this call",
   keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
   /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
   keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is cancelled.`,
-  keptOwnTakenLink: "See your calls and requests",
+  keptOwnTakenLink: "See my calls and requests",
 } as const;
 
 /** Said in place of the host's cancelling rule when her time for free cancelling has already passed for the time asked for (plans/101, rule 4). */
@@ -222,7 +222,7 @@ export function pointsInView(input: {
  */
 export const CARD_WORDS = {
   /** The heading over the card. */
-  title: "Your card",
+  title: "My card",
   /** Under a card typed now, in view (decision 3b): pressing the button does not by itself tell a person that the card is kept. */
   savedLine: "Your card is saved for your next calls.",
   /** Beside a saved card: the way to the others, and to a new one. */
@@ -231,7 +231,7 @@ export const CARD_WORDS = {
   expired: "expired",
   /** With `MAX_SAVED_CARDS` in the list no new card is typed: one is removed first. (So what the page says of a typed card is always true: it is saved.) */
   full: `You have ${MAX_SAVED_CARDS} saved cards. To use a new one, remove a card first.`,
-  yourCards: "Your cards",
+  yourCards: "My cards",
 } as const;
 
 /**
@@ -243,7 +243,7 @@ export function cardTermsMore(totalCents: number, kept = false, how: { button: s
   const total = formatMoney(totalCents);
   const ifAccepted = kept ? "" : ", if your request is accepted,";
   const held = `${kept ? "Up" : "If your request is accepted, up"} to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way.`;
-  const remove = 'You can remove the card at any time under "Your cards" in your account.';
+  const remove = 'You can remove the card at any time under "My cards" in your account.';
   if (!how) return `${held} ${remove}`;
   const allow =
     how.card === "new"

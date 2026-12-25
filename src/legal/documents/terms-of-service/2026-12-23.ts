@@ -288,7 +288,7 @@ else does, but **we do not and cannot promise that the person on a call is the p
 pictured on the page.** Connect is not connected with, sponsored by or endorsed by Instagram,
 Facebook, Meta, TikTok, YouTube, Google, X, Linktree or any other company whose service is
 named on the Service. Those names belong to their owners. We use them only to say which
-account, which video or which service is meant, for example in the "Share your link" menu.
+account, which video or which service is meant, for example in the "Share my link" menu.
 Connect uses YouTube API Services: to learn which channel a person signed in as at Google, to
 read a channel's or a video's public details, and to show YouTube videos in YouTube's own
 player. **By using Connect you agree to be bound by the
@@ -932,7 +932,7 @@ handling information is described in the Privacy Policy.
 
 13.2 Links on the Service, including links a host puts in a diary, can lead to websites that are
 not ours. We do not control them and are not responsible for them. This includes the lines of
-the "Share your link" menu and the links to a person's social accounts. What you do on another
+the "Share my link" menu and the links to a person's social accounts. What you do on another
 company's service is under that company's own terms and privacy policy, not ours.
 
 13.2a **Videos played by another company's player.** Some pages show a video that is kept at
@@ -1050,7 +1050,7 @@ one has a link that stops them all.
 and press "Notify me", you ask us to tell you when that host has a time open in those hours, by a message on Connect, a
 notification on your phone and, where we send one, an email, and when that host is available
 for a call right away in those hours, on your home page and by a notification on your phone.
-It goes on until you book a call with that host or stop it, on the host's page, on "Hosts you
+It goes on until you book a call with that host or stop it, on the host's page, on "Hosts I
 follow", or with the link in each such email. Being told keeps nothing for you: someone else
 can take the time first, and the price and the rules are those the host's page shows when you
 ask. We may stop these messages at any time.

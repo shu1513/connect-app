@@ -138,7 +138,7 @@ export async function tipAfterCall(input: { viewerId: string; role: "host" | "cu
 
 export type GivenTip = TipView & { hostName: string; callId: string; callStartsAt: Date | null };
 
-/** "Tips you gave": a person's tips, the newest first. One that was left at the card step and never paid is not listed. */
+/** "Tips I gave": a person's tips, the newest first. One that was left at the card step and never paid is not listed. */
 export async function tipsBy(contributorId: string): Promise<GivenTip[]> {
   const rows = await db
     .select({ tip: tips, hostName: schema.hostProfiles.displayName, userName: schema.user.name, callStartsAt: schema.calls.startsAt })

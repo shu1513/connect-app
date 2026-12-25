@@ -47,16 +47,16 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           <strong>Payment fees on tips:</strong> the card payment fee that is part of what your customers paid for tips.
         </li>
         <li>
-          <strong>Your share:</strong>{` what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP_NAME} once paid from its own money did not; that is in "Carried by ${APP_NAME}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "Your earnings".`}
+          <strong>My share:</strong>{` what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP_NAME} once paid from its own money did not; that is in "Carried by ${APP_NAME}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "My earnings".`}
         </li>
         <li>
-          <strong>Sent to you:</strong>{` what ${APP_NAME} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.`}
+          <strong>Sent to me:</strong>{` what ${APP_NAME} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.`}
         </li>
         <li>
           <strong>Taken back or paid back:</strong>{` what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund ${APP_NAME} gave once you had collected), or what you paid back to ${APP_NAME} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month ${APP_NAME} wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).`}
         </li>
         <li>
-          <strong>Collection charges:</strong>{` the charge taken for each collection, yours or one ${APP_NAME} started for you. It is already off "Sent to you".`}
+          <strong>Collection charges:</strong>{` the charge taken for each collection, yours or one ${APP_NAME} started for you. It is already off "Sent to me".`}
         </li>
         <li>
           <strong>Not included:</strong> the payment itself that a customer&apos;s bank took back in a dispute (it is not in &quot;Given back&quot;). If you had one, ask us for the

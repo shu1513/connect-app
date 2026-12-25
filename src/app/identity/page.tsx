@@ -15,10 +15,10 @@ import { requireUser } from "@/lib/session";
 import { startIdentity } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Confirm who you are" };
+export const metadata: Metadata = { title: "Confirm who I am" };
 
 /**
- * "Confirm who you are": the identity check. Needed to host, before a first free call, and by
+ * "Confirm who I am": the identity check. Needed to host, before a first free call, and by
  * hosts who only take people who have passed it; anyone may also do it by choice.
  */
 export default async function IdentityPage(props: PageProps<"/identity">) {
@@ -41,7 +41,7 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
         <Link href={next ?? "/account"} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {next ? "Back to where you were" : "Your account"}
+          ← {next ? "Back to where I was" : "My account"}
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{IDENTITY_WORDS.title}</h1>
@@ -56,7 +56,7 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
           {next && (
             <p className="mt-4 text-sm">
               <Link href={next} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                Continue where you were
+                Continue where I was
               </Link>
             </p>
           )}

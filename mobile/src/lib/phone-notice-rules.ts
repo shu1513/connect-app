@@ -165,7 +165,7 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
       // Times that were proposed (plans/131): the proposal's own screen, which says how it stands.
       return { to: "/proposals/[id]", id: opened.id };
     case "people":
-      // Her reminder to check in (plans/158): "People you have talked to", at that person, with her notes open.
+      // Her reminder to check in (plans/158): "People I have talked to", at that person, with her notes open.
       return { to: "/contacts", person: opened.key };
     case "home":
       // A reminder about nobody or about several people (plans/159): the home screen, where its row is.

@@ -1,10 +1,10 @@
 /**
- * Testing tool: "Share your link" as a real browser runs it (plans/87-share-menu.md; first plans/74-share-your-link.md).
+ * Testing tool: "Share my link" as a real browser runs it (plans/87-share-menu.md; first plans/74-share-your-link.md).
  * The button's words and rule have tests of their own (src/lib/share-link.test.ts); this tool opens the two pages
  * the button stands on, the home page and the hosting settings page, in a hidden Chrome steered over Chrome's own
  * debugging port, presses the button, chooses a line of the menu and looks at what happened:
  *
- *   - the button says "Share your link", no line about bios is under it (the founder took it away on 7 December
+ *   - the button says "Share my link", no line about bios is under it (the founder took it away on 7 December
  *     2026), and no "Copy your link" is left;
  *   - a press opens Connect's own menu, a short list right by the button, with the page around it not dimmed, and
  *     neither shares nor copies; on a computer the menu has no "More…", although the browser has a share menu;
@@ -52,7 +52,7 @@ const RUN = randomUUID().slice(0, 8);
 const PORT = 9300 + Math.floor(Math.random() * 600);
 
 // The words as the plan states them, spelled out here and not read from the app's code.
-const BUTTON = "Share your link";
+const BUTTON = "Share my link";
 const COPIED = "Link copied. Paste it in your bio.";
 const NOT_COPIED = "Could not copy. Your link:";
 const TIP = "copy your link and paste it there";
@@ -241,7 +241,7 @@ async function main() {
           };
         })())`),
       ) as Seen;
-    /** Opens the page afresh, puts the stand-ins in, presses "Share your link" once, and says what is there. */
+    /** Opens the page afresh, puts the stand-ins in, presses "Share my link" once, and says what is there. */
     const menu = async (path: string, sharing: Sharing, copying: "takes" | "refuses" = "takes", phone = false, height = 1600) => {
       await open(path, "[data-share-link]", phone ? 390 : 1280, height);
       await inPage(standIns(sharing, copying, phone));
@@ -296,7 +296,7 @@ async function main() {
       const first = await menu(path, "takes");
       check(
         'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === LINES && first.words.startsWith(`Copy link Copy link with a sentence ${SENTENCE}${address} YouTube Copies your link, then opens YouTube Studio Instagram Copies your link, then opens Instagram TikTok`) && first.words.endsWith("X (Twitter) Write a post with your link Facebook Write a post with your link Linktree Copies your link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first.menu === 1 && first.lines.join(" ") === LINES && first.words.startsWith(`Copy link Copy link with a sentence ${SENTENCE}${address} YouTube Copies my link, then opens YouTube Studio Instagram Copies my link, then opens Instagram TikTok`) && first.words.endsWith("X (Twitter) Write a post with my link Facebook Write a post with my link Linktree Copies my link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");

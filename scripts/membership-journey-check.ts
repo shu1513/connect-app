@@ -352,8 +352,8 @@ async function main() {
     await talked(host, alice);
     // Since plans/164-we-talked.md the list is short rows, and the steps are on the page about that one person.
     const contacts = await page(`/contacts/${alice.id}`, host);
-    check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to your membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
-    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to your membership`);
+    check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to my membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
+    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`);
     const invitation = await emailTo(alice.email, "inner circle");
     const invitedRow = await membershipOf(alice, host);
     check("the invitation is sent, with a link to the invitation's own page", invitedReply.found && invitedRow?.status === "invited" && Boolean(invitation?.link.startsWith(`/h/${handle}/membership?invite=${invitedRow.inviteId}`)), `${noticeOf(invitedReply)} ${invitation?.link}`);
@@ -410,7 +410,7 @@ async function main() {
     const mine = await page(`/memberships/${aliceId}`, alice);
     check("her page shows the time, that the amount is held and not yet taken, and \"Cancel now\"", mine.status === 200 && mine.words.includes("2 hours left this month") && mine.words.includes("held on your card, not yet taken") && mine.words.includes("Cancel now, nothing is charged") && mine.words.includes("Month 1"), mine.words.slice(0, 300));
     check("the monthly receipt was emailed", Boolean(await emailTo(alice.email, "$60.00 for this month")));
-    check("\"Your account\" lists the membership", (await page("/account", alice)).text.includes(`/memberships/${aliceId}`));
+    check("\"My account\" lists the membership", (await page("/account", alice)).text.includes(`/memberships/${aliceId}`));
     check(
       "a stranger, another host and her own host all get \"not found\" for her page, her \"Pay now\" page and her payment",
       (await Promise.all([stranger, otherHost, host].flatMap((who) => [page(`/memberships/${aliceId}`, who), page(`/memberships/${aliceId}/pay`, who), send(`/api/memberships/${aliceId}/sync`, { json: { month: month1.id }, jar: who.jar })]))).every((reply) => reply.status === 404),
@@ -538,7 +538,7 @@ async function main() {
     check("the host is told, and sees that it does not renew", Boolean(await emailTo(host.email, "has cancelled their membership")) && (await page("/host", host)).words.includes("They cancelled: their membership is paused when this month ends."));
     const kept = await press(alice, `/memberships/${aliceId}`, "Keep my membership");
     const afterKeep = await page(`/memberships/${aliceId}`, alice);
-    check("\"Keep my membership\" brings the renewal back and charges nothing; the page shows the next payment", kept.found && (await MS(aliceId)).memberStoppedAt === null && afterKeep.words.includes("Your next payment") && afterKeep.words.includes("$60.00 for 2 hours") && (await monthsOf(aliceId)).length === 1, noticeOf(kept));
+    check("\"Keep my membership\" brings the renewal back and charges nothing; the page shows the next payment", kept.found && (await MS(aliceId)).memberStoppedAt === null && afterKeep.words.includes("My next payment") && afterKeep.words.includes("$60.00 for 2 hours") && (await monthsOf(aliceId)).length === 1, noticeOf(kept));
 
     // ----------------------------------------------------------------------
     console.log("\n8. The renewal, and \"Cancel now\" in the new month");
@@ -592,7 +592,7 @@ async function main() {
     const cardPage = await page(`/memberships/${bob.membershipId}/pay`, bob.person);
     check("\"Pay now\" makes the payment ready, and the page then shows the card form for the same payment", payNow.found && payNow.location.startsWith(`/memberships/${bob.membershipId}/pay`) && cardPage.text.includes("_secret_") && (await M(bobMonth2.id)).stripePaymentIntentId === bobMonth2.stripePaymentIntentId, `${payNow.location}`);
     // (plans/66-approve-the-membership-month.md. A card that only waits for approval is played in scripts/membership-check.ts and scripts/app-membership-check.ts.)
-    check("his saved card was refused outright, so it is not offered for approval, and nothing of it is on the page", !cardPage.text.includes("Approve with your bank") && !cardPage.text.includes(failing.id));
+    check("his saved card was refused outright, so it is not offered for approval, and nothing of it is on the page", !cardPage.text.includes("Approve with my bank") && !cardPage.text.includes(failing.id));
     const bobPaid = await payInBrowser(bob.person, bob.membershipId, bobMonth2.id);
     const backToPage = await page(`/memberships/${bob.membershipId}/pay`, bob.person);
     check("with a working card the month is held, he is a member again, and the page leads back to his membership", bobPaid.json?.status === "held" && (await MS(bob.membershipId)).status === "active" && backToPage.location.split("?")[0] === `/memberships/${bob.membershipId}`, `${JSON.stringify(bobPaid.json)} ${backToPage.location}`);
@@ -613,7 +613,7 @@ async function main() {
     const lowered = await press(host, "/host/membership?on=1&price=6.00&minutes=120", "Save this change");
     check("she saves it", lowered.found && (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id)))[0].pricePer15Cents === 600, noticeOf(lowered));
     const bobAfter = await page(`/memberships/${bob.membershipId}`, bob.person);
-    check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && bobAfter.words.includes("$48.00 for 2 hours") && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/Your next payment[^.]*\./)?.[0]);
+    check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && bobAfter.words.includes("$48.00 for 2 hours") && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/My next payment[^.]*\./)?.[0]);
     check("the waiting reminder that still says $60.00 is no longer true, and would be dropped", /no longer so/.test((await membershipReminderProblem(bobMonth2.id, bobSecond.subject, bobSecond.body)) ?? ""));
     const stale = await press(alice, `/h/${handle}/membership`, "Resume membership", { agreed: "on" }, { drawn: resumeOld.text });
     check("a resume form drawn before the change is refused: nobody agrees to terms they did not see", stale.found && /changed the membership while this page was open/.test(noticeOf(stale)) && (await MS(aliceId)).status === "paused", noticeOf(stale));
@@ -632,7 +632,7 @@ async function main() {
     const erin = await memberOf(host, "Erin");
     const frank = await signUp("Frank");
     await talked(host, frank);
-    await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
+    await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to my membership`);
     const frankOld = (await emailTo(frank.email, "inner circle"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
     const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
@@ -693,7 +693,7 @@ async function main() {
     await helper();
     const erinPage = await page(`/memberships/${erin.membershipId}`, erin.person);
     check("with the \"yes\" it ends at once: her page says why, offers no way back, and shows that nothing was charged for the month that was only held", ended.found && (await MS(erin.membershipId)).status === "ended" && erinPage.words.includes("Ended: the host ended it") && !erinPage.words.includes("Resume membership") && !erinPage.words.includes("Keep my membership") && erinPage.words.includes("Nothing was charged"), noticeOf(ended));
-    check("the ended member no longer reaches the joining page, and is no member on the host's page", (await page(`/h/${handle}/membership`, erin.person)).status === 404 && !(await page(`/h/${handle}`, erin.person)).words.includes("Your membership"));
+    check("the ended member no longer reaches the joining page, and is no member on the host's page", (await page(`/h/${handle}/membership`, erin.person)).status === 404 && !(await page(`/h/${handle}`, erin.person)).words.includes("My membership"));
     const asOther = await press(carol.person, "/host", "End membership", { sure: "1" }, { drawn: list.text, where: (form) => form.fields.some(([name, value]) => name === "membershipId" && value === aliceId) });
     check("a host's button posted by someone else is refused, and ends nobody's membership", asOther.found && asOther.status >= 300 && asOther.status < 400 && noticeOf(asOther) !== "" && !/has ended/.test(noticeOf(asOther)) && (await MS(aliceId)).status === "active", `${asOther.found} ${asOther.status} ${noticeOf(asOther)}`);
 
@@ -736,7 +736,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n14. The founder's switch is turned off while months are running");
     const moreHours = await hoursSave(host.id, { add: [{ weekday: 3, startMinute: 540, endMinute: 720, membersOnly: false }] });
-    const invitedAgain = await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
+    const invitedAgain = await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to my membership`);
     const frankLink = `/h/${handle}/membership?invite=${(await membershipOf(frank, host))?.inviteId}`;
     const frankDrawn = await page(frankLink, frank);
     check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.said === "saved" && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${moreHours.said} / ${noticeOf(invitedAgain)}`);
@@ -746,7 +746,7 @@ async function main() {
     await db.delete(schema.rateLimit);
     const gail = await signUp("Gail");
     await talked(host, gail);
-    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to your membership`);
+    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to my membership`);
     await setSwitches({ memberships: "off", membershipsHosts: [] });
     const offHost = await page("/host", host);
     check("the host still sees her members and can look after them, and is told nothing new can start", offHost.words.includes("Memberships are not open at the moment.") && offHost.words.includes(alice.name) && formsOf(offHost.text).some((f) => f.buttons.includes("End membership")) && offHost.words.includes("It does not renew while memberships are not open."));

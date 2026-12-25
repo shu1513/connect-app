@@ -9,7 +9,7 @@ import { payAfterPrice } from "./now-words";
 import { HOST_AWAY, PASSED_OVER, TIME_TAKEN } from "./rules";
 
 const STAGE_FOR_CUSTOMER: Record<string, string> = {
-  // The card step has no sentence of its own (the founder, 14 December 2026): "Your card" and the button say it. The
+  // The card step has no sentence of its own (the founder, 14 December 2026): "My card" and the button say it. The
   // page and the app show no line for an empty sentence.
   card: "",
   waiting: "Sent. Waiting for the host's answer.",
@@ -33,7 +33,7 @@ const MEMBER_STAGE_FOR_HOST: Record<string, string> = {
   cancelled: "This call was cancelled.",
 };
 const STAGE_FOR_HOST: Record<string, string> = {
-  waiting: "Waiting for your answer.",
+  waiting: "Waiting for my answer.",
   accepted: "You accepted. The call is booked.",
   declined: "You declined this request.",
   passed_over: "You accepted another request for that time.",
@@ -143,8 +143,8 @@ export const HOLD_NOT_CHARGE = "Your bank shows a held amount as pending: that i
 
 export const REQUEST_WORDS = {
   hearBy: (role: "host" | "customer") => (role === "host" ? "Answer by" : "You will hear by"),
-  cardTitle: "Your card",
-  // No sentence stands under "Your card" (the founder, 14 December 2026: what the page before said is not said again). It read
+  cardTitle: "My card",
+  // No sentence stands under "My card" (the founder, 14 December 2026: what the page before said is not said again). It read
   // "Nothing is charged now. Your card is kept by Stripe for this booking only. The request is sent as soon as the card is saved.":
   // the first two are on the booking step and in its tick box, the third is the button. The apps are sent an empty sentence.
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",

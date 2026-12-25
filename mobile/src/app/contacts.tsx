@@ -24,7 +24,7 @@ import { Sentence } from "@/ui/sentence";
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
 
 /**
- * "People you have talked to" (plans/45-phone-apps/17-contacts-and-following.md): everyone this
+ * "People I have talked to" (plans/45-phone-apps/17-contacts-and-following.md): everyone this
  * person has had a call with, as on the website's page. Each box starts with the person's photo, name and
  * connected accounts, where this person is handed them, and ends with "Past calls", which folds open
  * (plans/139-a-persons-box-and-notes.md, part 3). Under someone who was their host: the way to that host's page,
@@ -298,7 +298,7 @@ export default function ContactsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      {about ? null : <Title>{page?.title ?? "People you have talked to"}</Title>}
+      {about ? null : <Title>{page?.title ?? "People I have talked to"}</Title>}
       {said && saidAt === null ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

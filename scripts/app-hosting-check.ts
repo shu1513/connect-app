@@ -274,10 +274,10 @@ async function main() {
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
     const approved = await read(hana);
     check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOSTING_WORDS.approvedPublic && approved.profile.hide === HOSTING_WORDS.hide);
-    // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
+    // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
     // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
     const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-    check("approved: with her page's full address to share, the one the website's \"Share your link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
+    check("approved: with her page's full address to share, the one the website's \"Share my link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hana.id));
     const whileHidden = (await read(hana)).profile;
     check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, `${whileHidden?.page} ${whileHidden?.shareUrl}`);
@@ -553,7 +553,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n9. What no answer holds");
-    // Without the site's own address, which the answers carry since "Share your link": a word in the site's name is not a word about a project.
+    // Without the site's own address, which the answers carry since "Share my link": a word in the site's name is not a word about a project.
     const all = answered.map((one) => one.text).join("\n").split(site).join("");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
     check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee[a-zA-Z]*|statement)"\s*:/.test(all));

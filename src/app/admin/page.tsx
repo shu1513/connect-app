@@ -153,7 +153,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         </p>
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Waiting for your decision ({waiting.length})</h2>
+      <h2 className="mt-8 text-lg font-semibold">Waiting for my decision ({waiting.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         These calls have an incomplete record, so nothing was charged. Choose an amount or release the hold. If nothing is
         decided by the deadline, the hold is released and nothing is charged. A call is also listed here, whatever its record

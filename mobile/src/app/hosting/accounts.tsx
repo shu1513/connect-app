@@ -79,7 +79,7 @@ export default function HostAccountsScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Your social media accounts</Title>
+        <Title>My social media accounts</Title>
         {said ? <Notice>{said}</Notice> : null}
         {page ? <Words>You can connect an account once you have applied to host.</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>

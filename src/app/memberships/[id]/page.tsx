@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/session";
 import { acceptMoreAction, acceptOfferAction, cancelAction, cancelNowAction, cancelWithin14DaysAction, declineMoreAction, declineOfferAction, keepAction } from "./actions";
 
 // The same title whoever asks: nothing is given away before it is known who may see the page.
-export const metadata: Metadata = { title: "Your membership" };
+export const metadata: Metadata = { title: "My membership" };
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +49,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/account#memberships" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your account
+          ← My account
         </Link>
       </p>
       <h1 className="mt-2 text-2xl font-semibold">{MEMBER_WORDS.title(hostName)}</h1>

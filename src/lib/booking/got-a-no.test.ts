@@ -6,7 +6,7 @@ const NOW = new Date("2026-12-16T12:00:00Z");
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 60 * 60_000);
 const sent = { requestedAt: hoursAgo(30), callId: null, source: "customer", stage: "declined", endedReason: "declined by the host", endedAt: hoursAgo(2) };
 
-describe('a request that got a "no", for "Your requests" on the home page (plans/141)', () => {
+describe('a request that got a "no", for "My requests" on the home page (plans/141)', () => {
   it("is one the host declined, left unanswered, or whose time was taken", () => {
     expect(gotANo(sent, NOW)).toBe(true);
     expect(gotANo({ ...sent, endedReason: TIME_TAKEN }, NOW)).toBe(true);

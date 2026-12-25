@@ -1,5 +1,5 @@
 /**
- * "Add time, then invite" (plans/163-add-time-then-invite.md): a host presses "Invite Sam to your membership", her
+ * "Add time, then invite" (plans/163-add-time-then-invite.md): a host presses "Invite Sam to my membership", her
  * hours have no room for one more member, and she marks the missing time on the calendar of her hours. One button
  * then saves her hours and invites.
  *

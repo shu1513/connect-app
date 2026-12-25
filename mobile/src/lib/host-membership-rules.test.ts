@@ -39,7 +39,7 @@ const page: AppHostMembership = {
   lines: [{ words: [{ bold: "Your membership is on." }, " Members pay $60.00 a month for 2 hours."] }],
   change,
   memberHours: { button: "Add hours just for members", line: "You have 2 hours a week just for members." },
-  members: { title: "Your members", none: null, rows: [row], small: "What the two buttons do." },
+  members: { title: "My members", none: null, rows: [row], small: "What the two buttons do." },
   notKnown: "We could not confirm what happened.",
   lookAgain: "Look again",
   notice: null,
@@ -63,12 +63,12 @@ describe("the server's answers about a host's membership", () => {
   it("are taken when they have what the screens read", () => {
     expect(isHostMembership(page)).toBe(true);
     // For a host who has not passed the identity check: a line, and the button's words or none (plans/82, part 2).
-    expect(isHostMembership({ ...page, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who you are" } })).toBe(true);
+    expect(isHostMembership({ ...page, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who I am" } })).toBe(true);
     expect(isHostMembership({ ...page, idNeeded: { line: "", button: null } })).toBe(false);
     expect(isHostMembership({ ...page, idNeeded: undefined })).toBe(false);
     expect(isHostMembership(restricted)).toBe(true);
     expect(isHostMembership({ ...page, closed: "Memberships are not open yet.", lines: [], change: null, members: null })).toBe(true);
-    expect(isHostMembership({ ...page, members: { title: "Your members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
+    expect(isHostMembership({ ...page, members: { title: "My members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
     // A paused member, and a host whose own account is paused: no button at all.
     expect(isHostMembership({ ...page, change: null, members: { ...page.members!, small: null, rows: [{ ...row, paused: "Paused", terms: null, pause: null, undo: null, offer: null, end: null }] } })).toBe(true);
     expect(isHostMembership({ ...page, members: { ...page.members!, rows: [{ ...row, pause: { month: MONTH, effect: "now", offer: null, button: "Pause now", sure: pauseNowSure } }] } })).toBe(true);

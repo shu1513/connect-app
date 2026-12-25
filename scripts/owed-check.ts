@@ -239,7 +239,7 @@ async function main() {
       const two = await refund(paid.payment.id, 300);
       await pass(two.id);
       const [told, waiting] = [await debtOf(one.id), await debtOf(two.id)];
-      console.log(`Made for host@test.local: /debts/${told?.id} (${told?.status}, ${told?.amountCents} cents, from ${told?.dueAt?.toISOString()}) and /debts/${waiting?.id} (${waiting?.status}, ${waiting?.amountCents} cents). Also "Your earnings" on /host, and /admin/debts.`);
+      console.log(`Made for host@test.local: /debts/${told?.id} (${told?.status}, ${told?.amountCents} cents, from ${told?.dueAt?.toISOString()}) and /debts/${waiting?.id} (${waiting?.status}, ${waiting?.amountCents} cents). Also "My earnings" on /host, and /admin/debts.`);
     } else {
       const calls = await db.select({ id: schema.calls.id }).from(schema.calls).where(and(eq(schema.calls.hostId, seeded.id), like(schema.calls.roomName, "owedcheck-%")));
       for (const call of calls) {

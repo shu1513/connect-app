@@ -46,7 +46,7 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
   }
   return (
     <SitePage className="mx-auto w-full max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold">{wait ? "A time that opens" : marketing ? "Advertising emails" : follows ? "Emails about hosts you follow" : "Reminder emails"}</h1>
+      <h1 className="text-2xl font-semibold">{wait ? "A time that opens" : marketing ? "Advertising emails" : follows ? "Emails about hosts I follow" : "Reminder emails"}</h1>
       {(wait || marketing) && done === "yes" ? (
         <p className="mt-4 text-sm">Stopped.</p>
       ) : marketing && done !== "no" ? (

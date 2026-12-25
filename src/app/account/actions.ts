@@ -65,7 +65,7 @@ export async function removeOwnPhoto() {
 }
 
 /**
- * Someone with no host profile takes a connected account away again: "Unlink", in "Your photo"
+ * Someone with no host profile takes a connected account away again: "Unlink", in "My photo"
  * (plans/129-customers-connect-accounts.md, plans/137-disconnect-an-account.md). A photo taken from that account
  * goes with it (plans/29), which is the one thing said. Otherwise nothing is: the account's line is gone. The step
  * itself is the one the phone app sends (`disconnectOwn`).

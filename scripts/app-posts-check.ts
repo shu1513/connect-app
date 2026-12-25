@@ -477,7 +477,7 @@ async function main() {
       const read = insights.json as AppInsights | null;
       check("\"Insights\" answers her, and the app's own reader takes it", insights.status === 200 && isInsights(read), `${insights.status}`);
       check("her followers day by day: 30 days, today's number 5, and the line under the graph", read?.followers.days?.length === 30 && read.followers.days[29].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
-      check("\"Share your link\" carries her page's own address, and the requests chart has the same 30 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 30 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
+      check("\"Share my link\" carries her page's own address, and the requests chart has the same 30 days", read?.share?.label === "Share my link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 30 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
       check("her posts are listed with how each did, the newest first", read?.posts[0]?.words === `Video 1 of ${RUN}` && read.posts[0].line === line && read.posts[2]?.line === null && read.noPosts === null, JSON.stringify(read?.posts.slice(0, 3)));
       check("nobody is named in it: no follower's name or account id, and not her own account id", ![sam, ...fans].some((one) => insights.text.includes(one.id) || insights.text.includes(one.name)) && !insights.text.includes(anna.id));
 
@@ -539,11 +539,11 @@ async function main() {
           JSON.stringify(busy?.graph?.totals),
         );
         check(
-          "part 7, \"People you talked with\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
+          "part 7, \"People I talked with\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
           isInsights(busy) &&
             JSON.stringify(busy.customers) ===
               JSON.stringify({
-                title: "People you talked with",
+                title: "People I talked with",
                 orders: { earned: "Most earned", time: "Most time talked" },
                 words: { earned: "earned", talked: "talked" },
                 rows: [{ key: null, name: sam.name, photoId: null, member: null, earned: "$56.76", talked: "30 minutes", calls: "1 call" }],
@@ -592,10 +592,10 @@ async function main() {
         const pausedReply = await insightsOf(anna);
         const paused = pausedReply.json as AppInsights | null;
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
-        // (Her customer's name stands in "People you talked with", which the founder asked for, and nowhere else.)
+        // (Her customer's name stands in "People I talked with", which the founder asked for, and nowhere else.)
         const outsideCustomers = (reply: { json: unknown }) => JSON.stringify({ ...(reply.json as AppInsights), customers: null });
         check(
-          "nobody's account id is in the answer with requests, nor in a paused account's, and not her own; no follower is named, and her customer only in \"People you talked with\"",
+          "nobody's account id is in the answer with requests, nor in a paused account's, and not her own; no follower is named, and her customer only in \"People I talked with\"",
           ![busyReply, pausedReply].some((reply) => [sam, ...fans].some((one) => reply.text.includes(one.id) || outsideCustomers(reply).includes(one.name)) || fans.some((one) => reply.text.includes(one.name)) || reply.text.includes(anna.id)),
         );
         check("a paused account keeps her customers", paused?.customers?.rows.length === 1);

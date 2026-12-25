@@ -134,7 +134,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
           reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? HOSTING_WORDS.reasonElsewhere : null,
           page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
-          // For "Share your link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
+          // For "Share my link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: hostCountryName(profile.country),
@@ -266,7 +266,7 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
 }
 
 /**
- * The part "Your intro video" as the app shows it (plans/136-host-intro-video.md, part 3): the website's part, with
+ * The part "My intro video" as the app shows it (plans/136-host-intro-video.md, part 3): the website's part, with
  * its sentences. The link is pasted in the app. A YouTube channel is connected on the website, as every account is.
  */
 async function introPart(userId: string): Promise<AppHostingIntro> {

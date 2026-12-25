@@ -1,6 +1,6 @@
 /**
- * The signed note that remembers who started a sign-in at a network ("Connect your TikTok",
- * "Connect your Instagram", and a sign-in at TikTok to take a host's photo). It travels in a
+ * The signed note that remembers who started a sign-in at a network ("Connect my TikTok",
+ * "Connect my Instagram", and a sign-in at TikTok to take a host's photo). It travels in a
  * cookie while the host is away at the network, and is read when they come back. Plain logic, so
  * it can be tested on its own.
  *

@@ -72,7 +72,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     // plans/82: the page goes live after the proven account; the identity check comes after that, before the first call.
     expect(steps.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "calendar"]);
     expect(steps.every((step) => !step.done)).toBe(true);
-    expect(steps[0]).toEqual({ key: "profile", done: false, text: "Fill in your profile.", go: "Your host profile" });
+    expect(steps[0]).toEqual({ key: "profile", done: false, text: "Fill in your profile.", go: "My host profile" });
     // The sentence keeps the everyday word; its link has the page's name (plans/75-easier-to-use.md, choice S).
     expect(steps[4]).toEqual({ key: "calendar", done: false, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Available hours" });
     expect(steps[1]).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", note: "You can do this once your profile is sent (step 1)." });
@@ -100,7 +100,7 @@ describe("the words of the Hosting page, as the website and the app both say the
     const paid = gettingStarted({ ...nobody, status: "approved", paid: true, payoutsReady: true, hasHours: true });
     expect(paid.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "payouts", "calendar"]);
     expect(paid.find((step) => step.key === "payouts")).toEqual({ key: "payouts", done: true, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" });
-    expect(paid.find((step) => step.key === "account")).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", go: "Your social media accounts" });
+    expect(paid.find((step) => step.key === "account")).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", go: "My social media accounts" });
     expect(paid.find((step) => step.key === "approval")?.done).toBe(true);
   });
 
@@ -115,7 +115,7 @@ describe("a host's social media accounts, as the website and the app both say th
     const all = Object.values(ACCOUNT_WORDS).join(" ");
     expect(all).not.toMatch(/\bcode\b|\bbio\b|description|I've done it|Check now|Account name|\bX\b/);
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
-    // The opposite of "Connect your Instagram" (plans/137-disconnect-an-account.md): never "Remove", which could be read as the photo's or the whole account's.
+    // The opposite of "Connect my Instagram" (plans/137-disconnect-an-account.md): never "Remove", which could be read as the photo's or the whole account's.
     expect(ACCOUNT_WORDS.remove).toBe("Unlink");
     expect(ACCOUNT_WORDS.disconnectAsk("Instagram")).toBe("Unlink Instagram?");
     expect(ACCOUNT_WORDS.photoWentToo).toBe("Your photo came from that account, so it was removed too.");
@@ -133,7 +133,7 @@ describe("a host's social media accounts, as the website and the app both say th
   });
 
   it("the videos slide of a channel from the days of the code names the button only while the sign-in is set up", () => {
-    expect(slideWords("sign_in", "YouTube", "anna")).toContain('Press "Connect your YouTube"');
+    expect(slideWords("sign_in", "YouTube", "anna")).toContain('Press "Connect my YouTube"');
     expect(slideWords("sign_in", "YouTube", "anna", false)).not.toContain("Press");
     expect(slideWords("sign_in", "YouTube", "anna", false)).toContain("not possible at the moment");
   });

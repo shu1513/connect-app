@@ -23,7 +23,7 @@ import { letGoAsHostAction, refundAsHostAction, saveSuggestedAction } from "./co
 import { PostForm } from "./post-form";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Your project" };
+export const metadata: Metadata = { title: "My project" };
 
 const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -67,10 +67,10 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href={earlier ? "/host/project" : "/host"} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {earlier ? "← Your project" : "← Hosting"}
+          {earlier ? "← My project" : "← Hosting"}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">Your project</h1>
+      <h1 className="mt-2 text-2xl font-semibold">My project</h1>
       <p className="mt-2 text-sm opacity-70">
         Anyone can read your project diary when your page is public.
       </p>
@@ -153,7 +153,7 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
               </section>
 
               <section className="mt-10" data-posts>
-                <h2 className="text-lg font-semibold">Your posts</h2>
+                <h2 className="text-lg font-semibold">My posts</h2>
                 <PostList posts={posts} page={page} earlierId={null} canChange />
                 <Paging page={page} older={older} link={pageLink} />
               </section>
@@ -323,7 +323,7 @@ async function ContributionsPart({ hostId, project, earlierId, canChange }: { ho
                           {share && (
                             <>
                               {" "}
-                              Your share: {formatMoney(currentSplit(share).hostShareCents)}.
+                              My share: {formatMoney(currentSplit(share).hostShareCents)}.
                               {/* What was really sent is said by itself: a refund after the sending makes the share smaller than that. */}
                               {sent && <> {formatMoney(share.transferCents ?? 0)} was sent to you{(share.payoutFeeCents ?? 0) > 0 ? `, after ${formatMoney(share.payoutFeeCents ?? 0)} of the collection charge` : ""}.</>}
                             </>

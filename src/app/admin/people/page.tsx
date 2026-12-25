@@ -152,13 +152,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         ) : network === INSTAGRAM_SIGN_IN ? (
           // A sign-in at Meta: its own words from start to end.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            &quot;Connect your Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when someone signed in, {count}{" "}
+            &quot;Connect my Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when someone signed in, {count}{" "}
             {count === 1 ? "time" : "times"} in the last 24 hours. People are told to try again later; nobody is confirmed wrongly.
           </p>
         ) : network === YOUTUBE_SIGN_IN ? (
           // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md).
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-sign-in-failing>
-            &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when someone signed in, {count} {count === 1 ? "time" : "times"} in the
+            &quot;Connect my YouTube&quot; has been failing: Google did not accept our set-up when someone signed in, {count} {count === 1 ? "time" : "times"} in the
             last 24 hours. At Google, look at four things: our two keys, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched on
             for our project, and that its daily allowance is not used up. People are told to try again later; nobody is confirmed wrongly. (A return address
             that is missing at Google never shows here: Google stops the person on its own page. Press the button once yourself to see.)
@@ -166,7 +166,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         ) : (
           // A sign-in at TikTok: the line carries the network's own name.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            &quot;Connect your {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
+            &quot;Connect my {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
             when someone signed in, {count} {count === 1 ? "time" : "times"} in the last 24 hours. People are told to try again later; nobody is confirmed wrongly.
           </p>
         ),

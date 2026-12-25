@@ -273,7 +273,7 @@ async function main() {
   const [invitation] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.bookingId, missed.id));
   check("she sends it: her screen says so, and the old request stays as it ended", invited.body?.notice === INVITE_WORDS.sent && invited.body.stage === "declined" && invitation?.invitation === true, `${invited.reply.status} ${invited.reply.text.slice(0, 200)}`);
   const afterInvite = (await get<AppRequests>("/api/app/requests", maya.jar)).body;
-  check("Bob has left 'Earlier requests' and is under 'Times you proposed'", !afterInvite?.earlier && afterInvite?.proposed?.rows.some((one) => one.id === invitation.id) === true);
+  check("Bob has left 'Earlier requests' and is under 'Times I proposed'", !afterInvite?.earlier && afterInvite?.proposed?.rows.some((one) => one.id === invitation.id) === true);
   check("a second invitation to him is refused", sentence((await post(`/api/app/bookings/${missed.id}/invite`, maya.jar, { zone: ZONE, stretches: [] })).reply) === INVITE_WORDS.notInvitable);
 
   const bobsHome = (await get<AppHome>("/api/app/home", bob.jar)).body;

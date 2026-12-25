@@ -58,7 +58,7 @@ export const PROPOSAL_WORDS = {
    * 'time made just for …'"; the words are mine). "Extra" says both that it comes on top of her open hours and that
    * it is for this person only. How a time is added is said under the calendar, while none is added (`noExtra`).
    */
-  keyOpen: "Your open hours",
+  keyOpen: "My open hours",
   keyExtra: (name: string) => `Extra time for ${name}`,
   /** Under the calendar: one line for each extra time, with a button that takes it out again. */
   extraLine: (day: string, from: string, to: string) => `${day}, ${from} to ${to}`,
@@ -93,7 +93,7 @@ export const PROPOSAL_WORDS = {
   hostPage: (hostName: string) => `${hostName}'s page`,
   /** After a time was chosen: these words, the call's time after them, and a link to the call. */
   chose: "You booked ",
-  seeCall: "See your call",
+  seeCall: "See my call",
   /** How a proposal that can no longer be answered reads, for the one who would have chosen. */
   over: {
     chosen: "A time was chosen, and the call is booked.",
@@ -102,7 +102,7 @@ export const PROPOSAL_WORDS = {
     ran_out: "The time to choose has passed. Nothing was booked.",
   },
   /** The same proposal, for the one who sent it. */
-  sentTitle: (other: string) => `Times you proposed to ${other}`,
+  sentTitle: (other: string) => `Times I proposed to ${other}`,
   sentOpen: (other: string) => `${other} can choose a time until `,
   sentOver: {
     chosen: (other: string) => `${other} chose a time, and the call is booked.`,
@@ -111,7 +111,7 @@ export const PROPOSAL_WORDS = {
     ran_out: (other: string) => `${other} did not choose in time. Nothing was booked.`,
   },
   /** On the host's requests page: the proposals she sent that still wait for the person's choice. */
-  listTitle: "Times you proposed",
+  listTitle: "Times I proposed",
   listLine: (name: string) => `${name} can choose until `,
   listOpen: "Open",
   takeBack: "Take back",
@@ -140,7 +140,7 @@ export const MOVE_WORDS = {
   theirsRequest: (hostName: string) => `${hostName} proposes another time.`,
 
   // --- The page on which a person proposes
-  title: (other: string) => `Propose another time for your call with ${other}`,
+  title: (other: string) => `Propose another time for my call with ${other}`,
   /** Before the call's time as it is now. */
   nowAt: "The call is now at ",
   /** Under it; `other` can choose until the moment the page writes after these words. */
@@ -153,7 +153,7 @@ export const MOVE_WORDS = {
   /** Only for phone apps installed before 21 December 2026. */
   howTouch: "Tap the calendar to mark an hour you are free.",
   keyOpen: (hostName: string) => `${hostName}'s open hours`,
-  keyExtra: "When you are free",
+  keyExtra: "When I am free",
   noExtra: "Drag on the calendar to mark when you are free.",
   noExtraTouch: "Tap the calendar to mark when you are free.",
   typedWrong: (minutes: number) => `Choose a day the call can still be moved to, and a start and an end at least ${minutes} minutes apart.`,
@@ -184,7 +184,7 @@ export const MOVE_WORDS = {
   noStarts: "None of the proposed times is free any more.",
   /** After a time was chosen: these words, the new time, and a link to the call. */
   chose: "The call moved to ",
-  seeCall: "See your call",
+  seeCall: "See my call",
   over: {
     chosen: "A time was chosen, and the call moved.",
     none: "You said none of these times work. Your call stays as it is.",

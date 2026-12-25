@@ -14,7 +14,7 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
 /**
  * What a host sees about the customer of a call she hosts (plans/38, and
  * plans/45-phone-apps/04-the-home-page.md, rules 1, 2 and 5): what they want to talk about, "ID
- * confirmed", "Your member", how often the two have talked, and her own note, folded. It draws
+ * confirmed", "My member", how often the two have talked, and her own note, folded. It draws
  * what the server sent for this call and decides nothing; a call without it draws nothing here.
  *
  * From a server that knows plans/164-we-talked.md: "We talked 7 times · Since March" and "Last time Dec 2" in
@@ -27,7 +27,7 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
   const [open, setOpen] = useState(false);
   if (about.latestNote !== undefined) {
     const first = about.callsBefore <= 0;
-    const top = [about.idConfirmed ? "ID confirmed" : null, about.member ? "Your member" : null, first ? "First call with you" : null].filter(Boolean).join(" · ");
+    const top = [about.idConfirmed ? "ID confirmed" : null, about.member ? "My member" : null, first ? "First call with me" : null].filter(Boolean).join(" · ");
     return (
       <View style={styles.about}>
         {about.words ? (
@@ -45,7 +45,7 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
       </View>
     );
   }
-  const facts = [about.idConfirmed ? "ID confirmed" : null, about.member ? "Your member" : null, `${callsBeforeWords(about.callsBefore)}${about.callsBefore > 0 && about.lastCallAt ? ` ${dateOnly(about.lastCallAt)}` : ""}`].filter(Boolean).join(" · ");
+  const facts = [about.idConfirmed ? "ID confirmed" : null, about.member ? "My member" : null, `${callsBeforeWords(about.callsBefore)}${about.callsBefore > 0 && about.lastCallAt ? ` ${dateOnly(about.lastCallAt)}` : ""}`].filter(Boolean).join(" · ");
   return (
     <View style={styles.about}>
       {about.words ? (
@@ -84,9 +84,9 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
  */
 export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, box = false, onPerson, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; box?: boolean; onPerson?: (person: string) => void; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
-  const facts = [lengthOf(call), call.payment, (call.sayHosting ?? call.hosting) ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
+  const facts = [lengthOf(call), call.payment, (call.sayHosting ?? call.hosting) ? "I host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
   return (
-    <RowPress onPress={onOpen} label={call.finished ? `Details of your call with ${call.name}` : `Open your call with ${call.name}`} style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
+    <RowPress onPress={onOpen} label={call.finished ? `Details of my call with ${call.name}` : `Open my call with ${call.name}`} style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
       {/* The two photos side by side, for a host and a customer who have talked before (plans/164, rule 3). */}
       {call.about?.ownPhotoId && call.photoId && photosTogether(call.about.callsBefore, call.about.ownPhotoId, call.photoId) ? <TwoPhotos ownPhotoId={call.about.ownPhotoId} photoId={call.photoId} name={call.name} small /> : <Photo photoId={call.photoId} name={call.name} small />}
       <View style={styles.rowWords}>

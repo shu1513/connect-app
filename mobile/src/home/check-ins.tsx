@@ -14,7 +14,7 @@ import { shape, type, useColors } from "@/ui/theme";
  * plans/159-reminders-on-the-calendar.md, part 3). "Done" takes the reminder away. Nothing else is said.
  *
  * `reminders`: every such reminder, whole, from a server that knows them. The bell's kind, one person and no words:
- * "Check in with Sam", all of it one touch to Sam on "People you have talked to", with her notes open. With words
+ * "Check in with Sam", all of it one touch to Sam on "People I have talked to", with her notes open. With words
  * of her own: her words, and under them the names, each a touch to that person. With no words and several people:
  * "Check in with Sam and Priya". With nobody: her words alone.
  *

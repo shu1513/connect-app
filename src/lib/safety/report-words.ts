@@ -79,7 +79,7 @@ export const REPORT_WORDS = {
   savedNotBlocked: (reference: number) => `Your report was saved: R-${reference}. This person is not blocked yet. Please block them.`,
   /** The report is saved and nobody could find out whether the block stands. */
   savedBlockUnknown: (reference: number) => `Your report was saved: R-${reference}. We could not confirm the block. Please block this person to make sure.`,
-  receiptTitle: "Your report",
+  receiptTitle: "My report",
   /** On the website's receipt, above its button. */
   // (The second sentence, plans/143: this report keeps free only the calls booked before it. The website's box and
   // the phone app's screen both show these words before the button can be pressed.)

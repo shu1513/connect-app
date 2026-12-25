@@ -18,7 +18,7 @@ import { type, useColors } from "@/ui/theme";
 /**
  * "Insights" (plans/161-post-results.md, parts 4 and 5): the website's page /host/insights on a phone. From the
  * top: the one graph of the last 30 days (her followers as a line, the requests of the same days as bars, a change
- * of her price), with "Share your link" right under it (the founder, 22 December 2026); the lines about visits to
+ * of her price), with "Share my link" right under it (the founder, 22 December 2026); the lines about visits to
  * her page, while their switch is on; and her posts with how each did, in two orders: "Most requests" first, the
  * one she sees when she opens the screen, and "Newest". The order row is not there while no post has a request.
  *
@@ -166,7 +166,7 @@ function TwoWords<T extends string>({ choices, chosen, onChoose }: { choices: re
 }
 
 /**
- * "People you talked with" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
+ * "People I talked with" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
  * days, the one she earned the most from first, or by the time talked. The first few, then "Show all 23". A name
  * opens the screen about that person, where there is one.
  */

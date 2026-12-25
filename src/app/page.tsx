@@ -182,14 +182,14 @@ export default async function HomePage(props: PageProps<"/">) {
   ];
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
-  // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
+  // "I host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
   // less to read): a host who never books needs no reminder that she hosts.
   const bothSides = listed.some((call) => call.hosting) && listed.some((call) => !call.hosting);
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
-  // "Share your link" is for a host whose page is open to everyone. It has one place on this page, under her numbers
+  // "Share my link" is for a host whose page is open to everyone. It has one place on this page, under her numbers
   // (plans/161-post-results.md, part 5): the part "Last 30 days" below, which also holds the link "Insights".
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
@@ -209,7 +209,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const asked = new Set(asks.map((ask) => ask.startsAt));
   const askBoxes = Object.fromEntries((await requestBoxes({ hostId: user.id, waiting: toAnswer.filter(({ booking }) => asked.has(booking.startsAt.toISOString())), everyone: toAnswer, from: `calendar:${day ?? ""}` })).map((one) => [one.start, one.box]));
   const saidInCalendar = query.in === "calendar" && hasCalendar;
-  // The feed, "New from your hosts" (plans/103, part 2): the first ten posts and the numbers of the ones that follow.
+  // The feed, "New from my hosts" (plans/103, part 2): the first ten posts and the numbers of the ones that follow.
   // Who is available now, for the cards' "Call now": the hosts the person follows, and the day's suggested hosts, whose cards can be in the feed too (part 7).
   const availableNow = [...new Set([...followed.filter((host) => host.available).map((host) => host.hostId), ...(suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])])];
   // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
@@ -251,7 +251,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/*
         Two columns on a wide screen (plans/103-new-videos-as-posts.md, part 2): everything of today and the feed in the
-        wide one, "Hosts you follow" and "Suggested hosts" on the right. In the page itself the right column stands
+        wide one, "Hosts I follow" and "Suggested hosts" on the right. In the page itself the right column stands
         before the feed, so on a narrow screen it is read before the feed, which has no quick end.
         (The lines inside the three parts keep the indentation they had before the columns.)
       */}
@@ -272,7 +272,7 @@ export default async function HomePage(props: PageProps<"/">) {
               Hosting settings
             </Link>
             {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
-            {/* "Share your link" stood beside it until 22 December 2026: it has one place now, under her numbers (plans/161-post-results.md, part 5). */}
+            {/* "Share my link" stood beside it until 22 December 2026: it has one place now, under her numbers (plans/161-post-results.md, part 5). */}
             {ownProfile && ownPageOpen && (
               <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
                 Your page
@@ -317,7 +317,7 @@ export default async function HomePage(props: PageProps<"/">) {
                 </p>
                 <p className="text-sm text-[#57534e]">
                   {card.listed.payment}
-                  {card.listed.hosting && bothSides && " · You host this call"}
+                  {card.listed.hosting && bothSides && " · I host this call"}
                 </p>
               </div>
             </div>
@@ -412,7 +412,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* The requests other people sent to this person as a host (plans/38), newest first (plans/69, choice E): the list of the requests page, its first few times. */}
       {toList.length > 0 && (
         <section className="mt-6 rounded-3xl border border-[#fed7aa] bg-[#fff7ed] p-5 text-sm" data-requests-to-answer>
-          <h2 className={sectionTitle}>Requests for you</h2>
+          <h2 className={sectionTitle}>Requests for me</h2>
           {/* No sentence that counts them (plans/143, rule B): the requests, each with its three buttons, are right under the heading. */}
           {/* Nor a row for times a customer proposed for a booked call (rule A): that is on the call, under "Upcoming calls". */}
           <div className="mt-3">
@@ -430,7 +430,7 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* "Sam asked for a refund" (the founder, 24 December 2026): one row for each refund request she can answer right
-          now, pressed whole, the way to the request on the call's page. Right under "Requests for you" and above the
+          now, pressed whole, the way to the request on the call's page. Right under "Requests for me" and above the
           people who wait for a time: it is about money, and it has a time to answer by. White, like that row: orange is
           for booking requests. A small orange "!" stands before it (the founder): this one waits for her. It stays after that time for as long as she can still refund or say no (the founder);
           only the second line goes. Whatever her page's state: a past call's request can be all she has left to host. */}
@@ -465,7 +465,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
           Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.
-          Right under "Requests for you" (the founder, 24 December 2026): both are people who want a time with her, and
+          Right under "Requests for me" (the founder, 24 December 2026): both are people who want a time with her, and
           both wait for her to act; the calls that are settled come after. With no request it stands where they would.
           A row of its own since 24 December 2026 (the founder: as plain text it was "easy to miss"; his choice among three
           looks): white, a small calendar, the count in bold, and the small arrow of a row that is pressed whole. Not orange,
@@ -490,7 +490,7 @@ export default async function HomePage(props: PageProps<"/">) {
         </Link>
       )}
 
-      {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}
+      {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "My requests". */}
       {/* A call the other person proposed to move says so, with the way to the times (plans/143, rule A). Such a call is shown also when it is later than the soonest few. */}
       {upcoming.length + upcomingMoving.length > 0 && (
         <section className={`${warm.card} mt-6`} data-upcoming-calls>
@@ -635,10 +635,10 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
       {hasCalendar && (
         <section className={`${warm.card} mt-6`} data-calendar>
-          <h2 className={sectionTitle}>Your calendar</h2>
+          <h2 className={sectionTitle}>My calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share your link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
+            {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
             <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
           </div>
         </section>
@@ -695,7 +695,7 @@ export default async function HomePage(props: PageProps<"/">) {
       */}
       {memberTime.length > 0 && (
         <section className={`${warm.card} mt-6`} data-member-time>
-          <h2 className={sectionTitle}>Your member time</h2>
+          <h2 className={sectionTitle}>My member time</h2>
           <ul className="mt-2">
             {memberTime.map((line) => (
               <li key={line.handle} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-member-line={line.handle}>
@@ -716,9 +716,9 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/*
-        Her numbers (plans/161-post-results.md, part 5, F18): "Last 30 days" with the graph, "Share your link", and the
+        Her numbers (plans/161-post-results.md, part 5, F18): "Last 30 days" with the graph, "Share my link", and the
         posts that brought requests. For everyone with a host profile. The page does not wait for it: the readings are
-        started here and not awaited; until they are there, and if they fail, "Share your link" stands alone.
+        started here and not awaited; until they are there, and if they fail, "Share my link" stands alone.
       */}
       {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen)} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />}
 
@@ -737,7 +737,7 @@ export default async function HomePage(props: PageProps<"/">) {
       <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1" aria-label="Hosts" data-home-side>
       {followed.length > 0 && (
         <section className={`${warm.card} mt-6`} data-followed-hosts>
-          <h2 className={sectionTitle}>Hosts you follow</h2>
+          <h2 className={sectionTitle}>Hosts I follow</h2>
           <ul className="mt-2">
             {shownHosts.map((host) => (
               <li key={host.hostId} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#e7e5e4] py-2 first:border-t-0" data-followed={host.available ? "available" : "not"}>
@@ -776,7 +776,7 @@ export default async function HomePage(props: PageProps<"/">) {
           Past calls
         </Link>
         <Link href="/contacts" className={plainLink}>
-          People you have talked to
+          People I have talked to
         </Link>
         {/* No "Take calls yourself" here: "Hosting" in the top bar leads there (the founder, 2026-12-11). */}
       </p>
@@ -784,10 +784,10 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* The feed: the newest videos of the hosts this person follows, the most relevant first. It loads more as the person scrolls. */}
       <div className="min-w-0 xl:col-start-1 xl:row-start-2">
-        {/* The diary's news (shown only while projects are switched on) keeps its place after "Hosts you follow" on a narrow screen. */}
+        {/* The diary's news (shown only while projects are switched on) keeps its place after "Hosts I follow" on a narrow screen. */}
       {news.length > 0 && (
         <section className={`${warm.card} mt-6`} data-diary-news>
-          <h2 className={sectionTitle}>News from your hosts</h2>
+          <h2 className={sectionTitle}>News from my hosts</h2>
           <ul className="mt-2">
             {news.map((post) => {
               const picture = (pictures.get(post.postId) ?? [])[0];

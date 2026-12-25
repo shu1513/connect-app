@@ -16,7 +16,7 @@ import { VideoCard } from "./video-card";
 const AHEAD = 800;
 
 /**
- * "New from your hosts" on Home (plans/103-new-videos-as-posts.md, part 3): the newest videos of the hosts this
+ * "New from my hosts" on Home (plans/103-new-videos-as-posts.md, part 3): the newest videos of the hosts this
  * person follows, and their short text posts among them (plans/144-text-posts-by-hosts.md, part 4), in the order
  * the server made. The first cards come with the page; as the person nears the end,
  * the next ones are asked for by their numbers, a few at a time.

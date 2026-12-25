@@ -80,7 +80,7 @@ export async function saveChoicesAction(formData: FormData) {
 /** The one question on the results of a call: "Email you when Anna is available now?" Only that tick is set; the rest stays. */
 export async function askOnlineAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice = `Done. You get an email when they are available now, no more than one every ${EMAILS.perHostHours} hours. You can choose hours, or switch it off, under "Hosts you follow".`;
+  let notice = `Done. You get an email when they are available now, no more than one every ${EMAILS.perHostHours} hours. You can choose hours, or switch it off, under "Hosts I follow".`;
   try {
     await saveChoices({ followerId: user.id, hostId: String(formData.get("hostId") ?? ""), tellOnline: true, now: new Date() });
   } catch (error) {

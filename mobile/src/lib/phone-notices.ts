@@ -56,7 +56,7 @@ export async function makeChannels(): Promise<void> {
   if (Platform.OS !== "android") return;
   try {
     await Notifications.setNotificationChannelAsync(CHANNELS.urgent, { name: "Calls right now", importance: AndroidImportance.MAX, sound: NOW_SOUND, vibrationPattern: [0, 400, 200, 400] });
-    await Notifications.setNotificationChannelAsync(CHANNELS.ordinary, { name: "Your calls", importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CHANNELS.ordinary, { name: "My calls", importance: AndroidImportance.DEFAULT });
     // A channel of its own for a new message from a host or a customer, so a person can quieten it by itself.
     await Notifications.setNotificationChannelAsync(CHANNELS.messages, { name: "Messages", importance: AndroidImportance.DEFAULT });
   } catch {

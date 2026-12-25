@@ -383,7 +383,7 @@ async function main() {
       check("both ways of cancelling are there, each with what it does, and \"Cancel now\" with its question and its month", after?.cancel?.atEnd?.button === MEMBER_WORDS.cancelAtEnd && after.cancel.atEnd.sure === null && after.cancel.now?.button === MEMBER_WORDS.cancelNow && after.cancel.now.month === aliceMonth && after.cancel.now.sure.title === MEMBER_WORDS.sureCancelNowTitle);
       check("a month of another membership cannot be asked about through this one", refusal(await to(invitedAlice.membershipId, "pay-check", alice.jar, { month: bobs.monthId })) === "not_found" && (await monthOf(bobs.monthId)).status === "held");
       const web = await site(`/memberships/${invitedAlice.membershipId}`, alice.jar);
-      check("the website's own page says the same sentences", web.includes(`Your membership with ${hostName}`) && web.includes("2 hours left this month") && web.includes("held on your card, not yet taken") && web.includes(MEMBER_WORDS.cancelAtEnd) && web.includes(MEMBER_WORDS.cancelNow) && web.includes("Monthly receipts"), web.slice(0, 200));
+      check("the website's own page says the same sentences", web.includes(`My membership with ${hostName}`) && web.includes("2 hours left this month") && web.includes("held on your card, not yet taken") && web.includes(MEMBER_WORDS.cancelAtEnd) && web.includes(MEMBER_WORDS.cancelNow) && web.includes("Monthly receipts"), web.slice(0, 200));
       check("nothing in the app's answers is about a project, a contribution, a diary or a tip, and no account id travels", nothingForbidden(JSON.stringify(after)) && nothingForbidden(JSON.stringify(invited)) && !JSON.stringify(after).includes(host.id) && !JSON.stringify(after).includes(alice.id));
     }
 
@@ -446,7 +446,7 @@ async function main() {
         onlyWay === null ? "no way to cancel was sent" : `${onlyWay.atEnd ? "at the end" : "-"} / ${onlyWay.now ? "now" : "-"} / ${onlyWay.fourteen ? "within 14 days" : "-"}`,
       );
       const kept = pageOf(await to(id, "keep", alice.jar));
-      check("\"Keep my membership\" takes it back, and nothing is charged", kept?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null && kept.renewal?.title === "Your next payment" && said(kept.renewal.lines[0]).startsWith("$60.00 for 2 hours, at $7.50 per 15 minutes"), kept?.notice ?? "");
+      check("\"Keep my membership\" takes it back, and nothing is charged", kept?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null && kept.renewal?.title === "My next payment" && said(kept.renewal.lines[0]).startsWith("$60.00 for 2 hours, at $7.50 per 15 minutes"), kept?.notice ?? "");
 
       // An offer of less time, as the step that cuts a host's hours writes it (written straight into the database here).
       const offered = async () => {
@@ -948,7 +948,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n11. A month whose bank wants the member's own approval: \"Approve with your bank\" in place of the card sheet (plans/66-approve-the-membership-month.md)");
+    console.log("\n11. A month whose bank wants the member's own approval: \"Approve with my bank\" in place of the card sheet (plans/66-approve-the-membership-month.md)");
     {
       await setSwitches({ appMemberships: "on" });
       await founderOn();
@@ -978,13 +978,13 @@ async function main() {
       if (!step || !own || step.clientSecret !== own) throw new Error("The app was not handed the secret of the renewal's own payment, so approving cannot be checked.");
       check(
         "\"Pay now\" is answered with the month's own payment and the offer to approve, as the app's own checks take them: which card in words, one button, and the way to the card sheet",
-        step !== null && isMembershipPay(step) && step.month === renewal.id && step.clientSecret === own && offer?.paymentMethodId === card.id && offer.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && offer.button === "Approve with your bank" && offer.otherCard === "Use a different card" && offer.notApproved === "Your bank did not approve the hold. Please try again, or use a different card." && offer.givenUp === "You closed your bank's approval before the hold was placed. Nothing is held.",
+        step !== null && isMembershipPay(step) && step.month === renewal.id && step.clientSecret === own && offer?.paymentMethodId === card.id && offer.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && offer.button === "Approve with my bank" && offer.otherCard === "Use a different card" && offer.notApproved === "Your bank did not approve the hold. Please try again, or use a different card." && offer.givenUp === "You closed your bank's approval before the hold was placed. Nothing is held.",
         told(pressed),
       );
       check("of the card, nothing but its brand and last 4 digits travels: no number, no month, no year", step !== null && !/[0-9]{5,}/.test(JSON.stringify(step.approve ?? null).replace(card.id, "")) && !JSON.stringify(step).includes("exp_"));
       check("a stranger pressing for her month is told \"not found\"", refusal(await to(fays.membershipId, "pay", stranger.jar, { month: renewal.id })) === "not_found");
 
-      // The press on "Approve with your bank", as far as a tool can go: the same payment is confirmed with the saved
+      // The press on "Approve with my bank", as far as a tool can go: the same payment is confirmed with the saved
       // card, the member being there. Stripe then waits for the bank's own step, which only a person can take.
       const begun = await stripe().paymentIntents.confirm(renewal.stripePaymentIntentId, { payment_method: card.id, return_url: "https://example.com/return" });
       const waiting = pageOf(await to(fays.membershipId, "pay-check", fay.jar, { month: renewal.id }));

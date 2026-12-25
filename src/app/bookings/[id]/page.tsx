@@ -22,7 +22,7 @@ import { HostPhoto } from "@/components/host-photo";
 import { SlotStrip } from "@/components/slot-strip";
 
 // True of both things the page can be: a request at its card step, and one opened from the home page (plans/143). It read "Finish your request".
-export const metadata: Metadata = { title: "Your request" };
+export const metadata: Metadata = { title: "My request" };
 
 /**
  * The old address of one request (plans/141-requests-on-the-home-page.md). A request no longer has a page of its own:
@@ -48,7 +48,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const { booking, role, hostPhotoId, hostPageOpen, otherName, hostHandle, keptOver, keptProposed } = found;
   const query = await props.searchParams;
   const notice = readNotice(`/bookings/${id}`, query);
-  // Opened by "Open" in "Your requests" on the home page: the request itself is shown (plans/143, rule C1).
+  // Opened by "Open" in "My requests" on the home page: the request itself is shown (plans/143, rule C1).
   // Not a request whose details are held back (the host is paused or closed, or a block between the two): its row on
   // the home page has no "Open", and this address leads on as if `?open=1` were not there.
   const opened = openedFromHome(booking, role, query.open) && !(await detailsWithheld(user, booking));
@@ -75,7 +75,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // (An opened request says "Pending" under its time and price, below.)
   const standing = opened ? "" : cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver, keptProposed }, role));
   // The small week of an opened request (plans/143; the founder, 17 December 2026): what the person already has that
-  // week, read as the home page reads it for "Your requests". Null when there are more calls than are read: then none is drawn.
+  // week, read as the home page reads it for "My requests". Null when there are more calls than are read: then none is drawn.
   const ownWeek = opened ? await weeksOfOwnAsks(user.id, [booking.startsAt.toISOString()]) : null;
 
   return (

@@ -68,7 +68,7 @@ export const HOSTING_WORDS = {
   cancelTitle: "Customers can cancel for free",
   cancelIntro: "After that they pay the full booked price. You can refund them.",
   cancelSave: "Save rule",
-  verifiedTitle: "Who can ask you for a call",
+  verifiedTitle: "Who can ask me for a call",
   verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
   verifiedHint: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.",
   verifiedFree: " Your calls are free, so everyone who asks already has to confirm their ID.",
@@ -100,8 +100,8 @@ export const COUNTRY_WORDS = {
   basedIn: "Based in:",
   open: "Change my country",
   hint: `You can change this at once because you have not been paid through ${APP_NAME} yet. If you have started payout setup, it starts again from the beginning for the new country.`,
-  label: "The country you are based in",
-  choose: "Choose your country",
+  label: "The country I am based in",
+  choose: "Choose my country",
   button: "Change my country",
   /** The phone app asks once more before it sends. */
   sure: "Change your country?",
@@ -123,7 +123,7 @@ export const countryChanged = (country: string, hadAccount: boolean, where: "web
 export const MOVE_WORDS = {
   open: "I have moved to another country",
   hint: "Stripe never changes the country of a payout account. So a move means a second payout account, for your new country. We send you to Stripe's form, where Stripe checks your address, your ID and your bank there. Until Stripe has finished, nothing changes: you can be booked as before, and your earnings go to the payout account you have now.",
-  label: "The country you live in now",
+  label: "The country I live in now",
   button: "Start my move",
   /** The phone app asks once more before it sends. */
   sure: "Start your move?",
@@ -259,8 +259,8 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
           ? "Your page is suspended. Contact support if you think this is a mistake."
           : undefined;
   return [
-    { key: "profile", done: has, text: "Fill in your profile.", go: "Your host profile" },
-    { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
+    { key: "profile", done: has, text: "Fill in your profile.", go: "My host profile" },
+    { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "My social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
     { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
     { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." },
     ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
@@ -273,7 +273,7 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
  * and in no other way. These are the sentences of the website's section and of the app's screen.
  */
 export const ACCOUNT_WORDS = {
-  title: "Your social media accounts",
+  title: "My social media accounts",
   /** Said in place of the buttons while none of the three sign-ins is set up. */
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
   /**
@@ -305,12 +305,12 @@ export const ACCOUNT_WORDS = {
   onePer: "Connecting another account of the same network replaces the old one.",
   removed: "That account is no longer on your profile.",
   /** The website's three buttons, and the lines under each. */
-  connectYouTube: "Connect your YouTube",
+  connectYouTube: "Connect my YouTube",
   connectYouTubeWords:
     `You sign in at Google and allow ${APP_NAME} to see your YouTube account, and your channel is confirmed at once. Google's screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.`,
-  connectTikTok: "Connect your TikTok",
+  connectTikTok: "Connect my TikTok",
   connectTikTokWords: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
-  connectInstagram: "Connect your Instagram",
+  connectInstagram: "Connect my Instagram",
   connectInstagramWords:
     "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
   /** Meta's rule, and the way round it: said under the Instagram button, on the website. */

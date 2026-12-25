@@ -89,7 +89,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     return answer(body);
   }
 
-  // The choices, read by the one reading the list "Hosts you follow" uses too (part 17).
+  // The choices, read by the one reading the list "Hosts I follow" uses too (part 17).
   const choice = readChoices(await request.json().catch(() => null));
   if ("problem" in choice) return refuse("not_valid", choice.problem ?? undefined);
   try {

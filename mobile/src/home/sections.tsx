@@ -15,7 +15,7 @@ import { type, useColors } from "@/ui/theme";
 import { AvailableNow, WeekBars } from "@/ui/week-bars";
 
 /**
- * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other people sent to
+ * "Requests for me" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other people sent to
  * this person as a host, the first few times asked for, newest first as the server sends them. Each request has
  * "Accept", "Decline" and "Propose another time" right here (plans/143-home-rows-say-what-they-are.md, rule B): the
  * very pieces of her list of requests (`requests/list.tsx`), with their questions and their refusals. A request for
@@ -51,7 +51,7 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
   const words = said;
   const all = typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null;
   // The box is gone with the last request. When that answer was other times she proposed, the link stays under the
-  // sentence: "Times you proposed", where a proposal is taken back, is on the Requests screen alone.
+  // sentence: "Times I proposed", where a proposal is taken back, is on the Requests screen alone.
   if (groups.length === 0) return words ? <>
     <Notice>{words}</Notice>
     {requests.saidSent ? all : null}
@@ -60,7 +60,7 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
     <>
       {words ? <Notice>{words}</Notice> : null}
       <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-        <Heading>Requests for you</Heading>
+        <Heading>Requests for me</Heading>
         {groups.map((group) => (
           <View key={group.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
             <RequestGroup group={group} requests={requests} availableNowOn={availableNowOn} frame={false} />
@@ -73,7 +73,7 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
 }
 
 /**
- * "Your member time" (plans/69, choice X): one row for each host this person has a month with that still has time in
+ * "My member time" (plans/69, choice X): one row for each host this person has a month with that still has time in
  * it, drawn as a row of "Upcoming calls" (the founder, 23 December 2026): her small picture, her name, the time left
  * and "Book". "Book" leads to her page, and is there only where the server says the app may book from that month.
  * The time itself ("45 minutes") is green and bold, as on the website: the server sends it with its " left", which
@@ -84,7 +84,7 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   if (lines.length === 0) return null;
   return (
     <Card>
-      <Heading>Your member time</Heading>
+      <Heading>My member time</Heading>
       {lines.map((line, index) => {
         const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
         return (
@@ -105,13 +105,13 @@ export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   );
 }
 
-/** "Hosts you follow": the first few, the available ones first, and the way to the whole list. A host whose page is not open is a name only. */
+/** "Hosts I follow": the first few, the available ones first, and the way to the whole list. A host whose page is not open is a name only. */
 export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) {
   const colors = useColors();
   if (followed.total === 0) return null;
   return (
     <Card>
-      <Heading>Hosts you follow</Heading>
+      <Heading>Hosts I follow</Heading>
       {followed.hosts.map((host, index) => (
         <View key={host.handle ?? `${host.name}-${index}`} style={[styles.person, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
           <Photo photoId={host.photoId} name={host.name} small />
@@ -183,7 +183,7 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
           <Text style={[styles.small, { color: colors.text }]}>Next open time: {localTime(host.nextOpen)}</Text>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${host.name} from your suggestions`} onPress={() => onHide(host)} style={styles.hide} hitSlop={4}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${host.name} from my suggestions`} onPress={() => onHide(host)} style={styles.hide} hitSlop={4}>
         <Text style={[styles.x, { color: colors.soft }]}>×</Text>
       </Pressable>
     </View>

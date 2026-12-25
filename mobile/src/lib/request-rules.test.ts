@@ -81,10 +81,10 @@ describe("a waiting request opened by \"Open\" on the home screen (plans/143, ru
 });
 
 describe("what the server sends for the two boxes of the home screen", () => {
-  const upcoming = { title: "Upcoming calls", open: "Open", hosting: "You host this call", more: null, calls: [{ id: CALL, name: "Maya Lopez", photoId: null, startsAt: "2026-12-19T19:00:00.000Z", minutes: 30, hosting: false }] };
+  const upcoming = { title: "Upcoming calls", open: "Open", hosting: "I host this call", more: null, calls: [{ id: CALL, name: "Maya Lopez", photoId: null, startsAt: "2026-12-19T19:00:00.000Z", minutes: 30, hosting: false }] };
   const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure?", yes: "Cancel request", no: "Keep it" };
   const row = { id: ID, name: "Maya Lopez", startsAt: "2026-12-19T19:00:00.000Z", line: null, now: false, cancel, card: null, finish: null };
-  const requests = { title: "Your requests", chooseAnother: "Choose another time", rows: [row], ended: [{ id: CALL, name: "Noor Haddad", startsAt: "2026-12-17T07:15:00.000Z", words: "The host could not take it", handle: "noor" }] };
+  const requests = { title: "My requests", chooseAnother: "Choose another time", rows: [row], ended: [{ id: CALL, name: "Noor Haddad", startsAt: "2026-12-17T07:15:00.000Z", words: "The host could not take it", handle: "noor" }] };
 
   it("takes them when whole, and a call that is paid for afterwards has no length", () => {
     expect(upcomingOf(upcoming)).toBe(upcoming);

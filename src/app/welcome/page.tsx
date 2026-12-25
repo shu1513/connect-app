@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * a host when the Host Agreement has one (plans/91): then with no tick, only the button.
  *
  * Nobody is asked for a time zone here. The browser's own zone is sent along, unseen, and it can
- * be changed later under "Your account".
+ * be changed later under "My account".
  *
  * The sentence that names the documents sits right beside the button, and each name leads to the
  * exact version the button accepts. That is what makes pressing it an acceptance; it must never

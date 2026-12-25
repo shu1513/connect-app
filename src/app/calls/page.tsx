@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  * holds exactly the calls the home page does not: cancelled, ended with a report, or with their
  * booked end passed. Never a call the person is not part of.
  *
- * "Your rating" (plans/69-home-page-in-order.md, decision 5): the stars this person gave, or "Rate" while the call
+ * "My rating" (plans/69-home-page-in-order.md, decision 5): the stars this person gave, or "Rate" while the call
  * can still be rated, or nothing. Never what the other person gave.
  */
 export default async function PastCallsPage(props: PageProps<"/calls">) {
@@ -71,10 +71,10 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
               <tr>
                 <th className="py-2 pr-4 font-medium">Started</th>
                 <th className="py-2 pr-4 font-medium">With</th>
-                {bothSides ? <th className="py-2 pr-4 font-medium">You were</th> : null}
+                {bothSides ? <th className="py-2 pr-4 font-medium">I was</th> : null}
                 {anyStatus ? <th className="py-2 pr-4 font-medium">Status</th> : null}
                 {anyMoney ? <th className="py-2 pr-4 font-medium">Payment</th> : null}
-                <th className="py-2 pr-4 font-medium">Your rating</th>
+                <th className="py-2 pr-4 font-medium">My rating</th>
                 <th className="py-2 font-medium"></th>
               </tr>
             </thead>

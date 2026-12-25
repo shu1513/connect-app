@@ -12,7 +12,7 @@ import { useState } from "react";
  * The same list is used where a host changes her country or starts a move (plans/83; `name` and `choose` are the
  * field's name and its first line there), so nobody changes into one of the six without having read its fee either.
  */
-export function CountryField({ countries, start, fees, className, name = "country", choose = "Choose your country" }: { countries: readonly { code: string; name: string }[]; start: string; fees: Record<string, string>; className: string; name?: string; choose?: string }) {
+export function CountryField({ countries, start, fees, className, name = "country", choose = "Choose my country" }: { countries: readonly { code: string; name: string }[]; start: string; fees: Record<string, string>; className: string; name?: string; choose?: string }) {
   const [picked, setPicked] = useState(start);
   return (
     <>

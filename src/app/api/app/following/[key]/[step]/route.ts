@@ -6,7 +6,7 @@ import { FollowError, unfollow } from "@/lib/follows/follows";
 import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 
 /**
- * The two steps of the list "Hosts you follow", from the phone app
+ * The two steps of the list "Hosts I follow", from the phone app
  * (plans/45-phone-apps/17-contacts-and-following.md), on the very functions the website's page
  * uses:
  *

@@ -6,7 +6,7 @@
  * Two readings, one for each person:
  *
  * - `inviteAfterCall`: for the host, on the page after a call. Whether she is shown the button
- *   "Invite Sam to your membership", or the line that says Sam is invited already, or nothing.
+ *   "Invite Sam to my membership", or the line that says Sam is invited already, or nothing.
  * - `invitationToShow`: for the invited person, on any page. Their newest open invitation, which
  *   the website and the app show once in a box in the middle of the screen.
  *

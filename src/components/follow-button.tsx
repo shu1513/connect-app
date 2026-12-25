@@ -27,7 +27,7 @@ export function FollowButton(props: { state: "following" | "ended" | "none"; hos
     <form action={followAction}>
       <input type="hidden" name="handle" value={props.handle} />
       <input type="hidden" name="back" value={props.back} />
-      <button type="submit" className={quiet} title={`See on your home page when ${props.name} is available now`}>
+      <button type="submit" className={quiet} title={`See on my home page when ${props.name} is available now`}>
         Follow
       </button>
     </form>

@@ -947,7 +947,7 @@ async function main() {
       // The Hosting page (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
       const wes = await newHost("wes");
       const hosting = await send("/host", { jar: wes.jar });
-      const button = /<button[^>]*type="submit"[^>]*>\s*Connect your Instagram\s*<\/button>/.test(hosting.text);
+      const button = /<button[^>]*type="submit"[^>]*>\s*Connect my Instagram\s*<\/button>/.test(hosting.text);
       const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="photo"'));
       check(
         `the Hosting page has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
@@ -955,7 +955,7 @@ async function main() {
         String(hosting.status),
       );
       // (Asked of the page itself: this script switches its own TikTok settings off, so they do not say what the running app shows.)
-      const noneOn = !/<button[^>]*>\s*Connect your (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
+      const noneOn = !/<button[^>]*>\s*Connect my (Instagram|TikTok|YouTube)\s*<\/button>/.test(section);
       check(`the page says that connecting is not possible at the moment exactly when it shows no button to connect (here: ${noneOn ? "no button" : "at least one"})`, section.includes("Connecting an account is not possible at the moment") === noneOn);
     }
 
@@ -1187,18 +1187,18 @@ async function main() {
       const stranger = await send("/account", { jar: new Map() });
       check("someone who is not logged in is sent to the login page, with the way back", (stranger.location ?? "").includes("/login?next=%2Faccount"), stranger.location ?? "");
       const front = await send("/", { jar: new Map() });
-      check("at the front address they see the visitor's page, not anyone's calls", front.status === 200 && front.text.includes("Go from following to talking.") && front.text.includes("Create an account") && !front.text.includes("Your calls"), String(front.status));
+      check("at the front address they see the visitor's page, not anyone's calls", front.status === 200 && front.text.includes("Go from following to talking.") && front.text.includes("Create an account") && !front.text.includes("My calls"), String(front.status));
       const token = await send(`/api/calls/${randomUUID()}/token`, { method: "POST", jar: new Map() });
       check("and cannot ask for a call entry pass", token.status === 401, String(token.status));
 
-      // "Your calendar" on the Account page (plans/145-calls-in-your-own-calendar, part 3). Whether connecting is open
+      // "My calendar" on the Account page (plans/145-calls-in-your-own-calendar, part 3). Whether connecting is open
       // for the visitor is read from this script's own settings, which are the website's own when both read the same
       // settings file: closed, unless the founder switched it on.
       const { calendarConnectOpenFor } = await import("../src/lib/calendar/google");
       const open = calendarConnectOpenFor(visitor.email);
       const own = await send("/account", { jar: visitor.jar });
       const part = own.text.match(/<section id="calendar"[\s\S]*?<\/section>/)?.[0] ?? null;
-      check(open ? "connecting a calendar is open: the Account page has the part \"Your calendar\" with its button" : "connecting a calendar is not open for them: the Account page has no part \"Your calendar\"", own.status === 200 && (open ? part !== null && part.includes("Connect Google Calendar") && !part.includes("Unlink") : part === null && !own.text.includes("Google Calendar")));
+      check(open ? "connecting a calendar is open: the Account page has the part \"My calendar\" with its button" : "connecting a calendar is not open for them: the Account page has no part \"My calendar\"", own.status === 200 && (open ? part !== null && part.includes("Connect Google Calendar") && !part.includes("Unlink") : part === null && !own.text.includes("Google Calendar")));
       if (!open) {
         const pressed = await send("/api/calendar/google/start", { method: "POST", jar: visitor.jar });
         check("and the address that starts connecting only sends them back to the Account page, with no note", pressed.status === 303 && pressed.location === "/account" && !pressed.setCookies.some((cookie) => cookie.startsWith("connect_calendar_google=")), `${pressed.status} ${pressed.location}`);

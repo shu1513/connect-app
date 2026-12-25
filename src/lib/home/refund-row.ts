@@ -2,7 +2,7 @@
  * The row "Sam asked for a refund" on a host's home page (the founder, 24 December 2026): before it, she learned of
  * a refund request only from one email and a notice on her phone, and her home page showed nothing.
  *
- * One row for each request she can answer right now, right under "Requests for you". Pressed whole, it opens the
+ * One row for each request she can answer right now, right under "Requests for me". Pressed whole, it opens the
  * call's page at the request. It stays for as long as she can still do something about the request, also after the
  * time to answer has passed (the founder's choice): the customer is still waiting. Only the line "Answer by" goes
  * then.

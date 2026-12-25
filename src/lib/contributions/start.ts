@@ -130,7 +130,7 @@ export async function startContribution(input: { contributorId: string; projectI
           .select({ id: schema.contributions.id })
           .from(schema.contributions)
           .where(and(eq(schema.contributions.contributorId, contributorId), eq(schema.contributions.projectId, projectId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended")));
-        if (running) throw new ContributionError('You already contribute to this project every month. You find it on "Your account", under "Projects you support".');
+        if (running) throw new ContributionError('You already contribute to this project every month. You find it on "My account", under "Projects I support".');
       }
 
       const [contribution] = await tx.insert(schema.contributions).values({ projectId, hostId: project.hostId, contributorId, kind, amountCents, requestKey }).returning();

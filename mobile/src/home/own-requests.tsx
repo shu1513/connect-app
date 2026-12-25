@@ -34,7 +34,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
       <Heading>{box.title}</Heading>
       <View>
         {box.calls.map((call, index) => (
-          <RowPress key={call.id} label={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+          <RowPress key={call.id} label={`${box.open}: my call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
             <Photo photoId={call.photoId} name={call.name} small />
             <View style={styles.words}>
               <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
@@ -57,7 +57,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
 }
 
 /**
- * "Your requests" on the home screen (plans/141, part 3): the requests this person sent that are still alive, and
+ * "My requests" on the home screen (plans/141, part 3): the requests this person sent that are still alive, and
  * under them the ones that got a "no" in the last 24 hours. What can be done with a request is in its row, as on
  * the website's home page:
  *
@@ -162,7 +162,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
             <ChoiceRows choices={choices} />
             {box.rows.map((row, index) => (
               // A request that waits is opened by a press anywhere on its row (plans/143, rule C1; the founder, 23 December 2026): its own screen shows it, told that the row led there, and "Cancel request" is on it.
-              <RowPress key={row.id} label={row.open ? `${row.open}: your request to ${row.name}, ${localTime(row.startsAt)}` : undefined} onPress={row.open ? () => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } }) : undefined} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
+              <RowPress key={row.id} label={row.open ? `${row.open}: my request to ${row.name}, ${localTime(row.startsAt)}` : undefined} onPress={row.open ? () => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } }) : undefined} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
                 {/* The host's small picture beside her name (the founder, 23 December 2026). A server from before sends none, and none is drawn. */}
                 {row.photoId !== undefined ? <Photo photoId={row.photoId} name={row.name} small /> : null}
                 <View style={styles.words}>
@@ -185,7 +185,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
                     <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{row.cancel.label}</Text>
                   </Pressable>
                 ) : row.card ? (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.card}: your request to ${row.name}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id } })} style={styles.end} hitSlop={4}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.card}: my request to ${row.name}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id } })} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.card}</Text>
                   </Pressable>
                 ) : row.finish ? (

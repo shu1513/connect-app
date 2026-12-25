@@ -168,7 +168,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const told = role === "host" && (await mayActWith(userId, [call.customerId], db, { ownPauseAside: true })).has(call.customerId);
   const about = told ? await hostNoteAbout(userId, call.customerId) : null;
   const latestNote = about?.allowed ? latestOf((await newestCallNotes(userId, [call.customerId])).get(call.customerId), about.text) : null;
-  // "We talked 7 times", by the rule of "People you have talked to": only until this call is over, so it is never
+  // "We talked 7 times", by the rule of "People I have talked to": only until this call is over, so it is never
   // counted itself. The customer's photo by the rule his photo is handed to her everywhere else. Never on a test
   // call the founder set up: her lists show nothing about its customer either (src/lib/home/customer-details.ts).
   let together: CallPage["together"] = null;

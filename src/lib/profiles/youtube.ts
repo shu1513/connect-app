@@ -1,5 +1,5 @@
 /**
- * "Connect your YouTube" (plans/104-connect-your-youtube.md): the parts that are plain logic, so they
+ * "Connect my YouTube" (plans/104-connect-your-youtube.md): the parts that are plain logic, so they
  * can be tested on their own. Where the host is sent, the signed note that remembers who started, the
  * settings, and reading Google's answers.
  *
@@ -31,7 +31,7 @@ export type YouTubeSettings = {
 };
 
 /**
- * The settings, or null while "Connect your YouTube" is switched off.
+ * The settings, or null while "Connect my YouTube" is switched off.
  *
  * It is on only when the founder has set `YOUTUBE_SIGN_IN` to "on", the two keys of "Sign in with Google"
  * are there (the same ones are used), and the site's own address is a plain https address. Google also

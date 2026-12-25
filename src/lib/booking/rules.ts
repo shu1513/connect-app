@@ -85,11 +85,11 @@ export const NOT_ANSWERED = "not answered in time";
  */
 export const HOST_AWAY = "the host was paused for being away";
 
-/** How long a request that got a "no" stays in "Your requests" on the home page (plans/141): a day, as long as the phone's notification about it lives. */
+/** How long a request that got a "no" stays in "My requests" on the home page (plans/141): a day, as long as the phone's notification about it lives. */
 export const NO_SHOWN_MS = 24 * 60 * 60_000;
 
 /**
- * A request that got a "no" not long ago, for the list "Your requests" on the home page
+ * A request that got a "no" not long ago, for the list "My requests" on the home page
  * (plans/141-requests-on-the-home-page.md): declined, not answered in time, its time was taken, or (a call asked for
  * right now) its host stopped being available. Only one that
  * had reached the host, and never a member's booking. Not one the host answered with another time (that proposal is
@@ -137,7 +137,7 @@ export const LIMITS = {
  * shows a tick box until its own part of that plan: `cardTermsWords`.) Other pages must not restate the
  * wording in a way that only holds for one version.
  */
-export const CARD_CONSENT_VERSION = "2026-12-h";
+export const CARD_CONSENT_VERSION = "2026-12-i";
 /**
  * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): its words
  * say that nothing is held beforehand, that the price is by the minute with no length chosen, and when the card
@@ -150,8 +150,13 @@ export const CARD_CONSENT_VERSION = "2026-12-h";
  *
  * "2026-12-pay-after-d" (plans/152-one-payment-for-a-call-now.md, part 3) adds that the first part of the call is
  * 75 minutes for a card that has paid for earlier calls now: the bank is then first asked for 75 minutes' price.
+ *
+ * "2026-12-pay-after-e" and "2026-12-i" (24 December 2026) change one name and nothing about the card: the page of a
+ * person's cards is called "My cards" where the words said "Your cards". A new name inside the words is a new
+ * wording, as a new name for the app is. (The words for a card of one call only do not name that page, so
+ * `PAY_AFTER_CARD_ONCE_VERSION` stays.)
  */
-export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-d";
+export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-e";
 /**
  * The same words, for a card that is NOT saved: a phone app's tick box says "for this call only" when every place
  * in the person's cards is taken (`payAfterCardTickWords`). A wording of its own, and not one of
@@ -165,14 +170,14 @@ export const PAY_AFTER_CARD_VERSIONS: readonly string[] = [PAY_AFTER_CARD_VERSIO
  * The wordings that say a known card's first part is 75 minutes (plans/152, part 3). A request sent under an
  * earlier wording was told "the first 15 minutes", and keeps them, whatever its card.
  */
-export const KNOWN_CARD_SAID: readonly string[] = ["2026-12-pay-after-d", "2026-12-pay-after-d-once"];
+export const KNOWN_CARD_SAID: readonly string[] = ["2026-12-pay-after-d", "2026-12-pay-after-d-once", "2026-12-pay-after-e"];
 export const knownCardSaid = (version: string | null | undefined): boolean => version != null && KNOWN_CARD_SAID.includes(version);
 /**
  * The wording versions that say the card is saved in the person's account for their next calls
  * (plans/121-saved-cards.md; a call now since plans/151, part 5). Only a card typed under such a wording joins
- * "Your cards". A card typed under an earlier wording is a card of that one call, as its words said.
+ * "My cards". A card typed under an earlier wording is a card of that one call, as its words said.
  */
-export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h", "2026-12-pay-after-c", PAY_AFTER_CARD_VERSION];
+export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h", "2026-12-i", "2026-12-pay-after-c", "2026-12-pay-after-d", PAY_AFTER_CARD_VERSION];
 export const cardStaysInAccount = (version: string | null | undefined): boolean => version != null && CARD_STAYS_IN_ACCOUNT.includes(version);
 /**
  * The wording versions that say the card is kept until the call is over, so it
@@ -180,7 +185,7 @@ export const cardStaysInAccount = (version: string | null | undefined): boolean 
  * made under an earlier wording ("for this booking only", removed as soon as
  * the money is held) is still treated as its customer was told.
  */
-export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h"];
+export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h", "2026-12-i"];
 export const cardKeptForTheCall = (version: string | null | undefined): boolean => version != null && CARD_KEPT_FOR_THE_CALL.includes(version);
 /**
  * The wording versions that say what "End call now" costs a customer (plans/51-end-call-now.md): "If you end
@@ -189,7 +194,7 @@ export const cardKeptForTheCall = (version: string | null | undefined): boolean 
  * not in the call is free, and is charged as it was told: by the host's time, whoever ends the call.
  * (A member's booking has no card step of its own; it carries the version of the words its page showed.)
  */
-export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h"];
+export const WHOLE_BOOKING_SAID: readonly string[] = ["2026-11-d", "2026-12-e", "2026-12-f", "2026-12-g", "2026-12-h", "2026-12-i"];
 export const wholeBookingSaid = (version: string | null | undefined): boolean => version != null && WHOLE_BOOKING_SAID.includes(version);
 /*
  * "2026-11-c" (20 November 2026, the legal agreements, docs/legal/payment-terms.md, section 12) adds one sentence

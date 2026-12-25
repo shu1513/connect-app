@@ -1,5 +1,5 @@
 /**
- * Where Meta sends a person back after "Connect your Instagram". This address is registered with
+ * Where Meta sends a person back after "Connect my Instagram". This address is registered with
  * Meta. Whatever happens, a host ends on the Hosting page with a message. Someone with no host
  * profile ends in the photo part of the Account page, where they connect, with a sentence only
  * when something went wrong (plans/129-customers-connect-accounts.md).

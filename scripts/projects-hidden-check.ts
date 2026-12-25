@@ -265,7 +265,7 @@ async function main() {
       check("her past customer sees the project's box after the call, and no tip offer beside it (the Stripe test key must be set)", results.text.includes("data-project-ask") && !results.text.includes("data-tip-ask") && !results.text.includes("data-tip-link"), String(results.status));
       check("and can open the page that starts a contribution, and the form to report her post", (await page(newContribution(hana), cory)).status === 200 && (await page(`/report?post=${hana.postId}`, cory)).status === 200);
       const hosting = await page("/host", hana);
-      check("the host has \"Your project\" in her hosting settings, and her own project page", hosting.words.includes("Your project") && hosting.text.includes('href="/host/project"') && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/host/project/posts/${hana.postId}`, hana)).status === 200);
+      check("the host has \"My project\" in her hosting settings, and her own project page", hosting.words.includes("My project") && hosting.text.includes('href="/host/project"') && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/host/project/posts/${hana.postId}`, hana)).status === 200);
       check("the unsubscribe page names the diary", (await page("/unsubscribe?what=follows&token=x")).words.includes("or writes in their diary"));
     }
 
@@ -412,7 +412,7 @@ async function main() {
       const following = await page("/following", fay);
       check("the news is back for the follower", home.text.includes("data-diary-news") && home.words.includes(HANA_WORDS) && home.words.includes(OLGA_WORDS));
       check("she still has her diary tick for both hosts, as she left it before projects were switched off", [hana, olga].every((host) => diaryTick(following, host)?.fields.some(([name]) => name === "posts")) && (await followLine(hana)).tellPosts === true && (await followLine(olga)).tellPosts === true);
-      check("the host has \"Your project\" and her project page again, with her post and both pictures", (await page("/host", hana)).words.includes("Your project") && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/pictures/${waiting}`, hana)).status === 200);
+      check("the host has \"My project\" and her project page again, with her post and both pictures", (await page("/host", hana)).words.includes("My project") && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/pictures/${waiting}`, hana)).status === 200);
       check("the unsubscribe page names the diary again", (await page("/unsubscribe?what=follows&token=x")).words.includes("or writes in their diary"));
       check("nothing of the two projects was changed or deleted in the database: projects, posts, pictures and their files", (await stored()) === storedAtStart);
     }

@@ -38,7 +38,7 @@ export const FACE_WORDS = {
   notOpenYet: "The face check opens when the call's room opens, 5 minutes before the call starts. Please come back then.",
   done: "Done. You can enter your call now.",
   doneFromApp: `If you came here from the ${APP_NAME} app, close this page and go back to the app.`,
-  backToCall: "Back to your call",
+  backToCall: "Back to my call",
   noticeTitle: (draft: boolean) => `Face Check Notice${draft ? " (draft, not in force yet)" : ""}`,
   noticeOpen: "open it on its own page",
   /** The unticked box (decision 34). Without the tick no check is made. */

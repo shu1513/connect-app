@@ -46,7 +46,7 @@ const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you 
  * each with its answers; the calls that are coming and the requests this person sent; one calendar
  * with their calls, their own requests and, for a host, her dated notes and the times she is
  * keeping for one person; their member time; for a host her numbers ("Last 30 days": the graph,
- * "Share your link", the posts that brought requests) and the box for writing a post
+ * "Share my link", the posts that brought requests) and the box for writing a post
  * (plans/161-post-results.md, part 5); the hosts they follow; and suggested hosts. One page
  * for everyone; a host sees more on it. No diary, no project, no tip. Nothing about rating: that is
  * in the Calls place, beside each past call.
@@ -72,7 +72,7 @@ export default function HomePlace() {
   // Why the person was sent here, when something was switched off under their finger. Said once: gone when home is left.
   const sentHere = useHomeWord();
   useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
-  // "New from your hosts" keeps the cards it has while the page is read again every minute. Pulling the page down
+  // "New from my hosts" keeps the cards it has while the page is read again every minute. Pulling the page down
   // starts it afresh: once the pulled answer is in, the list gets a new key (plans/103-new-videos-as-posts.md, part 3).
   // A pull that brought no new answer (no connection) changes nothing: the cards already loaded stay.
   const [feedRound, setFeedRound] = useState(0);
@@ -165,7 +165,7 @@ export default function HomePlace() {
       ) : null}
       {liftSaid ? <Notice>{liftSaid}</Notice> : null}
       {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
-      {/* "Share your link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
+      {/* "Share my link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
@@ -184,7 +184,7 @@ export default function HomePlace() {
           24 December 2026). Above the people who wait for a time: it is about money, and it has a time to answer by. */}
       <RefundRows rows={home.refundRequests} onOpen={(call) => router.push({ pathname: "/results", params: { call } })} />
       {/* "4 people are waiting for a time with you", a row of its own (the founder, 24 December 2026): the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
-          Right under "Requests for you" (the founder, 24 December 2026): both are people who want a time with her. With no request it
+          Right under "Requests for me" (the founder, 24 December 2026): both are people who want a time with her. With no request it
           stands where they would, and there also while she has no calendar yet (plans/161, part 5). Nothing while nobody waits. */}
       {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
@@ -192,7 +192,7 @@ export default function HomePlace() {
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
       {home.calendar.shown ? (
         <Card>
-          <Heading>Your calendar</Heading>
+          <Heading>My calendar</Heading>
           <Calendar
             calls={home.calls}
             asks={home.calendar.asks}
@@ -212,7 +212,7 @@ export default function HomePlace() {
             allTimeCents={home.calendar.allTimeCents ?? 0}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
-            // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share your link" is under her numbers (plans/161, part 5).
+            // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5).
             findHost={!home.hosting?.shareUrl}
             // While a call is coming, days that hold nothing do not say "Nothing booked this week" (plans/141).
             callComing={home.next !== null}

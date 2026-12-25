@@ -29,7 +29,7 @@ import { markStraightIn, takeAskedHere } from "@/lib/straight-in";
  * proposed time is chosen. Which of these it is, is decided by what the server says about the request.
  *
  * One more thing it shows (plans/143-home-rows-say-what-they-are.md, rule C1): a request that waits for the host's
- * answer, when "Open" in "Your requests" on the home screen led here (the link says so: `open=1`). Who, when, how
+ * answer, when "Open" in "My requests" on the home screen led here (the link says so: `open=1`). Who, when, how
  * long, the price, "Pending", and under them "Cancel request" as small grey words, with the home screen's own
  * question. After cancelling the person is on the home screen. Only that link shows it: right after a request is
  * sent, and after the card step, this screen comes without the word and leads on exactly as before.

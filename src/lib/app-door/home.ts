@@ -52,7 +52,7 @@ import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
 
 /** One call, field by field. `about` is only ever there when the gathering attached it: for a call this person hosts that is not over. */
-export function callFor(call: ListedCall, /** Whether "You host this call" is said: only in a list of both kinds (21 December 2026). */ sayHosting = call.hosting, /** Who asks: for the mark of the customer's screen (plans/164). */ askerId: string | null = null): AppCall {
+export function callFor(call: ListedCall, /** Whether "I host this call" is said: only in a list of both kinds (21 December 2026). */ sayHosting = call.hosting, /** Who asks: for the mark of the customer's screen (plans/164). */ askerId: string | null = null): AppCall {
   return {
     sayHosting: call.hosting && sayHosting,
     id: call.id,
@@ -128,9 +128,9 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
-    // The full address is the one the website's "Share your link" gives (choice N2). The lines about visits to her page
+    // The full address is the one the website's "Share my link" gives (choice N2). The lines about visits to her page
     // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
-    // counting is off, and no members named while memberships are off for the apps, as with "Your member time".
+    // counting is off, and no members named while memberships are off for the apps, as with "My member time".
     hosting: home.hosts || callsPause
       ? {
           page: ownPage,
@@ -175,7 +175,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // project's money is counted in and never named, as in her totals on the earnings screen (earnings-shown.ts).
       allTimeCents: home.earnedAllTimeCents,
     },
-    // "Upcoming calls" and "Your requests", as on the website's home page (plans/141), field by field.
+    // "Upcoming calls" and "My requests", as on the website's home page (plans/141), field by field.
     upcoming: {
       title: HOME_LIST_WORDS.upcoming,
       open: HOME_LIST_WORDS.open,
@@ -254,7 +254,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
         })),
     },
-    // "Your member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking
+    // "My member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking
     // is offered only where the app's own host page offers one (rules.ts, mayInApp): with "use only", not from a month
     // whose money is only held, because the first booking from it takes the payment.
     memberTime:
@@ -283,7 +283,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         };
       }),
     },
-    // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
+    // "New from my hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
     // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
     feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts),
     ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle) : null } : {}),

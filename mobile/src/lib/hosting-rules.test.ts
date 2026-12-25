@@ -48,7 +48,7 @@ describe("the server's answer for the Hosting screens", () => {
   });
   it("is taken with a host's accounts, each with its sentence and its buttons", () => {
     const accounts = {
-      title: "Your social media accounts",
+      title: "My social media accounts",
       intro: "…",
       elsewhere: [],
       list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed. It is shown on your page."]], remove: "Remove", heading: null, asHeading: null }],
@@ -113,7 +113,7 @@ describe("the form", () => {
     expect(isHosting(withFees(null))).toBe(false);
   });
   it("a host's answer may carry the change of country, whole or not at all", () => {
-    const change = { open: "Change my country", hint: "…", choose: "Choose your country", button: "Change my country", sure: "Change your country?", countries: [{ value: "CA", label: "Canada" }] };
+    const change = { open: "Change my country", hint: "…", choose: "Choose my country", button: "Change my country", sure: "Change your country?", countries: [{ value: "CA", label: "Canada" }] };
     expect(isHosting(hosting({ profile: { ...profile, countryChange: change, countryFixed: "(to change it, write to support)" } }))).toBe(true);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: null } }))).toBe(true);
     // (A server older than the change sends neither.)
@@ -159,13 +159,13 @@ describe("the form", () => {
 
 describe("a host's photo", () => {
   const photo = {
-    title: "Your photo",
+    title: "My photo",
     locked: null,
     intro: "…",
     id: null,
     from: ["You have no photo yet."],
     consent: { title: "Before your photo is checked", words: "…", agree: "I agree", no: "Not now" },
-    upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from your pictures", fromCamera: "Take a picture" },
+    upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from my pictures", fromCamera: "Take a picture" },
     instagram: null,
     remove: null,
     after: null,
@@ -250,12 +250,12 @@ describe("a host's photo", () => {
 
 describe("the payout account at Stripe", () => {
   it("the answer is taken when it is whole, with or without a button and a second sentence", () => {
-    expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update your payout details at Stripe" })).toBe(true);
+    expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" })).toBe(true);
     expect(isPayouts({ title: "Getting paid", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", paused: "Your account is paused.", button: null })).toBe(true);
     for (const broken of [null, {}, { title: "x", words: "", lastKnown: null, paused: null, button: null }, { title: "x", words: "y", paused: null, button: null }, { title: "x", words: "y", lastKnown: null, button: null }, { title: "x", words: "y", lastKnown: null, paused: null, button: 3 }]) expect(isPayouts(broken)).toBe(false);
   });
   it("the answer may list the payout accounts a host had before she moved, each whole", () => {
-    const answer = { title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update your payout details at Stripe" };
+    const answer = { title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" };
     expect(isPayouts({ ...answer, earlier: [] })).toBe(true);
     expect(isPayouts({ ...answer, earlier: [{ id: "c1", words: "Your earlier payout account, for the United Kingdom, stays open.", button: "Update its bank details at Stripe" }] })).toBe(true);
     for (const broken of ["c1", [{ id: "c1", words: "x" }], [{ id: 1, words: "x", button: "y" }], [null]]) expect(isPayouts({ ...answer, earlier: broken })).toBe(false);

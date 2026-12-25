@@ -1,12 +1,12 @@
 /**
- * "People you talked with" (first called "Your customers") on a host's page "Insights" (plans/161-post-results.md, part 7; the founder, 23 December 2026):
+ * "People I talked with" (first called "My customers") on a host's page "Insights" (plans/161-post-results.md, part 7; the founder, 23 December 2026):
  * the people she earned from or talked with in the graph's 30 days, each with what she earned from them, how long
  * the two talked and in how many calls. One list; the page puts it in one of two orders.
  *
  * The numbers are the line over the graph taken apart by person (`earnedByCustomer`): her share after the fees,
  * of everything that person's payments brought her in those days, and the time together written down with each
  * charge. Nothing new is kept for it. Never a closed account or someone with a block between the two, in either
- * direction: such a person is left out before anything about them is returned, as on "People you have talked to".
+ * direction: such a person is left out before anything about them is returned, as on "People I have talked to".
  *
  * Only ever asked for the signed-in person herself: nothing in an address chooses a host.
  */
@@ -25,7 +25,7 @@ export type InsightsCustomer = {
   /** Her member right now. */
   member: boolean;
   /**
-   * The picture she is handed for this person, by the rule of "People you have talked to" (plans/139, rule 1): a
+   * The picture she is handed for this person, by the rule of "People I have talked to" (plans/139, rule 1): a
    * customer's by the rule of the photo's own address, a host's while their page is open to everyone. Null with
    * none: the page shows the first letter of the name then.
    */

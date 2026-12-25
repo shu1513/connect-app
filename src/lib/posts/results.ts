@@ -87,7 +87,7 @@ export type PostResults = {
    * followers. The row of two choices is only there when this is.
    */
   most: ResultPost[] | null;
-  /** The handle of her page while it is open to everyone (approved and not hidden): what "Share your link" shares. Null otherwise. */
+  /** The handle of her page while it is open to everyone (approved and not hidden): what "Share my link" shares. Null otherwise. */
   handle: string | null;
 };
 

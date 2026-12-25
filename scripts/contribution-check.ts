@@ -1503,7 +1503,7 @@ async function main() {
     const rejected = await PM(lateHold.paymentId);
     check("a hold that arrives after the card step's time is not accepted, but it is kept that a hold was there: once it is let go, its contributor is told so", rejected.status === "given_up" && rejected.endedHow === "card_step" && rejected.authorisedAt !== null && (await intentOf(lateHold.paymentId)).status === "canceled" && (await mail(lateHold.giver, "Nothing was charged")).length === 1, { status: rejected.status, endedHow: rejected.endedHow, authorisedAt: rejected.authorisedAt });
 
-    // "Projects you support" keeps a contribution that ended after a month that was never paid.
+    // "Projects I support" keeps a contribution that ended after a month that was never paid.
     const history = await held(host, { kind: "monthly", amountCents: 1000 });
     const hFirst = (await CO(history.contributionId)).firstHoldAt!;
     await C.takePayment(history.paymentId, (await PM(history.paymentId)).takeAt!);

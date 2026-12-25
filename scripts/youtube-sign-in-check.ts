@@ -1,5 +1,5 @@
 /**
- * Testing tool: "Connect your YouTube" (plans/104-connect-your-youtube.md), against a database made for checking.
+ * Testing tool: "Connect my YouTube" (plans/104-connect-your-youtube.md), against a database made for checking.
  * Google is pretended: nothing here asks Google.
  *
  * What it proves. Switched off, nothing is asked and nothing saved. The return is stopped by Connect's own checks
@@ -368,7 +368,7 @@ async function main() {
         const to = new URL(pressed.headers.get("location") ?? "about:blank");
         const kept = pressed.headers.getSetCookie().find((line) => line.startsWith(`${Y.YOUTUBE_COOKIE}=`)) ?? "";
         check(
-          "pressing \"Connect your YouTube\": she is sent to Google with our return address, the one permission and a fresh value, and nothing secret in the address",
+          "pressing \"Connect my YouTube\": she is sent to Google with our return address, the one permission and a fresh value, and nothing secret in the address",
           to.origin + to.pathname === "https://accounts.google.com/o/oauth2/v2/auth" && to.searchParams.get("redirect_uri") === `${APP}${Y.YOUTUBE_RETURN_PATH}` && to.searchParams.get("scope") === Y.YOUTUBE_SCOPE && to.searchParams.get("response_type") === "code" && (to.searchParams.get("state") ?? "").length >= 20 && Boolean(to.searchParams.get("client_id")) && !to.searchParams.has("client_secret"),
           `${pressed.status} ${to.origin}${to.pathname} return: ${to.searchParams.get("redirect_uri")}`,
         );

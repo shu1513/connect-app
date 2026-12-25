@@ -677,12 +677,12 @@ async function main() {
       const said = "approve" in door ? door.approve : undefined;
       check(
         "asked again, the website and the app are still handed which card in words, one button to approve, and the way to the card form",
-        "clientSecret" in door && door.clientSecret === marked.client_secret && said?.paymentMethodId === saved && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with your bank" && said.otherCard === "Use a different card",
+        "clientSecret" in door && door.clientSecret === marked.client_secret && said?.paymentMethodId === saved && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with my bank" && said.otherCard === "Use a different card",
         JSON.stringify(said),
       );
       check("of the card, nothing but its brand and last 4 digits: no number, no month, no year", !/[0-9]{5,}/.test(JSON.stringify(said).replace(saved, "")) && !JSON.stringify(door).includes("exp_"));
 
-      // The press on "Approve with your bank", as far as a script can go: the same hold is confirmed with the saved
+      // The press on "Approve with my bank", as far as a script can go: the same hold is confirmed with the saved
       // card, the customer being there. Stripe then waits for the bank's own step, which only a person can take.
       const begun = await stripe().paymentIntents.confirm(marked.id, { payment_method: saved, return_url: "https://example.com/return" });
       await syncHold((await own()).id, new Date());

@@ -12,14 +12,14 @@ const saidAfterUnlinkSource = source("src/lib/calendar/connections.ts");
 
 describe("the account page, as the website and the app both say it", () => {
   it("the sentences the website's account page has always shown, to the letter", () => {
-    expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["Your account", "Your details", "Your name", "Time zone", "Save"]);
+    expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["My account", "My details", "Name", "Time zone", "Save"]);
     expect(emailWords("hana@example.test", "support@connect.example")).toBe("Email: hana@example.test. To change your email address, write to support@connect.example.");
     expect([ACCOUNT_WORDS.saved, ACCOUNT_WORDS.nameWrong, ACCOUNT_WORDS.zoneWrong]).toEqual(["Your details were saved.", "Your name must be 2 to 50 characters long.", "Please choose your time zone from the list."]);
-    expect(ACCOUNT_WORDS.ratingsTitle).toBe("Your ratings");
+    expect(ACCOUNT_WORDS.ratingsTitle).toBe("My ratings");
     // One line since 21 December 2026 (less to read).
     expect(ACCOUNT_WORDS.ratings).toBe("From recent ratings of up to about 50 people.");
     expect([ACCOUNT_WORDS.asHost, ACCOUNT_WORDS.asCustomer, ACCOUNT_WORDS.notEnough]).toEqual(["As a host:", "As a customer:", "not enough ratings yet"]);
-    expect([ACCOUNT_WORDS.idTitle, ACCOUNT_WORDS.idConfirmed, ACCOUNT_WORDS.idNot, ACCOUNT_WORDS.idButton]).toEqual(["Your ID", "Confirmed.", "Not confirmed.", "Confirm your ID"]);
+    expect([ACCOUNT_WORDS.idTitle, ACCOUNT_WORDS.idConfirmed, ACCOUNT_WORDS.idNot, ACCOUNT_WORDS.idButton]).toEqual(["My ID", "Confirmed.", "Not confirmed.", "Confirm my ID"]);
     // Nothing more about the ID, no paragraph under "Notifications", and nothing for an empty list of blocked people (21 December 2026).
     for (const gone of ["idWhy", "idSmall", "notices", "blockedNone", "remindersAlso"]) expect(Object.keys(ACCOUNT_WORDS), gone).not.toContain(gone);
     expect([ACCOUNT_WORDS.passwordTitle, ACCOUNT_WORDS.passwordCurrent, ACCOUNT_WORDS.passwordNew, ACCOUNT_WORDS.passwordButton]).toEqual(["Password", "Current password", "New password (at least 12 characters)", "Change password"]);
@@ -28,7 +28,7 @@ describe("the account page, as the website and the app both say it", () => {
     expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me a reminder before my calls", "Your notification choice was saved."]);
     // The second switch (plans/145-calls-in-your-own-calendar, part 1).
     expect(ACCOUNT_WORDS.calendar).toBe("Email me calendar invitations for my calls");
-    expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Unblock", "Unblocked. You can have calls with each other again."]);
+    expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People I have blocked", "Unblock", "Unblocked. You can have calls with each other again."]);
     expect(say(ACCOUNT_WORDS.close, { supportEmail: "support@connect.example" }, "en")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
   });
@@ -96,8 +96,8 @@ describe("the account page, as the website and the app both say it", () => {
     for (const key of ["saidNo", "notConnected"]) expect(connecting, key).toContain(`words.${key}`);
   });
 
-  it("\"Your calendar\" (plans/145, part 3): a button, a line with \"Unlink\", and no sentence that explains", () => {
-    expect(ACCOUNT_WORDS.yourCalendarTitle).toBe("Your calendar");
+  it("\"My calendar\" (plans/145, part 3): a button, a line with \"Unlink\", and no sentence that explains", () => {
+    expect(ACCOUNT_WORDS.yourCalendarTitle).toBe("My calendar");
     expect(ACCOUNT_WORDS.calendarConnect).toBe("Connect Google Calendar");
     expect(ACCOUNT_WORDS.calendarConnected).toBe("Connected to Google Calendar.");
     expect(ACCOUNT_WORDS.calendarUnlink).toBe("Unlink");
@@ -141,7 +141,7 @@ describe("the account page, as the website and the app both say it", () => {
   it("the website's own lists of contributions and tips, and its switch for followed hosts, are said by the website only", () => {
     const page = source("src/app/account/page.tsx");
     // In a file of their own, which the app's door does not read (the test below).
-    expect([ACCOUNT_WEB_WORDS.projectsTitle, ACCOUNT_WEB_WORDS.tipsTitle, ACCOUNT_WEB_WORDS.followEmails]).toEqual(["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it"]);
+    expect([ACCOUNT_WEB_WORDS.projectsTitle, ACCOUNT_WEB_WORDS.tipsTitle, ACCOUNT_WEB_WORDS.followEmails]).toEqual(["Projects I support", "Tips I gave", "Email me about hosts I follow, where I asked for it"]);
     expect(say(ACCOUNT_WEB_WORDS.noPassword, { service: "Google", forgot: "Forgot password" }, "en")).toBe('You sign in with Google, so there is no password here. To add one, sign out and use "Forgot password" on the sign-in page.');
     expect(page).toContain('const web = words(language, "account-web");');
     for (const key of Object.keys(ACCOUNT_WEB_WORDS)) expect(page, key).toContain(key.startsWith("membership") && key !== "membershipsTitle" && key !== "membershipsLead" ? `"${key}"` : `web.${key}`);

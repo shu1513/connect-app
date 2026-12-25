@@ -199,7 +199,7 @@ async function main() {
       const c = await collectedThenLost(seeded, seededCustomer);
       await pass(new Date(), c.disputeId);
       const debt = await debtOf(c.disputeId);
-      console.log(`Made: a lost dispute whose share (${debt?.amountCents} cents) is taken back from host@test.local from ${debt?.dueAt!.toISOString()}: /disputes/${c.disputeId}, and "Your earnings" on /host.`);
+      console.log(`Made: a lost dispute whose share (${debt?.amountCents} cents) is taken back from host@test.local from ${debt?.dueAt!.toISOString()}: /disputes/${c.disputeId}, and "My earnings" on /host.`);
     } else {
       const calls = await db.select({ id: schema.calls.id }).from(schema.calls).where(and(eq(schema.calls.hostId, seeded.id), like(schema.calls.roomName, "takebackcheck-%")));
       for (const call of calls) {

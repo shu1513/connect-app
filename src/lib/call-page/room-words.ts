@@ -195,6 +195,6 @@ export const APP_ROOM_WORDS = {
   chatWrite: "Write a message",
   chatSend: "Send",
   chatClose: "Close",
-  chatYou: "You",
+  chatYou: "Me",
   chatNotSent: "Your message could not be sent. Please try again.",
 } as const;

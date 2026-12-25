@@ -201,7 +201,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
       const sent = await page("/host", host.jar);
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
-      check("with the profile sent, the list says that a proven account is what the page waits for", sent.words.includes("2. Prove one Instagram, TikTok or YouTube account. Your social media accounts") && sent.words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."));
+      check("with the profile sent, the list says that a proven account is what the page waits for", sent.words.includes("2. Prove one Instagram, TikTok or YouTube account. My social media accounts") && sent.words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."));
       check("a free host is not asked to set up payouts", !sent.words.includes("Set up payouts, so you can be paid for calls."));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
@@ -235,11 +235,11 @@ async function main() {
       await calendar.saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [15, 30], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       for (const weekday of [1, 2, 3, 4, 5, 6, 7]) await calendar.addWeeklyHours(host.id, { weekday, from: "00:00", to: "00:00" });
       const ready = await page("/host", host.jar);
-      // The address in full, as "Share your link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.
+      // The address in full, as "Share my link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       check(
         "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to share it and no line about bios under it",
-        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share your link`) && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
+        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share my link`) && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
       );
     }
 
@@ -271,7 +271,7 @@ async function main() {
       check("the sign-up page names the host and shows the chosen time", signupPage.words.includes(`Sign up to book a call with Jo Journey ${RUN}`) && signupPage.text.includes("data-chosen-time") && /<time[^>]*datetime="([^"]*)"/i.exec(signupPage.text)?.[1] === slot.toISOString());
       check("and the sign-up page's \"Log in\" link carries it back", linksOf(signupPage.text).includes(login));
       const plain = await page("/signup");
-      check("a sign-up page with no host to go to is as before", plain.words.includes("Create your account") && !plain.text.includes("data-chosen-time"));
+      check("a sign-up page with no host to go to is as before", plain.words.includes("Create my account") && !plain.text.includes("data-chosen-time"));
       check("a sign-up page told to go to another site afterwards drops that", linksOf((await page("/signup?next=https%3A%2F%2Fevil.example%2Fx")).text).includes("/login"));
     }
     const customer = await signUp("customer", chosen);
@@ -302,7 +302,7 @@ async function main() {
       check("the request is waiting for the host", booking.stage === "waiting");
       const hostHome = await page("/", host.jar);
       // (No sentence that counts the requests any more, plans/143: the request itself is right under the heading.)
-      check("the host's home page shows the request under \"Requests for you\"", hostHome.words.includes("Requests for you") && hostHome.words.includes(customer.name));
+      check("the host's home page shows the request under \"Requests for me\"", hostHome.words.includes("Requests for me") && hostHome.words.includes(customer.name));
       const requests = await page("/host/requests", host.jar);
       check("the host sees who asks, and the note that came with the request", requests.words.includes(customer.name) && requests.words.includes(`Hello from run ${RUN}`));
       // (plans/140-fewer-emails-about-calls.md: no email says that a request was sent; the page after asking says it.)
@@ -339,7 +339,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, host.id));
       const customerContacts = await page("/contacts", customer.jar);
       const hostContacts = await page("/contacts", host.jar);
-      check("each is now in the other's \"People you have talked to\"", customerContacts.words.includes(`Jo Journey ${RUN}`) && hostContacts.words.includes(customer.name));
+      check("each is now in the other's \"People I have talked to\"", customerContacts.words.includes(`Jo Journey ${RUN}`) && hostContacts.words.includes(customer.name));
     }
 
     // ----------------------------------------------------------------------

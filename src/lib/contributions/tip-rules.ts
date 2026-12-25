@@ -179,7 +179,7 @@ export const mayTip = (facts: TipFacts): boolean => whyNoTip(facts) === null;
 /** Said for everything about the call and the two people that stands in the way: from here they all look the same. */
 export const NO_TIP = "A tip cannot be given for this call at the moment.";
 export const TIPS_OFF = "Tips are not open at the moment.";
-export const TIP_THERE = 'There is already a tip for this call. You find it on "Your account", under "Tips you gave".';
+export const TIP_THERE = 'There is already a tip for this call. You find it on "My account", under "Tips I gave".';
 
 /** Why a tip is refused, in words for the customer. The page before paying and the start of a tip say the same. */
 export function refusal(why: NonNullable<ReturnType<typeof whyNoTip>>): string {

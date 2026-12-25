@@ -139,7 +139,7 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
                   Messages{unread > 0 ? ` (${unread})` : ""}
                 </Link>
                 <Link href="/account" className={warm.navLink}>
-                  Your account
+                  My account
                 </Link>
                 {admin && (
                   <Link href="/admin" className={warm.navLink}>

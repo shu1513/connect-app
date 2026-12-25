@@ -12,7 +12,7 @@ import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, TextLink
 import { Sentence } from "@/ui/sentence";
 
 /**
- * "Delete your account" (plans/45-phone-apps/19-deleting-your-account.md): what will happen, to
+ * "Delete my account" (plans/45-phone-apps/19-deleting-your-account.md): what will happen, to
  * read first; then the tick, the password, and the press. For good: there is no way back.
  *
  * Every sentence is the server's, read afresh each time the screen is opened. The app sends the
@@ -27,7 +27,7 @@ import { Sentence } from "@/ui/sentence";
  *   for exactly that, and the opening question is asked, which says who is signed in now.
  *
  * Open to someone at the "18 and terms" step too: a person who came back only to delete does not
- * have to accept new terms first. The two ways on (to a membership, to "Your earnings") are only
+ * have to accept new terms first. The two ways on (to a membership, to "My earnings") are only
  * drawn for someone who has the rest of the app.
  */
 export default function DeleteAccountScreen() {
