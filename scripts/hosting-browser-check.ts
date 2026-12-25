@@ -191,12 +191,18 @@ async function main() {
       const missed: string[] = [];
       for (const jump of jumps) {
         await inPage(`document.querySelector('[data-jump-links] a[href="${jump.href}"]').click()`);
-        await pause(300);
         // Landed: the section's top stands at the top of the window, or as near to it as the end of the page lets it come.
-        const at = await inPage<{ hash: string; top: number; inner: number; atEnd: boolean }>(
-          `(() => { const top = document.getElementById(${JSON.stringify(jump.href.slice(1))}).getBoundingClientRect().top; return { hash: location.hash, top, inner: window.innerHeight, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 }; })()`,
-        );
-        if (!(at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd))) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
+        // (Looked at again for up to three seconds: the page's own script moves the page, and on a busy computer that can take longer than one look.)
+        let at = { hash: "", top: 0, inner: 0, atEnd: false };
+        let landed = false;
+        for (let look = 0; look < 10 && !landed; look++) {
+          await pause(300);
+          at = await inPage<{ hash: string; top: number; inner: number; atEnd: boolean }>(
+            `(() => { const top = document.getElementById(${JSON.stringify(jump.href.slice(1))}).getBoundingClientRect().top; return { hash: location.hash, top, inner: window.innerHeight, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 }; })()`,
+          );
+          landed = at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd);
+        }
+        if (!landed) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
       }
       check("a press on each link lands on its section", missed.length === 0, missed.join("; "));
       // Two things have no link on purpose: they stand right under the row. Anything else without one would be a section the row forgot.
@@ -437,6 +443,16 @@ async function main() {
         await pause(300);
         const landed = await inPage<{ days: string; top: number }>(`({ days: document.querySelector("[data-hours-days]").dataset.hoursDays, top: document.querySelector("[data-hours-window]").scrollTop })`);
         check("she lands on the date of the most wanted hour she can open, with that hour in sight (2 PM, an hour above it)", landed.days.split(",").includes(tomorrow) && Math.abs(landed.top - 13 * HOUR) <= 2, `${landed.days} scrolled to ${landed.top}`);
+        // The window's own scroll bar. Where it only shows while she scrolls (a Mac with a trackpad), it is drawn over the
+        // page and takes a press of the mouse: the last day must end clear of it. (Found on Friday, 25 December 2026,
+        // when "tomorrow" was the week's last day: the press on its plain number below moved the calendar by a page.)
+        await inPage(`(() => { const hours = document.querySelector("[data-hours-window]"); hours.scrollTop += 1; hours.scrollTop -= 1; })()`);
+        await pause(100);
+        const farEdge = await inPage<string>(`(() => { const hours = document.querySelector("[data-hours-window]"); const last = [...hours.querySelectorAll("[data-hours-column]")].at(-1).getBoundingClientRect(); const under = document.elementFromPoint(last.right - 1, hours.getBoundingClientRect().top + 60); return under === hours ? "the scroll bar" : under && hours.contains(under) ? "the day" : "something else"; })()`);
+        check("the calendar's scroll bar does not lie over the last day: a press at that day's far edge is the day's", farEdge === "the day", farEdge);
+        // (The room itself too, measured: on a computer whose scroll bar is always drawn, or once the bar has faded, the look above finds nothing.)
+        const barRoom = await inPage<number[]>(`(() => { const hours = document.querySelector("[data-hours-window]"); return [hours, hours.previousElementSibling].map((box) => parseFloat(getComputedStyle(box).paddingInlineEnd)); })()`);
+        check("the window of hours and the row of day names keep the same room at their far side, wider than such a scroll bar (17 dots)", barRoom.length === 2 && barRoom[0] >= 17 && barRoom[0] === barRoom[1], barRoom.join(" / "));
         const two = await spotOf(tomorrow, "14:3");
         const three = await spotOf(tomorrow, "15:3");
         const four = await spotOf(tomorrow, "16:1");
