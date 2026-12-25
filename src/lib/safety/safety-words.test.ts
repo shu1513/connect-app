@@ -444,6 +444,15 @@ describe("a reader of another language reads the same things in their own order"
     expect(blockWhatWebSaid(web, byName("Maya"), "host")).toBe("Mitgliedschaft und monatlicher Beitrag enden. Maya erfährt es nicht; Anrufe mit Maya gelten als von Ihnen abgesagt.");
   });
 
+  it("the website's box in a conversation: a stand-in for a name that cannot be read follows each sentence", () => {
+    // The page hands "this person" over as a function of the language, as the door does, never as fixed English.
+    const nobody = byName((inside: string) => (inside === "de" ? "diese Person" : "this person"));
+    expect(blockWhatWebSaid(web, nobody, "host")).toBe("Mitgliedschaft und monatlicher Beitrag enden. diese Person erfährt es nicht; Anrufe mit diese Person gelten als von Ihnen abgesagt.");
+    // A sentence that still waits in English keeps the English stand-in, and reads to the letter as before.
+    expect(blockWhatWebSaid({ web: BLOCK_WEB_TERMS, language: "de" }, nobody, "host")).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName("this person"), "host"));
+    expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, nobody, "customer")).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName("this person"), "customer"));
+  });
+
   it("the face check", () => {
     expect([faceTriesSaid(face, 2), faceFailedSaid(face, 1), faceFailedSaid(face, 2)]).toEqual(["Noch 2 von 3 Versuchen", "Noch 1 Versuch. Bitte noch einmal.", "Noch 2 Versuche. Bitte noch einmal."]);
     expect(faceNoTriesSaid(face, "help@example.test")).toBe("Schreiben Sie an help@example.test: die Prüfung ist 3 Mal gescheitert.");

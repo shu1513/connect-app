@@ -397,7 +397,8 @@ for it is gone from the code.
 - "1 minute" where "1 minutes" stood, for a member's time.
 - "paid from the membership, up to " ends there where "up to null" stood (nothing hands it a missing
   amount today).
-- A number from 1,000 in the new counted sentences of a host's membership is written with a comma.
+- A number from 1,000 in the new counted sentences of a host's membership, and in the delete page's two
+  counts ("your 1,000 members", "1,000 requests that are waiting are ended."), is written with a comma.
 - For exactly one minute of member time, two sentences of agreed wording read "this 1 minute" and
   "is used" (see Astra's read, below). No recorded version changed.
 
@@ -481,6 +482,17 @@ states; on the iPhone a host's page with the member box, the report form and a h
 Android a host's membership, the Account page's "Delete my account" and the delete screen. Every
 sentence of these pieces comes through its group; what is not marked is a name, an amount or a moment
 the device writes.
+
+**How round two went in.** As four pull requests cut by script from the one tested tree (669 deleting,
+a paused account and the "stop these emails" page; then a host's membership; a member's booking;
+reports, blocks and the join), each green by itself, the last with exactly the tested tree plus the
+fixes below. A helper read each whole, every file, old against new, because CodeRabbit allows about
+one reading an hour. Three found no fault. The fourth found one that shows only once a language is
+translated: the website's "Block" link in a conversation with someone whose name cannot be read
+handed the box a fixed English "this person", so a German reader would have got it inside German
+sentences. The link takes the stand-in as the door already does, said in the language of each
+sentence. Small leftovers the readers named are gone too: three unused names, and two line ranges in
+lawyer point 55 that stopped one sentence short.
 
 **For the lawyer:** points 55 to 61 of section 116 (`member-book-terms` with `member-time-terms`;
 `host-membership-terms`; `report-terms`; `block-terms` with `block-web-terms`; `face-check-terms`;

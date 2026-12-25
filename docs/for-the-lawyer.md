@@ -7488,12 +7488,12 @@ nobody but the founder can see any of it):**
   wording has its own version. If a person reads the recorded wording in a translation and
   ticks, which text did they agree to?
 - 55. A member's booking (piece 4c). Group `member-book-terms` (12 sentences,
-  `src/lib/membership/book-sentences.ts`, lines 80 to 99): what pressing "Book" does with
+  `src/lib/membership/book-sentences.ts`, lines 80 to 100): what pressing "Book" does with
   member time (booked at once, the month's first booking takes the held payment, what is
   used), the "End call now" rule, the four cancelling rules with their times, what happens
   when the month ends, and a booking that waits for its month's payment. Group
   `member-time-terms` (22 sentences, `src/lib/membership/time-sentences.ts`, lines 119 to
-  154): what an invitation costs, the held month, unused time, what each part of a call
+  155): what an invitation costs, the held month, unused time, what each part of a call
   with member time and the rest by card costs and what cancelling it does, and what
   cancelling did. No recorded version changed. The same two questions as for point 43.
 - 56. A host's own membership (piece 4d), group `host-membership-terms` (47 sentences,

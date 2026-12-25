@@ -41,7 +41,7 @@ export const ENGLISH_BLOCK: BlockSaid = { own: BLOCKING_WORDS, terms: BLOCK_TERM
 export type Named = { name: NameIn; first: NameIn };
 
 /** A person whose name can be shown: the same wherever it stands. */
-export const byName = (name: string): Named => ({ name, first: name });
+export const byName = (name: NameIn): Named => ({ name, first: name });
 
 /**
  * A sentence with the other person in it. A name is what it is; a stand-in ("this customer") is handed over as a
