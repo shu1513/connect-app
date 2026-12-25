@@ -96,7 +96,9 @@ export function formWords(said: BookSaid) {
  * not said twice on one screen.
  */
 export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false, said: BookSaid = ENGLISH_BOOK): string {
-  return paid && (cancelPassed || freeCancelMinutes > 0) ? said.book.what : said.book.whatFreeCancel;
+  // The promise about cancelling is one of the sentences a person agrees to: it is said once, among the card terms
+  // (plans/171, piece 2g), and joined on here, so that a round of translating that leaves those out leaves it out too.
+  return paid && (cancelPassed || freeCancelMinutes > 0) ? said.book.what : say(said.terms.row, { before: said.book.what, next: said.terms.cancelAnyTime }, said.language);
 }
 
 /**

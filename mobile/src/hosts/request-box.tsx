@@ -10,7 +10,7 @@ import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary
 import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
-import { useLanguage, useWords, wordsNow } from "@/lib/language";
+import { languageNow, useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
@@ -81,6 +81,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   const draft = useRef<string | null>(null);
   /** The terms the box showed last (price, cancelling rule, wording, time): a request begun on others is not gone on with. */
   const shownTerms = useRef<string | null>(null);
+  const shownIn = useRef<string | null>(null);
   // Stripe could not be set up for the card field: said, with a way to try again.
   const [fieldFailed, setFieldFailed] = useState(false);
   const [fieldTries, setFieldTries] = useState(0);
@@ -112,8 +113,12 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
               `now ${answer.data.seen.price} ${nowBox(answer.data)?.version ?? ""} ${answer.data.price} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
-        if (draft.current && terms !== shownTerms.current) draft.current = null;
+        // A change of language alone changes the words of the price line, not the terms (plans/171, piece 2g): the
+        // request begun here stays. The server still checks what it is handed back (`seen`).
+        const saidIn = languageNow();
+        if (draft.current && terms !== shownTerms.current && saidIn === shownIn.current) draft.current = null;
         shownTerms.current = terms;
+        shownIn.current = saidIn;
         if (!draft.current) key.current = answer.data.requestKey;
       }
       setSummary(answer.data);

@@ -72,6 +72,8 @@ describe("the request box, in English as before", () => {
     expect(whatIsAskedFor(true, 0, true)).toBe("A live, private one-on-one video call. It is not recorded.");
     expect(whatIsAskedFor(true, 0)).toBe("A live, private one-on-one video call. It is not recorded. You can cancel for free any time before the call starts.");
     expect(whatIsAskedFor(false, 1440)).toBe("A live, private one-on-one video call. It is not recorded. You can cancel for free any time before the call starts.");
+    // The promise about cancelling is the card terms' own sentence: a round that translates the box and leaves the card terms out leaves it English.
+    expect(whatIsAskedFor(true, 0, false, { ...ENGLISH_BOOK, book: { ...ENGLISH_BOOK.book, what: "Ein Anruf." } })).toBe("Ein Anruf. You can cancel for free any time before the call starts.");
     expect(BOOKING_WORDS).toMatchObject({ pageTitle: "Call with a host", otherTimes: "← Other times", when: "When", priceLabel: "Price" });
   });
 

@@ -454,3 +454,55 @@ Three points; one taken:
 page's change line by line after Astra. Nothing further to change.
 
 No new point for the lawyer in this piece.
+
+### Piece 2g: the request box (24 December 2026)
+
+Kenji picks a time on Maya's page and the request box opens under it. After the next "translate" he reads
+in Japanese: "Request a call with Maya", the price line ("$50.00 for 30 minutes"), "A live, private
+one-on-one video call. It is not recorded.", "Message to Maya", "My card" and the card's labels, "Full
+details", "Request to book", what stands in the box's place when a time cannot be asked for, what the
+form says while it sends and when a press fails, "One thing first", and "Your request was sent." 79
+sentences in the new area `booking`; the apps say it too.
+
+**The card wording is an area of its own, `card-terms`** (29 sentences, only the server says it; the apps
+get them from the door). It holds only what a person AGREES to by pressing the button: what is held and
+when, when it is charged, what cancelling costs, "End call now", the day to put a card right, that the
+card stays in the account, more time, the 14 days. All of it is the wording recorded as version
+"2026-12-i"; no version and no list of versions changed. **A round of translating can leave this one area
+out**, and the sentences then stay English beside a translated screen. Whether they may be translated
+before the lawyer has read them is the founder's to decide (asked; the lawyer's file, section 116, points
+20 and 21).
+
+**What stays English on these screens, on purpose:**
+
+- All 108 sentences in every language, until the founder says "translate".
+- What booking refuses with, Stripe's own messages, a saved card's label: piece 2h.
+- The request's own page after it is sent: piece 2i. "Call now": piece 2j. Member time: part 4.
+  "Choose new time": part 3.
+- "Free" as the price of a call that costs nothing, and "Before your first free call", are left as found:
+  they clash with the founder's rule "never free for a call", and changing them is his decision. Today no
+  host can offer a call at no price, so nobody reads them.
+
+**Checked:** 216 test files with 3,173 tests on the website (one picture test of another part runs out of time when the Mac is busy and passes alone), 43 suites with 632 tests in the apps; types and
+lint; the full build; the apps' export; on the private database `app-booking-check` and `language-check`,
+"All checks passed". Looked at with the marks on, in German: the box on the website and on the Android
+test phone (every sentence between the marks, "Nothing is charged now." in bold inside its sentence), a
+request sent from the phone with Stripe's test card, and Home with that request on both phones. On the
+website's test browser Stripe's card form did not load, so the card step was looked at on the phone only.
+
+**Astra's read of piece 2g (GPT-6.3 Astra, high).** It compared 12,576 forms of the door's answer and of
+the website's box, 96 forms of the card paragraph and all 356 lengths with the English before: no
+difference; the consent version and what is charged are unchanged. Three points; two taken:
+
+1. *Taken:* the app decided whether an unfinished request may be tried again by comparing the price line
+   as shown. A change of language changes that line's words, and the app would have begun a second
+   request. A change of language alone now keeps the request begun.
+2. *Taken:* "You can cancel for free any time before the call starts." stood once more inside a sentence
+   of `booking`, where a round would have translated it. It is said once now, in `card-terms`, and joined on.
+3. *Waits for pieces 2j and part 4:* the apps' "Call now" form and the member's booking screen share a few
+   buttons with this box ("Try again", "Full details"), which follow the language already.
+
+**The second read of this pull request (Claude's own).** CodeRabbit is at its limit; I read the two files
+of words, the function that joins the card sentences and the app's box after Astra. Nothing further.
+
+Two points for the lawyer: `docs/for-the-lawyer.md`, section 116, points 20 and 21.

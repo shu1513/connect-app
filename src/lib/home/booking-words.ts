@@ -59,8 +59,7 @@ export const BOOKING_WORDS = {
    * "Keeping the 4.9%"). In every language it keeps all four facts: live, private, one-on-one, not recorded.
    */
   what: "A live, private one-on-one video call. It is not recorded.",
-  /** The same, where cancelling is free until the call starts. */
-  whatFreeCancel: "A live, private one-on-one video call. It is not recorded. You can cancel for free any time before the call starts.",
+  // (Where cancelling costs nothing until the call starts, the card terms' own sentence about it follows: `whatIsAskedFor`.)
 
   // The box itself.
   /** ("Request" already says that she has to accept: the founder, 14 December 2026.) */
