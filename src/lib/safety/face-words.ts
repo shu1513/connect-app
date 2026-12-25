@@ -1,13 +1,25 @@
 /**
- * The sentences and the few fixed numbers of the face check before a call (plans/62-stand-in-hosts.md,
- * part 4). No database, nothing of the server: the website's pages, the phone app's answer and
- * the check script read the same ones. The browser reads this file too (the call's screen), so the
- * support address, which only the server knows, is handed in where a sentence names it.
+ * The few fixed numbers of the face check before a call (plans/62-stand-in-hosts.md, part 4), and the functions
+ * that pick and fill its sentences. No database, nothing of the server: the website's pages, the phone app's
+ * answer and the check script read the same ones. The support address, which only the server knows, is handed in
+ * where a sentence names it.
+ *
+ * The sentences a host reads are written in three words objects (plans/171-the-app-in-your-language/04-everything-else.md,
+ * piece 4g): `FACE_CHECK_WORDS`, `FACE_CHECK_TERMS` and `FACE_CHECK_REFUSALS` (./face-sentences.ts; the areas
+ * "face-check", "face-check-terms" and "face-check-refusals"). A function here is handed them in the reader's
+ * language (`FaceSaid`; `faceSaidIn` in ./said.ts reads them for a language). `FACE_WORDS` is English in the form
+ * the code had before: for logs, the check script, and the emails to the host and to staff, which are written here
+ * and stay English (emails are part 5 of that plan; what staff read stays English for good).
  */
 
-/** How many times a host may fail for one call before she cannot enter it (decision 31: "a few"; 3 is the builder's). */
 import { APP_NAME } from "@/lib/home/app-name";
+import { APP_WORDS } from "@/lib/home/app-words";
+import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
+import { say } from "@/lib/home/say";
+import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS, type FaceCheckRefusals, type FaceCheckTerms, type FaceCheckWords } from "./face-sentences";
 
+/** How many times a host may fail for one call before she cannot enter it (decision 31: "a few"; 3 is the builder's). */
 export const FACE_TRIES = 3;
 
 /**
@@ -23,51 +35,107 @@ export const mayDeclineFaceCheck = (country: string): boolean => BY_EYE_COUNTRIE
 /** The address of the website's page for one call's face check. The phone app opens exactly this page. */
 export const faceCheckPage = (callId: string): string => `/face-check?call=${callId}`;
 
+/** The name of the notice a host agrees to: a legal document's own name, English for good. */
+export const FACE_NOTICE_NAME = "Face Check Notice";
+
+/**
+ * The words these functions say, in one reader's language: the areas "face-check", "face-check-terms" and
+ * "face-check-refusals", and the sentences other areas hold already ("{notice} (draft, not in force yet)" and
+ * "open it on its own page", the area "id-check"; "Cannot reach {app}. …", the area "app"; "Do the face check",
+ * the area "safety-app").
+ */
+export type FaceSaid = { own: FaceCheckWords; terms: FaceCheckTerms; refusals: FaceCheckRefusals; shared: { noticeDraft: string; noticeOpen: string; unreachable: string; button: string }; language: string };
+
+/** The same in English. */
+export const ENGLISH_FACE: FaceSaid = {
+  own: FACE_CHECK_WORDS,
+  terms: FACE_CHECK_TERMS,
+  refusals: FACE_CHECK_REFUSALS,
+  shared: { noticeDraft: ID_CHECK_WORDS.noticeDraft, noticeOpen: ID_CHECK_WORDS.noticeOpen, unreachable: APP_WORDS.unreachable, button: SAFETY_APP_WORDS.faceCheck },
+  language: "en",
+};
+
+/** After the last try, at the door and on the check's page. */
+export function faceNoTriesSaid(said: FaceSaid, supportEmail: string): string {
+  return say(said.refusals.noTries, { tries: FACE_TRIES, supportEmail }, said.language);
+}
+
+/** Beside the button: "2 of 3 tries left for this call". */
+export function faceTriesSaid(said: FaceSaid, left: number): string {
+  return say(said.own.tries, { left, tries: FACE_TRIES }, said.language);
+}
+
+/** A check that did not pass, with the tries that are left. */
+export function faceFailedSaid(said: FaceSaid, left: number): string {
+  return say(said.refusals.failed, { left }, said.language);
+}
+
+/** Over the notice: its own name, and while it is a draft, that it is one. */
+export function faceNoticeTitleSaid(said: FaceSaid, draft: boolean): string {
+  return draft ? say(said.shared.noticeDraft, { notice: FACE_NOTICE_NAME }, said.language) : FACE_NOTICE_NAME;
+}
+
+/** The box a host ticks, with the app's name. */
+export function faceAgreeSaid(said: FaceSaid): string {
+  return say(said.terms.agree, { app: APP_NAME }, said.language);
+}
+
+/** Under "Done" on the check's page: for someone who came from the phone app. */
+export function faceDoneFromAppSaid(said: FaceSaid): string {
+  return say(said.own.doneFromApp, { app: APP_NAME }, said.language);
+}
+
+/**
+ * In English, in the form the code had before plans/171, piece 4g: a text, or a function that fills one. For
+ * logs, the check script and the emails; a screen reads the areas in its reader's language (`faceSaidIn`).
+ * Never listed as an area: it holds functions.
+ */
 export const FACE_WORDS = {
-  title: "Face check",
+  title: FACE_CHECK_WORDS.title,
   /** At the door of a call, on the website and in the phone app: no entry until the check is done. */
-  needed: "Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls, and we ask this before each call until we have looked into it.",
+  needed: FACE_CHECK_REFUSALS.needed,
   /** The link on the website's call screen, and the button in the app. */
-  button: "Do the face check",
+  button: SAFETY_APP_WORDS.faceCheck,
   /** After the last try, at the door and on the check's page. */
-  noTries: (supportEmail: string) => `The face check did not pass ${FACE_TRIES} times, so you cannot enter this call. The customer is not charged for it. If you are the host of this page, write to ${supportEmail} and a person will look at it.`,
+  noTries: (supportEmail: string) => faceNoTriesSaid(ENGLISH_FACE, supportEmail),
 
   /** The check's page. */
-  why: "A customer told us that someone else took one of your calls. Until our team has looked into it, we ask for a quick face check before each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
-  notNeeded: "No face check is needed for this call.",
-  notOpenYet: "The face check opens when the call's room opens, 5 minutes before the call starts. Please come back then.",
-  done: "Done. You can enter your call now.",
-  doneFromApp: `If you came here from the ${APP_NAME} app, close this page and go back to the app.`,
-  backToCall: "Back to my call",
-  noticeTitle: (draft: boolean) => `Face Check Notice${draft ? " (draft, not in force yet)" : ""}`,
-  noticeOpen: "open it on its own page",
+  why: FACE_CHECK_TERMS.why,
+  notNeeded: FACE_CHECK_REFUSALS.notNeeded,
+  notOpenYet: FACE_CHECK_REFUSALS.notOpenYet,
+  done: FACE_CHECK_REFUSALS.done,
+  doneFromApp: faceDoneFromAppSaid(ENGLISH_FACE),
+  backToCall: FACE_CHECK_WORDS.backToCall,
+  noticeTitle: (draft: boolean) => faceNoticeTitleSaid(ENGLISH_FACE, draft),
+  noticeOpen: ID_CHECK_WORDS.noticeOpen,
   /** The unticked box (decision 34). Without the tick no check is made. */
-  agree: `I have read this notice, and I agree that Amazon Web Services, for ${APP_NAME}, checks that I am a live person and compares my face with the picture from my identity check, as the notice describes.`,
-  agreeNeeded: "Please tick the box first. Without it no face check is made.",
-  start: "Start the face check",
-  tries: (left: number) => `${left} of ${FACE_TRIES} tries left for this call`,
+  agree: faceAgreeSaid(ENGLISH_FACE),
+  agreeNeeded: FACE_CHECK_REFUSALS.agreeNeeded,
+  start: FACE_CHECK_WORDS.start,
+  tries: (left: number) => faceTriesSaid(ENGLISH_FACE, left),
   /** How to say no, under the box. */
-  noElsewhere: "You do not have to agree. If you do not, you cannot enter this call, and the customer is not charged for it.",
-  noByEye: "You do not have to agree. If you do not, you can still enter this call, and a person on our team compares your pictures by eye instead.",
-  enterWithout: "I do not agree: enter without the face check",
+  noElsewhere: FACE_CHECK_TERMS.noElsewhere,
+  noByEye: FACE_CHECK_TERMS.noByEye,
+  enterWithout: FACE_CHECK_TERMS.enterWithout,
   /** The answers of a check. */
-  failed: (left: number) => `That did not pass. Please try again, with your face well lit and nothing covering it. ${left === 1 ? "You have 1 try left." : `You have ${left} tries left.`}`,
-  notFinished: "The check was not finished. Please start it again.",
-  couldNot: "The face check could not be made just now. Nothing was counted. Please try again.",
+  failed: (left: number) => faceFailedSaid(ENGLISH_FACE, left),
+  notFinished: FACE_CHECK_REFUSALS.notFinished,
+  couldNot: FACE_CHECK_REFUSALS.couldNot,
   /** The check is switched on and not set up: trying again does not help, so that is not what she is told. */
-  notSetUp: (supportEmail: string) => `The face check is not available right now, so you cannot enter this call yet. Our team has been told. You can also write to ${supportEmail}.`,
-  notReached: `Cannot reach ${APP_NAME}. Check your connection and try again.`,
-  cameraProblem: "The camera could not be used, or the check was stopped. Nothing was counted. Please try again.",
+  notSetUp: (supportEmail: string) => say(FACE_CHECK_REFUSALS.notSetUp, { supportEmail }, "en"),
+  notReached: say(APP_WORDS.unreachable, { app: APP_NAME }, "en"),
+  cameraProblem: FACE_CHECK_WORDS.cameraProblem,
 
+  // plans/171, part 5.
   /** The one email to a host when such a report opens (decision 33). She is not told who reported, or about which call. */
   hostSubject: "A face check before your calls",
   hostText: (name: string, appUrl: string, supportEmail: string) =>
     `Hi ${name},\n\nA customer told ${APP_NAME} that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: ${appUrl}/face-check-notice\n\nIf you think this is a mistake, write to ${supportEmail}.`,
 
   /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
-  noIdPicture: (supportEmail: string) => `The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to ${supportEmail}.`,
+  noIdPicture: (supportEmail: string) => say(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail }, "en"),
 
-  /** Staff's emails: one to each admin, once for each call and kind. */
+  /** Staff's emails: one to each admin, once for each call and kind. English for good: only staff read them. */
   staffSubject: (kind: StaffNote, hostName: string) => (kind === "failed" ? `Face check not passed: ${hostName}` : kind === "declined" ? `Please compare by eye: ${hostName}` : `Face check cannot be made: ${hostName}`),
   staffText: (kind: StaffNote, hostName: string, callStart: string, references: string, link: string) => `${STAFF_SAYS[kind](hostName, callStart)}\n\nThe open report about this host (${references}):\n${link}`,
 } as const;

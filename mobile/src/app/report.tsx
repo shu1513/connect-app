@@ -2,9 +2,11 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppConversation, AppReportForm, AppReportSent } from "../../../src/lib/app-door/types";
+import { say } from "../../../src/lib/home/say";
 import { ask, unreachable } from "@/lib/api";
 import { afterReport, isConversation, messagePlace, messagesOn } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
@@ -47,6 +49,11 @@ export default function ReportScreen() {
 
 function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quote: string | null }) {
   const colors = useColors();
+  // The few lines this screen says itself, in the reader's language (the area "safety-app"; plans/171, part 4,
+  // piece 4g); "Done" is the word of the hours calendar. Everything else on it is sent by the server.
+  const own = useWords("safety-app");
+  const { done: doneLabel } = useWords("hours-grid");
+  const language = useLanguage();
   const { opening, refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [form, setForm] = useState<AppReportForm | null>(null);
@@ -117,13 +124,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     setSending(false);
   }
 
-  if (gone) {
-    // plans/171, part 4 (piece 4g): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <NotFound words="There is nothing to report from here." onBack={back} />
-    );
-  }
+  if (gone) return <NotFound words={own.nothingToReport} onBack={back} />;
   /** The receipt's "Block": the server looks up afresh whose report that number is, and who it was about. */
   async function blockReported(reference: number) {
     if (busy.current) return;
@@ -184,7 +185,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
             <Button label={receipt.button} kind="danger" busy={after === "block"} disabled={after !== null} onPress={() => void blockReported(receipt.reference)} />
           </>
         ) : null}
-        <Button label="Done" kind={receipt ? "plain" : "main"} busy={after === "done"} disabled={after !== null} onPress={() => void leave()} />
+        <Button label={doneLabel} kind={receipt ? "plain" : "main"} busy={after === "done"} disabled={after !== null} onPress={() => void leave()} />
         {receipt ? <Words soft>{form?.danger ?? ""}</Words> : null}
       </Page>
     );
@@ -195,7 +196,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     <Page>
       <BackLink onBack={back} />
       <Title>{form.title}</Title>
-      {quote ? <Words soft>{from?.place === "textpost" ? quote : `The message: “${quote}”`}</Words> : null}
+      {quote ? <Words soft>{from?.place === "textpost" ? quote : say(own.theMessage, { quote }, language)}</Words> : null}
       {form.stopped ? <Notice>{form.stopped}</Notice> : null}
       {form.rules ? (
         <Words soft>

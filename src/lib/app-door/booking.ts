@@ -34,9 +34,9 @@ import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { memberTimeSaid } from "@/lib/membership/time-said";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
-import { END_WORDS } from "@/lib/call-page/end-words";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { blockLabelSaid, blockWhatSaid, byName } from "@/lib/safety/block-words";
+import { reportPersonSaid } from "@/lib/safety/report-words";
+import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { conversationsOn } from "@/lib/safety/switches";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -218,8 +218,8 @@ async function hostPart(found: RequestPage, paused: boolean, language: Language)
  * became a call). What only one of the two may see is filled only for that one.
  *
  * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language, and so does
- * its host (part 3, pieces 3k and 3o). What stays English says why at its place: a member's booking, "Report" and
- * "Block" (part 4).
+ * its host (part 3, pieces 3k and 3o), and "Report" and "Block" are said in it too (part 4, piece 4g). What stays
+ * English says why at its place: a member's booking (part 4).
  */
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}, language: Language = ENGLISH): Promise<AppBooking | null> {
   // (The one sentence made while gathering is the customer's: a time that has become too close, at the card step.)
@@ -230,6 +230,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // The request's own sentences in the asker's language, whichever of its two people asks.
   const said = requestSaid(language);
   const { request } = said;
+  const blocking = blockSaidIn(language);
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
   const withheld = await detailsWithheld(person, booking);
@@ -316,19 +317,19 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // the founder): both are on the host's own page. Only while that page can be opened by everyone: with her page
     // hidden or her details withheld, the request stays the one place to report or block her. The host keeps both, and
     // so does a customer once there is a call. (The block step itself still answers, for an app built before.)
-    // (plans/171, part 4: "Report" and "Block", moved later.)
-    report: mayBlockThrough(booking) && !onHerPage ? REPORT_WORDS.reportPerson(otherName || REQUEST_WORDS.nobody) : null,
+    // ("Report Sam", and where nobody can be named "Report this person": the area "report", plans/171, part 4, piece 4g.)
+    report: mayBlockThrough(booking) && !onHerPage ? reportPersonSaid(reportSaidIn(language), otherName || null) : null,
     // As on the website's page: either of the two can block the other once the request was sent. (Also while the
     // details are withheld: the step itself works whoever the other person is, and the label then names nobody.)
     block:
       mayBlockThrough(booking) && !onHerPage && (otherName || withheld) && (!blockedByMe || stillBooked || options.blockAgain)
         ? {
-            label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody),
+            label: blockLabelSaid(blocking, otherName || null),
             // The full sentence, as on a call's page (plans/143): what ends, and what the calls still to come cost.
             // Where the other person cannot be named, the short one that starts with "This person".
-            sure: otherName ? END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, mine ? "host" : "customer") : BLOCK_WORDS.sure(REQUEST_WORDS.nobodyFirst),
-            yes: BLOCK_WORDS.yes,
-            no: BLOCK_WORDS.no,
+            sure: otherName ? blockWhatSaid(blocking, byName(otherName), mine ? "host" : "customer", switches.memberships !== "off") : blocking.terms.sureNobody,
+            yes: blocking.own.yes,
+            no: blocking.shared.notNow,
           }
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).

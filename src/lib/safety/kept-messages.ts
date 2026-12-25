@@ -15,6 +15,7 @@
 import { and, asc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { recordAdminAction } from "./audit";
+import { REPORT_REFUSALS } from "./report-sentences";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select">;
@@ -22,10 +23,14 @@ type Reader = Pick<typeof db, "select">;
 export const KEPT_BEFORE = 100;
 export const KEPT_AFTER = 50;
 
-/** Thrown when the message a report names is not there (any more), or is not the other person's. Its sentence is safe to show. */
+/**
+ * Thrown when the message a report names is not there (any more), or is not the other person's. Its sentence is
+ * safe to show; the report's own step says it as a refusal that knows its sentence (the area "report-refusals",
+ * plans/171, part 4, piece 4g).
+ */
 export class MessageGoneError extends Error {
   constructor() {
-    super("That message is no longer there.");
+    super(REPORT_REFUSALS.messageGone);
   }
 }
 

@@ -19,7 +19,7 @@ import { clockLineSaid, type RoomWords } from "@/lib/home/room-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
-import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
+import { faceCheckPage } from "@/lib/safety/face-words";
 import { EndCallSure } from "./end-call-sure";
 import { CallStage } from "./call-stage";
 import { QualityNotes } from "./quality-notes";
@@ -64,10 +64,10 @@ type Props = {
   /**
    * The room's own sentences in the reader's language, for a customer and a host alike (the area "room";
    * plans/171, piece 2l), and three that stand in another area and are read from there: "This call has ended."
-   * (the area "call"), "One moment…" and "Try again" (the area "app"). More time (piece 2m) and the face check
-   * (part 4) are still English on this screen.
+   * (the area "call"), "One moment…" and "Try again" (the area "app"), and "Do the face check", the button a host
+   * is shown when a face check is needed first (the area "safety-app", which the apps carry too; part 4, piece 4g).
    */
-  said: { room: RoomWords; ended: string; oneMoment: string; tryAgain: string };
+  said: { room: RoomWords; ended: string; oneMoment: string; tryAgain: string; faceCheck: string };
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
@@ -801,8 +801,7 @@ export function CallRoom(props: Props) {
         {faceCheck && (
           <p className="mt-3 text-sm">
             <Link href={faceCheckPage(props.callId)} className="rounded bg-blue-600 px-4 py-2 font-medium text-white" data-face-check-link>
-              {/* plans/171, part 4: the face check, moved later. */}
-              {FACE_WORDS.button}
+              {props.said.faceCheck}
             </Link>
           </p>
         )}

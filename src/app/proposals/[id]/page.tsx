@@ -69,7 +69,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
 
       {role === "chooser" ? (
         <div className="mt-2">
-          {hostNote && <HostNote note={hostNote} />}
+          {hostNote && <HostNote note={hostNote} report={words(language, "videos").report} />}
           <ProposalChoice page={page} base={`${here}?choose=1`} start={askedStart} on="page" now={now} />
         </div>
       ) : state !== "open" ? (

@@ -2,28 +2,39 @@
  * The two things the report form does besides showing itself, for the website's page and for the
  * phone app's screen alike (plans/45-phone-apps/09-the-call.md): saying whether a call was
  * really ended with the call's button, and filing the report with its thank-you.
+ *
+ * Each sentence it hands back is in the language it is asked in (plans/171, part 4, piece 4g); English when none
+ * is named. What is saved with a report is never one of these sentences: its reason is a key, and its text is what
+ * the person typed.
  */
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { END_WORDS, reportIsNotMoneyFor } from "@/lib/call-page/end-words";
+import { reportIsNotMoneyFor } from "@/lib/call-page/end-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { callForParticipant } from "@/lib/payments/access";
 import { askBy } from "@/lib/refunds/requests";
-import { BLOCK_WORDS } from "./block-words";
+import { refusalSaid } from "@/words/said";
+import { blockAfterSaid } from "./block-words";
 import { block, BlockError } from "./blocks";
-import { isAboutAPost, reportNotice } from "./report-words";
+import { isAboutAPost, noMoneySaid, reasonSaid, reportNotice, type ReportSaid } from "./report-words";
 import { createReport, REPORT_REASONS } from "./reports";
+import { blockSaidIn, reportSaidIn } from "./said";
 import { mayReportStandIn } from "./stand-in";
-import { STAND_IN, STAND_IN_WORDS } from "./stand-in-words";
+import { STAND_IN, standInThanksSaid } from "./stand-in-words";
 
 /**
  * The reasons the form offers this person from this place. "Someone else took my call" is offered only to the
  * customer of a call he was in together with the host, from that call (plans/62-stand-in-hosts.md, part 1,
  * decision 2). The server decides again when the report is sent.
+ *
+ * Each reason is named in the reader's language. Only its key is sent back and saved: the founder reads her own
+ * English label, whatever the form said.
  */
-export async function reportReasonsFor(userId: string, context: string, contextId: string, now: Date): Promise<Array<{ key: string; label: string }>> {
+export async function reportReasonsFor(userId: string, context: string, contextId: string, now: Date, language: Language = ENGLISH): Promise<Array<{ key: string; label: string }>> {
   const standIn = context === "call" && (await mayReportStandIn(userId, contextId, now));
-  return REPORT_REASONS.filter((reason) => reason.key !== STAND_IN || standIn).map((reason) => ({ key: reason.key, label: reason.label }));
+  const said = reportSaidIn(language);
+  return REPORT_REASONS.filter((reason) => reason.key !== STAND_IN || standIn).map((reason) => ({ key: reason.key, label: reasonSaid(said, reason.key, reason.label) }));
 }
 
 /** Whether this call, one of this person's, was ended with the call's button ("End call now", or the earlier "End call and report"). False for anybody else's call. */
@@ -52,15 +63,15 @@ export async function callStopState(userId: string, callId: string): Promise<"no
  * running (a request is only taken from the booked end on, and he has just ended the call
  * early). Null for every other report.
  */
-async function moneyWordsFor(reporterId: string, callId: string, now: Date): Promise<string | null> {
+async function moneyWordsFor(reporterId: string, callId: string, now: Date, said: ReportSaid): Promise<string | null> {
   const access = await callForParticipant(callId, reporterId);
   if (!access || access.call.cancelledAt || !reportIsNotMoneyFor(access.role, access.call)) return null;
   const until = await askBy(access.call, now);
-  if (until !== null && now < until) return END_WORDS.thanksNoMoney("now");
+  if (until !== null && now < until) return noMoneySaid(said, "now");
   // While the booked time is still running: only if a request would be taken at its end, so that no form is
   // promised that will never be there (a call with nothing on hold and nothing taken has nothing to give back).
   const later = now < access.call.endsAt && (await askBy(access.call, access.call.endsAt)) !== null;
-  return END_WORDS.thanksNoMoney(later ? "later" : "no");
+  return noMoneySaid(said, later ? "later" : "no");
 }
 
 /**
@@ -74,14 +85,18 @@ async function moneyWordsFor(reporterId: string, callId: string, now: Date): Pro
  * as it should; the website then shows the thank-you on the home page, as before. The phone app
  * shows the sentence it is given, and, where the website would show its receipt, the same with
  * the report's number (`reference`) and a "Block" button of its own.
+ *
+ * `language`: the reader's, for the thank-you. A refusal is not said here: whoever catches the `ReportError` says
+ * it in the reader's language.
  */
-export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date): Promise<{ notice: string; receipt: string | null; reference: number }> {
+export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date, language: Language = ENGLISH): Promise<{ notice: string; receipt: string | null; reference: number }> {
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
   // (After "Someone else took my call" the money waits, or stays taken until staff decide: the thank-you says which.)
-  const money = outcome.standIn ? STAND_IN_WORDS.thanks(outcome.standIn) : input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
-  const { notice, needsReceipt } = reportNotice(outcome, money);
+  const said = reportSaidIn(language);
+  const money = outcome.standIn ? standInThanksSaid(said, outcome.standIn) : input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now, said).catch(() => null) : null;
+  const { notice, needsReceipt } = reportNotice(outcome, money, said);
   return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null, reference: outcome.reference };
 }
 
@@ -101,15 +116,16 @@ export async function reportedOf(reporterId: string, reference: number): Promise
  * about. Blocking again is safe, and tries again to cancel the calls still to come. It never makes
  * a second report.
  *
- * Gives back the sentence to show, or null for someone else's report and a number that is none.
+ * Gives back the sentence to show, in the reader's language, or null for someone else's report and a number that
+ * is none.
  */
-export async function blockReported(reporterId: string, reference: number, now: Date): Promise<string | null> {
+export async function blockReported(reporterId: string, reference: number, now: Date, language: Language = ENGLISH): Promise<string | null> {
   const reportedId = await reportedOf(reporterId, reference);
   if (!reportedId) return null;
   try {
     // (Free only for the calls that stood when that report was made: a call booked since is his own cancellation, plans/143.)
-    return BLOCK_WORDS.after(await block({ blockerId: reporterId, blockedId: reportedId, now }));
+    return blockAfterSaid(blockSaidIn(language), await block({ blockerId: reporterId, blockedId: reportedId, now }));
   } catch (error) {
-    return error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
+    return error instanceof BlockError ? refusalSaid(error, language) : blockSaidIn(language).shared.wrong;
   }
 }

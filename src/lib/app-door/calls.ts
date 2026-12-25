@@ -18,7 +18,8 @@ import { db, schema } from "@/db";
 import { calendarFilePage, fileKeyFor, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { callSaid } from "@/lib/call-page/call-said";
-import { END_WORDS } from "@/lib/call-page/end-words";
+import { reportOrBlockSaid } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, type CallSaid } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -196,7 +197,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
     // Not for someone whose details have been removed: there is nobody left to report or block.
     // plans/171, part 2: this screen is moved by a later piece (2n).
-    afterEnd: state === "ended" && !(await detailsRemoved(role === "host" ? call.customerId : call.hostId)) ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
+    // ("Report or block Sam" is a block's sentence, in the asker's language: the area "block", part 4, piece 4g.)
+    afterEnd: state === "ended" && !(await detailsRemoved(role === "host" ? call.customerId : call.hostId)) ? { label: reportOrBlockSaid(blockSaidIn(language), page.otherName ?? ((inside: Language) => standIns(inside)[role === "host" ? "customer" : "host"].the)) } : null,
     // (While what he owes is being worked out, or waits to be paid, the page can still change by itself. So can the
     // page of an ended call now whose last part his bank has not answered yet: a no turns it into the step to pay.)
     refreshSeconds: page.owedSoon || (over && page.settling) ? OWED_SOON_SECONDS : owes ? WATCH_SECONDS : over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,

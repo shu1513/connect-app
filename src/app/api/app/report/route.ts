@@ -1,13 +1,14 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { APP_REPORT_PLACES, appMayReportFrom, reportFormFor, type AppReportPlace } from "@/lib/app-door/report";
 import type { AppReportSent } from "@/lib/app-door/types";
 import { isUuid } from "@/lib/booking/rules";
 import { errorSummary } from "@/lib/email";
 import { messagePlace } from "@/lib/safety/kept-messages";
 import { sendReportFor } from "@/lib/safety/report-form";
-import { REPORT_PICTURE_WORDS, takesPicture } from "@/lib/safety/report-picture";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
-import { ReportError, REQUEST_NOT_FOUND } from "@/lib/safety/reports";
+import { takesPicture } from "@/lib/safety/report-picture";
+import { ReportError } from "@/lib/safety/reports";
+import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
+import { words } from "@/words/areas";
 
 const isPlace = (value: unknown): value is AppReportPlace => typeof value === "string" && (APP_REPORT_PLACES as readonly string[]).includes(value);
 /** What names the place: an id as the database makes them for a call or a request; for a host's page her handle (short, and nothing but letters, digits, "-" and "_"); for a message its conversation's id and its number ("<id>/<number>"). */
@@ -31,6 +32,9 @@ const isPlaceId = (place: AppReportPlace, value: unknown): value is string =>
  * These addresses are not under the apps' switch for messages: a report that someone was
  * writing when the switch moved still goes through
  * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 3).
+ *
+ * The form, the thank-you and every refusal are in the asker's language (plans/171, part 4, piece 4g). What is
+ * saved is the reason's key and the text as it was typed, whatever language the form was read in.
  */
 /**
  * The door lets someone with terms still to accept through at a safety address, because a new version can take
@@ -46,9 +50,9 @@ export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
   const places = APP_REPORT_PLACES.filter((place) => query.has(place));
   // Exactly one place, and a thing that can be one.
-  if (places.length !== 1 || !isPlaceId(places[0], query.get(places[0]))) return refuse("not_found");
-  if (termsFirst(asked.person!, places[0])) return refuse("welcome_needed");
-  return answer(await reportFormFor(asked.person!, places[0], query.get(places[0])!));
+  if (places.length !== 1 || !isPlaceId(places[0], query.get(places[0]))) return refuse("not_found", undefined, undefined, asked.language);
+  if (termsFirst(asked.person!, places[0])) return refuse("welcome_needed", undefined, undefined, asked.language);
+  return answer(await reportFormFor(asked.person!, places[0], query.get(places[0])!, asked.language));
 }
 
 export async function POST(request: Request) {
@@ -57,24 +61,26 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; id?: unknown; reason?: unknown; text?: unknown };
-  if (!isPlace(given.place) || !isPlaceId(given.place, given.id) || typeof given.reason !== "string" || (given.text !== undefined && typeof given.text !== "string")) return refuse("not_valid");
-  if (termsFirst(asked.person!, given.place)) return refuse("welcome_needed");
+  if (!isPlace(given.place) || !isPlaceId(given.place, given.id) || typeof given.reason !== "string" || (given.text !== undefined && typeof given.text !== "string")) return refuse("not_valid", undefined, undefined, asked.language);
+  if (termsFirst(asked.person!, given.place)) return refuse("welcome_needed", undefined, undefined, asked.language);
   try {
     // A request that never reached the host (it stopped at its card step) is no place to report from: answered
     // exactly as a request that does not exist, or is not this person's, and before the form's own checks, so the
     // three cannot be told apart. The same test as the "Report" link on the request's page.
-    if (!(await appMayReportFrom(asked.person!, given.place, given.id))) return refuse("not_valid", REQUEST_NOT_FOUND);
-    const { notice, receipt, reference } = await sendReportFor(asked.person!.id, { context: given.place, contextId: given.id, reason: given.reason, text: typeof given.text === "string" ? given.text : "" }, new Date());
+    if (!(await appMayReportFrom(asked.person!, given.place, given.id))) return refuse("not_valid", words(asked.language, "booking-refusals").requestNotFound, undefined, asked.language);
+    const { notice, receipt, reference } = await sendReportFor(asked.person!.id, { context: given.place, contextId: given.id, reason: given.reason, text: typeof given.text === "string" ? given.text : "" }, new Date(), asked.language);
     // Where the website would show its receipt (the block that follows a report did not go through cleanly), the
     // app gets the same: the report's number, and the words of the button that blocks the person it was about.
     // And the button "Add a picture on the website", which opens the report's own page in the phone's browser
     // (plans/62-stand-in-hosts.md, part 2, decision 17). Not for the two reasons that take no picture.
-    const picture = takesPicture({ context: given.place, reason: given.reason }) ? { button: REPORT_PICTURE_WORDS.onWebsite, href: `/report/saved/${reference}` } : null;
-    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: REPORT_WORDS.receiptBlock, button: REPORT_WORDS.receiptBlockButton } : null, picture };
+    const said = reportSaidIn(asked.language);
+    const picture = takesPicture({ context: given.place, reason: given.reason }) ? { button: said.own.picture.onWebsite, href: `/report/saved/${reference}` } : null;
+    // ("Block this person" is a block's word: the area "block".)
+    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: said.terms.receiptBlock, button: blockSaidIn(asked.language).own.labelNobody } : null, picture };
     return answer(body);
   } catch (error) {
     // Not taken, in the form's own sentence ("Choose a reason.", "Call not found.", the day's limit).
-    if (error instanceof ReportError) return refuse("not_valid", error.message);
+    if (error instanceof ReportError) return refuseWith("not_valid", error, asked.language);
     // Anything else: the report may or may not have been written down (the block that follows it can fail by
     // itself), so it is not said that it was not.
     // Never the error itself: a database error carries the statement's values, which here are what the reporter wrote.

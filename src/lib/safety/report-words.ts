@@ -1,9 +1,23 @@
 /**
- * The sentences of the report form and of its thank-you: one set for the website's page
- * (src/app/report) and for the phone app's screen (plans/45-phone-apps/09-the-call.md).
+ * The report form and its thank-you: the functions that pick and fill their sentences, one set for the website's
+ * page (src/app/report) and for the phone app's screen (plans/45-phone-apps/09-the-call.md).
+ *
+ * The sentences themselves are written in three words objects (plans/171-the-app-in-your-language/04-everything-else.md,
+ * piece 4g): `REPORT_PAGE_WORDS`, `REPORT_TERMS` and `REPORT_REFUSALS` (./report-sentences.ts; the areas "report",
+ * "report-terms" and "report-refusals"). A function here is handed them in the reader's language (`ReportSaid`;
+ * `reportSaidIn` in ./said.ts reads them for a language). `ENGLISH_REPORT` is the same in English, and
+ * `REPORT_WORDS` and `REPORT_PICTURE_WORDS` are English in the form the code had before: for logs, the check
+ * scripts and the tests.
  */
 
 import { APP_NAME } from "@/lib/home/app-name";
+import { HOST_WORDS } from "@/lib/home/host-words";
+import { REFUND_WORDS } from "@/lib/home/refund-words";
+import { partsOf, say, type Part } from "@/lib/home/say";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { VIDEO_WORDS } from "@/lib/posts/video-words";
+import { BLOCKING_WORDS } from "./block-sentences";
+import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS, type ReportPageWords, type ReportTerms } from "./report-sentences";
 
 export const REPORT_TEXT_MAX = 2000;
 
@@ -19,74 +33,135 @@ export const REPORT_TEXT_MAX = 2000;
 export type ReportBlock = "none" | "done" | "done_unsure" | "not_done" | "unknown";
 
 /**
+ * The words these functions say, in one reader's language: the areas "report" and "report-terms", and the four
+ * sentences other areas hold already ("Report", the area "videos"; "Report this page", the area "host-page";
+ * "Something went wrong. Please try again.", the area "sign-in"; the reason "Something else", the area "refund").
+ */
+export type ReportSaid = { own: ReportPageWords; terms: ReportTerms; shared: { report: string; reportPage: string; wrong: string; other: string }; language: string };
+
+/** The same in English. */
+export const ENGLISH_REPORT: ReportSaid = { own: REPORT_PAGE_WORDS, terms: REPORT_TERMS, shared: { report: VIDEO_WORDS.report, reportPage: HOST_WORDS.report, wrong: SIGN_IN_WORDS.wentWrong, other: REFUND_WORDS.reasonOther }, language: "en" };
+
+/**
  * The sentence a reporter reads after a report was saved, and whether it goes on the receipt page
  * (which has a "Block" button) or, when all went as it should, on the home page as before. The
  * report's number is in every one of them. Each sentence stands by itself and names no button:
  * the phone app shows the same sentence, and has no such button on that screen.
  *
  * `money`: for the customer of a charged call that was ended with "End call now", the sentence that
- * a report does not change the charge (`END_WORDS.thanksNoMoney`, worked out in report-form.ts);
+ * a report does not change the charge (`noMoneySaid`, worked out in report-form.ts);
  * after a report that someone else took the call, that the money waits or what becomes of money
- * already taken (`STAND_IN_WORDS.thanks`). It is put after the thank-you; every other report says
- * nothing about money.
+ * already taken (`standInThanksSaid`). It is put after the thank-you; every other report says
+ * nothing about money. It is a whole sentence of its own, in the same language as the thank-you.
+ *
+ * `said`: the words in the reader's language; English when left out.
  */
-export function reportNotice(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }, money: string | null = null): { notice: string; needsReceipt: boolean } {
-  const said = reportSaid(outcome);
-  return money ? { notice: `${said.notice} ${money}`, needsReceipt: said.needsReceipt } : said;
+export function reportNotice(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }, money: string | null = null, said: ReportSaid = ENGLISH_REPORT): { notice: string; needsReceipt: boolean } {
+  const thanks = thanksSaid(outcome, said);
+  return money ? { notice: `${thanks.notice} ${money}`, needsReceipt: thanks.needsReceipt } : thanks;
 }
 
-function reportSaid(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }): { notice: string; needsReceipt: boolean } {
-  const { reference } = outcome;
-  if (outcome.block === "none") return { notice: REPORT_WORDS.thanksPost(reference), needsReceipt: false };
-  if (outcome.block === "done" && outcome.callsNotCancelled === 0) return { notice: REPORT_WORDS.thanksPerson(reference), needsReceipt: false };
-  if (outcome.block === "done") return { notice: REPORT_WORDS.thanksNotCancelled(reference, outcome.callsNotCancelled), needsReceipt: true };
-  if (outcome.block === "done_unsure") return { notice: REPORT_WORDS.thanksCallsUnsure(reference), needsReceipt: true };
-  return { notice: outcome.block === "not_done" ? REPORT_WORDS.savedNotBlocked(reference) : REPORT_WORDS.savedBlockUnknown(reference), needsReceipt: true };
+function thanksSaid(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }, said: ReportSaid): { notice: string; needsReceipt: boolean } {
+  const { own, language } = said;
+  const reference = String(outcome.reference);
+  if (outcome.block === "none") return { notice: say(own.thanksPost, { reference }, language), needsReceipt: false };
+  if (outcome.block === "done" && outcome.callsNotCancelled === 0) return { notice: say(own.thanksPerson, { reference, app: APP_NAME }, language), needsReceipt: false };
+  if (outcome.block === "done") return { notice: say(own.thanksNotCancelled, { reference, calls: outcome.callsNotCancelled }, language), needsReceipt: true };
+  if (outcome.block === "done_unsure") return { notice: say(own.thanksCallsUnsure, { reference }, language), needsReceipt: true };
+  return { notice: say(outcome.block === "not_done" ? own.savedNotBlocked : own.savedBlockUnknown, { reference }, language), needsReceipt: true };
 }
 
+/** "Report Sam": the link to the form. With no name to show (a request whose details are withheld): "Report this person". */
+export function reportPersonSaid(said: ReportSaid, name: string | null): string {
+  return name ? say(said.own.reportPerson, { name }, said.language) : said.own.reportThisPerson;
+}
+
+/**
+ * "Read the rules.", cut at its link: what stands before the link, the link's own words, and what stands after
+ * it. One sentence in the words object, so that a language can put the link where it belongs.
+ */
+export function rulesParts(said: ReportSaid): { before: string; link: string; after: string } {
+  const parts = partsOf(said.own.readRules);
+  const text = (some: Part[]) => some.map((part) => (typeof part === "string" ? part : part.text)).join("");
+  const at = parts.findIndex((part) => typeof part !== "string" && part.mark === "rules");
+  // (A sentence that lost its mark is the link as a whole: the way to the rules is never dropped.)
+  return at < 0 ? { before: "", link: text(parts), after: "" } : { before: text(parts.slice(0, at)), link: text(parts.slice(at, at + 1)), after: text(parts.slice(at + 1)) };
+}
+
+/**
+ * A reason of the form as its reader reads it, by the key it is saved with. `label`: the English label of the
+ * founder's table (`REPORT_REASONS`, ./reports.ts), said for a key the words object does not know. The last
+ * reason, "Something else", is the one a refund is asked with, and is read from there.
+ */
+export function reasonSaid(said: ReportSaid, key: string, label: string): string {
+  const reasons: Record<string, string> = said.own.reasons;
+  if (key === "other") return said.shared.other;
+  return Object.hasOwn(reasons, key) ? say(reasons[key], { app: APP_NAME }, said.language) : label;
+}
+
+/** What stands over the form: for a post, for a video shown as a post, and for a person. */
+export function aboutSaid(said: ReportSaid, about: "post" | "video" | "person"): string {
+  return about === "post" ? said.terms.aboutPost : about === "video" ? said.terms.aboutVideo : said.terms.aboutPerson;
+}
+
+/** Under "Report [name]" on the screen after "End call now". */
+export function reportWhatSaid(said: ReportSaid, name: string): string {
+  return say(said.terms.reportWhat, { name }, said.language);
+}
+
+/** The one exception to "a report is about safety, not about money": for the customer who may report that someone else took the call. */
+export function noMoneyButSaid(said: ReportSaid): string {
+  return say(said.terms.noMoneyBut, { app: APP_NAME }, said.language);
+}
+
+/**
+ * Added to the thank-you after a report by the customer of a call that is charged: that a report does not change
+ * the charge, and where a refund is asked for, so that nothing is offered that is not there. `refund`: "now" while
+ * the server would take a refund request for that call at this moment; "later" while the call's booked time is
+ * not over yet (a request is only taken from then on); "no" otherwise. One sentence for the website and the phone
+ * app: both ask on the call's results.
+ */
+export function noMoneySaid(said: ReportSaid, refund: "no" | "now" | "later"): string {
+  return refund === "no" ? said.terms.noMoney : refund === "now" ? said.terms.noMoneyRefundNow : said.terms.noMoneyRefundLater;
+}
+
+/** "Your report is R-12.": the report's own page, opened with no sentence to show. */
+export function yourReportSaid(said: ReportSaid, reference: number): string {
+  return say(said.own.yourReport, { reference: String(reference) }, said.language);
+}
+
+/**
+ * In English, in the form the code had before plans/171, piece 4g: a text, or a function that fills one. For
+ * logs, the check scripts and the tests; a screen reads the areas in its reader's language (`reportSaidIn`).
+ * Never listed as an area: it holds functions.
+ */
 export const REPORT_WORDS = {
-  title: "Report",
+  title: VIDEO_WORDS.report,
   /** The links that lead to the form: on a host's page, and on a request. */
-  reportPage: "Report this page",
-  reportPerson: (name: string) => `Report ${name}`,
-  /** Said only when true: the call really was ended with the call's button ("End call now", or the earlier "End call and report"). */
-  stopped: "The call has been ended for both of you.",
-  /**
-   * For the phone app, while the room's closing is not confirmed yet: nothing is promised that is not known. Not
-   * "nobody can join it again": no new entry pass is handed out, but one handed out just before stays good until
-   * the video service has confirmed that the room is closed.
-   */
-  stopping: "The call is being ended for both of you.",
-  aboutPost: "Tell us what is wrong with this post. Only our team reads this.",
-  /** Short (the founder, 21 December 2026: less to read), with what stays for safety: who reads it, and that a report also blocks. */
-  aboutPerson: "Only our team reads this. Reporting also blocks this person: they cannot contact you again.",
-  readThe: "Read the",
-  rules: "rules",
-  what: "What happened?",
-  choose: "Choose a reason",
-  more: "Tell us more (optional)",
-  send: "Send report",
-  danger: "If someone is in danger right now, contact your local emergency services first.",
-  /** Reporting a post does not block its host, so that is not promised for one. */
-  thanksPost: (reference: number) => `Thank you. Your report is R-${reference}. We will look at it.`,
-  thanksPerson: (reference: number) => `Thank you. Your report is R-${reference}. We will look at it, and you will not hear from this person through ${APP_NAME} again.`,
-  /** The block went through, but a call still to come between the two could not be cancelled yet. */
-  thanksNotCancelled: (reference: number, calls: number) =>
-    `Thank you. Your report is R-${reference}. This person is blocked, but ${calls} future ${calls === 1 ? "call" : "calls"} between you could not be cancelled just now. Please cancel ${calls === 1 ? "it" : "them"} from your calls page, or block this person again in a minute.`,
-  /** The block stands, but whether the calls still to come between the two were cancelled is not known. */
-  thanksCallsUnsure: (reference: number) => `Thank you. Your report is R-${reference}. This person is blocked, but we could not confirm that the future calls between you were cancelled. Please look at your calls page, or block this person again.`,
-  /** The report is saved and the block is not there. */
-  savedNotBlocked: (reference: number) => `Your report was saved: R-${reference}. This person is not blocked yet. Please block them.`,
-  /** The report is saved and nobody could find out whether the block stands. */
-  savedBlockUnknown: (reference: number) => `Your report was saved: R-${reference}. We could not confirm the block. Please block this person to make sure.`,
-  receiptTitle: "My report",
-  /** On the website's receipt, above its button. */
-  // (The second sentence, plans/143: this report keeps free only the calls booked before it. The website's box and
-  // the phone app's screen both show these words before the button can be pressed.)
-  receiptBlock: "The button below blocks the person this report is about, or tries again. A call you booked with them after this report, and can no longer cancel for free, is charged in full.",
-  receiptBlockButton: "Block this person",
-  reportMessage: "Report",
-  wrong: "Something went wrong. Please try again.",
+  reportPage: HOST_WORDS.report,
+  reportPerson: (name: string) => reportPersonSaid(ENGLISH_REPORT, name),
+  stopped: REPORT_PAGE_WORDS.stopped,
+  stopping: REPORT_PAGE_WORDS.stopping,
+  aboutPost: REPORT_TERMS.aboutPost,
+  aboutPerson: REPORT_TERMS.aboutPerson,
+  readThe: rulesParts(ENGLISH_REPORT).before.trim(),
+  rules: rulesParts(ENGLISH_REPORT).link,
+  what: REPORT_PAGE_WORDS.what,
+  choose: REPORT_PAGE_WORDS.choose,
+  more: REPORT_PAGE_WORDS.more,
+  send: REPORT_PAGE_WORDS.send,
+  danger: REPORT_PAGE_WORDS.danger,
+  thanksPost: (reference: number) => reportNotice({ reference, block: "none", callsNotCancelled: 0 }).notice,
+  thanksPerson: (reference: number) => reportNotice({ reference, block: "done", callsNotCancelled: 0 }).notice,
+  thanksNotCancelled: (reference: number, calls: number) => say(REPORT_PAGE_WORDS.thanksNotCancelled, { reference: String(reference), calls }, "en"),
+  thanksCallsUnsure: (reference: number) => reportNotice({ reference, block: "done_unsure", callsNotCancelled: 0 }).notice,
+  savedNotBlocked: (reference: number) => reportNotice({ reference, block: "not_done", callsNotCancelled: 0 }).notice,
+  savedBlockUnknown: (reference: number) => reportNotice({ reference, block: "unknown", callsNotCancelled: 0 }).notice,
+  receiptTitle: REPORT_PAGE_WORDS.receiptTitle,
+  receiptBlock: REPORT_TERMS.receiptBlock,
+  receiptBlockButton: BLOCKING_WORDS.labelNobody,
+  reportMessage: VIDEO_WORDS.report,
+  wrong: SIGN_IN_WORDS.wentWrong,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -104,18 +179,26 @@ export const NO_PICTURE_REASONS: readonly string[] = ["under18", "sexual"];
  */
 export const REPORT_PICTURE_MONTHS = 6;
 
+/** What the report's page says about the one picture, filled in: who sees it and when it is deleted, and the form's labels. */
+export function pictureSaid(said: ReportSaid): { title: string; words: string; choose: string; button: string; added: string; has: string; onWebsite: string } {
+  const { own, terms, language } = said;
+  return {
+    title: own.picture.title,
+    words: say(terms.picture.words, { app: APP_NAME, months: REPORT_PICTURE_MONTHS }, language),
+    choose: own.picture.choose,
+    button: own.picture.button,
+    added: say(terms.picture.added, { app: APP_NAME }, language),
+    has: say(terms.picture.has, { app: APP_NAME, months: REPORT_PICTURE_MONTHS }, language),
+    onWebsite: own.picture.onWebsite,
+  };
+}
+
+/** In English, in the form the code had before (see `REPORT_WORDS`). What a picture is refused with stands in the area "report-refusals". */
 export const REPORT_PICTURE_WORDS = {
-  title: "Add a picture (optional)",
-  words: `You can add one picture to this report, for example a screenshot. Only ${APP_NAME}'s team sees it. It is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
-  choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
-  button: "Add the picture",
-  added: `Your picture was added to this report. Only ${APP_NAME}'s team sees it.`,
-  has: `This report has a picture. Only ${APP_NAME}'s team sees it, and it is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
-  already: "This report already has a picture. A report can have one.",
-  closed: "This report is closed, so no picture can be added to it.",
-  notForThis: "A picture cannot be added to a report for this reason.",
-  /** The phone app's button on its thank-you (decision 17): the picture is added on the website, where the report's page is. */
-  onWebsite: "Add a picture on the website",
+  ...pictureSaid(ENGLISH_REPORT),
+  already: REPORT_REFUSALS.pictureAlready,
+  closed: REPORT_REFUSALS.pictureClosed,
+  notForThis: REPORT_REFUSALS.pictureNotForThis,
 } as const;
 
 /**

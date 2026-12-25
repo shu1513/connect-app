@@ -171,6 +171,11 @@ import { INSIGHTS_WEB_WORDS } from "@/lib/posts/insights-web-words";
 import { MEMBER_BOOK_APP_WORDS } from "@/lib/home/member-book-app-words";
 import { MEMBER_BOOK_PAGE, MEMBER_BOOK_REFUSALS, MEMBER_BOOK_TERMS } from "@/lib/membership/book-sentences";
 import { MEMBER_RECEIPT_WORDS, MEMBER_TIME_TERMS, MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
+import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "@/lib/safety/report-sentences";
+import { BLOCKING_WORDS, BLOCK_REFUSALS, BLOCK_TERMS } from "@/lib/safety/block-sentences";
+import { BLOCK_WEB_TERMS } from "@/lib/safety/block-web-terms";
+import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "@/lib/safety/face-sentences";
+import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -535,6 +540,28 @@ export const AREAS = {
   "member-receipt": MEMBER_RECEIPT_WORDS,
   /** What the phone apps' screen of a member's booking says by itself: "My booking", "Open my booking", and that a booking that was sent may or may not have been made (piece 4c). It names no membership. Only the phone apps say it. */
   "member-book-app": MEMBER_BOOK_APP_WORDS,
+  /** A report, as the person who makes it reads it: the links to the form, the form with its reasons, the thank-you with the report's number, the report's own page and the one picture's labels (part 4, piece 4g). "Report", "Report this page" and "Block this person" are other areas' words. A report keeps its reason as a key and its text as it was typed: nothing saved comes from here. Only the server says it; the phone apps are sent each sentence filled in. */
+  report: REPORT_PAGE_WORDS,
+  /** What a person relies on when they report: who reads it, that a report about a person also blocks, that a report does not change what a call is charged, what the Block button of the report's page can cost, who sees the picture and how long it is kept, and what the report "Someone else took my call" does to the call's money (piece 4g). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "report-terms": REPORT_TERMS,
+  /** What filing a report and adding its picture are refused with (piece 4g). Only the server says it. */
+  "report-refusals": REPORT_REFUSALS,
+  /** Blocking someone: the box that asks, its buttons, what is said after a block, "Block Sam again", "Report or block Sam", and a host's "Decline and block" of a call now (piece 4g). "Block {name}", "Not now" and "No" are other areas' words. Only the server says it; the phone apps are sent each sentence filled in. */
+  block: BLOCKING_WORDS,
+  /** What a block does and what it costs, asked before it and said after it: a block costs what cancelling costs (plans/143), so a customer's own call past its free time is charged in full (piece 4g). Agreed wording: an area of its own that a round of translating can leave out until a lawyer has read it. The phone apps are sent these questions, so none of them names a contribution. Only the server says it. */
+  "block-terms": BLOCK_TERMS,
+  /** The two questions before a block that name a monthly contribution (piece 4g). Agreed wording, like "block-terms". Only the website says it: the phone apps never name a contribution, so they do not carry this area and no file of their door reads it. */
+  "block-web-terms": BLOCK_WEB_TERMS,
+  /** What a block is refused with (piece 4g). Only the server says it. */
+  "block-refusals": BLOCK_REFUSALS,
+  /** The face check before a call, on its own page: the page's name, "Start the face check", the tries that are left, "Back to my call" (piece 4g). The Face Check Notice itself is a legal document and stays English. Only the server says it. */
+  "face-check": FACE_CHECK_WORDS,
+  /** What a host is told before she agrees to a face check, and the box she ticks: what is compared with what and by whom, that nothing of it is kept, and what saying no means (piece 4g). An area of its own that a round of translating can leave out until a lawyer has read it. What is recorded is the version of the Face Check Notice she was shown, never these sentences. Only the server says it. */
+  "face-check-terms": FACE_CHECK_TERMS,
+  /** What keeps a host out of a call until her face check is done, and what a check is answered with (piece 4g). Only the server says it. */
+  "face-check-refusals": FACE_CHECK_REFUSALS,
+  /** What the phone apps say by themselves about a report and the face check: the line under "Not found" on the report screen, "The message: …" over the form, and the two buttons before a call that needs a face check (piece 4g). The website's call screen says "Do the face check" from here too. */
+  "safety-app": SAFETY_APP_WORDS,
   /** The page behind the "stop these emails" link of an email: which emails, the question, the button and what came of it (piece 4l). Only the website says it. */
   "email-choices": EMAIL_CHOICES_WORDS,
 } as const satisfies Record<string, unknown>;

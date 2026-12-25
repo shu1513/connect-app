@@ -7502,6 +7502,27 @@ nobody but the founder can see any of it):**
   month), the warning before she ends a membership, an offer of less or of more time, and
   what switching the membership off does. Nothing is recorded when she presses. The same
   two questions as for point 43.
+- 57. Reports (piece 4g), group `report-terms` (20 sentences,
+  `src/lib/safety/report-sentences.ts`, lines 88 to 121): what a report is about, that
+  nothing is charged while a report "Someone else took my call" is looked into and when a
+  refund follows, what a report's picture is used for and how long it is kept, and the
+  lines of a payment that waits for the report. A report's reason and text are saved as
+  sent and are read by the founder in the language they were written in. The same two
+  questions as for point 43; and: is a promise such as "you are not charged while we look
+  into it" binding in the wording of the translation a person read?
+- 58. Blocking (piece 4g), groups `block-terms` (8 sentences,
+  `src/lib/safety/block-sentences.ts`, lines 60 to 74) and `block-web-terms` (2 sentences,
+  `src/lib/safety/block-web-terms.ts`, website only, because they name a monthly
+  contribution): the question before a block, which says that a block costs what
+  cancelling costs (calls past their free time are charged in full), that a membership or
+  a monthly contribution between the two ends, and what blocking again does. The same two
+  questions as for point 43.
+- 59. The face check (piece 4g), group `face-check-terms` (5 sentences,
+  `src/lib/safety/face-sentences.ts`, lines 37 to 43): why it is asked, the sentence a host
+  agrees to, and what she can do without it. The Face Check Notice itself is a legal
+  document and stays English with the other legal pages; its recorded versions are
+  unchanged. If she agrees under a translated
+  sentence that names an English notice, is the agreement as good?
 - 60. Deleting an account (piece 4i), groups `delete-account-terms` (27 sentences,
   `src/lib/profiles/delete-words.ts`, lines 88 to 153) and `delete-account-web-terms` (3
   sentences, `src/lib/profiles/delete-web-terms.ts`, website only: contributions and a

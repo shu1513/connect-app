@@ -275,7 +275,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           // The bar of "more time" during the call, in the reader's language (plans/171, piece 2m).
           moreTime={moreTimeSaid(language)}
           // The room's own sentences, for the customer and the host alike (the area "room"; plans/171, piece 2l).
-          said={{ room, ended: W.ended, oneMoment: everyScreen.oneMoment, tryAgain: everyScreen.tryAgain }}
+          // ("Do the face check" is the face check's own button: the area "safety-app", part 4, piece 4g.)
+          said={{ room, ended: W.ended, oneMoment: everyScreen.oneMoment, tryAgain: everyScreen.tryAgain, faceCheck: words(language, "safety-app").faceCheck }}
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}

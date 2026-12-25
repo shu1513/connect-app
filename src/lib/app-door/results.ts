@@ -11,7 +11,7 @@
  */
 import "server-only";
 import { bookedParts, byHandSaid, cancelledParts, ENGLISH_AFTER_CALL, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, recordForTwoSaid, starsSaid } from "@/lib/call-page/after-call";
-import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
+import { endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherNextCall } from "@/lib/call-page/next-call";
@@ -30,8 +30,9 @@ import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { hasBlocked } from "@/lib/follows/follows";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockWhatSaid, byName, reportOrBlockSaid } from "@/lib/safety/block-words";
+import { reportPersonSaid } from "@/lib/safety/report-words";
+import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { conversationsOn } from "@/lib/safety/switches";
 import { detailsRemoved } from "./calls";
 import { datedNotesPart } from "./dated-notes";
@@ -52,8 +53,8 @@ function callNotesOf(calls: CallNote[], callId: string) {
  * names a membership only while memberships are (what blocking ends). `language`: the asker's, for the receipts,
  * the line about the money and the call's title (plans/171, piece 2o); an address that hands none gets English.
  * The stars, "Next call with …", the follow box and how the call ended are said in it too (piece 2n), and so is
- * what only a host reads of her money (part 3, piece 3k), and her notes. English still: her invitation to her
- * membership, "Report" and "Block" (part 4).
+ * what only a host reads of her money (part 3, piece 3k), and her notes, and "Report" and "Block" (part 4, piece
+ * 4g). English still: her invitation to her membership (part 4).
  */
 export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}, language: Language = ENGLISH): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
@@ -63,6 +64,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   const { result } = results.attendance;
   const said = afterCallSaid(language);
   const W = said.after;
+  const blocking = blockSaidIn(language);
   // A call ended with "End call now": the rule its charge follows, in the asker's language. (Null where the reading
   // says nothing of it: a refund request the app answered by itself says in its own notice that nothing is charged.)
   const ends = endSaid(language);
@@ -215,10 +217,11 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // (Only for the host since plans/157, part 3: a customer has "Message" on her page.)
     // ("Message Sam", in the asker's language: plans/171, part 4, piece 4e. The words of the box "Follow up", the area "home-host".)
     write: role === "host" && !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? messageToSaid(words(language, "home-host"), namedInside(otherName, role === "host" ? "customer" : "host"), language) : null,
-    afterEnd: choices && !gone ? { label: END_WORDS.reportOrBlock(otherName) } : null,
-    report: choices || gone ? null : { label: REPORT_WORDS.reportPerson(otherName) },
+    // ("Report" and "Block" in the asker's language: plans/171, part 4, piece 4g. The areas "report", "block" and "block-terms".)
+    afterEnd: choices && !gone ? { label: reportOrBlockSaid(blocking, otherName) } : null,
+    report: choices || gone ? null : { label: reportPersonSaid(reportSaidIn(language), otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
-    block: choices || gone ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
+    block: choices || gone ? null : { label: blockLabelSaid(blocking, otherName), sure: blockWhatSaid(blocking, byName(otherName), role === "host" ? "customer" : "host", switches.memberships !== "off"), yes: blocking.own.yes, no: blocking.shared.notNow },
     receipts,
     free: receipts.length === 0 ? W.free : null,
     // The record, as the two people need it (the founder, 21 December 2026): nothing while it is complete, but the
@@ -245,12 +248,12 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
         : {
             // As on the website: in front after a booked call that one of the two ended with "End call now".
             front: call.billing === "host" && call.endedNowBy !== null,
-            report: REPORT_WORDS.reportPerson(otherName),
+            report: reportPersonSaid(reportSaidIn(language), otherName),
             block: {
-              label: blockedByMe ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName),
-              sure: blockedByMe ? END_WORDS.blockAgainWhat(otherName, other) : END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, other),
-              yes: BLOCK_WORDS.yes,
-              no: BLOCK_WORDS.no,
+              label: blockedByMe ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName),
+              sure: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), other) : blockWhatSaid(blocking, byName(otherName), other, switches.memberships !== "off"),
+              yes: blocking.own.yes,
+              no: blocking.shared.notNow,
             },
           },
     },

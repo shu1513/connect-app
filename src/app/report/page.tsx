@@ -5,19 +5,33 @@ import { readNotice } from "@/lib/notice";
 import { publicPost } from "@/lib/projects/posts";
 import { openPost } from "@/lib/posts/views";
 import { openTextPost } from "@/lib/posts/text";
-import { POST_WORDS } from "@/lib/posts/words";
 import { endedScreenFor } from "@/lib/call-page/ended";
+import { viewerLanguage } from "@/lib/language";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
-import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
+import { aboutSaid, REPORT_TEXT_MAX, rulesParts } from "@/lib/safety/report-words";
+import { reportSaidIn } from "@/lib/safety/said";
 import { requireUser } from "@/lib/session";
 import { sendReport } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Report" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: reportSaidIn(await viewerLanguage()).shared.report };
+}
 
-/** The report form. Reached from a host's page, a request, a call's page, the screen after "End call now", a post of a host's diary, one of her videos, a text post she wrote, or a message of a conversation. */
+/**
+ * The report form. Reached from a host's page, a request, a call's page, the screen after "End call now", a post of a host's diary, one of her videos, a text post she wrote, or a message of a conversation.
+ *
+ * In the reader's language (plans/171-the-app-in-your-language/04-everything-else.md, piece 4g: the areas "report"
+ * and "report-terms"; "Report" is the word under a host's video, the area "videos"). What the reader types is
+ * saved as typed, and the reason as its key: the founder reads her own English label for it.
+ */
 export default async function ReportPage(props: PageProps<"/report">) {
   const user = await requireUser();
+  const language = await viewerLanguage();
+  const said = reportSaidIn(language);
+  const { own } = said;
+  // "Read the rules.": one sentence, cut at its link.
+  const rules = rulesParts(said);
   const query = await props.searchParams;
   const context = (["call", "booking", "profile", "post", "video", "textpost", "message"] as const).find((c) => typeof query[c] === "string");
   if (!context) notFound();
@@ -37,25 +51,25 @@ export default async function ReportPage(props: PageProps<"/report">) {
   const stop = context === "call" ? await callStopState(user.id, contextId) : "no";
   // For the customer of a call that is charged: that a report does not change the charge (plans/57-a-report-is-not-about-money.md),
   // with the one exception, where he may report that someone else took the call (plans/62-stand-in-hosts.md).
-  const ended = context === "call" ? await endedScreenFor(user.id, contextId, new Date()) : null;
+  const ended = context === "call" ? await endedScreenFor(user.id, contextId, new Date(), undefined, language) : null;
   const money = ended && ended !== "not_ended" ? ended.report.money : null;
   // The reasons depend on who asks and from where: "Someone else took my call" is only for the customer of a call he was in with the host.
-  const reasons = await reportReasonsFor(user.id, context, contextId, new Date());
+  const reasons = await reportReasonsFor(user.id, context, contextId, new Date(), language);
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{REPORT_WORDS.title}</h1>
+      <h1 className="text-2xl font-semibold">{said.shared.report}</h1>
       {stop !== "no" && (
-        <p className="mt-2 text-sm">{stop === "stopped" ? REPORT_WORDS.stopped : REPORT_WORDS.stopping}</p>
+        <p className="mt-2 text-sm">{stop === "stopped" ? own.stopped : own.stopping}</p>
       )}
       {money && <p className="mt-2 text-sm">{money}</p>}
       <p className="mt-2 text-sm opacity-70">
-        {context === "video" ? POST_WORDS.aboutVideo : context === "post" || context === "textpost" ? REPORT_WORDS.aboutPost : REPORT_WORDS.aboutPerson} {REPORT_WORDS.readThe}{" "}
+        {aboutSaid(said, context === "video" ? "video" : context === "post" || context === "textpost" ? "post" : "person")} {rules.before}
         <Link href="/rules" target="_blank" className="underline underline-offset-2">
-          {REPORT_WORDS.rules}
+          {rules.link}
         </Link>
-        .
+        {rules.after}
       </p>
       {video && (
         <p className="mt-2 text-sm" data-report-video>
@@ -77,10 +91,10 @@ export default async function ReportPage(props: PageProps<"/report">) {
         <input type="hidden" name="context" value={context} />
         <input type="hidden" name="contextId" value={contextId} />
         <label className="block">
-          {REPORT_WORDS.what}
+          {own.what}
           <select name="reason" required className={field} defaultValue="">
             <option value="" disabled>
-              {REPORT_WORDS.choose}
+              {own.choose}
             </option>
             {reasons.map((reason) => (
               <option key={reason.key} value={reason.key}>
@@ -90,14 +104,14 @@ export default async function ReportPage(props: PageProps<"/report">) {
           </select>
         </label>
         <label className="block">
-          {REPORT_WORDS.more}
+          {own.more}
           <textarea name="text" rows={5} maxLength={REPORT_TEXT_MAX} className={field} />
         </label>
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          {REPORT_WORDS.send}
+          {own.send}
         </button>
       </form>
-      <p className="mt-6 text-sm opacity-70">{REPORT_WORDS.danger}</p>
+      <p className="mt-6 text-sm opacity-70">{own.danger}</p>
     </SitePage>
   );
 }

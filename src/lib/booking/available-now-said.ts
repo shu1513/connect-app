@@ -21,7 +21,8 @@ import { BookingError } from "./refused";
 
 /**
  * Everything the slide and the box of people asking say, for this reader. "Available now", "Close", "Decline" and
- * the comma between names are read from the areas that had them first: a sentence stands once.
+ * the comma between names are read from the areas that had them first: a sentence stands once. "Try the block
+ * again" is a block's word (the area "block").
  */
 export function availableNowSaid(language: Language): AvailableNowSaid {
   const terms = words(language, "available-now-terms");
@@ -32,6 +33,7 @@ export function availableNowSaid(language: Language): AvailableNowSaid {
     decline: words(language, "more-time").decline,
     comma: words(language, "lists").middle,
     payAfter: [terms.payAfterHost, terms.payAfterHostFee],
+    blockAgain: words(language, "block").now.again,
     language,
   };
 }

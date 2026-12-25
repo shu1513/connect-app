@@ -35,7 +35,7 @@ import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-word
 import type { RefundSaid } from "@/lib/refunds/said";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedParts, recordForTwoSaid } from "@/lib/call-page/after-call";
-import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
+import { endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { callSaid } from "@/lib/call-page/call-said";
 import { receiptSaid } from "@/lib/call-page/receipt-said";
@@ -43,8 +43,10 @@ import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORD
 import { callTitle } from "@/lib/call-page/words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { hasBlocked } from "@/lib/follows/follows";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { blockWhatWebSaid } from "@/lib/safety/block-web";
+import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockTitleSaid, byName } from "@/lib/safety/block-words";
+import { reportPersonSaid } from "@/lib/safety/report-words";
+import { blockSaidIn, blockWebSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { RateBox } from "@/components/rate-box";
 import { InviteHours } from "@/components/invite-hours";
@@ -111,7 +113,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The stars, "My next call with …", the follow box and how the call ended are said in the reader's language
   // (plans/171, piece 2n). The founder's own view of someone else's call stays English, and so does what is named
-  // where it stands: "Report" and "Block" and her invitation to her membership (part 4),
+  // where it stands: her invitation to her membership (part 4),
   // the thank-you box (piece 2p), and the top of the page, the money line, the receipts and the record (piece 2o).
   const said = afterCallSaid(language);
   const W = said.after;
@@ -161,13 +163,17 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const inFront = role !== "admin" && call.billing === "host" && call.endedNowBy !== null;
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = role !== "admin" && (await hasBlocked(user.id, otherId));
-  // plans/171, part 4: report and block, moved later.
-  const blockLabel = blockedByMe ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName);
+  // "Report Sam" and "Block Sam", with the box that asks first, in the reader's language (plans/171, part 4, piece 4g:
+  // the areas "report", "block" and "block-terms"; what a block ends is the website's own "block-web-terms").
+  const blocking = blockSaidIn(language);
+  const reportLabel = reportPersonSaid(reportSaidIn(language), otherName);
+  const blocked = role === "host" ? "customer" : "host";
+  const blockLabel = blockedByMe ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName);
   const blockSure = {
-    title: blockedByMe ? `${blockLabel}?` : BLOCK_WORDS.title(otherName),
-    words: blockedByMe ? END_WORDS.blockAgainWhat(otherName, role === "host" ? "customer" : "host") : END_WORDS.blockWhat(otherName, undefined, role === "host" ? "customer" : "host"),
-    yes: BLOCK_WORDS.yes,
-    no: BLOCK_WORDS.no,
+    title: blockedByMe ? blockAgainSaid(blocking, otherName, true) : blockTitleSaid(blocking, otherName),
+    words: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), blocked) : blockWhatWebSaid(blockWebSaidIn(language), byName(otherName), blocked),
+    yes: blocking.own.yes,
+    no: blocking.shared.notNow,
   };
   // Not across a block, whoever made it (a report blocks too): nobody writes across one (plans/61-walk-findings.md).
   const canWrite = role !== "admin" && !oldStop && !call.cancelledAt && (await conversationsOn()) && !(await isBlockedEitherWay(call.hostId, call.customerId));
@@ -229,7 +235,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {inFront && (
         <div className="mt-4 flex flex-wrap gap-3 text-sm" data-report-block="front">
           <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-4 py-2 font-medium">
-            {REPORT_WORDS.reportPerson(otherName)}
+            {reportLabel}
           </Link>
           <form action={blockAction}>
             <input type="hidden" name="userId" value={otherId} />
@@ -391,7 +397,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
               </a>
             )}
             <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center px-3">
-              {REPORT_WORDS.reportPerson(otherName)}
+              {reportLabel}
             </Link>
             <form action={blockAction}>
               <input type="hidden" name="userId" value={otherId} />

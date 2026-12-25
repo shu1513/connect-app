@@ -3,11 +3,17 @@ import { db, schema } from "@/db";
 import { withNotice } from "@/lib/notice";
 import { givePlace, takePlace } from "@/lib/projects/pictures";
 import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
-import { addReportPicture, REPORT_PICTURE_WORDS, ReportPictureError, reportPictureForStaff, reportPictureState } from "@/lib/safety/report-picture";
+import { viewerLanguage } from "@/lib/language";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
+import { PROJECT_REFUSALS } from "@/lib/projects/refusal-words";
+import { addReportPicture, ReportPictureError, reportPictureForStaff, reportPictureState } from "@/lib/safety/report-picture";
+import { pictureSaid } from "@/lib/safety/report-words";
+import { reportSaidIn } from "@/lib/safety/said";
 import { fromThisSite } from "@/lib/same-site";
 import { getSignedIn, getUser, isAdminSession } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
-const TOO_LARGE = "A picture can be up to 10 MB.";
 const NOT_FOUND = () => new Response("Not found.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
 /** Sends the browser on with a sentence. The address is one of our own, written without a host, so nothing a request says about itself is used. */
@@ -23,6 +29,11 @@ const referenceOf = (given: string) => (/^[0-9]{1,12}$/.test(given) ? Number(giv
  * limited to 1 MB, so it has this address of its own, built like the two that exist (a diary
  * post's pictures, a person's photo). Everything that can be checked is checked before anything
  * is read. Someone else's report and a number that is no report are the same "not found".
+ *
+ * Every sentence the reporter is sent back with is said here in their language (plans/171, part 4, piece 4g): what
+ * a picture is refused with is the area "report-refusals", and the sentences every upload shares stand once, in
+ * the areas "photo-refusals", "photo" and "project-refusals". "Not allowed." and "Not found." are plain answers
+ * that no page draws.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/report/[reference]/picture">) {
   // 1. Only from Connect's own page: another website cannot send an upload through a logged-in person's browser.
@@ -38,35 +49,38 @@ export async function POST(request: Request, ctx: RouteContext<"/api/report/[ref
   // 3. The report: theirs, one that takes a picture, open, and without one.
   const state = await reportPictureState(user.id, reference);
   if (!state) return NOT_FOUND();
-  if (state === "has_one") return goTo(page, REPORT_PICTURE_WORDS.already);
-  if (state === "closed") return goTo(page, REPORT_PICTURE_WORDS.closed);
+  const language = await viewerLanguage();
+  const refusals = words(language, "report-refusals");
+  const photo = words(language, "photo-refusals");
+  if (state === "has_one") return goTo(page, refusals.pictureAlready);
+  if (state === "closed") return goTo(page, refusals.pictureClosed);
 
   // 4. A file form, and not one that says it is too large.
   const kind = request.headers.get("content-type") ?? "";
-  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(page, "Please choose a picture.");
+  if (!kind.toLowerCase().startsWith("multipart/form-data")) return goTo(page, photo.choosePicture);
   const said = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(page, TOO_LARGE);
+  if (Number.isFinite(said) && said > REQUEST_MAX) return goTo(page, photo.tooLarge);
 
   // 5. One picture is worked on at a time. A second upload is told to try again; it is not kept waiting in memory.
-  if (!takePlace()) return goTo(page, "Another picture is being worked on right now. Please try again in a moment.");
+  if (!takePlace()) return goTo(page, words(language, "photo").placeTaken);
   try {
     const added = await addReportPicture({
       reporterId: user.id,
       reference,
       read: async () => {
         const file = await readOnePicture(request, kind);
-        if (file === "too_large") throw new ReportPictureError(TOO_LARGE);
-        if (file === "unreadable") throw new ReportPictureError("That upload could not be read. Please try again.");
-        if (file === "not_one") throw new ReportPictureError("Please choose one picture.");
+        if (file === "too_large") throw new ReportPictureError(PHOTO_REFUSALS.tooLarge);
+        if (file === "unreadable") throw new ReportPictureError(PROJECT_REFUSALS.unreadable);
+        if (file === "not_one") throw new ReportPictureError(PHOTO_REFUSALS.chooseOne);
         return file;
       },
     });
-    return added === "added" ? goTo(page, REPORT_PICTURE_WORDS.added) : NOT_FOUND();
+    return added === "added" ? goTo(page, pictureSaid(reportSaidIn(language)).added) : NOT_FOUND();
   } catch (error) {
-    if (error instanceof ReportPictureError) return goTo(page, error.message);
+    if (error instanceof ReportPictureError) return goTo(page, refusalSaid(error, language));
     // Never the error itself: a database error can carry the statement's values, which here are the picture.
     console.error("[safety] a report's picture could not be added", error instanceof Error ? error.name : "error");
-    return goTo(page, "Something went wrong. The picture was not added. Please try again.");
+    return goTo(page, words(language, "project-refusals").pictureWentWrong);
   } finally {
     givePlace();
   }

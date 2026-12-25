@@ -4,7 +4,7 @@ import type { AppEndedScreen } from "@/lib/app-door/types";
 import { rateHintSaid, rateSureSaid, rateTitleSaid, starsSaid } from "@/lib/call-page/after-call";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { afterCallSaid } from "@/lib/call-page/ended-said";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { words } from "@/words/areas";
 
 /**
@@ -19,8 +19,8 @@ import { words } from "@/words/areas";
  * whether this person can still rate the call there (plans/45-phone-apps/10-after-a-call.md,
  * decisions 3a and 8).
  *
- * Every sentence is in the asker's language (plans/171, piece 2n), but "Report" and "Block" with what they do:
- * those stay English until part 4 of that plan.
+ * Every sentence is in the asker's language (plans/171, piece 2n; "Report" and "Block" with what they do: part 4,
+ * piece 4g).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[id]/ended">) {
   // Also for a paused person and for a copy of the app that has become too old meanwhile: it follows "End call now", which both can press.
@@ -31,13 +31,13 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   // A call that is not this person's, and one that has not ended: there is no such screen.
   if (!screen || screen === "not_ended") return refuse("not_found", undefined, undefined, asked.language);
   const said = afterCallSaid(asked.language);
+  const block = blockSaidIn(asked.language);
   const body: AppEndedScreen = {
     title: screen.title,
     lines: screen.lines,
     what: screen.what,
     report: screen.report,
-    // plans/171, part 4: report and block, moved later.
-    block: { ...screen.block, sure: screen.block.what, yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
+    block: { ...screen.block, sure: screen.block.what, yes: block.own.yes, no: block.shared.notNow },
     neither: screen.neither,
     rate: screen.rate,
     // The stars come the moment a call ends (plans/125): on this screen too, in the words of the results screen.

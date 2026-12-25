@@ -8,6 +8,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
 const sendReportFor = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session", () => ({ requireUser: async () => ({ id: "reporter" }) }));
+// The reader's language is asked of the request, which a test has none of: English, so every sentence reads as before.
+vi.mock("@/lib/language", () => ({ viewerLanguage: async () => "en" }));
 vi.mock("@/lib/safety/report-form", () => ({ sendReportFor, blockReported: vi.fn() }));
 // The page a press leads to, and the sentence it carries there, as plain text (the real ones sign the sentence).
 vi.mock("@/lib/notice", () => ({ withNotice: (path: string, text: string) => `${path} [${text}]` }));
@@ -45,7 +47,8 @@ describe("a report about a post that is gone is said on the home page, by its na
     expect(isRefusal(new ReportError(POST_NOT_FOUND), POST_NOT_FOUND)).toBe(true);
     expect(isRefusal(new ReportError("Choose a reason."), POST_NOT_FOUND)).toBe(false);
     const actions = readFileSync("src/app/report/actions.ts", "utf8");
-    expect(actions).toContain('if (isRefusal(error, POST_NOT_FOUND)) redirect(withNotice("/", error.message));');
+    // (The sentence is now said in the reader's language, piece 4g: the same English for an English reader, below.)
+    expect(actions).toContain('if (isRefusal(error, POST_NOT_FOUND)) redirect(withNotice("/", refusalSaid(error, language)));');
     expect(actions).not.toContain("error.message ===");
   });
 

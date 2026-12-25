@@ -14,6 +14,7 @@ import { ENDED_WORDS } from "@/lib/home/ended-words";
 import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 import { blanksOf } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
+import { REPORT_TERMS } from "@/lib/safety/report-sentences";
 import { HOST_RECEIPT_WORDS } from "./host-receipt-words";
 import { AREAS } from "@/words/areas";
 import { ENGLISH_MEMBER_TIME } from "@/lib/membership/time-words";
@@ -109,6 +110,8 @@ const made: ReceiptSaid = {
   title: "Zahlung",
   price: "Preis",
   per15: "{price} je 15 Minuten",
+  // (What a receipt says of a report "Someone else took my call" has its own test: src/lib/safety/safety-words.test.ts.)
+  standIn: REPORT_TERMS.standIn,
   ended: { whyWholeYou: "Sie haben den Anruf beendet: die Zeit des Gastgebers im Anruf und der Rest der gebuchten Zeit" as typeof ENDED_WORDS.whyWholeYou, whyWholeCustomer: ENDED_WORDS.whyWholeCustomer },
   language: "de",
 };
@@ -128,7 +131,7 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
   it("is the area \"receipt\", and reads three sentences from where they already stand", () => {
     expect(AREAS.receipt).toBe(RECEIPT_WORDS);
     // (`member`: the receipt of member time, the area "member-receipt": plans/171, part 4, piece 4c.)
-    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, language: "en" });
+    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: "en" });
     expect([CALL_WORDS.headPayment, BOOKING_WORDS.priceLabel, HOST_CARD_WORDS.pricePer15]).toEqual(["Payment", "Price", "{price} per 15 minutes"]);
     // Nothing a store forbids in the apps, and nothing about member time (part 4), stands in it.
     for (const one of sentencesOf(RECEIPT_WORDS)) expect(one.english, one.name).not.toMatch(/tip|thank-you|project|diary|contribut|member/i);

@@ -13,7 +13,6 @@ import { messageToSaid } from "@/lib/home/home-host-words";
 import { composerSaid, MESSAGES_WORDS, namedSaid } from "@/lib/home/messages-words";
 import { viewerLanguage } from "@/lib/language";
 import { messagePlaceText } from "@/lib/safety/kept-messages";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -37,7 +36,8 @@ const REFRESH_SECONDS = 5;
  *
  * The page's sentences are said in the reader's language (plans/171, part 4, piece 4e: the areas "messages" and
  * "messages-refusals"; "Message Sam", "Send", "Sending…", "Me" and "More" are other areas' words, each read from
- * where it stands). A message is shown as it was written. "Report" and "Block" are still English.
+ * where it stands). A message is shown as it was written. "Report" is the word under a host's video (the area
+ * "videos"), and "Block" with its box is the block's own (piece 4g, src/components/block-button.tsx).
  *
  * The other person's name is the page's heading. Inside a sentence someone whose name cannot be read is "this
  * person" in that sentence's own language: English while the sentence still waits for its translation (`otherIn`).
@@ -106,12 +106,11 @@ export default async function ConversationPage(props: PageProps<"/conversations/
                 <p className="opacity-70">
                   <span className="font-semibold">{mine ? words(language, "room").chatYou : other.name}</span> · <LocalTime iso={message.createdAt.toISOString()} />
                   {/* A report is made from one message of the other person. It works while messages are switched off, and for a paused person. */}
-                  {/* plans/171, part 4 (piece 4g): "Report" is a report's word, and still English. */}
                   {!mine && (
                     <>
                       {" · "}
                       <Link href={`/report?message=${encodeURIComponent(messagePlaceText(conversation.id, message.number))}`} className="underline underline-offset-2" data-report-message={message.number}>
-                        {REPORT_WORDS.reportMessage}
+                        {words(language, "videos").report}
                       </Link>
                     </>
                   )}
@@ -184,7 +183,6 @@ export default async function ConversationPage(props: PageProps<"/conversations/
                 </button>
               </form>
             )}
-            {/* plans/171, part 4 (piece 4g): "Block" and its box are a block's words, and still English: so is the stand-in for someone without a name inside them. */}
             {!view.facts.blockedByMe && (
               <div className="opacity-70">
                 <BlockButton userId={other.id} name={other.nameless ? MESSAGES_WORDS.nobody : other.name} back={here} other={role === "host" ? "customer" : "host"} />

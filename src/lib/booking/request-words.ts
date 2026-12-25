@@ -217,8 +217,9 @@ export const REQUEST_WORDS = {
   noLongerAvailable: REQUEST_PAGE_WORDS.noLongerAvailable,
   titleNoName: REQUEST_PAGE_WORDS.titleNoName,
   /**
-   * The other person where they cannot be named, inside the labels of "Report" and "Block" (plans/171, part 4:
-   * those screens are moved later), and the same at the start of a sentence.
+   * The other person where they cannot be named, and the same at the start of a sentence. No screen reads the two
+   * any more: "Report this person" and "Block this person" are whole sentences of the areas "report" and "block"
+   * (plans/171, part 4, piece 4g). A test still holds them.
    */
   nobody: "this person",
   nobodyFirst: "This person",

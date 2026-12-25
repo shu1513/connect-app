@@ -16,7 +16,8 @@ import { makeCopy } from "@/lib/projects/copy";
 import { oneOf } from "@/lib/one-of";
 import { ProjectError } from "@/lib/projects/rules";
 import { stillNeeded } from "@/lib/still-needed";
-import { isAboutAPost, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+import { REPORT_REFUSALS } from "./report-sentences";
+import { isAboutAPost, REPORT_PICTURE_MONTHS, takesPicture } from "./report-words";
 
 export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
@@ -26,7 +27,8 @@ export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesP
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). Every one is made that way (piece 4g): from the area "report-refusals", or from the sentence
+ * the copy itself refused with (the areas "photo-refusals" and "project-refusals").
  */
 export class ReportPictureError<T extends string = string> extends Refusal<T> {}
 
@@ -59,8 +61,9 @@ export async function addReportPicture(input: { reporterId: string; reference: n
   try {
     bytes = (await makeCopy(await input.read())).bytes;
   } catch (error) {
-    // The copy's own sentences ("Please use a JPEG, PNG or WebP picture.") are for anyone who uploads.
-    if (error instanceof ProjectError) throw new ReportPictureError(error.message);
+    // The copy's own sentences ("Please use a JPEG, PNG or WebP picture.") are for anyone who uploads: the same
+    // sentence with its values, so that whoever catches it can say it in the reader's language.
+    if (error instanceof ProjectError) throw new ReportPictureError(error.sentence, error.values);
     throw error;
   }
   return db.transaction(async (tx) => {
@@ -69,7 +72,7 @@ export async function addReportPicture(input: { reporterId: string; reference: n
     const again = await mayAdd(tx, input.reporterId, input.reference, true);
     if (!again) return "not_found";
     const written = await tx.insert(schema.reportPictures).values({ reportId: again.id, uploadedBy: input.reporterId, bytes }).onConflictDoNothing().returning({ reportId: schema.reportPictures.reportId });
-    if (written.length === 0) throw new ReportPictureError(REPORT_PICTURE_WORDS.already);
+    if (written.length === 0) throw new ReportPictureError(REPORT_REFUSALS.pictureAlready);
     return "added";
   });
 }
@@ -79,10 +82,10 @@ async function mayAdd(reader: Pick<typeof db, "select">, reporterId: string, ref
   const query = reader.select().from(schema.reports).where(and(eq(schema.reports.reference, reference), eq(schema.reports.reporterId, reporterId)));
   const [report] = hold ? await query.for("update") : await query;
   if (!report || isAboutAPost(report.context)) return null;
-  if (!takesPicture(report)) throw new ReportPictureError(REPORT_PICTURE_WORDS.notForThis);
-  if (report.status !== "open") throw new ReportPictureError(REPORT_PICTURE_WORDS.closed);
+  if (!takesPicture(report)) throw new ReportPictureError(REPORT_REFUSALS.pictureNotForThis);
+  if (report.status !== "open") throw new ReportPictureError(REPORT_REFUSALS.pictureClosed);
   const [picture] = await reader.select({ reportId: schema.reportPictures.reportId }).from(schema.reportPictures).where(eq(schema.reportPictures.reportId, report.id));
-  if (picture) throw new ReportPictureError(REPORT_PICTURE_WORDS.already);
+  if (picture) throw new ReportPictureError(REPORT_REFUSALS.pictureAlready);
   return { id: report.id };
 }
 

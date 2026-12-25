@@ -12,11 +12,13 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { callForParticipant } from "@/lib/payments/access";
 import { ordinaryPayments } from "@/lib/payments/take";
 import { myRating, ratingViewOf } from "@/lib/ratings/ratings";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { blockWhatWebSaid } from "@/lib/safety/block-web";
+import { blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockWhatSaid, byName } from "@/lib/safety/block-words";
+import { noMoneyButSaid, noMoneySaid, reportPersonSaid, reportWhatSaid } from "@/lib/safety/report-words";
+import { blockSaidIn, blockWebSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
 import { answeredByItself, autoAfterEnd } from "@/lib/quality-member/words";
-import { END_WORDS, endedBySaid, endMoneyFor, endMoneySaid, endRateSaid, reportIsNotMoneyFor } from "./end-words";
+import { endedBySaid, endMoneyFor, endMoneySaid, endRateSaid, reportIsNotMoneyFor } from "./end-words";
 import { endSaid } from "./ended-said";
 import { refundSaid } from "./refund-said";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -64,11 +66,12 @@ export function hasEndedScreen(call: Pick<Call, "cancelledAt" | "safetyEndedAt" 
  * going on, has yet to start, or was cancelled: there is nothing to say after its end.
  *
  * `forApp`: the reading is for the phone app, whose sentence about blocking names no contribution, and a
- * membership only while memberships are on for the apps (see `END_WORDS.blockWhat`).
+ * membership only while memberships are on for the apps (`blockWhatSaid`, the area "block-terms"). Without it the
+ * sentence is the website's own (`blockWhatWebSaid`, the area "block-web-terms").
  *
  * `language`: the reader's (plans/171, piece 2n). Who ended the call, what that means for the money, "Neither" and
- * the line about the stars are said in it. "Report" and "Block", with every sentence about them, stay English
- * until part 4 of that plan; so does the report form, which asks without a language and reads only those.
+ * the line about the stars are said in it; so are "Report" and "Block" with every sentence about them (part 4,
+ * piece 4g: the areas "report", "report-terms", "block" and "block-terms").
  */
 export async function endedScreenFor(userId: string, callId: string, now: Date, forApp?: { memberships: boolean }, language: Language = ENGLISH): Promise<EndedScreen | "not_ended" | null> {
   const access = await callForParticipant(callId, userId);
@@ -77,6 +80,8 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
   if (!hasEndedScreen(call, now)) return "not_ended";
   const said = endSaid(language);
   const { ended } = said;
+  const report = reportSaidIn(language);
+  const blocking = blockSaidIn(language);
 
   const otherId = role === "host" ? call.customerId : call.hostId;
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));
@@ -108,8 +113,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       // (Where nothing is charged there is nothing to wait for.)
       if (money) lines.push(...(kind === "free_early" || byItself ? [money] : [money, settled ? ended.moneyDone : ended.moneyWhen]));
       // For the customer of a call that is charged: a report does not change the charge (plans/57-a-report-is-not-about-money.md).
-      // plans/171, part 4: report and block, moved later.
-      if (reportIsNotMoneyFor(role, call) && !byItself) reportMoney = END_WORDS.reportNoMoney;
+      if (reportIsNotMoneyFor(role, call) && !byItself) reportMoney = noMoneySaid(report, "no");
     }
   }
   // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10): the customer of a call with a price, who may
@@ -117,8 +121,12 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
   // only while money of the call is still on hold. Once it is taken, "you are not charged" would not be true: the
   // thank-you after such a report then says that the call was already charged, and when he gets the money back.
   if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now)) && (await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held")) {
-    reportMoney = END_WORDS.reportNoMoneyBut;
+    reportMoney = noMoneyButSaid(report);
   }
+  // Who is blocked, and the question before it: the phone app's own, or the website's, which alone names a contribution.
+  const blocked = role === "host" ? "customer" : "host";
+  const who = byName(otherName);
+  const blockWhat = forApp ? blockWhatSaid(blocking, who, blocked, forApp.memberships) : blockWhatWebSaid(blockWebSaidIn(language), who, blocked);
   const blockDone = await hasBlocked(userId, otherId);
   const view = await ratingViewOf(call, now);
   const rating = view.state;
@@ -135,10 +143,9 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     title: ended.title,
     lines,
     what: ended.what,
-    // plans/171, part 4: report and block, moved later.
-    report: { label: REPORT_WORDS.reportPerson(otherName), what: END_WORDS.reportWhat(otherName), money: reportMoney },
+    report: { label: reportPersonSaid(report, otherName), what: reportWhatSaid(report, otherName), money: reportMoney },
     // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
-    block: { label: blockDone ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName), what: blockDone ? END_WORDS.blockAgainWhat(otherName, role === "host" ? "customer" : "host") : END_WORDS.blockWhat(otherName, forApp, role === "host" ? "customer" : "host"), done: blockDone, doneWords: END_WORDS.blocked(otherName) },
+    block: { label: blockDone ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName), what: blockDone ? blockAgainWhatSaid(blocking, who, blocked) : blockWhat, done: blockDone, doneWords: blockedSaid(blocking, otherName) },
     neither: { label: ended.neither, what: say(ended.neitherWhat, { name: otherName }, language) },
     rate,
     stars,

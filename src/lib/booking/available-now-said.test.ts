@@ -122,8 +122,8 @@ describe("what the website's slide is handed", () => {
     for (const file of ["src/components/now-slide.tsx", "src/components/now-requests-box.tsx", "src/components/now-keeper.tsx"]) {
       const text = source(file);
       expect(text, file).not.toMatch(/Test my connection|As a customer|minutes, free|Something went wrong|Could not reach/);
-      // Only the words of blocking are still read from the old object (plans/171, part 4).
-      expect((text.match(/NOW_WORDS\.\w+/g) ?? []).filter((one) => one !== "NOW_WORDS.blockAgain"), file).toEqual([]);
+      // Nothing is read from the old object any more: "Try the block again" is the area "block" (plans/171, part 4, piece 4g).
+      expect(text.match(/NOW_WORDS\.\w+/g) ?? [], file).toEqual([]);
     }
   });
 });

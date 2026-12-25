@@ -2,12 +2,25 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 
-const Liveness = dynamic(() => import("./liveness"), { ssr: false, loading: () => <p className="mt-4 text-sm opacity-70">Loading…</p> });
+/**
+ * "Loading…" in the reader's language, for the moment Amazon's screen is being fetched. That line is drawn by the
+ * loader itself, which is handed nothing, so the word reaches it this way (plans/171, part 4, piece 4g).
+ */
+const LoadingWord = createContext("");
 
-/** The sentences this part shows, made on the server (they name the support address, which only the server knows). */
-export type FaceCheckStepWords = { agree: string; start: string; tries: string; done: string; doneFromApp: string; backToCall: string; notReached: string; cameraProblem: string };
+function Waiting() {
+  return <p className="mt-4 text-sm opacity-70">{useContext(LoadingWord)}</p>;
+}
+
+const Liveness = dynamic(() => import("./liveness"), { ssr: false, loading: Waiting });
+
+/**
+ * The sentences this part shows, made on the server in the reader's language (they name the support address, which
+ * only the server knows). `loading`: "Loading…", the word of a call's page (the area "call").
+ */
+export type FaceCheckStepWords = { agree: string; start: string; tries: string; done: string; doneFromApp: string; backToCall: string; notReached: string; cameraProblem: string; loading: string };
 
 /**
  * The steps of one face check on its page (plans/62-stand-in-hosts.md, part 4): the box that must be ticked (for a
@@ -69,16 +82,18 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
   if (session) {
     return (
       <div className="mt-4">
-        <Liveness
-          sessionId={session.sessionId}
-          region={props.region}
-          identityPoolId={props.identityPoolId}
-          onDone={finish}
-          onStopped={() => {
-            setSession(null);
-            setNotice(words.cameraProblem);
-          }}
-        />
+        <LoadingWord.Provider value={words.loading}>
+          <Liveness
+            sessionId={session.sessionId}
+            region={props.region}
+            identityPoolId={props.identityPoolId}
+            onDone={finish}
+            onStopped={() => {
+              setSession(null);
+              setNotice(words.cameraProblem);
+            }}
+          />
+        </LoadingWord.Provider>
       </div>
     );
   }

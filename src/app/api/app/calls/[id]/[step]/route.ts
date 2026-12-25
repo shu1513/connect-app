@@ -27,10 +27,11 @@ import { MembershipError } from "@/lib/membership/rules";
 import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
-import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { blockAfterSaid } from "@/lib/safety/block-words";
 import { block } from "@/lib/safety/blocks";
 import { endCallNow } from "@/lib/safety/calls";
 import { faceCheckPage } from "@/lib/safety/face-words";
+import { blockSaidIn } from "@/lib/safety/said";
 import { enterCall } from "@/lib/video/enter";
 import { APP_NAME } from "@/lib/home/app-name";
 import { words } from "@/words/areas";
@@ -142,7 +143,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // A face check is asked first (plans/62-stand-in-hosts.md, part 4, decision 35): the sentence, and the page of
       // the website where it is done, which the app opens in the phone's browser. A copy of the app from before
       // this shows the sentence alone.
-      // plans/171, part 4: the face check, moved later. (Its sentence is in no refusal area yet: it is said in English.)
+      // (The sentence is the area "face-check-refusals", said in the asker's language.)
       if (why === "face_check") return refuseWith("not_valid", refusal, asked.language, faceCheckPage(id.toLowerCase()));
       // The video service could not be asked: nothing was decided, so nothing is refused.
       if (why === "failed") return notKnown();
@@ -324,10 +325,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "block") {
     const access = await callForParticipant(id, me.id);
-    if (!access) return refuse("not_found");
+    if (!access) return refuse("not_found", undefined, undefined, asked.language);
     const otherId = access.role === "host" ? access.call.customerId : access.call.hostId;
     try {
-      const body: AppBlocked = { notice: BLOCK_WORDS.after(await block({ blockerId: me.id, blockedId: otherId, now: new Date() })) };
+      // What the block did, in the asker's language (plans/171, part 4, piece 4g).
+      const body: AppBlocked = { notice: blockAfterSaid(blockSaidIn(asked.language), await block({ blockerId: me.id, blockedId: otherId, now: new Date() })) };
       return answer(body);
     } catch (error) {
       // Blocking saves the block first and cleans up afterwards: whether it stands cannot be told from here.

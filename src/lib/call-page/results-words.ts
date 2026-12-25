@@ -32,7 +32,8 @@ import { formatMoney } from "@/lib/payments/access";
 import { feeParts } from "@/lib/payments/fee-parts";
 import { ENGLISH_MEMBER_TIME, twoSaid, wentWhere, type MemberTimeSaid } from "@/lib/membership/time-words";
 import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
-import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
+import { REPORT_TERMS } from "@/lib/safety/report-sentences";
+import { STAND_IN_WORDS, standInReferenceOf, standInSavedPairs, standInWaitingSaid, type StandInSaid } from "@/lib/safety/stand-in-words";
 import {
   bookedParts,
   byHandSaid,
@@ -175,13 +176,14 @@ export const RESULTS_WORDS = {
  * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2o): the receipt's own sentences (the area
  * "receipt"), and three that stand elsewhere and are read from there: "Payment" (the area "call"), "Price" (the
  * area "booking") and "$20.00 per 15 minutes" (the area "host-card"). `host`: what only a host reads of her money
- * (the area "host-receipt"; part 3, piece 3k). `receiptSaid` in ./receipt-said.ts reads them for a language; this
- * file reads nothing.
+ * (the area "host-receipt"; part 3, piece 3k). `standIn`: what a receipt says while a report "Someone else took my
+ * call" is looked into, and after it (the area "report-terms"; part 4, piece 4g). `receiptSaid` in
+ * ./receipt-said.ts reads them for a language; this file reads nothing.
  */
-export type ReceiptSaid = { receipt: ReceiptSentences; host: HostReceiptWords; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; /** The receipt of member time (the area "member-receipt"; plans/171, part 4, piece 4c). Without it such a receipt is English, whole. */ member?: MemberTimeSaid; language: Language };
+export type ReceiptSaid = { receipt: ReceiptSentences; host: HostReceiptWords; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; /** The receipt of member time (the area "member-receipt"; plans/171, part 4, piece 4c). Without it such a receipt is English, whole. */ member?: MemberTimeSaid; standIn: StandInSaid["standIn"]; language: Language };
 
 /** The same in English: for the founder's own view, the refund box, logs and checks. */
-export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, language: ENGLISH };
+export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: ENGLISH };
 
 /** What was paid in the end for one payment: what was charged, less what was given back. */
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
@@ -385,8 +387,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
     ? payment.status === "held"
       ? payment.needsReview
         ? standIn !== null
-          ? // plans/171, part 4 (piece 4g): what is said of a report, moved later. It follows a whole sentence of its own.
-            twoSaid(member, say(M.setAside, { amount: booked }, member.language), STAND_IN_WORDS.waiting(role, standIn))
+          ? // What is said of a report follows a whole sentence of its own: the founder reads hers, with the report's number.
+            twoSaid(member, say(M.setAside, { amount: booked }, member.language), role === "admin" ? STAND_IN_WORDS.waiting("admin", standIn) : standInWaitingSaid(said, role))
           : say(M.setAsideReview, { amount: booked }, member.language)
         : say(extra ? M.setAsideExtra : M.setAsideCall, { amount: booked }, member.language)
       : payment.status === "closed_uncharged"
@@ -400,8 +402,10 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
     : payment.status === "awaiting_payment"
       ? part
         ? payment.needsReview && standIn !== null
-          ? // plans/171, part 4: what is said of a report, moved later.
-            STAND_IN_WORDS.waiting(role, standIn)
+          ? // Each of the two in their own words and language; the founder reads hers, with the report's number.
+            role === "admin"
+            ? STAND_IN_WORDS.waiting("admin", standIn)
+            : standInWaitingSaid(said, role)
           : payment.unpaidAt
             ? say(you ? W.owedYou : W.owedHost, { amount: booked }, language)
             : you
@@ -417,8 +421,10 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       : payment.status === "held"
         ? payment.needsReview
           ? standIn !== null
-            ? // plans/171, part 4: what is said of a report, moved later.
-              `${booked} is held. ${STAND_IN_WORDS.waiting(role, standIn)}`
+            ? // One whole sentence for the two of them, so that a language can put what is held where it needs it.
+              role === "admin"
+              ? `${booked} is held. ${STAND_IN_WORDS.waiting("admin", standIn)}`
+              : standInWaitingSaid(said, role, booked)
             : say(W.heldReview, { amount: booked }, language)
           : say(you ? W.heldYou : W.heldHost, { amount: booked }, language)
         : payment.status === "closed_uncharged"
@@ -551,9 +557,9 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
     return nothing ? sentenceParts(W.toBeNothing, {}, when, language) : sentenceParts(W.toBe, { amount }, when, language);
   };
   // The reason a closed payment keeps is English in the database: the sentences the receipt knows are said in the
-  // reader's language, any other is shown as it was stored (a member's, a report's: parts 4 of the plan). One of
-  // them names the app, which answered a refund request in the host's place.
-  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed]], { app: APP_NAME }, language);
+  // reader's language, and so is the note of a hold let go after a report "Someone else took my call" (the area
+  // "report-terms", piece 4g); any other is shown as it was stored (a member's, a refund's: part 4 of the plan).
+  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed], ...standInSavedPairs(said)], { app: APP_NAME }, language);
 
   return {
     title: part

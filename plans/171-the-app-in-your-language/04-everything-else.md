@@ -323,3 +323,160 @@ lines in the refund answer, against the rule that it is called "Call connection"
 on the take-back's page and Stripe named on a dispute's page; "Tip for the call", "My tip for {host}",
 "A thank-you for {host}" as they stand; the block question names "monthly contribution" also while
 projects are switched off.
+
+### Round two: a member's booking, a host's membership, reports and blocks, deleting and a paused account (pieces 4c, 4d, 4g, 4i; 25 December 2026)
+
+Built by four helpers side by side on top of round one, joined and looked through by me. 492 sentences
+moved. Nothing is translated; every language stays closed.
+
+**What moved, and the groups it made.**
+
+- **4c, a member's booking and member time on shared screens** (179). The member's booking page and
+  its step (`member-book`, 22; `member-book-terms`, 12, what pressing "Book" means; and
+  `member-book-refusals`, 14), member time on a host's page, on Home ("My member time"), on a request,
+  a call and the calls list (`member-time`, 40; `member-time-terms`, 22), a receipt of member time
+  (`member-receipt`, 66), and the three lines the apps hold themselves, which name no membership
+  (`member-book-app`, 3). The apps get every other sentence from the server, whole, in new fields that
+  an older app copy does not need.
+- **4d, memberships from a host's side** (133). Her membership section and its change page on the
+  website and in the apps, the members on her people list, the month's total, and members in Insights
+  (`host-membership`, 69; `host-membership-terms`, 47; `host-membership-web`, 3;
+  `host-membership-refusals`, 3; `host-membership-app`, 4, held by the apps; `insights-members`, 6;
+  `insights-web`, 1, website only because it says "tips included").
+- **4g, reports, blocks, "someone else took my call" and the face check** (114). The report form and
+  its thank-you, a report's picture, "Report" and "Block" with their question wherever they stand, the
+  lines a waiting report puts on a receipt, and the face check's page and buttons (`report`, 28;
+  `report-terms`, 20; `report-refusals`, 11; `block`, 17; `block-terms`, 8; `block-web-terms`, 2,
+  website only because it names a monthly contribution; `block-refusals`, 2; `face-check`, 6;
+  `face-check-terms`, 5; `face-check-refusals`, 11; `safety-app`, 4, held by the apps).
+- **4i, deleting an account and a paused account** (66). The delete page on the website and in the
+  apps (`delete-account`, 8; `delete-account-terms`, 27; `delete-account-web-terms`, 3, website only:
+  contributions, a tip, a project; `delete-account-refusals`, 7) and the page a paused person sees
+  with the reason of the pause (`paused-account-terms`, 21, website only).
+
+**At the join.** A charge paid with member time is named inside the refund box's sentences in the
+language of each sentence. The block question takes a person without a name to show ("this
+customer") as round one's fix hands it over, and says it in the language of each sentence, on the
+website, through the door and in the apps. The receipt's sentences carry both the member's words and
+the waiting report's. No screen of the apps writes its own line under "Not found" any more: the mark
+for it is gone from the code.
+
+**What stays English on these screens, on purpose.**
+
+- Everything saved: a report's reason and what the person typed, the sentence saved on a payment that
+  waits for a report (a rule reads a number out of it), the team's decision, the reason of a pause, the
+  reason kept on a member's booking, and the names a deleted account leaves behind ("A deleted
+  account", "A deleted project"). A screen looks a saved sentence up when it shows one; a text the
+  look-up does not know is shown as it is.
+- What the founder reads: her pages for reports, pauses and memberships, the labels of a report's
+  reasons there, and a receipt in her view.
+- Emails and phone notices (part 5), marked in the code.
+- The Face Check Notice: a legal document, with the other legal pages.
+- The pieces of a sentence that an app copy from before this change glues together (a member's time
+  left, a member's price, "free" beside a call in the door's old fields): the server still sends them
+  in English, beside the new whole sentences.
+- In the apps, the Insights line that says "tips included": the door never reads that group, because
+  the stores allow no tip in the apps.
+
+**English that is not word for word as before** (each a correction, none a new rule):
+
+- "1 minute" where "1 minutes" stood, for a member's time.
+- "paid from the membership, up to " ends there where "up to null" stood (nothing hands it a missing
+  amount today).
+- A number from 1,000 in the new counted sentences of a host's membership is written with a comma.
+- For exactly one minute of member time, two sentences of agreed wording read "this 1 minute" and
+  "is used" (see Astra's read, below). No recorded version changed.
+
+**Sentences that stand in two groups, on purpose.** A refusal stands once (a test counts it; none
+stands twice). Labels that are a different thing in each place: "Membership" (a host's section and
+the tab of a member's joining page), "Manage membership" (a host's button on her people list and a
+member's link on a host's page), "My membership", "Book", "Go to the card step", "Call with {name}",
+"This call was cancelled.", "This call was not booked.", "The call was cancelled.", "Paid from the
+membership", "Delete my account" (the link on the Account page and the page's own title), "Please
+tick the box first." (a refusal here, a label on the ID check).
+
+**Piece 4l, what was left over** (15 sentences, website only). The page behind the "stop these emails"
+link of an email says its sentences from a group of its own (`email-choices`); the question about
+hosts a person follows is two whole sentences, with and without the diary. "Stopped." is read from
+the group `notify`. The sentence the login tool sends for a leaked password is the one the group
+`sign-in` holds already; the forms say it by its code. What a mail program gets when it presses the
+stop link by itself ("Stopped.", "Unknown link.") is read by no person and stays English. Not moved,
+because the founder has not said so: the frame of a legal page and the 51 names of the languages a
+host can hold a call in.
+
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026, in two parts).** In both: no change to a
+charge, a hold, a refund or a pay-back, to who may book, block or enter, to a deadline, to a consent
+version or to anything saved. It compared the old and the new wording in about 76,000 made-up cases
+(47,954 for memberships, over 28,000 for reports, blocks and deleting) and found the English the same
+but for the corrections listed above.
+
+Taken:
+
+- **A founder's typed pause note** that happened to read like a sentence of the list ("No scams. No
+  recording.") would have been shown translated: only the one sentence the app itself writes after a
+  rule's title is looked up now, and her words stay as typed.
+- **The face check's refusal "You do not have to agree. If you do not, you cannot enter this call…"**
+  is agreed wording, so the look-up for refusals did not find it: the step says it from its own group.
+- **A receipt of member time that waits for a report** said the report's line in English to the two
+  people: it is said in their language, and the founder keeps hers with the report's number.
+- **A new app with an older server** drew no "My member time" box and left lines out on a host's
+  page: where the server sends no whole sentence, the app draws what it drew before.
+- **Two fields an app copy from before this change reads** keep their English form (a membership's
+  length in the change box, "Member since").
+- **A thing inside a sentence that still waits** came out in the reader's language in five places (a
+  length in "takes requests until 30 minutes before a time", a member-time price inside the question
+  a host accepts, a reason inside "for these extra minutes", "your host" in a member's booking
+  sentences, "Report or block the host" in the app): each follows its sentence now.
+- **"…the 1 minute of member time booked for this call are used."** reads "is used" for one minute,
+  and "never more than these 1 minute" reads "this 1 minute". Two or more read as before.
+- The ordinary booking page had the fault of the length too (it says the same sentence), and the card
+  receipt the fault of the reason: both are fixed with the member's.
+
+Not taken, and why:
+
+- **A number from 1,000 is written with a comma** ("Room for 1,000 more members."): a correction.
+- **The Insights line with "tips included" reaches the apps while the founder's switch for tips in
+  the apps is on**: that switch is how the founder says a tip may be named there, and it was so
+  before this change.
+- **Six labels stand in two groups** ("This call was cancelled.", "Call with {name}" and four more):
+  on purpose, as listed above; tests hold the list.
+- **"Reserve" on the membership calendar's button in the app** is still the app's own English word,
+  and one server file of Home reads a membership file: both left.
+- **The page after a call names someone without a name to show** ("the host", possible only for a
+  test call without a host page) in the reader's language inside the report and block sentences: the
+  name is one text for the whole page there, and a real call always has a name.
+
+**Checked.** On the joined round, with piece 4l and the fixes: tsc, eslint, vitest, `words.ts
+waiting`, and the apps' tsc, eslint and jest (the numbers stand in each pull request). Check scripts
+on the private test database, all passing: `app-delete-check`, `app-host-membership-check`,
+`app-membership-check`, `app-results-check`, `app-booking-check`, `home-check`,
+`membership-more-time-check`, `post-results-check`, `auto-pause-check`, and `app-home-check` after
+its two lines learned the new fields ("My member time" as a heading, a line as one sentence).
+`app-people-check` and `app-requests-check` pass but for the lines that fail on main too (follower
+emails, a page the website no longer has). Not run: `face-check-check`, `report-picture-check`,
+`stand-in-check` and `safety-check` need the file of test accounts, which is never linked beside the
+private database; `member-calls-check` needs the seeded founder. `host-way-member-check` passes but
+for four lines that wait five minutes for Stripe's test side to fail a refund, which it did not do in
+time; nothing of the pay-back code changed.
+
+Looked at as a German reader with the test server's marks: on the website a host's page as her member
+(the member box, the calendar's lines), Home with "My member time", the membership section under
+Hosting, the report form, the block question on a host's page and in a conversation, the delete page
+with a membership, a host page, calls and earnings, and the "stop these emails" page in each of its
+states; on the iPhone a host's page with the member box, the report form and a host's membership; on
+Android a host's membership, the Account page's "Delete my account" and the delete screen. Every
+sentence of these pieces comes through its group; what is not marked is a name, an amount or a moment
+the device writes.
+
+**For the lawyer:** points 55 to 61 of section 116 (`member-book-terms` with `member-time-terms`;
+`host-membership-terms`; `report-terms`; `block-terms` with `block-web-terms`; `face-check-terms`;
+`delete-account-terms` with `delete-account-web-terms`; `paused-account-terms`).
+
+**For the founder to say** (found while moving, left as found): "free" beside a call in a member's
+cancelling rules ("You can cancel for free…", "Cancelled after the free period…") and in "A host
+whose calls are free cannot offer a membership."; "Paid from my membership" and "paid from …
+membership" before a call; "Your account is paused" and "your" on other labels; "A deleted account"
+and "A deleted project" are saved as names and so are shown in English to every reader; "Asked to
+pay outside Creator Blvd" as a report's reason; reports arrive in the language they were written in
+(his open question: nothing was changed for it).
+
