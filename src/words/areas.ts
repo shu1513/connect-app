@@ -76,6 +76,9 @@ import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
 import { ID_CHECK_REFUSALS, ID_CHECK_TERMS } from "@/lib/safety/identity-words";
 import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
 import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
+import { HOST_REQUEST_REFUSALS } from "@/lib/booking/host-request-refusals";
+import { HOST_RECEIPT_WORDS } from "@/lib/call-page/host-receipt-words";
+import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -138,7 +141,7 @@ export const AREAS = {
   "booking-refusals": BOOKING_REFUSALS,
   /** "My cards": the cards a person keeps in their account for calls (piece 2h). The phone apps say it too. */
   cards: CARDS_WORDS,
-  /** The page of one request for a call, for its customer and (in English until part 3) its host: where it stands, "Cancel request", the card step (piece 2i). The phone apps say it too. */
+  /** The page of one request for a call, for its customer and its host: where it stands, "Cancel request", the card step (piece 2i). The phone apps say it too. */
   request: REQUEST_PAGE_WORDS,
   /** What the server refuses a step on a request with, and why a request ended before it was sent (piece 2i). Only the server says it. */
   "request-refusals": REQUEST_REFUSALS,
@@ -160,7 +163,7 @@ export const AREAS = {
   "more-time-terms": MORE_TIME_TERMS,
   /** What the server refuses with when a customer asks for more time or the host answers (piece 2m). Only the server says it. */
   "more-time-refusals": MORE_TIME_REFUSALS,
-  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
+  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time is not in it yet; what only a host reads of hers is the area "host-receipt". Only the server says it. */
   receipt: RECEIPT_WORDS,
   /** The tip after a call: the box that asks, the small link that opens it, and the line of a tip on the call's results, for its customer and its host (piece 2p). Only the website says it: the phone apps show nothing of a tip. */
   tip: TIP_WORDS,
@@ -200,6 +203,12 @@ export const AREAS = {
   "agreement-refusals": AGREEMENT_REFUSALS,
   /** A host's yearly statement: the page, its table, what each column means, and the words of the file for a spreadsheet (piece 3j). It names memberships, a project's contributions and tips, so only the website says it: the phone apps never carry it. */
   statement: STATEMENT_WORDS,
+  /** What the server refuses with when a host answers a request for a call, yes or no (piece 3k). Only the server says it. */
+  "host-request-refusals": HOST_REQUEST_REFUSALS,
+  /** What only a host reads of her money on the page after a call: what she earned, and in a receipt the fee rows, her share and her payout (piece 3k). "Host's share", the founder's view of the same receipt, and a member's month are not in it. Only the server says it. */
+  "host-receipt": HOST_RECEIPT_WORDS,
+  /** What a host is told about her pay before she cancels a member's call, which she agrees to by pressing the box's button (piece 3k): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-cancel-terms": HOST_CANCEL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

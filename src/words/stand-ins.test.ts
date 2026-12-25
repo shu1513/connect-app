@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { aboutTitle } from "@/lib/call-page/words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { NOTE_PAGE_WORDS } from "@/lib/home/note-page";
 import { notesWithSaid, PERSON_WORDS } from "@/lib/home/person-words";
@@ -45,7 +44,6 @@ describe("the stand-ins for a person whose name cannot be said (plans/171, part 
       const said = notesWithSaid(PERSON_WORDS, name, "en");
       expect(said).toBe(`My notes with ${name}`);
       expect(said).toBe(NOTE_PAGE_WORDS.about(name));
-      expect(said).toBe(aboutTitle(name));
       expect(said).toBe(WAITING_WORDS.noteTitle(name));
     }
     expect(notesWithSaid(words("de", "person"), "Sam", "de")).toBe("My notes with Sam");

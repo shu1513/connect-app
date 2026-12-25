@@ -17,13 +17,13 @@ type Request = Parameters<typeof stageWords>[0] & { callId: string | null };
  * words the request's own page said it with. None of these sentences holds a person's name. A member's month that is still being paid gets no message: its row on
  * the home page says it, with "Finish booking".
  *
- * `said`: the customer's words in their language (plans/171, piece 2i), so that the message is written in it before
- * it travels: the home page need not know the request's sentences. A host is told in English until part 3 of the plan.
+ * `said`: the request's words in the reader's language (plans/171, piece 2i; a host's: part 3, piece 3k), so that
+ * the message is written in it before it travels: neither the home page nor her list of requests need know the
+ * request's sentences.
  */
 export function onwardFrom(booking: Request, role: "host" | "customer", came: string | null, said: RequestSaid = ENGLISH_REQUEST): { path: string; notice: string | null } {
   if (booking.callId) return { path: `/calls/${booking.callId}`, notice: came };
-  // plans/171, part 3: a host's screen, moved later.
-  if (role === "host") return { path: "/host/requests", notice: came ?? (booking.stage === "waiting" ? null : stageWords(booking, role)) };
+  if (role === "host") return { path: "/host/requests", notice: came ?? (booking.stage === "waiting" ? null : stageWords(booking, role, said)) };
   if (came) return { path: "/", notice: came };
   if (booking.stage === "waiting") return { path: "/", notice: booking.source === "now" ? said.book.sent : said.book.sentLater };
   if (booking.stage === "paying") return { path: "/", notice: null };

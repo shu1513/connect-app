@@ -25,7 +25,8 @@ import { words } from "@/words/areas";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { APP_NAME } from "@/lib/home/app-name";
 
-// plans/171, part 3: a host's screen, moved later. (To the request's customer the same is said in their language: the area "request-refusals".)
+// plans/171, part 3: "Propose another time", moved later with its own screens. (Where a request is taken back,
+// accepted or declined the same is said in the asker's language: the area "request-refusals".)
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
@@ -78,8 +79,10 @@ const FOR_EITHER = ["block"];
  * "card", "note" and "propose-week" answers with the request's page as it stands afterwards.
  *
  * The customer's steps answer in the asker's language (plans/171, piece 2i): the request's own sentences, and what
- * booking refuses with as it arrives. The host's steps and what they are refused with stay English until part 3 of
- * that plan, a member's booking and "Block" until part 4; the door's own sentences ("not found") follow the asker.
+ * booking refuses with as it arrives. So do the host's "accept" and "decline" (part 3, piece 3k): the request's
+ * page as she reads it, and what her answer is refused with. Proposing another time, her note, and the sentence
+ * that says her answer was sent stay English until their own pieces of part 3, a member's booking and "Block" until
+ * part 4; the door's own sentences ("not found") follow the asker.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/bookings/[id]/[step]">) {
   const { id, step } = await ctx.params;
@@ -96,7 +99,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   const me = asked.person!;
   const now = new Date();
   const { language } = asked;
-  // The request's words in the asker's language, for the customer's steps.
+  // The request's words in the asker's language, for the customer's steps and the host's.
   const said = requestSaid(language);
   const own = said.request;
   // The one sentence made while gathering is the customer's too (a time that has become too close, at the card step).
@@ -171,6 +174,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
 
   if (step === "take-back" || step === "accept" || step === "decline") {
     // A call asked for right away is answered where such calls arrive.
+    // plans/171, part 3: the words of "Requests for calls", moved later (this sentence, and "declined" below).
     if (step !== "take-back" && booking.source === "now") return refuse("not_valid", WAITING_WORDS.nowElsewhere);
     try {
       if (step === "take-back") await takeBack({ bookingId: id, customerId: me.id, now });
@@ -183,9 +187,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       }
     } catch (error) {
       if (!(error instanceof BookingError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
-      // "Cancel request" is the customer's step: refused in their language. (Accepting and declining are the host's: English until part 3.)
-      if (step === "take-back") return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.wentWrong);
-      return refuse("not_valid", error instanceof BookingError ? error.message : WRONG);
+      // Each of the three is refused in the asker's language: "Cancel request" is the customer's step, accepting
+      // and declining are the host's (the area "host-request-refusals").
+      return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.wentWrong);
     }
     return page(step === "take-back" ? own.takenBack : step === "accept" ? null : WAITING_WORDS.declined);
   }
@@ -232,7 +236,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
     // The note that hangs on a request follows the request: while its details are withheld, this address neither
     // sends the note nor takes a change to it (plans/45-phone-apps/09a, decision 6). Nothing of it is lost.
-    // plans/171, part 3: a host's screen, moved later.
+    // plans/171, part 3: her note on a request, moved later with "Requests for calls" (two sentences side by side, the second one its own).
     if (await detailsWithheld(me, booking)) return refuse("not_valid", `${REQUEST_WORDS.noLongerAvailable} ${WAITING_WORDS.noteNotSaved}`);
     try {
       // Who may keep a note about whom, and that the note is still the one the screen was showing, is decided there.

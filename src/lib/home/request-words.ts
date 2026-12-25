@@ -3,7 +3,7 @@
  * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2i): the page's name and heading, where the
  * request stands, "Cancel request" with its question, the card step, and what the page says when the card cannot
  * be entered. The customer's sentences first; the host's sentences of the same page stand under `host`, so the
- * file has one shape for both readers (her screens ask for them in English until part 3 of the plan).
+ * file has one shape for both readers (her screens read them in her language since part 3 of the plan, piece 3k).
  *
  * NOT here: why a request that was never sent ended, and what a step on a request is refused with. Those are an
  * area only the server says (src/lib/booking/request-refusals.ts). Nor the words the page shares with the request

@@ -68,8 +68,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // the home page has no "Open", and this address leads on as if `?open=1` were not there.
   const opened = openedFromHome(booking, role, query.open) && !(await detailsWithheld(user, booking));
   if (!(role === "customer" && booking.stage === "card") && !opened) {
-    // What a customer is told on the home page is written in their language before it travels. (A host is told on
-    // her list of requests, which `onwardFrom` says in English until part 3 of the plan.)
+    // What a customer is told on the home page, and a host on her list of requests, is written in the reader's
+    // language before it travels.
     const onward = onwardFrom({ ...booking, keptOver }, role, notice, said);
     redirect(onward.notice ? withNotice(onward.path, onward.notice) : onward.path);
   }

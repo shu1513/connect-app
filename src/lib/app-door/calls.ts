@@ -3,9 +3,9 @@
  * (plans/45-phone-apps/08-the-calls-page.md): what the website's pages show, from the very same
  * gathering (src/lib/call-page/gather.ts, src/lib/home/list-calls.ts) and with the very same
  * sentences (src/lib/call-page/words.ts), said in the asker's language
- * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k). What stays English here says why, at its
- * place: what only a host is sent (part 3), a proposal to move the call (part 3), member time (part 4), a refund
- * request's status, and what follows a call that is over (piece 2n).
+ * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k), for a call's customer and for its host
+ * (part 3, piece 3k). What stays English here says why, at its place: a proposal to move the call (part 3), member
+ * time (part 4), a refund request's status, and what follows a call that is over (piece 2n).
  *
  * The answers are built field by field. No account id travels, no card or Stripe detail, and
  * nothing about a customer beyond what the home page's own rules hand a host.
@@ -18,12 +18,15 @@ import { calendarFilePage, fileKeyFor, googleCalendarLink, outlookCalendarLink }
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { callSaid } from "@/lib/call-page/call-said";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { aboutTitle, callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, type CallSaid } from "@/lib/call-page/words";
+import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, type CallSaid } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { noteShown } from "@/lib/home/note-page";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { refundStatusOf } from "@/lib/refunds/requests";
 import { payOpensAt } from "@/lib/payments/rules";
@@ -74,6 +77,10 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   const { call, role, payment } = page;
   const said = callSaid(language);
   const W = said.call;
+  // For the host: her customer by name, or "this customer" in her language, and the heading of her notes about
+  // them, "My notes with Sam" (the area "person").
+  const thisCustomer = page.otherName ?? standIns(language).customer.this;
+  const notesTitle = notesWithSaid(words(language, "person"), thisCustomer, language);
   // The step that pays and the way into the room are refused once the call's two people may no longer act (an account
   // closed or paused, or a block between them; the step that cancels such a call may not have run yet). So neither is
   // offered then: the page says that the call can no longer go ahead, in the state that offers nothing
@@ -145,20 +152,20 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : null,
     room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: W.goToCall } : null,
     // Only for the host, only when there is a note, and never once the call is over.
-    // plans/171, part 3: a host's screen, moved later. (So are the two below.)
-    about: role === "host" && !callOver && page.about?.text ? { title: aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
+    // (A note is only shown here: the date lines in it are written her way, `noteShown`; what is stored stays as it is.)
+    about: role === "host" && !callOver && page.about?.text ? { title: notesTitle, text: noteShown(page.about.text, language) } : null,
     // For an app that knows "We talked 7 times" (plans/164, rule 6a): the two photos and the count, and her latest note.
     together:
       role === "host" && !callOver && page.together
-        ? { times: page.together.talked.times, firstAt: page.together.talked.firstAt, lastAt: page.together.talked.lastAt, ownPhotoId: page.together.ownPhotoId, photoId: page.together.photoId, name: page.otherName ?? "this customer", person: page.together.personId ? contactKey(person.id, page.together.personId) : null }
+        ? { times: page.together.talked.times, firstAt: page.together.talked.firstAt, lastAt: page.together.talked.lastAt, ownPhotoId: page.together.ownPhotoId, photoId: page.together.photoId, name: thisCustomer, person: page.together.personId ? contactKey(person.id, page.together.personId) : null }
         : null,
-    latestNote: role === "host" && !callOver && page.latestNote ? { ...page.latestNote, title: aboutTitle(page.otherName ?? "this customer") } : null,
+    latestNote: role === "host" && !callOver && page.latestNote ? { ...page.latestNote, text: noteShown(page.latestNote.text, language), title: notesTitle } : null,
     cancel:
       !callOver && page.cancel !== "not_allowed"
         ? {
             // A host cancelling a member's call is told what it means for her pay (plans/130). The app shows these words above the button and in its question.
-            // plans/171, part 3: a host's screen, moved later (what she is told about her pay).
-            words: page.hostMemberCancel ? hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }) : cancelWords(said, { member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes }),
+            // (She agrees to them by the question's button: the area "host-cancel-terms".)
+            words: page.hostMemberCancel ? hostCancelMemberWords(words(language, "host-cancel-terms"), { name: page.otherName, ...page.hostMemberCancel }, language) : cancelWords(said, { member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes }),
             button: W.cancelButton,
             shown: page.cancel,
             yes: W.cancelYes,

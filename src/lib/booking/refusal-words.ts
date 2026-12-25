@@ -7,8 +7,9 @@
  * An area of its own, "booking-refusals": only areas so named are looked in for a refusal's sentence, and the
  * phone apps do not carry them (the server says them).
  *
- * NOT here: what only a host can be refused with (accepting, declining, her hours), which stays English until
- * part 3 of that plan; and what a member's booking refuses with (part 4).
+ * NOT here: what only a host can be refused with. Accepting and declining a request is the area
+ * "host-request-refusals" (./host-request-refusals.ts; part 3, piece 3k); her hours stay English until their own
+ * piece of part 3. Nor what a member's booking refuses with (part 4).
  *
  * Sentences only. Imports nothing.
  */

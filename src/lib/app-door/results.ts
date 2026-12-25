@@ -51,8 +51,9 @@ function callNotesOf(calls: CallNote[], callId: string) {
  * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
  * names a membership only while memberships are (what blocking ends). `language`: the asker's, for the receipts,
  * the line about the money and the call's title (plans/171, piece 2o); an address that hands none gets English.
- * The stars, "Next call with …", the follow box and how the call ended are said in it too (piece 2n). English
- * still: her notes and her invitation (part 3), "Report" and "Block" (part 4).
+ * The stars, "Next call with …", the follow box and how the call ended are said in it too (piece 2n), and so is
+ * what only a host reads of her money (part 3, piece 3k). English still: her notes and her invitation (other pieces
+ * of part 3), "Report" and "Block" (part 4).
  */
 export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}, language: Language = ENGLISH): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.

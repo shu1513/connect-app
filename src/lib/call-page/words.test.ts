@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aboutTitle, approveWords, CALL_WORDS, callTitle, CARD_KEPT_RULE, cancelledWords, cancelRuleSentence, cancelWords, cardName, dayWords, ENGLISH_CALL, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, youAreWords, type CallSaid } from "./words";
+import { approveWords, CALL_WORDS, callTitle, CARD_KEPT_RULE, cancelledWords, cancelRuleSentence, cancelWords, cardName, dayWords, ENGLISH_CALL, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, youAreWords, type CallSaid } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { END_NOW_RULE } from "@/lib/booking/rules";
+import { notesWithSaid, PERSON_WORDS } from "@/lib/home/person-words";
+import { AREAS } from "@/words/areas";
+import { HOST_CANCEL_TERMS, type HostCancelTerms } from "./host-cancel-terms";
 import { say } from "@/lib/home/say";
 import { SMALL_WORDS } from "@/lib/home/small-words";
 import { sentencesOf, translated } from "@/lib/home/translated";
@@ -70,20 +73,51 @@ describe("what cancelling would mean, said before it", () => {
 });
 
 describe("what a host is told before she cancels a member's call (plans/130)", () => {
+  const T = HOST_CANCEL_TERMS;
+  // The month ends at 03:30 UTC on 15 January 2026: still the evening of Wednesday, 14 January in Los Angeles.
+  const monthEnds = { at: new Date("2026-01-15T03:30:00Z"), timeZone: "America/Los_Angeles" };
+
   it("while the member can still book from the month: the time is his again, and what is left at the month's end goes to his card", () => {
-    expect(hostCancelMemberWords({ name: "Sam", amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
+    expect(hostCancelMemberWords(T, { name: "Sam", amount: "$15.00", monthEnds }, "en")).toBe(
       "Sam gets this time back. If Sam has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to Sam's card, and you are not paid for that part.",
     );
   });
 
   it("once he can no longer book from it: straight to his card", () => {
-    expect(hostCancelMemberWords({ name: "Sam", amount: "$15.00", monthEnds: null })).toBe("$15.00 goes back to Sam's card, and you are not paid for it.");
+    expect(hostCancelMemberWords(T, { name: "Sam", amount: "$15.00", monthEnds: null }, "en")).toBe("$15.00 goes back to Sam's card, and you are not paid for it.");
   });
 
   it("a member whose name is not known is still a whole sentence", () => {
-    expect(hostCancelMemberWords({ name: null, amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
+    expect(hostCancelMemberWords(T, { name: null, amount: "$15.00", monthEnds }, "en")).toBe(
       "The member gets this time back. If the member has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to the member's card, and you are not paid for that part.",
     );
+    expect(hostCancelMemberWords(T, { name: null, amount: "$15.00", monthEnds: null }, "en")).toBe("$15.00 goes back to the member's card, and you are not paid for it.");
+  });
+
+  it('is the area "host-cancel-terms": four whole sentences that she agrees to, each with the amount as a blank', () => {
+    expect(AREAS["host-cancel-terms"]).toBe(HOST_CANCEL_TERMS);
+    expect(HOST_CANCEL_TERMS).toEqual({
+      timeBack: "{name} gets this time back. If {name} has time left when the month ends on {day}, up to {amount} can go back to {name}'s card, and you are not paid for that part.",
+      timeBackMember: "The member gets this time back. If the member has time left when the month ends on {day}, up to {amount} can go back to the member's card, and you are not paid for that part.",
+      toCard: "{amount} goes back to {name}'s card, and you are not paid for it.",
+      toCardMember: "{amount} goes back to the member's card, and you are not paid for it.",
+    });
+    for (const one of sentencesOf(HOST_CANCEL_TERMS)) expect(one.english, one.name).not.toMatch(/\$\d|\d{4}/);
+  });
+
+  it("another language says it its own way: the words in another order, and the day as that language writes it", () => {
+    const made = {
+      timeBack: "Am {day} endet der Monat: bis zu {amount} gehen dann an {name} zurück.",
+      timeBackMember: "Am {day} endet der Monat: bis zu {amount} gehen dann an das Mitglied zurück.",
+      toCard: "An {name} gehen {amount} zurück.",
+      toCardMember: "An das Mitglied gehen {amount} zurück.",
+    } as unknown as HostCancelTerms;
+    expect(hostCancelMemberWords(made, { name: "Sam", amount: "$15.00", monthEnds }, "de")).toBe("Am Mittwoch, 14. Januar endet der Monat: bis zu $15.00 gehen dann an Sam zurück.");
+    expect(hostCancelMemberWords(made, { name: null, amount: "$15.00", monthEnds }, "de")).toBe("Am Mittwoch, 14. Januar endet der Monat: bis zu $15.00 gehen dann an das Mitglied zurück.");
+    expect(hostCancelMemberWords(made, { name: "Sam", amount: "$15.00", monthEnds: null }, "de")).toBe("An Sam gehen $15.00 zurück.");
+    expect(hostCancelMemberWords(made, { name: null, amount: "$15.00", monthEnds: null }, "de")).toBe("An das Mitglied gehen $15.00 zurück.");
+    // While a sentence still waits for its translation it is English whole, with an English day in it.
+    expect(hostCancelMemberWords(translated(T, {}), { name: "Sam", amount: "$15.00", monthEnds }, "de")).toBe(hostCancelMemberWords(T, { name: "Sam", amount: "$15.00", monthEnds }, "en"));
   });
 
   it("the day is the host's own day, not the server's", () => {
@@ -196,7 +230,8 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
   it("the title, the line under it and how the call stands", () => {
     expect(callTitle(CALL_WORDS, "Maya Chen", "en")).toBe("Call with Maya Chen");
     expect(youAreWords("host")).toBe("(you are the host)");
-    expect(aboutTitle("Sam")).toBe("My notes with Sam");
+    // The heading of a host's notes about a customer stands once, in the area "person" (plans/171, piece 3a).
+    expect(notesWithSaid(PERSON_WORDS, "Sam", "en")).toBe("My notes with Sam");
     expect(paidHowWords(E, { kind: null, role: "customer", pricePer15: null, upTo: null })).toBe("Free call");
     expect(paidHowWords(E, { kind: "member_call", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from your membership, up to $40.00");
     expect(paidHowWords(E, { kind: "member_call", role: "host", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");
