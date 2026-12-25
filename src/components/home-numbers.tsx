@@ -8,6 +8,7 @@ import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, hasFollowerGraph } from "@/lib/follows/graph-rules";
 import { graphTitleSaid } from "@/lib/home/insights-words";
 import type { Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
 import { insightsSaid } from "@/lib/posts/post-said";
 import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
@@ -93,7 +94,7 @@ async function Graph({ numbers }: { numbers: Promise<Read> }) {
         <h2 className="text-lg font-bold">{graphTitleSaid(RESULTS.chartDays, said)}</h2>
         {insights(said.words.title)}
       </div>
-      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} said={said} />
+      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} said={said} close={words(said.language, "home-calendar").close} />
       {hasGraph && (
         <div className="mt-2">
           <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" said={said} />

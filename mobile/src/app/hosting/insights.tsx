@@ -2,8 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppInsights } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isInsights, sentenceOf, sentenceWords } from "@/lib/insights-rules";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
@@ -57,7 +56,7 @@ export default function HostInsightsScreen() {
       void askOpening();
     } else {
       // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
   }, [askOpening]);
 

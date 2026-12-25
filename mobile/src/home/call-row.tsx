@@ -106,6 +106,7 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
   const language = useLanguage();
   const words = useWords("home-calendar");
   const home = useWords("home");
+  const host = useWords("host-calendar");
   const facts = [lengthOf(call, home, language), call.payment, (call.sayHosting ?? call.hosting) ? home.hosting : null, call.open && !call.finished ? words.openNow : null, status ?? (call.finished ? words.finished : null)].filter(Boolean).join(" · ");
   return (
     <RowPress onPress={onOpen} label={say(call.finished ? words.detailsOfCall : words.openCall, { name: call.name }, language)} style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
@@ -118,8 +119,8 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request, wherever the photo is. */}
         <Accounts accounts={call.accounts} />
         <Text style={[styles.small, { color: colors.soft }]}>{facts}</Text>
-        {/* What a call earned is said to its host alone: the server's own sentence, "You earned $38.04", whole (plans/171, piece 3s). A server from before sends only the amount, and the amount is then all this line shows. */}
-        {call.earned ? <Text style={[styles.small, styles.bold, { color: colors.text }]}>{call.earned.line ?? call.earned.text}</Text> : null}
+        {/* What a call earned is said to its host alone: the server's own sentence, "You earned $38.04", whole (plans/171, piece 3s). A server from before sends only the amount: "You earned $5.00 so far" is then said from the app's own words while more may still be charged, and the amount alone once it is settled. */}
+        {call.earned ? <Text style={[styles.small, styles.bold, { color: colors.text }]}>{call.earned.line ?? (call.earned.soFar ? say(host.earnedSoFar, { amount: call.earned.text }, language) : call.earned.text)}</Text> : null}
         {call.about && (!plain || (box && call.about.latestNote !== undefined)) ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} short box={box} onPerson={onPerson} callId={call.id} /> : null}
       </View>
     </RowPress>

@@ -6,6 +6,7 @@ import { reminderMark } from "../../../src/lib/home/check-in";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
 import { callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "../../../src/lib/home/home-calendar-words";
 import { type DatedHostSentence, askBlockSaid, askSaid, askTitleSaid, earnedBlockParts, earnedCallSaid, earnedSaidName, insideHostSaid, keptLineSaid, keptSaid, reminderSaid, reminderSaidName, weekLine } from "../../../src/lib/home/host-calendar-words";
+import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
 import type { SentencePart } from "../../../src/lib/home/sentence-parts";
@@ -330,7 +331,7 @@ export function Calendar({
     // What a call earned is said to its host alone: a finished call she hosted (the server sends it for no other).
     if (call.earned && call.hosting && call.finished) return earnedCallSaid(host, home, call.earned, { ...startIn(call.startsAt, writtenIn(earnedSaidName(call.earned))), length: typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : { minutes: call.minutes }, name: call.name }, language);
     const { day: startDay, time } = startOf(call.startsAt);
-    return callBlockSaid(words, call, { day: startDay, time, length: lengthOf(call, home, language), name: call.name }, language);
+    return callBlockSaid(words, call, { day: startDay, time, length: (inside) => lengthOf(call, inside === language ? home : HOME_WORDS, inside), name: call.name }, language);
   };
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
   // What a reminder's box holds (its form, her words, the names, "Remove") is said by the box itself, from the same words.

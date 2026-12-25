@@ -117,5 +117,14 @@ export function dueParts(said: ReminderSaid, count: number): Array<string | numb
  */
 export const namesParts = (said: ReminderSaid, count: number): Array<string | number> => listParts(said.commas, count, said.language);
 
-/** "Done: Check in with Sam", for a screen reader. */
-export const doneNamedSaid = (said: ReminderSaid, what: string): string => say(said.words.doneNamed, { what }, said.language);
+/**
+ * "Done: Check in with Sam", for a screen reader. `what`: her own words as she wrote them, or the people of a
+ * reminder with no words. "Check in with Sam and Priya" then stands INSIDE the sentence, so the two are written in
+ * one language: where only one of them is translated yet, both are said in English.
+ */
+export function doneNamedSaid(said: ReminderSaid, what: string | { names: readonly string[] }): string {
+  if (typeof what === "string") return say(said.words.doneNamed, { what }, said.language);
+  const whole = sentenceLanguage(said.words.doneNamed, REMINDER_WORDS.doneNamed, said.language) === sentenceLanguage(said.words.due, REMINDER_WORDS.due, said.language);
+  const from = whole ? said : REMINDER_ENGLISH;
+  return say(from.words.doneNamed, { what: dueSaid(from, what.names) }, from.language);
+}

@@ -140,7 +140,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
-    title: list.title,
+    title: words(language, "app").contacts,
     // No line under the title any more (the founder, 14 December 2026). The place for one stays, empty.
     intro: null,
     none: contacts.length === 0 ? list.none : null,

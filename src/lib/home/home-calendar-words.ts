@@ -15,6 +15,7 @@
  * Sentences only. In this folder, importing only from it, because the phone app reads it too.
  */
 import type { OwnStanding } from "./calendar";
+import { sentenceLanguage } from "./day-names";
 import type { HomeWords } from "./home-words";
 import { ENGLISH, type Language } from "./languages";
 import { say } from "./say";
@@ -143,9 +144,17 @@ type CallSide = { hosting: boolean; finished: boolean };
  * What a screen reader is told for the block of a call: "Friday, November 20, 2:00 PM, 30 minutes, Ben, I
  * booked". (A finished call that earned its host something has a sentence of its own: `earnedCallSaid`, ./host-calendar-words.ts.)
  */
-export function callBlockSaid(words: Pick<HomeCalendarWords, "callSaid">, call: CallSide, values: { day: string; time: string; length: string; name: string }, language: string): string {
-  const sentence = call.hosting ? (call.finished ? words.callSaid.hostedFinished : words.callSaid.hosted) : call.finished ? words.callSaid.bookedFinished : words.callSaid.booked;
-  return say(sentence, values, language);
+export function callBlockSaid(
+  words: Pick<HomeCalendarWords, "callSaid">,
+  call: CallSide,
+  /** `length`: the words as they are, or a writer that is told the language of the sentence they stand in: English while that sentence still waits, so "30 Minuten" never stands in an English sentence. */
+  values: { day: string; time: string; length: string | ((inside: Language) => string); name: string },
+  language: string,
+): string {
+  const name = call.hosting ? (call.finished ? "hostedFinished" : "hosted") : call.finished ? "bookedFinished" : "booked";
+  const sentence = words.callSaid[name];
+  const length = typeof values.length === "string" ? values.length : values.length(sentenceLanguage(sentence, HOME_CALENDAR_WORDS.callSaid[name], language as Language));
+  return say(sentence, { ...values, length }, language);
 }
 
 /** The heading of the box a call's block opens. A call that is over says only that, whoever hosted it. */

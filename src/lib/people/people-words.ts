@@ -18,6 +18,7 @@
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
 import { ENGLISH } from "@/lib/home/languages";
+import { APP_WORDS } from "@/lib/home/app-words";
 import { followersSaid, pastCallsSaid, PEOPLE_WORDS, standingSaid } from "@/lib/home/people-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -26,7 +27,7 @@ import { sentenceParts } from "@/lib/home/sentence-parts";
 const before = (sentence: string, values: Record<string, string | number>, mark: string): string => String(sentenceParts(sentence.replace(new RegExp(`<${mark}>.*</${mark}>`), `<${mark}></${mark}>`), values, { [mark]: "" }, ENGLISH)[0]).trimEnd();
 
 export const CONTACTS_WORDS = {
-  title: PEOPLE_WORDS.title,
+  title: APP_WORDS.contacts,
   none: PEOPLE_WORDS.none,
   /** "2 calls, the last on": the moment of the last call follows. Only the phone apps still say it; the website has "Past calls" (plans/139). */
   calls: (calls: number) => before(PEOPLE_WORDS.callsLastOn, { calls }, "when"),

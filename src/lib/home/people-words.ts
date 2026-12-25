@@ -18,8 +18,8 @@ import { moneyText } from "./money";
 import { say } from "./say";
 
 export const PEOPLE_WORDS = {
-  // "People I have talked to".
-  title: "People I have talked to",
+  // (The page's title, "People I have talked to", is the area "app"'s `contacts`: the button that opens the page
+  // says the same words, and one sentence is translated once.)
   none: "Nobody yet. People appear here after a call you were both in.",
   /** Beside someone who was her host: the link to their host page. */
   theirPage: "View their page",

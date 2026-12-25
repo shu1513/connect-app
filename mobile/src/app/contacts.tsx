@@ -55,6 +55,7 @@ export default function ContactsScreen() {
   const colors = useColors();
   // What the screen says by itself, in the app's language (plans/171, piece 3t: the area "people"); the rest comes from the server.
   const own = useWords("people");
+  const app = useWords("app");
   const language = useLanguage();
   const { refresh: askOpening } = useOpening();
   /** Her notes for each call with the one person this screen is about; null until they are read. */
@@ -304,7 +305,7 @@ export default function ContactsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      {about ? null : <Title>{page?.title ?? own.title}</Title>}
+      {about ? null : <Title>{page?.title ?? app.contacts}</Title>}
       {said && saidAt === null ? <Notice>{said}</Notice> : null}
       {page ? (
         <>

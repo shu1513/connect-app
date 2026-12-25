@@ -92,7 +92,7 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
 
   it("the pages, the door and the screens say them from the area, and write none of them themselves", () => {
     const list = read("src/app/contacts/page.tsx");
-    for (const said of ['words(language, "people")', "said.title", "said.none", "said.theirPage", "rowSaid(said, contact.calls, standing, language)", "standingWord(membershipStanding("]) expect(list, said).toContain(said);
+    for (const said of ['words(language, "people")', 'words(language, "app").contacts', "said.none", "said.theirPage", "rowSaid(said, contact.calls, standing, language)", "standingWord(membershipStanding("]) expect(list, said).toContain(said);
     const person = read("src/app/contacts/[id]/page.tsx");
     for (const said of ['words(language, "people")', "said.backToList", "said.theirPage", "paidSaid(said,", 'notesWithSaid(words(language, "person")']) expect(person, said).toContain(said);
     const followers = read("src/app/host/followers/page.tsx");
@@ -109,7 +109,7 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
       expect(source, path).not.toContain("CUSTOMER_VIDEOS_WORDS");
     }
     const screen = read("mobile/src/app/contacts.tsx");
-    for (const said of ['useWords("people")', "own.title", "own.rowHeard", "own.theirPageHeard", 'wordsNow("hours").app.notKnown', "unreachable()"]) expect(screen, said).toContain(said);
+    for (const said of ['useWords("people")', "app.contacts", "own.rowHeard", "own.theirPageHeard", 'wordsNow("hours").app.notKnown', "unreachable()"]) expect(screen, said).toContain(said);
     for (const gone of ['"People I have talked to"}', "We could not tell whether", "WE_TALKED_WORDS", "ENGLISH", "UNREACHABLE"]) expect(screen, gone).not.toContain(gone);
     const followed = read("mobile/src/app/hosting/followers.tsx");
     expect(followed).toContain("own.followersTitle");

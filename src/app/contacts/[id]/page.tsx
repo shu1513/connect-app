@@ -30,7 +30,7 @@ import { words } from "@/words/areas";
 import { Membership } from "../membership";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words(await viewerLanguage(), "people").title };
+  return { title: words(await viewerLanguage(), "app").contacts };
 }
 
 export const dynamic = "force-dynamic";

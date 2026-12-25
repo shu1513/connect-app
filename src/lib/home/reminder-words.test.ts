@@ -59,6 +59,13 @@ describe('the area "reminders"', () => {
     expect(reminderSetSaid(german, "2026-12-28")).toMatch(/^28\. Dez\.?: Erinnerung$/);
     expect(bellSaid(german, "Sam")).toBe("An Sam erinnern");
     expect(doneNamedSaid(german, "Bei Sam melden")).toBe("Bei Sam melden – erledigt");
+    // The people of a reminder with no words: written by the same language as the sentence around them.
+    expect(doneNamedSaid(german, { names: ["Sam", "Priya"] })).toBe("Bei Sam und Priya melden – erledigt");
+    const outerWaits: ReminderSaid = { ...german, words: { ...german.words, doneNamed: markedEnglish(REMINDER_WORDS.doneNamed) } as unknown as typeof REMINDER_WORDS };
+    const innerWaits: ReminderSaid = { ...german, words: { ...german.words, due: markedEnglish(REMINDER_WORDS.due) } as unknown as typeof REMINDER_WORDS };
+    for (const half of [outerWaits, innerWaits]) expect(doneNamedSaid(half, { names: ["Sam", "Priya"] })).toBe("Done: Check in with Sam and Priya");
+    // Her own words are hers: never rewritten.
+    expect(doneNamedSaid(outerWaits, "Bei Sam melden")).toBe("Done: Bei Sam melden");
   });
 
   it("a sentence that still waits for its translation keeps its English day and its English join", () => {

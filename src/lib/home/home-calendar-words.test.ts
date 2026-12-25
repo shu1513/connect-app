@@ -88,6 +88,10 @@ describe('"My calendar" on the home page, as the website and the apps say it (pl
     // Another language puts the parts in its own order.
     expect(callBlockSaid(german, { hosting: false, finished: false }, { day: "Freitag, 20. November", time: "14:00", length: "30 Minuten", name: "Maya" }, "de")).toBe("Von mir gebucht: Maya, 30 Minuten, Freitag, 20. November um 14:00");
     expect(callBlockSaid(german, { hosting: true, finished: true }, { day: "Freitag, 20. November", time: "14:00", length: "30 Minuten", name: "Ben" }, "de")).toBe("Beendet, von mir geleitet: Ben, 30 Minuten, Freitag, 20. November um 14:00");
+    // A length handed as a writer is told the language of the sentence it stands in: English while that sentence waits.
+    const lengthIn = (inside: string) => (inside === "de" ? "30 Minuten" : "30 minutes");
+    expect(callBlockSaid(german, { hosting: false, finished: false }, { day: "Freitag, 20. November", time: "14:00", length: lengthIn, name: "Maya" }, "de")).toBe("Von mir gebucht: Maya, 30 Minuten, Freitag, 20. November um 14:00");
+    expect(callBlockSaid(german, { hosting: true, finished: false }, { ...when, length: lengthIn, name: "Sam" }, "de")).toBe("Friday, November 20, 2:00 PM, 30 minutes, Sam, I host");
   });
 
   it("the box of a call is headed by what the call is, and its key names the three looks", () => {

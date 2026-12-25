@@ -9,7 +9,7 @@ import { useDateLocale } from "@/components/page-language";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
 import { type HomeCalendarSaid, callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "@/lib/home/home-calendar-words";
 import { type DatedHostSentence, type HostCalendarSaid, askBlockSaid, askSaid, askTitleSaid, earnedBlockParts, earnedCallSaid, earnedSaidName, insideHostSaid, keptLineSaid, keptSaid, reminderSaid, reminderSaidName, weekLine } from "@/lib/home/host-calendar-words";
-import { minutesSaid } from "@/lib/home/home-words";
+import { HOME_WORDS, minutesSaid } from "@/lib/home/home-words";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import type { SentencePart } from "@/lib/home/sentence-parts";
@@ -395,7 +395,7 @@ export function CallsCalendar({
     // What a call earned is said to its host alone: a finished call she hosted (the server sends it for no other).
     if (call.earned && call.hosting && call.finished) return earnedCallSaid(hostWords, said.row, call.earned, { ...startOf(call.startsAt, writtenIn(earnedSaidName(call.earned))), length: call.noLength ?? { minutes: call.minutes }, name: call.name }, language);
     const { day: startDay, time } = startOf(call.startsAt);
-    return callBlockSaid(words, call, { day: startDay, time, length: call.noLength ?? minutesSaid(said.row, call.minutes, language), name: call.name }, language);
+    return callBlockSaid(words, call, { day: startDay, time, length: call.noLength ?? ((inside) => minutesSaid(inside === language ? said.row : HOME_WORDS, call.minutes, inside)), name: call.name }, language);
   };
   // A dated note, opened: its day is written as the sentence over its text is.
   const noteShown = (note: DayNote) => <NoteShown note={note} head={say(hostWords.noteHead, { name: note.name, day: dayName(note.day, true, writtenIn("noteHead")) }, language)} remove={host.remove} back={here} />;

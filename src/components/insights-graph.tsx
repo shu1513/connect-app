@@ -24,7 +24,7 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
  * `said`: the area "insights" in the reader's language (plans/171, piece 3u), here and in the graph below. Each part
  * is one sentence with its amount in it; the parts about her members wait for part 4 of that plan.
  */
-export function InsightsTotals({ totals: counted, members, tips, said }: { totals: ReadonlyArray<TotalPart>; members: ReadonlyArray<TotalPart>; tips: boolean; said: InsightsSaid }) {
+export function InsightsTotals({ totals: counted, members, tips, said, close }: { totals: ReadonlyArray<TotalPart>; members: ReadonlyArray<TotalPart>; tips: boolean; said: InsightsSaid; /** What a screen reader hears for the ✕ of the "i", in the reader's language. */ close: string }) {
   const totals = [...counted, ...members];
   if (totals.length === 0) return null;
   const about = totalsAbout(totals, RESULTS.chartDays, tips, said);
@@ -37,7 +37,7 @@ export function InsightsTotals({ totals: counted, members, tips, said }: { total
             <Sentence parts={totalSaid(one, said)} />
           </span>
         ))}
-        {about.length > 0 && <AboutPop label={said.words.about} lines={about} />}
+        {about.length > 0 && <AboutPop label={said.words.about} lines={about} close={close} />}
       </div>
     </div>
   );

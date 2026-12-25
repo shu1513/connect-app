@@ -157,6 +157,12 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
     expect(text(weekLine(german, { calls: 2, over: false, earnedCents: 0, scheduledCents: 950 }, { days: 3, holdsToday: true }, 0, false, "de")?.days)).toBe("$9.50 geplant, 2 Gespräche: diese 3 Tage");
     // "from the calls shown" may stand before the line in another language.
     expect(text(weekLine(german, { calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0, true, "de")?.days)).toBe("Aus den gezeigten Gesprächen: Diese Woche: 1 Gespräch geleitet");
+    // The two make ONE sentence: while only one of them is translated, both are said in English.
+    const english = text(weekLine(HOST_CALENDAR_WORDS, { calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0, true, "en")?.days);
+    const onlyAround = translated(HOST_CALENDAR_WORDS, { fromShown: [HOST_CALENDAR_WORDS.fromShown, "Aus den gezeigten Gesprächen: <line></line>"] });
+    const onlyLine = translated(HOST_CALENDAR_WORDS, { "week.hostedEarned": [HOST_CALENDAR_WORDS.week.hostedEarned, "Diese Woche: {calls, plural, one {# Gespräch} other {# Gespräche}} geleitet, <b>{earned}</b> verdient"] });
+    for (const half of [onlyAround, onlyLine]) expect(text(weekLine(half, { calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0, true, "de")?.days)).toBe(english);
+    expect(english).toContain("2 calls hosted");
     // A sentence that still waits is the English one, counted the English way.
     expect(text(weekLine(german, { calls: 1, over: false, earnedCents: 4000, scheduledCents: 0 }, week, 0, false, "de")?.days)).toBe("This week: 1 call, $40.00 earned");
   });
@@ -197,7 +203,7 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
     expect(readFileSync("src/components/call-row.tsx", "utf8")).toContain("{call.earned.line}");
     const app = readFileSync("mobile/src/home/calendar.tsx", "utf8");
     for (const used of ['useWords("host-calendar")', 'useWords("cards").remove', "askBlockSaid(host,", "askTitleSaid(host,", "askSaid(host,", "host.keyAsk", "host.keptBlock", "keptSaid(host,", "host.keptTitle", "keptLineSaid(host,", "host.openHours", "host.keyKept", "host.noteBlock", "host.noteSaid", "host.noteHead", 'useWords("reminders")', "remindWords.reminder", "remindWords.add", "reminderSaid(host,", "earnedBlockParts(host,", "earnedCallSaid(host,", "weekLine(host,"]) expect(app, used).toContain(used);
-    expect(readFileSync("mobile/src/home/call-row.tsx", "utf8")).toContain("call.earned.line ?? call.earned.text");
+    expect(readFileSync("mobile/src/home/call-row.tsx", "utf8")).toContain("call.earned.line ?? (call.earned.soFar ? say(host.earnedSoFar, { amount: call.earned.text }, language) : call.earned.text)");
     const box = readFileSync("mobile/src/home/calendar-box.tsx", "utf8");
     for (const used of ['useWords("app")', "app.tryAgain", "app.oneMoment"]) expect(box, used).toContain(used);
     // The server writes the row's line whole, from the area that had "You earned {amount}" first.

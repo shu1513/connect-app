@@ -89,7 +89,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       {(hasGraph || totals.length > 0 || members.length > 0) && (
         <>
           <h2 className="mt-6 text-sm font-bold">{graphTitleSaid(RESULTS.chartDays, said)}</h2>
-          <InsightsTotals totals={totals} members={members} tips={tips} said={said} />
+          <InsightsTotals totals={totals} members={members} tips={tips} said={said} close={words(said.language, "home-calendar").close} />
         </>
       )}
       {/* With neither a line nor a bar there is no graph: only the sentence. */}

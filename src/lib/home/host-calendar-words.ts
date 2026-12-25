@@ -228,9 +228,15 @@ export function weekLine(
   const scheduled = total.scheduledCents > 0;
   const hosted = total.over && !scheduled;
   const name = scheduled ? (earned ? "earnedScheduled" : "scheduled") : hosted ? (earned ? "hostedEarned" : "hosted") : earned ? "earned" : "calls";
-  const sentence = (view.days === 7 && view.holdsToday ? words.week : words.days)[name];
-  const line = sentenceParts(sentence, { calls: total.calls, days: view.days, earned: moneyText(total.earnedCents), scheduled: moneyText(total.scheduledCents) }, {}, language);
-  return { days: cut ? aroundLine(words.fromShown, line) : line, allTime };
+  const thisWeek = view.days === 7 && view.holdsToday;
+  const values = { calls: total.calls, days: view.days, earned: moneyText(total.earnedCents), scheduled: moneyText(total.scheduledCents) };
+  const sentence = (thisWeek ? words.week : words.days)[name];
+  if (!cut) return { days: sentenceParts(sentence, values, {}, language), allTime };
+  // "… from the calls shown" around the line makes one sentence of two. It is written in ONE language: where only
+  // one of the two is translated yet, both are said in English ("Aus den gezeigten Gesprächen: This week: …" never).
+  const english = (thisWeek ? HOST_CALENDAR_WORDS.week : HOST_CALENDAR_WORDS.days)[name];
+  const whole = sentenceLanguage(sentence, english, language as Language) === sentenceLanguage(words.fromShown, HOST_CALENDAR_WORDS.fromShown, language as Language);
+  return { days: aroundLine(whole ? words.fromShown : HOST_CALENDAR_WORDS.fromShown, sentenceParts(whole ? sentence : english, values, {}, whole ? language : ENGLISH)), allTime };
 }
 
 /**

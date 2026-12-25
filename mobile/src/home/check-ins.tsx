@@ -53,7 +53,7 @@ export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders
         // One person and nothing else to say: the whole line is the touch.
         const one = row.old ? { key: row.old.key, words: row.old.words } : isBellKind(row.reminder) ? { key: row.reminder.people[0].key, words: dueSaid(said, [row.reminder.people[0].name]) } : null;
         // The row as one text, for "Done" to name: her own words where she wrote some, else "Check in with Sam and Priya".
-        const what = one ? one.words : row.reminder!.text || dueSaid(said, row.reminder!.people.map((who) => who.name));
+        const what = row.old ? row.old.words : row.reminder!.text || { names: row.reminder!.people.map((who) => who.name) };
         return (
           <View key={row.id} style={[styles.row, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
             {/* The bell her calendar marks a reminder with (the founder, 23 December 2026). Decoration only: a screen reader passes it by. */}

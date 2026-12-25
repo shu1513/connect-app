@@ -15,7 +15,7 @@ import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words(await viewerLanguage(), "people").title };
+  return { title: words(await viewerLanguage(), "app").contacts };
 }
 
 export const dynamic = "force-dynamic";
@@ -58,7 +58,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">{said.title}</h1>
+      <h1 className="text-2xl font-semibold">{words(language, "app").contacts}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
