@@ -498,7 +498,7 @@ describe("the tip's words are the website's alone: the phone stores allow no tip
 
   it("the results page hands the box and the line the reader's words, and neither file writes a sentence itself", () => {
     const page = source("src/app/calls/[id]/results/page.tsx");
-    for (const used of ["const tipWords = tipSaid(await viewerLanguage());", "said={tipWords} />}", "{tipWords.tip.link}"]) expect(page, used).toContain(used);
+    for (const used of ["const tipWords = tipSaid(language);", "said={tipWords} />}", "{tipWords.tip.link}"]) expect(page, used).toContain(used);
     expect(page.split("said={tipWords}").length).toBe(3);
     const box = source("src/app/calls/[id]/results/tip.tsx");
     for (const used of ["askWords(said, hostName)", "choiceWords(said, choice)", "tipLineWords(said, {", "hostStepWords(said, {"]) expect(box, used).toContain(used);
