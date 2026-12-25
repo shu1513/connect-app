@@ -99,6 +99,8 @@ describe("the home page's sentences (plans/171, piece 2c)", () => {
     expect(setAsideSaid(HOME_WORDS, "Jordan Lee", at, "en")).toEqual({ before: " set aside ", after: " just for you", said: [{ bold: "Jordan Lee" }, " set aside ", { time: at }, " just for you"] });
     // Another order: the moment first, her name in the middle.
     expect(setAsideSaid(german, "Jordan Lee", at, "de").said).toEqual([{ time: at }, " hat ", { bold: "Jordan Lee" }, " nur für dich freigehalten"]);
+    // An app built on the row's first day writes name, `before`, moment, `after`: the English halves, in every language.
+    expect(setAsideSaid(german, "Jordan Lee", at, "de")).toMatchObject({ before: " set aside ", after: " just for you" });
     // A name with a brace or a mark in it is shown as it is, never read as part of the sentence.
     expect(setAsideSaid(HOME_WORDS, "{x} <b>Al</b>", at, "en").said[0]).toEqual({ bold: "{x} <b>Al</b>" });
   });
