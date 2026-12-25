@@ -30,6 +30,13 @@ time {
   unicode-bidi: plaintext;
 }
 
+/* What a person typed is laid out by its own first letter (`dir="auto"`, plans/171, part 6, rule 7). Where it keeps
+   its line breaks (a note, a message), EACH line goes by its own first letter: without this the first line decides
+   for all of them, and an English line under an Arabic one shows its full stop at the wrong end. */
+[dir="auto"] {
+  unicode-bidi: plaintext;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
