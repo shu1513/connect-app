@@ -24,8 +24,24 @@ const WRITERS = new Map<string, Intl.DateTimeFormat>();
 function writerOf(language: string, form: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${language}/${form}`;
   let writer = WRITERS.get(key);
-  if (!writer) WRITERS.set(key, (writer = new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" })));
+  if (!writer) {
+    // Never more than a few hundred are kept: a device's tag arrives from outside, and what is kept must have an end.
+    if (WRITERS.size >= WRITERS_KEPT) WRITERS.clear();
+    WRITERS.set(key, (writer = new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" })));
+  }
   return writer;
+}
+const WRITERS_KEPT = 300;
+
+/**
+ * A device's own tag cut down to what an hour's form hangs on: the page's language and the device's region,
+ * "es-MX". Everything else a tag can carry (variants, extensions, anything a stranger typed into a request)
+ * is dropped, so that only a short list of tags can ever be asked for. A language that names its own region or
+ * has none in the tag stays as it is ("pt-BR", "de").
+ */
+export function regionTag(own: string, language: Language): string {
+  const region = /^[A-Za-z]{2,3}(?:[-_][A-Za-z]{4})?[-_]([A-Za-z]{2}|\d{3})(?:[-_]|$)/.exec(own)?.[1];
+  return !region || /-[A-Z]{2}$/.test(language) ? language : `${language}-${region.toUpperCase()}`;
 }
 
 /**
@@ -62,7 +78,7 @@ export function hourSaid(hour: number, language: Language, small = false, own?: 
   if (own && languageOf(own) === language) {
     try {
       // (Some devices write their language with an underscore, "es_MX".)
-      return writerOf(own.replace(/_/g, "-"), "hour", { hour: "numeric" }).format(moment);
+      return writerOf(regionTag(own, language), "hour", { hour: "numeric" }).format(moment);
     } catch {
       // A tag the device's knowledge of dates cannot read: the language's own way, below.
     }
