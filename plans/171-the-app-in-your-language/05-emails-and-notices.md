@@ -174,3 +174,48 @@ built" above.
 **Checked.** Type check and lint clean; 323 test files, 4,605 tests; the apps' checks. Every builder
 compared old and new English over its own emails (more than 5,000 cases, none differ but the two named
 above).
+
+**The real check scripts**, on the private test database against the joined code: 57 scripts that read
+emails, notifications or calendar entries. 42 passed whole. After the fixes from the reads, 26 of them
+were run again on the final code (the ones whose code the fixes touch); `notifications-check` was run
+from a copy that asks the test server's own port (the script names port 3000) and passes whole. The
+ones that do not pass whole, each for a reason that is the same on main:
+
+- they need accounts the private database does not have (`npm run seed`, or a secret of the hidden
+  member): `refunds-check`, `owed-check`, `dispute-takeback-check`, `payments-check`,
+  `short-notice-check`, `now-check`, `extend-check`, `quality-member-check`, `calendar-connect-check`,
+  and two journeys inside `membership-check`;
+- they fell behind an earlier plan: `move-call-check` (two lines expect the "Tomorrow" reminder by
+  email, which plan 140 cut), `dispute-answers-check` and `membership-check` (lines that count words in
+  the source, or expect a subject and a lowest price from before), `host-way-call-check` (a line about
+  the membership switch, which another script had set back);
+- Stripe's test side answered late: lines of `pay-back-by-hand-check` and `host-way-call-check`.
+
+**Looked at** (the private test database, German open there, the test server's marks):
+
+- Eight real emails written by the app's own writers for the German test person, read whole and then
+  undone: a request accepted, a card problem, a call cancelled by the host, a request not answered, a
+  lower top price, a page declined (with the reason as typed), a refund request with its deadline. Every
+  sentence carries the mark of a moved sentence, from the greeting to the footer; names, amounts, the
+  typed reason and addresses carry none; a day inside a waiting sentence is English, as the sentence is.
+  The calendar file attached to the accepted and the cancelled email is written in her language too.
+- The website: on a call's page the three calendar choices carry the entry in the account's language
+  (Google's and Outlook's links, and the file); "Share my link" shows the sentence she shares in her
+  language.
+- The phones: both run the final code in German. On the Android test phone the three notification
+  channels kept their ids and took their new names (read from the phone's own records), and the little
+  box before the phone's own question reads in the app's language (its button "Weiter" is translated, the
+  new sentences are marked), followed by Android's own question. On the iPhone simulator the box cannot
+  be brought up (the simulator had answered the phone's question before, and iOS asks once); the home
+  screen and the test screen for notifications were looked at there. A real notification reaches neither
+  the simulator nor the test phone, so its words in the account's language are covered by the tests and
+  by `app-notices-check`.
+
+**How it went in.** Three stacked pull requests, each under 100 files: #674 (the ground, phone
+notifications, calendar entries, refunds, money to a host), #675 (times, memberships, bank disputes,
+money owed, bookings) and #676 (contributions, the switched-off emails, safety and deleting, the join,
+the fixes). CodeRabbit read #674 (two points on rollbacks and on a failing database, not taken, with the
+reasons in the pull request; one comment taken). It was at its limit for #675 and #676: a Fable helper
+read each whole in its place. #675: no fault. #676: one, in the join's own sentence "{amount} (about
+{own})", which stood outside the "-terms" group of the sentences it is filled into (moved there), and
+two wordings in the lawyer's points (put right).
