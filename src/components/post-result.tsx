@@ -8,7 +8,7 @@ import type { ResultPost } from "@/lib/posts/results";
 export function PostResult({ post }: { post: Pick<ResultPost, "words" | "day" | "requests" | "views"> }) {
   return (
     <li className="break-words" data-result-post>
-      <span className="font-medium">{post.words}</span> <span className="whitespace-nowrap text-[#57534e]">· {post.day}</span>
+      <span className="font-medium" dir="auto">{post.words}</span> <span className="whitespace-nowrap text-[#57534e]">· {post.day}</span>
       {post.requests && (
         <span className="block font-bold" data-result-requests>
           {post.requests}

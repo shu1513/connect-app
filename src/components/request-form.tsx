@@ -143,7 +143,7 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
       {words.note !== null && (
         <label className="mt-3 block">
           {words.note}
-          <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => write(event.target.value)} className={`${warm.input} mt-1`} />
+          <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => write(event.target.value)} dir="auto" className={`${warm.input} mt-1`} />
         </label>
       )}
       {paid && (

@@ -42,7 +42,7 @@ export function CancelRequestLink({ label, sure }: { label: string; sure: { titl
         ref={box}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-sentence`}
-        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base text-stone-900 shadow-2xl`}
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-start text-base text-stone-900 shadow-2xl`}
         data-cancel-request-sure
       >
         <h2 id={`${id}-title`} className="text-lg font-bold">

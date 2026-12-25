@@ -223,6 +223,7 @@ export function IntroVideo({ videoKey, pictureSrc, name, own, said }: { videoKey
                 }}
               />
             )}
+            {/* The play sign lies on the picture, in its middle, and points the same way in every language (plans/171, part 6, rules 2 and 3): nothing here turns. */}
             <span aria-hidden className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/70">
               <span className="ml-1 border-y-[10px] border-l-[16px] border-y-transparent border-l-white" />
             </span>

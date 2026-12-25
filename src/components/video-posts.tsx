@@ -82,7 +82,7 @@ type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (
 type Host = { name: string; photoId: string | null; handle?: string; available?: boolean };
 
 /** One line of the menu behind the "…". */
-const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
+const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-start hover:bg-stone-100";
 
 export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null; /** Only on her own view: the line of numbers under a post, by the post's number (plans/161-post-results.md). */ results?: Record<string, string>; said?: VideoSaid } & Steps) {
   const said = props.said ?? ENGLISH_SAID;
@@ -134,7 +134,7 @@ function Card({ post, own, report, host, setHidden, removeText, results, said }:
 
 /**
  * The top of every post, a text post or a video: her round photo, her name, and under the name when it was written
- * or published (and for a video the network). What can be done with the post (`children`, the "…") stands at the right.
+ * or published (and for a video the network). What can be done with the post (`children`, the "…") stands at the far end (the right; the left on a page written from the right).
  */
 function Top({ id, host, iso, network, onlyShe, card, children }: { /** The post's number, told to the server when her name on it is pressed in the home feed. */ id: string; host: Host; iso: string; network?: string; onlyShe: boolean; card: PostCardSaid; children?: ReactNode }) {
   // A press on her name in the home feed is told to the server (plans/161-post-results.md, R2), every press: by the
@@ -156,7 +156,7 @@ function Top({ id, host, iso, network, onlyShe, card, children }: { /** The post
             <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
               {host.name}
             </Link>
-            {host.available && <span role="img" aria-label={card.available} title={card.available} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
+            {host.available && <span role="img" aria-label={card.available} title={card.available} className="ms-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
           </span>
         ) : (
           <span className="block font-semibold break-words">{host.name}</span>
@@ -207,7 +207,7 @@ export function TextCard({ post, own, report, host, removeText, said = ENGLISH_S
           </More>
         ) : null}
       </Top>
-      <p className="mt-3 break-words whitespace-pre-line">{post.words}</p>
+      <p className="mt-3 break-words whitespace-pre-line" dir="auto">{post.words}</p>
       {post.waiting ? (
         <p className="mt-3 text-sm font-medium text-stone-900" data-text-waiting>
           {posts.waiting}
@@ -262,7 +262,7 @@ function More({ label, children }: { /** What a screen reader calls the "…". *
     };
   }, []);
   return (
-    <details ref={menu} name="post-more" className="relative -mt-2 -mr-2 shrink-0 self-start" data-post-more>
+    <details ref={menu} name="post-more" className="relative -mt-2 -me-2 shrink-0 self-start" data-post-more>
       <summary aria-label={label} className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 [&::-webkit-details-marker]:hidden">
         <svg aria-hidden viewBox="0 0 20 4" className="w-5 fill-current">
           <circle cx="2" cy="2" r="2" />
@@ -270,7 +270,7 @@ function More({ label, children }: { /** What a screen reader calls the "…". *
           <circle cx="18" cy="2" r="2" />
         </svg>
       </summary>
-      <div className="absolute top-full right-0 z-10 min-w-36 rounded-xl border border-stone-200 bg-white py-1 text-base text-stone-900 shadow-lg">{children}</div>
+      <div className="absolute top-full end-0 z-10 min-w-36 rounded-xl border border-stone-200 bg-white py-1 text-base text-stone-900 shadow-lg">{children}</div>
     </details>
   );
 }
@@ -334,13 +334,14 @@ export function VideoCard({ post, own, report, host, setHidden, said = ENGLISH_S
                 }}
               />
             )}
+            {/* The play sign lies on the picture, in its middle, and points the same way in every language (plans/171, part 6, rules 2 and 3): nothing here turns. */}
             <span aria-hidden className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/70">
               <span className="ml-1 border-y-[10px] border-l-[16px] border-y-transparent border-l-white" />
             </span>
           </button>
         )}
       </div>
-      <p className="mt-2 font-medium break-words">{post.words}</p>
+      <p className="mt-2 font-medium break-words" dir="auto">{post.words}</p>
       {post.hidden && <p className="mt-2 text-sm font-medium text-stone-900">{said.words.hiddenNote}</p>}
     </>
   );

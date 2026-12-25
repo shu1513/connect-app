@@ -34,10 +34,10 @@ import type { SMALL_WORDS } from "@/lib/home/small-words";
  * language can put the large letters where they belong.
  *
  * Where it stands in the card (the founder, 7 December 2026: the card was too tall): on a wide screen it is the
- * card's right-hand column, beside the person; on a narrow one it is under the person, the words and the button
+ * card's far column (the right-hand one; the left-hand one on a page written from the right), beside the person; on a narrow one it is under the person, the words and the button
  * side by side where both fit. "You can enter" and the time left are one line.
  */
-const side = "mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mt-0 md:max-w-xs md:shrink-0 md:flex-col md:items-start md:justify-center md:border-l md:border-black/10 md:pl-6";
+const side = "mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mt-0 md:max-w-xs md:shrink-0 md:flex-col md:items-start md:justify-center md:border-s md:border-black/10 md:ps-6";
 
 export function Countdown(props: {
   callId: string;

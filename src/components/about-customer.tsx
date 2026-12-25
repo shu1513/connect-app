@@ -8,7 +8,7 @@ import { CallDay } from "./we-talked";
 
 const lines = (text: string) => (
   // Reachable by keyboard, so it can be scrolled without a mouse.
-  <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words" tabIndex={0}>
+  <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words" dir="auto" tabIndex={0}>
     {text}
   </p>
 );

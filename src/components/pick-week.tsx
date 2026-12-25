@@ -3,6 +3,7 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeepWeek } from "@/lib/booking/kept-times";
 import type { KeepHints } from "@/lib/home/kept-time-words";
+import { columnUnder } from "@/components/from-start";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
 import { clockTimeSaid } from "@/lib/home/day-names";
@@ -161,10 +162,10 @@ export function PickWeek({
   /** The day's column under the pointer. `near`: for a drag that has left the days, the nearest one; a press or a tap must land on a day itself (not on the hours beside them). */
   const columnAt = (clientX: number, near = false): { day: string; top: number } | null => {
     const all = [...(grid.current?.querySelectorAll<HTMLElement>("[data-keep-column]") ?? [])];
-    if (all.length === 0) return null;
-    const inside = all.find((one) => clientX >= one.getBoundingClientRect().left && clientX < one.getBoundingClientRect().right);
-    const under = inside ?? (near ? (clientX < all[0].getBoundingClientRect().left ? all[0] : all[all.length - 1]) : null);
-    return under ? { day: under.dataset.keepColumn ?? "", top: under.getBoundingClientRect().top } : null;
+    // Each day by its own edges on the screen: on a page written from the right the first day is the rightmost (plans/171, part 6, rule 4).
+    const boxes = all.map((one) => one.getBoundingClientRect());
+    const at = columnUnder(boxes, clientX, near);
+    return at === -1 ? null : { day: all[at].dataset.keepColumn ?? "", top: boxes[at].top };
   };
   const minuteAt = (clientY: number, top: number) => ((clientY - top) / HOUR) * 60;
   const put = (next: KeepStart) => {
@@ -230,17 +231,18 @@ export function PickWeek({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{months}</p>
         <div className="flex items-center gap-2">
+          {/* The two signs point the way the days run: on a page written from the right the browser itself draws "‹" as "›", like a bracket, so nothing is turned by hand (plans/171, part 6, rule 3). */}
           <button type="button" tabIndex={-1} className={arrow} disabled={days[0] <= today} onClick={() => setShown(dayToMoveTo(first, columns, -1))} data-keep-before>
-            ‹
+            <span>‹</span>
           </button>
           <button type="button" tabIndex={-1} className={arrow} disabled={addDays(days[0], columns) > latest.day} onClick={() => setShown(dayToMoveTo(first, columns, 1))} data-keep-after>
-            ›
+            <span>›</span>
           </button>
         </div>
       </div>
       <div className="mt-3 text-xs select-none">
         {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar, so every name stands exactly over its day. */}
-        <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+        <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
           <div />
           {days.map((one) => (
             <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"} ${canPut(one) ? "" : "opacity-50"}`}>
@@ -248,17 +250,17 @@ export function PickWeek({
             </div>
           ))}
         </div>
-        <div ref={hoursWindow} className="overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-keep-window>
+        <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-keep-window>
           <div ref={grid} className="relative grid" style={acrossDays} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerDone} onPointerCancel={pointerDone} onClick={tapped} data-keep-grid>
             <div className="relative" style={{ height: HEIGHT }}>
               {Array.from({ length: 24 }, (_, index) => (
-                <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
+                <span key={index} className="absolute end-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
                   {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </span>
               ))}
             </div>
             {days.map((one) => (
-              <div key={one} className={`relative border-l border-[#e7e5e4] ${canPut(one) ? "cursor-crosshair" : "opacity-50"}`} style={{ height: HEIGHT, ...hourLines }} data-keep-column={one}>
+              <div key={one} className={`relative border-s border-[#e7e5e4] ${canPut(one) ? "cursor-crosshair" : "opacity-50"}`} style={{ height: HEIGHT, ...hourLines }} data-keep-column={one}>
                 {shut
                   .filter((part) => part.day === one)
                   .map((part, index) => (
@@ -267,19 +269,19 @@ export function PickWeek({
                 {takenParts
                   .filter((part) => part.day === one)
                   .map((part, index) => (
-                    <div key={`taken${index}`} className="pointer-events-none absolute right-px left-px rounded-md bg-[#a8a29e]" style={place(part)} data-keep-taken={`${part.from}-${part.to}`} />
+                    <div key={`taken${index}`} className="pointer-events-none absolute inset-x-px rounded-md bg-[#a8a29e]" style={place(part)} data-keep-taken={`${part.from}-${part.to}`} />
                   ))}
                 {/* Asked for and not answered yet: an outline, because it takes none of her time. */}
                 {askedParts
                   .filter((part) => part.day === one)
                   .map((part, index) => (
-                    <div key={`asked${index}`} className="pointer-events-none absolute right-px left-px rounded-md border-2 border-dashed border-[#c2410c] bg-[#ffedd5]/40" style={place(part)} data-keep-asked={`${part.from}-${part.to}`} />
+                    <div key={`asked${index}`} className="pointer-events-none absolute inset-x-px rounded-md border-2 border-dashed border-[#c2410c] bg-[#ffedd5]/40" style={place(part)} data-keep-asked={`${part.from}-${part.to}`} />
                   ))}
                 {/* Her break after the call: it may not touch anything grey either. */}
                 {restParts
                   .filter((part) => part.day === one)
                   .map((part) => (
-                    <div key={`rest${part.from}`} className="pointer-events-none absolute right-px left-px rounded-b-md border border-dashed border-[#9a3412] bg-[#ffedd5]/70" style={place(part)} data-keep-break={`${part.from}-${part.to}`} />
+                    <div key={`rest${part.from}`} className="pointer-events-none absolute inset-x-px rounded-b-md border border-dashed border-[#9a3412] bg-[#ffedd5]/70" style={place(part)} data-keep-break={`${part.from}-${part.to}`} />
                   ))}
                 {blockParts
                   .filter((part) => part.day === one)
@@ -287,7 +289,7 @@ export function PickWeek({
                     begun && part.day === begun.day ? (
                       <div
                         key="block"
-                        className={`absolute right-px left-px overflow-hidden rounded-md px-1 text-[11px] leading-[13px] font-semibold text-white ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} ${drag ? "cursor-grabbing opacity-80" : "cursor-grab"}`}
+                        className={`absolute inset-x-px overflow-hidden rounded-md px-1 text-[11px] leading-[13px] font-semibold text-white ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} ${drag ? "cursor-grabbing opacity-80" : "cursor-grab"}`}
                         style={place(part)}
                         data-keep-block={`${part.from}-${part.to}`}
                       >
@@ -295,7 +297,7 @@ export function PickWeek({
                       </div>
                     ) : (
                       // What runs past midnight, in the next day: drawn, not held. A press there puts the call there, as on any empty time.
-                      <div key="past" className={`pointer-events-none absolute right-px left-px rounded-md ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} opacity-80`} style={place(part)} data-keep-past={`${part.from}-${part.to}`} />
+                      <div key="past" className={`pointer-events-none absolute inset-x-px rounded-md ${hint ? "bg-[#b91c1c]" : "bg-[#c2410c]"} opacity-80`} style={place(part)} data-keep-past={`${part.from}-${part.to}`} />
                     ),
                   )}
               </div>

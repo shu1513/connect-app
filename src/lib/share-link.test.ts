@@ -38,6 +38,9 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
 describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21)", () => {
   it("says what the link is for, with the whole link after it", () => {
     expect(shareSentence(LINK, IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    // What is copied leaves the app: no unseen sign of a screen written from the right stands behind the link, where
+    // a program that looks for the address would take it as part of it (plans/171, part 6).
+    expect(shareSentence(LINK, { sentence: `\u2066${IN_ENGLISH.sentence}\u2069`, language: "ar" })).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
     // The link is put in as it is, whatever it holds.
     expect(shareSentence("https://connect.example/h/a&b=c#d", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/a&b=c#d");
     expect(shareSentence("https://connect.example/h/{link}", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/{link}");

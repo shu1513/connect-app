@@ -33,7 +33,7 @@ export function InsightsTotals({ totals: counted, members, tips, said, close }: 
   return (
     // (No paragraph: the "i" brings its little box with it, and a box cannot stand inside a paragraph. Positioned: that box hangs under this line, and greys out nothing (the founder, 23 December 2026). Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
     <div className="relative mt-1 overflow-x-clip text-sm" data-insights-totals>
-      <div className="-ml-[1em] flex flex-wrap items-center">
+      <div className="-ms-[1em] flex flex-wrap items-center">
         {totals.map((one) => (
           <span key={one.kind} className={part} data-total={one.word}>
             <Sentence parts={totalSaid(one, said, more)} />
@@ -86,7 +86,8 @@ export function InsightsGraph({
   // Her followers in words, and the sentence about them under the graph, are their own sentences (the area "people"), in the reader's language.
   const people = areaWords(words.language, "people");
   const said = [graph ? graphSaidIn(people, graph.days, words.language) : null, total > 0 ? requestsSaid(total, fromPosts, fromNow, days, words) : null].filter(Boolean).join(" ");
-  // A number at an end of the line: over the end, or under it where the line beside it is higher.
+  // A number at an end of the line: over the end, or under it where the line beside it is higher. (The drawing
+  // runs from the left in every language, so its first number stands at the left and its last at the right.)
   const end = (followers: number, y: number, which: "first" | "last") => (
     <span
       className={`absolute text-xs leading-none text-[#57534e] ${which === "first" ? "left-0" : "right-0"} ${endSide(points, which) === "over" ? "-mt-1.5 -translate-y-full" : "mt-1.5"}`}
@@ -98,7 +99,10 @@ export function InsightsGraph({
   );
   return (
     <figure data-insights-graph>
-      <div className="relative" role="img" aria-label={said}>
+      {/* A graph with time along the bottom runs from the left in every language (plans/171, part 6, rule 2): the
+          drawing, the price marks under its days and the two dates at its ends say so (`dir="ltr"`). The words
+          under it turn with the page. */}
+      <div className="relative" role="img" aria-label={said} dir="ltr">
         {graph && (
           // Room over and under the line for the two numbers.
           <div className="py-5" data-graph-line>
@@ -149,7 +153,7 @@ export function InsightsGraph({
         </div>
       </div>
       {prices.length > 0 && (
-        <div className="mt-1 flex h-3 items-center" aria-hidden data-graph-prices>
+        <div className="mt-1 flex h-3 items-center" aria-hidden dir="ltr" data-graph-prices>
           {days.map((day) => (
             // One mark a day, also for a day with two changes: on a phone a day's column has no room for two. Each change has its own line below.
             <span key={day.day} className="flex min-w-0 flex-1 items-center justify-center">
@@ -158,7 +162,7 @@ export function InsightsGraph({
           ))}
         </div>
       )}
-      <div className="mt-1 flex justify-between text-xs text-[#78716c]" aria-hidden>
+      <div className="mt-1 flex justify-between text-xs text-[#78716c]" aria-hidden dir="ltr">
         {/* A day drawn alone: written the reader's way at once. */}
         <span>{days[0] && insightsDay(days[0].day, words)}</span>
         <span>{days.length > 0 && insightsDay(days[days.length - 1].day, words)}</span>
@@ -179,17 +183,17 @@ export function InsightsGraph({
           </p>
         )}
         {/* Never "0 requests", and never "0 from posts". In a narrow column the line breaks between its parts, and no
-            line starts with a dot: every part brings its dot in front of it, and the row is pulled left by a dot's
+            line starts with a dot: every part brings its dot in front of it, and the row is pulled toward its start by a dot's
             width, so the first dot of each line is cut off (as under a post, src/components/result-line.tsx). */}
         {total > 0 && (
           <p className="overflow-hidden" data-requests-line>
-            <span className="-ml-[1em] flex flex-wrap items-center">
+            <span className="-ms-[1em] flex flex-wrap items-center">
               <span className={`${part} font-bold`} data-results-total={total}>
                 {countSaid("requests", total, words)}
               </span>
               {fromPosts > 0 && (
                 <span className={`${part} text-[#57534e]`} data-from-posts-total={fromPosts}>
-                  <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-[1px]" style={{ backgroundColor: WARM }} />
+                  <span aria-hidden className="me-1 inline-block h-2 w-2 rounded-[1px]" style={{ backgroundColor: WARM }} />
                   {countSaid("fromPosts", fromPosts, words)}
                 </span>
               )}

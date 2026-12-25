@@ -59,7 +59,7 @@ export function AboutPop({ label, lead, lines, close = "Close" }: { label: strin
             const to = event.relatedTarget;
             if (to instanceof Node && !event.currentTarget.contains(to) && !mark.current?.contains(to)) setOpen(false);
           }}
-          className="absolute top-full left-0 z-20 mt-1 w-[min(22rem,100%)] rounded-2xl border border-stone-300 bg-white py-3 pr-11 pl-4 text-left text-sm font-normal text-stone-900 shadow-lg"
+          className="absolute top-full start-0 z-20 mt-1 w-[min(22rem,100%)] rounded-2xl border border-stone-300 bg-white py-3 pe-11 ps-4 text-start text-sm font-normal text-stone-900 shadow-lg"
           data-about-box
         >
           <button
@@ -69,7 +69,7 @@ export function AboutPop({ label, lead, lines, close = "Close" }: { label: strin
               mark.current?.focus();
             }}
             aria-label={close}
-            className="absolute top-0 right-0 inline-flex size-11 items-center justify-center text-base text-[#57534e]"
+            className="absolute top-0 end-0 inline-flex size-11 items-center justify-center text-base text-[#57534e]"
           >
             ✕
           </button>
@@ -78,7 +78,7 @@ export function AboutPop({ label, lead, lines, close = "Close" }: { label: strin
               <p className="font-semibold" data-about-lead>
                 {lead}
               </p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5">
+              <ul className="mt-1.5 list-disc space-y-1 ps-5">
                 {lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}

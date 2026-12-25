@@ -15,7 +15,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { ENGLISH, isLanguage, type Language } from "./home/languages";
+import { directionOf, ENGLISH, isLanguage, type Language } from "./home/languages";
 import { translated, type Translations } from "./home/translated";
 
 /** Where the translation files are, seen from where the website, the helper, the tests and the check scripts are all started: the project's own folder. */
@@ -115,7 +115,7 @@ export function wordsIn<T>(language: Language, area: string, english: T, folder:
   const key = `${folder}\n${language}\n${area}`;
   const found = kept.get(key);
   if (found && found.english === english) return found.words as T;
-  const words = translated(english, readTranslations(language, area, folder), waitingMarkedIn(area));
+  const words = translated(english, readTranslations(language, area, folder), waitingMarkedIn(area), directionOf(language) === "rtl");
   if (process.env.NODE_ENV !== "development") kept.set(key, { english, words });
   return words;
 }

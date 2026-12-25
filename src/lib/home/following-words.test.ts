@@ -67,6 +67,9 @@ describe('the list "Hosts I follow", as the website and the apps say it (plans/1
     expect(say(GERMAN.hourFrom, { hour: "9 Uhr" }, "de")).toBe("nur von: 9 Uhr");
     // The second hour first: drawn so. An older copy of the app, which always writes the first hour first, is handed the English labels.
     expect(hoursRow(TURNED).lists.map((one) => one.list)).toEqual(["to", "from"]);
+    // A sentence that waits in English on a screen written from the right stands between two unseen signs (plans/171,
+    // part 6, rule 5): a sign left over behind the last list is no words, so no empty box is drawn for it.
+    expect(hoursRow(translated(FOLLOWING_WORDS, {}, false, true))).toEqual({ lists: [{ list: "from", words: "\u2066only between" }, { list: "to", words: "and" }], after: "" });
     expect(hourLabels(TURNED)).toEqual({ between: "only between", and: "and" });
     // No words before the first hour: drawn so, and the older copy never gets an empty label.
     expect(hoursRow(BARE)).toEqual({ lists: [{ list: "from", words: "" }, { list: "to", words: "から" }], after: "まで" });

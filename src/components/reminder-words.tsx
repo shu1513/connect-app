@@ -31,7 +31,7 @@ export function ReminderWords({ reminder, said }: { reminder: Reminder; said: Re
   return (
     <div className="min-w-0 flex-1 py-2.5">
       {worded && (
-        <p className="font-bold break-words" data-check-in-text>
+        <p className="font-bold break-words" dir="auto" data-check-in-text>
           {text}
         </p>
       )}

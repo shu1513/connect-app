@@ -55,7 +55,7 @@ export function ProposeBox({ id, invite = false, label, className, title, detail
         onClick={(event) => {
           if (event.target === event.currentTarget && pressedBeside.current) event.currentTarget.close();
         }}
-        className={`${POP_LOOK_LARGE} max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0`}
+        className={`${POP_LOOK_LARGE} max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-start text-base text-stone-900 shadow-2xl max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0`}
         data-propose-fold={id}
       >
         <div className="p-5" {...(invite ? { "data-invite-form": id } : { "data-propose": id })}>

@@ -10,6 +10,7 @@ import { warm } from "@/components/warm-ui";
 export function RowLink({ href, label }: { href: string; label: string }) {
   return (
     <Link href={href} aria-label={label} className={warm.rowLink} data-row-link>
+      {/* "On to this row's page": the sign points the way the page reads. On a page written from the right the browser itself draws "›" as "‹", like a bracket, so nothing is turned by hand (plans/171, part 6, rule 3). */}
       <span aria-hidden>›</span>
     </Link>
   );

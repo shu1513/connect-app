@@ -42,7 +42,7 @@ export function HostCard({ host, short = false, available = false, language }: {
       </div>
       {available && (
         <p className="mt-1 font-semibold" data-available-now>
-          <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+          <span aria-hidden className="me-2 inline-block h-3 w-3 rounded-full bg-green-600" />
           {said.availableNow}
         </p>
       )}
@@ -61,7 +61,11 @@ export function HostCard({ host, short = false, available = false, language }: {
           {host.socials.map((s) => `${s.label}: @${s.name}`).join(" · ")}
         </p>
       )}
-      {!short && host.about && <p className="mt-3 text-[#57534e]">{host.about}</p>}
+      {!short && host.about && (
+        <p className="mt-3 text-[#57534e]">
+          <bdi>{host.about}</bdi>
+        </p>
+      )}
     </li>
   );
 }

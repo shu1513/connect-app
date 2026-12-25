@@ -18,6 +18,7 @@
  * not carry it.
  */
 import { say } from "@/lib/home/say";
+import { withoutSigns } from "@/lib/home/translated";
 import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 
 export { SHARE_LINK_WORDS };
@@ -41,7 +42,7 @@ export const SHARE_WORDS = {
  * `said`: the sentence as the server handed it to the button, in the host's language, with the language it is
  * filled for (`ShareSaid`). The menu shows it under the line exactly as it is copied.
  */
-export const shareSentence = (link: string, said: Pick<ShareSaid, "sentence" | "language">) => say(said.sentence, { link }, said.language);
+export const shareSentence = (link: string, said: Pick<ShareSaid, "sentence" | "language">) => withoutSigns(say(said.sentence, { link }, said.language));
 
 /** The services that take no link from another website: each has its own sentence about where to paste (`SHARE_LINK_WORDS.pasted`). */
 type Pasting = keyof (typeof SHARE_LINK_WORDS)["pasted"];

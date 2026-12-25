@@ -43,7 +43,7 @@ export function BlockSure({ label, className, sure, quote, field }: { label: str
         // Only with script switched off: the line on the page itself.
         <noscript>
           <label>
-            {field.label} <input name={field.name} required maxLength={field.maxLength} className="rounded border border-neutral-400 bg-transparent px-2 py-1" />
+            {field.label} <input name={field.name} required maxLength={field.maxLength} dir="auto" className="rounded border border-neutral-400 bg-transparent px-2 py-1" />
           </label>{" "}
         </noscript>
       )}
@@ -68,14 +68,14 @@ export function BlockSure({ label, className, sure, quote, field }: { label: str
         ref={box}
         aria-labelledby={`${id}-title`}
         aria-describedby={sure.words ? `${id}-sentence` : undefined}
-        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl`}
+        onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-start text-base font-normal text-stone-900 opacity-100 shadow-2xl`}
         data-block-sure
       >
         <h2 id={`${id}-title`} className="text-lg font-bold">
           {sure.title}
         </h2>
         {quote && (
-          <p className="mt-2 border-l-4 border-stone-300 pl-3 break-words text-stone-600" data-sure-quote>
+          <p className="mt-2 border-s-4 border-stone-300 ps-3 break-words text-stone-600" dir="auto" data-sure-quote>
             {quote}
           </p>
         )}
@@ -91,6 +91,7 @@ export function BlockSure({ label, className, sure, quote, field }: { label: str
               ref={line}
               name={field.name}
               maxLength={field.maxLength}
+              dir="auto"
               aria-invalid={missing}
               onChange={() => setMissing(false)}
               className={`mt-1 block w-full rounded border bg-transparent px-2 py-1 text-base ${missing ? "border-red-600" : "border-neutral-400"}`}

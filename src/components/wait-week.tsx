@@ -169,7 +169,7 @@ export function WaitWeek({ label, days, marks, onChange, said }: { label: string
         ))}
         <div aria-hidden className="relative" style={{ height }}>
           {hours.map((hour, index) => (
-            <span key={hour} className="absolute left-0 whitespace-nowrap text-xs leading-none opacity-70" style={{ top: index * ROW + 2 }}>
+            <span key={hour} className="absolute start-0 whitespace-nowrap text-xs leading-none opacity-70" style={{ top: index * ROW + 2 }}>
               {hourName(hour, language, own)}
             </span>
           ))}
@@ -178,7 +178,7 @@ export function WaitWeek({ label, days, marks, onChange, said }: { label: string
           const pull = drag && drag.kind !== "paint" && drag.weekday === weekday ? drag : null;
           const ghost = drag?.kind === "paint" && drag.weekday === weekday ? { from: Math.min(drag.anchor, drag.at), to: Math.max(drag.anchor, drag.at) + 1 } : null;
           return (
-            <div key={weekday} data-wait-column={weekday} className="relative border-b border-l border-stone-300 last:border-r" style={{ height }} {...paint(weekday)}>
+            <div key={weekday} data-wait-column={weekday} className="relative border-b border-s border-stone-300 last:border-e" style={{ height }} {...paint(weekday)}>
               {/* The blocks, drawn only: the presses go to the hour buttons over them. While an edge is pulled its block is drawn as pulled, and stays the same piece of the page, so the edge keeps the pointer. */}
               {blocksOf(marks, weekday).map((block) => {
                 const at = pull && pull.block.from === block.from ? pull.pulled : block;

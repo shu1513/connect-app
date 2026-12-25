@@ -17,6 +17,7 @@ import { canMarkDay, cutToLimits, fieldsOf, type Marked, markedLineSaid, markLim
 import { dayOf } from "@/lib/home/rules";
 import { clockSaid, TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
 import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
+import { columnUnder } from "./from-start";
 import { useDateLocale, usePageLanguage } from "./page-language";
 import { weekStart } from "./week-start";
 
@@ -171,8 +172,10 @@ export function ProposeTimes({
   };
   const columnAt = (clientX: number): { day: string; top: number } | null => {
     const all = [...(grid.current?.querySelectorAll<HTMLElement>("[data-mark-column]") ?? [])];
-    const under = all.find((one) => clientX >= one.getBoundingClientRect().left && clientX < one.getBoundingClientRect().right);
-    return under ? { day: under.dataset.markColumn ?? "", top: under.getBoundingClientRect().top } : null;
+    // Each day by its own edges on the screen: on a page written from the right the first day is the rightmost (plans/171, part 6, rule 4).
+    const boxes = all.map((one) => one.getBoundingClientRect());
+    const at = columnUnder(boxes, clientX);
+    return at === -1 ? null : { day: all[at].dataset.markColumn ?? "", top: boxes[at].top };
   };
   const minuteAt = (clientY: number, top: number) => ((clientY - top) / HOUR) * 60;
   const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -270,11 +273,12 @@ export function ProposeTimes({
               </span>
             </p>
             <div className="flex items-center gap-2">
+              {/* The two signs point the way the days run: on a page written from the right the browser itself draws "‹" as "›", like a bracket, so nothing is turned by hand (plans/171, part 6, rule 3). */}
               <button type="button" tabIndex={-1} className={arrow} disabled={days[0] <= today} onClick={() => setShown(dayToMoveTo(first, columns, -1))} data-mark-before>
-                ‹
+                <span>‹</span>
               </button>
               <button type="button" tabIndex={-1} className={arrow} disabled={addDays(days[0], columns) > latestDay} onClick={() => setShown(dayToMoveTo(first, columns, 1))} data-mark-after>
-                ›
+                <span>›</span>
               </button>
             </div>
           </div>
@@ -285,7 +289,7 @@ export function ProposeTimes({
             {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
           </p>
           <div className="mt-3 text-xs select-none">
-            <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+            <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
               <div />
               {days.map((one) => (
                 <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"} ${canMark(one) ? "" : "opacity-50"}`}>
@@ -293,22 +297,22 @@ export function ProposeTimes({
                 </div>
               ))}
             </div>
-            <div ref={hoursWindow} className="overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-mark-window>
+            <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: windowAtMost }} data-mark-window>
               <div ref={grid} className="relative grid" style={acrossDays} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerDone} onPointerCancel={pointerDone} onClick={tapped} data-mark-grid>
                 <div className="relative" style={{ height: HEIGHT }}>
                   {Array.from({ length: 24 }, (_, index) => (
-                    <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
+                    <span key={index} className="absolute end-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
                       {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                     </span>
                   ))}
                 </div>
                 {days.map((one) => (
-                  <div key={one} className={`relative border-l border-[#e7e5e4] ${canMark(one) ? "cursor-crosshair" : "opacity-50"}`} style={{ height: HEIGHT, ...hourLines }} data-mark-column={one}>
+                  <div key={one} className={`relative border-s border-[#e7e5e4] ${canMark(one) ? "cursor-crosshair" : "opacity-50"}`} style={{ height: HEIGHT, ...hourLines }} data-mark-column={one}>
                     {/* Her open hours: part of every proposal, and not to be changed here. */}
                     {openParts
                       .filter((part) => part.day === one)
                       .map((part, index) => (
-                        <div key={`open${index}`} className="pointer-events-none absolute right-px left-px rounded-md bg-[#bbf7d0]" style={place(part)} data-mark-open={`${part.from}-${part.to}`} />
+                        <div key={`open${index}`} className="pointer-events-none absolute inset-x-px rounded-md bg-[#bbf7d0]" style={place(part)} data-mark-open={`${part.from}-${part.to}`} />
                       ))}
                     {shut
                       .filter((part) => part.day === one)
@@ -318,16 +322,16 @@ export function ProposeTimes({
                     {takenParts
                       .filter((part) => part.day === one)
                       .map((part, index) => (
-                        <div key={`taken${index}`} className="pointer-events-none absolute right-px left-px rounded-md bg-[#a8a29e]" style={place(part)} data-mark-taken={`${part.from}-${part.to}`} />
+                        <div key={`taken${index}`} className="pointer-events-none absolute inset-x-px rounded-md bg-[#a8a29e]" style={place(part)} data-mark-taken={`${part.from}-${part.to}`} />
                       ))}
                     {marked
                       .filter((part) => part.day === one)
                       .map((part) => (
-                        <div key={`extra${part.from}`} className="pointer-events-none absolute right-px left-px overflow-hidden rounded-md bg-[#c2410c]/85 px-1 text-[11px] leading-[13px] font-semibold text-white" style={place(part)} data-mark-extra={`${part.from}-${part.to}`}>
+                        <div key={`extra${part.from}`} className="pointer-events-none absolute inset-x-px overflow-hidden rounded-md bg-[#c2410c]/85 px-1 text-[11px] leading-[13px] font-semibold text-white" style={place(part)} data-mark-extra={`${part.from}-${part.to}`}>
                           {clockSaid(time, part.from, language, own)}
                         </div>
                       ))}
-                    {fresh && fresh.day === one && <div className="pointer-events-none absolute right-px left-px rounded-md border border-dashed border-[#9a3412] bg-[#ffedd5]/80" style={place(fresh)} data-mark-fresh={`${fresh.from}-${fresh.to}`} />}
+                    {fresh && fresh.day === one && <div className="pointer-events-none absolute inset-x-px rounded-md border border-dashed border-[#9a3412] bg-[#ffedd5]/80" style={place(fresh)} data-mark-fresh={`${fresh.from}-${fresh.to}`} />}
                   </div>
                 ))}
               </div>
@@ -353,7 +357,7 @@ export function ProposeTimes({
       </ul>
       {!callId && (
         // An empty field, with no link to unfold first, as in the box of "Decline" (the founder, 21 December 2026).
-        <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={words?.noteBox ?? HOST_REQUESTS_WORDS.noteBox} aria-label={words?.noteField ?? HOST_REQUESTS_WORDS.noteField} className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
+        <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={words?.noteBox ?? HOST_REQUESTS_WORDS.noteBox} aria-label={words?.noteField ?? HOST_REQUESTS_WORDS.noteField} dir="auto" className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
       )}
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>

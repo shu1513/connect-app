@@ -37,3 +37,18 @@ describe("a sentence in parts", () => {
     expect(sentenceParts("", {}, {}, "en")).toEqual([]);
   });
 });
+
+describe("a sentence in parts on a screen written from the right (plans/171, part 6, rules 5 and 6)", () => {
+  it("keeps a price together that stands alone in its part of an Arabic sentence", () => {
+    expect(sentenceParts("هذا الأسبوع: <b>{amount}</b>", { amount: "$50.00" }, {}, "ar")).toEqual(["هذا الأسبوع: ", { bold: "\u2068$50.00\u2069" }]);
+    // An English sentence fills its blanks bare, as before.
+    expect(sentenceParts("This week: <b>{amount}</b>", { amount: "$50.00" }, {}, "ar")).toEqual(["This week: ", { bold: "$50.00" }]);
+  });
+
+  it("leaves no unseen sign as a part of its own where a waiting sentence begins or ends with a mark", () => {
+    expect(sentenceParts("\u2066<b>{people} people</b> are waiting for a time.\u2069", { people: 4 }, {}, "ar")).toEqual([{ bold: "\u20664 people" }, " are waiting for a time.\u2069"]);
+    expect(sentenceParts("\u2066You can enter in <b>{when}</b>\u2069", { when: "5 minutes" }, {}, "ar")).toEqual(["\u2066You can enter in ", { bold: "5 minutes\u2069" }]);
+    // Beside a moment the sign stays as it is: the device writes that part.
+    expect(sentenceParts("\u2066<when></when> is kept for you.\u2069", {}, { when: "2027-01-06T19:00:00.000Z" }, "ar")).toEqual(["\u2066", { time: "2027-01-06T19:00:00.000Z" }, " is kept for you.\u2069"]);
+  });
+});

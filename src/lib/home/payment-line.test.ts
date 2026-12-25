@@ -120,4 +120,14 @@ describe("a line that says nothing but what was charged (\"Past calls\" leaves i
     const waiting = translated(PAYMENT_LINE_WORDS, {}, true);
     expect(plainCharge(waiting).test(paymentLine(waiting, [payment({ charged: 5000 })], "de"))).toBe(true);
   });
+
+  it("in a language written from the right: translated (the amount kept together) and while the sentence waits (plans/171, part 6)", () => {
+    const arabic = translated(PAYMENT_LINE_WORDS, { charged: [PAYMENT_LINE_WORDS.charged, "تم خصم {amount}"] }, false, true);
+    const said = paymentLine(arabic, [payment({ charged: 5000 })], "ar");
+    expect(said).toBe("تم خصم \u2068$50.00\u2069");
+    expect(plainCharge(arabic).test(said)).toBe(true);
+    const waiting = translated(PAYMENT_LINE_WORDS, {}, false, true);
+    expect(paymentLine(waiting, [payment({ charged: 5000 })], "ar")).toBe("\u2066Charged $50.00\u2069");
+    expect(plainCharge(waiting).test(paymentLine(waiting, [payment({ charged: 5000 })], "ar"))).toBe(true);
+  });
 });

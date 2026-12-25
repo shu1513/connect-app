@@ -42,7 +42,7 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
       {about.words && (
         // In a list, two lines of it; on the card of the next call, all of it.
         <p className={`mt-1 break-words text-[#44403c] ${short ? "line-clamp-2" : "whitespace-pre-line"}`} data-customer-words>
-          &ldquo;{about.words}&rdquo;
+          <bdi>&ldquo;{about.words}&rdquo;</bdi>
         </p>
       )}
       {(about.idConfirmed || about.member || first) && (

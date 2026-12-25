@@ -19,7 +19,7 @@
 import { sentenceLanguage, weekdaySaid } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
 import { LIST_WORDS, listSaid, type ListWords } from "./list-words";
-import { partsOf, say } from "./say";
+import { partsOf, say, sayPart } from "./say";
 import { clockSaid, type TimeWords } from "./time-words";
 import { type ZONE_WORDS, zoneSaid } from "./zone-list";
 
@@ -158,7 +158,7 @@ export function ownLineParts(words: Pick<HoursWords, "ownRequest" | "ownCall">, 
   const into = sentenceLanguage(words[name], HOURS_WORDS[name], language);
   const values = { from: written(own.startsAt, into), to: written(own.endsAt, into), host: own.hostName, again: written(own.freeAgainAt, into) };
   // The mark is cut first and the blanks are filled after, part by part: a host's name that holds a mark stays the letters it is.
-  return partsOf(words[name]).map((part) => (typeof part === "string" ? say(part as string, values, language) : { link: say(part.text as string, values, language) }));
+  return partsOf(words[name]).map((part) => (typeof part === "string" ? sayPart(part, values, language, words[name]) : { link: sayPart(part.text, values, language, words[name]) }));
 }
 
 /** The same line as plain words, as the phone apps are sent it. */

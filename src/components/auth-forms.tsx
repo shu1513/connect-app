@@ -262,7 +262,7 @@ export function LoginForm({ ways, inApp, next, words }: { ways: OutsideSignIns; 
         <p className="text-sm">{words.secondStep}</p>
         <label className="block text-sm">
           {words.code}
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" required className={input} />
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" required dir="ltr" className={input} />
         </label>
         <Problem text={error} />
         <button type="submit" disabled={busy} className={primary}>
@@ -279,7 +279,7 @@ export function LoginForm({ ways, inApp, next, words }: { ways: OutsideSignIns; 
         <form method="post" onSubmit={onSubmit} className="space-y-4">
           <label className="block text-sm">
             {words.email}
-            <input name="email" type="email" autoComplete="username" required className={input} />
+            <input name="email" type="email" autoComplete="username" required dir="ltr" className={input} />
           </label>
           <PasswordField label={words.password} name="password" autoComplete="current-password" required />
           <Problem text={error} />
@@ -358,11 +358,11 @@ export function SignUpForm({ ways, inApp, next, step, words }: { ways: OutsideSi
         <form method="post" onSubmit={onSubmit} className="space-y-4">
           <label className="block text-sm">
             {words.yourName}
-            <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={50} className={input} />
+            <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={50} dir="auto" className={input} />
           </label>
           <label className="block text-sm">
             {words.email}
-            <input name="email" type="email" autoComplete="username" required className={input} />
+            <input name="email" type="email" autoComplete="username" required dir="ltr" className={input} />
           </label>
           <PasswordField label={words.passwordForNew} name="password" autoComplete="new-password" required minLength={12} maxLength={128} />
           <OwnTimeZone />
@@ -441,7 +441,7 @@ export function ResendConfirmationForm({ next, words }: { next: string; words: S
     <form method="post" onSubmit={onSubmit} className="mt-4 space-y-3">
       <label className="block text-sm">
         {words.yourEmail}
-        <input name="email" type="email" autoComplete="username" required className={input} />
+        <input name="email" type="email" autoComplete="username" required dir="ltr" className={input} />
       </label>
       <Problem text={error} />
       <button type="submit" disabled={busy} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
@@ -484,7 +484,7 @@ export function ForgotPasswordForm({ next = "/", words }: { next?: string; words
     <form method="post" onSubmit={onSubmit} className="mt-6 space-y-4">
       <label className="block text-sm">
         {words.yourEmail}
-        <input name="email" type="email" autoComplete="username" required className={input} />
+        <input name="email" type="email" autoComplete="username" required dir="ltr" className={input} />
       </label>
       <Problem text={error} />
       <button type="submit" disabled={busy} className={primary}>

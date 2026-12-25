@@ -120,6 +120,7 @@ export function SearchBox({
             onBlur={() => setOpen(false)}
             onKeyDown={onKeyDown}
             maxLength={max}
+            dir="auto"
             autoComplete="off"
             role="combobox"
             aria-expanded={shown}
@@ -136,7 +137,7 @@ export function SearchBox({
         </button>
       </form>
       {shown && (
-        <ul id={listId} role="listbox" data-search-suggestions className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-[#e7e5e4] bg-white text-left shadow-lg">
+        <ul id={listId} role="listbox" data-search-suggestions className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-[#e7e5e4] bg-white text-start shadow-lg">
           {hosts.map((host, i) => (
             <li
               key={host.handle}

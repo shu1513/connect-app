@@ -56,7 +56,7 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
   if (!asked || videos.length === 0) return null;
   const now = new Date();
   return (
-    <div className="mt-3 max-w-md text-left text-sm" data-customer-videos={videos.length}>
+    <div className="mt-3 max-w-md text-start text-sm" data-customer-videos={videos.length}>
       <p className="opacity-70">{videosTitleSaid(said.people, name, language)}</p>
       <ul className="mt-1 grid grid-cols-3 gap-2">
         {videos.map((video) => (
@@ -73,7 +73,7 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
                   setAgain((count) => count + 1);
                 }}
               />
-              <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
+              <span className="mt-1 line-clamp-2 break-words" dir="auto">{video.title}</span>
               <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now, { language, locale })}</span>
             </a>
           </li>

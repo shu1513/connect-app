@@ -10,7 +10,7 @@ import { warm } from "@/components/warm-ui";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
 import { type OpenTimesSaid, chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineNamed } from "@/lib/home/open-times-words";
 import { dayOf } from "@/lib/home/rules";
-import { partsOf, say } from "@/lib/home/say";
+import { partsOf, say, sayPart } from "@/lib/home/say";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
 import { zoneChoices, zoneName } from "@/lib/home/zone-list";
 
@@ -176,7 +176,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
   // marks are cut first and the blank is filled after, so a label with a mark's letters in it stays the letters it is.
   const zoneLine = partsOf(starMeans ? words.zoneChoiceMarked : words.zoneChoice);
   const listAt = zoneLine.findIndex((part) => typeof part !== "string" && part.mark === "zone");
-  const zoneWordsIn = (from: number, to?: number) => zoneLine.slice(from, to).map((part) => (typeof part === "string" ? say(part as string, { mark: starMeans ?? "" }, language) : part.text)).join("");
+  const zoneWordsIn = (from: number, to?: number) => zoneLine.slice(from, to).map((part) => (typeof part === "string" ? sayPart(part, { mark: starMeans ?? "" }, language, starMeans ? words.zoneChoiceMarked : words.zoneChoice) : part.text)).join("");
 
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
@@ -225,6 +225,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
         <div>
           <div className="flex items-center justify-between gap-2">
             <button type="button" className={warm.monthArrow} aria-label={words.previousMonth} aria-disabled={!earlier} onClick={() => earlier && setLast(showMonth(open, monthBefore(shown.month)))}>
+              {/* The two signs point the way the days run: on a page written from the right the browser itself draws "‹" as "›", like a bracket (plans/171, part 6, rule 3). */}
               <span aria-hidden>‹</span>
             </button>
             <p className="font-semibold" aria-live="polite">
@@ -285,8 +286,9 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                       (Every button of the site is 44 pixels tall, to be easy to tap: this one reaches 14 pixels over the line above and the one below, so the headings stand where they stood.) */}
                   {part.heading && (
                     <h4 className="mb-1 text-xs font-semibold text-[#57534e]">
-                      <button type="button" className={`${warm.focus} -my-[14px] flex w-fit items-center pr-2 text-left`} aria-expanded={!folded.includes(part.heading)} data-fold-part={part.heading} onClick={() => setFolded(foldedAfterPress(folded, part.heading!))}>
-                        <span aria-hidden className="whitespace-pre">{folded.includes(part.heading) ? "▸ " : "▾ "}</span>
+                      <button type="button" className={`${warm.focus} -my-[14px] flex w-fit items-center pe-2 text-start`} aria-expanded={!folded.includes(part.heading)} data-fold-part={part.heading} onClick={() => setFolded(foldedAfterPress(folded, part.heading!))}>
+                        {/* The folded sign points toward the words: the other way on a page written from the right (plans/171, part 6, rule 3). Only the sign turns; the gap after it stays after it. */}
+                        <span aria-hidden className="whitespace-pre"><span className="inline-block rtl:-scale-x-100">{folded.includes(part.heading) ? "▸" : "▾"}</span> </span>
                         {partHeadingWords(words, part.heading, part.starts.length, folded.includes(part.heading), language)}
                       </button>
                     </h4>
@@ -301,7 +303,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
                         <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={timeSaid(words, chosenName, label(iso), star, language)} className={warm.time} onClick={() => pick(iso)}>
                           {label(iso)}
                           {isMarked.has(iso) && (
-                            <span title={markedLabel} className="ml-1" aria-hidden>
+                            <span title={markedLabel} className="ms-1" aria-hidden>
                               ★
                             </span>
                           )}
