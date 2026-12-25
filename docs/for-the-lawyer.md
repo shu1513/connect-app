@@ -7337,6 +7337,34 @@ nobody but the founder can see any of it):**
   and Meta's own screens in English. Must a translation keep those quoted screen texts in
   English (Google and Meta show them in her own language), and may the promise "nothing
   else" be shown translated before the lawyer has read it?
+- 36. Saving her hours (piece 3l). What a save means for calls, requests and members
+  already there is kept in a group of its own (7 sentences): "Your calendar settings were
+  saved. They apply to requests made from now on.", "Your hours are saved. Calls already
+  booked still happen.", "Those hours were removed. Calls already booked in them still
+  happen.", "Those hours were changed. Calls already booked in the old hours still
+  happen.", "Your time off was added. Calls already booked in it still happen; cancel them
+  yourself if you need to.", "Your hours were changed, and your members were told what you
+  chose for them. Months that have started go on as they are.", and 'Hours marked "Members
+  only" can be booked by your members with their membership time, and by nobody else. They
+  count toward the room you have for members like any other hours.' They are shown after
+  the save, not agreed to before it, and nothing records which wording she saw. Do they
+  need the lawyer's reading before a translation is shown, since a host relies on "still
+  happen" when she takes hours away?
+- 37. "Fewer hours: what happens to my members" (piece 3n). Before she saves fewer hours
+  than her members' time needs, she chooses per member, under sentences kept in a group of
+  their own (11): "Offer less time: {time} a month, at their price", "Their next payment
+  is still open. Pausing cancels it and pauses them at once.", 'Has an open offer of
+  {time} a month. "Keep" leaves it open. "Pause" cancels it.', "Months already paid for do
+  not change: this month you still owe {owed}.", the two lines about invitations that
+  would be taken back and offers of more time that would be cancelled (each also with the
+  names), and under the choices: "Pause: they are told by email and keep the month they
+  paid for. They can resume when there is room.", 'Offer less time: they get an email to
+  accept or say "No thanks". With "No thanks" or no answer, they are paused when their
+  month ends. You cannot undo a "No thanks".', "You can undo a pause or cancel an
+  unanswered offer in your member list, while their month runs and there is room."
+  Recorded with the save: her choice per member, no wording and no version. These state
+  what she still owes her members and what cannot be undone. May they be shown translated
+  before the lawyer has read them, and which text counts if a translation differs?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

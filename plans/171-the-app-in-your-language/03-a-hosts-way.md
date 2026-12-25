@@ -351,3 +351,55 @@ the profile screen and the accounts screen on the iPhone and on Android.
 
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
 above covers every file).
+
+### Pieces 3l, 3m and 3n: "Available hours" (one change, 24 December 2026)
+
+Built by three helpers side by side, joined by a fourth, looked through by me. Nothing is translated;
+every language stays closed. About 250 sentences in 9 groups.
+
+**3l, the page and her choices.** The frame of "Available hours", "Taken by my own bookings", "Time off",
+"My choices" (time zone, call lengths, notice, how far ahead, break), what saving says and is refused
+with, and what only the apps' screen says. Groups: `hours` (47 sentences, the apps carry it), `hours-terms`
+(7), `hours-refusals` (40). A refusal with a day or a length in it keeps the plain thing beside the
+English words and is written again in the reader's language where it is caught. The apps now carry the
+group `lengths` (translated in part 2), and their own hand-written length writer is gone.
+
+**3m, the calendar she paints on.** Blocks, both boxes, the key, the screen reader's labels, her hours
+as plain lines, the numbers of waiting people, on the website and in the apps. Group: `hours-grid` (67,
+the apps carry it). The glued labels became whole sentences. Days, hours, months and the week's first day
+in these calendars follow the reader's language at once (they stand alone, not inside a sentence).
+
+**3n, a time for one person, and fewer hours.** "A time for one person" on the page and in the apps;
+the box "Fewer hours: what happens to my members". Groups: `kept-time` (30, the apps carry it),
+`kept-time-refusals` (19), `fewer-hours` (29), `fewer-hours-terms` (11), `fewer-hours-refusals` (1). The
+apps are sent the "Fewer hours" box finished, and only while memberships are fully on for them, as
+before.
+
+**The time-zone rule** (decided with piece 3a) is applied in three places: the line under her hours, the
+line over the calendar, the label "Start (…)". English shows the key as today; another language gets the
+list's name.
+
+**Folded at the join.** The labels of her hours ("Add hours", "Day", "From", "To", "Members only", "Time
+off", the midnight line) stand in `hours` only and the calendar reads them there. "Busy" stands in
+`hours-grid` only. With that the small website-only group 3m had made was empty and is gone.
+
+**What stays English on these screens, on purpose.**
+
+- Later pieces of part 3, each marked in the code: the "Invite Sam" box and "Saving…" on the apps' invite
+  screen, "Rating: New", "ID confirmed" and her note's heading on the kept-time card (3o); "4 people are
+  waiting…" on Home and for the apps (3r).
+- Part 4: the one refusal that passes on a membership's own finished sentence.
+- Part 5: the messages and emails to the person a time is kept for.
+- "not chosen yet" and "Done" in the apps' shared day-and-time field: no piece owned it; it moves with the
+  apps' own leftovers in part 4.
+
+**Decided here (my choices).**
+
+- "{from} to {to}" stands twice (two times of day; two dated moments), and a few small labels ("Save",
+  "Change", "Remove", "Price") stand in this page's group as well as in older ones: each screen keeps its
+  own, as the pieces before did. A translator may word them differently per screen.
+- Counts of one now read right ("1 minute", "1 day") where the old code could only glue a plural; none
+  can occur with today's numbers.
+
+**For the lawyer:** points 36 (what a save means for calls already booked) and 37 ("Fewer hours: what
+happens to my members") of section 116.
