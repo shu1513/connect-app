@@ -89,7 +89,15 @@ export const HOME_WORDS = {
   finishCard: "Finish",
   /** A request that waits for the host's answer: the word after its date and time. */
   pending: "Pending",
-  /** A time a host keeps for the person. `<when></when>`: the time, written by the person's own device. */
+  /**
+   * A time a host set aside for the person: a row of its own near the top, pressed whole (the founder, 24 December
+   * 2026). `<b>…</b>`: her name, in bold. `<when></when>`: the time, written by the person's own device.
+   */
+  setAside: "<b>{name}</b> set aside <when></when> just for you",
+  /**
+   * The same time as a row among the requests, with its link: only a phone app built before that day still draws
+   * it so ("Book it" was not understood, and the row read as if the person had asked).
+   */
   keeping: "Keeping <when></when> for you",
   bookIt: "Book it",
   /** Times a host proposed in place of a request: the time that was asked for, which she cannot do. */
@@ -168,13 +176,23 @@ export function canEnterParts(words: Pick<HomeWords, "canEnter" | "inClock">, le
 /**
  * What stands before and after the moment in a sentence with `<when></when>`: the phone apps are sent the two
  * and write the moment between them, on the phone's own clock. In a language that puts the moment first or
- * last, one of the two is empty.
+ * last, one of the two is empty. Words in bold (`<b>…</b>`, a name the app writes itself) are left out of both.
  */
 export function aroundWhen(sentence: string): { before: string; after: string } {
   const parts = partsOf(sentence);
   const at = parts.findIndex((part) => typeof part !== "string" && part.mark === "when");
-  const text = (some: typeof parts) => some.map((part) => (typeof part === "string" ? part : part.text)).join("");
+  const text = (some: typeof parts) => some.map((part) => (typeof part === "string" ? part : part.mark === "b" ? "" : part.text)).join("");
   return at === -1 ? { before: text(parts), after: "" } : { before: text(parts.slice(0, at)), after: text(parts.slice(at + 1)) };
+}
+
+/**
+ * "Jordan Lee set aside Dec 29, 4:00 PM just for you" as the phone apps are sent it: the whole sentence in parts
+ * (`said`: her name in bold, the moment for the phone to write), in whatever order the reader's language puts
+ * them. `before` and `after` are what an app built on the row's first day knows: it writes her name, `before`, the
+ * moment, `after`, which is the English order.
+ */
+export function setAsideSaid(words: Pick<HomeWords, "setAside">, name: string, at: string, language: string): { before: string; after: string; said: SentencePart[] } {
+  return { ...aroundWhen(words.setAside), said: sentenceParts(words.setAside, { name }, { when: at }, language) };
 }
 
 /** The way to the whole list of followed hosts: "See all", or "See all 7" when not every host is shown. */

@@ -22,7 +22,7 @@ import { CALENDAR } from "@/lib/home/calendar";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
-import { noCallWords } from "@/lib/home/home-words";
+import { noCallWords, setAsideSaid } from "@/lib/home/home-words";
 import { say } from "@/lib/home/say";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
@@ -241,6 +241,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // Times a host proposed in place of a request, and a time a host keeps (plans/142). Not a proposal to move a booked call: that is on its call (plans/143, rule A).
       choices: appChoices(said, home.requestChoices, home.rowPhotos),
     },
+    // A time a host set aside for this person: a row of its own near the top (the founder, 24 December 2026), in the website's words.
+    setAside: home.requestChoices.flatMap((choice) => (choice.kind === "kept" && choice.startsAt && choice.handle ? [{ id: choice.id, handle: choice.handle, name: choice.name, at: choice.startsAt, ...setAsideSaid(said, choice.name, choice.startsAt, language) }] : [])),
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,

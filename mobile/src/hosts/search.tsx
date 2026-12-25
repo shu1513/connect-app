@@ -34,6 +34,12 @@ const ASK_FROM = 2;
  * piece 2b); the server's sentences come in the same language.
  */
 export function Search({ onBack }: { onBack?: () => void }) {
+  // What a search found is the server's sentences in the language of that moment ("$25.00 per 15 minutes",
+  // "Showing the 20 best matches"). When the language changes the screen starts anew, so nothing of the old one stays.
+  return <SearchIn key={useLanguage()} onBack={onBack} />;
+}
+
+function SearchIn({ onBack }: { onBack?: () => void }) {
   const colors = useColors();
   const said = useWords("search");
   const [typed, setTyped] = useState("");
