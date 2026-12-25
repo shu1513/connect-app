@@ -65,7 +65,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const reminding = step === "check-in" || step === "check-in-remove";
   if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove" && step !== "not-lately-hide" && step !== "follow-up-hide") return refuse("not_found");
   const me = asked.person!;
-  if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
+  // (The two steps of a note with a date answer in the asker's language: plans/171, piece 3s.)
+  if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key, asked.language);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
   const position = switchesForApps(asked.switches).memberships;
   if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");
@@ -75,7 +76,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const sent: unknown = await request.json().catch(() => null);
 
   // Whether she may keep a note about this person, the day and the limits are decided in the function the website's form calls.
-  if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent);
+  if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent, asked.language);
 
   // "×" on the row "Haven't called lately": the function the website's "×" calls decides whether anything is written.
   if (step === "not-lately-hide") {

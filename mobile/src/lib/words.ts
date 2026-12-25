@@ -46,6 +46,7 @@ import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
+import { HOST_CALENDAR_WORDS } from "../../../src/lib/home/host-calendar-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -117,6 +118,8 @@ export const APP_AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,
+  /** What only a host reads on "My calendar" of the home screen: a time people asked her for, a time she keeps, her notes for a day, a reminder's mark, what a call earned, the line over the days (piece 3s): the same. The line "You earned $40.00" in a call's row is the server's to say (the area "host-receipt"), and is sent whole. */
+  "host-calendar": HOST_CALENDAR_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

@@ -25,7 +25,8 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  * latest note. `box`: in the box of one call, which opens only on her press, that note stands open, and "Sam's
  * page" leads to the screen about the customer.
  *
- * plans/171, part 3: a host's screen, moved later.
+ * plans/171, part 3: a host's screen, moved later: "ID confirmed", "My member" and "First call with me" wait for
+ * piece 3o's words (the list of requests says them too); "We talked 7 times", her notes and "Sam's page" for piece 3t.
  */
 export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
@@ -89,8 +90,9 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
  * call; `onPerson`: what leads from there to the screen about its customer.
  *
  * Its own words are said in the language in effect (plans/171, piece 2d: the areas "home-calendar" and "home"), in
- * the calendar's list and box and in the Calls place alike. What only the call's host reads (what it earned, and
- * the lines about the customer) stays English until part 3.
+ * the calendar's list and box and in the Calls place alike. What the call earned its host is the server's own
+ * sentence, sent whole in her language (piece 3s). The lines about the customer stay English: other pieces of
+ * part 3 move them (`AboutLines`).
  */
 export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, box = false, onPerson, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; box?: boolean; onPerson?: (person: string) => void; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
@@ -109,13 +111,8 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request, wherever the photo is. */}
         <Accounts accounts={call.accounts} />
         <Text style={[styles.small, { color: colors.soft }]}>{facts}</Text>
-        {/* plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone. */}
-        {call.earned ? (
-          <Text style={[styles.small, styles.bold, { color: colors.text }]}>
-            You earned {call.earned.text}
-            {call.earned.soFar ? " so far" : ""}
-          </Text>
-        ) : null}
+        {/* What a call earned is said to its host alone: the server's own sentence, "You earned $38.04", whole (plans/171, piece 3s). A server from before sends only the amount, and the amount is then all this line shows. */}
+        {call.earned ? <Text style={[styles.small, styles.bold, { color: colors.text }]}>{call.earned.line ?? call.earned.text}</Text> : null}
         {call.about && (!plain || (box && call.about.latestNote !== undefined)) ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} short box={box} onPerson={onPerson} callId={call.id} /> : null}
       </View>
     </RowPress>

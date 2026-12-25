@@ -6,14 +6,16 @@ import { CalendarBox } from "@/components/calendar-box";
 import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
 import { useDateLocale } from "@/components/page-language";
-import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
 import { type HomeCalendarSaid, callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "@/lib/home/home-calendar-words";
+import { type DatedHostSentence, type HostCalendarSaid, askBlockSaid, askSaid, askTitleSaid, earnedBlockParts, earnedCallSaid, earnedSaidName, insideHostSaid, keptLineSaid, keptSaid, reminderSaid, reminderSaidName, weekLine } from "@/lib/home/host-calendar-words";
 import { minutesSaid } from "@/lib/home/home-words";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
+import type { SentencePart } from "@/lib/home/sentence-parts";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
-import { CHECK_IN_WORDS, type Reminder, reminderMark } from "@/lib/home/check-in";
+import { type Reminder, reminderMark } from "@/lib/home/check-in";
 import type { DayNote } from "@/lib/people/note-rules";
 import { ReminderBell, ReminderForm, ReminderShown } from "./reminder-box";
 import { warm } from "./warm-ui";
@@ -131,12 +133,18 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  *
  * `said`: the calendar's own sentences as the page says them to its reader (plans/171, piece 2d). The names of days
  * and months, the hours and every clock time follow the page's language too, and so does the day a week starts on
- * (an English page: the browser's own day, as before). What only a host reads here stays English until part 3,
- * each with a note at its place: the times people asked her for, the times she keeps, her notes and reminders,
- * what a call earned, and the line of the week's money.
+ * (an English page: the browser's own day, as before).
+ *
+ * `host`: what only a host reads here, as the page says it to her (plans/171, part 3, piece 3s; the area
+ * "host-calendar"): the times people asked her for, the times she keeps, her notes, the mark of a reminder, what a
+ * call earned, and the line of the week's money. A day or a clock time inside one of those sentences is written
+ * in the sentence's language: the American way while the sentence still waits in English on a page of another
+ * language. Still English, each with a note at its place: the people who asked for a time, with their buttons
+ * (the list of requests' own box, piece 3o), and the box of a reminder (piece 3r).
  */
 export function CallsCalendar({
   said,
+  host,
   calls: given,
   asks,
   askBoxes,
@@ -156,6 +164,7 @@ export function CallsCalendar({
   noticeKey,
 }: {
   said: HomeCalendarSaid;
+  host: HostCalendarSaid;
   /** This person has a call that is not over, on whatever day: then the days in view are never said to mean "nothing booked" (plans/141). */
   callComing: boolean;
   calls: ListedCall[];
@@ -187,6 +196,11 @@ export function CallsCalendar({
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
   const { language, calendar: words } = said;
+  const hostWords = host.words;
+  // How a day or a clock time is written INSIDE one of a host's sentences: the page's way, or the American way while
+  // that sentence still waits in English on a page of another language, so that no label is half one language and
+  // half another.
+  const writtenIn = (name: DatedHostSentence) => (insideHostSaid(hostWords, name, language) === language ? locale : "en-US");
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -342,8 +356,8 @@ export function CallsCalendar({
   const here = day ? `/?day=${day}` : "/";
   // The line over the calendar (plans/95): what the calls she hosts in these days earned and are still to bring, and
   // everything she has earned as a host. Nothing to say for someone who hosts none of them and never earned anything.
-  const line = totalWords(hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents);
-  const dayName = (one: string, long = false) => plain(one).toLocaleDateString(locale, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
+  const line = weekLine(hostWords, hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents, cut, language);
+  const dayName = (one: string, long = false, written = locale) => plain(one).toLocaleDateString(written, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
   // Made once for all the blocks: a week can hold hundreds.
   const hourAndMinute = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
   const clock = (iso: string) =>
@@ -373,29 +387,30 @@ export function CallsCalendar({
   const dates = `${plain(days[0]).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
   const look = (call: ListedCall) => (call.finished ? "bg-[#e7e5e4] text-[#44403c]" : call.hosting ? "bg-[#fed7aa] text-[#7c2d12]" : "bg-[#99f6e4] text-[#134e4a]");
   // The day a block starts on and its clock time, as a screen reader is told them: "Friday, November 20" and "2:00 PM".
-  const startOf = (iso: string) => ({ day: dayName(dayOf(new Date(iso), zone), true), time: new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) });
+  const startOf = (iso: string, written = locale) => ({ day: dayName(dayOf(new Date(iso), zone), true, written), time: new Date(iso).toLocaleTimeString(written, { hour: "numeric", minute: "2-digit" }) });
   const saidOf = (call: ListedCall) => {
+    // What a call earned is said to its host alone: a finished call she hosted (the server sends it for no other).
+    if (call.earned && call.hosting && call.finished) return earnedCallSaid(hostWords, said.row, call.earned, { ...startOf(call.startsAt, writtenIn(earnedSaidName(call.earned))), length: call.noLength ?? { minutes: call.minutes }, name: call.name }, language);
     const { day: startDay, time } = startOf(call.startsAt);
-    // plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone, so the whole of
-    // such a call's label stays English, as it was.
-    if (call.earned) return [`${startDay}, ${time}`, call.noLength ?? `${call.minutes} minutes`, call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), `earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`].join(", ");
     return callBlockSaid(words, call, { day: startDay, time, length: call.noLength ?? minutesSaid(said.row, call.minutes, language), name: call.name }, language);
   };
+  // A dated note, opened: its day is written as the sentence over its text is.
+  const noteShown = (note: DayNote) => <NoteShown note={note} head={say(hostWords.noteHead, { name: note.name, day: dayName(note.day, true, writtenIn("noteHead")) }, language)} remove={host.remove} back={here} />;
   // What the box holds: the block that was pressed, as the server sent it last. Once it is no longer sent, nothing, and
   // the box closes. (Only over the calendar: in the list a note unfolds under its day.)
   const onward = `${warm.button} inline-flex items-center`;
   const inBox: { title: string; body: ReactNode } | null =
     // A new reminder: over the calendar and over the list alike.
-    // plans/171, part 3: a host's screen, moved later. (Her reminders, the times people asked her for, her notes and the times she keeps.)
+    // plans/171, part 3: what a reminder's box holds (its form, her words, the names, "Remove") is piece 3r's, moved there.
     newFor && remind
-      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
+      ? { title: hostWords.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
       : view !== "calendar"
       ? null
       : chosenReminder
-      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
+      ? { title: hostWords.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
       : chosenAsk
         ? {
-            title: `${requestsWords(chosenAsk.count)} waiting for my answer`,
+            title: askTitleSaid(hostWords, chosenAsk.count, language),
             body: (
               // (A form sent from inside this box is written down, whichever button sent it.)
               <div onSubmit={() => setPressed((was) => was && { ...was, answered: true })}>
@@ -407,11 +422,12 @@ export function CallsCalendar({
                 )}
                 {askBoxes[chosenAsk.startsAt] ? (
                   // The list of requests' own box for this time. Its frame is the box around it.
+                  // plans/171, part 3: the people who asked, with Accept, Decline and "Propose another time", are piece 3o's ("Requests for calls"), drawn on the server and handed in ready.
                   <ul className="[&>li]:rounded-none [&>li]:border-0 [&>li]:p-0">{askBoxes[chosenAsk.startsAt]}</ul>
                 ) : (
                   <p className="text-sm">
                     <Link href="/host/requests" className="inline-flex min-h-11 items-center underline underline-offset-2">
-                      Answer on the requests page
+                      {hostWords.answerOnPage}
                     </Link>
                   </p>
                 )}
@@ -449,21 +465,19 @@ export function CallsCalendar({
                 ),
               }
             : chosenNote
-              ? { title: "My note", body: <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} /> }
+              ? { title: hostWords.noteTitle, body: noteShown(chosenNote) }
               : chosenKept
                 ? {
-                    title: "A time I am keeping",
+                    title: hostWords.keptTitle,
                     body: (
                       <div data-kept={chosenKept.id}>
                         <p className="font-bold">
                           <LocalTime iso={chosenKept.startsAt} /> · {chosenKept.name}
                         </p>
-                        <p className="text-sm text-[#57534e]">
-                          {Math.round((new Date(chosenKept.endsAt).getTime() - new Date(chosenKept.startsAt).getTime()) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Available hours”.
-                        </p>
+                        <p className="text-sm text-[#57534e]">{keptLineSaid(hostWords, Math.round((new Date(chosenKept.endsAt).getTime() - new Date(chosenKept.startsAt).getTime()) / 60_000), chosenKept.name, language)}</p>
                         <p className="mt-4">
                           <Link href="/host/calendar" className={onward}>
-                            Open Available hours
+                            {hostWords.openHours}
                           </Link>
                         </p>
                       </div>
@@ -477,14 +491,13 @@ export function CallsCalendar({
     choose(null);
   };
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-full px-4 text-sm ${on ? "bg-[#1c1917] font-semibold text-white" : "border border-[#d6d3d1]"}`;
-  // plans/171, part 3: a host's screen, moved later. (Her dated notes, and her reminders below.)
   const noteButton = (note: DayNote, small: boolean) => (
     <button
       key={note.id}
       type="button"
       // In the calendar a press opens the note's box; in the list its text unfolds under its day, and folds again.
       {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === note.id })}
-      aria-label={`My note about ${note.name} for ${dayName(note.day, true)}`}
+      aria-label={say(hostWords.noteSaid, { name: note.name, day: dayName(note.day, true, writtenIn("noteSaid")) }, language)}
       onClick={small ? press(note.id) : () => choose(chosen === note.id ? null : note.id)}
       data-calendar-note={note.id}
       className={
@@ -495,7 +508,7 @@ export function CallsCalendar({
       // The thin row sets the site's least size for a button aside, as the blocks below do; the list view has the full-size ones.
       style={small ? { minHeight: 0, minWidth: 0 } : undefined}
     >
-      Note: {firstName(note.name)}
+      {say(hostWords.noteBlock, { name: firstName(note.name) }, language)}
     </button>
   );
   // A reminder of hers: the bell and whom it is about, never her words. In the calendar a thin yellow mark that opens
@@ -508,7 +521,7 @@ export function CallsCalendar({
         key={reminder.id}
         type="button"
         {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === id })}
-        aria-label={`${CHECK_IN_WORDS.reminder}${mark ? `: ${mark}` : ""}, ${dayName(reminder.day, true)}`}
+        aria-label={reminderSaid(hostWords, mark, dayName(reminder.day, true, writtenIn(reminderSaidName(mark))), language)}
         onClick={small ? press(id) : () => choose(chosen === id ? null : id)}
         data-calendar-reminder={reminder.id}
         className={
@@ -519,7 +532,7 @@ export function CallsCalendar({
         style={small ? { minHeight: 0, minWidth: 0 } : undefined}
       >
         <ReminderBell size={small ? 11 : 16} />
-        <span className="overflow-hidden text-ellipsis">{mark || (small ? "" : CHECK_IN_WORDS.reminder)}</span>
+        <span className="overflow-hidden text-ellipsis">{mark || (small ? "" : hostWords.reminder)}</span>
       </button>
     );
   };
@@ -541,41 +554,21 @@ export function CallsCalendar({
           <Link href={`/?day=${dayToMoveTo(shown, columns, 1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? words.weekAfter : words.threeAfter}>
             ›
           </Link>
-          {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. plans/171, part 3: a host's screen, moved later. */}
+          {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. */}
           {remind && (
-            <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={CHECK_IN_WORDS.add} aria-haspopup="dialog" data-reminder-add>
+            <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={hostWords.newReminder} aria-haspopup="dialog" data-reminder-add>
               +
             </button>
           )}
         </div>
       </div>
-      {/* plans/171, part 3: a host's screen, moved later. The line of what the calls she hosts earned and are still to bring is read by a host alone. */}
+      {/* The line of what the calls she hosts earned and are still to bring is read by a host alone: one whole sentence for each thing it can say (the area "host-calendar"). */}
+      {/* An amount that is nothing is never said (the founder, 7 December 2026): there is no sentence with "$0.00 earned". When not every call around these days could be loaded, the line says that the sums are of the ones that were. */}
       {line && (
         <p className="mt-1 text-sm text-[#57534e]" data-calendar-total>
-          {line.days && (
-            <>
-              {line.days.lead}: {line.days.calls}
-              {/* An amount that is nothing is never said (the founder, 7 December 2026): no "$0.00 earned". */}
-              {line.days.earned && (
-                <>
-                  , <strong>{line.days.earned}</strong> earned
-                </>
-              )}
-              {line.days.scheduled && (
-                <>
-                  , <strong>{line.days.scheduled}</strong> scheduled
-                </>
-              )}
-              {/* When not every call around these days could be loaded, the sums are of the ones that were. */}
-              {cut && " from the calls shown"}
-            </>
-          )}
+          {line.days && <Stressed parts={line.days} />}
           {line.days && line.allTime && " · "}
-          {line.allTime && (
-            <>
-              All time: <strong>{line.allTime}</strong> earned
-            </>
-          )}
+          {line.allTime && <Stressed parts={line.allTime} />}
         </p>
       )}
       <div className="mt-3 flex gap-2" role="group" aria-label={words.showAs}>
@@ -647,16 +640,15 @@ export function CallsCalendar({
                       const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`, width: `calc(${100 / segment.lanes}% - 2px)` };
                       if (segment.ask) {
                         const ask = segment.ask;
-                        const count = requestsWords(ask.count);
+                        const count = askBlockSaid(hostWords, ask.count, language);
                         return (
                           // A time people asked for: the one block that waits for her, in the colour of the Accept button, with bold white words. A press opens the people who asked, with Accept and Decline.
-                          // plans/171, part 3: a host's screen, moved later.
                           <button
                             key={`ask-${ask.startsAt}-${one}`}
                             type="button"
                             aria-haspopup="dialog"
                             // The day it starts on, also for the part of it that is drawn in the day after.
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, ${count} waiting for my answer`}
+                            aria-label={askSaid(hostWords, { ...startOf(ask.startsAt, writtenIn("askSaid")), count: ask.count }, language)}
                             onClick={press(`ask:${ask.startsAt}`)}
                             data-calendar-ask={ask.count}
                             data-ask-at={ask.startsAt}
@@ -671,18 +663,17 @@ export function CallsCalendar({
                         const time = segment.kept;
                         return (
                           // A time she is keeping for one person: a dotted block. Its box leads to her calendar page, where she can remove it.
-                          // plans/171, part 3: a host's screen, moved later.
                           <button
                             key={`kept-${time.id}-${one}`}
                             type="button"
                             aria-haspopup="dialog"
-                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, a time I am keeping for ${time.name}`}
+                            aria-label={keptSaid(hostWords, { ...startOf(time.startsAt, writtenIn("keptSaid")), name: time.name }, language)}
                             onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {inLines(tall - 3, 12, <>Kept: {firstName(time.name)}</>)}
+                            {inLines(tall - 3, 12, say(hostWords.keptBlock, { name: firstName(time.name) }, language))}
                           </button>
                         );
                       }
@@ -725,10 +716,7 @@ export function CallsCalendar({
                             14,
                             // A finished call she hosted says what it earned, first, so it is what stays when the block is narrow.
                             call.earned ? (
-                              <>
-                                <strong>{call.earned.text}</strong>
-                                {call.earned.soFar && " so far"} {firstName(call.name)}
-                              </>
+                              <Stressed parts={earnedBlockParts(hostWords, call.earned, firstName(call.name), language)} />
                             ) : dayOf(new Date(call.startsAt), zone) === one ? (
                               <>
                                 {clock(call.startsAt)} {firstName(call.name)}
@@ -772,10 +760,10 @@ export function CallsCalendar({
                 {looks.has("hosting") && <Key look="bg-[#fed7aa]" words={words.keyHost} />}
                 {looks.has("booked") && <Key look="bg-[#99f6e4]" words={words.keyBooked} />}
                 {looks.has("finished") && <Key look="bg-[#e7e5e4]" words={words.finished} />}
-                {/* plans/171, part 3: a host's screen, moved later. (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
-                {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for my answer" />}
+                {/* (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
+                {askSegments.length > 0 && <Key look="bg-[#c2410c]" words={hostWords.keyAsk} />}
                 {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words={words.keyOwn} />}
-                {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
+                {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words={hostWords.keyKept} />}
               </p>
             </>
           )}
@@ -805,7 +793,7 @@ export function CallsCalendar({
                 {noted.length > 0 && (
                   <div data-calendar-notes={one}>
                     <p className="flex flex-wrap gap-x-4">{noted.map((note) => noteButton(note, false))}</p>
-                    {chosenNote && chosenNote.day === one && <NoteShown note={chosenNote} dayWords={dayName(one, true)} back={here} />}
+                    {chosenNote && chosenNote.day === one && noteShown(chosenNote)}
                   </div>
                 )}
                 <ul>
@@ -830,8 +818,10 @@ export function CallsCalendar({
   );
 }
 
-/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. plans/171, part 3: a host's screen, moved later. */
-const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
+/** A sentence drawn in its parts: the stressed words in bold, wherever in the sentence a language puts them. (None of the calendar's sentences holds a moment.) */
+function Stressed({ parts }: { parts: SentencePart[] }) {
+  return <>{parts.map((part, at) => (typeof part === "string" ? <Fragment key={at}>{part}</Fragment> : "bold" in part ? <strong key={at}>{part.bold}</strong> : null))}</>;
+}
 
 /** Calls and her own requests as one list of rows, by start time. (Both carry their start as the server wrote it, so the words compare as the moments do.) */
 function rowsInOrder(calls: ListedCall[], asks: OwnAsk[]): Array<{ at: string; call: ListedCall; ask: null } | { at: string; call: null; ask: OwnAsk }> {
@@ -858,19 +848,17 @@ function OwnAskRow({ ask, timeOnly, words }: { ask: OwnAsk; timeOnly: boolean; w
   );
 }
 
-/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. plans/171, part 3: a host's screen, moved later. */
-function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; back: string }) {
+/** A dated note, opened: whom it is about and its day (`head`: "Note about Sam Lee · Friday, November 20"), its text, and "Remove". Only its own host is ever sent one. */
+function NoteShown({ note, head, remove, back }: { note: DayNote; head: string; remove: string; back: string }) {
   return (
     <div className="py-3 text-sm" data-note-shown={note.id}>
-      <p className="text-base font-bold">
-        Note about {note.name} · {dayWords}
-      </p>
+      <p className="text-base font-bold">{head}</p>
       <p className="mt-1 whitespace-pre-wrap">{note.text}</p>
       <form action={removeDatedNoteAction} className="mt-2">
         <input type="hidden" name="id" value={note.id} />
         <input type="hidden" name="back" value={back} />
         <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-          Remove
+          {remove}
         </button>
       </form>
     </div>

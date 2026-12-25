@@ -100,6 +100,8 @@ import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
+import { HOST_CALENDAR_WORDS } from "@/lib/home/host-calendar-words";
+import { DATED_NOTE_REFUSALS, DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -280,6 +282,12 @@ export const AREAS = {
   "fewer-hours-terms": FEWER_HOURS_TERMS,
   /** What a look at that step is refused with (piece 3n). Only the server says it. */
   "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
+  /** What only a host reads on "My calendar" of the home page: the block and the box of a time people asked her for and of a time she keeps, her notes for a day, the mark of a reminder, what a finished call earned, and the line over the days with what her calls earned and are still to bring (piece 3s). "You earned $40.00" in a call's row is the area "host-receipt"'s. The phone apps say it too. */
+  "host-calendar": HOST_CALENDAR_WORDS,
+  /** A host's notes with a date: the small form the phone apps are sent beside her notepad, and what writing and removing one answer with (piece 3s). Only the server says it. */
+  "dated-notes": DATED_NOTES_WORDS,
+  /** What the server refuses with when a host writes a note with a date (piece 3s). Only the server says it. */
+  "dated-note-refusals": DATED_NOTE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

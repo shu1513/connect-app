@@ -285,7 +285,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     const sent: unknown = await request.json().catch(() => null);
     const { customerId } = access.call;
     // Whether she may keep a note about this person, the day and the limits are decided in the functions the website's form calls.
-    return step === "dated-note" ? writeDatedNoteFor(me.id, customerId, sent) : removeDatedNoteFor(me.id, sent, (about) => about === customerId);
+    // (Both answer in the asker's language: plans/171, piece 3s.)
+    return step === "dated-note" ? writeDatedNoteFor(me.id, customerId, sent, asked.language) : removeDatedNoteFor(me.id, sent, (about) => about === customerId, asked.language);
   }
 
   if (step === "end-now") {

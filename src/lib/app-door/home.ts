@@ -73,7 +73,8 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
     open: call.open && !call.finished,
     finished: call.finished,
     payment: call.payment,
-    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar } } : {}),
+    // (`line`: the row's sentence about it, whole, in the asker's language: plans/171, piece 3s.)
+    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar, line: call.earned.line } } : {}),
     ...(call.moneyOpen ? { moneyOpen: true as const } : {}),
     ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents } } : {}),
     ...(call.about
