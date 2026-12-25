@@ -23,7 +23,9 @@ import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppCallLive, AppCallPage, AppEndedScreen, AppPass, AppReportForm, AppReportSent, AppRoom, Refusal } from "../src/lib/app-door/types";
 import { END_WORDS } from "../src/lib/call-page/end-words";
-import { APP_ROOM_WORDS, ROOM_WORDS } from "../src/lib/call-page/room-words";
+import { OLD_APP_CLOCK, ROOM_WORDS } from "../src/lib/call-page/room-words";
+import { CALL_WORDS } from "../src/lib/home/call-words";
+import { say } from "../src/lib/home/say";
 import { BLOCK_WORDS } from "../src/lib/safety/block-words";
 import { REPORT_WORDS } from "../src/lib/safety/report-words";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -222,21 +224,21 @@ async function main() {
       check("no account id and no email address travels", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
       const words = (body?.words ?? {}) as Record<string, string>;
       check("every sentence came, and none is empty", Object.keys(words).length === 56 && Object.values(words).every((said) => typeof said === "string" && said.trim() !== ""), String(Object.keys(words).length));
-      check("the sentences are the website's own where the website has them", words.check === ROOM_WORDS.check && words.join === ROOM_WORDS.join && words.ended === ROOM_WORDS.ended && words.disconnected === ROOM_WORDS.disconnected && words.endNow === ROOM_WORDS.endNow && words.endNowYes === ROOM_WORDS.endNowYes && words.endNowSure === END_WORDS.sure("free") && Object.keys(words).length === 56 && words.endFailed === ROOM_WORDS.endFailed && words.timeLeft === ROOM_WORDS.timeLeft);
-      check("and the app's own name the other person as this person knows them", words.notJoined === APP_ROOM_WORDS.notJoined(hostName) && words.left === APP_ROOM_WORDS.left(hostName) && words.cameraWhy === APP_ROOM_WORDS.cameraWhy(hostName) && words.useThisPhone === APP_ROOM_WORDS.useThisPhone);
+      check("the sentences are the website's own where the website has them", words.check === ROOM_WORDS.check && words.join === ROOM_WORDS.join && words.ended === CALL_WORDS.ended && words.disconnected === ROOM_WORDS.disconnected && words.endNow === END_WORDS.button && words.endNowYes === END_WORDS.yes && words.endNowSure === END_WORDS.sure("free") && Object.keys(words).length === 56 && words.endFailed === ROOM_WORDS.endFailed && words.timeLeft === OLD_APP_CLOCK.timeLeft);
+      check("and the app's own name the other person as this person knows them", words.notJoined === say(ROOM_WORDS.notJoined, { name: hostName }, "en") && words.left === say(ROOM_WORDS.left, { name: hostName }, "en") && words.cameraWhy === say(ROOM_WORDS.cameraWhy, { app: APP_NAME, name: hostName }, "en") && words.useThisPhone === ROOM_WORDS.useThisPhone);
       check("when to ask where the call stands comes from the server", body?.watchSeconds === 150 && body.askEverySeconds === 2 && body.countdownSeconds === 120);
       // (Part 09b.) The pace of the notes about connection quality is the website's own, and the new sentences came.
       check("so does the pace of the notes about the connection, which is the website's call screen's", body?.quality.confirmEverySeconds === 30 && body.quality.sendEverySeconds === 5 && body.quality.perBatch === 60 && keys(body.quality) === "confirmEverySeconds,perBatch,sendEverySeconds");
-      check("the sentences of the notice of a call under way and of the chat are the app's own", words.noticeTitle === APP_ROOM_WORDS.noticeTitle && words.noticeWhy === APP_ROOM_WORDS.noticeWhy && words.chat === APP_ROOM_WORDS.chat && words.chatEmpty === APP_ROOM_WORDS.chatEmpty && words.timeAdded === APP_ROOM_WORDS.timeAdded);
+      check("the sentences of the notice of a call under way and of the chat are the app's own", words.noticeTitle === say(ROOM_WORDS.noticeTitle, { app: APP_NAME }, "en") && words.noticeWhy === say(ROOM_WORDS.noticeWhy, { app: APP_NAME }, "en") && words.chat === ROOM_WORDS.chat && words.chatEmpty === ROOM_WORDS.chatEmpty && words.timeAdded === ROOM_WORDS.timeAdded);
       const forHost = (await room(open.call.id, host.jar)).body;
-      check("the host reads the same call from her side, by the customer's name", forHost?.role === "host" && forHost.other === cust.name && forHost.ready === true && forHost.words.notJoined === APP_ROOM_WORDS.notJoined(cust.name));
+      check("the host reads the same call from her side, by the customer's name", forHost?.role === "host" && forHost.other === cust.name && forHost.ready === true && forHost.words.notJoined === say(ROOM_WORDS.notJoined, { name: cust.name }, "en"));
       check("a call far ahead: nothing stands in its way, and its room opens later", (await room(ahead.call.id, cust.jar)).body?.ready === true && Date.parse((await room(ahead.call.id, cust.jar)).body?.opensAt ?? "") > Date.now());
       check("an unpaid call, a cancelled call and a call that is over are not ready: the call's own page says why", (await room(unpaid.call.id, cust.jar)).body?.ready === false && (await room(unpaid.call.id, host.jar)).body?.ready === false && (await room(gone.call.id, cust.jar)).body?.ready === false && (await room(over.call.id, cust.jar)).body?.ready === false);
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
       check("a paused person is told so", refusal((await room(open.call.id, cust.jar)).reply) === "paused");
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
       const page = (await callPage(open.call.id, cust.jar)).body;
-      check("the call's page, with its room open, carries the button that leads here", page?.state === "room" && page.room?.open === true && page.room.enter === APP_ROOM_WORDS.goToCall);
+      check("the call's page, with its room open, carries the button that leads here", page?.state === "room" && page.room?.open === true && page.room.enter === CALL_WORDS.goToCall);
     }
 
     // ----------------------------------------------------------------------

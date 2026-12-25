@@ -9,7 +9,9 @@ import { AccessibilityInfo, Animated, AppState, BackHandler, Keyboard, PanRespon
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
-import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, CONTROLS_SECONDS, LEAVE_WORDS, leftEndsLine, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
+import { useLanguage, useWords } from "@/lib/language";
+import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CONTROLS_SECONDS, leftEndsLine, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
+import { say } from "../../../src/lib/home/say";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
 import { ChatPanel } from "@/room/chat";
 import { MoreTime, type MoreTimeChoice } from "@/room/more-time";
@@ -135,6 +137,10 @@ export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; n
 
 function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, hangsUp, endsIn, onProblem }: { words: Words; other: string; hangsUp: number | null; endsIn: number | null; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
+  // The few sentences the app says by itself here (the clock's button, the red button's choices, the small buttons
+  // on one's own picture), from its own list in the language in effect (plans/171, piece 2l). `words` are the server's.
+  const own = useWords("room");
+  const language = useLanguage();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
@@ -317,7 +323,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
   }, [counting]);
   // A screen the other person shows (from the website) is shown large; the app never shares its own.
   const large = shared ?? theirs;
-  const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? (hangsUp ? leftEndsLine(other, hangsUp, goneFor, endsIn) : words.left) : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
+  const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? (hangsUp ? leftEndsLine({ words: own, language }, other, hangsUp, goneFor, endsIn) : words.left) : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
   // A microphone that is off shows on one's own picture; where there is no such picture, the row stays to show it.
   const barShown = controlsOn || !large || chatNew || reader || leaveOpen || (!isMicrophoneEnabled && !pictureShown);
   // The band also carries what must be seen without a touch: the countdown, a sentence, adding time.
@@ -377,7 +383,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         <Animated.View {...pan.panHandlers} accessibilityElementsHidden={leaveOpen} importantForAccessibility={leaveOpen ? "no-hide-descendants" : "auto"} style={[styles.small, { left: place.left, top: place.top, width: place.width, height: place.height, transform: drag.getTranslateTransform() }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={PICTURE_WORDS.choices}
+            accessibilityLabel={own.pictureChoices}
             accessibilityState={{ expanded: choicesShown }}
             onPress={() => {
               Keyboard.dismiss();
@@ -399,7 +405,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         </Animated.View>
       ) : null}
       {mine && hidden && stage.width > 0 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.showMine} accessibilityElementsHidden={leaveOpen} importantForAccessibility={leaveOpen ? "no-hide-descendants" : "auto"} hitSlop={6} onPress={() => setHidden(false)} style={[styles.sign, styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={own.showMine} accessibilityElementsHidden={leaveOpen} importantForAccessibility={leaveOpen ? "no-hide-descendants" : "auto"} hitSlop={6} onPress={() => setHidden(false)} style={[styles.sign, styles.show, place.atLeft ? { left: PICTURE_SIDE } : { right: PICTURE_SIDE }, place.atTop ? { top: place.top } : { bottom: stage.height - place.top - place.height }]}>
           <Ionicons name="eye" size={18} color="#ffffff" />
         </Pressable>
       ) : null}
@@ -415,7 +421,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         <View style={styles.topRow}>
           <View style={styles.clockSide}>
             {clock.last ? null : (
-              <Pressable accessibilityRole="button" accessibilityLabel={CLOCK_WORDS.show} accessibilityState={{ expanded: looking }} focusable={bandShown} hitSlop={8} onPress={lookAtClock} style={styles.clockSign}>
+              <Pressable accessibilityRole="button" accessibilityLabel={own.showClock} accessibilityState={{ expanded: looking }} focusable={bandShown} hitSlop={8} onPress={lookAtClock} style={styles.clockSign}>
                 <Ionicons name="time-outline" size={20} color="#ffffff" />
               </Pressable>
             )}
@@ -454,7 +460,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
         {/* Drawn light while the other person has written something that was not looked at yet. */}
         <Round shown={barShown} icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
         {/* A call now is hung up like a phone call: one press, for both. Any other call: the two choices. */}
-        <Round shown={barShown} icon={hangsUp ? "call" : "exit-outline"} label={hangsUp ? LEAVE_WORDS.endCall : words.leave} leave onPress={() => (hangsUp ? onEndNow() : setLeaveOpen(true))} />
+        <Round shown={barShown} icon={hangsUp ? "call" : "exit-outline"} label={hangsUp ? own.endCall : words.leave} leave onPress={() => (hangsUp ? onEndNow() : setLeaveOpen(true))} />
       </Animated.View>
 
       {chatOpen ? (
@@ -472,18 +478,18 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
           the buttons stepping aside (above). */}
       {choicesShown ? (
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.closeChoices} onPress={() => setChoicesOpen(false)} style={styles.large} />
+          <Pressable accessibilityRole="button" accessibilityLabel={own.closeChoices} onPress={() => setChoicesOpen(false)} style={styles.large} />
           <View accessibilityViewIsModal onAccessibilityEscape={() => setChoicesOpen(false)} pointerEvents="box-none" style={[styles.overPicture, { left: place.left, top: place.top, width: place.width, height: place.height }]}>
            <View pointerEvents="box-none" style={[styles.signs, place.atLeft ? styles.signsLeft : null]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={big ? PICTURE_WORDS.smaller : PICTURE_WORDS.bigger} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setBig(!big)} style={onPicture}>
+            <Pressable accessibilityRole="button" accessibilityLabel={big ? own.smaller : own.bigger} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setBig(!big)} style={onPicture}>
               <Ionicons name={big ? "contract" : "expand"} size={signDrawn} color="#ffffff" />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={PICTURE_WORDS.moveCorner} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={onPicture}>
+            <Pressable accessibilityRole="button" accessibilityLabel={own.moveCorner} hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }} onPress={() => setCorner(nextPictureCorner(corner, chatOpen))} style={onPicture}>
               <Ionicons name="move" size={signDrawn} color="#ffffff" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${PICTURE_WORDS.hideMine}. ${PICTURE_WORDS.stillSeesYou(other)}`}
+              accessibilityLabel={say(own.hideMine, { name: other }, language)}
               hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }}
               onPress={() => {
                 setHidden(true);
@@ -507,7 +513,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
       {leaveOpen ? (
         // One box for a screen reader: the two choices, and "Stay in the call" (the touch anywhere else).
         <View accessibilityViewIsModal onAccessibilityEscape={() => setLeaveOpen(false)} style={styles.large}>
-          <Pressable accessibilityRole="button" accessibilityLabel={LEAVE_WORDS.stay} onPress={() => setLeaveOpen(false)} style={styles.large} />
+          <Pressable accessibilityRole="button" accessibilityLabel={own.stay} onPress={() => setLeaveOpen(false)} style={styles.large} />
           <View style={[styles.leaveBox, { bottom: bar + 8, maxWidth: Math.max(0, stage.width - 24) }]}>
             <Pressable
               accessibilityRole="button"
@@ -517,7 +523,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
               }}
               style={styles.leaveChoice}
             >
-              <Text style={styles.leaveWords}>{LEAVE_WORDS.stepOut}</Text>
+              <Text style={styles.leaveWords}>{own.stepOut}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -527,7 +533,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
               }}
               style={[styles.leaveChoice, styles.leaveEnd]}
             >
-              <Text style={[styles.leaveWords, styles.leaveEndWords]}>{LEAVE_WORDS.endForBoth}</Text>
+              <Text style={[styles.leaveWords, styles.leaveEndWords]}>{own.endForBoth}</Text>
             </Pressable>
           </View>
         </View>

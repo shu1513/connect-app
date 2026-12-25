@@ -54,6 +54,8 @@ import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { ROOM_WORDS } from "@/lib/home/room-words";
+import { ROOM_REFUSALS } from "@/lib/video/refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -132,6 +134,10 @@ export const AREAS = {
   "call-refusals": CALL_REFUSALS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
   "we-talked": WE_TALKED_WORDS,
+  /** The waiting room and the call room, for a call's customer and its host alike: the check before entering, the clock, the stage and its buttons, the chat, leaving, and when a call that is paid for afterwards ends (piece 2l). The phone apps say it too. */
+  room: ROOM_WORDS,
+  /** What the server refuses with when someone asks to enter a call's room (piece 2l). Only the server says it. */
+  "room-refusals": ROOM_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

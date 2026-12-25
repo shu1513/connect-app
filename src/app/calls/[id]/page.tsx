@@ -62,6 +62,10 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const W = said.call;
   // The way to the results of a call that is over: said once, with the calendar (the area "home-calendar", piece 2d).
   const seeDetails = words(language, "home-calendar").seeDetails;
+  // The waiting room and the call room say their own sentences in the reader's language too (the area "room", piece 2l).
+  const room = words(language, "room");
+  // ("One moment…" and "Try again" stand once, among the small pieces every screen has: the area "app".)
+  const everyScreen = words(language, "app");
   /** A sentence with a moment in it: the moment is written by the browser, in its own time zone. `minutes`: with the call's end and length. */
   const withMoment = (parts: SentencePart[], minutes?: number) => parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} minutes={minutes} /> : <strong key={at}>{part.bold}</strong>));
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
@@ -258,9 +262,10 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           opensAt={roomOpensAt(call).toISOString()}
           serverNow={new Date().toISOString()}
           role={role}
-          // plans/171, part 2: this screen is moved by a later piece (the room, 2l). Only what it says before the room opens is said in the reader's language (`before`).
-          otherName={other?.name ?? (role === "host" ? "The customer" : "The host")}
+          otherName={other?.name ?? (role === "host" ? W.customerFirst : room.theHost)}
           before={{ loading: W.loading, opens: W.opens, opensIn: W.opensIn }}
+          // The room's own sentences, for the customer and the host alike (the area "room"; plans/171, piece 2l).
+          said={{ room, ended: W.ended, oneMoment: everyScreen.oneMoment, tryAgain: everyScreen.tryAgain }}
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}

@@ -1,4 +1,7 @@
-import { leftEndsLine, nextPictureCorner, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { leftEndsLine, nextPictureCorner, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { ROOM_WORDS } from "../../../src/lib/home/room-words";
+import { say } from "../../../src/lib/home/say";
+import { translated } from "../../../src/lib/home/translated";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -175,37 +178,47 @@ describe("where a call stands, and the end of a call", () => {
 });
 
 describe("the clock line", () => {
-  const clock = { startsIn: "Starts in", timeLeft: "Time left", endsIn: "This call ends in" };
+  // The app's own list (the area "room"), in English: one whole sentence for each clock line.
+  const clock = ROOM_WORDS;
   const startsAt = Date.parse(room.startsAt);
   const endsAt = Date.parse(room.endsAt);
   it("counts to the start, then the time left, then the last minute in the open", () => {
-    expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "Starts in 4:10", last: false });
-    expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "Time left 30:00", last: false });
-    expect(clockLine(clock, { now: endsAt - 45_000, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "This call ends in 0:45", last: true });
-    expect(clockLine(clock, { now: endsAt + 5_000, startsAt, endsAt, countdownSeconds: 60 })).toEqual({ text: "This call ends in 0:00", last: true });
+    expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 60 }, "en")).toEqual({ text: "Starts in 4:10", last: false });
+    expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60 }, "en")).toEqual({ text: "Time left 30:00", last: false });
+    expect(clockLine(clock, { now: endsAt - 45_000, startsAt, endsAt, countdownSeconds: 60 }, "en")).toEqual({ text: "This call ends in 0:45", last: true });
+    expect(clockLine(clock, { now: endsAt + 5_000, startsAt, endsAt, countdownSeconds: 60 }, "en")).toEqual({ text: "This call ends in 0:00", last: true });
   });
   it("a call that is paid for afterwards counts up, and counts down only in its last 2 minutes", () => {
-    const running = "This call has run for";
-    expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "Starts in 4:10", last: false });
-    expect(clockLine(clock, { now: startsAt + 754_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call has run for 12:34", last: false });
-    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running })).toEqual({ text: "This call ends in 1:47", last: true });
+    const running = true;
+    expect(clockLine(clock, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 120, running }, "en")).toEqual({ text: "Starts in 4:10", last: false });
+    expect(clockLine(clock, { now: startsAt + 754_000, startsAt, endsAt, countdownSeconds: 120, running }, "en")).toEqual({ text: "This call has run for 12:34", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running }, "en")).toEqual({ text: "This call ends in 1:47", last: true });
     // Never a countdown without its reason: while the server has not said why the call ends, the clock counts up.
-    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: false })).toEqual({ text: "This call has run for 28:13", last: false });
-    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: true })).toEqual({ text: "This call ends in 1:47", last: true });
-    // Without the word (a booked call, or a server from before this), the clock is the one it always was.
-    expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60, running: null })).toEqual({ text: "Time left 30:00", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: false }, "en")).toEqual({ text: "This call has run for 28:13", last: false });
+    expect(clockLine(clock, { now: endsAt - 107_000, startsAt, endsAt, countdownSeconds: 120, running, reasonKnown: true }, "en")).toEqual({ text: "This call ends in 1:47", last: true });
+    // A booked call (or a server from before this, which says nothing of such a call): the clock is the one it always was.
+    expect(clockLine(clock, { now: startsAt, startsAt, endsAt, countdownSeconds: 60, running: false }, "en")).toEqual({ text: "Time left 30:00", last: false });
+  });
+  it("a translated clock line puts the clock where its language has it (plans/171, piece 2l)", () => {
+    // A made-up translation in another order: the clock first.
+    const madeUp = translated(ROOM_WORDS, { timeLeft: [ROOM_WORDS.timeLeft, "{clock} bleiben"], leftEnds: [ROOM_WORDS.leftEnds, "In {seconds, plural, one {# Sekunde} other {# Sekunden}} endet der Raum, wenn {name} nicht zurückkommt."] });
+    expect(clockLine(madeUp, { now: startsAt, startsAt, endsAt, countdownSeconds: 60 }, "de")).toEqual({ text: "30:00 bleiben", last: false });
+    expect(leftEndsLine({ words: madeUp, language: "de" }, "Sam", 30, 29)).toBe("In 1 Sekunde endet der Raum, wenn Sam nicht zurückkommt.");
+    // A sentence without a translation yet stays English, whole.
+    expect(clockLine(madeUp, { now: startsAt - 250_000, startsAt, endsAt, countdownSeconds: 60 }, "de")).toEqual({ text: "Starts in 4:10", last: false });
   });
 });
 
 describe("a call now that is paid for after the call (plans/85)", () => {
+  const english = { words: ROOM_WORDS, language: "en" as const };
   const when = (iso: string) => `<${iso.slice(11, 16)}>`;
   it("the room says so, whole or not at all", () => {
     expect(roomPayAfter(room as never)).toBeNull();
     expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null, goneSeconds: 30 } } as never)?.goneSeconds).toBe(30);
-    expect(leftEndsLine("Sam", 30, 0)).toBe("Sam is disconnected from the call. The room ends in 30 seconds unless they come back.");
-    expect(leftEndsLine("Sam", 30, 29)).toBe("Sam is disconnected from the call. The room ends in 1 second unless they come back.");
-    expect(leftEndsLine("Sam", 30, 45)).toBe("Sam is disconnected from the call.");
-    expect(leftEndsLine("Sam", 30, 5, 10.7)).toBe("Sam is disconnected from the call. The room ends in 10 seconds unless they come back.");
+    expect(leftEndsLine(english, "Sam", 30, 0)).toBe("Sam is disconnected from the call. The room ends in 30 seconds unless they come back.");
+    expect(leftEndsLine(english, "Sam", 30, 29)).toBe("Sam is disconnected from the call. The room ends in 1 second unless they come back.");
+    expect(leftEndsLine(english, "Sam", 30, 45)).toBe("Sam is disconnected from the call.");
+    expect(leftEndsLine(english, "Sam", 30, 5, 10.7)).toBe("Sam is disconnected from the call. The room ends in 10 seconds unless they come back.");
     expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null } } as never)).toEqual({ askSeconds: 15, goneSeconds: null, running: "This call has run for", first: null });
     for (const broken of [{}, { askSeconds: 0, running: "x" }, { askSeconds: 15, running: " " }, "yes", null]) expect(roomPayAfter({ ...room, payAfter: broken } as never)).toBeNull();
   });
@@ -390,7 +403,11 @@ describe("one's own picture in a call (plans/113)", () => {
   });
 
   it("says the website's own words", () => {
-    expect(PICTURE_WORDS).toMatchObject({ choices: "Choices for my picture", bigger: "Bigger", smaller: "Smaller", moveCorner: "Move to another corner", hideMine: "Hide my picture", showMine: "Show my picture" });
-    expect(PICTURE_WORDS.stillSeesYou("Hana Host")).toBe("Hana Host still sees you.");
+    // (The app's own list, the area "room": the same list the website reads.)
+    expect(ROOM_WORDS).toMatchObject({ pictureChoices: "Choices for my picture", bigger: "Bigger", smaller: "Smaller", moveCorner: "Move to another corner", showMine: "Show my picture", closeChoices: "Close the choices for my picture" });
+    // The name of the button that hides one's own picture: one whole sentence since plans/171, as the screen always put it together.
+    expect(say(ROOM_WORDS.hideMine, { name: "Hana Host" }, "en")).toBe("Hide my picture. Hana Host still sees you.");
+    // The clock's button, the red button's two choices, and a call now's one red button with its question.
+    expect(ROOM_WORDS).toMatchObject({ showClock: "Show the time", stepOut: "Step out. You can come back.", endForBoth: "End call now, for both.", stay: "Stay in the call", endCall: "End call", endSureTitle: "End this call for both of you?", endSureNo: "Keep call" });
   });
 });
