@@ -30,7 +30,6 @@ import { formatMoney } from "@/lib/payments/access";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { accountFirstHeading, callWords, hostHeading, lengthChoiceIn, lengthPrice, membershipLinkWords, membershipStateWords, memberUnusedBack, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
-import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { resultLinesOf } from "@/lib/posts/result-counting";
@@ -139,6 +138,8 @@ export async function hostPageFor(
   const said = words(language, "host-page");
   const lengths = words(language, "lengths");
   const callNow = nowSaid(language);
+  // Her videos as posts, in the asker's language (plans/171, piece 3e).
+  const videosIn = { words: words(language, "videos"), language };
   /** One length as the app writes it: with its price in one line, the length alone, and the price alone. */
   const lengthLine = (minutes: number, pricePer15Cents: number) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents) });
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
@@ -190,15 +191,15 @@ export async function hostPageFor(
     // "We talked 7 times" (plans/164, part 5): read by the page's own gathering, for a viewer who has talked with her.
     together: page.together ? { times: page.together.times, firstAt: page.together.firstAt.toISOString(), lastAt: page.together.lastAt.toISOString(), ownPhotoId: page.together.ownPhotoId } : null,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
-    videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
-    ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }), profile.userId) } : {}),
+    videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }, videosIn),
+    ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }, videosIn), profile.userId) } : {}),
     // Her introduction video (plans/136-host-intro-video.md, part 3): read by the page's own gathering, under the rule her posts have.
     intro: page.introVideo
       ? {
           videoKey: page.introVideo,
           picture: `/h/${profile.handle}/intro-picture?v=${page.introVideo}`,
-          play: INTRO_WORDS.play(profile.displayName),
-          cannotPlay: viewer?.id === profile.userId ? INTRO_WORDS.ownCannotPlayApp : null,
+          play: say(words(language, "intro").play, { name: profile.displayName }, language),
+          cannotPlay: viewer?.id === profile.userId ? words(language, "intro").ownCannotPlayApp : null,
         }
       : null,
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may

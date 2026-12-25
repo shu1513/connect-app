@@ -15,7 +15,8 @@ import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } 
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { ACCOUNT_WORDS, countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
+import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
@@ -30,23 +31,28 @@ import {
 } from "@/lib/profiles/profiles";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
-import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
-import { INSTAGRAM_OFF, startInstagramLogin } from "@/lib/profiles/instagram-login";
+import { startInstagramLogin } from "@/lib/profiles/instagram-login";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
-import { startYouTubeLogin, YOUTUBE_OFF } from "@/lib/profiles/youtube-login";
+import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
 import { removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
+import { NETWORKS } from "@/lib/profiles/social";
+import { say } from "@/lib/home/say";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
+import type { Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 function back(text: string): never {
   redirect(withNotice("/host", text));
@@ -64,6 +70,23 @@ function problem(error: unknown): string {
   if (error instanceof ProfileError) return error.message;
   console.error("[profiles] action failed", error);
   return HOSTING_WORDS.wentWrong;
+}
+
+/**
+ * The same in the reader's language (plans/171, pieces 3c, 3d and 3e), for the steps whose sentences are moved:
+ * applying, the box at the top of the page, her profile's form, her accounts, her intro video and her videos'
+ * slide. A refusal says its own sentence; "Something went wrong. …" is the Following page's word.
+ */
+function problemSaid(error: unknown, language: Language): string {
+  if (error instanceof ProfileError) return refusalSaid(error, language);
+  console.error("[profiles] action failed", error);
+  return words(language, "following").wentWrong;
+}
+
+/** "Connecting with Instagram is not switched on yet.", for a press on a button whose sign-in is not set up. */
+async function notSwitchedOn(network: keyof typeof NETWORKS): Promise<string> {
+  const mine = await accountsSaid();
+  return say(mine.accounts.off, { network: NETWORKS[network].label }, mine.language);
 }
 
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
@@ -112,8 +135,10 @@ export async function collectEarningsAction(formData: FormData) {
 /** The host chooses how long before the start cancelling is free. Applies to calls created from now on. */
 export async function saveCancelRule(formData: FormData) {
   const user = await requireActiveUser();
-  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(HOSTING_WORDS.cancelRuleChoose);
-  back(HOSTING_WORDS.cancelRuleSaved);
+  // Said in the reader's language (plans/171, piece 3d), as the three steps below.
+  const mine = await hostProfileSaid();
+  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(words(mine.language, "host-profile-refusals").cancelRuleChoose);
+  back(mine.said.cancelRuleSaved);
 }
 
 /** The host chooses whether only people who have confirmed their ID can ask for a call. Applies to new requests. */
@@ -121,7 +146,8 @@ export async function saveVerifiedOnly(formData: FormData) {
   const user = await requireActiveUser();
   const on = formData.get("verifiedOnly") === "on";
   await setVerifiedOnly(user.id, on);
-  back(on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
+  const mine = await hostProfileSaid();
+  back(on ? mine.said.verifiedOn : mine.said.verifiedOff);
 }
 
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */
@@ -132,6 +158,7 @@ function tickedLanguages(formData: FormData): string[] {
 /** A person applies to host. The profile is not public until the founder approves it. */
 export async function createProfile(formData: FormData) {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const made = await createHostProfile(user.id, {
@@ -145,9 +172,9 @@ export async function createProfile(formData: FormData) {
       // The Host Agreement as the form showed it; nothing when its box was not ticked.
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
-    notice = made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied;
+    notice = made.live ? words(language, "hosting").appliedLive : words(language, "hosting").applied;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   back(notice);
 }
@@ -231,6 +258,7 @@ export async function openEarlierAccount(formData: FormData) {
 
 export async function saveProfile(formData: FormData) {
   const user = await requireActiveUser();
+  const mine = await hostProfileSaid();
   let notice: string;
   try {
     await updateHostProfile(user.id, {
@@ -241,9 +269,9 @@ export async function saveProfile(formData: FormData) {
       // Business or private, when the form asked it (it always does; a form from before this existed does not).
       sellerKind: formData.has("sellerKind") ? String(formData.get("sellerKind")) : undefined,
     });
-    notice = HOSTING_WORDS.saved;
+    notice = mine.said.saved;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -254,12 +282,13 @@ export async function saveProfile(formData: FormData) {
  */
 export async function answerHostBoxAction(formData: FormData) {
   const user = await requireUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });
-    notice = HOSTING_WORDS.boxSaved;
+    notice = words(language, "hosting").boxSaved;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   back(notice);
 }
@@ -286,7 +315,8 @@ export async function setHidden(formData: FormData) {
   const user = await requireActiveUser();
   const hidden = formData.get("hidden") === "yes";
   await setProfileHidden(user.id, hidden);
-  back(hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
+  const mine = await hostProfileSaid();
+  back(hidden ? mine.said.nowHidden : mine.said.nowShown);
 }
 
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
@@ -294,15 +324,17 @@ export async function setVideos(formData: FormData) {
   const user = await requireActiveUser();
   const network = String(formData.get("network") ?? "");
   let notice: string;
+  // What a step answers is said in the reader's language, and travels in the address so (plans/171, piece 3e).
+  const mine = await accountsSaid();
   try {
     const { outcome } = await switchVideos(user.id, network, formData.get("on") === "1");
     const [account] = await db
       .select({ nameKey: schema.socialAccounts.nameKey })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
-    notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", signInOnFor(network));
+    notice = mine.slideMoved(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", signInOnFor(network));
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -311,11 +343,12 @@ export async function setVideos(formData: FormData) {
 export async function saveIntro(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
+  const mine = await accountsSaid();
   try {
     const { outcome, name } = await saveIntroVideo({ userId: user.id, link: String(formData.get("link") ?? "") });
-    notice = INTRO_WORDS.outcome(outcome, name);
+    notice = mine.introOutcome(outcome, name);
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -324,11 +357,12 @@ export async function saveIntro(formData: FormData) {
 export async function removeIntro() {
   const user = await requireActiveUser();
   let notice: string;
+  const mine = await accountsSaid();
   try {
     await removeIntroVideo(user.id);
-    notice = INTRO_WORDS.removed;
+    notice = mine.intro.removed;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -336,11 +370,12 @@ export async function removeIntro() {
 export async function removeSocial(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
+  const mine = await accountsSaid();
   try {
     await removeSocialName(user.id, String(formData.get("id") ?? ""));
-    notice = ACCOUNT_WORDS.removed;
+    notice = mine.accounts.removed;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -349,11 +384,12 @@ export async function removeSocial(formData: FormData) {
 export async function pickHeading(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
+  const mine = await accountsSaid();
   try {
     await chooseHeading(user.id, String(formData.get("id") ?? ""));
-    notice = ACCOUNT_WORDS.headingChanged;
+    notice = mine.accounts.headingChanged;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -409,7 +445,7 @@ export async function removeOwnPhoto() {
 export async function connectInstagram() {
   const user = await requireActiveUser();
   const settings = instagramSettings();
-  if (!settings) return notConnected(user.id, INSTAGRAM_OFF);
+  if (!settings) return notConnected(user.id, await notSwitchedOn("instagram"));
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(INSTAGRAM_COOKIE, login.note, {
     httpOnly: true,
@@ -432,6 +468,7 @@ export async function useTikTokPhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   const settings = tiktokSettings();
+  // plans/171, part 3: a step on her photo, moved later (piece 3f).
   if (!settings) redirect(photoAddress(page, TIKTOK_OFF));
   let login: Awaited<ReturnType<typeof startTikTokPhoto>>;
   try {
@@ -469,7 +506,7 @@ export async function useTikTokPhoto(formData: FormData) {
 export async function connectYouTube() {
   const user = await requireActiveUser();
   const settings = youtubeSettings();
-  if (!settings) return notConnected(user.id, YOUTUBE_OFF);
+  if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(YOUTUBE_COOKIE, login.note, {
     httpOnly: true,
@@ -489,7 +526,7 @@ export async function connectYouTube() {
 export async function connectTikTok() {
   const user = await requireActiveUser();
   const settings = tiktokSettings();
-  if (!settings) return notConnected(user.id, TIKTOK_OFF);
+  if (!settings) return notConnected(user.id, await notSwitchedOn("tiktok"));
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(TIKTOK_COOKIE, login.note, {
     httpOnly: true,

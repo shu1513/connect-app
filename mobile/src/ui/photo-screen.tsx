@@ -18,6 +18,7 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, QuietLink, Titl
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { useWords } from "@/lib/language";
 
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
@@ -75,6 +76,8 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const { refresh: askOpening } = useOpening();
   const me = useStart()?.me ?? null;
   const watch = useWatch();
+  // "Not now", beside "Unlink" in the question before an account is taken away.
+  const notNow = useWords("app").notNow;
   const [page, setPage] = useState<PhotoShown | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -299,7 +302,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const toDisconnect = to.disconnect;
   const disconnect = (one: { id: string; name: string; disconnect: string; ask: string }, address: string) =>
     askAt(one.ask, one.name, [
-      { text: "Not now", style: "cancel" },
+      { text: notNow, style: "cancel" },
       { text: one.disconnect, style: "destructive", onPress: () => void step(`disconnect:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(address, { body: {} }))) },
     ]);
   const connected = photo.accounts ?? [];
@@ -312,7 +315,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
               <View style={{ flex: 1 }}>
                 <Words>{one.name}</Words>
               </View>
-              <QuietLink label={one.disconnect} says={`${one.disconnect} ${one.name}`} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
+              <QuietLink label={one.disconnect} says={one.says ?? `${one.disconnect} ${one.name}`} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
             </View>
             {/* "Show my newest videos to hosts I book" (plans/166, rules 1 to 3): beside the linked channel, the label and nothing else. */}
             {one.hostVideos ? (

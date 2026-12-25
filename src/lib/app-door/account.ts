@@ -136,7 +136,7 @@ export async function accountFor(
  * button (the website sends a paused person away from every step).
  */
 async function photoOn(person: { id: string; paused: boolean }, host: boolean, language: Language): Promise<AppAccount["photo"]> {
-  const part = await photoPartFor(person.id, host);
+  const part = await photoPartFor(person.id, host, language);
   const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [], accounts: [] } : part;
   // The way to the photo's screen. Beside a locked photo there is one only while a connected account is listed there:
   // it can still be disconnected (plans/137-disconnect-an-account.md), and that screen is where.

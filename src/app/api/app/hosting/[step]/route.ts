@@ -1,19 +1,19 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile, profileFieldsFrom } from "@/lib/app-door/hosting";
 import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
-import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { countryChanged, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
-
-const NO_PROFILE = "You do not have a host profile yet.";
+import { words } from "@/words/areas";
 
 /**
  * The steps of the Hosting screen (plans/45-phone-apps/14-becoming-a-host.md), on the very
@@ -43,38 +43,45 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   const me = asked.person!;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const done = (said: string) => answer({ said } satisfies AppHostingDone);
+  // Her profile, hiding her page, the cancelling rule and who can ask: said in the asker's language (plans/171, piece 3d).
+  const mine = hostProfileSaidIn(asked.language);
+  const mineRefused = (sentence: string) => refuse("not_valid", sentence, undefined, asked.language);
+  const refusals = words(asked.language, "host-profile-refusals");
+  // "You do not have a host profile yet.", which every step that needs a profile refuses with (a sentence stands once).
+  const noProfile = () => refuse("not_valid", words(asked.language, "hosting-refusals").noProfile, undefined, asked.language);
   try {
     if (step === "apply" || step === "profile") {
-      const fields = profileFieldsFrom(sent, step === "apply");
-      if ("problem" in fields) return refuse("not_valid", fields.problem);
+      const fields = profileFieldsFrom(sent, step === "apply", asked.language);
+      if ("problem" in fields) return mineRefused(fields.problem);
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
         const made = await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
-        return done(made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied);
+        // Applying and the box answer in the asker's language (plans/171, piece 3c).
+        return done(made.live ? words(asked.language, "hosting").appliedLive : words(asked.language, "hosting").applied);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
-      return done(HOSTING_WORDS.saved);
+      return done(mine.said.saved);
     }
     if (step === "box") {
       await answerHostBox(me.id, { sellerKind: typeof sent.sellerKind === "string" ? sent.sellerKind : "", agreements: sent.agreed === true ? shownFrom(sent.agreements) : null });
-      return done(HOSTING_WORDS.boxSaved);
+      return done(words(asked.language, "hosting").boxSaved);
     }
     if (step === "hidden") {
-      if (typeof sent.hidden !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
+      if (typeof sent.hidden !== "boolean") return mineRefused(refusals.somethingMissing);
       // Only a profile can be hidden: without one the step would change nothing and say that it did.
-      if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
+      if (!(await hasProfile(me.id))) return noProfile();
       await setProfileHidden(me.id, sent.hidden);
-      return done(sent.hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
+      return done(sent.hidden ? mine.said.nowHidden : mine.said.nowShown);
     }
     if (step === "cancel-rule") {
-      if (!isCancelChoice(sent.minutes) || !(await saveCancelRuleFor(me.id, sent.minutes))) return refuse("not_valid", HOSTING_WORDS.cancelRuleChoose);
-      return done(HOSTING_WORDS.cancelRuleSaved);
+      if (!isCancelChoice(sent.minutes) || !(await saveCancelRuleFor(me.id, sent.minutes))) return mineRefused(refusals.cancelRuleChoose);
+      return done(mine.said.cancelRuleSaved);
     }
     if (step === "verified-only") {
-      if (typeof sent.on !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
+      if (typeof sent.on !== "boolean") return mineRefused(refusals.somethingMissing);
       await setVerifiedOnly(me.id, sent.on);
-      return done(sent.on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
+      return done(sent.on ? mine.said.verifiedOn : mine.said.verifiedOff);
     }
     // Stripe's form for a move, or nothing when it cannot be opened just now (the screen then offers it again).
     const stripePage = () =>
@@ -99,15 +106,17 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "take-calls-again") {
       // Whose pause it is comes from the sign-in. A pause only Connect can lift is refused in the shared step's own words.
       // Someone with no host profile is told so: the shared step would do nothing and this would say that it did.
-      if (!(await hasProfile(me.id))) return refuse("not_valid", NO_PROFILE);
+      if (!(await hasProfile(me.id))) return noProfile();
       const { membersTold } = await takeCallsAgain({ hostId: me.id, by: "host", now: new Date() });
       // (Her members are not named while memberships are switched off for the apps.)
       return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
     }
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuse("not_valid", error.message);
+    // Each of the three is a refusal that can know its sentence: said in the asker's language where its piece has moved it, as it was thrown where not.
+    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
-    return refuse("not_valid", HOSTING_WORDS.wentWrong);
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);
   }
   return refuse("not_found");
 }

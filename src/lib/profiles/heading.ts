@@ -11,6 +11,8 @@
  * then stands alone.
  */
 import { APP_NAME } from "@/lib/home/app-name";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { say } from "@/lib/home/say";
 import { leadingAccount } from "./search-rules";
 
 export type HostHeading = { main: string; below: string | null };
@@ -65,4 +67,5 @@ export function headingInOneLine(heading: HostHeading): string {
 }
 
 /** Where a host is told her own Connect handle: as an address, never as "@handle", which would read like a social media account. */
-export const connectAddress = (handle: string) => `My ${APP_NAME} address: /h/${handle}`;
+// (The sentence itself stands with the words of "My host profile", which says it in the reader's language: plans/171, piece 3d. This is its English.)
+export const connectAddress = (handle: string) => say(HOST_PROFILE_WORDS.address, { app: APP_NAME, handle }, "en");

@@ -14,16 +14,24 @@ import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { countryChoicesIn, HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { COUNTRY_WORDS, earlierAccountWords, MOVE_WORDS, moveSwitched, moveUnderWay } from "@/lib/profiles/hosting-words";
+import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { startReadings } from "@/lib/home/hosting-frame-words";
+import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
-import { connectAddress } from "@/lib/profiles/host-page-words";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
@@ -36,14 +44,13 @@ import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
-import { POST_WORDS } from "@/lib/posts/words";
 import { VideosSlide } from "@/components/videos-slide";
 import { CustomerVideosSlide } from "@/components/customer-videos-slide";
 import { setVideosForHosts } from "@/app/account/actions";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
@@ -78,13 +85,23 @@ import { CountryField } from "./country-field";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 
-export const metadata: Metadata = { title: "Hosting" };
-
+// The page's name is the top bar's word (plans/171, piece 3c: a sentence stands once).
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "frame").hosting };
+}
 
 export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const query = await props.searchParams;
+  // The frame of the page, "Getting started" and applying are said in the reader's language (plans/171, piece 3c).
+  // Her photo, getting paid, changing her country and her earnings wait for their own pieces.
+  const language = await viewerLanguage();
+  const said = words(language, "hosting");
+  // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).
+  const terms = words(language, "host-terms");
   const sentence = readNotice("/host", query);
+  // "My host profile", the cancelling rule and "Who can ask me for a call", in the reader's language (plans/171, piece 3d).
+  const mine = hostProfileSaidIn(language);
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
   // (profiles/move.ts, plans/83 part 2): the page then shows her new country, and says so.
@@ -107,41 +124,49 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The box's words follow what is missing. A host who has said business or private is only asked for the Host
   // Agreement: as "a new version" if she accepted an earlier one (part 2), and as the one thing missing if not.
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
-  const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" });
+  const boxWords = hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }, terms, APP_NAME, language);
   const sellerChoice = (chosen: string | null) => (
     <fieldset className="text-sm">
-      <legend>{HOSTING_WORDS.sellerQuestion}</legend>
+      <legend>{terms.sellerQuestion}</legend>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />
-        <span>{HOSTING_WORDS.sellerPrivate}</span>
+        <span>{terms.sellerPrivate}</span>
       </label>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="business" required defaultChecked={chosen === "business"} className="mt-1" />
-        <span>{HOSTING_WORDS.sellerBusiness}</span>
+        <span>{terms.sellerBusiness}</span>
       </label>
-      <span className="mt-1 block opacity-70">{HOSTING_WORDS.sellerHint}</span>
+      <span className="mt-1 block opacity-70">{terms.sellerHint}</span>
     </fieldset>
   );
-  const agreementTick = (agreements: typeof hostAgreements) => (
-    <>
-      <input type="hidden" name="shown" value={shownValue(agreements)} />
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="hostAgreement" required className="mt-1" />
-        <span>
-          I have read and accept the{" "}
-          {agreements.map((agreement, index) => (
-            <span key={agreement.name}>
-              {index > 0 && " and the "}
-              <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-                {agreement.title}
-              </Link>
-            </span>
-          ))}
-          .
-        </span>
-      </label>
-    </>
-  );
+  // The sentence beside the tick is one whole sentence, with each document's name a link to exactly the version
+  // shown, by its place in the sentence: no name can lead to another document's version. With no sentence for the
+  // number of documents there are, the page fails: never a tick that leaves a document out.
+  const agreementTick = (agreements: typeof hostAgreements) => {
+    const tick = hostTickSaid(terms, agreements.map((agreement) => agreement.title), language);
+    if (tick === null) throw new Error(`No sentence names ${agreements.length} documents beside the Host Agreement's tick.`);
+    const marks = Object.fromEntries(
+      agreements.map((agreement, at) => [
+        AGREEMENT_PLACES[at],
+        () => (
+          <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+            {agreement.title}
+          </Link>
+        ),
+      ]),
+    );
+    return (
+      <>
+        <input type="hidden" name="shown" value={shownValue(agreements)} />
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="hostAgreement" required className="mt-1" />
+          <span>
+            <Marked sentence={tick} marks={marks} />
+          </span>
+        </label>
+      </>
+    );
+  };
   const hostAgreementTick = agreementTick(hostAgreements);
   const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
   const socials = profile ? ownAccounts : [];
@@ -197,6 +222,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
   const youtubeOn = youtubeSignInOn();
+  // Her accounts, her intro video and the slide of her videos, in the reader's language (plans/171, piece 3e).
+  const accountsMine = await accountsSaid(language);
   // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
   const connected = socials.filter((social) => social.confirmedAt);
   // Her introduction video (plans/136-host-intro-video.md): her YouTube channel, and the video while it is that channel's.
@@ -205,42 +232,44 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Less to read (the founder, 21 December 2026): the part is drawn only when there is something to do in it, or a
   // video to remove. "Not open yet." with nothing under it is not a part.
   const introShown = Boolean(intro) && (Boolean(intro?.videoKey) || (intro?.channel ? introOpen : youtubeOn));
-  // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
+  // The list's own words are the app's too (src/lib/home/hosting-frame-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
+  const steps = startReadings({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }, said.steps, language).map((step) => ({
     ...step,
-    href: step.go ? stepHref[step.key] : undefined,
+    href: stepHref[step.key],
   }));
   const allDone = steps.every((step) => step.done);
   const projectsOn = await projectsOnFor(user.id);
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
-    ["profile", "Profile"],
-    ...(profile ? [["social", "Social accounts"], ...(introShown ? [["intro", INTRO_WORDS.navigation]] : []), ["photo", "Photo"]] : []),
-    ["paid", "Getting paid"],
+    ["profile", said.jump.profile],
+    ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", accountsMine.intro.navigation]] : []), ["photo", said.jump.photo]] : []),
+    ["paid", said.jump.paid],
+    // plans/171, part 4. (These two words are never in an area the phone apps carry.)
     ["membership", "Membership"],
     ...(projectsOn ? [["project", "Project"]] : []),
-    ["cancelling", "Cancelling rule"],
-    ["who-can-ask", "Who can ask"],
+    ["cancelling", said.jump.cancelling],
+    ["who-can-ask", said.jump.whoCanAsk],
   ];
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Hosting</h1>
+      <h1 className="text-2xl font-semibold">{words(language, "frame").hosting}</h1>
       <p className="mt-2 text-sm">
         <Link href="/host/requests" className="underline underline-offset-2">
-          Requests for calls
+          {said.requests}
         </Link>
         <Link href="/host/calendar" className="ml-4 underline underline-offset-2">
-          Available hours (and call lengths)
+          {said.hours}
         </Link>
+        {/* The link's words are this page's; the connection check itself is plans/171, part 4. */}
         <Link href="/connection-test" className="ml-4 underline underline-offset-2">
-          Test my connection
+          {said.testConnection}
         </Link>
       </p>
       {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
-      <nav aria-label="On this page" className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
-        <span className="opacity-70">On this page:</span>
+      <nav aria-label={said.jumpRow} className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
+        <span className="opacity-70">{said.jumpLead}</span>
         {jumps.map(([id, words]) => (
           <Link key={id} href={`#${id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {words}
@@ -256,10 +285,16 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {user.paused && (
         <p className="mt-6 rounded border border-red-600 p-3 text-sm">
-          {HOSTING_WORDS.paused}{" "}
-          <Link href="/paused" className="underline underline-offset-2">
-            Why, and what to do
-          </Link>
+          <Marked
+            sentence={said.paused}
+            marks={{
+              why: (label) => (
+                <Link href="/paused" className="underline underline-offset-2">
+                  {label}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
 
@@ -268,25 +303,30 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {!allDone && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm">
-          <h2 className="text-base font-semibold">{HOSTING_WORDS.startTitle}</h2>
-          <p className="mt-1 opacity-80">{HOSTING_WORDS.startIntro}</p>
+          <h2 className="text-base font-semibold">{said.startTitle}</h2>
+          <p className="mt-1 opacity-80">{said.startIntro}</p>
           <ol className="mt-3 space-y-2">
-            {steps.map((step, index) => (
-              <li key={step.text} className="flex gap-2">
+            {steps.map((step) => (
+              <li key={step.key} className="flex gap-2">
                 <span aria-hidden className={step.done ? "text-green-700" : "opacity-50"}>
                   {step.done ? "✓" : "○"}
                 </span>
                 <span>
-                  <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
-                  {index + 1}. {step.text}
-                  {!step.done && step.href && (
-                    <>
-                      {" "}
-                      <Link href={step.href} className="underline underline-offset-2">
-                        {step.go}
-                      </Link>
-                    </>
-                  )}
+                  {/* One whole sentence for each reading of a step, counted: what only a screen reader is told and the link stand inside it, marked. */}
+                  <Marked
+                    sentence={step.said}
+                    marks={{
+                      sr: (label) => <span className="sr-only">{label}</span>,
+                      go: (label) =>
+                        step.href ? (
+                          <Link href={step.href} className="underline underline-offset-2">
+                            {label}
+                          </Link>
+                        ) : (
+                          label
+                        ),
+                    }}
+                  />
                   {!step.done && step.note && <span className="block opacity-80">{step.note}</span>}
                 </span>
               </li>
@@ -305,35 +345,36 @@ export default async function HostPage(props: PageProps<"/host">) {
             {sellerChoice(sellerKind)}
             {agreementTick(boxAgreements)}
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-              Save
+              {/* The Following page's word (a sentence stands once). */}
+              {words(language, "following").save}
             </button>
           </form>
         </section>
       )}
 
       <section id="profile" className="mt-8 scroll-mt-4">
-        <h2 className="text-lg font-semibold">My host profile</h2>
+        <h2 className="text-lg font-semibold">{mine.said.title}</h2>
         {!profile ? (
           <>
-            <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.applyIntro}</p>
-            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{HOSTING_WORDS.applyConnected}</p>}
+            <p className="mt-2 text-sm opacity-70">{say(said.applyIntro, { app: APP_NAME }, language)}</p>
+            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{said.applyConnected}</p>}
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
-                Display name (what people see)
+                {mine.said.nameApply}
                 <input name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                Handle (the address of my page: /h/my_handle)
+                {mine.said.handle}
                 <input name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
-                <span className="mt-1 block opacity-70">{HOSTING_WORDS.handleHint}</span>
+                <span className="mt-1 block opacity-70">{mine.said.handleHint}</span>
               </label>
               <label className="block text-sm">
-                About me (up to {ABOUT_MAX} characters)
+                {mine.about(ABOUT_MAX)}
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
               </label>
-              <LanguagePicker chosen={[]} />
+              <LanguagePicker chosen={[]} summary={mine.languagesChoose} legend={mine.said.languages} />
               <label className="block text-sm">
-                {HOSTING_WORDS.priceLabel}
+                {mine.priceLabel}
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
                 {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
                 <span className="mt-1 block opacity-70" data-fee-example>
@@ -341,40 +382,40 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </span>
               </label>
               <label className="block text-sm">
-                Where are you based?
+                {mine.said.countryAsk}
                 {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
                 {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
-                <CountryField countries={hostCountries(sixOpen)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
+                <CountryField choose={mine.said.countryChoose} countries={countryChoicesIn(hostCountries(sixOpen), mine.language)} start={guessedCountry ?? ""} fees={signUpCountryNotes(sixOpen)} className={field} />
                 {guessedCountry && (
                   <span className="mt-1 block" data-country-guessed>
-                    {HOSTING_WORDS.countryGuessed}
+                    {mine.said.countryGuessed}
                   </span>
                 )}
-                <span className="mt-1 block opacity-70">{HOSTING_WORDS.countryHint}</span>
+                <span className="mt-1 block opacity-70">{mine.said.countryHint}</span>
               </label>
               {sellerChoice(null)}
               {hostAgreementTick}
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                Create my host profile
+                {mine.said.create}
               </button>
             </form>
           </>
         ) : (
           <>
             <p className="mt-2 text-sm">
-              {profile.status === "pending" && HOSTING_WORDS.pending}
-              {profile.status === "declined" && HOSTING_WORDS.declined}
-              {profile.status === "suspended" && HOSTING_WORDS.suspended}
+              {profile.status === "pending" && mine.said.pending}
+              {profile.status === "declined" && mine.said.declined}
+              {profile.status === "suspended" && mine.said.suspended}
               {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
                 <span className="mt-1 block" data-decided-reason>
-                  The reason: {profile.decidedReason}
+                  {mine.reason(profile.decidedReason)}
                 </span>
               )}
-              {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
+              {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
                   {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
-                  {HOSTING_WORDS.approvedPublic}{" "}
+                  {mine.said.approvedPublic}{" "}
                   <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
@@ -388,12 +429,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               {/* While her page is public its address stands in full just above: not a second time. */}
               {!(profile.status === "approved" && !profile.hidden) && (
                 <p className="text-sm opacity-70" data-connect-address>
-                  {connectAddress(profile.handle)}
+                  {mine.address(profile.handle)}
                 </p>
               )}
               <p className="text-sm opacity-70" data-host-country={profile.country}>
-                {COUNTRY_WORDS.basedIn} {hostCountryName(profile.country)}
-                {countryWay.is === "none" ? ` ${COUNTRY_WORDS.fixed}` : ""}
+                {mine.basedIn(profile.country, countryWay.is === "none")}
               </p>
               {countryWay.is === "refused" && (
                 <p className="text-sm opacity-70" data-move-refused>
@@ -478,21 +518,21 @@ export default async function HostPage(props: PageProps<"/host">) {
             </div>
             <form action={saveProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
-                Display name
+                {mine.said.name}
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                About me (up to {ABOUT_MAX} characters)
+                {mine.about(ABOUT_MAX)}
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
               </label>
               <p className="text-sm" data-host-languages={savedLanguages.length}>
                 {/* The ticks below say which are saved. */}
-                {savedLanguages.length > 0 ? null : HOSTING_WORDS.languagesNone}
+                {savedLanguages.length > 0 ? null : mine.said.languagesNone}
               </p>
-              <LanguagePicker chosen={profile.languages} />
+              <LanguagePicker chosen={profile.languages} summary={mine.languagesChoose} legend={mine.said.languages} />
               {sellerChoice(sellerKind)}
               <label className="block text-sm">
-                {HOSTING_WORDS.priceLabel}
+                {mine.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
@@ -509,12 +549,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
-                    {topPriceWords(formatMoney(topPriceOf(profile)))}
+                    {mine.topPrice(formatMoney(topPriceOf(profile)))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (
                   <span className="mt-1 block text-sm" data-free-no-more>
-                    {HOSTING_WORDS.freeNoMore}
+                    {mine.freeNoMore}
                   </span>
                 )}
               </label>
@@ -526,13 +566,13 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </span>
               </details>
               <button type="submit" className={smallButton}>
-                Save profile
+                {mine.said.save}
               </button>
             </form>
             <form action={setHidden} className="mt-3">
               <input type="hidden" name="hidden" value={profile.hidden ? "no" : "yes"} />
               <button type="submit" className="text-sm underline underline-offset-2">
-                {profile.hidden ? HOSTING_WORDS.stopHiding : HOSTING_WORDS.hide}
+                {profile.hidden ? mine.said.stopHiding : mine.said.hide}
               </button>
             </form>
           </>
@@ -541,38 +581,38 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
+          <h2 className="text-lg font-semibold">{accountsMine.accounts.title}</h2>
           {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
           {!youtubeOn && !tiktokOn && !instagramOn && (
             <p className="mt-3 text-sm" data-connect-none>
-              {ACCOUNT_WORDS.none}
+              {accountsMine.accounts.none}
             </p>
           )}
           {instagramOn && (
             <form action={connectInstagram} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-instagram>
-                {ACCOUNT_WORDS.connectInstagram}
+                {accountsMine.connect(NETWORKS.instagram.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectInstagramWords}</p>
+              <p className="mt-1 text-sm opacity-70">{accountsMine.terms.instagram}</p>
               <p className="mt-1 text-sm opacity-70" data-instagram-kind>
-                {ACCOUNT_WORDS.instagramKind}
+                {accountsMine.terms.instagramKind}
               </p>
             </form>
           )}
           {tiktokOn && (
             <form action={connectTikTok} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-tiktok>
-                {ACCOUNT_WORDS.connectTikTok}
+                {accountsMine.connect(NETWORKS.tiktok.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectTikTokWords}</p>
+              <p className="mt-1 text-sm opacity-70">{accountsMine.terms.tiktok}</p>
             </form>
           )}
           {youtubeOn && (
             <form action={connectYouTube} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-youtube>
-                {ACCOUNT_WORDS.connectYouTube}
+                {accountsMine.connect(NETWORKS.youtube.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectYouTubeWords}</p>
+              <p className="mt-1 text-sm opacity-70">{accountsMine.youtubeTerms}</p>
             </form>
           )}
           {connected.length > 0 && (
@@ -584,19 +624,19 @@ export default async function HostPage(props: PageProps<"/host">) {
                   </p>
                   {/* An ordinary connected account says nothing more: only what is not ordinary is said. */}
                   <p className={!isShownToOthers(social) || !countsForLive(social) ? "mt-1 text-green-700" : "hidden"} data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
-                    {!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? null : ACCOUNT_WORDS.confirmedByHand}
+                    {!isShownToOthers(social) ? accountsMine.accounts.confirmedNotShown : countsForLive(social) ? null : accountsMine.accounts.confirmedByHand}
                   </p>
                   {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
                   {isPostNetwork(social.network) && postsOn.includes(social.network) && (
                     <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
-                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
+                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={accountsMine.slide(NETWORK_NAMES[social.network])} change={setVideos} />
                       <p className="min-w-0">
-                        <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
+                        <span className="font-medium">{accountsMine.slide(NETWORK_NAMES[social.network])}</span>
                         {/* While it is off the slide itself says so. */}
-                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{POST_WORDS.slideOn(NETWORK_NAMES[social.network])}</span>}
+                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{accountsMine.slideOn(NETWORK_NAMES[social.network])}</span>}
                         {videosFailing.some((failing) => failing.network === social.network) && (
                           <span className="mt-1 block" data-videos-failing>
-                            {POST_WORDS.failing(NETWORK_NAMES[social.network])}
+                            {accountsMine.failing(NETWORK_NAMES[social.network])}
                           </span>
                         )}
                       </p>
@@ -611,7 +651,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   )}
                   {heading?.current === social.id && (
                     <p className="mt-1 opacity-70" data-heading-now>
-                      {ACCOUNT_WORDS.isHeading}
+                      {accountsMine.accounts.isHeading}
                     </p>
                   )}
                   <div className="mt-2 flex gap-4">
@@ -619,14 +659,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <form action={pickHeading}>
                         <input type="hidden" name="id" value={social.id} />
                         <button type="submit" className={smallButton} data-use-as-heading>
-                          {ACCOUNT_WORDS.asHeading}
+                          {accountsMine.accounts.asHeading}
                         </button>
                       </form>
                     )}
                     <form action={removeSocial}>
                       <input type="hidden" name="id" value={social.id} />
                       <button type="submit" className="underline underline-offset-2">
-                        {ACCOUNT_WORDS.remove}
+                        {accountsMine.unlink}
                       </button>
                     </form>
                   </div>
@@ -634,73 +674,73 @@ export default async function HostPage(props: PageProps<"/host">) {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
+          <p className="mt-3 text-sm opacity-70">{accountsMine.accounts.onePer}</p>
         </section>
       )}
 
       {profile && intro && introShown && (
         <section id="intro" className="mt-10 scroll-mt-4" data-intro-part>
-          <h2 className="text-lg font-semibold">{INTRO_WORDS.title}</h2>
-          <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.about}</p>
+          <h2 className="text-lg font-semibold">{accountsMine.intro.title}</h2>
+          <p className="mt-2 text-sm opacity-70">{accountsMine.intro.about}</p>
           {!intro.channel ? (
             // A host with no YouTube channel, for example one with only Instagram or TikTok, is invited to connect one (the founder, 15 December 2026).
             <>
               <p className="mt-3 text-sm" data-intro-connect>
-                {INTRO_WORDS.connectFirst}
+                {accountsMine.intro.connectFirst}
               </p>
               {youtubeOn ? (
                 <form action={connectYouTube} className="mt-3">
                   <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                    {ACCOUNT_WORDS.connectYouTube}
+                    {accountsMine.connect(NETWORKS.youtube.label)}
                   </button>
                 </form>
               ) : (
                 <p className="mt-2 text-sm opacity-70" data-intro-connect-closed>
-                  {INTRO_WORDS.connectNotOpen}
+                  {accountsMine.intro.connectNotOpen}
                 </p>
               )}
             </>
           ) : !introOpen ? (
             <p className="mt-3 text-sm" data-intro-closed>
-              {INTRO_WORDS.notOpen}
+              {accountsMine.intro.notOpen}
             </p>
           ) : !intro.channel.hasNumber ? (
             // A channel from the days of a code in the bio: Connect holds no lasting number for it, so she signs in once.
             <>
               <p className="mt-3 text-sm" data-intro-sign-in>
-                {INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)}
+                {accountsMine.introOutcome("needs_sign_in", intro.channel.nameKey)}
               </p>
               {youtubeOn ? (
                 <form action={connectYouTube} className="mt-3">
                   <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                    {ACCOUNT_WORDS.connectYouTube}
+                    {accountsMine.connect(NETWORKS.youtube.label)}
                   </button>
                 </form>
               ) : (
-                <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.connectNotOpen}</p>
+                <p className="mt-2 text-sm opacity-70">{accountsMine.intro.connectNotOpen}</p>
               )}
             </>
           ) : (
             <form action={saveIntro} className="mt-3 text-sm" data-intro-form>
               <label className="block">
-                {INTRO_WORDS.linkLabel}
+                {accountsMine.intro.linkLabel}
                 <input type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
               </label>
-              <p className="mt-1 opacity-70">{INTRO_WORDS.linkHint}</p>
+              <p className="mt-1 opacity-70">{accountsMine.intro.linkHint}</p>
               <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                {INTRO_WORDS.save}
+                {accountsMine.save}
               </button>
             </form>
           )}
           {intro.videoKey && (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-intro-set>
-              <span>{INTRO_WORDS.isSet}</span>
+              <span>{accountsMine.intro.isSet}</span>
               <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
-                {INTRO_WORDS.seePage}
+                {accountsMine.intro.seePage}
               </Link>
               <form action={removeIntro}>
                 <button type="submit" className="underline underline-offset-2" data-intro-remove>
-                  {INTRO_WORDS.remove}
+                  {accountsMine.remove}
                 </button>
               </form>
             </div>
@@ -803,34 +843,33 @@ export default async function HostPage(props: PageProps<"/host">) {
       {projectsOn && <ProjectPart hostId={user.id} />}
 
       <section id="cancelling" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{HOSTING_WORDS.cancelTitle}</h2>
-        <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.cancelIntro}</p>
+        <h2 className="text-lg font-semibold">{mine.terms.cancelTitle}</h2>
+        <p className="mt-2 text-sm opacity-70">{mine.terms.cancelIntro}</p>
         <form action={saveCancelRule} className="mt-3 space-y-2">
           {FREE_CANCEL_CHOICES_MINUTES.map((minutes) => (
             <label key={minutes} className="flex items-center gap-2 text-sm">
               <input type="radio" name="freeCancelMinutes" value={minutes} defaultChecked={settings.freeCancelMinutes === minutes} />
-              {CANCEL_RULE_LABEL[minutes]}
+              {mine.cancelChoice(minutes)}
             </label>
           ))}
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            {HOSTING_WORDS.cancelSave}
+            {mine.said.cancelSave}
           </button>
         </form>
       </section>
 
       <section id="who-can-ask" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{HOSTING_WORDS.verifiedTitle}</h2>
+        <h2 className="text-lg font-semibold">{mine.said.verifiedTitle}</h2>
         <form action={saveVerifiedOnly} className="mt-3 space-y-2">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
-            <span>{HOSTING_WORDS.verifiedLabel}</span>
+            <span>{mine.said.verifiedLabel}</span>
           </label>
           <p className="text-sm opacity-70">
-            {HOSTING_WORDS.verifiedHint}
-            {profile?.pricePer15Cents === 0 ? HOSTING_WORDS.verifiedFree : ""}
+            {mine.verifiedHint(profile?.pricePer15Cents === 0)}
           </p>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            Save
+            {mine.smallSave}
           </button>
         </form>
       </section>

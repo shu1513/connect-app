@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { INTRO, introPlayerAddress, PLAYER_CANNOT_PLAY } from "@/lib/intro/rules";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import type { IntroVideoWords } from "@/lib/intro/intro-words";
+import { say } from "@/lib/home/say";
 
 /** The little of YouTube's own player script (its "IFrame Player API") that is used here. */
 type Player = { mute(): void; playVideo(): void; destroy(): void; getPlayerState(): number };
@@ -67,8 +68,12 @@ function playerScript(): Promise<PlayerScript> {
  *
  * Nothing is ever laid over YouTube's player: the picture and the button stand in its place only
  * while there is no player.
+ *
+ * `said`: its sentences in the reader's language, which the page hands in (the area "intro", and "Hosting" as the
+ * frame says it; plans/171, piece 3e).
  */
-export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: string; pictureSrc: string; name: string; own: boolean }) {
+export type IntroSaid = { words: Pick<IntroVideoWords, "ownCannotPlay" | "frameTitle" | "play">; hosting: string; language: string };
+export function IntroVideo({ videoKey, pictureSrc, name, own, said }: { videoKey: string; pictureSrc: string; name: string; own: boolean; said: IntroSaid }) {
   // "picture": the still picture with a play button. "auto": the player, started by the page without sound.
   // "pressed": the player, started by a press, with sound. "gone": YouTube said it cannot be played.
   const [mode, setMode] = useState<"picture" | "auto" | "pressed" | "gone">("picture");
@@ -176,9 +181,9 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
   if (mode === "gone") {
     return own ? (
       <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-intro-video="cannot-play">
-        {INTRO_WORDS.ownCannotPlay}{" "}
+        {said.words.ownCannotPlay}{" "}
         <Link href="/host#intro" className="underline underline-offset-2">
-          {INTRO_WORDS.toHosting}
+          {said.hosting}
         </Link>
       </p>
     ) : null;
@@ -196,7 +201,7 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
             key={mode}
             ref={frame}
             src={player}
-            title={INTRO_WORDS.frameTitle(name)}
+            title={say(said.words.frameTitle, { name }, said.language)}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
             // The player asks to be told which site shows it, and no more than the site's own address is told.
@@ -204,7 +209,7 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
             className="absolute inset-0 h-full w-full border-0"
           />
         ) : (
-          <button type="button" onClick={() => setMode("pressed")} aria-label={INTRO_WORDS.play(name)} className="absolute inset-0 h-full w-full cursor-pointer" data-intro-play>
+          <button type="button" onClick={() => setMode("pressed")} aria-label={say(said.words.play, { name }, said.language)} className="absolute inset-0 h-full w-full cursor-pointer" data-intro-play>
             {!noPicture && (
               // eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own
               <img

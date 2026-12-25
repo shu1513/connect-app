@@ -82,6 +82,17 @@ import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
 import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
 import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
+import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
+import { HOST_TERMS } from "@/lib/profiles/host-terms-words";
+import { HOSTING_REFUSALS } from "@/lib/profiles/hosting-refusals";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { HOST_PROFILE_TERMS } from "@/lib/profiles/host-profile-terms";
+import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
+import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
+import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
+import { VIDEO_WORDS } from "@/lib/posts/video-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -222,6 +233,28 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** The frame of "Hosting": the head of the website's page with its links, "Getting started" with its steps, what applying answers with, and the rows of the apps' Hosting screen (piece 3c). "My host profile" with where a profile stands, the profile form, the two rules, her accounts and her photo are not in it. The phone apps say it too. */
+  hosting: HOSTING_FRAME_WORDS,
+  /** What a host agrees to and states when she applies or answers the box at the top of her Hosting page: the tick beside the Host Agreement, "business or private", the box for a new version (piece 3c). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-terms": HOST_TERMS,
+  /** What applying to host and that box are refused with, and the two refusals every step of the Hosting page shares: no host profile yet, an account that cannot act (piece 3c). Only the server says it. */
+  "hosting-refusals": HOSTING_REFUSALS,
+  /** "My host profile" on the Hosting page, with "Save rule" and "Who can ask me for a call": where her page stands, "Based in", the profile's form, hiding her page, what each step answers with (piece 3d). The phone apps say it too. */
+  "host-profile": HOST_PROFILE_WORDS,
+  /** What a host agrees to by saving a cancelling rule or a price: what a customer who cancels late pays her, and the lowest price for a host whose price was zero (piece 3d). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-profile-terms": HOST_PROFILE_TERMS,
+  /** What the server refuses with when a host saves her profile, her price, her cancelling rule or who can ask her, or types a handle (piece 3d). Only the server says it. */
+  "host-profile-refusals": HOST_PROFILE_REFUSALS,
+  /** "My social media accounts": the list of a person's connected accounts and its buttons, "Connect my Instagram", and what they are told when they come back from the network's sign-in (piece 3e). The small word "Unlink" is the Account page's. The phone apps say it too. */
+  accounts: ACCOUNTS_WORDS,
+  /** What a person reads under each button before they connect an account: what the other company's screen will ask, and what we read (piece 3e). They go ahead on it, so it is an area of its own that a round of translating can leave out. Only the server says it. */
+  "accounts-terms": ACCOUNTS_TERMS,
+  /** What the server refuses with when an account is connected, taken away or picked as a heading (piece 3e). Only the server says it. */
+  "accounts-refusals": ACCOUNTS_REFUSALS,
+  /** A host's intro video: the part on her Hosting page, what "Save" and "Remove" answer, and the video's words on her public page (piece 3e). What the founder reads about it stays English. Only the server says it. */
+  intro: INTRO_VIDEO_WORDS,
+  /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
+  videos: VIDEO_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

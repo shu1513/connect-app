@@ -7,13 +7,11 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { isHosting } from "@/lib/hosting-rules";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
-
-/** Said when a step's answer cannot be read: it may have been done or not. */
-const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now.";
 
 /**
  * A host's social media accounts (plans/45-phone-apps/14-becoming-a-host.md, second piece; plans/106-sign-in-only.md):
@@ -23,10 +21,17 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  *
  * An account is connected by signing in at its network. That is done on the website for now: the server says so
  * for each network that can be connected.
+ *
+ * The few sentences the app says by itself are in the reader's language (the area "accounts", and the app's own
+ * "Not now"; plans/171, piece 3e).
  */
 export default function HostAccountsScreen() {
   const { refresh: askOpening } = useOpening();
   const colors = useColors();
+  const own = useWords("accounts");
+  const notNow = useWords("app").notNow;
+  /** Said when a step's answer cannot be read: it may have been done or not. */
+  const NOT_KNOWN = own.notKnown;
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -79,9 +84,9 @@ export default function HostAccountsScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>My social media accounts</Title>
+        <Title>{own.title}</Title>
         {said ? <Notice>{said}</Notice> : null}
-        {page ? <Words>You can connect an account once you have applied to host.</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
+        {page ? <Words>{own.applyFirst}</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );
   }
@@ -92,7 +97,7 @@ export default function HostAccountsScreen() {
   // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
     askAt(one.ask ?? `${one.remove}?`, one.name, [
-      { text: "Not now", style: "cancel" },
+      { text: notNow, style: "cancel" },
       { text: one.remove, style: "destructive", onPress: () => void step(`remove:${one.id}`, `/api/app/hosting/accounts/${one.id}/remove`, {}) },
     ]);
 
@@ -147,8 +152,9 @@ export default function HostAccountsScreen() {
             </View>
           ) : null}
           {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}
-          {/* "Unlink" as small underlined words, not a button: taking away is the quiet thing in her account's box. */}
-          <QuietLink label={one.remove} says={`${one.remove} ${one.name}`} busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
+          {/* "Unlink" as small underlined words, not a button: taking away is the quiet thing in her account's box.
+              (A server from before plans/171, piece 3e, sends no whole sentence for a screen reader: the word is put before the name then.) */}
+          <QuietLink label={one.remove} says={one.removeSays ?? `${one.remove} ${one.name}`} busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>
       ))}
 

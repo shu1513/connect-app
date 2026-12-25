@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { slideWords } from "@/lib/posts/words";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords, type StartFacts } from "./hosting-words";
+import { ACCOUNT_WORDS, COUNTRY_WORDS, countryChanged, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, type StartFacts } from "./hosting-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
@@ -12,38 +12,23 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.startIntro).toBe("People can ask you for a call once these steps are done.");
     expect(HOSTING_WORDS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
-    expect(HOSTING_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
-    expect(HOSTING_WORDS.countryHint).toBe(
-      "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
-    );
-    expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $1)");
-    expect(HOSTING_WORDS.freeNoMore).toContain("to at least $1 per 15 minutes.");
+    // (Her profile's form, where her page stands, the cancelling rule and "Who can ask me for a call": ./host-profile-words.test.ts, plans/171, piece 3d.)
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
     // plans/82-id-check-before-the-first-call.md: the page waits for the proven account only; the identity check comes before the first call.
-    expect(HOSTING_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
     expect(HOSTING_WORDS.applyIntro).toBe(`Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`);
-    expect(HOSTING_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
     expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
     // The founder, 9 December 2026 (plans/106-sign-in-only.md): an account is connected by signing in only, and X is not offered.
     // The paragraph over the buttons and the hint under the name are gone (the founder, 21 December 2026: less to read).
     expect(Object.keys(ACCOUNT_WORDS)).not.toContain("intro");
     expect(Object.keys(HOSTING_WORDS)).not.toContain("displayNameHint");
-    for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) expect(words).not.toMatch(/social media account| X\b/);
-    for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.declined, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) {
+    for (const words of [HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) expect(words).not.toMatch(/social media account| X\b/);
+    for (const words of [HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) {
       expect(words).not.toMatch(/for approval|look(ed)? at (it )?again|we (can )?approve|waiting for approval/i);
     }
-    expect(HOSTING_WORDS.nowHidden).toBe("Your profile is now hidden. Calls already booked still happen.");
-    expect(HOSTING_WORDS.cancelRuleSaved).toBe("Your cancelling rule was saved. It applies to calls created from now on.");
-    expect(HOSTING_WORDS.verifiedOn).toBe("Saved. From now on, only people who have confirmed their ID can ask you for a call.");
-    expect(topPriceWords("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");
   });
 
   // plans/83-a-host-changes-her-country.md, part 1: no sentence says any more that the country can never be changed.
   it("says that a host can change her country herself until her first request or booking", () => {
-    for (const words of [HOSTING_WORDS.countryHint, HOSTING_WORDS.handleForGood]) {
-      expect(words).toContain("ntil your first request or booking");
-      expect(words).toContain("after that a change needs a new payout account at Stripe");
-    }
     expect(countryChanged("Canada", false)).toBe("Your country is now Canada.");
     // (The phone app has no "below": its payout setup is a step of "Getting started".)
     expect(countryChanged("Canada", true, "app")).toBe('Your country is now Canada. Your payout setup starts again for it, under "Getting started".');
@@ -129,7 +114,7 @@ describe("a host's social media accounts, as the website and the app both say th
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("elsewhere: [],");
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
     expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
-    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.introApp");
+    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("say(said.introApp, { app: APP_NAME }, mine.language)");
   });
 
   it("the videos slide of a channel from the days of the code names the button only while the sign-in is set up", () => {
@@ -141,12 +126,12 @@ describe("a host's social media accounts, as the website and the app both say th
   it("tell a host with a personal Instagram account how to switch, under the button", () => {
     expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
     expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{ACCOUNT_WORDS.instagramKind}");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{accountsMine.terms.instagramKind}");
   });
 
   it("the website's section has the three buttons and no form for a name", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{ACCOUNT_WORDS.none}"]) expect(page).toContain(piece);
+    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{accountsMine.accounts.none}"]) expect(page).toContain(piece);
     for (const piece of ["addSocial", "socialReady", 'name="name"', "codeExpiresAt"]) expect(page).not.toContain(piece);
   });
 

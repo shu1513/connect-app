@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BOOKING_WORDS } from "./booking-words";
 import { HOST_WORDS, askTitleSaid, lengthChoiceSaid, notTakingSaid } from "./host-words";
 import { say } from "./say";
 import { sentenceParts } from "./sentence-parts";
@@ -76,11 +77,15 @@ describe("what a host's page says to someone who looks at it (plans/171, piece 2
       nowLength: "Length",
       noTimes: "There are no open times for this length right now. Please look again later.",
       confirmLink: "Confirm mine",
-      confirmButton: "Confirm who I am",
       callLength: "Call length",
       notify: "Notify me when a time opens",
       report: "Report this page",
     });
+  });
+
+  it('the phone apps\' button to the ID check is the request box\'s word: "Confirm who I am" stands once', () => {
+    expect(BOOKING_WORDS.confirmId.button).toBe("Confirm who I am");
+    expect(HOST_WORDS).not.toHaveProperty("confirmButton");
   });
 
   it("never says that a call is free", () => {

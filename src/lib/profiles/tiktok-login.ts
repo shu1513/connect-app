@@ -12,10 +12,16 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
 import { hasBothScopes, readLoginNote, sameValue, TIKTOK_LOGIN_MINUTES, tiktokAccountFor, tiktokLoginUrl, writeLoginNote, type TikTokLookup, type TikTokSettings } from "./tiktok";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
-export const TIKTOK_OFF = "Connecting with TikTok is not switched on yet.";
-const NOT_FINISHED = "TikTok was not connected. Nothing was changed. Please try again.";
-const TRY_LATER = "We could not connect TikTok right now. Please try again later.";
+/** The network by its own name, which no language changes. */
+const NETWORK = "TikTok";
+/** In English, for the steps on a photo, which have not been moved yet (piece 3f), and for the check script. */
+export const TIKTOK_OFF = say(ACCOUNTS_WORDS.off, { network: NETWORK }, "en");
 
 /** Where to send the host, and the note to keep in their browser until they come back. */
 export function startTikTokLogin(input: { userId: string; now: Date; settings: TikTokSettings }): { url: string; note: string; maxAgeSeconds: number } {
@@ -52,14 +58,22 @@ export async function finishTikTokLogin(input: {
   quiet?: boolean;
   /** Only the check script passes this, to pretend TikTok's side. */
   accountFor?: TikTokLookup;
+  /**
+   * The reader's language (plans/171, piece 3e): the return page's own, which it works out as every page does. What
+   * is returned is said in it. English when left out, as the check scripts read it.
+   */
+  language?: Language;
 }): Promise<string> {
-  if (!input.settings) return TIKTOK_OFF;
+  const language = input.language ?? ENGLISH;
+  const said = words(language, "accounts");
+  const NOT_FINISHED = say(said.notConnected, { network: NETWORK }, language);
+  if (!input.settings) return say(said.off, { network: NETWORK }, language);
   const started = readLoginNote(input.note, input.settings.signingSecret, input.now);
   // The same person who started, with the value we gave them. This is what stops one person's
   // TikTok from being attached to another person's Connect account.
   if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
-  if (input.refused || !input.code) return "You did not connect TikTok. Nothing was changed.";
-  if (!hasBothScopes(input.scopes)) return "TikTok did not share your account's name with us. Nothing was changed. Please try again and leave both switches on at TikTok.";
+  if (input.refused || !input.code) return say(said.saidNo, { network: NETWORK }, language);
+  if (!hasBothScopes(input.scopes)) return said.nameNotShared;
 
   const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person || person.pausedAt || person.closedAt) return NOT_FINISHED;
@@ -69,7 +83,7 @@ export async function finishTikTokLogin(input: {
     // TikTok did not accept our own keys or the permissions we ask for: the founder's page says so.
     console.error(`[tiktok] sign-in not finished: our keys or permissions were refused (${found.reason})`);
     await noteRefusedSignIn(input.userId, "tiktok", input.now).catch(() => undefined);
-    return TRY_LATER;
+    return say(said.tryLater, { network: NETWORK }, language);
   }
   if (found.kind === "failed") {
     console.error(`[tiktok] sign-in not finished: ${found.reason}`);
@@ -77,9 +91,9 @@ export async function finishTikTokLogin(input: {
   }
   try {
     const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "tiktok", accountId: found.openId, username: found.username, now: input.now });
-    return input.quiet ? "" : `TikTok @${nameKey} is confirmed.`;
+    return input.quiet ? "" : say(said.nowConfirmed, { network: NETWORK, name: nameKey }, language);
   } catch (error) {
-    if (error instanceof ProfileError) return error.message;
+    if (error instanceof ProfileError) return refusalSaid(error, language);
     console.error("[tiktok] the confirmed account could not be saved");
     return NOT_FINISHED;
   }

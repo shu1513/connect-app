@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { chosenLanguages, HOST_LANGUAGES, languageNames, MAX_LANGUAGES, NO_LANGUAGE, TOO_MANY_LANGUAGES, UNKNOWN_LANGUAGE } from "./languages";
+import { chosenLanguages, HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "./languages";
+
+/** What a choice is refused with, in English: the refusal's own message (plans/171, piece 3d). Null for a choice that is taken. */
+const problemOf = (sent: readonly unknown[]): string | null => {
+  const chosen = chosenLanguages(sent);
+  return "problem" in chosen ? chosen.problem.message : null;
+};
+const NO_LANGUAGE = "Choose at least one language you can hold a call in.";
+const TOO_MANY_LANGUAGES = "Choose up to 5 languages.";
+const UNKNOWN_LANGUAGE = "Choose your languages from the list.";
 
 describe("the languages a host can choose", () => {
   it("is 51 languages, each code in small letters, no code and no name twice", () => {
@@ -20,7 +29,7 @@ describe("the languages a host can choose", () => {
 
 describe("what a host ticked", () => {
   it("is refused when nothing is chosen", () => {
-    expect(chosenLanguages([])).toEqual({ problem: NO_LANGUAGE });
+    expect(problemOf([])).toBe(NO_LANGUAGE);
   });
   it("takes one, and exactly the most allowed", () => {
     expect(chosenLanguages(["en"])).toEqual({ codes: ["en"] });
@@ -28,12 +37,12 @@ describe("what a host ticked", () => {
     expect(chosenLanguages(["en", "es", "fr", "de", "it"])).toEqual({ codes: ["en", "fr", "de", "it", "es"] });
   });
   it("is refused with one more than that", () => {
-    expect(chosenLanguages(["en", "es", "fr", "de", "it", "pt"])).toEqual({ problem: TOO_MANY_LANGUAGES });
+    expect(problemOf(["en", "es", "fr", "de", "it", "pt"])).toBe(TOO_MANY_LANGUAGES);
   });
   it("is refused whole when anything is not in the list, also beside good ones", () => {
     for (const bad of ["xx", "", "EN", " en", "English", "en,es", 7, null, undefined, {}, ["en"]]) {
-      expect(chosenLanguages([bad])).toEqual({ problem: UNKNOWN_LANGUAGE });
-      expect(chosenLanguages(["en", bad, "es"])).toEqual({ problem: UNKNOWN_LANGUAGE });
+      expect(problemOf([bad])).toBe(UNKNOWN_LANGUAGE);
+      expect(problemOf(["en", bad, "es"])).toBe(UNKNOWN_LANGUAGE);
     }
   });
   it("folds doubles, so the same language six times is one language", () => {

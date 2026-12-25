@@ -45,7 +45,7 @@ import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
 import { IntroVideo } from "@/components/intro-video";
 import { pagePosts, readAfter } from "@/lib/posts/rules";
-import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
+import { TEXT_WORDS } from "@/lib/posts/words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { resultLinesOf } from "@/lib/posts/result-counting";
 import { textPostsOnPage } from "@/lib/posts/text";
@@ -139,11 +139,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
   // What a visitor reads on her page, in the reader's language (plans/171, piece 2e): the page's own sentences, the
   // month calendar's, and the small words it shares with other pages. What other pieces of that plan own (following,
-  // a membership, her posts) and what only the website says (a project) is English still.
+  // a membership, a post she wrote) and what only the website says (a project) is English still.
   const language = await viewerLanguage();
   const said = words(language, "host-page");
   // "Call now", its price and "… is not available right now" (piece 2j): the same words the box it opens says.
   const callNow = nowSaid(language);
+  // Her intro video and her videos as posts (piece 3e). (Only the few sentences a card says go to the browser with it.)
+  const introWords = words(language, "intro");
+  const videoWords = words(language, "videos");
   const lengths = words(language, "lengths");
   const calendar = { language, times: words(language, "open-times"), zones: words(language, "zones") };
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/profiles/host-page.ts).
@@ -283,7 +286,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* Her introduction video (plans/136-host-intro-video.md): right under her photo, name and accounts, before
           everything else (the founder, 15 December 2026). It starts by itself, without sound. The picture's address
           carries the video's number only so that a browser does not show the picture of a video she has replaced. */}
-      {introVideo && <IntroVideo key={introVideo} videoKey={introVideo} pictureSrc={`/h/${profile.handle}/intro-picture?v=${introVideo}`} name={profile.displayName} own={viewer?.id === profile.userId} />}
+      {introVideo && <IntroVideo key={introVideo} videoKey={introVideo} pictureSrc={`/h/${profile.handle}/intro-picture?v=${introVideo}`} name={profile.displayName} own={viewer?.id === profile.userId} said={{ words: { ownCannotPlay: introWords.ownCannotPlay, frameTitle: introWords.frameTitle, play: introWords.play }, hosting: words(language, "frame").hosting, language }} />}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3">
@@ -575,7 +578,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* For her the section is drawn also when it is empty: the line she writes a post in stands in it (plans/144). */}
       {(posts.length > 0 || texts.box) && (
         <section id="videos" className={`${warm.card} mt-6 scroll-mt-4`} data-videos>
-          <h2 className="text-lg font-semibold">{POST_WORDS.title(profile.displayName)}</h2>
+          <h2 className="text-lg font-semibold">{say(videoWords.title, { name: profile.displayName }, language)}</h2>
           {/* Only she is handed the line to write in. Without the ID check it is closed, with the sentence and the way to the check
               under it, as "Available now" is; so it is while her posting is stopped, with that sentence. */}
           {texts.box && (
@@ -593,8 +596,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </WritePost>
           )}
           {/* The cookie line is said only where a video is in the list. */}
-          {networksShown.length > 0 && <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>{networksShown.map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}</p>}
-          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} results={postNumbers} setHidden={setVideoHidden} removeText={deletePostAction} />}
+          {networksShown.length > 0 && <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>{networksShown.map((network) => say(videoWords.cookies, { network }, language)).join(" ")}</p>}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} results={postNumbers} setHidden={setVideoHidden} removeText={deletePostAction} said={{ words: { more: videoWords.more, report: videoWords.report, hide: videoWords.hide, showAgain: videoWords.showAgain, hiddenNote: videoWords.hiddenNote, play: videoWords.play }, language }} />}
         </section>
       )}
 

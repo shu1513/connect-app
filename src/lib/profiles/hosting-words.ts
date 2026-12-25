@@ -2,7 +2,8 @@
  * The words of the Hosting page that the website and the phone app both say
  * (plans/45-phone-apps/14-becoming-a-host.md, section 3 of the code-level plan): the list
  * "Getting started", the box at the top for a host who still owes an answer, "business or
- * private", where a profile stands, and the sentence each step answers with.
+ * private", and the sentence applying answers with. (Where a profile stands, the profile's form and the two rules
+ * are in src/lib/home/host-profile-words.ts since plans/171, piece 3d.)
  *
  * One file, so that the two can never drift apart. Plain words with no database, pinned by a
  * test. Nothing here is about a project, a contribution, a diary or a tip.
@@ -10,87 +11,63 @@
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
-import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
+import { HOSTING_FRAME_WORDS, startPlan, withoutStretches, type StartFacts, type StartKey } from "@/lib/home/hosting-frame-words";
+import { FOLLOWING_WORDS } from "@/lib/home/following-words";
+import { partsOf, say } from "@/lib/home/say";
+import { HOST_TERMS, hostBoxSaid } from "./host-terms-words";
+import { ACCOUNT_WORDS as ACCOUNT_PAGE_WORDS } from "@/lib/account/account-words";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { ACCOUNTS_TERMS } from "./accounts-terms";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
 
-/** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. */
-const LOWEST = `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS / 100 : (MIN_PRICE_PER_15_CENTS / 100).toFixed(2)}`;
+/**
+ * The frame of the page, "Getting started", applying and what a host agrees to are said in the reader's language
+ * since plans/171, piece 3c: their sentences stand in the areas "hosting" (src/lib/home/hosting-frame-words.ts)
+ * and "host-terms" (./host-terms-words.ts). The entries marked "English copy" below are those sentences in
+ * English, with the site's name filled in, for the check scripts, the tests, and the pieces of this page that are
+ * not moved yet. No screen reads them any more.
+ */
+const FRAME = HOSTING_FRAME_WORDS;
+const english = (sentence: string) => say(sentence, { app: APP_NAME }, "en");
 
 export const HOSTING_WORDS = {
-  startTitle: "Getting started",
-  // One sentence (the founder, 24 December 2026): the ID check's own line in the list says when it is needed.
-  startIntro: "People can ask you for a call once these steps are done.",
+  // English copies (the area "hosting").
+  startTitle: FRAME.startTitle,
+  startIntro: FRAME.startIntro,
 
-  // "Business or private" (plans/46, decision 10).
-  sellerQuestion: "Do you offer calls as a business, or as a private person?",
-  sellerPrivate: "As a private person",
-  sellerBusiness: "As a business (it is part of your work or trade, or you do it regularly to earn money)",
-  sellerHint: "People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.",
+  // "Business or private" (plans/46, decision 10). English copies (the area "host-terms").
+  sellerQuestion: HOST_TERMS.sellerQuestion,
+  sellerPrivate: HOST_TERMS.sellerPrivate,
+  sellerBusiness: HOST_TERMS.sellerBusiness,
+  sellerHint: HOST_TERMS.sellerHint,
 
   // The forms.
-  applyIntro: `Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`,
-  /**
-   * Added to the sentence above for someone who connected an account as a customer, for their photo
-   * (plans/129-customers-connect-accounts.md): until now it was shown to nobody, and a host's accounts are public.
-   */
-  applyConnected: "The accounts you have connected and your photo will be shown on your page.",
-  handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
-  countryHint:
-    "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
-  languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
-  priceLabel: `Price per 15 minutes, in US dollars (at least ${LOWEST})`,
-  freeNoMore: `You can no longer set a price of zero. Saving this form sets your price for new requests to at least ${LOWEST} per 15 minutes. Requests and calls already made keep their price.`,
-  hide: "Hide my profile (calls already booked still happen)",
-  stopHiding: "Stop hiding my profile",
-
-  // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
-  // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
-  declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
-  suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
-  approvedHidden: "Your page is ready, but hidden by you. Nobody can find it.",
-  approvedPublic: "Your page is public:",
+  // English copies (the area "hosting").
+  applyIntro: english(FRAME.applyIntro),
+  applyConnected: FRAME.applyConnected,
 
   // What each step answers with.
-  applied: "Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
-  /** In place of the sentence above for someone who had connected an account before: their page is live already. */
-  appliedLive: "Your host profile is saved.",
-  saved: "Your host profile was saved.",
-  boxSaved: "Thank you. That is saved.",
-  nowHidden: "Your profile is now hidden. Calls already booked still happen.",
-  nowShown: "Your profile is no longer hidden.",
-  cancelRuleChoose: "Choose one of the listed cancelling rules.",
-  cancelRuleSaved: "Your cancelling rule was saved. It applies to calls created from now on.",
-  verifiedOn: "Saved. From now on, only people who have confirmed their ID can ask you for a call.",
-  verifiedOff: "Saved. Anyone can ask you for a call again.",
-  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
+  // English copies (the area "hosting").
+  applied: FRAME.applied,
+  appliedLive: FRAME.appliedLive,
+  // An English copy (the area "hosting").
+  boxSaved: FRAME.boxSaved,
+  // An English copy of the Following page's word (the area "following"), for the steps of this page that are not moved yet.
+  wentWrong: FOLLOWING_WORDS.wentWrong,
 
-  // The two rules a host sets.
-  // Short (the founder, 21 December 2026). What a late cancelling costs the customer stays: she chooses a money rule here.
-  cancelTitle: "Customers can cancel for free",
-  cancelIntro: "After that they pay the full booked price. You can refund them.",
-  cancelSave: "Save rule",
-  verifiedTitle: "Who can ask me for a call",
-  verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
-  verifiedHint: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.",
-  verifiedFree: " Your calls are free, so everyone who asks already has to confirm their ID.",
-  paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.",
+  // An English copy (the area "hosting"), as the phone apps say it: without the website's link.
+  paused: withoutStretches(FRAME.paused, ["why"]),
 
   // Said by the phone app only (plans/45-phone-apps/14-becoming-a-host.md).
-  /** In place of what a person at Connect typed when a profile was declined or suspended (decision 6a). */
-  reasonElsewhere: "The reason is in the email we sent you, and on the website.",
-  /** For a step whose screen the app does not have yet. */
-  onWebsite: `This is done on ${APP_NAME}'s website for now, under "Hosting".`,
-  payoutsLastKnown: `This shows what ${APP_NAME} last knew about your payout account.`,
-  agreementTick: "I have read and accept the",
+  // English copies (the area "hosting").
+  onWebsite: english(FRAME.onWebsite),
+  payoutsLastKnown: english(FRAME.payoutsLastKnown),
   /**
-   * Under the list of countries of someone who was given a guess (country-guess.ts). True whatever she chooses
-   * afterwards: the website keeps it there, the app takes it away once she has chosen another country.
+   * The beginning of the sentence beside the tick, for copies of the phone app from before plans/171, piece 3c,
+   * which put the documents' names after it themselves. A copy since then is sent the whole sentence
+   * (`HOST_TERMS.tickOne`).
    */
-  countryGuessed: "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in.",
-  handleForGood: "Your handle cannot be changed later. Your country can be changed at once only until your first request or booking; after that a change needs a new payout account at Stripe.",
-  // What the website's form itself will not let a person send.
-  handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",
-  needsYesOrNo: "Something was missing. Nothing was changed. Please try again.",
+  agreementTick: "I have read and accept the",
 } as const;
 
 /**
@@ -98,7 +75,6 @@ export const HOSTING_WORDS = {
  * (plans/83-a-host-changes-her-country.md, part 1). On the website and, through the app's door, in the phone apps.
  */
 export const COUNTRY_WORDS = {
-  basedIn: "Based in:",
   open: "Change my country",
   hint: `You can change this at once because you have not been paid through ${APP_NAME} yet. If you have started payout setup, it starts again from the beginning for the new country.`,
   label: "The country I am based in",
@@ -178,144 +154,75 @@ export const moveSwitched = (to: string, across?: { from: string; fromWay: "conn
 export const earlierAccountWords = (country: string) =>
   `Your earlier payout account (${country}) stays open. Money you collected before your move is paid to its bank, and a refund after collecting is taken back from it.`;
 
-/** The cancelling rule's choices, in words. */
-export const CANCEL_RULE_LABEL: Record<number, string> = {
-  0: "Any time before the start (our default)",
-  60: "Until 1 hour before the start",
-  720: "Until 12 hours before the start",
-  1440: "Until 24 hours before the start",
-};
-
-/** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
-export const topPriceWords = (amount: string) => `Your price can be up to ${amount} per 15 minutes.`;
-
 /**
- * The box at the top of the Hosting page, for a host who must still accept the Host Agreement or
- * say "business or private". The words follow what is missing: a host who has said business or
- * private is only asked for the agreement, as "a new version" if she accepted an earlier one, and
- * as the one thing missing if not.
- *
- * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
- * with the same tick (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
+ * The box at the top of the Hosting page, in English: see `hostBoxSaid` (./host-terms-words.ts), which says it in
+ * the reader's language. For the check scripts and the tests.
  */
 export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }): { title: string; text: string } {
-  if (owed.notice === "only") return { title: "The Identity Check Notice has a new version", text: `${HOST_BOX_NOTICE} Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.` };
-  const words = hostBoxWordsWithoutNotice(owed);
-  return owed.notice === "also" ? { title: words.title, text: `${words.text} The Identity Check Notice has a new version too. ${HOST_BOX_NOTICE} The one tick below accepts both.` } : words;
-}
-/** What is new in the notice, for a host who passed the check before it. */
-export const HOST_BOX_NOTICE = "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls.";
-function hostBoxWordsWithoutNotice(owed: { agreementOnly: boolean; acceptedBefore: boolean }): { title: string; text: string } {
-  if (!owed.agreementOnly) return { title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below.` };
-  return owed.acceptedBefore
-    ? { title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." }
-    : { title: "One thing we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here.` };
+  return hostBoxSaid(owed, HOST_TERMS, APP_NAME, "en");
 }
 
-/** What "Getting started" is worked out from. All of it is already stored. */
-export type StartFacts = {
-  /** null: no profile yet. */
-  status: string | null;
-  identityPassed: boolean;
-  /**
-   * One account is confirmed: an Instagram, TikTok or YouTube account, by signing in there (`countsForLive` in profiles.ts).
-   */
-  proven: boolean;
-  /** Her account is paused: the one thing besides the proven account that keeps a page from going live. */
-  paused?: boolean;
-  /** Her ID check gave an age under 18 and she has not passed one: her page is not shown. */
-  underage?: boolean;
-  /** Her price is above zero, so she needs a payout account. */
-  paid: boolean;
-  payoutsReady: boolean;
-  hasHours: boolean;
-};
+export type { StartFacts };
 
 /** Which step a line is, for whoever draws it: the website links to its own places, the app to its screens. */
-export type StartStep = { key: "profile" | "identity" | "account" | "approval" | "payouts" | "calendar"; done: boolean; text: string; note?: string; go?: string };
+export type StartStep = { key: StartKey; done: boolean; text: string; note?: string; go?: string };
 
 /**
- * "Getting started": what a new host has to do before her first call, in order.
- *
- * No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): it goes live once one account is
- * proven, and the third line says so. Its key stays "approval", which the phone app already knows. The identity
- * check comes after that (plans/82-id-check-before-the-first-call.md): her page may be live and people may ask
- * her before it, and she needs it to accept a call.
+ * "Getting started" in English, each step cut into its sentence, the line under it and its link's words: see
+ * `startPlan` and `startReadings` (src/lib/home/hosting-frame-words.ts), which the website's page and the phone
+ * apps' door read in the reader's language. For the check scripts, the tests, and what copies of the phone app
+ * from before plans/171, piece 3c, put a number in front of themselves.
  */
 export function gettingStarted(facts: StartFacts): StartStep[] {
-  const has = facts.status !== null;
-  const approvalNote = !has
-    ? "This happens by itself after steps 1 and 2."
-    : facts.status === "pending"
-      ? facts.underage
-        ? "Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong."
-        : facts.proven
-        ? facts.paused
-          ? "Step 2 is done. Your page goes live when your account is no longer paused."
-          : "Step 2 is done. If your page is not live in a few minutes, contact support."
-        : "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."
-      : facts.status === "declined"
-        ? "Your page was not approved. Contact support if you think this is a mistake."
-        : facts.status === "suspended"
-          ? "Your page is suspended. Contact support if you think this is a mistake."
-          : undefined;
-  return [
-    { key: "profile", done: has, text: "Fill in your profile.", go: "My host profile" },
-    { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "My social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
-    { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
-    { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." },
-    ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
-    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Available hours" },
-  ];
+  return startPlan(facts, FRAME.steps).map(({ key, done, sentences, note }) => {
+    const go = partsOf(sentences.toDo).flatMap((part) => (typeof part !== "string" && part.mark === "go" ? [part.text] : []))[0];
+    return { key, done, text: withoutStretches(sentences.done, ["sr"]).replace("{n}. ", ""), ...(go === undefined ? {} : { go }), ...(note === undefined ? {} : { note }) };
+  });
 }
 
 /**
  * A host's social media accounts (plans/106-sign-in-only.md): an account is connected by signing in at its network,
- * and in no other way. These are the sentences of the website's section and of the app's screen.
+ * and in no other way.
+ *
+ * The sentences themselves stand in the areas "accounts" and "accounts-terms" now (src/lib/home/accounts-words.ts,
+ * ./accounts-terms.ts; plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3e), and every screen reads
+ * them there, in the reader's language. This is the same list in English, word for word, under the names it had:
+ * the check scripts read it, and so does what has not been moved yet.
  */
 export const ACCOUNT_WORDS = {
-  title: "My social media accounts",
+  title: ACCOUNTS_WORDS.title,
   /** Said in place of the buttons while none of the three sign-ins is set up. */
-  none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
-  /**
-   * The one line of the phone apps' screen, where there is no button: connecting is done on the website. (It was the
-   * whole paragraph above with four more lines under it; the founder, 16 December 2026: "this is way too much text".)
-   */
-  introApp: `You connect an account on ${APP_NAME}'s website, under "Hosting".`,
-  confirmed: "Confirmed. It is shown on your page.",
-  /** A YouTube channel with no public video (plans/136-host-intro-video.md, rule 12). It still counts for her page being live. */
-  confirmedNotShown: "Confirmed. Shown on your page once the channel has a public video.",
-  /** What an older phone app shows on its card for adding an account, which no longer adds one. */
-  onWebsiteOnly: `An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`,
-  /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
-  confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
+  none: ACCOUNTS_WORDS.none,
+  /** The one line of the phone apps' screen, where there is no button: connecting is done on the website. */
+  introApp: say(ACCOUNTS_WORDS.introApp, { app: APP_NAME }, "en"),
+  confirmed: ACCOUNTS_WORDS.confirmed,
+  confirmedNotShown: ACCOUNTS_WORDS.confirmedNotShown,
+  onWebsiteOnly: say(ACCOUNTS_WORDS.onWebsiteOnly, { app: APP_NAME }, "en"),
+  confirmedByHand: ACCOUNTS_WORDS.confirmedByHand,
   /**
    * The button that takes a connected account away again, for a host and for anyone else
    * (plans/137-disconnect-an-account.md). "Unlink" is the founder's word (16 December 2026); it read "Disconnect"
-   * for a few hours, and "Remove" before. (The key keeps its old name: the apps look for it.)
+   * for a few hours, and "Remove" before. (The key keeps its old name: the apps look for it.) The word itself is
+   * the Account page's, which says it beside a connected calendar: a sentence stands once.
    */
-  remove: "Unlink",
+  remove: ACCOUNT_PAGE_WORDS.calendarUnlink,
   /** What the phone app asks before it does so, naming the network: "Unlink Instagram?". */
-  disconnectAsk: (network: string) => `Unlink ${network}?`,
-  /** Said to someone with no host profile whose photo came from the account that is now gone (plans/29). */
-  photoWentToo: "Your photo came from that account, so it was removed too.",
-  /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
-  asHeading: "Use as my heading",
-  isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
-  headingChanged: "Done. That account is now your heading.",
-  onePer: "Connecting another account of the same network replaces the old one.",
-  removed: "That account is no longer on your profile.",
+  disconnectAsk: (network: string) => say(ACCOUNTS_WORDS.unlinkAsk, { network }, "en"),
+  photoWentToo: ACCOUNTS_WORDS.photoWentToo,
+  asHeading: ACCOUNTS_WORDS.asHeading,
+  isHeading: ACCOUNTS_WORDS.isHeading,
+  headingChanged: ACCOUNTS_WORDS.headingChanged,
+  onePer: ACCOUNTS_WORDS.onePer,
+  removed: ACCOUNTS_WORDS.removed,
   /** The website's three buttons, and the lines under each. */
-  connectYouTube: "Connect my YouTube",
-  connectYouTubeWords:
-    `You sign in at Google and allow ${APP_NAME} to see your YouTube account, and your channel is confirmed at once. Google's screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.`,
-  connectTikTok: "Connect my TikTok",
-  connectTikTokWords: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
-  connectInstagram: "Connect my Instagram",
-  connectInstagramWords:
-    "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
-  /** Meta's rule, and the way round it: said under the Instagram button, on the website. */
-  instagramKind:
-    "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
-  needsProfile: "You do not have a host profile yet.",
+  connectYouTube: say(ACCOUNTS_WORDS.connect, { network: "YouTube" }, "en"),
+  connectYouTubeWords: say(ACCOUNTS_TERMS.youtube, { app: APP_NAME }, "en"),
+  connectTikTok: say(ACCOUNTS_WORDS.connect, { network: "TikTok" }, "en"),
+  connectTikTokWords: ACCOUNTS_TERMS.tiktok,
+  connectInstagram: say(ACCOUNTS_WORDS.connect, { network: "Instagram" }, "en"),
+  connectInstagramWords: ACCOUNTS_TERMS.instagram,
+  instagramKind: ACCOUNTS_TERMS.instagramKind,
+  // Not about her accounts: a step that needs a host profile refuses with it (changing her country, starting a
+  // move). An English copy of the sentence every step of the Hosting page shares (the area "hosting-refusals").
+  needsProfile: HOSTING_REFUSALS.noProfile,
 } as const;

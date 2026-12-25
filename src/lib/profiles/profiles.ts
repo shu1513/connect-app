@@ -12,7 +12,7 @@ import { cleanUpEndedMemberships, endMembershipsOf } from "@/lib/membership/stat
 import { hostPriceProblem, MAX_PRICE_PER_15_CENTS, topPriceOf, topPriceProblem } from "@/lib/payments/pricing";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { identityState } from "@/lib/safety/identity";
-import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, type Shown } from "@/legal/accept";
+import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, STALE_AGREEMENTS, type Shown } from "@/legal/accept";
 import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
@@ -26,12 +26,15 @@ import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothe
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
+import { ACCOUNTS_REFUSALS } from "./accounts-refusals";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 
 /**
  * A problem the person can fix. Its message is safe to show them.
@@ -50,9 +53,9 @@ export const NAME_MAX = 50;
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.`;
+export const LAST_CONFIRMED_ACCOUNT = ACCOUNTS_REFUSALS.lastConfirmed;
 /** An account belongs to one person, host or customer (plans/129-customers-connect-accounts.md, rule 3). */
-const TAKEN_BY_ANOTHER = "That account is already confirmed for another person. If it is yours, write to us.";
+const TAKEN_BY_ANOTHER = ACCOUNTS_REFUSALS.takenByAnother;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
@@ -105,7 +108,7 @@ function isTaken(error: unknown): boolean {
 }
 
 /** Said to a host who typed "@" into her display name. */
-export const NAME_NO_AT = 'Your display name cannot contain "@". Your social media accounts are shown with it once you connect them.';
+export const NAME_NO_AT = HOST_PROFILE_REFUSALS.nameNoAt;
 
 function cleanText(typed: string): string {
   // No control, invisible or line-breaking characters; single spaces.
@@ -117,22 +120,22 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   const displayName = cleanText(input.displayName);
   const about = cleanText(input.about);
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
-    throw new ProfileError(`Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.`);
+    throw new ProfileError(HOST_PROFILE_REFUSALS.nameLength, { min: NAME_MIN, max: NAME_MAX });
   }
   // Her name is the big line wherever she is shown, with her confirmed account under it ("YouTube @mayacooks"). A name
   // typed as "@mayacooks" would read like an account that nobody confirmed (15 December 2026).
   // (Read in its plain form too: a wide "＠" from a phone keyboard, or a small "﹫", looks the same.)
   if (displayName.normalize("NFKC").includes("@")) throw new ProfileError(NAME_NO_AT);
-  if (about.length > ABOUT_MAX) throw new ProfileError(`The "about" text can be up to ${ABOUT_MAX} characters.`);
+  if (about.length > ABOUT_MAX) throw new ProfileError(HOST_PROFILE_REFUSALS.aboutLength, { max: ABOUT_MAX });
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
-  if (problem) throw new ProfileError(problem);
+  if (problem) throw new ProfileError(problem.sentence, problem.values);
   return { displayName, about, pricePer15Cents: input.pricePer15Cents };
 }
 
 /** The languages a host ticked, as they are saved (languages.ts): one to five, all from the list. Never guessed, never trimmed. */
 function checkedLanguages(sent: readonly string[]): string[] {
   const chosen = chosenLanguages(sent);
-  if ("problem" in chosen) throw new ProfileError(chosen.problem);
+  if ("problem" in chosen) throw new ProfileError(chosen.problem.sentence, chosen.problem.values);
   return chosen.codes;
 }
 
@@ -140,10 +143,9 @@ function checkedLanguages(sent: readonly string[]): string[] {
 export const SELLER_KINDS = ["business", "private"] as const;
 export type SellerKind = (typeof SELLER_KINDS)[number];
 export const SELLER_KIND_WORDS: Record<SellerKind, string> = { business: "as a business", private: "as a private person, not as a business" };
-const NO_SELLER_KIND = "Please say whether you offer calls as a business or as a private person.";
 
 function checkedSellerKind(sent: unknown): SellerKind {
-  if (sent !== "business" && sent !== "private") throw new ProfileError(NO_SELLER_KIND);
+  if (sent !== "business" && sent !== "private") throw new ProfileError(HOSTING_REFUSALS.sellerKind);
   return sent;
 }
 
@@ -155,7 +157,7 @@ export function sellerKindOf(profile: { sellerKind: string | null }): SellerKind
 /** Reads the person with their line locked and refuses a closed or paused account. For steps that write for a host. */
 export async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
   const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
-  if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError("Your account cannot do this at the moment.");
+  if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError(HOSTING_REFUSALS.accountCannot);
 }
 
 /**
@@ -201,19 +203,19 @@ export async function createHostProfile(
 ): Promise<{ live: boolean }> {
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
   const details = { ...checkedDetails(input, MAX_PRICE_PER_15_CENTS), languages: checkedLanguages(input.languages) };
-  if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
+  if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
   const handle = tidyHandle(input.handle);
   const problem = handleProblem(handle);
-  if (problem) throw new ProfileError(problem);
+  if (problem) throw new ProfileError(problem.sentence, problem.values);
   const country = input.country;
-  if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError("Choose the country you are based in from the list. For now, hosts can only be paid in those countries.");
+  if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   // Someone who started payout setup before applying has a payout account in the United States (only that could be
   // opened without a profile). It cannot serve a host in another country.
   const [started] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));
   if (started?.accountId && country !== HOME_COUNTRY) {
-    throw new ProfileError("You started setting up a payout account for the United States, so you cannot apply from another country here. Please write to support.");
+    throw new ProfileError(HOSTING_REFUSALS.payoutsElsewhere);
   }
   try {
     return await db.transaction(async (tx) => {
@@ -231,11 +233,13 @@ export async function createHostProfile(
       return { live: await approveIfReadyIn(tx, userId) };
     });
   } catch (error) {
-    if (error instanceof AgreementError) throw new ProfileError(error.message);
+    // (An agreement is refused for one reason only: the form showed another version than the one in effect. Its
+    // sentence stands in the area "agreement-refusals", where the identity check reads it too.)
+    if (error instanceof AgreementError) throw new ProfileError(STALE_AGREEMENTS);
     if (!isTaken(error)) throw error;
     const [mine] = await db.select({ id: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
     // Taken, blocked and look-alike handles all get the same answer.
-    throw new ProfileError(mine ? "You already have a host profile." : "That handle is not available.");
+    throw new ProfileError(mine ? HOSTING_REFUSALS.alreadyHost : HOST_PROFILE_REFUSALS.handleTaken);
   }
 }
 
@@ -261,17 +265,15 @@ export async function updateHostProfile(
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
     // A save that was on its way while her account was closed changes nothing: otherwise she would find another
     // price when the account is opened again, with no record of the change.
-    if (!person || person.closedAt) throw new ProfileError("Your account cannot do this at the moment.");
+    if (!person || person.closedAt) throw new ProfileError(HOSTING_REFUSALS.accountCannot);
     const [profile] = await tx.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-    if (!profile) throw new ProfileError("You do not have a host profile yet.");
+    if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
     // the founder's change of it takes the same two locks.
     const details = { ...checkedDetails(input, topPriceOf(profile)), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     const floor = await memberPriceFloor(tx, userId);
     if (floor > 0 && details.pricePer15Cents < floor) {
-      throw new ProfileError(
-        `Your regular price cannot be lower than your member price (${moneyText(floor)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
-      );
+      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor) });
     }
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
@@ -353,14 +355,14 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
  * (plans/62-stand-in-hosts.md, decisions 5 and 19). Accepting changes nothing about the pause.
  */
 export async function answerHostBox(userId: string, input: { sellerKind: string; agreements: Shown | null }): Promise<void> {
-  if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
+  if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
   try {
     await db.transaction(async (tx) => {
       await openPersonIn(tx, userId, { alsoPaused: true });
       const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-      if (!profile) throw new ProfileError("You do not have a host profile yet.");
+      if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
       // The clock is read with both locks held, as applying does it: an answer that waited across the midnight a new
       // Host Agreement takes effect is judged by the moment it writes, and never records the version of the day before.
       const now = new Date();
@@ -370,7 +372,7 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
       await tx.update(schema.hostProfiles).set({ sellerKind, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     });
   } catch (error) {
-    if (error instanceof AgreementError) throw new ProfileError(error.message);
+    if (error instanceof AgreementError) throw new ProfileError(STALE_AGREEMENTS);
     throw error;
   }
 }
@@ -600,7 +602,7 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
   const now = input.now ?? new Date();
   // (A YouTube channel is kept only under a channel's lasting number: nothing else is ever held to be one.)
   const confirmed = input.network === "youtube" && !isAccountKey("youtube", input.accountId) ? null : confirmedEntry(input.network, input, now);
-  if (!confirmed) throw new ProfileError(`${input.network === "youtube" ? "Google" : "TikTok"}'s answer could not be read. Nothing was changed.`);
+  if (!confirmed) throw new ProfileError(ACCOUNTS_REFUSALS.answerNotRead, { company: input.network === "youtube" ? "Google" : "TikTok" });
   try {
     await db.transaction(async (tx) => {
       const { host } = await activePerson(tx, input.userId);
@@ -661,7 +663,7 @@ export async function isHost(userId: string): Promise<boolean> {
  */
 async function activePerson(tx: Tx, userId: string): Promise<{ host: boolean }> {
   const { closed, paused, profile } = await lockedProfile(tx, userId);
-  if (closed || paused) throw new ProfileError("Your account cannot do this at the moment. Nothing was changed.");
+  if (closed || paused) throw new ProfileError(ACCOUNTS_REFUSALS.cannotNow);
   return { host: Boolean(profile) };
 }
 
@@ -697,9 +699,9 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
 }
 
 /** Said in the phone app when the account that would be saved is no longer the one the host said yes to (her profile changed meanwhile). */
-export const SIGN_IN_NOT_THE_ONE = "Your profile changed in the meantime. Nothing was changed. Please start again.";
-export const NO_INSTAGRAM_SHARED = "Meta did not share an Instagram account with us. Nothing was changed. It must be a Creator or Business account.";
-export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram account. Nothing was changed. Please try again and share only one.";
+export const SIGN_IN_NOT_THE_ONE = ACCOUNTS_REFUSALS.signInNotTheOne;
+export const NO_INSTAGRAM_SHARED = ACCOUNTS_REFUSALS.noInstagramShared;
+export const SEVERAL_INSTAGRAM_SHARED = ACCOUNTS_REFUSALS.severalInstagramShared;
 
 /**
  * The host signed in at Meta and shared Instagram accounts with us (plans/28). Which one is
@@ -731,7 +733,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       if (choice.kind === "several") throw new ProfileError(SEVERAL_INSTAGRAM_SHARED);
       if (input.saidYesTo !== undefined && choice.account.username !== input.saidYesTo) throw new ProfileError(SIGN_IN_NOT_THE_ONE);
       const confirmed = confirmedEntry("instagram", choice.account, now);
-      if (!confirmed) throw new ProfileError("Meta's answer could not be read. Nothing was changed.");
+      if (!confirmed) throw new ProfileError(ACCOUNTS_REFUSALS.answerNotRead, { company: "Meta" });
       await writeConfirmed(tx, input.userId, "instagram", confirmed);
       await approveIfReadyIn(tx, input.userId);
       return { nameKey: confirmed.nameKey };
@@ -831,7 +833,7 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
     .orderBy(schema.bioChecks.network);
 }
 
-export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account that we confirmed automatically can be your heading.";
+export const HEADING_MUST_COUNT = ACCOUNTS_REFUSALS.headingMustCount;
 
 /**
  * "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): the host picks which of her accounts is the
@@ -840,7 +842,7 @@ export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account 
  * the account is removed (its line is deleted) or replaced by another account (writeConfirmed).
  */
 export async function chooseHeading(userId: string, id: string): Promise<void> {
-  const gone = "That account is no longer on your profile.";
+  const gone = ACCOUNTS_REFUSALS.gone;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError(gone);
   await db.transaction(async (tx) => {
     const { profile } = await lockedProfile(tx, userId);

@@ -62,8 +62,6 @@ export const HOST_WORDS = {
   verifiedOnly: "{name} only takes calls from people who have confirmed their ID.",
   /** After that sentence on the website, for someone who has not confirmed theirs: the link to the check. */
   confirmLink: "Confirm mine",
-  /** The same way on, as the phone apps' button. */
-  confirmButton: "Confirm who I am",
   /** Over her call lengths. */
   callLength: "Call length",
   /** One length with its price, where the two are said in one line: "30 minutes, $40.00". */

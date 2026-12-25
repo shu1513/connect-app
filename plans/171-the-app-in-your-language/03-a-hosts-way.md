@@ -271,3 +271,83 @@ check, a booked call and the page after a call on the iPhone and on Android.
 
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's two
 reads above cover every file).
+
+### Pieces 3c, 3d and 3e: the Hosting page (one change, 24 December 2026)
+
+Built by three helpers side by side, joined by a fourth, looked through and corrected by me. Nothing is
+translated; every language stays closed. 242 sentences in 11 groups.
+
+**3c, the page's frame.** The three links in the head, "On this page" and its jump links, "Getting
+started" with its six steps, applying to be a host, the box for a new version, the rows of the apps'
+Hosting screen. Groups: `hosting` (51 sentences, the apps carry it), `host-terms` (17), `hosting-refusals`
+(7). Each step of "Getting started" is one whole sentence per reading, with its number as a blank and
+marks for the screen reader's words and the link.
+
+**3d, "My host profile".** Where her page stands, her address, "Based in", every label of the profile
+form, the price, hide and show, the cancelling rule, "Who can ask me for a call", and what only the apps
+say. Groups: `host-profile` (49, the apps carry it), `host-profile-terms` (5), `host-profile-refusals`
+(17). The checks of a price, a handle and her languages now refuse with a sentence that knows itself.
+
+**3e, her accounts and videos.** "My social media accounts", the three sign-ins and the pages they come
+back to, "Unlink" for a host and for a customer, the videos slide, the intro video, the videos on her
+public page. Groups: `accounts` (32, the apps carry it), `accounts-terms` (4), `accounts-refusals` (9),
+`intro` (29), `videos` (22).
+
+**Folded at the join.** "Confirm who I am" stands once now (the booking box's). Country names have one
+writer. "You do not have a host profile yet." and "Your account cannot do this at the moment." stand in
+`hosting-refusals` only, "That handle is not available." in `host-profile-refusals` only, and the refusal
+about changed documents is the one piece 3g made. The door's `hostingFor` takes the asker's language once.
+
+**What stays English on these screens, on purpose.**
+
+- The Host Agreement and every legal document, and their names inside a sentence.
+- Part 4: the jump links "Membership" and "Project" and their parts, the connection check behind "Test my
+  connection", the report page's words about a video.
+- Later pieces of part 3, each marked in the code: her photo (3f); "Getting paid", the fee line under her
+  price, "Change my country" and moving country (3h); the earnings box (3i); "Take calls again".
+- The 51 names of the languages a host speaks: they stay the list's English names, as part 2 shows them on
+  a host's card. The computer's own names for some of them are poor (Chinese, the two sign languages), so
+  this waits for a list of our own. Open.
+- For the founder only: what deciding a profile and setting a top price are refused with.
+- Nobody is shown them: the six problem texts of reading a social name, and the unused sign-in-attempts
+  file.
+
+**Decided here (my choices).**
+
+- The apps' tick for two documents and the website's are worded differently today; both stay as they are.
+- "Not yet" stands twice (after a call; before creating a profile): two answers to two questions.
+- A country inside "Based in: …" follows that sentence: English while it waits.
+
+**For the lawyer:** points 33 (the Host Agreement's tick and "business or private person"), 34 (price and
+cancelling rule) and 35 (the text under each "Connect my …") of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 24 December 2026).** No English difference, no change to what is
+recorded with a tick or an answer, no change to the three sign-ins, and old and new app copies each take
+the other's answer. It compared the door's Hosting answer for every state of a profile, "Getting started",
+applying, the profile's checks and the sign-ins against the code before.
+
+Taken:
+
+- The apps' one line about her profile is now sent whole by the server, so its country follows that line
+  and not "Based in" (a new optional field; an app from before fills the line itself).
+- The button's name inside a sentence ('Press "Connect my YouTube" once more.') follows that sentence: it
+  stays English while the sentence waits.
+- "Unlink" for a customer in the apps: "Not now" reads the moved sentence, and the screen reader gets one
+  whole sentence ("Unlink Instagram @anna"), as a host's screen already did.
+
+Not taken, and why:
+
+- A wrong account number or an unknown step in the door's address answers "not found" in English: no
+  screen sends either. An answer the app cannot read shows the app's English "could not reach" line in a
+  few places: these move with the apps' own leftovers in part 4.
+- "Not yet" and "Hide" stand twice each, on purpose (see above).
+
+**Checked.** Website tests 3,551, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-hosting-check`, `agreements-check`,
+`app-intro-video-check`, `intro-video-check`, `youtube-sign-in-check`, `youtube-name-check`,
+`country-change-check` pass; `accounts-check` wants the app on its usual port and was not run. Looked at
+with the test server's marks, as a German host: the whole Hosting page on the website; the Hosting screen,
+the profile screen and the accounts screen on the iPhone and on Android.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).

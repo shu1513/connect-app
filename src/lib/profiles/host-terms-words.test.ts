@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from "vitest";
+
+// Only words and kinds of refusal are tried here: everything that asks the database is covered by the check scripts.
+vi.mock("@/db", async () => ({ db: {}, schema: await import("@/db/schema") }));
+vi.mock("server-only", () => ({}));
+
+import { STALE_AGREEMENTS } from "@/legal/accept";
+import { HOSTING_DOCUMENTS } from "@/legal/versions";
+import { APP_NAME } from "@/lib/home/app-name";
+import { isRefusal } from "@/lib/home/refusal";
+import { partsOf } from "@/lib/home/say";
+import { sentencesOf } from "@/lib/home/translated";
+import { agreementPieces } from "@/lib/home/welcome-words";
+import { refusalAreas, refusalSaid } from "@/words/said";
+import { HOST_TERMS, hostBoxSaid, hostTickSaid, type HostTerms } from "./host-terms-words";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
+import { hostBoxWords, HOSTING_WORDS } from "./hosting-words";
+import { ProfileError } from "./profiles";
+
+/** A sentence as a page's text reads once its marks are drawn. */
+const read = (said: string | null) => partsOf(said ?? "").map((part) => (typeof part === "string" ? part : part.text)).join("");
+const box = (owed: Parameters<typeof hostBoxSaid>[0]) => hostBoxSaid(owed, HOST_TERMS, APP_NAME, "en");
+const NOTICE = "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls.";
+const KEPT = "Your answer about how you offer calls is kept; you can change it here.";
+
+describe("what a host agrees to when she applies (the area \"host-terms\", plans/171, piece 3c)", () => {
+  it("the tick, to the letter: the Host Agreement alone, and with the Identity Check Notice", () => {
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en"))).toBe("I have read and accept the Host Agreement.");
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en"))).toBe("I have read and accept the Host Agreement and the Identity Check Notice.");
+    // The phone apps have always put a comma between two documents.
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en", "app"))).toBe("I have read and accept the Host Agreement.");
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en", "app"))).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
+    // The beginning older copies of the app put the names after is the beginning of the whole sentence.
+    expect(HOST_TERMS.tickOne.startsWith(`${HOSTING_WORDS.agreementTick} `)).toBe(true);
+  });
+
+  it("each document's name stands in its own mark, so that it is drawn as a link to that document's version", () => {
+    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en")!, 1)).toEqual(["I have read and accept the ", { document: 0 }, "."]);
+    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en")!, 2)).toEqual(["I have read and accept the ", { document: 0 }, " and the ", { document: 1 }, "."]);
+    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en", "app")!, 2)).toEqual(["I have read and accept the ", { document: 0 }, ", ", { document: 1 }, "."]);
+  });
+
+  it("no sentence leaves a document out: there is one for each number of documents the tick can accept, and none is made up for more", () => {
+    // Applying shows the hosting documents; the box can add the Identity Check Notice (src/legal/accept.ts, `hostBoxAgreements`).
+    expect(HOSTING_DOCUMENTS).toEqual(["host-agreement"]);
+    expect(hostTickSaid(HOST_TERMS, [], "en")).toBeNull();
+    expect(hostTickSaid(HOST_TERMS, ["a", "b", "c"], "en")).toBeNull();
+    expect(hostTickSaid(HOST_TERMS, ["a", "b", "c"], "en", "app")).toBeNull();
+  });
+
+  it("a translation may name the documents in another order: each place still stands for its own document", () => {
+    const other = { ...HOST_TERMS, tickTwo: "<second>{second}</second> und <first>{first}</first> habe ich gelesen und nehme sie an." } as unknown as HostTerms;
+    const said = hostTickSaid(other, ["Host Agreement", "Identity Check Notice"], "de")!;
+    expect(read(said)).toBe("Identity Check Notice und Host Agreement habe ich gelesen und nehme sie an.");
+    expect(agreementPieces(said, 2)).toEqual([{ document: 1 }, " und ", { document: 0 }, " habe ich gelesen und nehme sie an."]);
+  });
+
+  it("\"business or private\", and the link that opens a document, to the letter", () => {
+    expect(HOST_TERMS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
+    expect(HOST_TERMS.sellerPrivate).toBe("As a private person");
+    expect(HOST_TERMS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
+    expect(HOST_TERMS.sellerHint).toBe("People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.");
+    expect(HOST_TERMS.read).toBe("Read the {document}");
+  });
+
+  it("the box at the top asks for what is missing, each reading to the letter", () => {
+    expect(box({ agreementOnly: false, acceptedBefore: false })).toEqual({ title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below.` });
+    expect(box({ agreementOnly: true, acceptedBefore: true })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT}` });
+    expect(box({ agreementOnly: true, acceptedBefore: false })).toEqual({ title: "One thing we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. ${KEPT}` });
+    expect(box({ agreementOnly: false, acceptedBefore: true, notice: "only" })).toEqual({ title: "The Identity Check Notice has a new version", text: `${NOTICE} Please read the new version and accept it below. ${KEPT}` });
+    const too = `The Identity Check Notice has a new version too. ${NOTICE} The one tick below accepts both.`;
+    expect(box({ agreementOnly: true, acceptedBefore: true, notice: "also" })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT} ${too}` });
+    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" }).text).toBe(`Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below. ${too}`);
+    expect(box({ agreementOnly: true, acceptedBefore: false, notice: "also" }).title).toBe("One thing we need from you");
+    // The English copy the check scripts read is the same thing.
+    for (const agreementOnly of [true, false]) for (const acceptedBefore of [true, false]) for (const notice of [undefined, "also", "only"] as const) expect(hostBoxWords({ agreementOnly, acceptedBefore, notice })).toEqual(box({ agreementOnly, acceptedBefore, notice }));
+  });
+
+  it("the box in a made-up translation: the site's name goes where the translation puts it", () => {
+    const other = { ...HOST_TERMS, box: { ...HOST_TERMS.box, both: { title: "Zwei Dinge", text: "Bitte beides beantworten: so ist es bei {app}." }, noticeToo: "Auch der Hinweis ist neu." } } as unknown as HostTerms;
+    expect(hostBoxSaid({ agreementOnly: false, acceptedBefore: false, notice: "also" }, other, APP_NAME, "de")).toEqual({ title: "Zwei Dinge", text: `Bitte beides beantworten: so ist es bei ${APP_NAME}. Auch der Hinweis ist neu.` });
+  });
+
+  it("says nothing about a project, a contribution, a diary or a tip (the phone apps are sent these words)", () => {
+    const all = sentencesOf(HOST_TERMS).map((one) => one.english).join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
+  });
+});
+
+describe("what applying and the box are refused with (the area \"hosting-refusals\")", () => {
+  it("each sentence, to the letter", () => {
+    expect(HOSTING_REFUSALS).toEqual({
+      tickFirst: "Please tick the box to accept the Host Agreement.",
+      sellerKind: "Please say whether you offer calls as a business or as a private person.",
+      country: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
+      payoutsElsewhere: "You started setting up a payout account for the United States, so you cannot apply from another country here. Please write to support.",
+      alreadyHost: "You already have a host profile.",
+      accountCannot: "Your account cannot do this at the moment.",
+      noProfile: "You do not have a host profile yet.",
+    });
+    // The one reason an agreement is refused for (src/legal/accept.ts) and a handle that is taken stand once, in the
+    // areas "agreement-refusals" and "host-profile-refusals": applying throws them from there.
+    expect(STALE_AGREEMENTS).toBe("These documents have changed since this page was opened. Please read them again.");
+    expect(HOST_PROFILE_REFUSALS.handleTaken).toBe("That handle is not available.");
+    expect(HOSTING_REFUSALS).not.toHaveProperty("documentsChanged");
+    expect(HOSTING_REFUSALS).not.toHaveProperty("handleTaken");
+  });
+
+  it("thrown from its entry, a refusal keeps its English message and knows its sentence; the area is one the refusals are looked for in", () => {
+    const error = new ProfileError(HOSTING_REFUSALS.tickFirst);
+    expect(error.message).toBe("Please tick the box to accept the Host Agreement.");
+    expect(isRefusal(error, HOSTING_REFUSALS.tickFirst)).toBe(true);
+    expect(isRefusal(error, HOSTING_REFUSALS.noProfile)).toBe(false);
+    expect(refusalAreas()).toContain("hosting-refusals");
+    // No language has it yet: every reader gets English.
+    expect(refusalSaid(error, "de")).toBe(error.message);
+    // Said from the area once a translation is there: shown here on a made-up one, handed in the place of the files.
+    expect(refusalSaid(error, "en", ["hosting-refusals"])).toBe(error.message);
+  });
+});

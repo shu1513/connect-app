@@ -55,7 +55,7 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   const newer = (button: unknown) => button === undefined || isTextOrNull(button);
   // (The connected accounts of someone with no host profile came with plans/137: a server from before it sends none.)
   const { accounts } = value;
-  if (accounts !== undefined && !(Array.isArray(accounts) && accounts.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isText(one.disconnect) && isText(one.ask) && isHostVideosOrAbsent(one.hostVideos)))) return false;
+  if (accounts !== undefined && !(Array.isArray(accounts) && accounts.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isText(one.disconnect) && isTextOrAbsent(one.says) && isText(one.ask) && isHostVideosOrAbsent(one.hostVideos)))) return false;
   return isTextOrNull(value.instagram) && newer(value.youtube) && newer(value.tiktok) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
@@ -90,7 +90,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (profile !== null) {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
     if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed)) || !isMove(profile.move)) return false;
-    if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
+    if (!isText(profile.handle) || !isText(profile.country) || !isTextOrAbsent(profile.summary) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;

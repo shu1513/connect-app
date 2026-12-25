@@ -7,11 +7,15 @@ import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { readSaid, tickSaid } from "@/lib/hosting-tick";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
+import { cardRow } from "../../../../src/lib/home/host-card-words";
+import { say } from "../../../../src/lib/home/say";
 
 /**
  * The host profile's form (plans/45-phone-apps/14-becoming-a-host.md): applying to host, and
@@ -27,6 +31,12 @@ import { APP_NAME } from "../../../../src/lib/home/app-name";
  */
 export default function HostProfileScreen() {
   const { refresh: askOpening } = useOpening();
+  // What this screen says by itself about her profile, in the reader's language (plans/171, piece 3d); the rest is the server's.
+  // The tick for the Host Agreement is the server's whole sentence (piece 3c); the card "Change my country" waits for its own piece.
+  const own = useWords("host-profile");
+  const listed = useWords("host-card");
+  const closeList = useWords("app").closeList;
+  const language = useLanguage();
   const [page, setPage] = useState<AppHosting | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -98,9 +108,9 @@ export default function HostProfileScreen() {
   if (done) {
     return (
       <Page>
-        <Title>My host profile</Title>
+        <Title>{own.title}</Title>
         <Notice>{done}</Notice>
-        <Button label="Back to Hosting" onPress={back} />
+        <Button label={own.backToHosting} onPress={back} />
       </Page>
     );
   }
@@ -108,7 +118,7 @@ export default function HostProfileScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>My host profile</Title>
+        <Title>{own.title}</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read(true)} /> : <Loading />}
       </Page>
@@ -192,33 +202,33 @@ export default function HostProfileScreen() {
 
   const press = () =>
     applying
-      ? askAt("Create your host profile?", rules.forGood, [
-          { text: "Not yet", style: "cancel" },
-          { text: "Create my host profile", onPress: () => void send() },
+      ? askAt(own.createAsk, rules.forGood, [
+          { text: own.notYet, style: "cancel" },
+          { text: own.create, onPress: () => void send() },
         ])
       : void send();
 
   return (
     <Page said={said}>
       <BackLink onBack={back} />
-      <Title>My host profile</Title>
+      <Title>{own.title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {applying ? <Words soft>{rules.intro}</Words> : null}
 
-      <Field label="Display name (what people see)" value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
+      <Field label={own.nameApply} value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
       {applying ? null : <Words soft>{rules.name.hint}</Words>}
 
       {applying ? (
         <>
-          <Field label="Handle (the address of my page: /h/my_handle)" value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
+          <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
           <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
         <>
-          <Words soft>{`My ${APP_NAME} address: /h/`}{page.profile?.handle}. It cannot be changed.</Words>
+          <Words soft>{say(own.addressFixed, { app: APP_NAME, handle: page.profile?.handle ?? "" }, language)}</Words>
           <Card>
-            <Heading>Based in: {page.profile?.country}</Heading>
+            <Heading>{say(own.basedIn, { country: page.profile?.country ?? "" }, language)}</Heading>
             {countryChange ? (
               <>
                 {/* A move says what it is for first ("I have moved to another country"); a wrong pick's button says it already. */}
@@ -280,12 +290,13 @@ export default function HostProfileScreen() {
         </>
       )}
 
-      <Field label={`About me (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
+      <Field label={say(own.about, { max: rules.about.max }, language)} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
 
       <Card>
-        <Heading>Languages I can hold a call in</Heading>
-        <Words>{form.languages.length > 0 ? form.languages.map((code) => labelOf(rules.languages, code)).join(", ") : rules.languagesNone}</Words>
-        <TextLink label={open === "languages" ? "Close the list" : `Choose (up to ${rules.languagesMost})`} onPress={() => setOpen(open === "languages" ? null : "languages")} />
+        <Heading>{own.languages}</Heading>
+        {/* The names in a row as a host's card says them ("English, German"): the same sentence joins them. */}
+        <Words>{form.languages.length > 0 ? cardRow(listed, form.languages.map((code) => labelOf(rules.languages, code)), language) : rules.languagesNone}</Words>
+        <TextLink label={open === "languages" ? closeList : say(own.languagesOpen, { most: rules.languagesMost }, language)} onPress={() => setOpen(open === "languages" ? null : "languages")} />
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
@@ -296,9 +307,9 @@ export default function HostProfileScreen() {
 
       {applying ? (
         <Card>
-          <Heading>Where are you based?</Heading>
-          <Words>{form.country ? labelOf(rules.countries, form.country) : "Choose my country"}</Words>
-          <TextLink label={open === "countries" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "countries" ? null : "countries")} />
+          <Heading>{own.countryAsk}</Heading>
+          <Words>{form.country ? labelOf(rules.countries, form.country) : own.countryChoose}</Words>
+          <TextLink label={open === "countries" ? closeList : own.choose} onPress={() => setOpen(open === "countries" ? null : "countries")} />
           {open === "countries"
             ? rules.countries.map((one) => (
                 <Tick
@@ -330,13 +341,13 @@ export default function HostProfileScreen() {
       {applying ? (
         <Card>
           {agreements.map((one) => (
-            <TextLink key={one.name} label={`Read the ${one.title}`} onPress={() => void openWebsite(one.href)} />
+            <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}
-          <Tick label={tickWords(rules.tick, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
+          <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
         </Card>
       ) : null}
 
-      <Button label={applying ? "Create my host profile" : "Save profile"} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
+      <Button label={applying ? own.create : own.save} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
     </Page>
   );
 }
