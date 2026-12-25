@@ -16,9 +16,6 @@ export const SEARCH = {
   explore: 6,
 } as const;
 
-/** The heading over the short list of hosts, on the visitor's front page and on the apps' Search screen (plans/75, choice Z). */
-export const EXPLORE_TITLE = "Hosts to explore";
-
 export type SearchTerms = {
   /** What was typed: small letters, no leading @, single spaces. Matched against names, handles and social names. */
   text: string;
