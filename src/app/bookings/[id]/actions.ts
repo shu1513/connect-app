@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
 import { CalendarError } from "@/lib/booking/calendar";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
-import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -16,7 +16,7 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
-// plans/171, part 3: "Propose another time", moved later with its own screens. (What proposing is refused with is said in English.)
+// plans/171, part 3: what proposing on a request is refused with is said in English until "Requests for calls" (piece 3o) moves its words.
 function problem(error: unknown): string {
   if (error instanceof BookingError || error instanceof CalendarError) return error.message;
   console.error("[bookings] action failed", error);
@@ -106,7 +106,8 @@ export async function proposeTimesNow(sent: { id: string; from: string; zone: st
     if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
     return { refused };
   }
-  redirect(withNotice(backTo(sent?.from, id), invite ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent));
+  // "Sent. They were told…" in her language (the area "proposal", piece 3p); an invitation's is "Requests for calls"' own (piece 3o).
+  redirect(withNotice(backTo(sent?.from, id), invite ? INVITE_WORDS.sent : words(await viewerLanguage(), "proposal").sent));
 }
 
 /** The same form without the page's script: it can mark nothing, so what is proposed is her open hours alone. */
@@ -118,7 +119,7 @@ export async function proposeTimesAction(formData: FormData) {
   try {
     const note = formData.get("note");
     await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date(), note: typeof note === "string" ? note : null });
-    notice = invite ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent;
+    notice = invite ? INVITE_WORDS.sent : words(await viewerLanguage(), "proposal").sent;
   } catch (error) {
     notice = problem(error);
   }

@@ -6,7 +6,6 @@ import { gatherBookPage } from "@/lib/booking/book-page";
 import { partOfferLine } from "@/lib/membership/part-words";
 import { bookSaid } from "@/lib/booking/book-said";
 import { bookPoints, cardTermsMore, cardWords, confirmIdWordsSaid, formWords, keptOwnTakenSaid, pointsInView, tooSoonKeptWhySaid, tooSoonWhySaid } from "@/lib/booking/book-words";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -116,8 +115,8 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
   // and instead of 'Book this call' button, we have 'Choose new time'"): no message to the host (the first request
   // carried one) and no line about the ID (said at the first request). What stays is what the press agrees to: the
   // amount, the card, and the two folds with the full words.
-  // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
-  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
+  // ("Choose this time" is the words of "Propose another time": the area "proposal", piece 3p.)
+  const button = proposed ? words(language, "proposal").chooseSend : forKept ? book.keptSend : book.send;
   // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen. Each is
   // named in the reader's language ("Visa ending 4242": plans/171, piece 2h).
   const cards = paid ? await savedCardsOf(person.id, now, language) : [];

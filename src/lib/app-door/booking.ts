@@ -11,7 +11,6 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { proposalForRequest } from "./proposals";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { bookSaid } from "@/lib/booking/book-said";
@@ -85,8 +84,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   const title = say(forKept && !proposed ? book.keptTitle : book.title, { host: name }, language);
   if (page.ownTaken) return { kind: "taken", title, words: keptOwnTakenSaid(said), button: book.keptOwnTakenLink };
   // The one button, as on the website (plans/122): pressing it under the card's words is the yes.
-  // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
-  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
+  // ("Choose this time" is the words of "Propose another time": the area "proposal", piece 3p.)
+  const button = proposed ? words(language, "proposal").chooseSend : forKept ? book.keptSend : book.send;
   // The two sentences beside the tick box of an app from before plans/121, and the rest of that wording.
   const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said) : null;
   const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said) : null;
@@ -340,8 +339,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     // His request was answered with other times (plans/131): the way to choose one, while that is open.
-    // (plans/171, part 3: "Propose another time", moved later. The app shows none of these words: it leads on to the screen where a time is chosen.)
-    ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now) } : {}),
+    ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now, language) } : {}),
     // A request that waits for a later time, opened by "Open" on the home screen (plans/143-home-rows-say-what-they-are.md,
     // rule C1): "Pending", and "Cancel request" with the home screen's own question, which names the host and says that
     // cancelling is free (a waiting request never costs anything to cancel). Never a call asked for right now: its row

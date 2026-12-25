@@ -173,8 +173,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
           }
         : null,
     // "Propose another time", and a proposal that is open either way (plans/131, parts 2 and 3). Not once the call is over.
-    // plans/171, part 3: moved later, with the proposal's own screens.
-    ...(!callOver && call.startsAt > now ? { move: await moveForCallPage(call, person.id, payment ?? null, page.otherName ?? (role === "host" ? "The customer" : "The host"), now) } : {}),
+    ...(!callOver && call.startsAt > now ? { move: await moveForCallPage(call, person.id, payment ?? null, page.otherName ?? (role === "host" ? standIns(language).customer.theFirst : standIns(language).host.theFirst), now, language) } : {}),
     // "Add to calendar", where the website's page has it (plans/145, part 2a). The file's address carries a key for
     // this call and this person: the phone's browser, which fetches the file, has no sign-in of ours.
     ...(page.calendar

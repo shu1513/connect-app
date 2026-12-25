@@ -502,7 +502,8 @@ function OneCall({ id }: { id: string }) {
         <View>
           <Words>
             {move.mine.words}
-            {localTime(move.mine.until)}.
+            {localTime(move.mine.until)}
+            {move.mine.after ?? "."}
           </Words>
           <TextLink label={move.mine.label} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: move.mine!.proposal } })} />
         </View>

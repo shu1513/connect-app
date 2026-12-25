@@ -407,7 +407,10 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
 
   it("no sentence of it stands in another area that is no refusal's", () => {
     const elsewhere = new Set((Object.keys(AREAS) as (keyof typeof AREAS)[]).filter((area) => area !== "host-receipt" && !area.endsWith("-refusals")).flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english)));
-    expect(sentencesOf(HOST_RECEIPT_WORDS).map((one) => one.english).filter((english) => elsewhere.has(english))).toEqual([]);
+    // But one: "My share" is also the heading of a column of her yearly statement (piece 3j), which stands there beside
+    // the statement's own line that explains it ("My share: what you earned, after refunds…"), so that area keeps its own.
+    expect(sentencesOf(HOST_RECEIPT_WORDS).map((one) => one.english).filter((english) => elsewhere.has(english))).toEqual(["My share"]);
+    expect(AREAS.statement.columns.shareCents).toBe("My share");
   });
 
   it("a host's receipt in English, row by row, as it always read", () => {

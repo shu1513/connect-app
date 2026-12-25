@@ -9,7 +9,7 @@ import { gatherRequest } from "@/lib/booking/request-page";
 import { CalendarError } from "@/lib/booking/calendar";
 import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
 import { bookSaid } from "@/lib/booking/book-said";
 import { requestSaid } from "@/lib/booking/request-said";
@@ -25,7 +25,7 @@ import { words } from "@/words/areas";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { APP_NAME } from "@/lib/home/app-name";
 
-// plans/171, part 3: "Propose another time", moved later with its own screens. (Where a request is taken back,
+// plans/171, part 3: what proposing on a request is refused with, moved later with "Requests for calls" (piece 3o). (Where a request is taken back,
 // accepted or declined the same is said in the asker's language: the area "request-refusals".)
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
@@ -227,7 +227,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       if (!(error instanceof CalendarError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
       return refuse("not_valid", error instanceof CalendarError ? error.message : WAITING_WORDS.proposeNotSent);
     }
-    return page(step === "invite" ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent);
+    return page(step === "invite" ? INVITE_WORDS.sent : words(language, "proposal").sent);
   }
 
   if (step === "note") {
