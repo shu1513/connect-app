@@ -41,6 +41,9 @@ function markShown(inviteId: string) {
  * the page is in view. "See the invitation" leads to the invitation's own page; "Not now", the
  * Escape key and a press beside the box close it. Either way it does not come back in this browser: the
  * invitation stays on the host's page and in the email, as before.
+ *
+ * It has no sentence of its own: every word is sent by its address, in the reader's language (plans/171,
+ * part 4, piece 4b2; src/app/api/membership/invitation/route.ts).
  */
 export function InvitationPop({ userId }: { userId: string }) {
   const [shown, setShown] = useState<Invitation | null>(null);

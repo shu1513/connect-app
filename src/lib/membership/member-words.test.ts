@@ -49,18 +49,18 @@ describe("the sentences of a member's own membership, word for word as the websi
   it("whether it renews, and what stops it", () => {
     expect(MEMBER_WORDS.nextTitle(false)).toBe("My next payment");
     expect(MEMBER_WORDS.nextTitle(true)).toBe("It does not renew");
-    expect(MEMBER_WORDS.nextPayment(6000, "2 hours", "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
+    expect(MEMBER_WORDS.nextPayment(6000, 120, "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
     expect(MEMBER_WORDS.renewsIfAccepted("Maya")).toBe("Your membership renews on that day only if you accept the smaller time Maya offered (below). Otherwise it is paused then.");
     const { before, stress, after } = MEMBER_WORDS.youCancelled;
     expect(`${before}${stress}X${after}`).toBe("You cancelled. Your membership ends on X and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged.");
     expect(MEMBER_WORDS.hostPaused("Maya")).toBe("Maya has paused your membership after this month. Only Maya can take that back. You can resume by yourself afterwards, when there is room.");
     expect(MEMBER_WORDS.keepClosed("Maya", false)).toBe("\"Keep my membership\" is not open at the moment, because Maya is not offering a membership right now. If that changes before this month ends, the button is here again. Otherwise your membership is paused then, and you can resume it later.");
     expect(MEMBER_WORDS.keepClosed("Maya", true)).toContain("because memberships are not being renewed at the moment.");
-    expect(plain(MEMBER_WORDS.keepNext(6000, "2 hours", later, "Maya"))).toBe(`Your next payment would be $60.00 for 2 hours, on ${L}. It needs room in Maya's hours for your next month.`);
+    expect(plain(MEMBER_WORDS.keepNext(6000, 120, later, "Maya"))).toBe(`Your next payment would be $60.00 for 2 hours, on ${L}. It needs room in Maya's hours for your next month.`);
   });
 
   it("cancelling, both ways, with what each does", () => {
-    expect(MEMBER_WORDS.cancelIntro("$7.50", "2 hours", "Maya")).toBe("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on. If you cancel and come back later, you get Maya's membership as it is then.");
+    expect(MEMBER_WORDS.cancelIntro("$7.50", 120, "Maya")).toBe("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on. If you cancel and come back later, you get Maya's membership as it is then.");
     expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, true))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused. The amount held for this month is still taken: the month is yours.`);
     expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, false))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused.`);
     expect(plain(MEMBER_WORDS.cancelNowWhat(at))).toBe(`"Cancel now" lets the hold on your card go and pauses your membership today. Nothing is charged for this month. It is offered until ${T}, and only while nothing has been booked from this month.`);

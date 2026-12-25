@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { membershipPageFor, shownInApp, sureFor } from "@/lib/app-door/membership";
 import { mayInApp, type MembershipStep } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -10,10 +10,13 @@ import { MOVED_ON, NotFinishedYet } from "@/lib/membership/fourteen-days";
 import { join, resume } from "@/lib/membership/join";
 import { gatherMembership } from "@/lib/membership/member-page";
 import { acceptMore, acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineMore, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
+import { MEMBER_REFUSALS } from "@/lib/membership/member-sentences";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * Each step of the app, with the one rule's name for it (src/lib/app-door/rules.ts, mayInApp) and
@@ -75,35 +78,43 @@ function notKnown(): Response {
  * finished yet: its request is on record, which is not a refusal, and the answer's `notice` says
  * so. An outcome that is not known is said as exactly that.
  * Who is asking comes from the sign-in; someone else's membership is "not found".
+ *
+ * Everything is answered in the asker's language (plans/171, part 4, piece 4b2): the membership, what a step
+ * says it did, and a refusal, which is said from the sentence it carries (`refuseWith`).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/memberships/[id]/[step]">) {
   const { id, step } = await ctx.params;
   const known = Object.hasOwn(STEPS, step) ? STEPS[step] : null;
   if (!known) {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : refuse("not_found", undefined, undefined, anyone.language);
   }
   const asked = await appRequest(request, known.active ? "active" : "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
+  const { language } = asked;
   const position = switchesForApps(asked.switches).memberships;
+  /** One of the door's own refusals, in the asker's language. */
+  const no = (code: "not_found" | "switched_off"): Response => refuse(code, undefined, undefined, language);
+  /** A refusal in a sentence of the membership's own, said from the sentence itself. */
+  const notValid = (sentence: string): Response => refuseWith("not_valid", new MembershipError(sentence), language);
   // THE rule, before anything is read or done.
-  if (!mayInApp(position, known.rule)) return refuse("switched_off");
+  if (!mayInApp(position, known.rule)) return no("switched_off");
 
   const now = new Date();
   const found = await gatherMembership(me.id, id, now);
   // Someone else's, one that does not exist, and one the switch does not show this person: the same answer.
-  if (!found || !shownInApp(found.membership, position)) return refuse("not_found");
+  if (!found || !shownInApp(found.membership, position)) return no("not_found");
   const membership = { id: found.membership.id, currentMonthId: found.membership.currentMonthId };
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const text = (value: unknown): string => (typeof value === "string" ? value : "");
   const page = async (notice: string | null = null) => {
-    const body = await membershipPageFor(me, id, position, new Date(), notice);
-    return body ? answer(body) : refuse("not_found");
+    const body = await membershipPageFor(me, id, position, new Date(), notice, language);
+    return body ? answer(body) : no("not_found");
   };
   /** A refusal in the function's own sentence; anything else means the outcome is not known. */
   const refusedOr = (error: unknown, what: string): Response => {
-    if (error instanceof MembershipError) return refuse("not_valid", error.message);
+    if (error instanceof MembershipError) return refuseWith("not_valid", error, language);
     console.error(`[membership] the step "${what}" failed for the app (${error instanceof Error ? error.message : "unknown error"})`);
     return notKnown();
   };
@@ -117,7 +128,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
         // (A refusal for a bank dispute comes in the apps' own sentence: `fromApp`, plans/45-phone-apps/09a, decision 5.)
         // "Join" is for the membership in the address: the invitation named must be this membership's own (ids are
         // compared as the database stores them). Another invitation, also one of this person's own, is "not found" here.
-        if (!found.membership.inviteId || text(sent.invite).toLowerCase() !== found.membership.inviteId) return refuse("not_found");
+        if (!found.membership.inviteId || text(sent.invite).toLowerCase() !== found.membership.inviteId) return no("not_found");
         const joined = await join({ customerId: me.id, inviteId: text(sent.invite), requestId: text(sent.requestId), agreed: sent.agreed === true, wordingVersion: text(sent.wording), fromApp: true, now });
         // The invitation names its own membership, the one in the address: the answer is about that one.
         ({ monthId, membershipId } = joined);
@@ -140,8 +151,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       } else {
         // The month the screen showed is the one that is paid, never a later one the member has not seen. A press
         // that names no month is refused: it could not be held to anything.
-        if (!text(sent.month)) return refuse("not_valid", MEMBER_WORDS.movedOnPay);
-        if (text(sent.month) !== membership.currentMonthId) return refuse("not_valid", MEMBER_WORDS.movedOnPay);
+        if (!text(sent.month)) return notValid(MEMBER_REFUSALS.movedOnPay);
+        if (text(sent.month) !== membership.currentMonthId) return notValid(MEMBER_REFUSALS.movedOnPay);
         monthId = membership.currentMonthId;
       }
     } catch (error) {
@@ -150,11 +161,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
     // The payment is handed to a card sheet on a phone: marked first, in one step with a look at the switch, so
     // that a turn of the switch to a stricter position finds it (src/lib/membership/app-switch.ts). If the switch
     // was turned in this very moment, no payment is handed out.
-    if (!(await markBegunInApp(monthId, now))) return refuse("switched_off");
+    if (!(await markBegunInApp(monthId, now))) return no("switched_off");
     try {
-      const ready = await payCurrentMonth({ membership: { id: membershipId, currentMonthId: monthId }, memberId: me.id, shownMonthId: monthId });
+      const ready = await payCurrentMonth({ membership: { id: membershipId, currentMonthId: monthId }, memberId: me.id, shownMonthId: monthId, language });
       // Nothing to pay: the payment is not waiting for a card (held already, or given up meanwhile). The screen says how it stands.
-      if (!ready) return step === "pay" ? refuse("not_valid", MEMBER_WORDS.nothingToPayNow) : notKnown();
+      if (!ready) return step === "pay" ? refuse("not_valid", words(language, "membership").nothingToPayNow, undefined, language) : notKnown();
       const body: AppMembershipPay = { membershipId, month: ready.monthId, clientSecret: ready.clientSecret, publishableKey: stripePublishableKey(), merchant: APP_NAME, ...(ready.approve ? { approve: ready.approve } : {}) };
       return answer(body);
     } catch (error) {
@@ -171,7 +182,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
   if (step === "pay-check") {
     // For the member of that month, and only a month of this membership: someone else's and one that does not exist look the same.
     const month = await maySeePayment(me.id, text(sent.month));
-    if (!month || month.membershipId !== id.toLowerCase()) return refuse("not_found");
+    if (!month || month.membershipId !== id.toLowerCase()) return no("not_found");
     try {
       // What the app says happened in Stripe's sheet is never believed: Stripe is asked.
       await syncMonth(month.id, now);
@@ -184,11 +195,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
 
   // The steps that are asked about once more: sent without "sure", nothing is done.
   if (step === "cancel" || step === "cancel-now" || step === "cancel-14-days" || step === "accept-offer" || step === "decline-offer") {
-    const question = sureFor(found, step);
+    const question = sureFor(found, step, language);
     // "Cancel now" lets a hold go for good, so it is never carried out without its question. Where there is no
     // question for it (no month that is only held, with its time for "Cancel now" still open), it does not apply:
     // refused, and nothing done. (Without this, a membership whose month is unpaid would be paused at once, unasked.)
-    if (step === "cancel-now" && !question) return refuse("not_valid", MEMBER_WORDS.movedOnCancel);
+    // This sentence, and the one named `MOVED_ON` below, are the money functions' own refusals (ending.ts,
+    // fourteen-days.ts): said in the asker's language from the areas that hold them.
+    if (step === "cancel-now" && !question) return notValid(MEMBER_WORDS.movedOnCancel);
     if (question && sent.sure !== true) {
       const body: AppMembershipAsk = { ask: question };
       return answer(body);
@@ -199,13 +212,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
     // (Without this, a press without "sure" could go through if the button opened again in the moment before the
     // function takes its locks. A confirmed press from an old screen is still refused by the function, in its own
     // sentence for the case.)
-    if (step === "cancel-14-days" && sent.sure !== true) return refuse("not_valid", MOVED_ON);
+    if (step === "cancel-14-days" && sent.sure !== true) return notValid(MOVED_ON);
   }
   // Accepting more time is a bigger promise to pay: never without its question, which says the amount and the day.
   // Where there is none (the offer is no longer open as the membership stands), the press is from an old screen.
   if (step === "accept-more") {
-    const question = sureFor(found, "accept-more");
-    if (!question) return refuse("not_valid", MOVED_ON);
+    const question = sureFor(found, "accept-more", language);
+    if (!question) return notValid(MOVED_ON);
     if (sent.sure !== true) {
       const body: AppMembershipAsk = { ask: question };
       return answer(body);
@@ -213,38 +226,38 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
   }
 
   try {
-    if (step === "cancel") return page(await cancelAtMonthEnd({ membership, memberId: me.id, now }));
+    if (step === "cancel") return page(await cancelAtMonthEnd({ membership, memberId: me.id, now, language }));
     if (step === "cancel-now") {
       // "Cancel now" is for the month the screen showed: a press that names none is held to nothing, and refused.
-      if (!text(sent.month)) return refuse("not_valid", MEMBER_WORDS.movedOnCancel);
-      return page(await cancelNowShown({ membership, memberId: me.id, shownMonthId: text(sent.month), now }));
+      if (!text(sent.month)) return notValid(MEMBER_WORDS.movedOnCancel);
+      return page(await cancelNowShown({ membership, memberId: me.id, shownMonthId: text(sent.month), now, language }));
     }
     if (step === "cancel-14-days") {
       // It is for the month the screen showed, like "Cancel now": a press that names none is held to nothing, and
       // refused here. (The function itself only compares a month that is handed in.)
-      if (!text(sent.month)) return refuse("not_valid", MOVED_ON);
+      if (!text(sent.month)) return notValid(MOVED_ON);
       let notice: string;
       try {
-        notice = await cancelWithin14DaysShown({ membership, memberId: me.id, shownMonthId: text(sent.month) });
+        notice = await cancelWithin14DaysShown({ membership, memberId: me.id, shownMonthId: text(sent.month), language });
       } catch (error) {
         // "Not finished yet" is not a refusal: the request is on record, calls may already be cancelled, and the
         // helper goes on with it. The app is answered with the membership as it stands and the function's sentence.
         if (!(error instanceof NotFinishedYet)) throw error;
         // The helper may finish the request in the moment between that answer and the reading here: a screen that
         // says "Ended" then comes with the sentence for done, never with "not cancelled yet" above it.
-        const body = await membershipPageFor(me, id, position, new Date(), error.message);
-        if (!body) return refuse("not_found");
-        return answer(body.status === "ended" ? { ...body, notice: MEMBER_WORDS.fourteenDone } : body);
+        const body = await membershipPageFor(me, id, position, new Date(), refusalSaid(error, language), language);
+        if (!body) return no("not_found");
+        return answer(body.status === "ended" ? { ...body, notice: words(language, "member-terms").fourteenDone } : body);
       }
       return page(notice);
     }
     // "Keep" carries the amount its button stood for (plans/133); an app from before that sends none.
-    if (step === "keep") return page(await keepMembership({ membership, memberId: me.id, shownCents: typeof sent.amount === "number" ? sent.amount : undefined, fromApp: true, now }));
+    if (step === "keep") return page(await keepMembership({ membership, memberId: me.id, shownCents: typeof sent.amount === "number" ? sent.amount : undefined, fromApp: true, now, language }));
     // The amount the question showed goes to the money function, which agrees to no more than that.
-    if (step === "accept-more") return page(await acceptMore({ membership, memberId: me.id, offerId: text(sent.offer), shownCents: typeof sent.amount === "number" ? sent.amount : Number.NaN, fromApp: true, now }));
-    if (step === "decline-more") return page(await declineMore({ membership, memberId: me.id, offerId: text(sent.offer), now }));
-    if (step === "accept-offer") return page(await acceptOffer({ membership, memberId: me.id, offerId: text(sent.offer), fromApp: true, now }));
-    return page(await declineOffer({ membership, memberId: me.id, offerId: text(sent.offer), now }));
+    if (step === "accept-more") return page(await acceptMore({ membership, memberId: me.id, offerId: text(sent.offer), shownCents: typeof sent.amount === "number" ? sent.amount : Number.NaN, fromApp: true, now, language }));
+    if (step === "decline-more") return page(await declineMore({ membership, memberId: me.id, offerId: text(sent.offer), now, language }));
+    if (step === "accept-offer") return page(await acceptOffer({ membership, memberId: me.id, offerId: text(sent.offer), fromApp: true, now, language }));
+    return page(await declineOffer({ membership, memberId: me.id, offerId: text(sent.offer), now, language }));
   } catch (error) {
     return refusedOr(error, step);
   }

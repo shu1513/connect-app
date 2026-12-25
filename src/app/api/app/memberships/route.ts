@@ -10,9 +10,11 @@ import { switchesForApps } from "@/lib/app-door/start";
  *
  * With it comes the newest open invitation, for the box the app shows once over whatever screen is
  * in front (plans/124-invite-after-a-call.md): the app asks this address while it is at the front.
+ *
+ * Answered in the asker's language (plans/171, part 4, piece 4b2).
  */
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await membershipListFor(asked.person!, switchesForApps(asked.switches).memberships));
+  return answer(await membershipListFor(asked.person!, switchesForApps(asked.switches).memberships, new Date(), asked.language));
 }

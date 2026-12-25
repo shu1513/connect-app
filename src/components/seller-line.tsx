@@ -1,5 +1,6 @@
-import { BOOK_WORDS } from "@/lib/booking/book-words";
+import { viewerLanguage } from "@/lib/language";
 import { sellerLine } from "@/lib/profiles/profiles";
+import { words } from "@/words/areas";
 
 /**
  * Whether a host offers calls as a business or as a private person, by her own statement
@@ -14,14 +15,18 @@ import { sellerLine } from "@/lib/profiles/profiles";
  * This fold is for the pages that have none of their own. The ordinary booking page has "Full details" already and
  * puts the same line into it.
  *
- * plans/171, part 4: only a member's booking screen draws this fold, moved later. Until then it says English.
+ * Said in the reader's language (plans/171, part 4, piece 4b2): "Full details" and the line itself are the request
+ * box's own sentences (the area "booking"). The fold asks for the reader's language by itself, so the page that
+ * draws it (a member's booking page) hands it nothing new.
  */
 export async function SellerLine({ hostId, name }: { hostId: string; name: string }) {
-  const line = await sellerLine(hostId, name);
+  const language = await viewerLanguage();
+  const book = words(language, "booking");
+  const line = await sellerLine(hostId, name, { book, language });
   if (!line) return null;
   return (
     <details data-seller-fold>
-      <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
+      <summary className="cursor-pointer py-3 underline underline-offset-2">{book.fullDetails}</summary>
       <p className="text-sm opacity-70" data-seller-kind>
         {line}
       </p>

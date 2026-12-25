@@ -1,77 +1,67 @@
 /**
- * The sentences a member reads about their own membership (plans/45-phone-apps/13-memberships.md,
- * decisions 5, 6, 8 and 11): the membership's page, the invitation, the card step, resuming, and
- * paying a month that did not go through. One set for the website's pages
- * (src/app/memberships/[id]/, src/app/h/[handle]/membership/) and for the phone app, which is
- * sent them. Plain words and plain logic: nothing here reads anything.
+ * What a member reads about their own membership, picked and filled in
+ * (plans/45-phone-apps/13-memberships.md, decisions 5, 6, 8 and 11): the membership's page, the invitation, the
+ * card step, resuming, and paying a month that did not go through. One set for the website's pages
+ * (src/app/memberships/[id]/, src/app/h/[handle]/membership/) and for the phone app, which is sent them. Plain
+ * words and plain logic: nothing here reads anything.
  *
- * A sentence that stresses some words, or names an exact moment, is given in parts: the website
- * writes a moment in the browser's time zone, the phone in its own.
+ * The sentences themselves are in ./member-sentences.ts, each written whole, as the areas "membership" and
+ * "member-terms" (plans/171-the-app-in-your-language/04-everything-else.md, piece 4b2). `memberSaid` picks the
+ * sentence for a case and fills its blanks, in the reader's language: a page asks `memberSaidIn(language)`
+ * (./member-said.ts). A sentence that stresses some words, or names an exact moment, is handed out in parts: the
+ * website writes a moment in the browser's time zone, the phone in its own.
  *
- * Not here: the sentences a person agrees to before joining (wording.ts, which has their
- * version), and what "Cancel within 14 days" answers when it refuses or cannot be finished yet
- * (fourteen-days.ts, beside the rules: the website and the phone app both get those from there).
- * What that button is called and what it does is here since
- * plans/45-phone-apps/13c-cancelling-within-14-days.md, moved from the website's page.
+ * `MEMBER_WORDS`, below, is the same in English under its old name, for whoever still reads it: the emails, the
+ * founder's pages, the check scripts, and the files of the pieces that come later.
+ *
+ * Not here: the sentences a person agrees to before joining (wording.ts, which has their version), and what
+ * "Cancel within 14 days" answers when it refuses or cannot be finished yet (fourteen-days.ts, beside the rules:
+ * the website and the phone app both get those from there). What that button is called and what it does is here
+ * since plans/45-phone-apps/13c-cancelling-within-14-days.md, moved from the website's page.
  */
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { APP_WORDS } from "@/lib/home/app-words";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
+import { say as sayWhole, type Values } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { OwnFourteenDays } from "./fourteen-days";
-import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice, timeWords } from "./rules";
+import { FOURTEEN_DAYS_TERMS } from "./fourteen-days-words";
+import { hostInside, MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WORDS, type MemberTerms, type MembershipWords } from "./member-sentences";
+import { MEMBERSHIP_REFUSALS } from "./refusal-words";
+import { MEMBERSHIP_REASONS, membershipReasonSaid, type MembershipReasons } from "./reason-words";
+import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice } from "./rules";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 const bold = (words: string): Part => ({ bold: words });
 
-/** Why a membership is paused, after "Paused, because". (emails.ts says the same to both people by email.) */
-export const PAUSED_WHY: Record<string, string> = {
-  // Never which of the two, and never why that account was paused.
-  [ACCOUNT_PAUSE]: "one of the two accounts was paused",
-  // Never why she is not taking calls (plans/99-host-misses-calls.md, rule 12).
-  [HOST_CALLS_PAUSE]: "the host is not taking calls at the moment",
-  payment: "the monthly payment did not go through",
-  cancel_now: "you cancelled it",
-  member: "you cancelled it, and the month you paid for has ended",
-  host: "the host paused it",
-  // Said as what happened, not as how things stand now: the membership may be on again by the time this is read.
-  offer_off: "the host switched the membership off",
-  switch: "memberships are not being renewed at the moment",
-  no_room: "the host's hours no longer have room for it",
-  offer: "the offer of less time was not accepted",
-  hold_lost: "your bank released the hold on your card before the payment was taken",
-  card_step: "the card step was not finished in time",
-};
-
-/** Why a month was not charged, after "Nothing was charged, because". */
-const NOT_CHARGED: Record<string, string> = {
-  cancel_now: "you chose \"Cancel now\"",
-  // (A month is given up after 7 days without a payment, and also when the member or the host cancels while its payment is still open.)
-  given_up: "its payment did not go through, or was cancelled before it did",
-  ending: "the membership ended",
-  account_paused: "the membership was paused with one of the two accounts",
-  card_step: "the card step was not finished in time",
-  no_room: "the host's hours had no room",
-  hold_lost: "your bank released the hold before it was taken",
-  cancelled_at_stripe: "the payment was cancelled",
-  offer_off: "the host had switched the membership off",
-  switch: "memberships were not being renewed",
-  // (The apps' switch was turned while a card step begun in a phone app was still open: membership/app-switch.ts.)
-  app_switch: "the card step was not finished in the app",
-};
+/**
+ * Why a membership is paused, after "because": what emails.ts says to both people by email. The endings of the
+ * area's own sentences ("Paused, because the host paused it."), in English, so that the page and the email can
+ * never give two reasons for one pause.
+ */
+// plans/171, part 5.
+const PAUSED_BECAUSE = "Paused, because ";
+export const PAUSED_WHY: Record<string, string> = Object.fromEntries(Object.entries(MEMBERSHIP_WORDS.pausedWhy).map(([reason, sentence]) => [reason, sentence.slice(PAUSED_BECAUSE.length, -1)]));
 
 /**
  * Where money that goes back to a member's card stands, line by line (decision 11):
  * - "owed": written down, and not sent to the bank yet;
  * - "on_its_way": the bank has it and has not finished;
  * - "paid": the bank says it is paid. Nothing else is ever called paid, but for a line the founder closed by hand
- *   because it could not go to the card (`byHand`): its sentence says which of the two ways (MEMBER_WORDS.payBack);
+ *   because it could not go to the card (`byHand`): its sentence says which of the two ways (`payBack`);
  * - "waiting": it could not be sent: a try failed at the bank, or the month's payment is disputed
  *   with the member's bank, which freezes it. It is tried again by itself, and a person at Connect
  *   is shown it. Also one whose tries ended for good (`stoppedAt`): that one is paid by hand, and
- *   its sentence says so (MEMBER_WORDS.payBack).
+ *   its sentence says so (`payBack`).
  */
 export type PayBackState = "owed" | "on_its_way" | "paid" | "waiting";
 export function payBackState(line: Pick<MembershipRefund, "status" | "lastFailedAt">, month: { dispute: string }): PayBackState {
@@ -80,361 +70,435 @@ export function payBackState(line: Pick<MembershipRefund, "status" | "lastFailed
   return line.lastFailedAt || isFrozen(month) ? "waiting" : "owed";
 }
 
+/**
+ * A reason the database keeps in English (why a membership ended, why an amount goes back to the card), as the
+ * reader is shown it. The saved text never changes; what a person reads is looked up from it here, in this one
+ * place, for every page of a member.
+ */
+export function reasonShown(saved: string, said: MembershipReasons, language: Language, hostName?: string): string {
+  // The look-up (./reason-words.ts): a text it does not know (one the founder typed, an older wording) comes back as it is.
+  return membershipReasonSaid(said, saved, language, hostName);
+}
+
 /** A request to cancel within 14 days that is on record: the day it counts from, and whether it came in writing (fourteen-days.ts). */
 type FourteenAsked = NonNullable<OwnFourteenDays["asked"]>;
-/** How every sentence about such a request begins: the member's own press, or a request that reached Connect in writing. */
-const fourteenAsked = (asked: FourteenAsked) => (asked.inWriting ? `Your request to cancel within 14 days reached us on ${asked.day} (UTC), in time, ` : `You pressed "Cancel within 14 days" on ${asked.day} (UTC), in time, `);
 
-export const MEMBER_WORDS = {
-  // ---- What it is called.
-  /** The website's heading. */
-  title: (hostName: string) => `My membership with ${hostName}`,
-  /** The phone app's name for it, wherever the app names a membership (decision 5): what it is, and no benefit beside it. */
-  appName: (hostName: string) => `Membership: monthly talk time with ${hostName}`,
-  /** Where the host can no longer be named as this member may see her. */
-  yourHost: "your host",
+/**
+ * The sentences `memberSaid` picks from, as said to one reader: the two areas of a member's own pages, the area
+ * "lengths" for member time ("2 hours 30 minutes"), and six sentences that stand in other areas already.
+ */
+export type MemberSet = {
+  words: MembershipWords;
+  terms: MemberTerms;
+  /** The saved reasons as this reader is shown them (the area "membership-reasons"). */
+  reasons: MembershipReasons;
+  /** What stops a request to cancel within 14 days for now (the area "fourteen-days-terms"). */
+  fourteen: typeof FOURTEEN_DAYS_TERMS;
+  lengths: typeof LENGTH_WORDS;
+  /** "Not now" and "My memberships" (the area "app"), and "Not yet" ("host-profile"). */
+  notNow: string;
+  memberships: string;
+  notYet: string;
+  /** From the area "call": "Check again", "Your card could not be held. Please try another card." and "Something went wrong. Nothing was changed. Please try again." */
+  checkAgain: string;
+  cardNotHeld: string;
+  wentWrong: string;
+};
 
-  // ---- An invitation, on the membership's own page.
-  invitedOpen: (hostName: string, until: Date): Part[] => [`${hostName} has invited you. The invitation is open until `, time(until), "."],
-  seeInvitation: "See the invitation",
-  /**
-   * The box that shows an invitation once, in the middle of the screen, on the website and in the app
-   * (plans/124-invite-after-a-call.md): its title is `inviteTitle`, its button `seeInvitation`.
-   */
-  popWhat: (hostName: string, monthlyCents: number, minutes: number, until: Date): Part[] => [
-    `${formatMoney(monthlyCents)} a month for ${timeWords(minutes)} of talk time with ${hostName}. The invitation is open until `,
-    time(until),
-    ". Nothing is charged unless you join.",
-  ],
-  popNotNow: "Not now",
-  invitationOver: "The invitation has run out. You are not a member, and nothing was charged.",
+/** The same in English, as it is written in the code. */
+export const ENGLISH_MEMBER: MemberSet = { words: MEMBERSHIP_WORDS, terms: MEMBER_TERMS, reasons: MEMBERSHIP_REASONS, fourteen: FOURTEEN_DAYS_TERMS, lengths: LENGTH_WORDS, notNow: APP_WORDS.notNow, memberships: APP_WORDS.memberships, notYet: HOST_PROFILE_WORDS.notYet, checkAgain: CALL_WORDS.payCheckAgain, cardNotHeld: CALL_WORDS.payNotHeld, wentWrong: CALL_WORDS.wentWrong };
 
-  // ---- At the card step.
-  joining: "You are at the card step: you are not a member until your card is entered and the first month is held on it.",
-  goToCardStep: "Go to the card step",
-
-  // ---- A month that has started.
-  troubled: (endsAt: Date): Part[] => [
-    "There is a problem with this month's payment, and we are looking into it. Until it is settled, this month's time cannot be booked. You do not need to do anything; we will write to you. The month runs until ",
-    time(endsAt),
-    ".",
-  ],
-  timeLeft: (minutesLeft: number, endsAt: Date, pricePer15Cents: number): Part[] => [bold(`${timeWords(minutesLeft)} left this month`), ", until ", time(endsAt), `. Your price is ${formatMoney(pricePer15Cents)} per 15 minutes.`],
-  frozen: "This month is frozen, because its payment is disputed with your bank. Until that is settled its time cannot be booked, used or paid back.",
-  held: (totalCents: number, takenBy: Date | null): Part[] => [
-    `This month's ${formatMoney(totalCents)} is `,
-    bold("held on your card, not yet taken"),
-    ". It is taken when you make your first booking of the month",
-    ...(takenBy ? [", or on ", time(takenBy), ", whichever comes first"] : []),
-    ".",
-  ],
-  cannotBook: (hostName: string) => `No new bookings can be made at the moment, because ${hostName}'s page is being checked. Your membership, your time and your receipts stay as they are.`,
-  /** The host is paused for missed calls (plans/99-host-misses-calls.md). Never why. */
-  hostNotTakingCalls: (hostName: string, endsAt: Date): Part[] => [
-    bold(`${hostName} is not taking calls at the moment`),
-    `, so you cannot book for now. If ${hostName} takes calls again before `,
-    time(endsAt),
-    ", you can use your time as before. Whatever you have not used by then goes back to your card.",
-  ],
-  /** She takes calls again, in a month in which she was paused: what is not used still goes back. */
-  unusedGoesBack: (hostName: string, endsAt: Date): Part[] => [`${hostName} was not taking calls for part of this month. So whatever you have not used by `, time(endsAt), " goes back to your card."],
-  noNextWhileNotTaking: (hostName: string) => `No new month is charged while ${hostName} is not taking calls. If that is still so when this month ends, your membership is paused then, and you can resume once ${hostName} takes calls again.`,
-  book: "Book a call with my membership",
-
-  // ---- Whether it renews.
-  nextTitle: (stopped: boolean) => (stopped ? "It does not renew" : "My next payment"),
-  notRenewing: "Memberships are not being renewed at the moment. If that is still so when this month ends, yours is paused then and nothing is charged.",
-  renewsIfAccepted: (hostName: string) => `Your membership renews on that day only if you accept the smaller time ${hostName} offered (below). Otherwise it is paused then.`,
-  nextPayment: (nextCents: number, timeAMonth: string, price: string) => `${formatMoney(nextCents)} for ${timeAMonth}, at ${price} per 15 minutes, is held on your card when this month ends.`,
-  /** "You cancelled. Your membership **ends on <the day>** and is then paused. …": the stressed words take the day with them. */
-  youCancelled: { before: "You cancelled. Your membership ", stress: "ends on ", after: " and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged." },
-  offerSwitchedOff: (hostName: string) => `${hostName} switched the membership off during this month, so it does not renew. Once it is on again, "Keep my membership" brings your renewal back.`,
-  saidNo: (hostName: string) => `You said "No thanks" to the smaller time ${hostName} offered, so your membership is paused when this month ends. You can resume it later when there is room.`,
-  hostPaused: (hostName: string) => `${hostName} has paused your membership after this month. Only ${hostName} can take that back. You can resume by yourself afterwards, when there is room.`,
-
-  // ---- "Keep my membership".
-  keepClosed: (hostName: string, offerOn: boolean) =>
-    `"Keep my membership" is not open at the moment, because ${!offerOn ? `${hostName} is not offering a membership right now` : "memberships are not being renewed at the moment"}. If that changes before this month ends, the button is here again. Otherwise your membership is paused then, and you can resume it later.`,
-  keepButton: "Keep my membership",
-  keepNothingCharged: "Nothing is charged at that moment.",
-  keepOwnOnly: "It takes back your own cancelling only: your membership stays set to pause when this month ends, for the reason above.",
-  /** Beside `keepOwnOnly`, where a next month would cost more than this one (the member accepted more time): the amount the button stands for is said, plans/133. */
-  keepWouldCost: (nextCents: number, timeAMonth: string) => `A next month would cost ${formatMoney(nextCents)} for ${timeAMonth}.`,
-  keepNext: (nextCents: number, timeAMonth: string, endsAt: Date, hostName: string): Part[] => [`Your next payment would be ${formatMoney(nextCents)} for ${timeAMonth}, on `, time(endsAt), `. It needs room in ${hostName}'s hours for your next month.`],
-
-  // ---- Cancelling.
-  cancelTitle: "Cancel membership",
-  cancelIntro: (price: string, timeAMonth: string, hostName: string) => `Your price of ${price} per 15 minutes and your ${timeAMonth} a month are yours while your membership goes on. If you cancel and come back later, you get ${hostName}'s membership as it is then.`,
-  cancelAtEnd: "Cancel at the end of the month",
-  cancelNow: "Cancel now, nothing is charged",
-  cancelAtEndWhat: (endsAt: Date, held: boolean): Part[] => ["\"Cancel at the end of the month\" stops the renewal. Until ", time(endsAt), ` nothing changes; that day your membership is paused.${held ? " The amount held for this month is still taken: the month is yours." : ""}`],
-  cancelNowWhat: (until: Date): Part[] => ["\"Cancel now\" lets the hold on your card go and pauses your membership today. Nothing is charged for this month. It is offered until ", time(until), ", and only while nothing has been booked from this month."],
-
-  // ---- "Cancel within 14 days": a new membership, in its first 14 days (the rules are in fourteen-days.ts).
-  fourteenButton: "Cancel within 14 days",
-  /**
-   * How the explanation beside the button begins: until the end of which day it is open (days are counted in UTC),
-   * or, with a request on record that is not finished, the day that request counts from.
-   */
-  fourteenFor: (lastDay: string, asked: FourteenAsked | null, /** Where the button is, for a screen that does not have it itself (the screen before deleting an account). */ place = "here") =>
-    asked
-      ? `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again ${place}.`
-      : // The day as a person writes it, "Jan 5, 2027" (21 December 2026); "(UTC)" stays, because that is the calendar the day is counted in.
-        `"Cancel within 14 days" is for a new membership, until the end of ${new Date(`${lastDay}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} (UTC).`,
-  /** The rest of the explanation: what the button does. `held`: this month's amount is only held on the card so far. */
-  fourteenWhat: (hostName: string, held: boolean): Part[] => [
-    "It ",
-    bold("ends your membership at once, for good"),
-    `: to come back you would need a new invitation from ${hostName}. ${
-      held
-        ? "If this month's amount is still only held on your card at that moment, it is let go and nothing is charged; if it has been taken by then, what you have not used goes back to your card."
-        : "What you paid for this month goes back to your card, except for time you have used and for a call you cancelled late or missed that was already charged; those stay paid for at the member price."
-    } Calls you have booked from your membership that are still to come are cancelled; one that has already begun is worked out as usual.`,
-  ],
-  /** A request on record that a rule stops for now (`blockedBy`, the rule's own sentence from fourteen-days.ts). No button is shown with it. */
-  fourteenBlocked: (asked: FourteenAsked, blockedBy: string) => `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it. ${blockedBy}`,
-
-  // ---- Between two months.
-  nextBeingStarted: (totalCents: number): Part[] => [bold("Your next month is being started."), ` ${formatMoney(totalCents)} is being held on your card right now. This page shows your time as soon as that is done; it usually takes less than a minute.`],
-  monthEndedPausing: [bold("Your month has ended."), " Your membership is being paused, and no new month is charged. This page shows it in a moment."] as Part[],
-  monthEndedRenewing: [bold("Your month has ended."), " Your next month is being started. This page shows your time as soon as that is done; it usually takes less than a minute."] as Part[],
-  /** Beside "Cancel membership" while there is no month that has started: what the press does, as far as it is certain. */
-  cancelBetweenOpenPayment: "If the payment is still open when you press this, it is cancelled, your membership is paused at once and nothing is charged for the new month. If it has gone through by then, the new month is yours, and your membership ends when that month is over.",
-  cancelBetweenNotStarted: "If your next month has not started when you press this, no new month is charged and your membership is paused. If it has started by then, that month is yours, and your membership ends when it is over.",
-
-  // ---- A monthly payment that did not go through.
-  unpaid: (needsAction: boolean): Part[] => [bold("Your monthly payment did not go through."), ` ${needsAction ? "Your bank wants you to approve it yourself. " : ""}Until it does you have no member time and cannot book as a member.`],
-  payNow: (totalCents: number) => `Pay now: ${formatMoney(totalCents)}`,
-  unpaidUntil: (nextTryAt: Date | null, giveUpAt: Date): Part[] => [...(nextTryAt ? ["We also try your card again on ", time(nextTryAt), ". "] : []), "If no payment has gone through by ", time(giveUpAt), ", your membership is paused. Nothing is charged while it is paused."],
-  cancelUnpaid: "If the payment is still open when you press this, it is cancelled, your membership is paused at once and nothing is charged. If it has gone through by then, that month is yours, and your membership ends when it is over.",
-
-  // ---- Paused.
-  /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
-  paused: (reason: string | null, hostName: string, hostTakesCalls = true): Part[] =>
-    reason === HOST_CALLS_PAUSE && hostTakesCalls
-      ? [bold(`Paused, because ${hostName} was not taking calls for a while.`), ` It costs nothing and gives no member time. ${hostName} is taking calls again.`]
-      : [
-          bold(`Paused${reason && PAUSED_WHY[reason] ? `, because ${PAUSED_WHY[reason]}` : ""}.`),
-          ` It costs nothing and gives no member time. ${reason === ACCOUNT_PAUSE ? "You can resume once that pause is over; we write to you then." : reason === HOST_CALLS_PAUSE ? `You can resume once ${hostName} takes calls again; we write to you then.` : hostTakesCalls ? `You can still book ${hostName} like any customer.` : `${hostName} is not taking calls at the moment.`}`,
-        ],
-  pausedResuming: (reason: string | null, hostName: string) =>
-    reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
-      ? `When you resume you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
-      : keepsOwnPrice(reason)
-        ? // A pause the member did not cause keeps the member's price (plans/134).
-          `When you resume you get ${hostName}'s membership time of that day, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
-        : `Resuming is like joining again: you get ${hostName}'s membership as it is then, tick the box, enter a card, and a new month starts.`,
-  resumeButton: "Resume membership",
-  cannotResume: "It cannot be resumed at the moment.",
-
-  // ---- Ended.
-  ended: (reason: string | null, hostName: string): Part[] => [
-    bold(`Ended${reason ? `: ${reason}` : ""}.`),
-    ` You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from ${hostName}. Your receipts, and anything paid back, are below.`,
-  ],
-
-  // ---- A host's offer of less time.
-  offerLinkOver: "The offer of less time that this link was for is no longer open: it was answered, taken back, or its time ran out. This page shows how your membership stands now.",
-  offerTitle: (hostName: string) => `${hostName} offers you less time`,
-  // Three short sentences under the title, which names the host (the founder, 15 December 2026: "a lot of text and not
-  // worded in the most clear way"): what is offered against what they have, from when, and what a "no" means.
-  // The pages write the moment as its day alone (the founder: "do you really need to say the exact time of 12:28 AM").
-  offer: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number): Part[] => [`${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, instead of ${timeWords(ownMinutes)} for ${formatMoney(nextCents)}, from your next month. This month does not change.`],
-  // The founder's sentence (15 December 2026): the day is named, and what they can come back to.
-  offerPause: (endsAt: Date): Part[] => ['With "No thanks" or no answer before ', time(endsAt), ", your membership pauses after this month."],
-  /** `regularMinutes`: the time of the host's membership as it is now, which is what a resuming gives (rules.ts, resumeTerms); null while her membership is switched off. */
-  offerSmall: (regularMinutes: number | null) => (regularMinutes ? `You can resume later at the regular ${timeWords(regularMinutes)} a month, if there is room.` : "You can resume later, if there is room."),
-  // What the phone app asks before each answer is sent.
-  offerAcceptSure: (offeredMinutes: number, offeredCents: number) => `${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, from your next month.`,
-  offerDeclineSure: (hostName: string) => `Your membership pauses when this month ends. ${hostName} cannot undo that.`,
-  offerAccept: (offeredMinutes: number) => `Accept ${timeWords(offeredMinutes)} a month`,
-  offerDecline: "No thanks",
-
-  // ---- A host's offer of more time (plans/133).
-  moreTitle: (hostName: string) => `${hostName} offers you more time`,
-  // (The same three short sentences as the box for less time, above.)
-  more: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number, from: Date): Part[] => [
-    `${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, instead of ${timeWords(ownMinutes)} for ${formatMoney(nextCents)}. It would start with your next month, on `,
-    time(from),
-    ". Nothing changes unless you accept.",
-  ],
-  moreAccept: (offeredMinutes: number) => `Accept ${timeWords(offeredMinutes)} a month`,
-  /** What "Accept" asks once more: the amount, the day and the card. */
-  moreSure: (hostName: string, offeredMinutes: number, offeredCents: number, from: Date): Part[] => ["From ", time(from), ` you pay ${formatMoney(offeredCents)} a month for ${timeWords(offeredMinutes)} with ${hostName}, on the card saved for this membership. Nothing is charged today.`],
-  moreYes: "Yes, accept",
-  moreDecline: "No thanks",
-
-  // ---- The monthly receipts.
-  receiptsTitle: "Monthly receipts",
-  noReceipts: "Nothing has been charged.",
-  receiptHead: (month: Pick<MembershipMonth, "number" | "startsAt" | "endsAt">): Part[] => [`Month ${month.number}`, ...(month.startsAt && month.endsAt ? [": ", time(month.startsAt), " to ", time(month.endsAt)] : [])],
-  /** What the month was, and what became of its money. */
-  receipt: (month: MembershipMonth): Part[] => {
-    const paid = month.takenCents ?? 0;
-    const what = `${timeWords(month.includedMinutes)} at ${formatMoney(month.pricePer15Cents)} per 15 minutes: ${formatMoney(month.totalCents)}. `;
-    if (month.problem) return [`${what}This month's payment has a problem that we are looking into${paid > 0 ? `; ${formatMoney(paid)} was taken so far` : ""}.`];
-    if (month.status === "given_up" || (month.status === "to_pay" && month.endedHow)) return [`${what}Nothing was charged${month.endedHow && NOT_CHARGED[month.endedHow] ? `, because ${NOT_CHARGED[month.endedHow]}` : ""}.`];
-    if (month.status === "to_pay") return [`${what}Not paid yet.`];
-    // When it is taken stands once, at the top of the page (the founder, 21 December 2026: less to read), not here again.
-    if (month.status === "held") return [`${what}Held on your card, not yet taken.`];
-    return [`${what}${formatMoney(paid)} paid`, ...(month.takenAt ? [" on ", time(month.takenAt)] : []), "."];
-  },
-  /**
-   * Where a paid month's money is, place by place. Every figure is the month's own. The last one adds up everything
-   * that is still to be paid back, also what is only owed or could not be sent yet: so it is not said to be "on its
-   * way". How each amount stands is said line by line under it (`payBack`).
-   */
-  receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">, payBacks: Array<Pick<MembershipRefund, "amountCents" | "byHand">> = []) => {
-    // What was closed as not owed was never paid (plans/127-paid-by-hand.md): the month's books count it with "paid
-    // back", and the member is not told that it was.
-    const notOwedCents = Math.min(month.paidBackCents, payBacks.filter((line) => line.byHand === "not_owed").reduce((sum, line) => sum + line.amountCents, 0));
-    return `Used on calls: ${formatMoney(month.usedCents)}. Set aside for booked calls: ${formatMoney(month.setAsideCents)}. Not used yet: ${formatMoney(month.freeCents)}. Expired: ${formatMoney(month.expiredCents)}. Paid back: ${formatMoney(month.paidBackCents - notOwedCents)}${
-      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back` : ""
-    }.${notOwedCents > 0 ? ` Closed with nothing paid: ${formatMoney(notOwedCents)}.` : ""}`;
-  },
-  receiptFrozen: "This month's payment is disputed with your bank, so nothing of it moves until that is settled.",
-  /**
-   * One amount that goes back to the card, with where it stands (decision 11). "Paid back" is said only for a line the
-   * bank has called paid. A line that could not be sent says so (the website's page had no sentence for that before
-   * plans/45-phone-apps/13-memberships.md: it read "is being paid back" like any other).
-   */
-  payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState): Part[] => {
-    const amount = formatMoney(line.amountCents);
-    // Closed by the founder, because it could not go to the card (plans/127-paid-by-hand.md): paid another way, or
-    // not owed after all. Neither is said to have gone to the card. (One that is not owed is said without the line's
-    // reason: those sentences promise a payment, "... is paid back.")
-    if (state === "paid" && line.byHand === "paid") return [`${amount} paid back to you`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. It could not go to your card, so ${APP_NAME} paid it another way. ${line.reason}`];
-    if (state === "paid" && line.byHand === "not_owed") return [`${amount} was to be paid back to you. ${APP_NAME} closed this`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), ` with nothing paid: it is not owed any more. If that is wrong, write to ${SUPPORT_EMAIL}.`];
-    if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and it could not be paid to your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
-    if (state === "waiting") return [`${amount} is to be paid back to your card, and could not be sent yet. We keep trying and are looking into it; you do not need to do anything. ${line.reason}`];
-    if (state === "paid") return [`${amount} paid back to your card`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. ${line.reason}`];
-    return [`${amount} is being paid back to your card. ${line.reason}`];
-  },
-
-  // ---- The invitation's own page.
-  /** "Inner circle" (the founder, 14 December 2026): the person is let in. Written without "her" or "his": the app does not know which a host is. */
-  inviteTitle: (hostName: string) => `You are invited to join ${hostName}'s inner circle`,
-  inviteWhat: (hostName: string, until: Date | null): Part[] => [
-    `A membership is a fixed amount each month, and that money is your talk time with ${hostName} at a lower price. Calls you book with it are booked at once.`,
-    ...(until ? [" This invitation is open until ", time(until), ". Nothing is charged unless you join."] : []),
-  ],
-  inviteRanOutTitle: "This invitation has run out",
-  inviteRanOut: (hostName: string) => `An invitation is open for 24 hours. Nothing was charged. If you would still like to join, ask ${hostName} to invite you again.`,
-  openTimesTitle: (hostName: string) => `${hostName}'s next open times`,
-  noOpenTimes: (hostName: string, canBook: boolean, notTakingCalls = false) =>
-    canBook ? "There are no open times right now. New ones appear on their page." : notTakingCalls ? `${hostName} is not taking calls at the moment, so no times can be booked right now.` : `${hostName}'s page is being checked at the moment, so no times can be booked right now.`,
-  join: "Join",
-  joinSmall: "The next page asks for your card. Nothing is held before that.",
-
-  // ---- What the membership is, beside the sentences a person agrees to (wording.ts).
-  terms: (monthlyCents: number, minutes: number) => `${formatMoney(monthlyCents)} a month for ${timeWords(minutes)} of calls`,
-  termsPrices: (pricePer15Cents: number, hostName: string, regularPer15Cents: number, regularMonthCents: number) =>
-    `Your member price is ${formatMoney(pricePer15Cents)} per 15 minutes. ${hostName}'s regular price is ${formatMoney(regularPer15Cents)} per 15 minutes, so the same time would cost ${formatMoney(regularMonthCents)} the ordinary way.`,
-
-  // ---- The card step of a first month.
-  cardTitle: (hostName: string) => `Your membership with ${hostName}: your card`,
-  cardWhat: (totalCents: number, minutes: number, hostName: string, over: boolean): Part[] => [
-    bold(`${formatMoney(totalCents)} a month for ${timeWords(minutes)}`),
-    ` of calls with ${hostName}.${over ? "" : " Enter your card: the first month's amount is then held on it, and your membership starts at that moment."}`,
-  ],
-  cardOver:
-    "The time for the card step is over. We are checking with the bank what became of your payment. If your card was held in time, your membership has started and this page shows it in a moment. If not, you are not a member and nothing is charged; a hold your bank may show is let go, though it can still be shown for a few days. You can then start again from your invitation, or from \"My account\" if you were a member before.",
-  cardOpenUntil: (until: Date): Part[] => ["This step is open until ", time(until), ". After that your place is given up and nothing is charged."],
-  cardButton: (totalCents: number) => `Hold ${formatMoney(totalCents)} and start my membership`,
-  cardSmall: "The amount is only held now. It is taken when you make your first booking of the month, or after 72 hours, whichever comes first. Your card is kept for the monthly payment.",
-  /** The website's sentence where its card form cannot be drawn. */
-  cardNotReached: "We could not reach the payment service just now, so the card form cannot be shown. Nothing was charged. Please reload this page in a moment.",
-  cardNotReady: "One moment: your payment is not ready for your card yet, or it is already being looked at.",
-  cardContinue: "Continue to the card step",
-
-  // ---- Resuming.
-  resumeTitle: (hostName: string) => `Resume my membership with ${hostName}`,
-  resumePaused: "Your membership is paused. It costs nothing and gives no member time.",
-  resumeNotOffered: (hostName: string) => `${hostName} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book ${hostName} like any customer.`,
-  /** The email is promised only to a membership that was paused for this reason: only those are written to. */
-  resumeNotTakingCalls: (hostName: string, reason: string | null) =>
-    `${hostName} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing.${reason === HOST_CALLS_PAUSE ? ` We write to you when ${hostName} takes calls again.` : ""}`,
-  resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) =>
-    `Your membership was paused because ${reason === HOST_CALLS_PAUSE ? `${hostName} was not taking calls` : "one of the two accounts was paused"}, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
-  resumeAnew: (hostName: string) => `Resuming is like joining again: you get ${hostName}'s membership as it is now, and a new month starts today.`,
-  // After a pause the member did not cause (plans/134): her time of today, the member's own price.
-  resumeOwnPrice: (hostName: string) => `You come back with ${hostName}'s membership time of today, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
-  resumeSmall: (hostName: string) => `The next page asks for your card. Nothing is held before that. Resuming needs room in ${hostName}'s hours; if there is none right now, you are told and nothing changes.`,
-
-  // ---- Paying a month that did not go through.
-  payTitle: "Pay for my membership",
-  payOver:
-    "The time to pay for this month is over. We are checking with the bank what became of your payment. If your card was held in time, your membership goes on and this page shows it in a moment. If not, your membership is paused and nothing is charged; you can resume it from its page.",
-  nothingToPay: (status: string) =>
-    `There is nothing to pay here at the moment. ${status === "paused" ? "Your membership is paused; nothing is charged while it is paused, and you can resume it from its page." : status === "ended" ? "This membership has ended." : "Your membership's page shows how it stands."}`,
-  payWhat: (totalCents: number, minutes: number, hostName: string, needsAction: boolean): Part[] => [
-    bold(`${formatMoney(totalCents)} for ${timeWords(minutes)}`),
-    ` of calls with ${hostName}: your next month. ${needsAction ? "Your bank wants you to approve this payment yourself." : "The payment did not go through."} Until it does you have no member time.`,
-  ],
-  payUntil: (giveUpAt: Date): Part[] => ["You can pay until ", time(giveUpAt), ". After that your membership is paused, and nothing is charged."],
-  payButton: (totalCents: number) => `Hold ${formatMoney(totalCents)} for this month`,
-  paySmall: "The amount is only held at first. It is taken when you make your first booking of the month, or after 72 hours, whichever comes first. The card you use here is kept for the monthly payment from now on.",
-  payNowButton: "Pay now",
-  payNowSmall: "The next step asks for your card.",
-  paid: "Your payment went through. Your membership time is there to book.",
-
-  // ---- What a person is told after a step (the website's page shows it above everything; the app is sent it with the answer).
-  nowPaused: "Your membership is paused now. Nothing more is charged.",
-  cancelled: "Your membership is cancelled: it will not renew. This page shows how it stands now.",
-  cancelledNow: "Your membership is paused as of now, and nothing is charged for this month. The hold on your card is being let go; your bank may still show it for a few days.",
-  keptStillPausing: "Your own cancelling is taken back. Your membership is still set to pause when this month ends; this page says why.",
-  kept: "Your own cancelling is taken back, and nothing is charged today. This page shows your next payment, or what still stands in its way.",
-  accepted: "You accepted. The smaller time starts with your next month; the month you paid for does not change, and nothing is charged today.",
-  declined: "You said \"No thanks\". You keep the month you paid for, and your membership is paused when it ends. You can resume it later when there is room.",
-  moreAccepted: "You accepted. The bigger time starts with your next month. Nothing is charged today.",
-  moreDeclined: "You said \"No thanks\". Nothing changes.",
-  /** The amount the button showed is not what would be agreed to any more. */
-  moreAmountChanged: "The amount has changed. Look at the offer again. Nothing was changed.",
-  keepAmountChanged: "The monthly amount has changed since this page was opened. Look at it again. Nothing was changed.",
-  /** A "Keep my membership" that sent no amount (an app from before plans/133), for a next month that costs more than this one. */
-  keepAmountUnseen: "The monthly amount of this membership has changed. Please update the app to keep it.",
-  fourteenDone: "Your membership is cancelled and has ended. You will not be charged for it again. What goes back to your card is on its way, and an email tells you each amount; an amount that was only held is let go.",
-  nothingToPayNow: "There is nothing to pay at the moment. This page shows how your payment stands.",
-  /** The page was drawn for another month than the one that is current now: nothing is done. */
-  movedOnPay: "Your membership has moved on since this page was opened. Nothing was started. Please look at it again.",
-  movedOnCancel: "Your membership has moved on to another month since this page was opened. Nothing was changed. Please look at it again.",
-  wrongNothingCharged: "Something went wrong. Nothing was charged. Please try again.",
-  wrongNothingChanged: "Something went wrong. Nothing was changed. Please try again.",
-
-  // ---- Only the phone app says these.
-  /**
-   * The app asks once more before a step that cannot be taken back (as part 10b's money steps do): the question's
-   * heading and its two answers. What the step does is said in the website's own sentence beside that button.
-   */
-  sureCancelNowTitle: "Cancel now?",
-  sureCancelTitle: "Cancel your membership?",
-  sureFourteenTitle: "Cancel within 14 days?",
-  sureAcceptTitle: "Accept the smaller time?",
-  sureAcceptMoreTitle: "Accept more time?",
-  sureDeclineTitle: "Say \"No thanks\"?",
-  sureNo: "Not yet",
-  /** What becomes of a step cannot be told just now: never said as done, never as refused. */
-  notKnown: "We could not confirm what happened. Look again to see how your membership stands before you try again.",
-  lookAgain: "Look again",
-  /** Stripe's card sheet was closed, and the month is still not held. */
-  sheetGivenUp: "You closed the card form before the payment was made. Nothing was held or charged.",
-  sheetFailed: "Your card could not be held. Please try another card.",
-  sheetNotConfirmed: "The payment could not be confirmed yet. Please look again in a moment.",
-  sheetCheckAgain: "Check again",
-  /** The app's list of a person's memberships. */
-  listTitle: "My memberships",
-  listEmpty: "You have no membership.",
-} as const;
-
-/** One line of the app's list: where a membership stands, in a few words. */
-export function standingWords(membership: Pick<Membership, "status" | "memberStoppedAt">): string {
-  if (membership.status === "invited") return "Invited";
-  if (membership.status === "joining") return "At the card step";
-  if (membership.status === "unpaid") return "The monthly payment did not go through";
-  if (membership.status === "paused") return "Paused";
-  if (membership.status === "ended") return "Ended";
-  return membership.memberStoppedAt ? "Cancelled: it does not renew" : "Running";
+/** One line of the app's list: where a membership stands, in a few words. `words`: the area "membership" as said to the reader; English without. */
+export function standingWords(membership: Pick<Membership, "status" | "memberStoppedAt">, words: Pick<MembershipWords, "standing"> = MEMBERSHIP_WORDS): string {
+  const { standing } = words;
+  if (membership.status === "invited") return standing.invited;
+  if (membership.status === "joining") return standing.joining;
+  if (membership.status === "unpaid") return standing.unpaid;
+  if (membership.status === "paused") return standing.paused;
+  if (membership.status === "ended") return standing.ended;
+  return membership.memberStoppedAt ? standing.stopped : standing.running;
 }
+
+/** Each sentence of an area as the reader gets it, with the same entry as it is written in the code. */
+function withEnglish(said: unknown, english: unknown, known: Map<string, string>): Map<string, string> {
+  if (typeof said === "string" && typeof english === "string") known.set(said, english);
+  else if (said && english && typeof said === "object" && typeof english === "object") for (const key of Object.keys(english)) withEnglish((said as Record<string, unknown>)[key], (english as Record<string, unknown>)[key], known);
+  return known;
+}
+
+/**
+ * Every sentence of a member's own pages for one reader: `set` is the sentences in the reader's language,
+ * `language` that language. Each entry is a finished sentence, or a function that picks the sentence for a case
+ * and fills its blanks; one that names a moment or stresses words gives the sentence in parts.
+ *
+ * Money is written as everywhere (`formatMoney`). Member time and a day that stand INSIDE a sentence are written
+ * in that sentence's language: English while the sentence still waits for its translation, so that nobody reads a
+ * sentence that is half one language and half another.
+ */
+export function memberSaid(set: MemberSet, language: Language) {
+  const { words: W, terms: T } = set;
+  /** The language of what stands inside a sentence: `said` as the reader gets it, `english` the same entry as written in the code. */
+  const into = (said: string, english: string): Language => sentenceLanguage(said, english, language);
+  // A reason INSIDE a sentence is said as that sentence's language says it: English while the sentence still waits.
+  const reasonsIn = (inside: Language): MembershipReasons => (inside === language ? set.reasons : MEMBERSHIP_REASONS);
+  // The host's stand-in ("your host", for a host with no name to show) INSIDE a sentence is said as that sentence's
+  // language says it: a page hands it over in the reader's language, and a sentence that still waits gets the
+  // English one. A host's own name is never touched.
+  const written = language === ENGLISH ? null : withEnglish(T, MEMBER_TERMS, withEnglish(W, MEMBERSHIP_WORDS, new Map()));
+  const named = (sentence: string, values: Values): Values => {
+    const english = written?.get(sentence);
+    return english === undefined || typeof values.host !== "string" ? values : { ...values, host: hostInside(values.host, W.yourHost, into(sentence, english)) };
+  };
+  const say = (sentence: string, values: Values, inLanguage: string): string => sayWhole(sentence, named(sentence, values), inLanguage);
+  /** Member time inside a sentence: "2 hours", "2 hours 30 minutes". */
+  const length = (minutes: number, said: string, english: string): string => {
+    const written = into(said, english);
+    return written === ENGLISH ? lengthSaid(LENGTH_WORDS, minutes, ENGLISH) : lengthSaid(set.lengths, minutes, written);
+  };
+  /** A sentence with marks, cut into the parts a page draws. `moments`: for each mark that stands for a moment, the moment. */
+  const parts = (sentence: string, values: Values, moments: Record<string, Date> = {}): Part[] => sentenceParts(sentence, named(sentence, values), Object.fromEntries(Object.entries(moments).map(([mark, at]) => [mark, at.toISOString()])), language);
+  const money = formatMoney;
+
+  return {
+    /** The language these sentences are said in: for the sentences a person agrees to (wording.ts), which take it. */
+    language,
+    /** The rule that stops a request to cancel within 14 days for now, as this reader is told it (fourteen-days.ts names it; its English is `blockedBy`). */
+    fourteenStops: (fourteen: Pick<OwnFourteenDays, "blockedBy" | "blockedWhy">): string | null => (fourteen.blockedWhy ? set.fourteen[fourteen.blockedWhy] : fourteen.blockedBy),
+    // ---- What it is called.
+    /** The website's heading. */
+    title: (hostName: string) => say(W.title, { host: hostName }, language),
+    /** The phone app's name for it, wherever the app names a membership (decision 5): what it is, and no benefit beside it. */
+    appName: (hostName: string) => say(W.appName, { host: hostName }, language),
+    /** Where the host can no longer be named as this member may see her. */
+    yourHost: W.yourHost,
+
+    // ---- An invitation, on the membership's own page.
+    invitedOpen: (hostName: string, until: Date): Part[] => parts(W.invitedOpen, { host: hostName }, { when: until }),
+    seeInvitation: W.seeInvitation,
+    /**
+     * The box that shows an invitation once, at the top of the screen, on the website and in the app
+     * (plans/124-invite-after-a-call.md): its title is `inviteTitle`, its button `seeInvitation`.
+     */
+    popWhat: (hostName: string, monthlyCents: number, minutes: number, until: Date): Part[] => parts(T.popWhat, { amount: money(monthlyCents), time: length(minutes, T.popWhat, MEMBER_TERMS.popWhat), host: hostName }, { when: until }),
+    popNotNow: set.notNow,
+    invitationOver: T.invitationOver,
+
+    // ---- At the card step.
+    joining: T.joining,
+
+    // ---- A month that has started.
+    troubled: (endsAt: Date): Part[] => parts(T.troubled, {}, { when: endsAt }),
+    timeLeft: (minutesLeft: number, endsAt: Date, pricePer15Cents: number): Part[] => parts(W.timeLeft, { time: length(minutesLeft, W.timeLeft, MEMBERSHIP_WORDS.timeLeft), price: money(pricePer15Cents) }, { when: endsAt }),
+    frozen: T.frozen,
+    held: (totalCents: number, takenBy: Date | null): Part[] => (takenBy ? parts(T.heldUntil, { amount: money(totalCents) }, { when: takenBy }) : parts(T.held, { amount: money(totalCents) })),
+    cannotBook: (hostName: string) => say(W.cannotBook, { host: hostName }, language),
+    /** The host is paused for missed calls (plans/99-host-misses-calls.md). Never why. */
+    hostNotTakingCalls: (hostName: string, endsAt: Date): Part[] => parts(T.hostNotTakingCalls, { host: hostName }, { when: endsAt }),
+    /** She takes calls again, in a month in which she was paused: what is not used still goes back. */
+    unusedGoesBack: (hostName: string, endsAt: Date): Part[] => parts(T.unusedGoesBack, { host: hostName }, { when: endsAt }),
+    noNextWhileNotTaking: (hostName: string) => say(T.noNextWhileNotTaking, { host: hostName }, language),
+    book: W.book,
+
+    // ---- Whether it renews.
+    nextTitle: (stopped: boolean) => (stopped ? W.notRenewingTitle : W.nextTitle),
+    notRenewing: T.notRenewing,
+    renewsIfAccepted: (hostName: string) => say(T.renewsIfAccepted, { host: hostName }, language),
+    /** `minutes`: the member's time a month. `price`: their price per 15 minutes, as money. */
+    nextPayment: (nextCents: number, minutes: number, price: string) => say(T.nextPayment, { amount: money(nextCents), time: length(minutes, T.nextPayment, MEMBER_TERMS.nextPayment), price }, language),
+    /** "You cancelled. Your membership **ends on <the day>** and is then paused. …": the stressed words and the day belong together. */
+    youCancelled: (endsAt: Date): Part[] => parts(T.youCancelled, {}, { when: endsAt }),
+    offerSwitchedOff: (hostName: string) => say(T.offerSwitchedOff, { host: hostName }, language),
+    saidNo: (hostName: string) => say(T.saidNo, { host: hostName }, language),
+    hostPaused: (hostName: string) => say(T.hostPaused, { host: hostName }, language),
+
+    // ---- "Keep my membership".
+    keepClosed: (hostName: string, offerOn: boolean) => (!offerOn ? say(T.keepClosedNoOffer, { host: hostName }, language) : T.keepClosedNotRenewing),
+    keepButton: W.keepButton,
+    keepNothingCharged: T.keepNothingCharged,
+    keepOwnOnly: T.keepOwnOnly,
+    /** Beside `keepOwnOnly`, where a next month would cost more than this one (the member accepted more time): the amount the button stands for is said, plans/133. */
+    keepWouldCost: (nextCents: number, minutes: number) => say(T.keepWouldCost, { amount: money(nextCents), time: length(minutes, T.keepWouldCost, MEMBER_TERMS.keepWouldCost) }, language),
+    keepNext: (nextCents: number, minutes: number, endsAt: Date, hostName: string): Part[] => parts(T.keepNext, { amount: money(nextCents), time: length(minutes, T.keepNext, MEMBER_TERMS.keepNext), host: hostName }, { when: endsAt }),
+
+    // ---- Cancelling.
+    cancelTitle: W.cancelTitle,
+    cancelIntro: (price: string, minutes: number, hostName: string) => say(T.cancelIntro, { price, time: length(minutes, T.cancelIntro, MEMBER_TERMS.cancelIntro), host: hostName }, language),
+    cancelAtEnd: W.cancelAtEnd,
+    cancelNow: T.cancelNow,
+    cancelAtEndWhat: (endsAt: Date, held: boolean): Part[] => parts(held ? T.cancelAtEndWhatHeld : T.cancelAtEndWhat, {}, { when: endsAt }),
+    cancelNowWhat: (until: Date): Part[] => parts(T.cancelNowWhat, {}, { when: until }),
+
+    // ---- "Cancel within 14 days": a new membership, in its first 14 days (the rules are in fourteen-days.ts).
+    fourteenButton: W.fourteenButton,
+    /**
+     * How the explanation beside the button begins: until the end of which day it is open (days are counted in UTC),
+     * or, with a request on record that is not finished, the day that request counts from.
+     */
+    fourteenFor: (lastDay: string, asked: FourteenAsked | null) =>
+      asked
+        ? say(asked.inWriting ? T.fourteenWritten : T.fourteenPressed, { day: asked.day }, language)
+        : // The day as a person writes it, "Jan 5, 2027" (21 December 2026); "(UTC)" stays, because that is the calendar the day is counted in.
+          say(T.fourteenFor, { day: plainDaySaid(lastDay, "shortYear", into(T.fourteenFor, MEMBER_TERMS.fourteenFor)) }, language),
+    /** The rest of the explanation: what the button does. `held`: this month's amount is only held on the card so far. */
+    fourteenWhat: (hostName: string, held: boolean): Part[] => parts(held ? T.fourteenWhatHeld : T.fourteenWhatTaken, { host: hostName }),
+    /**
+     * A request on record that a rule stops for now. No button is shown with it. `blockedBy`: the rule's own sentence
+     * from fourteen-days.ts, which follows this one.
+     */
+    // (The rule's own sentence as this reader is told it: `fourteenStops` above.)
+    fourteenBlocked: (asked: FourteenAsked, blockedBy: string) => `${say(asked.inWriting ? T.fourteenBlockedWritten : T.fourteenBlockedPressed, { day: asked.day }, language)} ${blockedBy}`,
+
+    // ---- Between two months.
+    nextBeingStarted: (totalCents: number): Part[] => parts(T.nextBeingStarted, { amount: money(totalCents) }),
+    monthEndedPausing: parts(T.monthEndedPausing, {}),
+    monthEndedRenewing: parts(T.monthEndedRenewing, {}),
+    /** Beside "Cancel membership" while there is no month that has started: what the press does, as far as it is certain. */
+    cancelBetweenOpenPayment: T.cancelBetweenOpenPayment,
+    cancelBetweenNotStarted: T.cancelBetweenNotStarted,
+
+    // ---- A monthly payment that did not go through.
+    unpaid: (needsAction: boolean): Part[] => parts(needsAction ? T.unpaidApprove : T.unpaid, {}),
+    payNow: (totalCents: number) => say(T.payNow, { amount: money(totalCents) }, language),
+    unpaidUntil: (nextTryAt: Date | null, giveUpAt: Date): Part[] => (nextTryAt ? parts(T.unpaidUntilTry, {}, { next: nextTryAt, until: giveUpAt }) : parts(T.unpaidUntil, {}, { until: giveUpAt })),
+    cancelUnpaid: T.cancelUnpaid,
+
+    // ---- Paused.
+    /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
+    paused: (reason: string | null, hostName: string, hostTakesCalls = true): Part[] => {
+      const host = { host: hostName };
+      if (reason === HOST_CALLS_PAUSE && hostTakesCalls) return [bold(say(W.pausedCallsOver, host, language)), ` ${W.pausedCosts} ${say(W.pausedCallsAgain, host, language)}`];
+      // Why, by the reason the database keeps; a reason that has no sentence is not said.
+      const why = reason && Object.hasOwn(W.pausedWhy, reason) ? W.pausedWhy[reason as keyof MembershipWords["pausedWhy"]] : W.paused;
+      const then = reason === ACCOUNT_PAUSE ? W.pausedUntilPauseOver : reason === HOST_CALLS_PAUSE ? say(W.pausedUntilCalls, host, language) : hostTakesCalls ? say(W.pausedCanBook, host, language) : say(W.pausedNotTaking, host, language);
+      return [bold(why), ` ${W.pausedCosts} ${then}`];
+    },
+    pausedResuming: (reason: string | null, hostName: string) =>
+      reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
+        ? say(T.pausedResumingKept, { host: hostName }, language)
+        : keepsOwnPrice(reason)
+          ? // A pause the member did not cause keeps the member's price (plans/134).
+            say(T.pausedResumingOwnPrice, { host: hostName }, language)
+          : say(T.pausedResumingAnew, { host: hostName }, language),
+    resumeButton: W.resumeButton,
+    cannotResume: W.cannotResume,
+
+    // ---- Ended. `reason`: why, as the database keeps it; it is shown through the look-up.
+    ended: (reason: string | null, hostName: string): Part[] => (reason ? parts(T.endedWhy, { reason: reasonShown(reason, reasonsIn(into(T.endedWhy, MEMBER_TERMS.endedWhy)), into(T.endedWhy, MEMBER_TERMS.endedWhy)), host: hostName }) : parts(T.ended, { host: hostName })),
+
+    // ---- A host's offer of less time.
+    offerLinkOver: W.offerLinkOver,
+    offerTitle: (hostName: string) => say(W.offerTitle, { host: hostName }, language),
+    offer: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number): Part[] => [
+      say(T.offer, { offered: length(offeredMinutes, T.offer, MEMBER_TERMS.offer), offeredAmount: money(offeredCents), own: length(ownMinutes, T.offer, MEMBER_TERMS.offer), ownAmount: money(nextCents) }, language),
+    ],
+    offerPause: (endsAt: Date): Part[] => parts(T.offerPause, {}, { when: endsAt }),
+    /** `regularMinutes`: the time of the host's membership as it is now, which is what a resuming gives (rules.ts, resumeTerms); null while her membership is switched off. */
+    offerSmall: (regularMinutes: number | null) => (regularMinutes ? say(T.offerSmallRegular, { time: length(regularMinutes, T.offerSmallRegular, MEMBER_TERMS.offerSmallRegular) }, language) : T.offerSmall),
+    // What the phone app asks before each answer is sent.
+    offerAcceptSure: (offeredMinutes: number, offeredCents: number) => say(T.offerAcceptSure, { time: length(offeredMinutes, T.offerAcceptSure, MEMBER_TERMS.offerAcceptSure), amount: money(offeredCents) }, language),
+    offerDeclineSure: (hostName: string) => say(T.offerDeclineSure, { host: hostName }, language),
+    offerAccept: (offeredMinutes: number) => say(T.acceptTime, { time: length(offeredMinutes, T.acceptTime, MEMBER_TERMS.acceptTime) }, language),
+    offerDecline: W.noThanks,
+
+    // ---- A host's offer of more time (plans/133).
+    moreTitle: (hostName: string) => say(W.moreTitle, { host: hostName }, language),
+    more: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number, from: Date): Part[] =>
+      parts(T.more, { offered: length(offeredMinutes, T.more, MEMBER_TERMS.more), offeredAmount: money(offeredCents), own: length(ownMinutes, T.more, MEMBER_TERMS.more), ownAmount: money(nextCents) }, { when: from }),
+    moreAccept: (offeredMinutes: number) => say(T.acceptTime, { time: length(offeredMinutes, T.acceptTime, MEMBER_TERMS.acceptTime) }, language),
+    /** What "Accept" asks once more: the amount, the day and the card. */
+    moreSure: (hostName: string, offeredMinutes: number, offeredCents: number, from: Date): Part[] => parts(T.moreSure, { amount: money(offeredCents), time: length(offeredMinutes, T.moreSure, MEMBER_TERMS.moreSure), host: hostName }, { when: from }),
+    moreYes: W.moreYes,
+    moreDecline: W.noThanks,
+
+    // ---- The monthly receipts.
+    receiptsTitle: W.receiptsTitle,
+    noReceipts: T.noReceipts,
+    receiptHead: (month: Pick<MembershipMonth, "number" | "startsAt" | "endsAt">): Part[] => (month.startsAt && month.endsAt ? parts(W.receiptHeadDays, { number: month.number }, { from: month.startsAt, to: month.endsAt }) : [say(W.receiptHead, { number: month.number }, language)]),
+    /** What the month was, and what became of its money. */
+    receipt: (month: MembershipMonth): Part[] => {
+      const paid = month.takenCents ?? 0;
+      const what = say(T.receiptWhat, { time: length(month.includedMinutes, T.receiptWhat, MEMBER_TERMS.receiptWhat), price: money(month.pricePer15Cents), total: money(month.totalCents) }, language);
+      if (month.problem) return [`${what} ${paid > 0 ? say(T.receiptProblemTaken, { taken: money(paid) }, language) : T.receiptProblem}`];
+      // Why nothing was charged, by how the month ended as the database keeps it; a way that has no sentence is not said.
+      if (month.status === "given_up" || (month.status === "to_pay" && month.endedHow)) return [`${what} ${month.endedHow && Object.hasOwn(T.notCharged, month.endedHow) ? T.notCharged[month.endedHow as keyof MemberTerms["notCharged"]] : T.nothingCharged}`];
+      if (month.status === "to_pay") return [`${what} ${T.receiptNotPaid}`];
+      // When it is taken stands once, at the top of the page (the founder, 21 December 2026: less to read), not here again.
+      if (month.status === "held") return [`${what} ${T.receiptHeld}`];
+      return month.takenAt ? [`${what} `, ...parts(T.receiptPaidOn, { amount: money(paid) }, { when: month.takenAt })] : [`${what} ${say(T.receiptPaid, { amount: money(paid) }, language)}`];
+    },
+    /**
+     * Where a paid month's money is, place by place. Every figure is the month's own. The last one adds up everything
+     * that is still to be paid back, also what is only owed or could not be sent yet: so it is not said to be "on its
+     * way". How each amount stands is said line by line under it (`payBack`).
+     */
+    receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">, payBacks: Array<Pick<MembershipRefund, "amountCents" | "byHand">> = []) => {
+      // What was closed as not owed was never paid (plans/127-paid-by-hand.md): the month's books count it with "paid
+      // back", and the member is not told that it was.
+      const notOwedCents = Math.min(month.paidBackCents, payBacks.filter((line) => line.byHand === "not_owed").reduce((sum, line) => sum + line.amountCents, 0));
+      const places = { used: money(month.usedCents), aside: money(month.setAsideCents), free: money(month.freeCents), expired: money(month.expiredCents), paidBack: money(month.paidBackCents - notOwedCents) };
+      const said = month.toPayBackCents > 0 ? say(T.receiptPlacesToPay, { ...places, toPay: money(month.toPayBackCents) }, language) : say(T.receiptPlaces, places, language);
+      return notOwedCents > 0 ? `${said} ${say(T.receiptClosed, { amount: money(notOwedCents) }, language)}` : said;
+    },
+    receiptFrozen: T.receiptFrozen,
+    /**
+     * One amount that goes back to the card, with where it stands (decision 11). "Paid back" is said only for a line the
+     * bank has called paid. A line that could not be sent says so (the website's page had no sentence for that before
+     * plans/45-phone-apps/13-memberships.md: it read "is being paid back" like any other).
+     *
+     * The line's own reason, as the database keeps it, follows the sentence, shown through the look-up.
+     */
+    payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState, hostName?: string): Part[] => {
+      const P = T.payBack;
+      const amount = money(line.amountCents);
+      const on = line.finishedAt ? { when: line.finishedAt } : null;
+      // `hostName`: the host as the reader may see her; a pay-back because she cancelled a booking names her (plans/130).
+      // (Her stand-in begins the reason's own sentence, and follows that sentence's language.)
+      const cancelled = set.reasons.payBack.hostCancelled;
+      const reason = ` ${reasonShown(line.reason, set.reasons, language, hostName === undefined ? undefined : hostInside(hostName, W.yourHost, into(cancelled, MEMBERSHIP_REASONS.payBack.hostCancelled)))}`;
+      // Closed by the founder, because it could not go to the card (plans/127-paid-by-hand.md): paid another way, or
+      // not owed after all. Neither is said to have gone to the card. (One that is not owed is said without the line's
+      // reason: those sentences promise a payment, "... is paid back.")
+      if (state === "paid" && line.byHand === "paid") return [...(on ? parts(P.byHandOn, { amount, app: APP_NAME }, on) : parts(P.byHand, { amount, app: APP_NAME })), reason];
+      if (state === "paid" && line.byHand === "not_owed") return on ? parts(P.notOwedOn, { amount, app: APP_NAME, supportEmail: SUPPORT_EMAIL }, on) : parts(P.notOwed, { amount, app: APP_NAME, supportEmail: SUPPORT_EMAIL });
+      if (state === "waiting" && line.stoppedAt) return [`${say(P.stopped, { amount, app: APP_NAME }, language)}${reason}`];
+      if (state === "waiting") return [`${say(P.waiting, { amount }, language)}${reason}`];
+      if (state === "paid") return [...(on ? parts(P.paidOn, { amount }, on) : parts(P.paid, { amount })), reason];
+      return [`${say(P.onItsWay, { amount }, language)}${reason}`];
+    },
+
+    // ---- The invitation's own page.
+    /** "Inner circle" (the founder, 14 December 2026): the person is let in. Written without "her" or "his": the app does not know which a host is. */
+    inviteTitle: (hostName: string) => say(W.inviteTitle, { host: hostName }, language),
+    inviteWhat: (hostName: string, until: Date | null): Part[] => (until ? parts(T.inviteWhatOpen, { host: hostName }, { when: until }) : parts(T.inviteWhat, { host: hostName })),
+    inviteRanOutTitle: W.inviteRanOutTitle,
+    inviteRanOut: (hostName: string) => say(T.inviteRanOut, { host: hostName }, language),
+    openTimesTitle: (hostName: string) => say(W.openTimesTitle, { host: hostName }, language),
+    noOpenTimes: (hostName: string, canBook: boolean, notTakingCalls = false) => (canBook ? W.noOpenTimes : notTakingCalls ? say(W.noTimesNotTakingCalls, { host: hostName }, language) : say(W.noTimesPageChecked, { host: hostName }, language)),
+    join: W.join,
+    joinSmall: T.joinSmall,
+
+    // ---- What the membership is, beside the sentences a person agrees to (wording.ts).
+    terms: (monthlyCents: number, minutes: number) => say(T.terms, { amount: money(monthlyCents), time: length(minutes, T.terms, MEMBER_TERMS.terms) }, language),
+    termsPrices: (pricePer15Cents: number, hostName: string, regularPer15Cents: number, regularMonthCents: number) => say(T.termsPrices, { price: money(pricePer15Cents), host: hostName, regular: money(regularPer15Cents), regularMonth: money(regularMonthCents) }, language),
+
+    // ---- The card step of a first month.
+    cardTitle: (hostName: string) => say(W.cardTitle, { host: hostName }, language),
+    cardWhat: (totalCents: number, minutes: number, hostName: string, over: boolean): Part[] =>
+      over ? parts(T.cardWhatOver, { amount: money(totalCents), time: length(minutes, T.cardWhatOver, MEMBER_TERMS.cardWhatOver), host: hostName }) : parts(T.cardWhat, { amount: money(totalCents), time: length(minutes, T.cardWhat, MEMBER_TERMS.cardWhat), host: hostName }),
+    cardOver: T.cardOver,
+    cardOpenUntil: (until: Date): Part[] => parts(T.cardOpenUntil, {}, { when: until }),
+    cardButton: (totalCents: number) => say(T.cardButton, { amount: money(totalCents) }, language),
+    cardSmall: T.cardSmall,
+    /** The website's sentence where its card form cannot be drawn. */
+    cardNotReached: W.cardNotReached,
+    cardNotReady: W.cardNotReady,
+    cardContinue: W.cardContinue,
+
+    // ---- Resuming.
+    resumeTitle: (hostName: string) => say(W.resumeTitle, { host: hostName }, language),
+    resumePaused: W.resumePaused,
+    resumeNotOffered: (hostName: string) => say(W.resumeNotOffered, { host: hostName }, language),
+    /** The email is promised only to a membership that was paused for this reason: only those are written to. */
+    resumeNotTakingCalls: (hostName: string, reason: string | null) => say(reason === HOST_CALLS_PAUSE ? W.resumeNotTakingCallsWrite : W.resumeNotTakingCalls, { host: hostName }, language),
+    resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) => say(reason === HOST_CALLS_PAUSE ? T.resumeKeptCalls : T.resumeKeptAccount, { host: hostName }, language),
+    resumeAnew: (hostName: string) => say(T.resumeAnew, { host: hostName }, language),
+    // After a pause the member did not cause (plans/134): her time of today, the member's own price.
+    resumeOwnPrice: (hostName: string) => say(T.resumeOwnPrice, { host: hostName }, language),
+    resumeSmall: (hostName: string) => say(T.resumeSmall, { host: hostName }, language),
+
+    // ---- Paying a month that did not go through.
+    payTitle: W.payTitle,
+    payOver: T.payOver,
+    nothingToPay: (status: string) => (status === "paused" ? W.nothingToPayPaused : status === "ended" ? W.nothingToPayEnded : W.nothingToPay),
+    payWhat: (totalCents: number, minutes: number, hostName: string, needsAction: boolean): Part[] =>
+      needsAction ? parts(T.payWhatApprove, { amount: money(totalCents), time: length(minutes, T.payWhatApprove, MEMBER_TERMS.payWhatApprove), host: hostName }) : parts(T.payWhat, { amount: money(totalCents), time: length(minutes, T.payWhat, MEMBER_TERMS.payWhat), host: hostName }),
+    payUntil: (giveUpAt: Date): Part[] => parts(T.payUntil, {}, { when: giveUpAt }),
+    payButton: (totalCents: number) => say(T.payButton, { amount: money(totalCents) }, language),
+    paySmall: T.paySmall,
+    payNowButton: W.payNowButton,
+    payNowSmall: W.payNowSmall,
+    paid: W.paid,
+
+    // ---- What a person is told after a step (the website's page shows it above everything; the app is sent it with the answer).
+    nowPaused: T.nowPaused,
+    cancelled: T.cancelled,
+    cancelledNow: T.cancelledNow,
+    keptStillPausing: T.keptStillPausing,
+    kept: T.kept,
+    accepted: T.accepted,
+    declined: T.declined,
+    moreAccepted: T.moreAccepted,
+    moreDeclined: T.moreDeclined,
+    fourteenDone: T.fourteenDone,
+    nothingToPayNow: W.nothingToPayNow,
+    wrongNothingCharged: W.wrongNothingCharged,
+    wrongNothingChanged: set.wentWrong,
+
+    // ---- Only the phone app says these.
+    /**
+     * The app asks once more before a step that cannot be taken back (as part 10b's money steps do): the question's
+     * heading and its two answers. What the step does is said in the website's own sentence beside that button.
+     */
+    sureCancelNowTitle: W.sureCancelNowTitle,
+    sureCancelTitle: W.sureCancelTitle,
+    sureFourteenTitle: W.sureFourteenTitle,
+    sureAcceptTitle: W.sureAcceptTitle,
+    sureAcceptMoreTitle: W.sureAcceptMoreTitle,
+    sureDeclineTitle: W.sureDeclineTitle,
+    sureNo: set.notYet,
+    /** What becomes of a step cannot be told just now: never said as done, never as refused. */
+    notKnown: W.notKnown,
+    lookAgain: W.lookAgain,
+    /** Stripe's card sheet was closed, and the month is still not held. */
+    sheetGivenUp: W.sheetGivenUp,
+    sheetFailed: set.cardNotHeld,
+    sheetNotConfirmed: W.sheetNotConfirmed,
+    sheetCheckAgain: set.checkAgain,
+    /** The app's list of a person's memberships. */
+    listTitle: set.memberships,
+    listEmpty: W.listEmpty,
+    /** One line of that list: where a membership stands, in a few words. */
+    standing: (membership: Pick<Membership, "status" | "memberStoppedAt">) => standingWords(membership, W),
+  };
+}
+export type MemberSaid = ReturnType<typeof memberSaid>;
+
+const ENGLISH_SAID = memberSaid(ENGLISH_MEMBER, ENGLISH);
+/** The words on either side of the stressed ones of "You cancelled. …", as the old object handed them out. */
+const CANCELLED = /^(.*)<b>(.*)<\/b> <when><\/when>(.*)$/.exec(MEMBER_TERMS.youCancelled) ?? ["", MEMBER_TERMS.youCancelled, "", ""];
+/** Where the button of "Cancel within 14 days" is, at the end of a sentence about a request on record: "here." */
+const HERE = "here.";
+
+/**
+ * The same sentences in English under their old name, each built on the areas' own English: for whoever still reads
+ * them (the emails and the founder's pages, which stay English; the check scripts; and the files of pieces 4b1, 4c,
+ * 4d and 4i, which move with their own piece). A page of a member's own reads `memberSaidIn(language)` instead.
+ *
+ * Four things keep their old form here, and only here:
+ * - `youCancelled` in three pieces, around a day the old pages wrote themselves;
+ * - `fourteenFor` with the place its button is at, for the screen before deleting an account (piece 4i);
+ * - four sentences that are refusals of the money functions (ending.ts), which are piece 4b1's to move;
+ * - `movedOnPay`, which is a refusal of a member's own step (the area "member-refusals").
+ */
+export const MEMBER_WORDS = {
+  ...ENGLISH_SAID,
+  /** "You cancelled. Your membership **ends on <the day>** and is then paused. …": the stressed words take the day with them. */
+  youCancelled: { before: CANCELLED[1], stress: `${CANCELLED[2]} `, after: CANCELLED[3] },
+  /** `place`: where the button is, for a screen that does not have it itself (the screen before deleting an account). */
+  fourteenFor: (lastDay: string, asked: FourteenAsked | null, place = "here") => {
+    const said = ENGLISH_SAID.fourteenFor(lastDay, asked);
+    return asked && place !== "here" && said.endsWith(HERE) ? `${said.slice(0, -HERE.length)}${place}.` : said;
+  },
+  // The four below are what ending.ts refuses with: its own sentences (the area "membership-refusals"), each once.
+  /** The amount the button showed is not what would be agreed to any more. */
+  moreAmountChanged: MEMBERSHIP_REFUSALS.moreAmountChanged,
+  keepAmountChanged: MEMBERSHIP_REFUSALS.keepAmountChanged,
+  /** A "Keep my membership" that sent no amount (an app from before plans/133), for a next month that costs more than this one. */
+  keepAmountUnseen: MEMBERSHIP_REFUSALS.keepAmountUnseen,
+  movedOnCancel: MEMBERSHIP_REFUSALS.movedOnCancel,
+  /** The page was drawn for another month than the one that is current now: nothing is done. */
+  movedOnPay: MEMBER_REFUSALS.movedOnPay,
+} as const;
 
 const MEMBER_CANCEL_RULE: Record<number, string> = {
   0: "You can cancel for free any time before the call starts. The time then goes back to your membership.",

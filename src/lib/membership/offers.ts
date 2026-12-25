@@ -7,6 +7,10 @@
  * it out again under the host's calendar lock and saves. The preview returns a short mark of the
  * state it was worked out from, and saving refuses if that mark no longer fits, so the host never
  * confirms one thing and gets another.
+ *
+ * Why a change cannot be saved is a sentence of the area "membership-refusals" (./refusal-words.ts; plans/171,
+ * part 4, piece 4b): the calculation hands it back with its blanks (`why`), saving throws it, and a page that only
+ * shows it says it in its reader's language (`membershipRefusedFor`, ./refused.ts, then `refusalSaid`).
  */
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -16,22 +20,31 @@ import { readLengths } from "@/lib/booking/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { identityState } from "@/lib/safety/identity";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { ID_CHECK_REFUSALS } from "@/lib/safety/identity-words";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { giveUpInStep, letHoldGo } from "./charge";
 import { queueLowerPriceEmail, queueOfferOffEmail } from "./emails";
 import { endInvitation } from "./join";
 import { lockCalendar, lockMembership, lockMonth } from "./locks";
+import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { hostMinutes } from "./room";
-import { MembershipError, monthTotalCents, NO_MORE_OFFER, offerProblem, timeWords } from "./rules";
+import { lengthFor, MembershipError, monthTotalCents, NO_MORE_OFFER, offerWhy, refusalOf, why, whyText, type Why } from "./rules";
+
+const NO = MEMBERSHIP_REFUSALS;
 
 type Reader = Pick<typeof db, "select">;
 
 export type OfferInput = { on: boolean; pricePer15Cents: number; includedMinutes: number };
 
 export type OfferChange = {
-  /** Why this cannot be saved, in words for the host, or null. */
+  /** Why this cannot be saved, in English words for the host, or null. */
   problem: string | null;
+  /**
+   * The same as its sentence with its blanks, or null: `refusalOf(why)` is the refusal saving throws, and
+   * `refusalSaid(membershipRefusedFor(refusalOf(why), language), language)` says it in a reader's language
+   * (./refused.ts, src/words/said.ts).
+   */
+  why: Why | null;
   /** The price or the time of the membership changes (or it is set up for the first time). */
   termsChanged: boolean;
   switchingOn: boolean;
@@ -77,27 +90,28 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const termsChanged = input.on && (!current || price !== current.pricePer15Cents || minutes !== current.includedMinutes);
   const onlyLowersThePrice = Boolean(current) && input.on && !switchingOn && minutes === current!.includedMinutes && price <= current!.pricePer15Cents;
 
-  let problem: string | null = null;
-  if (!profile) problem = "You do not have a host page yet.";
-  else if (!input.on && !current) problem = "There is no membership to switch off.";
+  let problem: Why | null = null;
+  if (!profile) problem = why(NO.noHostPage);
+  else if (!input.on && !current) problem = why(NO.nothingToSwitchOff);
   else if (input.on) {
     // (Her shortest call is asked about when the time included is set or changed, never for a membership that is
     // only kept as it is or made cheaper.)
     const settingTime = switchingOn || !current || minutes !== current.includedMinutes;
     const [calendar] = settingTime ? await reader.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
     const offered = readLengths(calendar?.lengths ?? "");
-    problem = offerProblem({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
-    if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = "Your payout account must be ready before you can offer a membership.";
+    problem = offerWhy({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
+    if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = why(NO.payoutsNotReady);
     // Switching a membership on is for a host whose page is approved. (One that is already on can still be looked after while her page waits: a lower price, or switching it off.)
-    if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = "Your host page must be approved before you can offer a membership.";
+    if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = why(NO.pageNotApproved);
     // A member's booking is fixed with no yes from her, and a member pays every month: only a host who has passed the
     // identity check switches a membership on (plans/82-id-check-before-the-first-call.md).
-    if (!problem && (switchingOn || !current) && !(await identityState(hostId, reader)).passed) problem = HOST_ID_WORDS.refusedMembership;
+    // (The sentence stands among what the identity check refuses with, the area "id-check-refusals": a sentence stands once.)
+    if (!problem && (switchingOn || !current) && !(await identityState(hostId, reader)).passed) problem = why(ID_CHECK_REFUSALS.beforeMembership);
     // While memberships are not open for this host she can still look after what exists: lower her price, or switch her membership off.
-    if (!problem && !open && !onlyLowersThePrice) problem = "Memberships are not open at the moment.";
+    if (!problem && !open && !onlyLowersThePrice) problem = why(NO.notOpenNow);
     // An offer that does not fit even once is refused. A lower price can always be saved: it promises nobody a new place.
     if (!problem && (switchingOn || !current || minutes !== current.includedMinutes) && hours < minutes) {
-      problem = `Your weekly hours offer ${timeWords(hours)} a month. That is less than the ${timeWords(minutes)} one member would get. Add weekly hours, or choose less time.`;
+      problem = why(NO.hoursTooFew, { ...lengthFor("offered", hours), ...lengthFor("member", minutes) });
     }
   }
 
@@ -109,7 +123,8 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
     .slice(0, 24);
   return {
     current,
-    problem,
+    problem: problem ? whyText(problem) : null,
+    why: problem,
     termsChanged,
     switchingOn,
     switchingOff,
@@ -145,8 +160,8 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
   const saved = await db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     const { current, ...change } = await workOut(tx, hostId, input);
-    if (change.problem) throw new MembershipError(change.problem);
-    if (mark !== change.mark) throw new MembershipError("Something about your membership or your members changed while this page was open. Nothing was saved. Please look at it again.");
+    if (change.why) throw refusalOf(change.why);
+    if (mark !== change.mark) throw new MembershipError(NO.changedMeanwhile);
 
     const price = input.on || !current ? input.pricePer15Cents : current.pricePer15Cents;
     const minutes = input.on || !current ? input.includedMinutes : current.includedMinutes;

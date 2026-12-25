@@ -167,3 +167,159 @@ Not taken, and why:
 sentences runs (125 groups before the connection check's three). On the private test database:
 `connection-check` and `app-connection-check` pass. Looked at with the test server's marks: the
 website's "Test my connection" page; the check's screen on the iPhone and on Android.
+
+### Round one: memberships, refunds, bank disputes, messages, projects and contributions (pieces 4b, 4e, 4f, 4h, 4k; 25 December 2026)
+
+Built by seven helpers side by side (4b and 4k in two halves each), joined, wired together and looked
+through by me. About 1,050 sentences moved. Nothing is translated; every language stays closed. Pull
+request 663 (pieces 4a and 4j) was read by CodeRabbit with no points and is merged.
+
+**What moved, and the groups it made.**
+
+- **4b, a membership's rules and a member's own pages.** The refusals of every membership step
+  (`membership-refusals`, 86), the six sentences and the tick box a person agrees to before joining
+  (`membership-terms`, 7; version 2026-12-24 unchanged), the saved reasons with their look-up
+  (`membership-reasons`, 20), "Cancel within 14 days" (`fourteen-days-terms`, 2, and
+  `fourteen-days-refusals`, 17), a member's page, the invitation, the card step, resuming and paying a
+  month by hand (`membership`, 87, and `member-terms`, 126), what only the website says
+  (`membership-web`, 16), `member-refusals` (1), `membership-total` (2), and the one line the apps hold
+  themselves (`membership-app`, 1). The apps get every other sentence from the server, as before.
+- **4f, refunds.** The refund box on a call's page on the website and in the apps, the refund row on
+  Home, the refund's lines on the receipt and the calls list, and the app's own answer with "Call
+  connection" (`refund`, 104; `refund-terms`, 62; `refund-refusals`, 30).
+- **4h, bank disputes and money owed.** A dispute's page, the take-back's page, their lists under
+  earnings on the website and in the apps (`dispute`, 49; `dispute-terms`, 10; `dispute-web`, 4;
+  `dispute-refusals`, 4; `dispute-titles`, 2, held by the apps; `owed`, 54; `owed-terms`, 24;
+  `owed-refusals`, 6).
+- **4e, messages.** The lists, a conversation with its box, the "Message" button, the door's seven
+  addresses and the apps' two screens (`messages`, 32, held by the apps; `messages-refusals`, 18;
+  `messages-terms`, 1).
+- **4k, a host's project, contributions, the tip's own pages and the diary** (website only; no word of
+  them reaches the apps or their door): `project` (87), `project-diary` (24), `project-terms` (13),
+  `project-refusals` (30), `contribution` (53), `contribution-terms` (26; the recorded wording of
+  2026-12-24 moved letter for letter), `contribution-refusals` (33), `tip-page` (9), `diary-news` (3).
+
+**At the join.** A member's page shows a saved reason through the look-up, with the host's name where
+the reason names her. The sentences before joining, the tick box and "Cancel within 14 days" are said
+to the reader on the website and through the door. "Payment not found." stood in two groups of
+refusals and stands once. A project's page throws a contribution's refusal as the refusal it is.
+
+**What stays English on these screens, on purpose.**
+
+- Everything saved: a reason as the database keeps it, a recorded wording, what a person typed, a
+  removed picture's note. A screen looks its sentence up when it shows one; a text the look-up does not
+  know is shown as it is (a reason the founder typed).
+- What the founder reads: her view of a dispute, a take-back, a refund request and a project, her
+  actions and what they refuse with, the helper's errors. What the bank reads (the proof and "What was
+  sent to the bank").
+- Emails and phone notices (part 5), marked in the code.
+- Refusals that come from the payment code and are shared with the founder's page: a contributor who
+  presses "Pay now", a member's card, the three sentences of setting member time aside. They move with
+  part 5 or 6, when the founder's pages are looked at.
+- On a conversation's page: "Report" and "Block" with their question, and "That message is no longer
+  there." (piece 4g, marked). The message word filter knows English words only (found, for the
+  founder).
+- The lines that belong to later pieces and are marked for them: a member's booking (4c), the host's
+  side of memberships (4d), the delete page's lines about a membership and a project (4i).
+
+**English that is not word for word as before** (each a correction, none a new rule):
+
+- "1 minute" where "1 minutes" stood: a refund's added minute, a member's remaining minute.
+- A missing added length reads "0 minutes" where a gap stood.
+- Labels that glued a text on are whole sentences with the same words ("What I wrote: …", "Our answer:
+  …", "Why Creator Blvd decided this refund: …").
+- A host whose shown name is "You" is read "Message from You" on her customer's refund box, where the
+  old code compared the name and said "My message".
+- In the app, a pay-back because the host cancelled never shows an email-shaped name: it reads "Your
+  host cancelled the booking." (as the rest of the app already hides such a name).
+
+**Sentences that stand in two groups, on purpose.** A refusal stands once, always. A label may stand
+in two features' groups where it is a different thing there or where the apps' door may not read the
+other group: "Invited", "At the card step", "Paused", "Ended" (a member's list and the website's
+Account page), "Contribute" (a page's title and a button), "Not paid yet." (a member's receipt and a
+host's list), "Name", "New", "Look again", and the three sentences that the contribution's and the
+tip's agreed wording share (two recorded wordings, each with its own version).
+
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026, in three parts).** In all three: no change to
+a payment decision, to consent or a recorded wording, to who may do what, to a saved reason, to a
+deadline or to a refusal's status and code. It compared the old and the new wording in tens of
+thousands of made-up cases (41,170 for memberships, 35,058 for the refund box, 6,912 for take-backs,
+4,608 for contribution payments) and found the English the same but for the corrections listed above.
+
+Taken:
+
+- **A stand-in or a label inside a sentence that still waits** came out in the reader's language
+  ("…a new invitation from deine Gastgeberin.", "Das Gespräch selbst: no refund", "A payment fee of 45
+  Cent…"). That matters most where the lawyer holds a "-terms" group back while the labels around it
+  are translated. A host or a person without a name to show, the label of a charge, the name of the
+  page "Test my connection", a fee in cents and the app's screen-reader lines now follow the sentence
+  they stand in, on the website, through the door and in the apps.
+- **A refund reason that account clean-up removed** read "The reason is in the email we sent you, and
+  on the website." on the website itself, and "null" for the founder: both read as before again. Only
+  the app, which leaves the reason out on purpose, says that sentence.
+- **A dispute's screen in the app would not load** for a translation that begins with the link to the
+  earnings: it loads now, and an app copy from before this change shows the paragraph as plain words.
+- **Refund sentences a host reads that had no way to another language:** what came of a card refund
+  ("The refund of $5.00 was sent to the customer." and its four siblings), the two "more than what is
+  left" refusals, and two saved explanations on a receipt ("Nothing is charged: the host answered the
+  refund request."). The saved text is unchanged; the founder reads the same sentences in English.
+- **The founder reads English** also when she answers a refund request in a host's place, on the tab
+  titles of a dispute and a take-back, and for a diary picture's description on her checking page.
+- **"This message was removed."**, written by account clean-up, is looked up where it is shown; what
+  is saved stays as it is.
+- **Sentences that stood twice** stand once: the card step's three and the card form's four (a
+  contribution reads a membership's), "Read the diary", "This monthly contribution has ended.", "your
+  host", "The reason is in the email we sent you, and on the website."
+- A name's capital at the start of a sentence is found by letters of any script (a Japanese sentence
+  made "iMaya" into "IMaya").
+
+Not taken, and why:
+
+- **A moment the reader's own device writes** ("25. Dez., 12:34") follows the device at once, also
+  inside a sentence that still waits. Astra raised it in all three parts. It is the groundwork's rule
+  since part 1 and reads so on every screen of parts 2 and 3; it shows only on the test server, where
+  sentences wait. (A day the server writes as words follows its sentence, and the two places that had
+  dropped that are fixed.)
+- The old English object of a member's sentences lost one entry and takes minutes where it took a
+  written length: nothing that runs reads the old forms, and the check scripts pass.
+- A project's rules file is read by the door for photo uploads, which so reads a file that knows the
+  project refusals: no project word reaches an answer or the apps.
+- The long form of a day needs the device's date knowledge: only the website's tip page uses it.
+- In the app's list of messages, a person without a name to show is sent as a heading in the reader's
+  language, and the screen reader's line puts it into its sentence: telling the two apart needs one
+  more field from the door. And part 3's own lines on the people list hand a stand-in over the same
+  way. Both show only if one group were translated without the other; a round translates them
+  together.
+
+**Checked.** Website tests 3,966, app tests 668, types and lint clean on both, the count of
+waiting sentences runs (162 groups). Check scripts on the private test database, all passing:
+`app-membership-check`, `app-host-membership-check`, `pay-back-by-hand-check`, `app-refunds-check`,
+`auto-refund-check`, `disputes-check`, `app-owed-check`, `app-delete-check`, `app-home-check`,
+`home-check`, `app-conversations-check`, `conversation-check`, `project-check`, `contribution-check`,
+`tip-check`. Brought up to date because the code they read moved: `app-disputes-check`,
+`project-check`, `contribution-check`, `app-conversations-check`. Not run: `membership-check`,
+`refunds-check` and `owed-check` need the seeded database; `quality-member-check` needs the hidden
+member's secret. `projects-hidden-check` fails three lines on the block question's "monthly
+contribution", which reads the same on main (see "for the founder").
+
+Looked at as a German reader with the test server's marks, with a membership, a conversation, two
+refund requests, a bank dispute and a take-back made for the test person: on the website the
+membership's page with its receipts and pay-back, a conversation, the refund box of a customer and of
+a host, the dispute's and the take-back's page, "My project", "Messages"; on the iPhone the
+membership, the host's refund box, a conversation and the dispute; on Android the membership, the
+take-back and the customer's refund box. Every sentence of these pieces comes through its group; what
+is not marked is what the list above names (Report, Block, typed text).
+
+**For the lawyer:** points 46 to 54 of section 116, one for each group of agreed wording
+(`membership-terms`; `fourteen-days-terms` with `fourteen-days-refusals`; `member-terms`;
+`refund-terms`; `dispute-terms`; `owed-terms`; `messages-terms`; `project-terms`;
+`contribution-terms`). Both 14-day groups tell of a right by law and are to be left out of a round
+until the lawyer has answered.
+
+**For the founder to say** (found while moving, left as found): "free" beside a call in a membership's
+wording; "Pay now" for a membership month and for a contribution, and "Nothing is held until you have
+paid there."; "your" on some membership labels; "the video service's record" and other "video service"
+lines in the refund answer, against the rule that it is called "Call connection"; "your Stripe balance"
+on the take-back's page and Stripe named on a dispute's page; "Tip for the call", "My tip for {host}",
+"A thank-you for {host}" as they stand; the block question names "monthly contribution" also while
+projects are switched off.

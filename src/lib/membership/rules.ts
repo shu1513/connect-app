@@ -8,6 +8,9 @@ import { bookedTotalCents, MIN_CHARGE_CENTS, MIN_PRICE_PER_15_CENTS, type FeeTer
 import { moneyText } from "@/lib/format";
 import { weekMinutes } from "@/lib/home/invite-hours";
 import { Refusal } from "@/lib/home/refusal";
+import { say, type BlanksOf, type HasBlanks, type Values } from "@/lib/home/say";
+import { HOST_CANCELLED_REASON, MEMBERSHIP_REASONS, membershipReasonSaid } from "./reason-words";
+import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 
 /**
  * A problem the person can understand and act on. Its message is safe to show them.
@@ -15,7 +18,9 @@ import { Refusal } from "@/lib/home/refusal";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). The sentences a person can read are the area "membership-refusals" (./refusal-words.ts,
+ * piece 4b). One made from a finished text is shown as it is, in English: that is what only the founder or the
+ * helper reads.
  */
 export class MembershipError<T extends string = string> extends Refusal<T> {}
 
@@ -24,6 +29,33 @@ export class MembershipError<T extends string = string> extends Refusal<T> {}
  * and answered by the phone app's addresses as "not found", the same as someone else's membership.
  */
 export class MembershipNotFound<T extends string = string> extends MembershipError<T> {}
+
+const NO = MEMBERSHIP_REFUSALS;
+
+/**
+ * Why something is refused, before it is thrown: a sentence of the area "membership-refusals" and the values of
+ * its blanks. A rule that only answers ("is this price allowed?") hands this back; the step that asked throws it
+ * (`refusalOf`), and a page that only shows it says it in its reader's language.
+ */
+export type Why = { sentence: string; values: Values };
+
+/** A `Why` from a sentence written in the code: a forgotten blank does not compile. */
+export const why = <T extends string>(sentence: T, ...values: HasBlanks<T> extends true ? [values: BlanksOf<T>] : [values?: Values]): Why => ({ sentence, values: values[0] ?? {} });
+
+/** The same in English, filled in: what every caller was handed before the sentences knew their blanks. */
+export const whyText = (refused: Why): string => (Object.keys(refused.values).length > 0 ? say(refused.sentence, refused.values, "en") : refused.sentence);
+
+/** The refusal to throw for it. */
+export const refusalOf = (refused: Why): MembershipError => (Object.keys(refused.values).length > 0 ? new MembershipError(refused.sentence, refused.values) : new MembershipError(refused.sentence));
+
+/**
+ * A length of time for a blank of a refusal: the English words that make the refusal's message as it always read
+ * ("2 hours", "1 hour 30 minutes"), and beside them the minutes themselves, under the blank's name with "Minutes"
+ * after it. A refusal is thrown where nobody knows who reads; whoever catches it has the length written again in
+ * the reader's language from those minutes (`membershipRefusedFor`, ./refused.ts), as a host's hours do it
+ * (src/lib/booking/hours-refused.ts).
+ */
+export const lengthFor = <K extends string>(blank: K, minutes: number) => ({ [blank]: timeWords(minutes), [`${blank}Minutes`]: minutes }) as Record<K, string> & Values;
 
 /**
  * The moment something is really decided: the clock read again once the locks are held. A request
@@ -56,27 +88,35 @@ export const MEMBERSHIP = {
   maxMonthCents: 40_000_000,
 } as const;
 
-/** What is wrong with a member price and a time included, in words for the host, or null. */
-export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null }): string | null {
+type OfferFacts = { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null };
+
+/** What is wrong with a member price and a time included, as the sentence for the host with its blanks, or null. */
+export function offerWhy(input: OfferFacts): Why | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
-    return `The member price must be at least ${moneyText(MEMBERSHIP.minPricePer15Cents)} per 15 minutes.`;
+    return why(NO.priceTooLow, { price: moneyText(MEMBERSHIP.minPricePer15Cents) });
   }
-  if (regularPricePer15Cents <= 0) return "A host whose calls are free cannot offer a membership.";
-  if (pricePer15Cents > regularPricePer15Cents) return "The member price cannot be more than your regular price.";
+  if (regularPricePer15Cents <= 0) return why(NO.callsFree);
+  if (pricePer15Cents > regularPricePer15Cents) return why(NO.priceAboveRegular);
   if (!Number.isInteger(includedMinutes) || includedMinutes < MEMBERSHIP.minMinutes || includedMinutes > MEMBERSHIP.maxMinutes || includedMinutes % MEMBERSHIP.stepMinutes !== 0) {
-    return "Choose the time included from the list: from 30 minutes to 100 hours, in steps of 30 minutes.";
+    return why(NO.timeFromList);
   }
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
-    return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
+    return why(NO.monthTooDear, { most: moneyText(MEMBERSHIP.maxMonthCents) });
   }
   // A member books whole calls from the time included: with less of it than her shortest call, a member would pay
   // every month and could book nothing.
   if (input.shortestCallMinutes && includedMinutes < input.shortestCallMinutes) {
-    return `Your shortest call is ${input.shortestCallMinutes} minutes, so a membership needs at least ${input.shortestCallMinutes} minutes included.`;
+    return why(NO.shortestCall, { minutes: input.shortestCallMinutes });
   }
   return null;
+}
+
+/** The same in English words for the host, or null: for the places that only ask whether there is one. */
+export function offerProblem(input: OfferFacts): string | null {
+  const refused = offerWhy(input);
+  return refused ? whyText(refused) : null;
 }
 
 /**
@@ -320,12 +360,10 @@ export function onlyHostCancels(payments: Array<{ status: string; bookedCents: n
   return cancelled;
 }
 
-/**
- * The reason written on a month-end pay-back that came only from calls the host cancelled herself. It is stored
- * without her name: the name is put in when the member reads it (`payBackReasonFor`), so a host whose account is
- * later wiped does not stay named in a stored sentence.
- */
-export const HOST_CANCELLED_REASON = "The host cancelled the booking.";
+// The reason written on a month-end pay-back that came only from calls the host cancelled herself. It is stored
+// without her name: the name is put in when the member reads it (`membershipReasonSaid`, ./reason-words.ts, where
+// the saved text stands beside the sentence a member reads for it).
+export { HOST_CANCELLED_REASON };
 
 /**
  * The reason written on the amount that goes back to the card at a month's end. The founder, 15 December 2026:
@@ -338,16 +376,18 @@ export function monthEndReason(input: { hostPaused: boolean; onlyCancelled: bool
 }
 
 /**
- * A pay-back's reason as its member reads it: "Maya cancelled the booking." in place of "The host cancelled the
- * booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being paid back" or
- * "could not be sent yet", so it says why and not that the money has arrived.
+ * A pay-back's reason as its member reads it, in English: "Maya cancelled the booking." in place of "The host
+ * cancelled the booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being
+ * paid back" or "could not be sent yet", so it says why and not that the money has arrived.
  *
  * The reason is a text the database keeps, so it is read as it was written, in English: by the one constant that
- * `monthEndReason` writes it with (plans/171, part 4, piece 4a).
+ * `monthEndReason` writes it with (plans/171, part 4, piece 4a). The sentence a member reads for it is looked up
+ * (`membershipReasonSaid`, ./reason-words.ts; piece 4b): this is that look-up asked in English, for the member's
+ * email (plans/171, part 5) and for a page that has not handed its reader's language on yet. A page that knows
+ * its reader asks the look-up itself, with `words(language, "membership-reasons")`.
  */
 export function payBackReasonFor(reason: string, hostName: string): string {
-  // plans/171, part 4 (piece 4b): the sentence a member reads for it is still English here.
-  return reason === HOST_CANCELLED_REASON ? `${hostName.charAt(0).toUpperCase()}${hostName.slice(1)} cancelled the booking.` : reason;
+  return membershipReasonSaid(MEMBERSHIP_REASONS, reason, "en", hostName);
 }
 
 /** A month whose bank dispute is open or lost is frozen: nothing of it is booked, used, given back, paid back or collected. A dispute that was won does not freeze. */
@@ -421,15 +461,23 @@ export const INVITATIONS_WINDOW_MS = 30 * DAY_MS;
 // An offer of less time (row 16)
 // ---------------------------------------------------------------------------
 
-/** What is wrong with a smaller time offered to a member, or null: at least 30 minutes, in half hours, and less than their time now. */
-export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null; /** With her own button (plans/134): never less than her membership's time. Left out, for a cut in hours: no such floor. */ lowestMinutes?: number }): string | null {
+type LessTimeFacts = { offeredMinutes: number; minutesNow: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null; /** With her own button (plans/134): never less than her membership's time. Left out, for a cut in hours: no such floor. */ lowestMinutes?: number };
+
+/** What is wrong with a smaller time offered to a member, as the sentence for the host with its blanks, or null: at least 30 minutes, in half hours, and less than their time now. */
+export function lessTimeWhy(input: LessTimeFacts): Why | null {
   const { offeredMinutes, minutesNow } = input;
-  if (!Number.isInteger(offeredMinutes) || offeredMinutes < MEMBERSHIP.minMinutes || offeredMinutes % MEMBERSHIP.stepMinutes !== 0) return "Offer at least 30 minutes, in steps of 30 minutes.";
-  if (offeredMinutes >= minutesNow) return "The time you offer must be less than the member has now.";
-  if (input.lowestMinutes !== undefined && offeredMinutes < input.lowestMinutes) return `Offer at least ${timeWords(input.lowestMinutes)}: that is your membership's time.`;
-  // As for the membership itself (offerProblem): with less time than her shortest call, the member could book nothing.
-  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
+  if (!Number.isInteger(offeredMinutes) || offeredMinutes < MEMBERSHIP.minMinutes || offeredMinutes % MEMBERSHIP.stepMinutes !== 0) return why(NO.lessAtLeast);
+  if (offeredMinutes >= minutesNow) return why(NO.lessThanNow);
+  if (input.lowestMinutes !== undefined && offeredMinutes < input.lowestMinutes) return why(NO.lessNotBelowOwn, lengthFor("least", input.lowestMinutes));
+  // As for the membership itself (offerWhy): with less time than her shortest call, the member could book nothing.
+  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return why(NO.shortestCallOffer, { minutes: input.shortestCallMinutes });
   return null;
+}
+
+/** The same in English words for the host, or null: for the places that only ask whether there is one. */
+export function lessTimeProblem(input: LessTimeFacts): string | null {
+  const refused = lessTimeWhy(input);
+  return refused ? whyText(refused) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -440,16 +488,24 @@ export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: num
 export const NO_MORE_OFFER = { moreOfferId: null, moreOfferMonthId: null, moreOfferMinutes: null, moreOfferedAt: null } as const;
 
 /**
- * What is wrong with a bigger time offered to a member, or null: more than the time their next month would have, in
- * half hours, at most 100 hours, no dearer than a month may be, and never less than her shortest call.
+ * What is wrong with a bigger time offered to a member, as the sentence for the host with its blanks, or null: more
+ * than the time their next month would have, in half hours, at most 100 hours, no dearer than a month may be, and
+ * never less than her shortest call.
  */
-export function moreTimeProblem(input: { offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null }): string | null {
+type MoreTimeFacts = { offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null };
+export function moreTimeWhy(input: MoreTimeFacts): Why | null {
   const { offeredMinutes, minutesNow } = input;
-  if (!Number.isInteger(offeredMinutes) || offeredMinutes % MEMBERSHIP.stepMinutes !== 0 || offeredMinutes > MEMBERSHIP.maxMinutes) return "Choose the time from the list: up to 100 hours, in steps of 30 minutes.";
-  if (offeredMinutes <= minutesNow) return "The time you offer must be more than the member has now.";
-  if (monthTotalCents(input.pricePer15Cents, offeredMinutes) > MEMBERSHIP.maxMonthCents) return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time.`;
-  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
+  if (!Number.isInteger(offeredMinutes) || offeredMinutes % MEMBERSHIP.stepMinutes !== 0 || offeredMinutes > MEMBERSHIP.maxMinutes) return why(NO.moreFromList);
+  if (offeredMinutes <= minutesNow) return why(NO.moreThanNow);
+  if (monthTotalCents(input.pricePer15Cents, offeredMinutes) > MEMBERSHIP.maxMonthCents) return why(NO.monthTooDearMore, { most: moneyText(MEMBERSHIP.maxMonthCents) });
+  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return why(NO.shortestCallOffer, { minutes: input.shortestCallMinutes });
   return null;
+}
+
+/** The same in English words for the host, or null: for the places that only ask whether there is one. */
+export function moreTimeProblem(input: MoreTimeFacts): string | null {
+  const refused = moreTimeWhy(input);
+  return refused ? whyText(refused) : null;
 }
 
 /**

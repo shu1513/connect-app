@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
 import { CONTACTS_WORDS, membershipStanding, NAMELESS } from "./people-words";
 
 // (The list "Hosts I follow" is said in the reader's language since plans/171, piece 2f: src/lib/home/following-words.test.ts.)
@@ -67,7 +68,9 @@ describe("the list of people, as the website and the app both say it", () => {
 
   it("the sentence for an invitation that is no longer open is the one the taking back itself refuses with", () => {
     expect(CONTACTS_WORDS.invitationNotOpen).toBe("This invitation was already accepted, or is no longer open.");
-    expect(readFileSync("src/lib/membership/join.ts", "utf8")).toContain(`new MembershipError("${CONTACTS_WORDS.invitationNotOpen}")`);
+    // The taking back throws it as an entry of the area "membership-refusals" (plans/171, part 4, piece 4b).
+    expect(MEMBERSHIP_REFUSALS.invitationAnswered).toBe(CONTACTS_WORDS.invitationNotOpen);
+    expect(readFileSync("src/lib/membership/join.ts", "utf8")).toContain("new MembershipError(NO.invitationAnswered)");
   });
 
   it("the shared file holds nothing of a project, a contribution, a diary or a tip: not in a sentence, and not as a name", () => {

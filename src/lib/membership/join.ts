@@ -10,6 +10,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { stoppedSentence } from "@/lib/disputes/stopped-words";
 import { and, eq, gt, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipOffer } from "@/db/schema";
@@ -21,15 +22,29 @@ import { membershipsOnFor } from "@/lib/safety/switches";
 import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
 import { lockCalendar, lockMembership } from "./locks";
+import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { roomLeft } from "./room";
-import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, MembershipError, timeWords, resumeTerms } from "./rules";
+import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
 import { MEMBERSHIP_WORDING_VERSION } from "./wording";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NOT_OPEN = "This invitation is no longer open.";
-const NOT_AVAILABLE = "This membership is not available at the moment.";
+// What these steps refuse with: the area "membership-refusals" (./refusal-words.ts), each thrown with its entry, so
+// that whoever catches it says it in the reader's language (plans/171, part 4, piece 4b).
+const NO = MEMBERSHIP_REFUSALS;
+const NOT_OPEN = NO.invitationNotOpen;
+const NOT_AVAILABLE = NO.notAvailable;
 /** What the person agrees to is the wording the page showed them, never one that changed while it was open. */
-const STALE_WORDING = "The wording of this page has changed since you opened it. Please read it again before you agree.";
+const STALE_WORDING = NO.wordingChanged;
+
+/**
+ * What a customer with a bank dispute is told, as a refusal that knows its sentence: one of the three sentences
+ * that stand among what booking refuses with (the area "booking-refusals"; a sentence stands once). A text it does
+ * not know is thrown as it came, and is then read in English.
+ */
+export function stoppedRefusal(text: string): MembershipError {
+  const known = stoppedSentence(text);
+  return known ? new MembershipError(known.sentence, known.values) : new MembershipError(text);
+}
 
 /** The two people's rows, locked in one order (the way a profile decision locks a person). */
 export async function lockPeople(tx: Tx, ids: string[]): Promise<Map<string, { pausedAt: Date | null; closedAt: Date | null }>> {
@@ -57,7 +72,7 @@ export async function lockPeople(tx: Tx, ids: string[]): Promise<Map<string, { p
 export async function mustBeFreeToAgree(tx: Tx, customerId: string, opts: { forTheHost?: boolean; /** The refusal in the phone app's sentence (plans/45-phone-apps/09a, decision 5). The stop itself is the same. */ forApp?: boolean } = {}): Promise<void> {
   const stopped = await whyNoNewPayment(tx, customerId, { forApp: opts.forApp === true });
   // The host is told no more than for anything else that stands in the way.
-  if (stopped) throw new MembershipError(opts.forTheHost ? "This person's renewal cannot be switched back on at the moment." : stopped);
+  if (stopped) throw opts.forTheHost ? new MembershipError(NO.renewalNotBack) : stoppedRefusal(stopped);
 }
 
 export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opts: { forTheHost?: boolean } = {}): Promise<MembershipOffer> {
@@ -66,20 +81,20 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
   const customer = people.get(customerId);
   // A block looks, from here, exactly like anything else that stands in the way.
   if (!host || !customer || host.pausedAt || host.closedAt || customer.pausedAt || customer.closedAt || (await isBlockedEitherWay(hostId, customerId, tx))) {
-    throw new MembershipError(opts.forTheHost ? "This person cannot become a member at the moment." : NOT_AVAILABLE);
+    throw new MembershipError(opts.forTheHost ? NO.cannotBecomeMember : NOT_AVAILABLE);
   }
-  if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError("Memberships are not open at the moment.");
+  if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError(NO.notOpenNow);
   const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!profile || profile.status !== "approved" || profile.pricePer15Cents <= 0 || !settings?.payoutsReady || !stripeConfigured()) {
-    throw new MembershipError(opts.forTheHost ? "Your host page must be approved and your payout account ready before you can have members." : NOT_AVAILABLE);
+    throw new MembershipError(opts.forTheHost ? NO.hostNotReady : NOT_AVAILABLE);
   }
   // A host who is paused for missed calls takes no new member, and nobody resumes with her (plans/99-host-misses-calls.md, rule 10).
-  if (profile.callsPausedAt) throw new MembershipError(opts.forTheHost ? "You are not taking calls at the moment, so nobody can become your member." : "This host is not taking calls at the moment.");
+  if (profile.callsPausedAt) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
-  if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? "Switch your membership on first." : "This host is not offering a membership at the moment.");
+  if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {
-    throw new MembershipError(opts.forTheHost ? "You only take calls from people who have confirmed their ID, and this person has not yet." : "This host only takes members who have confirmed their ID. Please confirm who you are on your account page.");
+    throw new MembershipError(opts.forTheHost ? NO.personIdNeeded : NO.idNeeded);
   }
   return offer;
 }
@@ -124,23 +139,23 @@ export async function endInvitation(tx: Tx, membership: Membership, how: "taken_
  */
 export async function invite(input: { hostId: string; customerId: string; now: Date }): Promise<{ membershipId: string; inviteId: string; expiresAt: Date }> {
   const { hostId, customerId, now } = input;
-  if (hostId === customerId) throw new MembershipError("You cannot invite yourself.");
+  if (hostId === customerId) throw new MembershipError(NO.inviteYourself);
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true });
-    if (!(await hadACall(tx, hostId, customerId, now))) throw new MembershipError("You can invite people you have already had a call with.");
+    if (!(await hadACall(tx, hostId, customerId, now))) throw new MembershipError(NO.inviteAfterCall);
     const [live] = await tx.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.customerId, customerId), ne(schema.memberships.status, "ended"))).for("update");
-    if (live && live.status === "paused") throw new MembershipError("This person is a paused member. They can resume by themselves; no invitation is needed.");
-    if (live && live.status !== "invited") throw new MembershipError("This person is already a member.");
+    if (live && live.status === "paused") throw new MembershipError(NO.pausedMember);
+    if (live && live.status !== "invited") throw new MembershipError(NO.alreadyMember);
     const [sent] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.membershipInvitations)
       .where(and(eq(schema.membershipInvitations.hostId, hostId), eq(schema.membershipInvitations.customerId, customerId), gt(schema.membershipInvitations.sentAt, new Date(now.getTime() - INVITATIONS_WINDOW_MS))));
-    if (sent.n >= INVITATIONS_PER_PERSON) throw new MembershipError(`You have invited this person ${INVITATIONS_PER_PERSON} times in the last 30 days. Please wait before inviting them again.`);
+    if (sent.n >= INVITATIONS_PER_PERSON) throw new MembershipError(NO.invitedTooOften, { times: INVITATIONS_PER_PERSON });
     // Room for someone new: the host's hours, less everything already promised (an invitation being renewed is not counted twice).
     const room = await roomLeft(tx, hostId, now, live?.id);
     if (room < offer.includedMinutes) {
-      throw new MembershipError(`Your weekly hours have no room for another member: a member needs ${timeWords(offer.includedMinutes)} a month, and ${timeWords(Math.max(room, 0))} is free. Add weekly hours first.`);
+      throw new MembershipError(NO.noRoomToInvite, { ...lengthFor("need", offer.includedMinutes), ...lengthFor("free", Math.max(room, 0)) });
     }
 
     const inviteId = randomUUID();
@@ -171,8 +186,8 @@ export async function takeBackInvitation(input: { hostId: string; membershipId: 
   await db.transaction(async (tx) => {
     await lockCalendar(tx, input.hostId);
     const membership = await lockMembership(tx, input.membershipId).catch(() => null);
-    if (!membership || membership.hostId !== input.hostId) throw new MembershipError("Invitation not found.");
-    if (membership.status !== "invited" || (input.inviteId !== undefined && membership.inviteId !== input.inviteId)) throw new MembershipError("This invitation was already accepted, or is no longer open.");
+    if (!membership || membership.hostId !== input.hostId) throw new MembershipError(NO.invitationNotFound);
+    if (membership.status !== "invited" || (input.inviteId !== undefined && membership.inviteId !== input.inviteId)) throw new MembershipError(NO.invitationAnswered);
     await endInvitation(tx, membership, "taken_back", input.now);
   });
 }
@@ -199,9 +214,9 @@ export async function runInvitations(now: Date): Promise<void> {
 async function alreadyAsked(tx: Tx, requestId: string, membershipId: string): Promise<{ membershipId: string; monthId: string } | null> {
   const [agreement] = await tx.select().from(schema.membershipAgreements).where(eq(schema.membershipAgreements.requestId, requestId));
   if (!agreement) return null;
-  if (agreement.membershipId !== membershipId) throw new MembershipError("Please open the page again.");
+  if (agreement.membershipId !== membershipId) throw new MembershipError(NO.openAgain);
   const [month] = await tx.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(eq(schema.membershipMonths.originKey, `agreement:${agreement.id}`));
-  if (!month) throw new MembershipError("Please open the page again.");
+  if (!month) throw new MembershipError(NO.openAgain);
   return { membershipId, monthId: month.id };
 }
 
@@ -247,7 +262,7 @@ export async function join(input: { customerId: string; inviteId: string; reques
   // Ids are compared as the database stores them.
   const inviteId = input.inviteId.toLowerCase();
   const requestId = input.requestId.toLowerCase();
-  if (!input.agreed) throw new MembershipError("Please tick the box to agree before you join.");
+  if (!input.agreed) throw new MembershipError(NO.tickToJoin);
   return db.transaction(async (tx) => {
     // Found by the link's own id, and only for the person it was sent to. Someone else's and one that does not exist look the same.
     const [found] = await tx
@@ -265,7 +280,7 @@ export async function join(input: { customerId: string; inviteId: string; reques
     const now = afterTheWait(input.now);
     if (membership.status !== "invited" || membership.inviteId !== inviteId) throw new MembershipError(NOT_OPEN);
     // The 24 hours are checked here too, so a late helper never lets an old invitation through.
-    if (!membership.inviteExpiresAt || membership.inviteExpiresAt <= now) throw new MembershipError("This invitation has run out. Ask the host to invite you again.");
+    if (!membership.inviteExpiresAt || membership.inviteExpiresAt <= now) throw new MembershipError(NO.invitationRanOut);
     // An invitation is for the membership as it stood. (A change takes open invitations back; this is the safety net.)
     if (offer.version !== membership.inviteOfferVersion) throw new MembershipError(NOT_OPEN);
     const started = await agreeAndStart(tx, membership, offer, "joined", requestId, now);
@@ -293,13 +308,13 @@ export async function resume(input: {
   now: Date;
 }): Promise<{ membershipId: string; monthId: string }> {
   const { customerId } = input;
-  if (!IS_ID.test(input.membershipId) || !IS_ID.test(input.requestId)) throw new MembershipError("Membership not found.");
+  if (!IS_ID.test(input.membershipId) || !IS_ID.test(input.requestId)) throw new MembershipError(NO.notFound);
   const membershipId = input.membershipId.toLowerCase();
   const requestId = input.requestId.toLowerCase();
-  if (!input.agreed) throw new MembershipError("Please tick the box to agree before you resume.");
+  if (!input.agreed) throw new MembershipError(NO.tickToResume);
   return db.transaction(async (tx) => {
     const [found] = await tx.select({ hostId: schema.memberships.hostId }).from(schema.memberships).where(and(eq(schema.memberships.id, membershipId), eq(schema.memberships.customerId, customerId)));
-    if (!found) throw new MembershipError("Membership not found.");
+    if (!found) throw new MembershipError(NO.notFound);
     await lockCalendar(tx, found.hostId);
     const before = await alreadyAsked(tx, requestId, membershipId);
     if (before) return before;
@@ -308,22 +323,22 @@ export async function resume(input: {
     await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, membershipId);
     const now = afterTheWait(input.now);
-    if (membership.status !== "paused") throw new MembershipError(membership.status === "ended" ? "This membership has ended. Coming back needs a new invitation from the host." : "This membership is not paused.");
+    if (membership.status !== "paused") throw new MembershipError(membership.status === "ended" ? NO.endedNoResume : NO.notPaused);
     // Paused with an account (plans/53): the month that was paid for is settled first (calls cancelled, unused time
     // owed back). A new month must not start before that, or what is owed back could be taken for expired.
-    if (membership.pausedReason === ACCOUNT_PAUSE && !membership.cleanupDoneAt) throw new MembershipError("This membership is still being settled after its pause. Please try again in a few minutes.");
+    if (membership.pausedReason === ACCOUNT_PAUSE && !membership.cleanupDoneAt) throw new MembershipError(NO.stillSettling);
     // What the person agrees to is the membership the page showed them, never one the host changed in the meantime.
-    if (offer.version !== input.offerVersion) throw new MembershipError("The host changed the membership while this page was open. Please look at it again before you resume.");
+    if (offer.version !== input.offerVersion) throw new MembershipError(NO.hostChangedIt);
     // The price and the time they come back with: the host's membership as it is now, or, after a pause with an
     // account, their own (plans/55). The page showed the same, from the same rule.
     const terms = resumeTerms(membership, offer);
     // What the person agrees to is what the page showed them. A page left open from before (another pause, another
     // price of their own) may show other terms than they would get now, though the host changed nothing.
     if (input.shown && (input.shown.pricePer15Cents !== terms.pricePer15Cents || input.shown.includedMinutes !== terms.includedMinutes)) {
-      throw new MembershipError("What you would come back with has changed since this page was opened. Please look at it again before you resume.");
+      throw new MembershipError(NO.termsChanged);
     }
     const room = await roomLeft(tx, found.hostId, now, membershipId);
-    if (room < terms.includedMinutes) throw new MembershipError("The host's hours have no room for another member at the moment. Please try again later.");
+    if (room < terms.includedMinutes) throw new MembershipError(NO.noRoomToResume);
     return agreeAndStart(tx, membership, offer, "resumed", requestId, now, terms);
   });
 }
