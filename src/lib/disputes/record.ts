@@ -27,23 +27,28 @@ import type { Dispute } from "@/db/schema";
 import { whenFor } from "@/lib/booking/emails";
 import { refreshDispute } from "@/lib/contributions/dispute";
 import { errorSummary, queueEmail } from "@/lib/email";
+import type { Language } from "@/lib/home/languages";
 import { refreshMonthDispute } from "@/lib/membership/ending";
 import { appUrl, tell } from "@/lib/messages/messages";
 import { allDisputesOf, inTime, refreshPaymentDispute } from "@/lib/payments/disputes";
 import type { Tx } from "@/lib/payments/operations";
 import { stripe } from "@/lib/payments/stripe";
 import { mayWriteAbout, queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import type { EmailFacts } from "./email-lines";
+import { disputeEmailsIn } from "./email-said";
 import { askUntilFor, planFor, stopsPaying, waits } from "./rules";
 import type { Thing } from "./said-parts";
 import { isAppeal, isCompliance, outcomeOf, reasonWords, stageOf, standingOf, type Outcome } from "./status";
-import { appealWords, beganWords, choiceWords, endedWords, lateWords, type Facts, type Role, type Told } from "./words";
+import { appealWords, beganWords, endedWords, lateWords, type Facts, type Role, type Told } from "./words";
 import { moneyText } from "@/lib/format";
 
 /** What a dispute is about: a call's card payment, a membership's month, or a contribution's payment (tips are contributions). */
 export type Owner = { kind: "payment" | "month" | "contribution"; id: string };
 
-type Person = { id: string; name: string; email: string; timeZone: string | null };
+/** A person who is told: with the time zone and the language kept on their account, which what they are written follows. */
+type Person = { id: string; name: string; email: string; timeZone: string | null; language: string | null };
 
 const money = moneyText;
 const ownerKey = (owner: Owner) => `${owner.kind}:${owner.id}`;
@@ -69,17 +74,23 @@ export const ownerOf = (dispute: Pick<Dispute, "paymentId" | "monthId" | "contri
 
 /**
  * Who is on each side of this money, its payment at Stripe, the page where the customer can read
- * about it, and the words for what it is, as each reader would call it.
+ * about it, and what it is.
  */
 type About = {
   intentId: string | null;
   hostId: string;
   customerId: string;
   customerPath: string | null;
+  /**
+   * What it is, in English words, as each reader would call it. The founder's reading, which stays English for
+   * good, and the messages about a take-back are written from these. (The messages about a dispute to its host
+   * and its customer are not: they name the payment from `thing`, in the receiver's language.)
+   */
   what: (role: Role, reader: { timeZone: string | null }, names: { host: string; customer: string }) => string;
   /**
-   * The same as the code knows it, for the sentences its host reads on a page or a screen: those are said in her
-   * language, with the payment's name as a sentence of its own (plans/171, piece 4h; ./said-parts.ts).
+   * The same as the code knows it, for the sentences a person reads in their own language, with the payment's
+   * name as a sentence of its own: on a page or a screen (plans/171, piece 4h; ./said-parts.ts), and in the
+   * messages and emails about a dispute (piece 5f; ./email-lines.ts).
    */
   thing: Thing;
 };
@@ -101,7 +112,6 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
       customerId: row.call.customerId,
       customerPath: `/calls/${row.call.id}/results`,
       thing: { kind: "call", startsAt: row.call.startsAt, added: Boolean(row.extensionId) },
-      // plans/171, part 5. (The messages and emails about a dispute and a take-back are written from these.)
       what: (role, person, names) =>
         role === "host"
           ? `the payment for your call with ${names.customer} on ${whenFor(person, row.call.startsAt)}${added}`
@@ -154,9 +164,9 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
   };
 }
 
-/** The host, the customer and the admins, with the host's name as customers know it. */
+/** The host, the customer and the admins, with the host's name as customers know it. Each with their time zone and, read beside it, their language. */
 export async function peopleFor(tx: Tx, about: About): Promise<{ host: Person; customer: Person; hostName: string; founders: Person[] } | null> {
-  const columns = { id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone };
+  const columns = { id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language };
   const rows = await tx.select(columns).from(schema.user).where(inArray(schema.user.id, [about.hostId, about.customerId]));
   const host = rows.find((row) => row.id === about.hostId);
   const customer = rows.find((row) => row.id === about.customerId);
@@ -178,11 +188,13 @@ export type Event = { began: true } | { ended: Outcome; afterAppeal?: boolean } 
 
 /**
  * What is told, to whom, about one dispute.
- *   - The host and the customer: a message in the app and the same words by email (`tell`). The
+ *   - The host and the customer: a message in the app and the same words by email (`tell`), each
+ *     written in the language of the person who receives it (the host's in hers, the customer's in
+ *     theirs: never the language of the other, and the helper that writes them has none). The
  *     host reads more on the dispute's own page; the customer on the page of what they paid for.
- *   - The founder: an email only, with a link to the dispute's page. What the founder is told names
- *     both people, so it is kept behind the admin login (the admin page and the dispute's page), and
- *     not on the Messages page, which any login of that account can open.
+ *   - The founder: an email only, in English, with a link to the dispute's page. What the founder
+ *     is told names both people, so it is kept behind the admin login (the admin page and the
+ *     dispute's page), and not on the Messages page, which any login of that account can open.
  * Each key names the dispute, what happened and the person, so each is told once, however often
  * Stripe's messages repeat.
  */
@@ -191,48 +203,77 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
   if (!people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   const what = "began" in event ? `${dispute.stage}:began` : "ended" in event ? `ended:${event.ended}` : "appeal" in event ? "appeal" : "choice" in event ? `${dispute.stage}:choice` : "plan" in event ? `${dispute.stage}:plan:${planFor(dispute)}` : `${dispute.stage}:late`;
-  const wordsFor = (role: Role, person: Person): Told => {
+  // The founder's words: English, as they always were (./words.ts).
+  const founderTold = (founder: Person): Told => {
     const facts: Facts = {
       stage: dispute.stage as Facts["stage"],
       standing: standingOf(dispute.status),
       noAnswer: dispute.noAnswer,
       plan: planFor(dispute),
       compliance: dispute.compliance,
-      askUntil: dispute.askUntil ? whenFor(person, dispute.askUntil) : null,
+      askUntil: dispute.askUntil ? whenFor(founder, dispute.askUntil) : null,
       stopStays: stopsPaying(dispute) === "lost",
-      membership: dispute.monthId !== null,
-      what: about.what(role, person, names),
+      what: about.what("founder", founder, names),
       amount: money(dispute.amountCents),
       reason: reasonWords(dispute.reason),
-      dueBy: dispute.dueBy ? whenFor(person, dispute.dueBy) : null,
+      dueBy: dispute.dueBy ? whenFor(founder, dispute.dueBy) : null,
       duePassed: dispute.dueBy !== null && dispute.dueBy.getTime() <= Date.now(),
       appealWaits: dispute.status === "appeal_needs_response",
       hostName: people.hostName,
       customerName: people.customer.name,
-      supportEmail: SUPPORT_EMAIL,
     };
     // A dispute first seen while it is in an appeal: the founder gets the appeal's own words, which do not say
     // that nothing can be sent.
-    if (role === "founder" && "began" in event && isAppeal(dispute.status)) return appealWords(facts);
-    if ("choice" in event) return choiceWords(facts);
-    // What the app does has changed while the dispute waits: the host gets the words that ask them, the founder the
-    // opening words again, which say what the app does now.
-    if ("plan" in event) return role === "host" ? choiceWords(facts) : beganWords(role, facts);
+    if ("began" in event && isAppeal(dispute.status)) return appealWords(facts);
+    // What the app does has changed while the dispute waits: the founder gets the opening words again, which say
+    // what the app does now.
+    if ("plan" in event) return beganWords(facts);
     if ("late" in event) return lateWords(facts, event.late);
-    return "began" in event ? beganWords(role, facts) : "ended" in event ? endedWords(role, facts, event.ended) : appealWords(facts);
+    return "began" in event ? beganWords(facts) : "ended" in event ? endedWords(facts, event.ended) : appealWords(facts);
   };
+  // The host's and the customer's words: whole sentences, in the language of the one who receives them
+  // (./email-lines.ts). The payment's name, the bank's reason and each moment are written inside their sentence, in
+  // that sentence's language and the receiver's time zone.
+  const personTold = (role: "host" | "customer", person: Person, language: Language): Told => {
+    const said = disputeEmailsIn(language);
+    const facts: EmailFacts = {
+      stage: dispute.stage as EmailFacts["stage"],
+      standing: standingOf(dispute.status),
+      noAnswer: dispute.noAnswer,
+      plan: planFor(dispute),
+      askUntil: dispute.askUntil,
+      stopStays: stopsPaying(dispute) === "lost",
+      membership: dispute.monthId !== null,
+      thing: about.thing,
+      amount: money(dispute.amountCents),
+      reason: dispute.reason,
+      hostName: people.hostName,
+      customerName: people.customer.name,
+      supportEmail: SUPPORT_EMAIL,
+      receiver: person,
+    };
+    if ("began" in event) return said.began(role, facts);
+    if ("ended" in event) return said.ended(role, facts, event.ended);
+    // Anything else a person is told goes to the host alone: she can choose now, or what the app does has changed
+    // while the dispute waits and it is now hers to choose.
+    return said.choice(facts);
+  };
+  // The founder's list of open languages is read at most once, with this step, and only if someone kept a language.
+  const languages = receiverLanguages(tx);
   if ("began" in event || "ended" in event || "choice" in event || ("plan" in event && dispute.askUntil !== null && dispute.choice === null)) {
-    const host = wordsFor("host", people.host);
+    const language = await languages.of(people.host);
+    const host = personTold("host", people.host, language);
     // The email that asks the host to choose is not worth sending once their time is up. The message in the app stays.
     const asks = ("began" in event || "choice" in event || "plan" in event) && dispute.askUntil !== null;
     const key = `dispute:${dispute.id}:${what}:host:${people.host.id}`;
-    const written = await tell(tx, { to: people.host, key, subject: host.subject, text: host.text, path: disputePath(dispute.id), emailExpiresAt: asks ? dispute.askUntil! : undefined });
+    const written = await tell(tx, { to: people.host, key, subject: host.subject, text: host.text, path: disputePath(dispute.id), emailExpiresAt: asks ? dispute.askUntil! : undefined, language });
     // Her phones too, only for a message that asks her to choose, and only about a call (plan 45, part 12, decision 2a).
     if (written && asks && (await mayWriteAbout(tx, dispute))) await queueConnectWrote(tx, { to: people.host.id, key, cause: "dispute_choice", aboutId: dispute.id, expiresAt: dispute.askUntil });
   }
   if ("began" in event || "ended" in event) {
-    const customer = wordsFor("customer", people.customer);
-    await tell(tx, { to: people.customer, key: `dispute:${dispute.id}:${what}:customer:${people.customer.id}`, subject: customer.subject, text: customer.text, path: about.customerPath });
+    const language = await languages.of(people.customer);
+    const customer = personTold("customer", people.customer, language);
+    await tell(tx, { to: people.customer, key: `dispute:${dispute.id}:${what}:customer:${people.customer.id}`, subject: customer.subject, text: customer.text, path: about.customerPath, language });
   }
   // The host's own chance to choose is nothing the founder needs an email about.
   if ("choice" in event) return;
@@ -240,7 +281,7 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
   // before the appeal (for the host and the customer, who were not told of the appeal, the same ending is no news).
   const forFounder = "ended" in event && event.afterAppeal ? `ended-after-appeal:${event.ended}` : what;
   for (const founder of people.founders) {
-    const told = wordsFor("founder", founder);
+    const told = founderTold(founder);
     await queueEmail(tx, {
       to: founder.email,
       key: `dispute:${dispute.id}:${forFounder}:founder:${founder.id}`,

@@ -145,6 +145,7 @@ import { MEMBERSHIP_APP_WORDS } from "@/lib/home/membership-app-words";
 import { MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/membership-total";
 import { MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WEB_WORDS, MEMBERSHIP_WORDS } from "@/lib/membership/member-sentences";
 import { DISPUTE_TITLES } from "@/lib/home/dispute-titles";
+import { DISPUTE_EMAIL, DISPUTE_EMAIL_TERMS } from "@/lib/disputes/email-words";
 import { OWED_TERMS, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { DISPUTE_TERMS, DISPUTE_WORDS } from "@/lib/disputes/page-words";
 import { DISPUTE_REFUSALS, OWED_REFUSALS } from "@/lib/disputes/refusal-words";
@@ -599,6 +600,10 @@ export const AREAS = {
   "membership-email": MEMBERSHIP_EMAIL,
   /** What those emails tell a person about money and time: what is held, taken and paid back and when, what cancelling does, until when an offer can be answered and what follows without an answer, the reminder before a month ends, and the note of "Cancel within 14 days" (piece 5d). Wording a person relies on: an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "membership-email-terms": MEMBERSHIP_EMAIL_TERMS,
+  /** What a host and a customer are written about a bank dispute (part 5, piece 5f): the subjects, the sentence that opens each message, what the payment is called as its customer calls it, and where to write. Written in the language of the person who receives the message and its email. What the payment is called as its host calls it, and the bank's reason, are the areas "dispute" and "dispute-web". It names a tip and a contribution: only the server says it, in a message and an email, never the phone apps or their door. */
+  "dispute-email": DISPUTE_EMAIL,
+  /** What those messages tell a person about their money and their rights: until when a host may choose and what happens if she does not, what is held back while a dispute is open, what its customer cannot start meanwhile, how the bank decided and what that means for the money (piece 5f). An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the server says it. */
+  "dispute-email-terms": DISPUTE_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

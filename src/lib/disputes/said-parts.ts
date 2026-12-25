@@ -89,8 +89,11 @@ export type WhatNames = {
 };
 type WebNames = { tip: string; tipOn: string; contribution: string; contributionTo: string };
 
-/** The name of this payment: its sentence, what stands in its blanks beside the customer's name, and its moment. */
-function nameOf(thing: Thing | null, names: WhatNames): { pair: Pair; values: Values; moment: Date | null } {
+/**
+ * The name of this payment: its sentence, what stands in its blanks beside the customer's name, and its moment.
+ * (Also read by the messages and emails about a dispute, which name the payment in the same words: ./email-lines.ts.)
+ */
+export function nameOf(thing: Thing | null, names: WhatNames): { pair: Pair; values: Values; moment: Date | null } {
   const from = (pick: (words: WhatNames["said"]) => string): Pair => [pick(names.said), pick(names.english)];
   if (!thing) return { pair: from((words) => words.payment), values: {}, moment: null };
   if (thing.kind === "call") return { pair: from((words) => (thing.added ? words.callAdded : words.call)), values: {}, moment: thing.startsAt };
