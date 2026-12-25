@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSentence } from "./share-link";
+import { say } from "@/lib/home/say";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { faultsOfEnglish } from "@/lib/home/translation-rules";
+import { AREAS } from "@/words/areas";
+import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSaid, shareSentence } from "./share-link";
 
 const LINK = "https://connect.example/h/maya";
 
@@ -38,6 +43,8 @@ describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21
 
 describe("the six services of the menu (plans/87-share-menu.md; YouTube since plans/165, rule 20)", () => {
   const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
+  // What the menu says in English. Its first line, "Copy link", is the sign-in page's word (the area "sign-in").
+  const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en");
 
   it("are YouTube, then Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
     expect(SHARE_PLACES.map((one) => one.name)).toEqual(["YouTube", "Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
@@ -46,26 +53,31 @@ describe("the six services of the menu (plans/87-share-menu.md; YouTube since pl
   it("X gets the link in its own address for writing a post, written so that nothing in it can break the address, and copies nothing", () => {
     expect(place("x").opens(LINK)).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
     expect(place("x").opens("https://connect.example/h/a&b=c#d")).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
-    expect(place("x").said).toBeNull();
+    expect(said.places.x.pasted).toBeNull();
+    expect(said.places.x.note).toBe("Write a post with my link");
   });
 
   it("Facebook gets the link in its own share address, written so that nothing in it can break the address, and copies nothing", () => {
     expect(place("facebook").opens(LINK)).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
     expect(place("facebook").opens("https://connect.example/h/a&b=c#d")).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
-    expect(place("facebook").said).toBeNull();
+    expect(said.places.facebook.pasted).toBeNull();
+    expect(said.places.facebook.note).toBe("Write a post with my link");
   });
 
   it("the other four take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
     expect(place("youtube").opens(LINK)).toBe("https://studio.youtube.com/");
-    expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish.");
-    expect(place("youtube").note).toBe("Copies my link, then opens YouTube Studio");
+    expect(said.places.youtube.pasted).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish.");
+    expect(said.places.youtube.note).toBe("Copies my link, then opens YouTube Studio");
     expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
     expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");
     expect(place("linktree").opens(LINK)).toBe("https://linktr.ee/admin");
     for (const key of ["instagram", "tiktok", "linktree"]) {
-      expect(place(key).said).toMatch(/^Link copied\. In .+ paste it/);
-      expect(place(key).note).toBe(`Copies my link, then opens ${place(key).name}`);
+      expect(said.places[key].pasted).toMatch(/^Link copied\. In .+ paste it/);
+      expect(said.places[key].note).toBe(`Copies my link, then opens ${place(key).name}`);
     }
+    expect(said.places.instagram.pasted).toBe("Link copied. In the Instagram app, open Edit profile, then Links, and paste it.");
+    expect(said.places.tiktok.pasted).toBe("Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio.");
+    expect(said.places.linktree.pasted).toBe("Link copied. In Linktree, press Add and paste it.");
   });
 });
 
@@ -157,5 +169,72 @@ describe("where the button stands", () => {
     expect(SHARE_LINK_WORDS.button).toBe("Share my link");
     expect(SHARE_LINK_WORDS.copied).toBe("Link copied. Paste it in your bio.");
     expect("tip" in SHARE_LINK_WORDS).toBe(false);
+  });
+});
+
+describe('the button and its menu in a reader\'s language (the area "share-link", plans/171, piece 3b)', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+  it("is an area of its own, of sentences only, each one sound", () => {
+    expect(AREAS["share-link"]).toBe(SHARE_LINK_WORDS);
+    const sentences = sentencesOf(SHARE_LINK_WORDS);
+    expect(sentences.flatMap((one) => faultsOfEnglish(one.english).map((fault) => `${one.name}: ${fault}`))).toEqual([]);
+    const leaves = (value: unknown): unknown[] => (value !== null && typeof value === "object" ? Object.values(value).flatMap(leaves) : [value]);
+    expect(leaves(SHARE_LINK_WORDS).filter((leaf) => typeof leaf !== "string")).toEqual([]);
+    // "Copy link" stands once, in the area "sign-in"; and the sentence that is copied with the link is nobody's to translate.
+    const english = sentences.map((one) => one.english);
+    expect(english).not.toContain("Copy link");
+    expect(english.some((sentence) => sentence.includes("Book a one-on-one video call with me"))).toBe(false);
+  });
+
+  it("reads in English as it always did", () => {
+    const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en");
+    expect({ ...said, places: null }).toEqual({
+      button: "Share my link",
+      copy: "Copy link",
+      copySentence: "Copy link with a sentence",
+      copied: "Link copied. Paste it in your bio.",
+      copiedSentence: "Copied. Paste it under a video or in a post.",
+      notCopied: "Could not copy. Your link:",
+      more: "More…",
+      moreNote: "Messages and other apps",
+      places: null,
+    });
+    // Every service of the menu has its small line.
+    expect(Object.keys(said.places)).toEqual(SHARE_PLACES.map((place) => place.key));
+    expect(say(SHARE_LINK_WORDS.copiesThenOpens, { place: "Linktree" }, "en")).toBe("Copies my link, then opens Linktree");
+  });
+
+  it("another language puts a service's name where it belongs; the sentence that is copied with the link stays as it is", () => {
+    // Made-up translations, only to show that each language orders a sentence its own way. No translation file is read.
+    const german = translated(SHARE_LINK_WORDS, {
+      button: [SHARE_LINK_WORDS.button, "Meinen Link teilen"],
+      copiesThenOpens: [SHARE_LINK_WORDS.copiesThenOpens, "Öffnet {place}, nachdem mein Link kopiert ist"],
+      writePost: [SHARE_LINK_WORDS.writePost, "Einen Beitrag mit meinem Link schreiben"],
+      "pasted.linktree": [SHARE_LINK_WORDS.pasted.linktree, "Link kopiert. In Linktree auf Add drücken und einfügen."],
+    });
+    const said = shareSaid(german, "Link kopieren", "de");
+    expect(said.button).toBe("Meinen Link teilen");
+    expect(said.copy).toBe("Link kopieren");
+    expect(said.places.youtube.note).toBe("Öffnet YouTube Studio, nachdem mein Link kopiert ist");
+    expect(said.places.x.note).toBe("Einen Beitrag mit meinem Link schreiben");
+    expect(said.places.linktree.pasted).toBe("Link kopiert. In Linktree auf Add drücken und einfügen.");
+    // A sentence with no translation yet stays the English one.
+    expect(said.places.tiktok.pasted).toBe(SHARE_LINK_WORDS.pasted.tiktok);
+    // What she posts for other people is not said in her language: it is in none of the words handed to the button.
+    expect(shareSentence(LINK)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(JSON.stringify(said)).not.toContain("Book a one-on-one");
+  });
+
+  it("the button says nothing by itself: every page that draws it hands it the reader's words, and the copy-only button has no English of its own", () => {
+    const code = read("../components/copy-link.tsx");
+    expect(code).not.toContain("SHARE_LINK_WORDS");
+    // (Until piece 3b the copy-only button fell back on English when a page handed it no word for "Copied".)
+    expect(code).not.toContain('copied = "Copied"');
+    expect(code).toContain("copied: string }");
+    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx"]) {
+      expect(read(page)).toContain("said={await shareLinkSaid()} />");
+    }
+    expect(read("./share-link-said.ts")).toContain('shareSaid(words(language, "share-link"), words(language, "sign-in").copyLink, language)');
   });
 });

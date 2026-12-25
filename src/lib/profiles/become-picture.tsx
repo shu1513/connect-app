@@ -7,7 +7,7 @@
  */
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { BECOME } from "./become-words";
+import { BECOME_CARD } from "./become-words";
 import { PREVIEW_SIZE } from "./preview-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -24,7 +24,7 @@ export async function drawBecomeCard(): Promise<Buffer> {
           <div style={{ width: 120, height: 120, borderRadius: "50%", backgroundColor: "#fdba74", border: `8px solid ${CREAM}` }} />
           <div style={{ width: 120, height: 120, borderRadius: "50%", backgroundColor: ORANGE, border: `8px solid ${CREAM}`, marginLeft: -32 }} />
         </div>
-        <div style={{ marginTop: 30, maxWidth: 600, textAlign: "center", fontSize: 58, lineHeight: 1.15, fontWeight: 700 }}>{BECOME.cardPicture}</div>
+        <div style={{ marginTop: 30, maxWidth: 600, textAlign: "center", fontSize: 58, lineHeight: 1.15, fontWeight: 700 }}>{BECOME_CARD.picture}</div>
         <div style={{ marginTop: 26, fontSize: 40, color: ORANGE }}>{APP_NAME}</div>
       </div>
     ),

@@ -5,6 +5,7 @@ import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/ty
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
+import { useWords } from "@/lib/language";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
@@ -25,6 +26,8 @@ const NOT_KNOWN = "We could not tell whether that was saved. Look at what the sc
  */
 export default function HostingScreen() {
   const { refresh: askOpening } = useOpening();
+  // "Share my link" in the reader's language (plans/171, piece 3b). The rest of this screen is the server's or waits for its own piece.
+  const shareLabel = useWords("share-link").button;
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -164,7 +167,7 @@ export default function HostingScreen() {
               {profile.page ? ` ${profile.page}` : ""}
             </Words>
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
-            {profile.shareUrl ? <Button label="Share my link" kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+            {profile.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
               {profile.displayName}{` · My ${APP_NAME} address: /h/`}{profile.handle} · {profile.country}

@@ -67,6 +67,8 @@ import { ENDED_WORDS } from "@/lib/home/ended-words";
 import { END_NOW_TERMS_WORDS } from "@/lib/home/end-now-terms-words";
 import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
 import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
+import { BECOME } from "@/lib/profiles/become-words";
+import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -171,6 +173,10 @@ export const AREAS = {
   "after-call": AFTER_CALL_WORDS,
   /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
   "ended-refusals": ENDED_REFUSALS,
+  /** The public page "Become a host": what hosting is, its four steps, who can be a host, the common questions with the fees (piece 3b). Its button "Become a host" is the front page's word. Only the website says it. */
+  become: BECOME,
+  /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: she posts it for other people. The phone apps say the button's words too. */
+  "share-link": SHARE_LINK_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

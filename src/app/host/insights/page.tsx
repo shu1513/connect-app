@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { InsightsCustomers } from "@/components/insights-customers";
 import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
@@ -96,7 +97,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       {/* Right under her number: the button that brings her more followers (the founder, 22 December 2026). Only while her page is open to everyone. */}
       {handle && (
         <p className="mt-4 text-sm" data-insights-share>
-          <ShareLink address={hostPageAddress(handle)} />
+          <ShareLink address={hostPageAddress(handle)} said={await shareLinkSaid()} />
         </p>
       )}
       {visits && (

@@ -10,6 +10,7 @@ import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
 import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { visitLinesFor } from "@/lib/visits/line";
 
 type Read = Awaited<ReturnType<typeof numbersOf>> | null;
@@ -42,8 +43,11 @@ export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pag
  * - A host whose page is not open to everyone (`shareHandle` null) has her numbers, if there are any, and no
  *   button, no posts and no lone link.
  * - A paused host has her numbers and her button, and no posts.
+ *
+ * It waits for one thing only, which the page has asked already: the words of "Share my link" in the reader's
+ * language (plans/171, piece 3b).
  */
-export function HomeNumbers({ numbers, shareHandle, paused }: { numbers: Promise<Read>; shareHandle: string | null; paused: boolean }) {
+export async function HomeNumbers({ numbers, shareHandle, paused }: { numbers: Promise<Read>; shareHandle: string | null; paused: boolean }) {
   if (!shareHandle) {
     return (
       <Suspense fallback={null}>
@@ -57,7 +61,7 @@ export function HomeNumbers({ numbers, shareHandle, paused }: { numbers: Promise
         <Graph numbers={numbers} />
       </Suspense>
       <p className="text-sm" data-home-share>
-        <ShareLink address={hostPageAddress(shareHandle)} />
+        <ShareLink address={hostPageAddress(shareHandle)} said={await shareLinkSaid()} />
       </p>
       {!paused && (
         <Suspense fallback={null}>
