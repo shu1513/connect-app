@@ -78,10 +78,13 @@ const listedPlain = (missed: { name: string; when: string }[]): string => missed
  */
 function whySaid({ terms, lists, language }: CallsEmailSaid, key: "missedTwo" | "missedNext", missed: MissedInEmail[]): string {
   if (missed.length === 0) return terms[`${key}None`];
-  const inside = sentenceLanguage(terms[key], SAFETY_EMAIL_TERMS[key], language);
-  const [own, joined] = inside === language ? [terms, lists] : [SAFETY_EMAIL_TERMS, LIST_WORDS];
+  // Hers only when BOTH are translated, the sentence and the "with Ben on …" that stands in it: with one of them
+  // still waiting the whole paragraph is English, so that no English "with Ben on" holds a day in her language.
+  const hers = sentenceLanguage(terms[key], SAFETY_EMAIL_TERMS[key], language) === language && sentenceLanguage(terms.missedCall, SAFETY_EMAIL_TERMS.missedCall, language) === language;
+  const inside = hers ? language : ENGLISH;
+  const [own, joined] = hers ? [terms, lists] : [SAFETY_EMAIL_TERMS, LIST_WORDS];
   const each = missed.map((call) => say(own.missedCall, { name: call.name, when: typeof call.when === "string" ? call.when : call.when(inside) }, inside));
-  return say(terms[key], { calls: listSaid({ ...own.missedList, start: joined.start, middle: joined.middle }, each, inside) }, language);
+  return say(own[key], { calls: listSaid({ ...own.missedList, start: joined.start, middle: joined.middle }, each, inside) }, inside);
 }
 
 /** The email to the host at the moment of the pause, in her language (`said`; left out: English, for the tests). */

@@ -260,8 +260,8 @@ const ON_PHONES = /^(owed|waiting|answered)(:|$)/;
 async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, words: (said: HostTakebackWords, facts: HostDebtFacts) => { subject: string; text: string }): Promise<string | null> {
   const telling = await tellingFor(tx, debt, cause);
   if (!telling) return null;
-  // Her language is read inside this step, by her id: the row of her that is at hand here (./record.ts) carries her time zone only.
-  const language = await receiverLanguages(tx).ofId(telling.people.host.id);
+  // Her language was read beside her time zone (./record.ts); the founder's list is asked through this step.
+  const language = await receiverLanguages(tx).of(telling.people.host);
   const said = takebackSaidIn(language, telling.people.host);
   const told = words(said, said.withOwn(telling.hostFacts));
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
@@ -1987,8 +1987,8 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       if (underpaid > 0) {
-        // In her language, and for her time zone (plans/171, piece 5g): read by her id, inside this step.
-        const language = await receiverLanguages(tx).ofId(people.host.id);
+        // In her language, and for her time zone (plans/171, piece 5g): read with her row, asked through this step.
+        const language = await receiverLanguages(tx).of(people.host);
         const told = takebackSaidIn(language, people.host).shareRestoredWords({ what: about.thing, customerName: people.customer.name, underpaid: formatMoney(underpaid), supportEmail: SUPPORT_EMAIL });
         await tell(tx, { to: people.host, key: `refund-failed-late:${refund.id}:host:${people.host.id}`, subject: told.subject, text: told.text, path: "/host", language });
       }

@@ -73,7 +73,7 @@ const BY = new Date("2026-12-02T19:02:00Z");
 const PAGE = "https://app.example.test/calls/c1/results";
 
 /** One database step. Each read is answered by the table it asks; anything the refund emails never read before is an error. */
-const tx = {
+const stepRows = {
   select: () => ({
     from: (table: unknown) => {
       let joined: "left" | "inner" | null = null;
@@ -102,6 +102,11 @@ const tx = {
     },
   }),
 } as never;
+// A step is new for each test, as a real one is new for each request: the look-up of languages is kept for a step.
+let tx = { ...(stepRows as object) } as never;
+beforeEach(() => {
+  tx = { ...(stepRows as object) } as never;
+});
 
 const english = (name: string): Kept => ({ name, timeZone: "America/New_York", language: null });
 const german = (name: string): Kept => ({ name, timeZone: "Europe/Berlin", language: "de" });

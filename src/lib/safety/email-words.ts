@@ -132,9 +132,9 @@ export const SAFETY_EMAIL_TERMS = {
   /** `{button}`: the button's name on her home page ("Take calls again"). */
   callsStartAgain: 'You can start again yourself: sign in and press "{button}" on your home page.',
   callsNextMiss: "If you are then not there for your next booked call, your hosting is paused again, and only {app} can start it again.",
-  /** A host who was away. `{days}`: how long; `{count}`: how many requests ran out meanwhile. */
+  /** A host who was away. `{days}`: how long; `{count}`: how many requests ran out meanwhile, written as it is ("1000", as before: no "1,000"). */
   awayRanOut:
-    "You have not opened {app} for {days, plural, one {# day} other {# days}}, and {count, plural, one {a request for a call} other {# requests for a call}} ran out without an answer.",
+    "You have not opened {app} for {days, plural, one {# day} other {# days}}, and {count, plural, one {a request for a call} other {{count} requests for a call}} ran out without an answer.",
   awayMeans:
     "So your hosting is paused: nobody can ask you for a call or book you, and your members cannot book new calls. Membership time a member has not used by the end of their month goes back to them. The calls you have booked stay booked, and everything else about your account is as before.",
   awayStartAgain: 'You can start again yourself at any time: sign in and press "{button}" on your home page.',

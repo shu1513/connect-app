@@ -58,6 +58,8 @@ const stood = vi.hoisted(() => {
   return { rows, emails, messages, names, db };
 });
 
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/db", async () => {
   const schema = await vi.importActual<Record<string, unknown>>("@/db/schema");
   Object.assign(stood.names, { user: schema.user, emailOutbox: schema.emailOutbox, messages: schema.messages, reports: schema.reports });

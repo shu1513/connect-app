@@ -238,6 +238,8 @@ describe("the emails of a host who is not taking calls, for the host who receive
     const awayRest = `So your hosting is paused: nobody can ask you for a call or book you, and your members cannot book new calls. Membership time a member has not used by the end of their month goes back to them. The calls you have booked stay booked, and everything else about your account is as before.\n\nYou can start again yourself at any time: sign in and press "Take calls again" on your home page.\n\n${URL}\n`;
     expect(away(3)).toEqual({ subject: `You are not taking calls on ${APP_NAME} at the moment`, text: `Hi Hana,\n\nYou have not opened ${APP_NAME} for 14 days, and 3 requests for a call ran out without an answer.\n\n${awayRest}` });
     for (const one of [0, 1]) expect(away(one).text).toBe(`Hi Hana,\n\nYou have not opened ${APP_NAME} for 14 days, and a request for a call ran out without an answer.\n\n${awayRest}`);
+    // A count of a thousand and more is written as it always was, with no comma (found by Astra's read).
+    expect(away(1000).text).toContain("for 14 days, and 1000 requests for a call ran out without an answer.");
   });
 
   it("a German host: her words, each call and its moment written in the language of the sentence they stand in", () => {
@@ -270,6 +272,18 @@ describe("the emails of a host who is not taking calls, for the host who receive
     expect(again[1]).toBe("After you started taking calls again, you were not there for your next booked call: with Cory on Monday, March 8 at 5:00 AM EST.");
     expect(asked).toEqual(["en"]);
     expect(again[3]).toBe(`Schreib an ${SUPPORT}: nur ${APP_NAME} kann dein Hosting wieder starten.\n`);
+  });
+
+  it("the sentence is translated and the \"with Ben on …\" inside it is not: the whole paragraph is English, with English moments (no English phrase around a German day)", () => {
+    const asked: Language[] = [];
+    const when = (written: Language) => {
+      asked.push(written);
+      return written === "de" ? "Montag, 8. März um 11:00 MEZ" : cory.when;
+    };
+    const half: CallsEmailSaid = { ...GERMAN, terms: { ...GERMAN.terms, missedCall: T.missedCall } };
+    const told = pauseEmail({ name: "Hana", lift: "host", missed: [{ name: "Cory", when }], supportEmail: SUPPORT, homeUrl: URL }, half).text.split("\n\n");
+    expect(told[1]).toBe("You were not there for two booked calls in a row: with Cory on Monday, March 8 at 5:00 AM EST.");
+    expect(asked).toEqual(["en"]);
   });
 
   it("a German host who was away: the count and the days in the German forms, the button's name in her words", () => {

@@ -30,6 +30,8 @@ const made = vi.hoisted(() => ({
   german: {} as Record<string, Record<string, readonly [string, string]>>,
 }));
 
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
 vi.mock("@/lib/email", async (actual) => ({ ...(await actual<typeof import("@/lib/email")>()), queueEmail: async (_tx: unknown, email: (typeof made.sent)[number]) => void made.sent.push(email) }));
 vi.mock("@/lib/projects/picture-steps", () => ({ tellFounders: async (_tx: unknown, message: (typeof made.founders)[number]) => void made.founders.push(message) }));

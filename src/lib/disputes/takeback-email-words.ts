@@ -78,22 +78,11 @@ export const TAKEBACK_EMAIL = {
   /** In the place of the reason for a refund, where a person at the app typed none: it stands in the blank of "Why {app} decided this refund: {reason}". */
   noReason: "{app} decided it in the host's place.",
 
-  // Settled outside the app. `{repaid}`: what she paid back; `{carried}`: what the app lets go.
-  settled: "{app} has recorded that the {amount} you owed for <what></what> is settled: you paid back {repaid}.",
-  settledCarried: "{app} has recorded that the {amount} you owed for <what></what> is settled: you paid back {repaid}, and {app} carries the remaining {carried}.",
-
   /** A reversal a person at the app made by hand at Stripe paid (part of) what she owed. `{amount}`: what was counted. */
   countedByHand: "{amount} was taken back from your Stripe balance for <what></what>, by a person at {app}. It is counted for the money you owed back for that payment.",
 
   // The refund her take-back came from did not go through after all.
   refundFailed: "{app} had refunded {customer} for <what></what> after you had collected your share. That refund did not go through after all: the customer's bank sent the money back.",
-  /** After it, when she had already paid something back for it. */
-  alreadyPaidBack: "You had already paid {amount} back for it (taken from your Stripe balance, or paid by you). That money is yours.",
-
-  // A reversal made by hand took money for a take-back that had already ended.
-  twiceSettled: "{amount} was taken from your Stripe balance for <what></what>, by a person at {app}, although what you owed back for that payment had already been settled. That money is yours.",
-  twiceCalledOff: "{amount} was taken from your Stripe balance for <what></what>, by a person at {app}, although {app} had called that take-back off. That money is yours.",
-
   /** A refund that had made her share smaller before she collected failed after all. */
   refundBeforeCollecting: "{app} had refunded {customer} part of <what></what> before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the customer's bank sent the money back.",
 
@@ -186,6 +175,18 @@ export const TAKEBACK_EMAIL_TERMS = {
   countedNothingMore: "Nothing more is owed for it. If this is not right, write to us at {supportEmail}.",
   /** The refund her take-back came from failed, and she had paid nothing for it. */
   shareWholeAgain: "So your share of that payment is whole again, and the {amount} we had written that you owe is not owed. Nothing is taken for it.",
+
+  // What says whose money it is, and that what she owed is settled (moved here from "takeback-email" after Astra's
+  // read: they state a right to money, like the sentences around them).
+  // Settled outside the app. `{repaid}`: what she paid back; `{carried}`: what the app lets go.
+  settled: "{app} has recorded that the {amount} you owed for <what></what> is settled: you paid back {repaid}.",
+  settledCarried: "{app} has recorded that the {amount} you owed for <what></what> is settled: you paid back {repaid}, and {app} carries the remaining {carried}.",
+  /** After it, when she had already paid something back for it. */
+  alreadyPaidBack: "You had already paid {amount} back for it (taken from your Stripe balance, or paid by you). That money is yours.",
+
+  // A reversal made by hand took money for a take-back that had already ended.
+  twiceSettled: "{amount} was taken from your Stripe balance for <what></what>, by a person at {app}, although what you owed back for that payment had already been settled. That money is yours.",
+  twiceCalledOff: "{amount} was taken from your Stripe balance for <what></what>, by a person at {app}, although {app} had called that take-back off. That money is yours.",
 
   // Money that comes back to her. The app does not give it back by itself: a person does.
   givenBack: "A person at {app} will look at this and give the {amount} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at {supportEmail}.",

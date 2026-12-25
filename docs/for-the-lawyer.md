@@ -7584,11 +7584,11 @@ nobody but the founder can see any of it):**
   choose and what happens without a choice, what is held, what the bank decides, and the
   take-back after a message and 14 days; for the customer, what they cannot start while
   the dispute is open, that a membership ends, and what each ending means. And about
-  money owed and taken back (piece 5g), group `takeback-email-terms` (48 sentences,
-  `src/lib/disputes/takeback-email-words.ts`, lines 99 to 195): what is owed or taken,
+  money owed and taken back (piece 5g), group `takeback-email-terms` (53 sentences,
+  `src/lib/disputes/takeback-email-words.ts`, lines 94 to 202): what is owed or taken,
   how the amount is worked out, from when it is taken (14 days, 3 days), her way to
-  object and that an email alone stops nothing, what is no longer owed, and a lowered
-  amount. These are the notices the 14 days run from: question (a) matters most here.
+  object and that an email alone stops nothing, what is no longer owed, what is settled,
+  money that is hers again ("That money is yours."), and a lowered amount. These are the notices the 14 days run from: question (a) matters most here.
 - 67. Emails about money to a host (piece 5h), group `payout-email-terms` (37 sentences,
   `src/lib/payments/payout-email-words.ts`, lines 81 to 163): why the app sent her
   earnings by itself (after 90 days, a reminder at 75), what was sent and what was not,

@@ -106,4 +106,18 @@ describe("the language to write in for the person who receives something", () =>
     expect(await languages.of({ language: "de" })).toBe("de");
     expect(switches).toHaveBeenCalledTimes(2);
   });
+
+  it("a database step has one look-up: a hundred people written to in one step cost one read of the founder's list", async () => {
+    const step = { select: () => ({ from: () => ({ where: () => kept() }) }) } as unknown as typeof db;
+    for (let person = 0; person < 100; person++) expect(await receiverLanguages(step).of({ language: "de" })).toBe("de");
+    expect(switches).toHaveBeenCalledTimes(1);
+    expect(switches).toHaveBeenCalledWith(step);
+    // Another step asks for itself; the plain connection is asked every time (it outlives a step, and the ticks change).
+    const other = { select: step.select } as unknown as typeof db;
+    await receiverLanguages(other).of({ language: "de" });
+    expect(switches).toHaveBeenCalledTimes(2);
+    await receiverLanguages().of({ language: "de" });
+    await receiverLanguages().of({ language: "de" });
+    expect(switches).toHaveBeenCalledTimes(4);
+  });
 });

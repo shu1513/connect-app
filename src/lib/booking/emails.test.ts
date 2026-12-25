@@ -11,6 +11,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const set = vi.hoisted(() => ({ open: ["de"] as string[], files: false, calendarOpen: false, idStand: "passed" }));
 
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/db", async () => {
   const { fakeDb } = await import("./testing/email-kit");
   return { db: fakeDb, schema: await vi.importActual("@/db/schema") };

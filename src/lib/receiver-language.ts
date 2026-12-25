@@ -5,11 +5,12 @@
  * always-on helper, which has no viewer at all.
  *
  * It is the person's kept language while the founder has it open AND the emails are translated into it
- * (`writtenIn`, ./written-in.ts), and English otherwise (`languageToWriteIn`, ./language-kept.ts). Where the code reads the receiver's time zone for the text, it reads `language` in the same
- * read and asks here.
+ * (`writtenIn`, ./written-in.ts), and English otherwise (`languageToWriteIn`, ./language-kept.ts). Where the code
+ * reads the receiver's time zone for the text, it reads `language` in the same read and asks here.
  *
- * The founder's list of open languages is read at most once for each look-up made here: make ONE look-up for a
- * web request's database step, or for a round of the helper, and ask it for every receiver. Someone with no
+ * The founder's list of open languages is read at most once for each look-up made here, and a database step has
+ * ONE look-up however often it is asked for: make one for a web request's database step, or for a round of the
+ * helper, and ask it for every receiver. Someone with no
  * language kept, or with English, costs no read at all.
  *
  *   In a web request, inside the step that writes the email (hand the step over as the reader):
@@ -36,6 +37,9 @@ import { switches } from "./safety/switches";
 
 type Reader = Pick<typeof db, "select">;
 
+/** The look-up made with a database step, for as long as that step is held (see `receiverLanguages`). */
+const ofStep = new WeakMap<Reader, ReceiverLanguages>();
+
 export type ReceiverLanguages = {
   /** For a person whose row is already at hand with its `language` (read beside the time zone). Nobody, or no language: English. */
   of(kept: { language: string | null } | null | undefined): Promise<Language>;
@@ -51,6 +55,14 @@ export type ReceiverLanguages = {
  * outside its steps leaves it out.
  */
 export function receiverLanguages(reader: Reader = db, written: (language: Language) => boolean = writtenIn): ReceiverLanguages {
+  // One database step, one look-up: a step that writes to many people (a host lowers her price for a hundred
+  // members, a project ends for its contributors) asks here once for each of them, from code that knows only its
+  // own person. All of them get the look-up that was first made with that step, so the founder's list is read once
+  // in the step, not once for each person. Never kept for the plain connection: that one outlives a step, and the
+  // founder's ticks change.
+  const shared = reader !== db && written === writtenIn;
+  const made = shared ? ofStep.get(reader) : undefined;
+  if (made) return made;
   let open: Promise<readonly string[]> | null = null;
   /** The founder's list, read the first time it is needed and kept for this look-up. A read that failed is asked again. */
   const openOnce = (): Promise<readonly string[]> => {
@@ -73,5 +85,7 @@ export function receiverLanguages(reader: Reader = db, written: (language: Langu
     const [kept] = await reader.select({ language: schema.user.language }).from(schema.user).where(eq(schema.user.id, userId));
     return of(kept);
   };
-  return { of, ofId };
+  const lookUp = { of, ofId };
+  if (shared) ofStep.set(reader, lookUp);
+  return lookUp;
 }

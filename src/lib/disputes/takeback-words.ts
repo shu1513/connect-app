@@ -237,7 +237,7 @@ export function hostTakebackWords(told: TakebackTold) {
   const settledWords = (facts: HostDebtFacts, repaid: string, letGo: string | null): Told => ({
     subject: line(word((words) => words.settledSubject), { amount: facts.amount }),
     text: paragraphs(
-      letGo ? about(word((words) => words.settledCarried), facts, { amount: facts.amount, repaid, carried: letGo }) : about(word((words) => words.settled), facts, { amount: facts.amount, repaid }),
+      letGo ? about(term((terms) => terms.settledCarried), facts, { amount: facts.amount, repaid, carried: letGo }) : about(term((terms) => terms.settled), facts, { amount: facts.amount, repaid }),
       line(term((terms) => terms.settledNothingMore), { supportEmail: facts.supportEmail }),
     ),
   });
@@ -370,7 +370,7 @@ export function hostTakebackWords(told: TakebackTold) {
         ? { subject: line(term((terms) => terms.nothingOwedSubject), { amount: facts.amount }), text: paragraphs(story, line(term((terms) => terms.shareWholeAgain), { amount: facts.amount })) }
         : {
             subject: line(term((terms) => terms.owesYouBackSubject), { amount: paidBack }),
-            text: paragraphs(story, line(word((words) => words.alreadyPaidBack), { amount: paidBack }), line(term((terms) => terms.givenBack), { amount: paidBack, supportEmail: facts.supportEmail })),
+            text: paragraphs(story, line(term((terms) => terms.alreadyPaidBack), { amount: paidBack }), line(term((terms) => terms.givenBack), { amount: paidBack, supportEmail: facts.supportEmail })),
           };
     },
 
@@ -382,7 +382,7 @@ export function hostTakebackWords(told: TakebackTold) {
     handTwiceWords: (facts: HostDebtFacts, over: string, ended: "paid" | "called_off" = "paid"): Told => ({
       subject: line(term((terms) => terms.owesYouBackSubject), { amount: over }),
       text: paragraphs(
-        about(word((words) => (ended === "paid" ? words.twiceSettled : words.twiceCalledOff)), facts, { amount: over }),
+        about(term((terms) => (ended === "paid" ? terms.twiceSettled : terms.twiceCalledOff)), facts, { amount: over }),
         line(term((terms) => terms.givenBackAtOnce), { amount: over, supportEmail: facts.supportEmail }),
       ),
     }),

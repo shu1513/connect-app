@@ -17,7 +17,9 @@ const { rows, step } = vi.hoisted(() => {
   }
   return { rows, step: { select: () => asked(), insert: () => asked(), update: () => asked() } };
 });
-vi.mock("@/db", async () => ({ db: { ...step, transaction: (work: (tx: typeof step) => unknown) => work(step) }, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
+vi.mock("@/db", async () => ({ db: { ...step, transaction: (work: (tx: typeof step) => unknown) => work({ ...step }) }, schema: await vi.importActual("@/db/schema") }));
 
 // The founder's list of open languages, with the reader it was asked through.
 const switches = vi.fn();
@@ -90,7 +92,8 @@ describe("her price came down with her top price: the founder pressed, the host 
     rows.push([{ name: "Hana", email: "hana@example.test", closedAt: null, language: "de" }]);
     expect(await queueTopPriceEmail(step as never, change)).toBe(true);
     const [reader, email] = queueEmail.mock.calls[0];
-    expect(reader).toBe(step);
+    // (The step of this one piece of work: a copy of the stand-in, new for each piece as a real step is.)
+    expect(reader).toEqual(step);
     expect(switches).toHaveBeenCalledWith(step);
     expect(email.to).toBe("hana@example.test");
     expect(email.subject).toBe(`$1,500.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`);
@@ -110,7 +113,8 @@ describe("her price came down with her top price: the founder pressed, the host 
     }
     switches.mockResolvedValue({ openLanguages: [] });
     rows.push([{ name: "Hana", email: "hana@example.test", closedAt: null, language: "de" }]);
-    await queueTopPriceEmail(step as never, change);
+    // (Another step: one step asks the founder's list once, and keeps what it read.)
+    await queueTopPriceEmail({ ...step } as never, change);
     expect(queueEmail.mock.calls.at(-1)![1].subject).toBe(english.subject);
   });
 });
@@ -123,7 +127,8 @@ describe("her bank sent a payment back: Stripe's news, the host receives", () =>
     found({ language: "de" });
     expect(await payoutCameBack("acct_1", "po_1")).toBe("written");
     const [reader, told] = tell.mock.calls[0];
-    expect(reader).toBe(step);
+    // (The step of this one piece of work: a copy of the stand-in, new for each piece as a real step is.)
+    expect(reader).toEqual(step);
     expect(told).toMatchObject({ to: { id: "h1", email: "maya@example.test" }, key: "payout-came-back:line1", path: "/host", language: "de" });
     expect(told.subject).toBe("Eine Zahlung an deine Bank kam zurück");
     expect(told.text.startsWith("Stripe nennt als Grund: das Bankkonto ist geschlossen. Deine Bank hat die $39.75 zurückgeschickt.\n\n")).toBe(true);

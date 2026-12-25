@@ -868,7 +868,7 @@ describe("the two areas of these messages", () => {
     expect(AREAS["takeback-email"]).toBe(TAKEBACK_EMAIL);
     expect(AREAS["takeback-email-terms"]).toBe(TAKEBACK_EMAIL_TERMS);
     expect(words("en", "takeback-email")).toEqual(TAKEBACK_EMAIL);
-    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([24, 48]);
+    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([19, 53]);
     // No plural and no mark but the two a message fills.
     for (const area of mine) for (const { english, name } of sentencesOf(AREAS[area])) {
       expect(english, name).not.toContain("plural");
@@ -902,11 +902,11 @@ describe("the two areas of these messages", () => {
   it("a message is written in the language of the host who receives it, never in the language of whoever pressed", () => {
     const file = source("src/lib/disputes/takeback.ts");
     expect(file).not.toContain("viewerLanguage");
-    // Her language is read by her id, inside the step that writes the message, and handed on with the words.
-    expect(file).toContain("const language = await receiverLanguages(tx).ofId(telling.people.host.id);");
+    // Her language is read with her row, asked inside the step that writes the message, and handed on with the words.
+    expect(file).toContain("const language = await receiverLanguages(tx).of(telling.people.host);");
     expect(file).toContain("const said = takebackSaidIn(language, telling.people.host);");
     expect(file).toContain("const told = words(said, said.withOwn(telling.hostFacts));");
-    expect(file).toContain("const language = await receiverLanguages(tx).ofId(people.host.id);");
+    expect(file).toContain("const language = await receiverLanguages(tx).of(people.host);");
     const tells = file.match(/await tell\(tx, \{.*\}\);/g) ?? [];
     expect(tells.length).toBe(2);
     for (const tell of tells) expect(tell).toMatch(/, language \}\);$/);
