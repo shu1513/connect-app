@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
-import { LEAVE_WORDS, clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
+import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
 import { isFaceCheckPage, openWebsite } from "@/lib/website";
 import { InCall } from "@/room/in-call";
 // The video kit's parts must be in place before anything of it is used.
@@ -24,6 +24,7 @@ import { justStarted, stayedHere, takeStraightIn } from "@/lib/straight-in";
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** The two buttons under the server's sentence when a face check is asked before a call (plans/62-stand-in-hosts.md, part 4, decision 35). */
+// plans/171, part 4: the face check, moved later.
 const FACE_CHECK_BUTTON = "Do the face check";
 const FACE_CHECK_DONE = "I have done it: join the call";
 
@@ -48,6 +49,12 @@ function OneRoom({ id }: { id: string }) {
   const colors = useColors();
   const watch = useWatch();
   const { refresh: askOpening } = useOpening();
+  // What this screen says by itself, in the language in effect (plans/171, piece 2l): the room's few own sentences
+  // (the area "room"), and what the call's screen and every screen say too (the areas "call" and "app").
+  const own = useWords("room");
+  const callWords = useWords("call");
+  const everyScreen = useWords("app");
+  const language = useLanguage();
   const [room, setRoom] = useState<AppRoom | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -224,7 +231,7 @@ function OneRoom({ id }: { id: string }) {
       if (answer.code !== "paused") void askOpening();
     } else {
       setGone(false);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
       return false;
     }
     return true;
@@ -347,7 +354,7 @@ function OneRoom({ id }: { id: string }) {
     setMoreBusy(choice.busy);
     // What the server said about this choice goes back with the press, exactly as it came.
     const answer = await ask<AppMoreTimeAsked>(`${path}/more-time`, { body: { minutes: choice.minutes, shown: choice.shown } });
-    if (still() && !(answer.ok && isMoreTimeAsked(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    if (still() && !(answer.ok && isMoreTimeAsked(answer.data))) setMoreNotice(answer.ok ? unreachable() : answer.message);
     // Where the request stands now, and what can be asked next, is the server's to say.
     await refresh();
     moreSending.current = false;
@@ -361,7 +368,7 @@ function OneRoom({ id }: { id: string }) {
     setMoreNotice(null);
     setAnswering(true);
     const answer = await ask<AppMoreTimeAnswered>(`${path}/more-time-answer`, { body: { extensionId, accept } });
-    if (still() && !(answer.ok && isMoreTimeAnswered(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    if (still() && !(answer.ok && isMoreTimeAnswered(answer.data))) setMoreNotice(answer.ok ? unreachable() : answer.message);
     // The call's new end, if there is one, comes with this reading: the clock moves only when the server says so.
     await refresh();
     moreSending.current = false;
@@ -433,7 +440,7 @@ function OneRoom({ id }: { id: string }) {
       // once more (it may no longer be ready, or no longer be this person's to read).
       if (readRoomAgainAfterRefusal(answer.code)) void readRoomAgain();
     } else {
-      setNotice(answer.ok ? UNREACHABLE : answer.message);
+      setNotice(answer.ok ? unreachable() : answer.message);
     }
   }
 
@@ -560,9 +567,9 @@ function OneRoom({ id }: { id: string }) {
 
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no call here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={callWords.notFoundTitle}>
+        <Words soft>{callWords.notHere}</Words>
+        <Button label={everyScreen.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -584,8 +591,8 @@ function OneRoom({ id }: { id: string }) {
     return (
       <Page>
         <Notice>{problem}</Notice>
-        <Button label="Try again" onPress={() => void load()} />
-        <Button label="Back" kind="plain" onPress={back} />
+        <Button label={everyScreen.tryAgain} onPress={() => void load()} />
+        <Button label={everyScreen.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -614,7 +621,7 @@ function OneRoom({ id }: { id: string }) {
     // The server could not be asked where the call stands. The camera check is not offered on a guess: only asking again is.
     return (
       <Page>
-        <Notice>{UNREACHABLE}</Notice>
+        <Notice>{unreachable()}</Notice>
         <Button label={words.tryAgain} onPress={() => void askWhereItStands()} />
         <Button label={words.backToCall} kind="plain" onPress={toCall} />
       </Page>
@@ -634,7 +641,8 @@ function OneRoom({ id }: { id: string }) {
   // (decisions 7 and 14). From the newest answer about where the call stands; until there is one, from the room's own.
   // It stands from the moment the room is entered, also in the minute before the start, as on the website.
   const about = payAfter ? payAfterLine(live ? live.payAfter : payAfter.first, timeOfDay) : null;
-  const shownClock = clockLine(words, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: payAfter?.running, reasonKnown: payAfter ? Boolean(about?.countdown) : undefined });
+  // (The clock line is said whole from the app's own list: the words before the clock that the server sends are for a copy from before plans/171, piece 2l.)
+  const shownClock = clockLine(own, { now, startsAt, endsAt, countdownSeconds: room.countdownSeconds, running: Boolean(payAfter), reasonKnown: payAfter ? Boolean(about?.countdown) : undefined }, language);
   // `whyInView`: the call has got its end (the server then also sends the countdown's reason). That is news, not a
   // clock, so its line stays in view while the clock itself is out of sight (plans/114-clock-out-of-sight.md).
   const line = { ...shownClock, why: about ? (shownClock.last ? about.countdown : about.line) : null, whyInView: Boolean(about?.countdown) };
@@ -711,14 +719,15 @@ function OneRoom({ id }: { id: string }) {
       )}
       {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
       {payAfter?.goneSeconds && now !== null && now >= startsAt ? <Button
-          label={LEAVE_WORDS.endCall}
+          label={own.endCall}
           kind="plain"
           disabled={joining}
           onPress={() =>
             // Beside "Join call", a slip of the finger would end the call for both: the phone asks first.
-            askAt(LEAVE_WORDS.endSure.title, undefined, [
-              { text: LEAVE_WORDS.endSure.no, style: "cancel" },
-              { text: LEAVE_WORDS.endSure.yes, style: "destructive", onPress: () => void endNow() },
+            askAt(own.endSureTitle, undefined, [
+              { text: own.endSureNo, style: "cancel" },
+              // (The box's "yes" is the button's own name.)
+              { text: own.endCall, style: "destructive", onPress: () => void endNow() },
             ])
           }
         /> : null}

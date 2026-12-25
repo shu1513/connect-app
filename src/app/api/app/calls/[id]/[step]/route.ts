@@ -6,11 +6,14 @@ import { refusalForApp } from "@/lib/app-door/more-time";
 import { mayInApp } from "@/lib/app-door/rules";
 import type { AppBlocked, AppEnded, AppInvitedAfterCall, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callSaid } from "@/lib/call-page/call-said";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { cancelledWords } from "@/lib/call-page/words";
 import type { Language } from "@/lib/home/languages";
+import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { isRefusal } from "@/lib/home/refusal";
 import { readShown } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
@@ -29,6 +32,7 @@ import { endCallNow } from "@/lib/safety/calls";
 import { faceCheckPage } from "@/lib/safety/face-words";
 import { enterCall } from "@/lib/video/enter";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
 
 /**
  * "It cannot be told just now what became of this step": said as the server not being reached (no answer of the
@@ -126,18 +130,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     // holding the person's own line: an account paused or closed in this very moment gets no pass either.)
     const pass = await enterCall({ id: me.id, name: me.name, paused: false }, id);
     if ("refused" in pass) {
-      const { why, message } = pass.refused;
-      if (why === "not_found") return refuse("not_found");
-      if (why === "paused") return refuse("paused");
-      if (why === "signed_out") return refuse("not_signed_in");
-      if (why === "switched_off") return refuse("switched_off", message);
+      // What the join check refuses with is said in the asker's language (plans/171, piece 2l): the door's own
+      // sentence for its own codes, and the join check's sentence by its name (the area "room-refusals").
+      const { why, refusal } = pass.refused;
+      if (why === "not_found") return refuse("not_found", undefined, undefined, asked.language);
+      if (why === "paused") return refuse("paused", undefined, undefined, asked.language);
+      if (why === "signed_out") return refuse("not_signed_in", undefined, undefined, asked.language);
+      if (why === "switched_off") return refuseWith("switched_off", refusal, asked.language);
       // A face check is asked first (plans/62-stand-in-hosts.md, part 4, decision 35): the sentence, and the page of
       // the website where it is done, which the app opens in the phone's browser. A copy of the app from before
       // this shows the sentence alone.
-      if (why === "face_check") return refuse("not_valid", message, faceCheckPage(id.toLowerCase()));
+      // plans/171, part 4: the face check, moved later. (Its sentence is in no refusal area yet: it is said in English.)
+      if (why === "face_check") return refuseWith("not_valid", refusal, asked.language, faceCheckPage(id.toLowerCase()));
       // The video service could not be asked: nothing was decided, so nothing is refused.
       if (why === "failed") return notKnown();
-      return refuse("not_valid", message);
+      return refuseWith("not_valid", refusal, asked.language);
     }
     // The app hands its camera and microphone only to a video service at "wss://host" or "wss://host:port", with
     // nothing after it (mobile/src/lib/room-rules.ts, isPass). A LIVEKIT_URL of another shape would be answered
@@ -153,14 +160,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "more-time" || step === "more-time-answer") {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuid.test(id)) return refuse("not_found");
+    // More time's two steps say what they refuse with in the asker's language (plans/171, piece 2m).
+    const notFound = () => refuse("not_found", undefined, undefined, asked.language);
+    if (!uuid.test(id)) return notFound();
     const sent = ((await request.json().catch(() => null)) ?? {}) as { minutes?: unknown; shown?: unknown; extensionId?: unknown; accept?: unknown };
     if (step === "more-time") {
       const shown = readShown(sent.shown);
       // Time from a membership's month is a use of the membership. With memberships off for the apps it is not
       // offered in the app, and refused here, so that no copy of the app can reach it (decision 6).
       const membershipsOff = switchesForApps(asked.switches).memberships === "off";
-      if (shown?.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+      if (shown?.paidFrom === "membership" && membershipsOff) return refuse("switched_off", undefined, undefined, asked.language);
       try {
         // Only the call's customer can ask; for anyone else there is no such call. The refusal for a bank dispute
         // comes in the sentence written for the apps (`fromApp`).
@@ -169,23 +178,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
         return answer(body);
       } catch (error) {
         // "It can now be paid from your membership": not said, and not offered, while memberships are off for the apps.
-        if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+        if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off", undefined, undefined, asked.language);
         // Nothing was asked and nothing is held, in the server's own sentence: the way or the price changed, the bank
         // said no, it is too late, a bank dispute. The app shows it and reads where the call stands again.
-        // (With memberships off for the apps, never in a sentence that names a membership.)
-        if (error instanceof ExtendError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", refusalForApp(error.message, membershipsOff));
+        // (With memberships off for the apps, never in a sentence that names a membership: decided by which refusal
+        // it is, never by its words, so that no translation gets past it.)
+        if (error instanceof ExtendError) return isRefusal(error, CALL_WORDS.notFound) ? notFound() : refuse("not_valid", refusalForApp(error, membershipsOff, asked.language), undefined, asked.language);
         console.error(`[more time] asking failed for call ${id}, from the app`, error);
         return notKnown();
       }
     }
     const extensionId = typeof sent.extensionId === "string" ? sent.extensionId : "";
-    if (!uuid.test(extensionId) || typeof sent.accept !== "boolean") return refuse("not_found");
+    if (!uuid.test(extensionId) || typeof sent.accept !== "boolean") return notFound();
     try {
       // The request must be this call's, and only the call's host can answer; for anyone else there is no such request.
       const body: AppMoreTimeAnswered = { answer: await answerExtensionOfCall({ callId: id, extensionId, hostId: me.id, accept: sent.accept }) };
       return answer(body);
     } catch (error) {
-      if (error instanceof ExtendError) return error.message === "Request not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      if (error instanceof ExtendError) return isRefusal(error, BOOKING_REFUSALS.requestNotFound) ? notFound() : refuseWith("not_valid", error, asked.language);
       console.error(`[more time] answering failed for request ${extensionId}, from the app`, error);
       return notKnown();
     }
@@ -198,13 +208,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // Who is rated, and in which role, comes from the call; whether it can be rated (still), from its record. One
       // rating per person per call: the first one stands.
       await rateCall({ callId: id, raterId: me.id, stars: typeof stars === "number" ? stars : Number.NaN, now: new Date() });
-      const body: AppRated = { notice: RESULTS_WORDS.rateSaved };
+      // What the app says after it, and what a rating is refused with, are in the asker's language (plans/171, piece 2n).
+      const body: AppRated = { notice: words(asked.language, "after-call").rateSaved };
       return answer(body);
     } catch (error) {
       // Not taken, in the rule's own sentence ("Choose 1 to 5 stars.", not yet, too late, rated already).
-      if (error instanceof RatingError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      if (error instanceof RatingError) return isRefusal(error, ENDED_REFUSALS.callNotFound) ? refuse("not_found", undefined, undefined, asked.language) : refuseWith("not_valid", error, asked.language);
       console.error("[ratings] could not save a rating for the app", error);
-      return refuse("not_valid", RESULTS_WORDS.rateNotSaved);
+      return refuse("not_valid", words(asked.language, "after-call").rateNotSaved, undefined, asked.language);
     }
   }
 
@@ -279,12 +290,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "end-now") {
     const access = await callForParticipant(id, me.id);
-    if (!access) return refuse("not_found");
+    if (!access) return refuse("not_found", undefined, undefined, asked.language);
     try {
       const outcome = await endCallNow({ call: access.call, by: me.id, now: new Date() });
       // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already over
       // needs no ending: the person goes on to the three choices as usual.
-      if (outcome.state === "not_open_yet") return refuse("not_valid", "This call has not started yet.");
+      if (outcome.state === "not_open_yet") return refuse("not_valid", words(asked.language, "ended-refusals").notStarted, undefined, asked.language);
       // A call that was over already, with its room not confirmed closed: nothing was pressed and nothing is known.
       // The app says so and offers to try again, and trying again asks the video service again.
       if (outcome.state === "over" && !outcome.closed) return notKnown();

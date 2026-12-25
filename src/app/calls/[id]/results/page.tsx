@@ -21,6 +21,9 @@ import { owedPaymentOf } from "@/lib/payments/owing";
 import { askAfterCall } from "@/lib/projects/ask";
 import { tipAfterCall } from "@/lib/contributions/tips";
 import { cardPaidCents } from "@/lib/contributions/tip-rules";
+import { tipSaid } from "@/lib/contributions/tip-said";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
@@ -28,12 +31,15 @@ import { gatherRefund } from "@/lib/call-page/refund";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
-import { END_WORDS } from "@/lib/call-page/end-words";
-import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS, callTitle } from "@/lib/call-page/words";
+import { byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedParts, recordForTwoSaid } from "@/lib/call-page/after-call";
+import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
+import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
+import { callSaid } from "@/lib/call-page/call-said";
+import { receiptSaid } from "@/lib/call-page/receipt-said";
+import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS, type ReceiptSaid } from "@/lib/call-page/results-words";
+import { callTitle } from "@/lib/call-page/words";
+import { CALL_WORDS } from "@/lib/home/call-words";
 import { hasBlocked } from "@/lib/follows/follows";
-// plans/171, part 2: this screen is moved by a later piece. Until then the follow button says English here.
-import { ENGLISH } from "@/lib/home/languages";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -44,7 +50,10 @@ import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
 import { TipAsk, TipLine } from "./tip";
 
-export const metadata: Metadata = { title: RESULTS_WORDS.title };
+/** The name of the page on the browser's tab, in the reader's language (plans/171, piece 2n). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "after-call").title };
+}
 
 const EVENT_LABEL: Record<string, string> = {
   participant_joined: "Connected",
@@ -54,9 +63,28 @@ const EVENT_LABEL: Record<string, string> = {
   room_finished: "Room finished",
 };
 
-/** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. */
-function Parts({ parts, seconds = false }: { parts: Part[]; seconds?: boolean }) {
-  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} seconds={seconds} /> : <strong key={at}>{part.bold}</strong>))}</>;
+/**
+ * A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone.
+ * `medium`: its stressed words are drawn a little heavier, not bold (the amount still to be charged, as it always was).
+ */
+function Parts({ parts, seconds = false, medium = false }: { parts: Part[]; seconds?: boolean; medium?: boolean }) {
+  return (
+    <>
+      {parts.map((part, at) =>
+        typeof part === "string" ? (
+          part
+        ) : "time" in part ? (
+          <LocalTime key={at} iso={part.time} seconds={seconds} />
+        ) : medium ? (
+          <span key={at} className="font-medium">
+            {part.bold}
+          </span>
+        ) : (
+          <strong key={at}>{part.bold}</strong>
+        ),
+      )}
+    </>
+  );
 }
 
 export default async function ResultsPage(props: PageProps<"/calls/[id]/results">) {
@@ -64,6 +92,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const user = await requireUser(`/calls/${id}/results`);
   const query = await props.searchParams;
   const notice = readNotice(`/calls/${id}/results`, query);
+  // The reader's language (plans/171, piece 2o): for the receipts and the line about the money, and for the three
+  // things this page reads from the call's own page ("My calls", "Call with …") and the follow button.
+  const language = await viewerLanguage();
+  const receiptSentences = receiptSaid(language);
+  const callWords = callSaid(language).call;
   // The founder's login. Kept apart from the role below: a founder who was in the call is "host" or
   // "customer" there (for the rating and the receipt), and still sees the raw record.
   const founder = await isAdminSession(await getSignedIn());
@@ -72,6 +105,18 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const results = await gatherResults(user.id, id, now, { founder });
   if (!results) notFound();
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
+  // The stars, "My next call with …", the follow box and how the call ended are said in the reader's language
+  // (plans/171, piece 2n). The founder's own view of someone else's call stays English, and so does what is named
+  // where it stands: "Report" and "Block" and the refund request (part 4), her notes and her invitation (part 3),
+  // the thank-you box (piece 2p), and the top of the page, the money line, the receipts and the record (piece 2o).
+  const said = afterCallSaid(language);
+  const W = said.after;
+  // A call ended with "End call now": who ended it, and the rule its charge follows, to one of its two people.
+  // (Who it was is asked of the call itself: the reading's own sentence, `endedBy`, is English.)
+  const endSentences = endSaid(language);
+  const endedNowBy = endedNowByOf(call, user.id, nameOf);
+  const endedMoney = role === "admin" || endMoney === null ? null : endMoneySaid(endSentences, role, endMoneyFor(call), { host: nameOf.get(call.hostId) ?? endSentences.names.theHost, customer: nameOf.get(call.customerId) ?? endSentences.names.theCustomer });
+  const cancelled = call.cancelledAt && role !== "admin" ? cancelledParts(said, { cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null;
   // The refund box, and what the host can still give back of each payment: one reading for this page and for the
   // phone app (src/lib/call-page/refund.ts).
   // This call's own note, when it has one: she hosted it, both were in it, and it has ended (plans/164, rule 12).
@@ -86,6 +131,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // A tip (plans/44): the box that asks the customer, when the rule says so, and the tip of this call for whoever may
   // see it. Asked of its own function, which reads everything itself. Only read: showing the box writes nothing.
   const tips = await tipAfterCall({ viewerId: user.id, role, call, now });
+  // The tip's words in the reader's language (plans/171, piece 2p): an area only the website reads.
+  const tipWords = tipSaid(language);
   const who = (identity: string | null) =>
     identity === call.hostId
       ? `${nameOf.get(identity) ?? "Host"} (host)`
@@ -95,7 +142,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ? `Unknown (${identity})`
           : "—";
 
-  const forTwo = RESULTS_WORDS.recordForTwo(result, receipts.some((receipt) => receiptSaysTogether(receipt.payment)));
+  const forTwo = recordForTwoSaid(said, result, receipts.some((receipt) => receiptSaysTogether(receipt.payment)));
   const status = { ...RESULTS_WORDS.record(result), tone: { complete: "text-green-700", in_progress: "text-amber-700", needs_review: "text-red-700" }[result.status] };
 
   // The one page after a call (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026: "too much
@@ -108,6 +155,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const inFront = role !== "admin" && call.billing === "host" && call.endedNowBy !== null;
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = role !== "admin" && (await hasBlocked(user.id, otherId));
+  // plans/171, part 4: report and block, moved later.
   const blockLabel = blockedByMe ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName);
   const blockSure = {
     title: blockedByMe ? `${blockLabel}?` : BLOCK_WORDS.title(otherName),
@@ -126,7 +174,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           payments: receipts
             .filter((receipt) => receipt.ordinary)
             .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
-        });
+        }, receiptSentences);
   // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
   // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
@@ -137,11 +185,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← My calls
+          ← {role === "admin" ? CALL_WORDS.myCalls : callWords.myCalls}
         </Link>
       </p>
-      {/* plans/171, part 2: this screen is moved by a later piece. */}
-      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(CALL_WORDS, otherName, ENGLISH)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>
       <p className="mt-1 text-sm opacity-70" data-call-when>
         {role === "admin" ? (
           <>
@@ -151,7 +198,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           // A call now that is still running has no end to show yet (plans/152, part 3): its start, and that it has no length.
           callNowRuns(call, now) ? (
             <>
-              <LocalTime iso={call.startsAt.toISOString()} /> · {RESULTS_WORDS.noLength}
+              <LocalTime iso={call.startsAt.toISOString()} /> · {said.small.noLength}
             </>
           ) : (
             <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
@@ -168,7 +215,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {owes && (
         <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="results">
           <Link href={`/calls/${call.id}`} className="underline underline-offset-2">
-            {RESULTS_WORDS.payOwed}
+            {W.payOwed}
           </Link>
         </p>
       )}
@@ -190,19 +237,27 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
       {/* The call he already has with her: said over the stars, in place of her calendar before them (the founder, 21 December 2026). */}
       {results.nextBooked && (
+        // One sentence; the day and time stand where the reader's language puts them, as a link to that call.
         <p className="mt-4 font-medium" data-next-booked>
-          {RESULTS_WORDS.nextBooked(otherName)}{" "}
-          <Link href={`/calls/${results.nextBooked.id}`} className="underline underline-offset-2">
-            <LocalTime iso={results.nextBooked.startsAt.toISOString()} />
-          </Link>
+          {nextBookedParts(said, otherName, results.nextBooked.startsAt).map((part, at) =>
+            typeof part === "string" ? (
+              part
+            ) : "time" in part ? (
+              <Link key={at} href={`/calls/${results.nextBooked!.id}`} className="underline underline-offset-2">
+                <LocalTime iso={part.time} />
+              </Link>
+            ) : (
+              part.bold
+            ),
+          )}
         </p>
       )}
-      {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
+      {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} said={said} soon />}
       {/* Five stars to press; a press saves (plans/157-next-call-first.md). For a few minutes another star can be
           pressed (`canChange`); after that the stars given are only drawn. */}
       {rating && (rating.mine !== null || rating.state === "open") && (
         <section className="mt-4 rounded border border-blue-600 p-4 text-sm" data-stars-box>
-          <RateBox callId={call.id} otherName={otherName} given={rating.mine} canPress={rating.mine === null || rating.canChange} changeUntil={rating.canChange ? rating.changeUntil : null} />
+          <RateBox callId={call.id} otherName={otherName} said={said} given={rating.mine} canPress={rating.mine === null || rating.canChange} changeUntil={rating.canChange ? rating.changeUntil : null} />
         </section>
       )}
 
@@ -212,11 +267,11 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           fewer, `whyNoTip`). Somebody who has not rated gets a small link in its place, which opens the same box.
           Never beside the project's box (plans/44, decision 3): asked of the box this page really drew, should the
           project end between the two reads. */}
-      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
+      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} said={tipWords} />}
       {tips.ask && !ask && rating?.mine == null && query.tip !== "1" && (
         <p className="mt-2 text-sm" data-tip-link>
           <Link href={`/calls/${call.id}/results?tip=1`} scroll={false} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-            {RESULTS_WORDS.tipLink}
+            {tipWords.tip.link}
           </Link>
         </p>
       )}
@@ -266,23 +321,23 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-follow-box={follow.box}>
           {follow.box === "following" ? (
             <>
-              <p>{RESULTS_WORDS.following(otherName)}</p>
+              <p>{followingSaid(said, otherName)}</p>
               {follow.askEmail && (
                 <form action={askOnlineAction} className="mt-2" data-ask-email>
                   <input type="hidden" name="hostId" value={call.hostId} />
                   <input type="hidden" name="back" value={`/calls/${call.id}/results`} />
                   <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-                    {RESULTS_WORDS.emailWhenOnline(otherName)}
+                    {emailWhenOnlineSaid(said, otherName)}
                   </button>
-                  <span className="ml-2 opacity-70">{RESULTS_WORDS.emailWhenOnlineSmall}</span>
+                  <span className="ml-2 opacity-70">{emailWhenOnlineSmallSaid(said)}</span>
                 </form>
               )}
               <div className="mt-1">
-                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
+                <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={language} />
               </div>
             </>
           ) : (
-            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={ENGLISH} />
+            <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} language={language} />
           )}
         </section>
       )}
@@ -301,7 +356,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
-      {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
+      {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} said={tipWords} />}
 
       {/* (No "Book another call with …" here any more: her calendar came before this page, as "Next call with …". The founder, 21 December 2026.) */}
 
@@ -315,8 +370,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         // own box says what a block ends before anything is ended, and the report form says what a report does.
         <details className="relative text-sm" data-report-block="more">
           <summary
-            aria-label={RESULTS_WORDS.more}
-            title={RESULTS_WORDS.more}
+            aria-label={W.more}
+            title={W.more}
             className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full border border-neutral-400 text-xl leading-none [&::-webkit-details-marker]:hidden"
           >
             <span aria-hidden>⋯</span>
@@ -344,7 +399,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {call.cancelledAt && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm">
-          <Parts parts={RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate })} />
+          <Parts parts={cancelled ?? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate })} />
         </p>
       )}
 
@@ -360,20 +415,20 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
       {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
       <details className="mt-2" open={detailsOpen} data-call-details>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{role === "admin" ? RESULTS_WORDS.details : said.call.rowDetails}</summary>
         {call.safetyEndedAt && endedBy && (
           <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-ended-now={call.endedNowBy === "host" ? "host" : "customer"}>
-            <Parts parts={RESULTS_WORDS.endedNow(endedBy, call.safetyEndedAt, endMoney)} />
+            <Parts parts={role === "admin" ? RESULTS_WORDS.endedNow(endedBy, call.safetyEndedAt, endMoney) : endedNowParts(said, endedNowBy, call.safetyEndedAt, endedMoney)} />
           </p>
         )}
         {oldStop && call.safetyEndedAt && (
           <p className="mt-4 rounded border border-red-600 p-3 text-sm">
-            <Parts parts={RESULTS_WORDS.endedOld(call.safetyEndedAt)} />
+            <Parts parts={role === "admin" ? RESULTS_WORDS.endedOld(call.safetyEndedAt) : endedOldParts(said, call.safetyEndedAt)} />
           </p>
         )}
 
         {receipts.map((receipt) => (
-          <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
+          <Receipt key={receipt.payment.id} {...receipt} role={role} said={receiptSentences} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
         ))}
 
       {/* For the two people, only what they need (the founder, 21 December 2026): a record that is not final or needs
@@ -382,10 +437,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <section className="mt-6 rounded border border-neutral-400 p-4" data-record-for-two>
           {forTwo.label && <p className={`text-lg font-semibold ${status.tone}`}>{forTwo.label}</p>}
           {forTwo.note && <p className="text-sm opacity-80">{forTwo.note}</p>}
-          {result.reasons.length > 0 && <p className="mt-2 text-sm">{RESULTS_WORDS.byHand}</p>}
+          {result.reasons.length > 0 && <p className="mt-2 text-sm">{byHandSaid(said)}</p>}
           {forTwo.together && (
             <p className="text-sm">
-              <span className="opacity-70">{RESULTS_WORDS.timeTogether}</span> <span className="font-medium">{forTwo.together}</span>
+              <span className="opacity-70">{receiptSentences.receipt.timeTogether}</span> <span className="font-medium">{forTwo.together}</span>
             </p>
           )}
         </section>
@@ -466,10 +521,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
  * and so are the words of the form that gives money back (`giveBack`, src/lib/call-page/refund-words.ts).
  */
 function Receipt(
-  props: ResultsReceipt & { role: "host" | "customer" | "admin"; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
+  props: ResultsReceipt & { role: "host" | "customer" | "admin"; /** The receipt's sentences in the reader's language. */ said: ReceiptSaid; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
 ) {
   const { payment, giveBack } = props;
-  const words = receiptWords({ ...props, split: currentSplit(payment) });
+  const words = receiptWords({ ...props, split: currentSplit(payment) }, props.said);
 
   return (
     <section className="mt-6 rounded border border-neutral-400 p-4">
@@ -477,8 +532,7 @@ function Receipt(
       <p className="mt-1">{words.headline}</p>
       {words.toBe && (
         <p className="mt-1" data-to-be-charged>
-          {words.toBe.label}: <span className="font-medium">{words.toBe.amount}</span>
-          <Parts parts={words.toBe.after} />
+          <Parts parts={words.toBe} medium />
         </p>
       )}
       {words.amountLater && <p className="mt-1 text-sm opacity-70">{words.amountLater}</p>}

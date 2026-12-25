@@ -299,6 +299,10 @@ pages and the file of wording rules (both are small, and the wording rules are t
 - **Search by language** ("hosts who speak Japanese" first for Kenji). Not asked for.
 - **Prices in other money.** Every price stays in US dollars (the founder, plan 27).
 - **The founder's own pages** stay English.
+- **The chat panel of a call on the website** says "Messages", "Enter a message..." and "Send" in English in
+  every language. They are the video kit's own words, and the kit takes no language. Saying them in a
+  language means writing our own chat panel in place of the kit's; a small piece of its own, not built
+  (found in part 2, piece 2l). The apps' chat is our own and follows the language.
 
 ## For the lawyer
 

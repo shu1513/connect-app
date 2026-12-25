@@ -6,10 +6,10 @@ import { callForParticipant } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { answerAfterCharge } from "@/lib/call-page/answer-after";
 import { REFUND_WORDS } from "@/lib/call-page/refund-words";
-import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callSaid } from "@/lib/call-page/call-said";
 import { cancelledWords } from "@/lib/call-page/words";
 import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
@@ -92,7 +92,9 @@ export async function rateCallAction(formData: FormData) {
     await rateCall({ callId, raterId: user.id, stars: Number(formData.get("stars")), now: new Date() });
   } catch (error) {
     if (!(error instanceof RatingError)) console.error("[ratings] could not save a rating", error);
-    notice = error instanceof RatingError ? error.message : RESULTS_WORDS.rateNotSaved;
+    // Said in the reader's language (plans/171, piece 2n): the refusal knows which sentence it is.
+    const language = await viewerLanguage();
+    notice = error instanceof RatingError ? refusalSaid(error, language) : words(language, "after-call").rateNotSaved;
   }
   redirect(notice ? withNotice(`/calls/${callId}/results`, notice) : `/calls/${callId}/results`);
 }

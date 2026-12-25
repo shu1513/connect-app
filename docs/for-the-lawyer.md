@@ -7203,6 +7203,39 @@ nobody but the founder can see any of it):**
   sentences the server refuses a request or a payment with. Must any of these stay English,
   or be read by you in each language, before that language is opened? (Stripe's own card
   form now speaks the reader's language on the website; those words are Stripe's.)
+- 24. More time during a call (piece 2m, 24 December 2026; nothing of it is translated
+  yet). What more time costs and how it is paid, which a customer agrees to by pressing a
+  choice in the bar during a call ("+5 min $6.67", "The price is held on your card when you
+  ask, and let go if the host says no.", the lines about membership time, and the host's
+  question "Sam asks for 10 more minutes ($13.33 more)."), is kept in a third group of its
+  own (10 sentences). The three questions of point 20 are the same here, with one more:
+  for these sentences NO wording version is recorded with the press (the card wording
+  agreed when booking covers "more time during a call" in general). Is that enough, in
+  English and in a translation?
+- 25. "End call now" (piece 2n). The question that says what the press costs ("End this
+  call for both of you? Nobody will be able to come back in. Your whole booked time is
+  still charged, except time the host was not in the call." and its four other readings)
+  is kept in a fourth group of its own (6 sentences). A fact for you beside the
+  translation question: since the call screen was made simpler (plans 113 to 116), the
+  screens no longer draw that question. A person presses the red button and then chooses
+  between "Step out. You can come back." and "End call now, for both."; what ending costs
+  is in the card wording agreed when booking (point 20) and on the receipt afterwards.
+  Is that enough, or must the cost be said again at the press?
+- 26. The tip's terms (piece 2p; website only). What a person agrees to before the card
+  step of a tip ("You pay {amount}, once: a tip for your call with {host} on {day}.", the
+  payment fee, that Connect keeps nothing, the hold of normally three days, that a tip buys
+  nothing and is no donation, that giving it back is the host's decision) is kept in a
+  fifth group of its own (10 sentences, the wording recorded as version "2026-12-11"). The
+  three questions of point 20 are the same here.
+- 27. The receipt after a call (piece 2o). Once translated, a customer reads the record of
+  a charge in their language ("Charged $50.00 of the $50.00 booked.", "To be charged:
+  $13.33, on …", why an amount is what it is, what was refunded and by whom), while the
+  reason kept in the database and the money records stay English. Which text counts if the
+  two are read differently in a dispute with a customer or a bank? And, as in point 23,
+  promises about money on these screens that are in no group: under the clock of a call
+  paid for afterwards ("You pay {price} per 15 minutes…", "You can pay after the call."),
+  what a request for more time is refused with, and in the tip box "You pay exactly the
+  amount you pick." Must any stay English, or be read by you in each language first?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

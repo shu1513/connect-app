@@ -97,11 +97,14 @@ export function isResults(data: unknown): data is AppResults {
 /**
  * The call a customer already has with the host, still to come (plans/157, part 3): the server's words, the start
  * for the phone to write in its own time, and the call to open. Anything else, and nothing is shown.
+ * `parts`: the whole sentence cut at the moment, with its own spaces, from a server that sends it (plans/171, piece
+ * 2n): a language may put words after the moment, or none before it. Without it, `words` and a space stand before.
  */
-export function comingCall(value: unknown): { words: string; at: string; call: string } | null {
+export function comingCall(value: unknown): { words: string; parts?: { before: string; after: string }; at: string; call: string } | null {
   if (!isThing(value)) return null;
   if (!said(value.words) || typeof value.at !== "string" || Number.isNaN(Date.parse(value.at)) || typeof value.call !== "string" || !/^[0-9a-f-]{36}$/i.test(value.call)) return null;
-  return { words: value.words, at: value.at, call: value.call };
+  const parts = isThing(value.parts) && typeof value.parts.before === "string" && typeof value.parts.after === "string" && (value.parts.before + value.parts.after).trim() !== "" ? { before: value.parts.before, after: value.parts.after } : null;
+  return { words: value.words, ...(parts ? { parts } : {}), at: value.at, call: value.call };
 }
 
 /**

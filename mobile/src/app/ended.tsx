@@ -2,11 +2,11 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppEndedScreen, AppRated } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
+import { useWords } from "@/lib/language";
 import { isRated } from "@/lib/results-rules";
 import { isBlocked, isEndedScreen } from "@/lib/room-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
@@ -20,7 +20,8 @@ import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@
  * screen after a call, which has the two (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026:
  * "people know what block and report mean", and no "Neither"). So nothing is said under the buttons here either:
  * the stars, "Report" (the report form), "Block" (asked once more, then done) and the way to the call's screen.
- * Every word comes from the server, and so does who "Block" blocks: the app names only the call.
+ * Every word comes from the server, and so does who "Block" blocks: the app names only the call. (The three the
+ * app says itself, when there is no such screen, are in the person's language: plans/171, piece 2n.)
  */
 export default function EndedScreen() {
   const { call, refused } = useLocalSearchParams<{ call?: string | string[]; refused?: string }>();
@@ -31,6 +32,9 @@ export default function EndedScreen() {
 
 function Ended({ id, refused }: { id: string | null; /** Opened because the call's own screen was refused (see the note above). */ refused: boolean }) {
   const watch = useWatch();
+  const W = useWords("ended");
+  const call = useWords("call");
+  const app = useWords("app");
   const [screen, setScreen] = useState<AppEndedScreen | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(id === null);
@@ -56,7 +60,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
     } else if (!answer.ok && answer.code === "not_found") {
       setGone(true);
     } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id]);
 
@@ -89,7 +93,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
     setRating(false);
     if (answer.ok && isRated(answer.data)) return toResults();
     setChosen(null);
-    setRateSaid(answer.ok ? UNREACHABLE : answer.message);
+    setRateSaid(answer.ok ? unreachable() : answer.message);
     void load();
   }
 
@@ -107,7 +111,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
       void load();
     }
     // Not reached, or the server could not say whether the block stands: said, and the button stays to try again (blocking twice is safe).
-    else setSaid(answer.ok ? UNREACHABLE : answer.message);
+    else setSaid(answer.ok ? unreachable() : answer.message);
     busy.current = false;
     setBlocking(false);
   }
@@ -130,9 +134,9 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
 
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no ended call here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={() => router.replace("/")} />
+      <Page title={call.notFoundTitle}>
+        <Words soft>{W.notHere}</Words>
+        <Button label={app.back} kind="plain" onPress={() => router.replace("/")} />
       </Page>
     );
   }

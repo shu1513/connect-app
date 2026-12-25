@@ -7,14 +7,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PAY_AFTER } from "@/lib/booking/now-rules";
-import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
+import { countdownReasonSaid, endsAtSaid, goesOnSaid, PAY_AFTER_COUNTDOWN_SECONDS, type EndsWhy, type RoomSaid } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
-import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
+import { addedSaid, asksSaid, canBeAsked, choiceSaid, endedSaid, shownFor, smallSaid, typedSaid, waitingSaid, type MoreTimeSaid, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { LocalTime } from "@/components/local-time";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
+import { clockLineSaid, type RoomWords } from "@/lib/home/room-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
@@ -55,10 +56,18 @@ type Props = {
   heldWords?: string | null;
   /**
    * What the page says before the room opens, in the reader's language (the area "call"; plans/171, piece 2k):
-   * "Loading…", "Opens <when></when>" and "The room opens in {clock}." The rest of this screen is still English,
-   * and is moved by a later piece.
+   * "Loading…", "Opens <when></when>" and "The room opens in {clock}."
    */
   before: { loading: string; opens: string; opensIn: string };
+  /** The bar of "more time" in the reader's language: its own words and what more time costs (the areas "more-time" and "more-time-terms"; plans/171, piece 2m). */
+  moreTime: MoreTimeSaid;
+  /**
+   * The room's own sentences in the reader's language, for a customer and a host alike (the area "room";
+   * plans/171, piece 2l), and three that stand in another area and are read from there: "This call has ended."
+   * (the area "call"), "One moment…" and "Try again" (the area "app"). More time (piece 2m) and the face check
+   * (part 4) are still English on this screen.
+   */
+  said: { room: RoomWords; ended: string; oneMoment: string; tryAgain: string };
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
@@ -100,30 +109,31 @@ function timeOfDay(at: number | string, locale: string | undefined): string {
  * price, and a box for another number of minutes. Its sentences, and how each
  * choice is paid, are the one set the phone app is sent too (src/lib/extend/words.ts).
  */
-function AddTime(props: { fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
+function AddTime(props: { said: MoreTimeSaid; fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
   const [other, setOther] = useState(false);
   const [typed, setTyped] = useState("");
+  const { said } = props;
   const paid = props.pricePer15Cents > 0;
   // (A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.)
   const choices = { fits: props.fits, pricePer15Cents: props.pricePer15Cents, membershipCovers: props.membershipCovers };
   const button = "rounded border border-blue-600 px-3 py-1.5 text-sm font-medium text-blue-600 disabled:opacity-50";
   if (props.fits < MIN_EXTENSION_MINUTES) {
-    return <p className="text-sm opacity-80">{MORE_TIME_WORDS.noRoom}</p>;
+    return <p className="text-sm opacity-80">{said.words.noRoom}</p>;
   }
   const typedMinutes = Number(typed);
   const typedOk = Number.isInteger(typedMinutes) && typedMinutes >= MIN_EXTENSION_MINUTES && typedMinutes <= props.fits && canBeAsked(choices, typedMinutes);
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">{MORE_TIME_WORDS.title}</span>
+        <span className="text-sm font-medium">{said.words.title}</span>
         {choicesThatFit(props.fits).filter((minutes) => canBeAsked(choices, minutes)).map((minutes) => (
           <button key={minutes} type="button" disabled={props.busy} onClick={() => props.onAsk(minutes, shownFor(choices, minutes))} className={button}>
-            {MORE_TIME_WORDS.choice(choices, minutes)}
+            {choiceSaid(said, choices, minutes)}
           </button>
         ))}
         {!other ? (
           <button type="button" disabled={props.busy} onClick={() => setOther(true)} className={button}>
-            {MORE_TIME_WORDS.other}
+            {said.words.other}
           </button>
         ) : (
           <span className="flex items-center gap-2 text-sm">
@@ -135,17 +145,17 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
               step={1}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
-              aria-label={MORE_TIME_WORDS.otherLabel}
+              aria-label={said.words.otherLabel}
               className="w-20 rounded border border-neutral-400 bg-transparent px-2 py-1"
             />
-            <span>minutes{paid && typedOk ? ` (${priceWords(choices, typedMinutes)})` : ""}</span>
+            <span>{typedSaid(said, choices, paid && typedOk ? typedMinutes : null)}</span>
             <button type="button" disabled={props.busy || !typedOk} onClick={() => props.onAsk(typedMinutes, shownFor(choices, typedMinutes))} className={button}>
-              {MORE_TIME_WORDS.ask}
+              {said.words.ask}
             </button>
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs opacity-70">{MORE_TIME_WORDS.small(choices)}</p>
+      <p className="mt-1 text-xs opacity-70">{smallSaid(said, choices)}</p>
     </div>
   );
 }
@@ -191,12 +201,13 @@ function useMicrophoneBlocked(): boolean {
  * for the clock: handed fresh settings each second, the video library would
  * switch the camera off and on again each time.
  */
-const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; onJoin: (values: LocalUserChoices) => void; onProblem: (text: string) => void }) {
-  const { onJoin, onProblem } = props;
-  // The newest handlers, without changing what the video library is given.
-  const handlers = useRef({ onJoin, onProblem });
+const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; words: RoomWords; onJoin: (values: LocalUserChoices) => void; onProblem: (text: string) => void }) {
+  const { onJoin, onProblem, words } = props;
+  const language = usePageLanguage();
+  // The newest handlers and sentences, without changing what the video library is given.
+  const handlers = useRef({ onJoin, onProblem, words, language });
   useEffect(() => {
-    handlers.current = { onJoin, onProblem };
+    handlers.current = { onJoin, onProblem, words, language };
   });
   const defaults = useMemo(() => ({ username: props.userName, videoEnabled: true, audioEnabled: true }), [props.userName]);
   const submit = useCallback((values: LocalUserChoices) => handlers.current.onJoin(values), []);
@@ -204,31 +215,36 @@ const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; o
   // the browser says that it blocks the microphone, the sentence below says what is needed to join. Where it does not
   // say so (it cannot be asked, or it was the camera): one short sentence for the two.)
   const problem = useCallback((error: Error) => {
-    if (error.name !== "NotAllowedError") return handlers.current.onProblem(`Camera or microphone problem: ${error.message}`);
+    // (What went wrong is the browser's own text, in the browser's own words.)
+    if (error.name !== "NotAllowedError") return handlers.current.onProblem(say(handlers.current.words.devicesProblem, { problem: error.message }, handlers.current.language));
     void (navigator.permissions?.query({ name: "microphone" as PermissionName }) ?? Promise.reject(new Error("cannot be asked")))
       .then(
         (found) => found.state === "denied",
         () => false,
       )
-      .then((blocked) => (blocked ? undefined : handlers.current.onProblem(ROOM_WORDS.devicesRefused)));
+      .then((blocked) => (blocked ? undefined : handlers.current.onProblem(handlers.current.words.devicesRefused)));
   }, []);
   const microphoneBlocked = useMicrophoneBlocked();
   return (
     <div className="mt-4 max-w-xl" data-lk-theme="default">
       {microphoneBlocked ? (
         <p role="alert" className="mb-2 rounded border border-amber-500 px-3 py-2 text-sm" data-microphone-needed>
-          {ROOM_WORDS.microphoneNeeded}
+          {words.microphoneNeeded}
         </p>
       ) : null}
-      {/* (The video library greys the button out while what it is given does not hold.) */}
-      <PreJoin defaults={defaults} persistUserChoices={false} onValidate={microphoneBlocked ? neverValid : alwaysValid} onSubmit={submit} onError={problem} joinLabel={props.joining ? ROOM_WORDS.joining : ROOM_WORDS.join} />
+      {/* (The video library greys the button out while what it is given does not hold.) The words on its three
+          buttons are handed to it: left alone, it writes "Microphone" and "Camera" in English by itself. */}
+      <PreJoin defaults={defaults} persistUserChoices={false} onValidate={microphoneBlocked ? neverValid : alwaysValid} onSubmit={submit} onError={problem} joinLabel={props.joining ? words.joining : words.join} micLabel={words.microphone} camLabel={words.camera} />
     </div>
   );
 });
 
 export function CallRoom(props: Props) {
-  // The language of the page: the sentences before the room opens are said in it (plans/171, piece 2k).
+  // The language of the page: the sentences before the room opens are said in it (plans/171, piece 2k), and the
+  // room's own (piece 2l).
   const language = usePageLanguage();
+  const W = props.said.room;
+  const said = useMemo<RoomSaid>(() => ({ room: W, language }), [W, language]);
   // Clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
   const startsAt = Date.parse(props.startsAt);
@@ -244,7 +260,9 @@ export function CallRoom(props: Props) {
   // Whether the keyboard was on that button when the countdown took its place: the countdown then takes the keyboard,
   // so that the way to "Add time" is not lost in the last 2 minutes.
   const clockHadKeys = useRef(false);
-  const [added, setAdded] = useState<string | null>(null);
+  // How many minutes were just added: the bar says so for a moment, in the reader's language (plans/171, piece 2m).
+  const [added, setAdded] = useState<number | null>(null);
+  const moreTime = props.moreTime;
   /** Takes over a later end from the server. The end never moves back. */
   const isPayAfter = Boolean(props.payAfter);
   const followEnd = useCallback((serverEnd: number) => {
@@ -257,7 +275,7 @@ export function CallRoom(props: Props) {
       return;
     }
     if (!(serverEnd > knownEnd.current)) return;
-    setAdded(MORE_TIME_WORDS.added(Math.round((serverEnd - knownEnd.current) / 60_000)));
+    setAdded(Math.round((serverEnd - knownEnd.current) / 60_000));
     knownEnd.current = serverEnd;
     setEndsAt(serverEnd);
   }, [isPayAfter]);
@@ -414,7 +432,7 @@ export function CallRoom(props: Props) {
 
   // "10 minutes added." is news for a moment, not for the rest of the call.
   useEffect(() => {
-    if (!added) return;
+    if (added === null) return;
     const timer = setTimeout(() => setAdded(null), 20_000);
     return () => clearTimeout(timer);
   }, [added]);
@@ -427,9 +445,9 @@ export function CallRoom(props: Props) {
       const response = await fetch(`/api/calls/${props.callId}/extend`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes, shown }) });
       const body = await response.json().catch(() => ({}));
       if (response.ok) setMyRequest(body.extensionId);
-      else setExtendNotice(body.error ?? MORE_TIME_WORDS.couldNot);
+      else setExtendNotice(body.error ?? moreTime.words.couldNot);
     } catch {
-      setExtendNotice(MORE_TIME_WORDS.notReachedAsking);
+      setExtendNotice(moreTime.words.notReachedAsking);
     } finally {
       await refresh();
       setAsking(false);
@@ -442,9 +460,9 @@ export function CallRoom(props: Props) {
     try {
       const response = await fetch(`/api/calls/${props.callId}/extend/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ extensionId, accept }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) setExtendNotice(body.error ?? MORE_TIME_WORDS.didNotWork);
+      if (!response.ok) setExtendNotice(body.error ?? moreTime.words.didNotWork);
     } catch {
-      setExtendNotice(MORE_TIME_WORDS.notReachedAnswering);
+      setExtendNotice(moreTime.words.notReachedAnswering);
     } finally {
       await refresh();
       setAnswering(false);
@@ -462,7 +480,7 @@ export function CallRoom(props: Props) {
       const receivedAt = Date.now();
       const body = await response.json();
       if (!response.ok) {
-        setNotice(body.error ?? ROOM_WORDS.couldNotJoin);
+        setNotice(body.error ?? W.couldNotJoin);
         // No entry before a face check (plans/62-stand-in-hosts.md, part 4): the way to it is shown under the sentence.
         setFaceCheck(body.why === "face_check");
         return;
@@ -478,7 +496,7 @@ export function CallRoom(props: Props) {
       entered.current = true;
       setConnection({ token: body.token, serverUrl: body.serverUrl });
     } catch {
-      setNotice(ROOM_WORDS.notReached);
+      setNotice(W.notReached);
     } finally {
       setJoining(false);
     }
@@ -522,7 +540,7 @@ export function CallRoom(props: Props) {
         for (const track of stream.getTracks()) track.stop();
       } catch (error) {
         // (A refusal is not said as a problem, "Permission denied": the check screen says what is needed to join.)
-        if (!(error instanceof Error && error.name === "NotAllowedError")) setNotice(`Camera or microphone problem: ${error instanceof Error ? error.message : "not available"}`);
+        if (!(error instanceof Error && error.name === "NotAllowedError")) setNotice(error instanceof Error ? say(W.devicesProblem, { problem: error.message }, language) : W.devicesNotAvailable);
         setStraightIn(false);
         return;
       }
@@ -542,7 +560,7 @@ export function CallRoom(props: Props) {
     if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
       setTakenOver(true);
     } else if (reason !== DisconnectReason.CLIENT_INITIATED) {
-      setNotice(isPayAfter ? ROOM_WORDS.disconnectedHangsUp(PAY_AFTER.goneSeconds) : ROOM_WORDS.disconnected);
+      setNotice(isPayAfter ? say(W.disconnectedHangsUp, { seconds: PAY_AFTER.goneSeconds }, language) : W.disconnected);
       // The other person may have ended the call for both ("End call now"), or it may have been cancelled: the
       // server is asked at once, and until it has answered nothing is offered (not "join again"). If it says the
       // call has ended, this screen says so; if it cannot be reached for half a minute, the camera check comes back.
@@ -581,7 +599,7 @@ export function CallRoom(props: Props) {
   // first, which sends him on to the call's page whenever it is not for this call, or he still owes for it).
   const resultsLink = (
     <Link href={after} className="underline underline-offset-2">
-      {ROOM_WORDS.results}
+      {W.results}
     </Link>
   );
 
@@ -589,7 +607,7 @@ export function CallRoom(props: Props) {
   if ((now >= closesAt && checkedEnd === endsAt) || live?.cancelled || live?.safetyEnded) {
     return (
       <section className="mt-10">
-        <p className="text-lg">{ROOM_WORDS.ended}</p>
+        <p className="text-lg">{props.said.ended}</p>
         <p className="mt-2">{resultsLink}</p>
       </section>
     );
@@ -597,8 +615,8 @@ export function CallRoom(props: Props) {
 
   // The clock has reached the end and the server is being asked one last time. Someone who is in the
   // call stays in it for that moment; anyone else just waits for the answer.
-  if (now >= closesAt && !connection) return <p className="mt-10 opacity-70">{ROOM_WORDS.oneMoment}</p>;
-  if (askingAfterDrop && !connection) return <p className="mt-10 opacity-70">{ROOM_WORDS.oneMoment}</p>;
+  if (now >= closesAt && !connection) return <p className="mt-10 opacity-70">{props.said.oneMoment}</p>;
+  if (askingAfterDrop && !connection) return <p className="mt-10 opacity-70">{props.said.oneMoment}</p>;
 
   // What is held on the customer's card: said until the booked start, and gone at that moment without a reload.
   const heldLine =
@@ -629,25 +647,26 @@ export function CallRoom(props: Props) {
   // Its countdown never runs without its reason (decision 7): while the server has not said why the call ends (its
   // answers are late, say), the clock goes on counting up.
   const lastMinute = now >= startsAt && secondsLeft <= (isPayAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS) && !(isPayAfter && !about?.ends);
+  // (One whole sentence each, "Time left 12:34", so that a language can put the clock where it belongs.)
   const clock =
     now < startsAt
-      ? `${ROOM_WORDS.startsIn} ${formatDuration((startsAt - now) / 1000)}`
+      ? clockLineSaid(W, "startsIn", formatDuration((startsAt - now) / 1000), language)
       : lastMinute
-        ? `${ROOM_WORDS.endsIn} ${formatDuration(secondsLeft)}`
+        ? clockLineSaid(W, "endsIn", formatDuration(secondsLeft), language)
         : isPayAfter
           ? // No time left to show: none is fixed. How long the call has run.
-            `${PAY_AFTER_ROOM_WORDS.running} ${formatDuration((now - startsAt) / 1000)}`
-          : `${ROOM_WORDS.timeLeft} ${formatDuration(secondsLeft)}`;
+            clockLineSaid(W, "running", formatDuration((now - startsAt) / 1000), language)
+          : clockLineSaid(W, "timeLeft", formatDuration(secondsLeft), language);
   // Under the clock: when the call ends and why, or, beside the countdown, its reason.
   const whyWords = !props.payAfter
     ? null
     : lastMinute
       ? about?.ends
-        ? PAY_AFTER_ROOM_WORDS.countdownReason({ why: about.ends.why, role: props.role, other: props.otherName, nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null })
+        ? countdownReasonSaid(said, { why: about.ends.why, role: props.role, other: props.otherName, nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null })
         : null
-      : ((about?.ends ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt, locale), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null }) : null) ??
-        (about?.ahead ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at, locale), nextAt: timeOfDay(about.ahead.nextAt, locale) }) : null) ??
-        PAY_AFTER_ROOM_WORDS.goesOn(props.role, props.payAfter.per15, props.payAfter.perMinute));
+      : ((about?.ends ? endsAtSaid(said, { why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt, locale), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null }) : null) ??
+        (about?.ahead ? endsAtSaid(said, { why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at, locale), nextAt: timeOfDay(about.ahead.nextAt, locale) }) : null) ??
+        goesOnSaid(said, props.role, props.payAfter.per15, props.payAfter.perMinute));
   const clockTime = (quiet: boolean) => (
     <p
       className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"}
@@ -686,36 +705,36 @@ export function CallRoom(props: Props) {
   const canAsk = props.role === "customer" && now >= startsAt && secondsLeft <= ASK_OPENS_SECONDS && secondsLeft > ASK_CLOSES_SECONDS && !request && live?.addTime;
   const addTimePanel = (
     <>
-      {added && <p className="mt-2 text-sm font-medium text-green-700">{added}</p>}
+      {added !== null && <p className="mt-2 text-sm font-medium text-green-700">{addedSaid(moreTime, added)}</p>}
       {props.role === "customer" && request && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {request.ready ? MORE_TIME_WORDS.waiting(request.minutes, props.otherName) : MORE_TIME_WORDS.checkingCard}
+          {request.ready ? waitingSaid(moreTime, request.minutes, props.otherName) : moreTime.words.checkingCard}
         </p>
       )}
       {props.role === "customer" && !request && mine && mine.status !== "accepted" && !extendNotice && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {MORE_TIME_WORDS.ended(mine.status, props.otherName)}
+          {endedSaid(moreTime, mine.status, props.otherName)}
         </p>
       )}
       {canAsk && live?.addTime && (
         <div className="mt-2">
-          <AddTime fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
+          <AddTime said={moreTime} fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
         </div>
       )}
-      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking}</p>}
+      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? moreTime.words.checkingCard : moreTime.words.asking}</p>}
       {props.role === "host" && request?.ready && (
         <div className="mt-2 flex flex-wrap items-center gap-3 rounded border border-blue-600 px-3 py-2" role="alert">
-          <span className="font-medium">{MORE_TIME_WORDS.asks(props.otherName, request.minutes, request.priceCents)}</span>
+          <span className="font-medium">{asksSaid(moreTime, props.otherName, request.minutes, request.priceCents)}</span>
           <button
             type="button"
             disabled={answering || secondsLeft <= ACCEPT_CLOSES_SECONDS}
             onClick={() => answer(request.id, true)}
             className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            {MORE_TIME_WORDS.accept}
+            {moreTime.words.accept}
           </button>
           <button type="button" disabled={answering} onClick={() => answer(request.id, false)} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-            {MORE_TIME_WORDS.decline}
+            {moreTime.words.decline}
           </button>
         </div>
       )}
@@ -730,14 +749,14 @@ export function CallRoom(props: Props) {
   if (takenOver) {
     return (
       <section className="mt-10">
-        <p className="text-lg">{ROOM_WORDS.takenOver}</p>
-        <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.takenOverSmall}</p>
+        <p className="text-lg">{W.takenOver}</p>
+        <p className="mt-2 text-sm opacity-70">{W.takenOverSmall}</p>
         <button
           type="button"
           className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white"
           onClick={() => setTakenOver(false)}
         >
-          {ROOM_WORDS.useThisTab}
+          {W.useThisTab}
         </button>
       </section>
     );
@@ -747,12 +766,12 @@ export function CallRoom(props: Props) {
     return (
       <section className="mt-10">
         {ending === "busy" ? (
-          <p className="text-lg">{ROOM_WORDS.ending}</p>
+          <p className="text-lg">{W.ending}</p>
         ) : (
           <p role="alert" className="text-red-600">
-            {ROOM_WORDS.endFailed}{" "}
+            {W.endFailed}{" "}
             <button type="button" onClick={endNow} className="ml-2 rounded border border-red-600 px-3 py-1.5 text-sm">
-              {ROOM_WORDS.tryAgain}
+              {props.said.tryAgain}
             </button>
           </p>
         )}
@@ -764,7 +783,7 @@ export function CallRoom(props: Props) {
   if (straightIn && (!connection || !choices)) {
     return (
       <p className="mt-10 opacity-70" data-straight-in>
-        {ROOM_WORDS.joining}
+        {W.joining}
       </p>
     );
   }
@@ -773,7 +792,7 @@ export function CallRoom(props: Props) {
     return (
       <section className="mt-6">
         {clockLine}
-        {added && <p className="mt-2 text-sm font-medium text-green-700">{added}</p>}
+        {added !== null && <p className="mt-2 text-sm font-medium text-green-700">{addedSaid(moreTime, added)}</p>}
         {notice && (
           <p role="alert" className="mt-2 text-sm text-red-600">
             {notice}
@@ -782,17 +801,18 @@ export function CallRoom(props: Props) {
         {faceCheck && (
           <p className="mt-3 text-sm">
             <Link href={faceCheckPage(props.callId)} className="rounded bg-blue-600 px-4 py-2 font-medium text-white" data-face-check-link>
+              {/* plans/171, part 4: the face check, moved later. */}
               {FACE_WORDS.button}
             </Link>
           </p>
         )}
         {heldLine}
         {props.whileWaiting}
-        <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.check}</p>
-        <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />
+        <p className="mt-2 text-sm opacity-70">{W.check}</p>
+        <Lobby userName={props.userName} joining={joining} words={W} onJoin={join} onProblem={setNotice} />
         {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
         {isPayAfter && now >= startsAt ? (
-          <EndCallSure disabled={joining} onYes={endNow} />
+          <EndCallSure disabled={joining} words={W} onYes={endNow} />
         ) : null}
       </section>
     );
@@ -811,8 +831,8 @@ export function CallRoom(props: Props) {
             <div className="flex min-h-8 items-center gap-3">
               <button
                 type="button"
-                aria-label={ROOM_WORDS.showClock}
-                title={ROOM_WORDS.showClock}
+                aria-label={W.showClock}
+                title={W.showClock}
                 aria-expanded={looking}
                 onClick={() => {
                   setClockUntil(looking ? null : now + CLOCK_LOOK_MS);
@@ -859,7 +879,7 @@ export function CallRoom(props: Props) {
           onError={(error) => setNotice(error.message)}
           style={{ height: "100%" }}
         >
-          <CallStage otherName={props.otherName} onEndNow={endNow} hangsUp={isPayAfter ? PAY_AFTER.goneSeconds : null} endsIn={lastMinute ? secondsLeft : null} />
+          <CallStage otherName={props.otherName} words={W} onEndNow={endNow} hangsUp={isPayAfter ? PAY_AFTER.goneSeconds : null} endsIn={lastMinute ? secondsLeft : null} />
           <QualityNotes callId={props.callId} serverNow={serverNow} />
         </LiveKitRoom>
       </div>

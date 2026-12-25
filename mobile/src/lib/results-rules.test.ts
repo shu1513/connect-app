@@ -222,5 +222,12 @@ describe("the call already booked with her (plans/157, part 3)", () => {
     expect(comingCall({ ...coming, at: "soon" })).toBeNull();
     expect(comingCall({ ...coming, call: "../x" })).toBeNull();
     expect(comingCall({ ...coming, words: "" })).toBeNull();
+    // The whole sentence cut at the moment is kept with its own spaces (plans/171, piece 2n): words after the moment, or none before it.
+    expect(comingCall({ ...coming, parts: { before: "Am ", after: " spreche ich wieder mit Maya" } })).toEqual({ ...coming, parts: { before: "Am ", after: " spreche ich wieder mit Maya" } });
+    expect(comingCall({ ...coming, parts: { before: "", after: "に次の通話があります" } })).toEqual({ ...coming, parts: { before: "", after: "に次の通話があります" } });
+    // Anything else, and the old field is drawn as before.
+    expect(comingCall({ ...coming, parts: { before: "", after: " " } })).toEqual(coming);
+    expect(comingCall({ ...coming, parts: { before: 5, after: "" } })).toEqual(coming);
+    expect(comingCall({ ...coming, parts: "x" })).toEqual(coming);
   });
 });

@@ -1640,6 +1640,11 @@ export type AppRoom = {
     check: string;
     join: string;
     joining: string;
+    /**
+     * These three, and `payAfter.running`: the words before the clock ("Starts in"), for a copy of the app that
+     * puts the two together itself. English in every language. A copy since plans/171, piece 2l, says the whole
+     * clock line from its own list (the area "room") and does not read them.
+     */
     startsIn: string;
     timeLeft: string;
     endsIn: string;
@@ -2084,8 +2089,11 @@ export type AppResults = {
   /**
    * The call this customer already has with the host, still to come (plans/157, part 3): "Your next call with
    * Maya Chen is on", the call's start for the app to write in the phone's own time, and the call to open.
+   * `words`: the sentence's beginning, never empty, which an app from before plans/171 draws before the moment.
+   * `parts`: the whole sentence in the asker's language, cut at the moment, with the sentence's own spaces
+   * (plans/171, piece 2n): a language may put words after the moment, or none before it.
    */
-  coming?: { words: string; at: string; call: string } | null;
+  coming?: { words: string; parts?: { before: string; after: string }; at: string; call: string } | null;
   /** "Write to Maya", on the website's condition and while messages are on for the apps: the app names this call to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". Null also when the other person's details have been removed. */

@@ -377,8 +377,10 @@ async function main() {
       // looked for in what the page sends to that countdown. That it stands on the screen is looked at by eye.)
       const heldWeb = await asBrowser(`/calls/${id}`, { jar: cust.jar });
       const hostWeb = await asBrowser(`/calls/${id}`, { jar: host.jar });
+      // (Since plans/171, piece 2m, the page hands the room the bar's whole list of sentences for more time, for either role, and one of
+      // them says "The price is held on your card when you ask…": so the line itself and its amount are looked for, not three of its words.)
       check("the customer's page then says what is held, in one line, in the app and on the website", JSON.stringify(page.words) === JSON.stringify([HELD_LINE]) && page.small === null && heldWeb.status === 200 && heldWeb.text.includes(HELD_LINE), JSON.stringify(page.words));
-      check("the host's page does not say it, in the app or on the website", (await callPage(id, host.jar)).body?.words === null && hostWeb.status === 200 && !hostWeb.text.includes("is held on your card"));
+      check("the host's page does not say it, in the app or on the website", (await callPage(id, host.jar)).body?.words === null && hostWeb.status === 200 && !hostWeb.text.includes(HELD_LINE) && !hostWeb.text.includes("$13.33 is held"));
       check("it is a hold, not a charge", (await paymentOf(id)).status === "held" && (await stripe().paymentIntents.retrieve(intentId!)).status === "requires_capture");
       check("the host's page moves on too", (await callPage(id, host.jar)).body?.state === "room");
       const once = await step(id, "pay", cust.jar);

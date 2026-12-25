@@ -71,7 +71,7 @@ describe("how many minutes fit", () => {
     expect(long(360)).toBe(0);
     // Fewer than 5 minutes left to the limit: nothing can be asked for, and no quick choice is offered.
     expect(long(356)).toBe(4);
-    expect(minutesProblem(5, long(356))).toMatch(/no room/);
+    expect(minutesProblem(5, long(356))?.message).toMatch(/no room/);
     expect(choicesThatFit(long(356))).toEqual([]);
     // Whatever comes first decides: the 6 hours, or the host's next call.
     expect(minutesThatFit({ startsAt: new Date(endsAt.getTime() - 340 * 60_000), endsAt, breakMinutes: 5, hostNextAt: after(15), customerNextAt: null })).toBe(10);
@@ -98,19 +98,19 @@ describe("a number of minutes the customer asks for", () => {
     expect(minutesProblem(23, 23)).toBeNull();
   });
   it("refuses fewer than 5", () => {
-    expect(minutesProblem(4, 60)).toMatch(/least/);
+    expect(minutesProblem(4, 60)?.message).toMatch(/least/);
   });
   it("refuses more than fits", () => {
-    expect(minutesProblem(24, 23)).toMatch(/up to 23/);
+    expect(minutesProblem(24, 23)?.message).toMatch(/up to 23/);
   });
   it("refuses a part of a minute", () => {
-    expect(minutesProblem(7.5, 60)).toMatch(/whole number/);
+    expect(minutesProblem(7.5, 60)?.message).toMatch(/whole number/);
   });
   it("refuses anything when fewer than 5 minutes fit", () => {
-    expect(minutesProblem(5, 4)).toMatch(/no room/);
+    expect(minutesProblem(5, 4)?.message).toMatch(/no room/);
   });
   it("never allows more than 60, because no more than 60 ever fit", () => {
-    expect(minutesProblem(61, minutesThatFit({ startsAt, endsAt, breakMinutes: 0, hostNextAt: null, customerNextAt: null }))).toMatch(/up to 60/);
+    expect(minutesProblem(61, minutesThatFit({ startsAt, endsAt, breakMinutes: 0, hostNextAt: null, customerNextAt: null }))?.message).toMatch(/up to 60/);
   });
 });
 

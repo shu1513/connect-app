@@ -3,11 +3,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
@@ -58,6 +59,9 @@ const NEXT_TRIES = 15;
 
 function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh: boolean; sent: string | null }) {
   const colors = useColors();
+  // The screen of a call that is not there says what the call's own screen says (the area "call"), and "Back" is the app's own.
+  const callWords = useWords("call");
+  const appWords = useWords("app");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppResults | null>(null);
@@ -125,7 +129,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         setProblem(null);
       } else {
         // The refund box could not be read just now. What was read before stays, and the screen says that it could not reach the server.
-        setProblem(about.ok ? UNREACHABLE : about.message);
+        setProblem(about.ok ? unreachable() : about.message);
       }
     } else if (!answer.ok && answer.code === "not_found") {
       setPage(null);
@@ -153,7 +157,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         if (mine !== newest.current) return;
         if (ended.ok) return router.replace({ pathname: "/ended", params: { call: id, refused: "1" } });
       }
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [id, plain, askOpening]);
 
@@ -216,7 +220,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     if (what === "block") forgetKeptFeed();
     const answer: Answer<T> = await ask<T>(address, { body });
     const heard = answer.ok ? words(answer.data) : answer.message;
-    setSaid({ about, words: heard ?? UNREACHABLE });
+    setSaid({ about, words: heard ?? unreachable() });
     // Something is wrong with the sign-in or this copy of the app: the opening question says what.
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
     await load();
@@ -235,7 +239,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     setSaid(null);
     setStars(pressed);
     const answer = await ask<AppRated>(`${path}/rate`, { body: { stars: pressed } });
-    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? UNREACHABLE : answer.message });
+    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? unreachable() : answer.message });
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
     await load();
     setStars(null);
@@ -278,9 +282,9 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const coming = comingCall(page?.coming);
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no call here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={callWords.notFoundTitle}>
+        <Words soft>{callWords.notHere}</Words>
+        <Button label={appWords.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -340,10 +344,12 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {/* The call he already has with her: said over the stars, in place of her calendar before them (plans/157, part 3). */}
       {coming ? (
         <Words>
-          <Text style={styles.bold}>{coming.words}</Text>{" "}
+          {/* The sentence's two halves with their own spaces, from a server that sends them (plans/171, piece 2n). */}
+          <Text style={styles.bold}>{coming.parts ? coming.parts.before : `${coming.words} `}</Text>
           <Text accessibilityRole="link" style={styles.underlined} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: coming.call } })}>
             {localTime(coming.at)}
           </Text>
+          {coming.parts?.after ? <Text style={styles.bold}>{coming.parts.after}</Text> : null}
         </Words>
       ) : null}
 

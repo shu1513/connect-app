@@ -4,26 +4,32 @@
  * presses a button that ends the call.
  */
 import "server-only";
+import { viewerLanguage } from "@/lib/language";
 import { callForParticipant } from "@/lib/payments/access";
 import { endCallNow } from "@/lib/safety/calls";
 import { getSignedIn } from "@/lib/session";
+import { words } from "@/words/areas";
 
 /**
  * What the press costs a customer comes from his booking's own words (src/lib/safety/calls.ts),
  * never from which of the two addresses the press arrived at.
+ *
+ * What it refuses with is shown on the call screen: in the language of that page (plans/171, piece 2n). "Please
+ * sign in." is the sentence the phone apps' door says for the same thing, and "Call not found." the call page's.
  */
 export async function endNowResponse(callId: string): Promise<Response> {
   // Also for someone who still has terms to accept: a new version can take effect in the middle of a call, and
   // nobody is left unable to end a call over that (plans/91). Signed in, confirmed and open is enough here; whose
   // call it is is checked below as always.
   const user = await getSignedIn();
-  if (!user || user.closed || !user.emailVerified) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const language = await viewerLanguage();
+  if (!user || user.closed || !user.emailVerified) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
   const access = await callForParticipant(callId, user.id);
-  if (!access) return Response.json({ error: "Call not found." }, { status: 404 });
+  if (!access) return Response.json({ error: words(language, "call").notFound }, { status: 404 });
   const outcome = await endCallNow({ call: access.call, by: user.id, now: new Date() });
   // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already
   // over needs no ending: the person goes on to the three choices as usual.
-  if (outcome.state === "not_open_yet") return Response.json({ error: "This call has not started yet." }, { status: 409 });
+  if (outcome.state === "not_open_yet") return Response.json({ error: words(language, "ended-refusals").notStarted }, { status: 409 });
   // Who really ended it, from what is written on the call: this person, the other one a moment earlier, or nobody
   // (it was over). `closed`: the video service has confirmed that both are out; until then the helper keeps trying.
   return Response.json({ ok: true, ended: outcome.state === "over" ? "over" : outcome.byMe ? "you" : "other", closed: outcome.closed });

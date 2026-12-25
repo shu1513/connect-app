@@ -54,6 +54,19 @@ import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { MORE_TIME_WORDS } from "@/lib/extend/more-time-words";
+import { MORE_TIME_TERMS } from "@/lib/extend/more-time-terms";
+import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
+import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
+import { TIP_WORDS } from "@/lib/contributions/tip-words";
+import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
+import { TIP_REFUSALS } from "@/lib/contributions/tip-refusals";
+import { ROOM_WORDS } from "@/lib/home/room-words";
+import { ROOM_REFUSALS } from "@/lib/video/refusal-words";
+import { ENDED_WORDS } from "@/lib/home/ended-words";
+import { END_NOW_TERMS_WORDS } from "@/lib/home/end-now-terms-words";
+import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -132,6 +145,32 @@ export const AREAS = {
   "call-refusals": CALL_REFUSALS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
   "we-talked": WE_TALKED_WORDS,
+  /** More time during a call, in the bar of the call's screen: the customer's choices, where a request stands, the host's question and its two buttons (piece 2m). Only the server says it. */
+  "more-time": MORE_TIME_WORDS,
+  /** What more time costs and how it is paid, which a person agrees to by pressing a button of that bar (piece 2m): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "more-time-terms": MORE_TIME_TERMS,
+  /** What the server refuses with when a customer asks for more time or the host answers (piece 2m). Only the server says it. */
+  "more-time-refusals": MORE_TIME_REFUSALS,
+  /** The receipt of each payment of a call, and the one line about its money, on the page after a call: what was held, charged, still to be taken, given back (piece 2o). A receipt of member time, and what only a host reads of hers, are not in it yet. Only the server says it. */
+  receipt: RECEIPT_WORDS,
+  /** The tip after a call: the box that asks, the small link that opens it, and the line of a tip on the call's results, for its customer and its host (piece 2p). Only the website says it: the phone apps show nothing of a tip. */
+  tip: TIP_WORDS,
+  /** What a person agrees to before the card step of a tip (piece 2p): an area of its own, so that a round of translating can leave it out. Only the website says it. */
+  "tip-terms": TIP_TERMS_WORDS,
+  /** What the server refuses a tip with: an amount too small or too large, a call a tip cannot be given for (piece 2p). Only the server says it, and only to the website. */
+  "tip-refusals": TIP_REFUSALS,
+  /** The waiting room and the call room, for a call's customer and its host alike: the check before entering, the clock, the stage and its buttons, the chat, leaving, and when a call that is paid for afterwards ends (piece 2l). The phone apps say it too. */
+  room: ROOM_WORDS,
+  /** What the server refuses with when someone asks to enter a call's room (piece 2l). Only the server says it. */
+  "room-refusals": ROOM_REFUSALS,
+  /** "End call now": the button, the screen after the press, and what the call's page says about the money of a call ended with it (piece 2n). The phone apps say it too. */
+  ended: ENDED_WORDS,
+  /** What a person agrees to by pressing "Yes, end the call": the question that says what the press costs (piece 2n). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "end-now-terms": END_NOW_TERMS_WORDS,
+  /** The one page after a call: the stars, "Next call with …", the follow box, how the call ended, where its record stands (piece 2n). Only the server says it. */
+  "after-call": AFTER_CALL_WORDS,
+  /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
+  "ended-refusals": ENDED_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

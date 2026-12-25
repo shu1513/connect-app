@@ -2,7 +2,7 @@
 
 import { useId, useRef } from "react";
 import { POP_LOOK, closeBeside, pressBegan, showAt } from "@/components/pop-at";
-import { ROOM_WORDS } from "@/lib/call-page/room-words";
+import type { RoomWords } from "@/lib/home/room-words";
 
 /**
  * "End call" on the check screen of a call now, and the box that asks first (the founder, 20 December 2026: the
@@ -15,7 +15,7 @@ import { ROOM_WORDS } from "@/lib/call-page/room-words";
  */
 const TOO_SOON_MS = 500;
 
-export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () => void }) {
+export function EndCallSure({ disabled, words, onYes }: { disabled: boolean; /** The room's sentences in the reader's language (plans/171, piece 2l). */ words: Pick<RoomWords, "endCall" | "endSureTitle" | "endSureNo">; onYes: () => void }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -36,7 +36,7 @@ export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () 
           title.current?.focus();
         }}
       >
-        {ROOM_WORDS.endCall}
+        {words.endCall}
       </button>
       <dialog
         ref={box}
@@ -45,7 +45,7 @@ export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () 
         data-end-call-sure
       >
         <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
-          {ROOM_WORDS.endSure.title}
+          {words.endSureTitle}
         </h2>
         <div className="mt-5 flex flex-wrap gap-3">
           <button
@@ -58,10 +58,11 @@ export function EndCallSure({ disabled, onYes }: { disabled: boolean; onYes: () 
               onYes();
             }}
           >
-            {ROOM_WORDS.endSure.yes}
+            {/* The box's "yes" is the button's own name. */}
+            {words.endCall}
           </button>
           <button type="button" className="min-h-11 rounded border border-stone-300 px-5 py-2 font-medium" onClick={() => box.current?.close()}>
-            {ROOM_WORDS.endSure.no}
+            {words.endSureNo}
           </button>
         </div>
       </dialog>

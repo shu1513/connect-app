@@ -16,7 +16,12 @@ import { faceCheckAtEntry } from "@/lib/safety/face-check";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { createEntryPass, removeFromRoom, videoServerUrl } from "./livekit";
+import { DOOR_WORDS } from "@/lib/app-door/door-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { Refusal } from "@/lib/home/refusal";
+import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
+import { ROOM_REFUSALS } from "./refusal-words";
 
 /**
  * With short breaks between calls, the room of the next call opens while the
@@ -41,17 +46,16 @@ async function leaveOtherCalls(reader: Pick<typeof db, "select">, userId: string
   }
 }
 
-const PAUSED = "Your account is paused, so you cannot join calls.";
-
+/**
+ * The sentence of each reason the room cannot be entered: sentences of the area "room-refusals"
+ * (./refusal-words.ts; plans/171, piece 2l), by the names the rules give the reasons.
+ */
 const MESSAGES = {
-  not_open_yet: "This room is not open yet.",
-  closed: "This call has ended.",
-  /** The call's two people may no longer act (the other account was paused or closed a moment ago): nothing is said about the call's end, which may not have come. */
-  not_now: "You cannot join this call right now.",
-  // (Nothing is paid before a call: what is missing is the hold. No card is named: for a moment this can also be
-  // said of a call paid from a membership that was cancelled between two reads, CodeRabbit's point.)
-  not_paid: "The price of this call is not held.",
-  hold_ended: "The payment hold for this call is no longer valid.",
+  not_open_yet: ROOM_REFUSALS.notOpenYet,
+  closed: ROOM_REFUSALS.ended,
+  not_now: ROOM_REFUSALS.notNow,
+  not_paid: ROOM_REFUSALS.notPaid,
+  hold_ended: ROOM_REFUSALS.holdEnded,
 } as const;
 
 export type EntryPass = {
@@ -65,16 +69,24 @@ export type EntryPass = {
 };
 
 /**
- * Why no pass was handed out, with the website's status and sentence.
+ * Why no pass was handed out, with the website's status and the sentence. The sentence is a refusal that knows
+ * which sentence it is (plans/171, piece 2l): its text is English, for logs and checks, and whoever asked says it
+ * in the reader's language (`refusalSaid`; the phone apps' door with `refuseWith`). Two are not sentences of the
+ * refusal areas and are said by `why`: "not_found" is the call page's "Call not found." (the area "call") and
+ * "signed_out" the door's "Please sign in." (the area "door").
  * `why`: "not_found" (no such call, or not this person's: the same answer), "paused" (the account),
  * "signed_out" (the account was closed a moment ago), "switched_off" (calls are paused across
  * Connect), "not_now" (cancelled, over, not open yet, not paid, a blocked pair), "face_check" (a host
  * about whom a report "Someone else took my call" is open has no passed face check for this call:
  * plans/62-stand-in-hosts.md, part 4), "failed" (the video service could not be reached: nothing is decided).
  */
-export type EntryRefused = { refused: { status: 401 | 403 | 404 | 409 | 503; message: string; why: "not_found" | "paused" | "signed_out" | "switched_off" | "not_now" | "face_check" | "failed" } };
+export type EntryRefused = { refused: { status: 401 | 403 | 404 | 409 | 503; refusal: Refusal; why: "not_found" | "paused" | "signed_out" | "switched_off" | "not_now" | "face_check" | "failed" } };
 
-const no = (status: 401 | 403 | 404 | 409 | 503, why: EntryRefused["refused"]["why"], message: string): EntryRefused => ({ refused: { status, message, why } });
+const no = (status: 401 | 403 | 404 | 409 | 503, why: EntryRefused["refused"]["why"], refusal: Refusal): EntryRefused => ({ refused: { status, refusal, why } });
+const notFound = () => no(404, "not_found", new Refusal(CALL_WORDS.notFound));
+const paused = () => no(403, "paused", new Refusal(ROOM_REFUSALS.paused));
+const failed = () => no(503, "failed", new Refusal(ROOM_REFUSALS.failed));
+const notNow = (sentence: (typeof MESSAGES)[keyof typeof MESSAGES]) => no(409, "not_now", new Refusal(sentence));
 
 /**
  * Hands out an entry pass only to a person who is on this call, only while the room is open, and
@@ -96,31 +108,32 @@ async function openForSure(callId: string): Promise<boolean> {
 export async function enterCall(user: { id: string; name: string; paused: boolean }, callId: string, again = false): Promise<EntryPass | EntryRefused> {
   const access = await callForParticipant(callId, user.id);
   // A stranger gets the same answer whether or not the call exists.
-  if (!access) return no(404, "not_found", "Call not found.");
+  if (!access) return notFound();
   const { call, payment } = access;
 
-  if (call.cancelledAt) return no(409, "not_now", "This call was cancelled.");
-  if (call.safetyEndedAt) return no(409, "not_now", MESSAGES.closed);
-  if (user.paused) return no(403, "paused", PAUSED);
-  if ((await switches()).joiningOff) return no(503, "switched_off", `Calls are paused across ${APP_NAME} right now. Please try again shortly.`);
+  // ("This call was cancelled." is said once, among the refusals of a call's page.)
+  if (call.cancelledAt) return no(409, "not_now", new Refusal(CALL_REFUSALS.wasCancelled));
+  if (call.safetyEndedAt) return notNow(MESSAGES.closed);
+  if (user.paused) return paused();
+  if ((await switches()).joiningOff) return no(503, "switched_off", new Refusal(ROOM_REFUSALS.switchedOff, { app: APP_NAME }));
   // A block between the two, and also the other person's account paused or closed a moment ago, before their calls
   // were ended (plans/45-phone-apps/09a, decision 6): nobody goes into such a room.
   // A block reads as "ended", as it always has. A pause or a closure does not mean that this call has ended (one that
   // is under way is not cancelled by it), so that sentence says only that it cannot be joined.
-  if (!(await mayStillAct(call.hostId, call.customerId))) return no(409, "not_now", (await isBlockedEitherWay(call.hostId, call.customerId)) ? MESSAGES.closed : MESSAGES.not_now);
+  if (!(await mayStillAct(call.hostId, call.customerId))) return notNow((await isBlockedEitherWay(call.hostId, call.customerId)) ? MESSAGES.closed : MESSAGES.not_now);
 
   const now = new Date();
   const decision = canJoin(call, user.id, now);
   if (!decision.allowed) {
-    if (decision.reason === "not_on_call") return no(404, "not_found", "Call not found.");
+    if (decision.reason === "not_on_call") return notFound();
     // Its time looks up: nobody is told so before it is certain. If time was added, everything starts afresh, once.
     if (decision.reason === "closed" && !again) {
       const sure = await openForSure(call.id).then((open) => (open ? "open" : "ended"), () => "unknown" as const);
       if (sure === "open") return enterCall(user, callId, true);
       // The call could not be read just now: nothing is known, so nothing is said about its end.
-      if (sure === "unknown") return no(503, "failed", "Could not connect you just now. Please try again.");
+      if (sure === "unknown") return failed();
     }
-    return no(409, "not_now", MESSAGES[decision.reason]);
+    return notNow(MESSAGES[decision.reason]);
   }
 
   // The call's own hold is compared with the stretch it pays for, not with the call's end: the end
@@ -128,7 +141,7 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   // (For a call paid partly with member time the card pays for the first minutes only, and its hold is compared with
   // the whole booked call: plans/169.)
   const blocked = paymentBlocksJoin({ payment, callEndsAt: await ownHoldMustReach(db, call, payment), now });
-  if (blocked) return no(409, "not_now", MESSAGES[blocked]);
+  if (blocked) return notNow(MESSAGES[blocked]);
 
   // A host about whom a report "Someone else took my call" is open: no entry pass without a face check for this
   // call (plans/62-stand-in-hosts.md, part 4). Asked here, in the one place that hands out a pass, so a request
@@ -136,7 +149,8 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   if (decision.role === "host") {
     const faceCheck = await faceCheckAtEntry(user.id, call);
     // ("face_check" only while a check can still be done: the screens show the way to it for that reason alone.)
-    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", faceCheck.sentence);
+    // plans/171, part 4: the face check, moved later. (Its sentence is in no refusal area yet: it is said in English.)
+    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", new Refusal(faceCheck.sentence));
   }
 
   // The name the other person sees on the video: a host's display name, as on their page, not their account name.
@@ -191,20 +205,20 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
     // Joining a call is a sign of life (plans/79-silent-host-is-sent-her-earnings.md).
     await noteHostActiveQuietly(user.id);
   } catch (error) {
-    if (error instanceof Error && error.message === "ended") return no(409, "not_now", MESSAGES.closed);
+    if (error instanceof Error && error.message === "ended") return notNow(MESSAGES.closed);
     if (error instanceof Error && error.message === "recheck") {
       // Nobody was taken out of anywhere. If time was added, everything starts afresh, once; otherwise it has ended.
       if (!again) {
         const sure = await openForSure(call.id).then((open) => (open ? "open" : "ended"), () => "unknown" as const);
         if (sure === "open") return enterCall(user, callId, true);
-        if (sure === "unknown") return no(503, "failed", "Could not connect you just now. Please try again.");
+        if (sure === "unknown") return failed();
       }
-      return no(409, "not_now", MESSAGES.closed);
+      return notNow(MESSAGES.closed);
     }
-    if (error instanceof Error && error.message === "paused") return no(403, "paused", PAUSED);
-    if (error instanceof Error && error.message === "closed") return no(401, "signed_out", "Please sign in.");
+    if (error instanceof Error && error.message === "paused") return paused();
+    if (error instanceof Error && error.message === "closed") return no(401, "signed_out", new Refusal(DOOR_WORDS.not_signed_in));
     console.error(`[calls] could not hand out an entry pass for call ${call.id}`, error);
-    return no(503, "failed", "Could not connect you just now. Please try again.");
+    return failed();
   }
 
   return { token, serverUrl: videoServerUrl(), role: decision.role, endsAt: endsAt.toISOString(), serverNow: new Date().toISOString() };

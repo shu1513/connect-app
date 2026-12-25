@@ -12,9 +12,14 @@ import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
 import { RATING, callIsOver, changeDeadline, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { Refusal } from "@/lib/home/refusal";
 
-/** A problem the person can understand. Its message is safe to show them. */
+/**
+ * A problem the person can understand. Its message is safe to show them. It knows which sentence it is (the area
+ * "ended-refusals"; plans/171, piece 2n): the page or the phone apps' door that catches it says it in the
+ * reader's language.
+ */
 export class RatingError<T extends string = string> extends Refusal<T> {}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -96,16 +101,16 @@ export async function ownRatingsOf(userId: string, calls: Call[], now: Date): Pr
  * first moment is kept: the minutes are not started again by a change.
  */
 export async function rateCall(input: { callId: string; raterId: string; stars: number; now: Date }): Promise<void> {
-  if (!validStars(input.stars)) throw new RatingError("Choose 1 to 5 stars.");
-  if (!UUID.test(input.callId)) throw new RatingError("Call not found.");
+  if (!validStars(input.stars)) throw new RatingError(ENDED_REFUSALS.chooseStars);
+  if (!UUID.test(input.callId)) throw new RatingError(ENDED_REFUSALS.callNotFound);
   const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.callId));
   const role = call ? roleOnCall(call, input.raterId) : null;
   // Someone who was not on the call gets the same answer whether or not it exists.
-  if (!call || !role) throw new RatingError("Call not found.");
+  if (!call || !role) throw new RatingError(ENDED_REFUSALS.callNotFound);
   const state = await ratingStateOf(call, input.now);
-  if (state === "not_yet") throw new RatingError("This call can be rated as soon as it is over.");
-  if (state === "too_late") throw new RatingError(`The ${RATING.windowDays} days to rate this call are over.`);
-  if (state === "never") throw new RatingError("This call cannot be rated.");
+  if (state === "not_yet") throw new RatingError(ENDED_REFUSALS.rateNotYet);
+  if (state === "too_late") throw new RatingError(ENDED_REFUSALS.rateTooLate, { days: RATING.windowDays });
+  if (state === "never") throw new RatingError(ENDED_REFUSALS.rateNever);
   const saved = await db
     .insert(schema.ratings)
     .values({
@@ -126,7 +131,7 @@ export async function rateCall(input: { callId: string; raterId: string; stars: 
     .set({ stars: input.stars })
     .where(and(eq(schema.ratings.callId, call.id), eq(schema.ratings.raterId, input.raterId), gt(schema.ratings.createdAt, new Date(input.now.getTime() - RATING.changeMinutes * 60_000))))
     .returning({ id: schema.ratings.id });
-  if (changed.length === 0) throw new RatingError("You have already rated this call. A rating can no longer be changed.");
+  if (changed.length === 0) throw new RatingError(ENDED_REFUSALS.rateAlready);
 }
 
 /**
