@@ -8,8 +8,9 @@
  * "contribution-terms"; plans/171-the-app-in-your-language/04-everything-else.md, piece 4k). They moved there
  * letter for letter, so the version did not change. Here they are filled with one contribution's numbers and said
  * in a reader's words: English when none are handed in, word for word as before. What is RECORDED with a
- * contribution is the version below and nothing else, and the email that confirms a monthly contribution quotes
- * the box in English: a translation changes no version and nothing that is written down.
+ * contribution is the version below and nothing else: a translation changes no version. The email that confirms a
+ * monthly contribution quotes the box by that version (`agreementBoxQuoted`): today's in the receiver's words,
+ * an older one in English, as it was recorded.
  */
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -63,10 +64,9 @@ const BOXES: Record<string, (amount: string) => string> = {
 
 /**
  * The box a person ticks for a monthly contribution, IN ENGLISH: today's, or the one of the version they agreed
- * to. A version this file does not know (there is none) reads as today's. For what is written down and sent: the
- * email that confirms a monthly contribution quotes it.
+ * to. A version this file does not know (there is none) reads as today's. For checks, for logs, and for an older
+ * version quoted in an email (`agreementBoxQuoted`).
  */
-// plans/171, part 5. (The confirming email, ./emails.ts, quotes the box from here and stays English.)
 export function agreementBox(amountCents: number, version: string = CONTRIBUTION_WORDING_VERSION): string {
   return (BOXES[version] ?? BOXES[CONTRIBUTION_WORDING_VERSION])(money(amountCents));
 }
@@ -74,4 +74,22 @@ export function agreementBox(amountCents: number, version: string = CONTRIBUTION
 /** Today's box as the page before paying shows it, in the reader's words. In English it is `agreementBox` to the letter. */
 export function agreementBoxSaid(amountCents: number, said: ContributionTermsSaid = ENGLISH_CONTRIBUTION_TERMS): string {
   return say(said.terms.box, { app: APP_NAME, amount: money(amountCents) }, said.language);
+}
+
+/**
+ * The box as the email that confirms a monthly contribution quotes it, for the version the person agreed to
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5i). `said`: the RECEIVER's words.
+ *
+ * Today's version is the sentence of the area "contribution-terms", so it is quoted in the receiver's language,
+ * as the page before paying says it (`agreementBoxSaid`). Which language that page was read in is not recorded
+ * with an agreement; the email is written minutes after it, for the same person.
+ *
+ * An OLDER version is quoted in English, as it was recorded: the older boxes exist only in English, nobody was
+ * ever shown one in another language, and a translation made today would not be the wording they agreed to.
+ * This is Fable's choice until the lawyer has answered which wording counts when an agreement is quoted in a
+ * translation (docs/for-the-lawyer.md, section 116). A version this file does not know reads as today's.
+ */
+export function agreementBoxQuoted(amountCents: number, version: string | undefined, said: ContributionTermsSaid = ENGLISH_CONTRIBUTION_TERMS): string {
+  const older = version !== undefined && version !== CONTRIBUTION_WORDING_VERSION && Object.hasOwn(BOXES, version);
+  return older ? agreementBox(amountCents, version) : agreementBoxSaid(amountCents, said);
 }

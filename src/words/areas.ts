@@ -188,6 +188,7 @@ import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words"
 import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
 import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
 import { BOOKING_EMAIL, BOOKING_EMAIL_TERMS } from "@/lib/booking/email-words";
+import { CONTRIBUTION_EMAIL, CONTRIBUTION_EMAIL_TERMS } from "@/lib/contributions/contribution-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -614,6 +615,10 @@ export const AREAS = {
   "booking-email": BOOKING_EMAIL,
   /** What those emails tell a person about money, a deadline, a cancelling rule or their rights (piece 5b): what is held or charged and when, that a hold is not a charge, what goes back to a membership or a card, until when a card can be confirmed and what happens if it is not, what is owed after a call paid for afterwards, until when a host can answer, and that she must pass the identity check before she can accept. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "booking-email-terms": BOOKING_EMAIL_TERMS,
+  /** The emails about a contribution to a host's project and about a tip, for the person who gave and for the host (part 5, piece 5i): most subjects, the news itself, why something ended, and the line over a link. Written in the language of the person who receives the email. Only the website's server and the always-on helper say it: the phone apps never carry it, and no file of their door reads it. */
+  "contribution-email": CONTRIBUTION_EMAIL,
+  /** What those emails tell a person about their money and their rights (piece 5i): what is held, taken, charged, paid back or owed, and when; until when a payment can be cancelled and how a contribution is stopped; what a contribution or a tip is and does not buy; what a pause or an end does to money. An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the website's server and the helper say it, like "contribution-email". */
+  "contribution-email-terms": CONTRIBUTION_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
