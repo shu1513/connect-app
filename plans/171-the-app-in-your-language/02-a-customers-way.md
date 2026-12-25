@@ -496,7 +496,9 @@ difference; the consent version and what is charged are unchanged. Three points;
 
 1. *Taken:* the app decided whether an unfinished request may be tried again by comparing the price line
    as shown. A change of language changes that line's words, and the app would have begun a second
-   request. A change of language alone now keeps the request begun.
+   request. It now compares only what the terms are (her price, her rule, the wording's version, the
+   time, the length, the two parts of a call paid partly with member time), never how a line reads. The
+   security check asked for this form.
 2. *Taken:* "You can cancel for free any time before the call starts." stood once more inside a sentence
    of `booking`, where a round would have translated it. It is said once now, in `card-terms`, and joined on.
 3. *Waits for pieces 2j and part 4:* the apps' "Call now" form and the member's booking screen share a few
