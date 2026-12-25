@@ -514,8 +514,8 @@ behind; this change does not touch that page); `now-check` needs a seeded databa
 Looked at with the test server's marks, as a German host: "Requests for calls" on the website and on both
 phones, the "Available now" screen on both phones.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** (pull request 660) was at its hourly limit twice; when it read the change (98 files) it had
+no points.
 
 ### Pieces 3f, 3h and 3i: her photo, "Getting paid", "My earnings" (one change, 25 December 2026)
 
@@ -593,3 +593,117 @@ brought it up to date, expected the "Language" part of the account answer always
 only while a language is open, so the script would have failed with every language closed (the founder's
 setting). Its list follows the switch now, and it passes both ways.
 
+### Pieces 3r, 3s, 3t and 3u: her half of Home, the Home calendar, her people and notes, "Insights" and posts (one change, 25 December 2026)
+
+Built by four helpers side by side, joined by a fifth, looked through by me. Nothing is translated; every
+language stays closed. 15 groups. This is the last change of part 3.
+
+**3r, her half of Home.** The links beside "Hosting", "Requests for me" and "See all 12 requests", the
+waiting row, the box "Follow up", "Haven't seen lately", reminders and the bell, the box of a host who is
+not taking calls with "Take calls again". Groups: `home-host` (19, the apps carry it), `reminders` (18,
+the apps carry it), `reminder-refusals` (7), `calls-pause` (13), `calls-pause-refusals` (2).
+
+**3s, the Home calendar's host parts.** The blocks and boxes of requested and kept times, her notes for
+a day, what a finished call earned, the key, the week's line, notes with a date. Groups: `host-calendar`
+(36, the apps carry it), `dated-notes` (8), `dated-note-refusals` (5). "You earned $38.04" in a call's
+row is written whole by the server.
+
+**3t, her people, notes and followers.** The people list, the page about one person, "My followers" and
+its graph, a customer's newest videos for his host with the slide "Show my newest videos to hosts I
+book", the notes page. Groups: `people` (35, the apps carry it), `notes` (13, the apps carry it),
+`notes-refusals` (4). The frame around every page hands the note sentences to the parts that run in the
+browser: sentences only, nothing about a person.
+
+**3u, "Insights", her posts and the feed.** Groups: `insights` (38), `feed` (11) and `posts` (17), all
+three carried by the apps, and `posts-refusals` (9). An amount with its word
+("30 minutes talked") is one whole sentence now; the door sends it beside the two halves an older app
+reads.
+
+**Wired and folded at the join.** The words of earlier pieces stand on these screens ("ID confirmed",
+"My member", "First call with me", "2 calls before, the last on …", "Rating: New" from `host-requests`).
+"Reminder" and "New reminder" stand in `reminders` only, "3 requests" in `host-calendar` only, and the
+title "People I have talked to" is the button's own sentence in `app` (it had a fourth copy; the button
+was already translated and opened a page with an English title).
+
+**What stays English on these screens, on purpose.**
+
+- Part 4: her members on the people list and on Insights ("1 member", "$40.00 a month", "Manage
+  membership"), invitation notices, "Message" and "Write to", projects and the diary.
+- Part 5: every email and notification about a reminder, a follower or a post.
+- Her own words: a reminder's text, a note, a post. Never rewritten.
+
+**For the founder to say (left as found).**
+
+- The link "Your page" beside "Hosting" says "your"; the rule is that labels say "my".
+- On Insights the line under the graph writes "1280 followers" with no comma (as before, pinned by a
+  test), while a single day writes "1,200 followers".
+- A length of exactly one minute now reads "1 minute" (it read "1 minutes").
+
+**For the lawyer:** nothing in this change. No agreed wording is on these screens.
+
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026).** No change to money, permissions or stored
+records; no refusal's status, code, English text or write condition changed; no founder's switch changed
+its effect; nothing about a project, a diary, a contribution or a tip newly reaches the apps; the frame's
+note sentences carry no person's data and change nothing about caching; 1,200 pairs of door answers and
+1,728 week lines compared equal with before, none naming "$0.00".
+
+Taken:
+
+- A new app with a server from before showed only "$5.00" where the old app said "You earned $5.00 so
+  far": the app says "so far" from its own words again while more may still be charged.
+- "From the calls shown: …" around the week's line could be German around an English line: the two are
+  one sentence and are written in one language.
+- "Done: Check in with Sam and Priya" for a screen reader could mix languages the same way: one
+  language. Her own typed words are left alone.
+- A call block's spoken label could hold "30 Minuten" inside a waiting English sentence (from part 2):
+  the length follows its sentence.
+- The fourth copy of "People I have talked to": folded, see above.
+- The "i" on Insights said "Close" in English to a screen reader, and the apps' Insights screen said the
+  connection line in English: both read the translated sentence.
+
+Not taken, and why:
+
+- A count of a thousand gets its comma ("See all 1,234 requests"), as every counted sentence does.
+- Membership wording Astra named is part 4's.
+
+**Found while checking, and fixed.** `check-in-check` looks for "Reminder:" on a customer's pages; every
+Home page now carries the calendar's empty sentence "Reminder: {mark}, {day}" for the browser. No
+reminder was on those pages. Home hands the reminder sentences to a host's page only, and the script
+looks for a filled sentence. `app-posts-check` did not know the new whole-sentence fields: brought up to
+date.
+
+**Checked.** Website tests 3,762, app tests 654, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-home-check`, `check-in-check`, `check-in-app-check`,
+`app-posts-check`, `call-notes-check`, `follow-up-check`, `not-lately-check`, `not-lately-app-check`,
+`post-results-check`, `text-posts-check` pass. `app-people-check` passes but for two lines about emails
+to followers: the script and the test server read different settings for that switch, and this change
+does not touch that code. `home-check` passes after the change named below. `dated-notes-check` passes but for the line that needs the test admin's second
+login step. `missed-calls-check` did not run (it needs memberships switched on and changes no switch
+itself). Looked at with the test server's marks, as a German host: Home, the people list, "My
+followers" and "Insights" on the website; Home, the people list and "Insights" on the iPhone and on
+Android.
+
+**CodeRabbit could not read this change** (pull request 661): 176 files, and its limit is 100 files for a
+pull request since the repository's CodeRabbit subscription was cancelled. The change cannot be cut into
+halves that work alone, so it was read a second time by us instead: two helpers on my own model (Fable 5.2,
+high) read every changed file but the tests, one the Home and calendar half, one the people, notes,
+"Insights" and posts half. Neither found a fault in what a person reads or in what the server does: every
+moved sentence equal to before but the two wanted changes, refusals caught where they were, nothing new
+written, nothing of a host on a customer's page, old and new app copies each taking the other's answers.
+
+Taken from that read:
+
+- `home-check` failed three lines that look for bare words on a customer's Home ("My member", "calls
+  before", "earned"). Every page now carries the empty sentences of the calendar and of the lines about a
+  customer for the browser; no customer's page holds the data. The script looks for the data now (how many
+  calls, an ID confirmed, an amount earned) and passes.
+
+Not taken, and why:
+
+- A new app with a server from before shows "$5.00" alone for a fully charged call ("You earned" is the
+  server's sentence): the apps are in no store and are built with the server they talk to.
+- A few short words stand in two groups ("Remove", "Day", "Save", "Name" in `reminders`; "Show more",
+  "Invited", "Member", "Keep it", "More"): single words were double between groups before, and the groups
+  are read in different places.
+- A stand-in name ("this customer") or a length could be translated inside a sentence that still waits,
+  if one group were translated without the other: a round translates all groups together.

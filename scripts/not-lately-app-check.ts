@@ -212,7 +212,7 @@ async function main() {
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
     check(
       "each person: exactly the mark her People list names them by, the name, no photo, \"Last call …\" and the two things a screen reader hears",
-      Boolean(calRow) && Object.keys(calRow!).sort().join(",") === "hide,key,last,name,photoId,says" && calRow!.key === keyOf(cal.name) && calRow!.key.length >= 20 && calRow!.photoId === null && calRow!.last === lastWords(28) && calRow!.says === NOT_LATELY_WORDS.message(cal.name) && calRow!.hide === NOT_LATELY_WORDS.hide(cal.name),
+      Boolean(calRow) && Object.keys(calRow!).sort().join(",") === "hide,key,label,last,name,photoId,says" && calRow!.key === keyOf(cal.name) && calRow!.key.length >= 20 && calRow!.photoId === null && calRow!.last === lastWords(28) && calRow!.says === NOT_LATELY_WORDS.message(cal.name) && calRow!.hide === NOT_LATELY_WORDS.hide(cal.name),
       calRow,
     );
     const calHome = await home(cal);
@@ -257,7 +257,7 @@ async function main() {
     check('a host\'s home answer has the row: "Follow up", "Message", and the two people, the newest call first', withFollowUp.followUp?.title === FOLLOW_UP_WORDS.title && withFollowUp.followUp?.button === "Message" && JSON.stringify(withFollowUp.followUp?.people.map((one) => one.name)) === JSON.stringify([gil.name, hal.name]), withFollowUp.followUp);
     check(
       'each person: exactly the mark her People list names them by, the name, no photo, "First call …" and the two things a screen reader hears',
-      Boolean(gilRow) && Object.keys(gilRow!).sort().join(",") === "hide,key,last,name,photoId,says" && gilRow!.hide === FOLLOW_UP_WORDS.hide(gil.name) && gilRow!.key === gilKey && gilKey.length >= 20 && gilRow!.photoId === null && gilRow!.last === FOLLOW_UP_WORDS.first(checkInToday(ZONE, new Date(now.getTime() - 2 * DAY)), today) && gilRow!.says === FOLLOW_UP_WORDS.message(gil.name),
+      Boolean(gilRow) && Object.keys(gilRow!).sort().join(",") === "hide,key,label,last,name,photoId,says" && gilRow!.hide === FOLLOW_UP_WORDS.hide(gil.name) && gilRow!.key === gilKey && gilKey.length >= 20 && gilRow!.photoId === null && gilRow!.last === FOLLOW_UP_WORDS.first(checkInToday(ZONE, new Date(now.getTime() - 2 * DAY)), today) && gilRow!.says === FOLLOW_UP_WORDS.message(gil.name),
       gilRow,
     );
     check('"Haven\'t called lately" is as it was', JSON.stringify(names(withFollowUp)) === JSON.stringify(names(afterHide)), names(withFollowUp));

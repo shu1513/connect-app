@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
+import { endSide, followerLineSaid, GRAPH, graphPoints, graphSaidIn, type FollowerGraph } from "@/lib/follows/graph-rules";
+import { countSaid, graphDaySaid, insightsDay, numberSaid, requestsSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
-import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
+import { totalSaid, totalsAbout, type TotalPart } from "@/lib/posts/words";
+import { words as areaWords } from "@/words/areas";
 import { AboutPop } from "./about-pop";
+import { Sentence } from "./sentence";
 
 /** The bars' two colours: her requests, and the part of them that came from a post (the colour the post dots had). */
 const GREEN = "#0f766e";
@@ -17,21 +20,24 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
  * earned · 12 members · $300.00 a month". Each amount stands out; in a narrow column the line breaks between its parts, and no line
  * starts with a dot (as in the line of requests below). At its end a small "i": a press says what the numbers
  * count. Nothing without a part to say.
+ *
+ * `said`: the area "insights" in the reader's language (plans/171, piece 3u), here and in the graph below. Each part
+ * is one sentence with its amount in it; the parts about her members wait for part 4 of that plan.
  */
-export function InsightsTotals({ totals: counted, members, tips }: { totals: ReadonlyArray<{ amount: string; word: string }>; members: ReadonlyArray<{ amount: string; word: string }>; tips: boolean }) {
+export function InsightsTotals({ totals: counted, members, tips, said, close }: { totals: ReadonlyArray<TotalPart>; members: ReadonlyArray<TotalPart>; tips: boolean; said: InsightsSaid; /** What a screen reader hears for the ✕ of the "i", in the reader's language. */ close: string }) {
   const totals = [...counted, ...members];
   if (totals.length === 0) return null;
-  const about = totalsAbout(totals, RESULTS.chartDays, tips);
+  const about = totalsAbout(totals, RESULTS.chartDays, tips, said);
   return (
     // (No paragraph: the "i" brings its little box with it, and a box cannot stand inside a paragraph. Positioned: that box hangs under this line, and greys out nothing (the founder, 23 December 2026). Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
     <div className="relative mt-1 overflow-x-clip text-sm" data-insights-totals>
       <div className="-ml-[1em] flex flex-wrap items-center">
         {totals.map((one) => (
-          <span key={one.word} className={part} data-total={one.word}>
-            <strong>{one.amount}</strong> {one.word}
+          <span key={one.kind} className={part} data-total={one.word}>
+            <Sentence parts={totalSaid(one, said)} />
           </span>
         ))}
-        {about.length > 0 && <AboutPop label={RESULT_WORDS.about} lines={about} />}
+        {about.length > 0 && <AboutPop label={said.words.about} lines={about} close={close} />}
       </div>
     </div>
   );
@@ -60,6 +66,7 @@ export function InsightsGraph({
   fromNow,
   prices,
   followersHref,
+  said: words,
 }: {
   graph: FollowerGraph | null;
   days: ChartDay[];
@@ -68,12 +75,15 @@ export function InsightsGraph({
   prices: ReadonlyArray<{ day: string; line: string; said: string }>;
   /** Where the sentence about her followers leads: her list of followers. */
   followersHref: string;
+  said: InsightsSaid;
 }) {
   const total = days.reduce((sum, day) => sum + day.requests, 0);
   const counts = days.map((day) => day.requests);
   const most = Math.max(0, ...counts);
   const points = graph ? graphPoints(graph.days) : [];
-  const said = [graph ? graphSaid(graph.days) : null, total > 0 ? RESULT_WORDS.requestsSaid(total, fromPosts, fromNow, days) : null].filter(Boolean).join(" ");
+  // Her followers in words, and the sentence about them under the graph, are their own sentences (the area "people"), in the reader's language.
+  const people = areaWords(words.language, "people");
+  const said = [graph ? graphSaidIn(people, graph.days, words.language) : null, total > 0 ? requestsSaid(total, fromPosts, fromNow, days, words) : null].filter(Boolean).join(" ");
   // A number at an end of the line: over the end, or under it where the line beside it is higher.
   const end = (followers: number, y: number, which: "first" | "last") => (
     <span
@@ -81,7 +91,7 @@ export function InsightsGraph({
       style={{ top: `${(y / GRAPH.height) * 100}%` }}
       data-followers-end={which}
     >
-      {followers.toLocaleString("en-US")}
+      {numberSaid(followers, words.language)}
     </span>
   );
   return (
@@ -127,7 +137,7 @@ export function InsightsGraph({
             <span
               key={day.day}
               className="flex-1"
-              title={RESULT_WORDS.graphDay(day.label, graph ? graph.days[index].followers : null, day.requests, day.fromPosts) ?? undefined}
+              title={graphDaySaid(day.day, graph ? graph.days[index].followers : null, day.requests, day.fromPosts, words) ?? undefined}
               data-graph-day={day.day}
               data-followers={graph ? graph.days[index].followers : undefined}
               data-requests={day.requests}
@@ -147,8 +157,9 @@ export function InsightsGraph({
         </div>
       )}
       <div className="mt-1 flex justify-between text-xs text-[#78716c]" aria-hidden>
-        <span>{days[0]?.label}</span>
-        <span>{days[days.length - 1]?.label}</span>
+        {/* A day drawn alone: written the reader's way at once. */}
+        <span>{days[0] && insightsDay(days[0].day, words)}</span>
+        <span>{days.length > 0 && insightsDay(days[days.length - 1].day, words)}</span>
       </div>
       <figcaption className="mt-2 text-sm">
         {prices.map((price, index) => (
@@ -161,7 +172,7 @@ export function InsightsGraph({
         {graph && (
           <p className={`-mb-2 ${prices.length > 0 ? "" : "-mt-2"}`}>
             <Link href={followersHref} className="inline-flex min-h-11 items-center font-bold underline-offset-2 hover:underline" data-followers-line>
-              {followerLine(graph)}
+              {followerLineSaid(people, graph, words.language)}
             </Link>
           </p>
         )}
@@ -172,17 +183,17 @@ export function InsightsGraph({
           <p className="overflow-hidden" data-requests-line>
             <span className="-ml-[1em] flex flex-wrap items-center">
               <span className={`${part} font-bold`} data-results-total={total}>
-                {RESULT_WORDS.requests(total)}
+                {countSaid("requests", total, words)}
               </span>
               {fromPosts > 0 && (
                 <span className={`${part} text-[#57534e]`} data-from-posts-total={fromPosts}>
                   <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-[1px]" style={{ backgroundColor: WARM }} />
-                  {RESULT_WORDS.fromPosts(fromPosts)}
+                  {countSaid("fromPosts", fromPosts, words)}
                 </span>
               )}
               {fromNow > 0 && (
                 <span className={`${part} text-[#57534e]`} data-from-now-total={fromNow}>
-                  {RESULT_WORDS.fromNow(fromNow)}
+                  {countSaid("fromNow", fromNow, words)}
                 </span>
               )}
             </span>

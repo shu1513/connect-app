@@ -18,5 +18,5 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const page = followersPageAsked(new URL(request.url).searchParams.get("page") ?? undefined);
-  return answer(await followersFor(asked.person!, page, switchesForApps(asked.switches), new Date()));
+  return answer(await followersFor(asked.person!, page, switchesForApps(asked.switches), new Date(), asked.language));
 }

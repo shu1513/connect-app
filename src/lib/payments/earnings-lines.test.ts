@@ -153,8 +153,8 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(AREAS["earnings-web"]).toBe(EARNINGS_WEB_WORDS);
     expect(AREAS["earnings-terms"]).toBe(EARNINGS_TERMS);
     expect(AREAS["earnings-refusals"]).toBe(EARNINGS_REFUSALS);
-    // The newest areas stand at the end of the list, so that another piece's additions join without a clash.
-    expect(Object.keys(AREAS).slice(-4)).toEqual(["earnings", "earnings-web", "earnings-terms", "earnings-refusals"]);
+    // A piece's areas stand together, in the order it added them, wherever later pieces joined theirs.
+    expect(Object.keys(AREAS).slice(Object.keys(AREAS).indexOf("earnings"), Object.keys(AREAS).indexOf("earnings") + 4)).toEqual(["earnings", "earnings-web", "earnings-terms", "earnings-refusals"]);
     const german = earningsSaidIn("de");
     const facts: CollectionFacts = { sentCents: 2911, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" };
     expect(german.last(facts, money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 collection charge.");

@@ -20,6 +20,7 @@ import { lengthSaid } from "@/lib/home/length-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { words } from "@/words/areas";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { nowSaid } from "@/lib/booking/now-said";
 import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
@@ -192,7 +193,7 @@ export async function hostPageFor(
     together: page.together ? { times: page.together.times, firstAt: page.together.firstAt.toISOString(), lastAt: page.together.lastAt.toISOString(), ownPhotoId: page.together.ownPhotoId } : null,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
     videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }, videosIn),
-    ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }, videosIn), profile.userId) } : {}),
+    ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }, videosIn), profile.userId, language) } : {}),
     // Her introduction video (plans/136-host-intro-video.md, part 3): read by the page's own gathering, under the rule her posts have.
     intro: page.introVideo
       ? {
@@ -303,11 +304,12 @@ export async function hostPageFor(
  * Her posts with how each did (plans/161-post-results.md, part 4), for her alone on her own page: nobody else is
  * ever handed these lines, and `resultLinesOf` reads only posts that are hers.
  */
-async function withResults(posts: AppPosts | null, hostId: string): Promise<AppPosts | null> {
+async function withResults(posts: AppPosts | null, hostId: string, language: Language): Promise<AppPosts | null> {
   if (!posts?.own) return posts;
   const lines = await resultLinesOf(
     hostId,
     posts.list.map((one) => ("text" in one ? one.text.id : one.video.id)),
+    insightsSaid(language),
   );
   return lines.size > 0 ? { ...posts, results: Object.fromEntries(lines) } : posts;
 }

@@ -9,10 +9,10 @@
  * The two lines are said in the reader's language (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
  * 2k): their sentences are `WE_TALKED_WORDS`, the area "we-talked", and whoever draws them hands the sentences as
  * said to the reader, and the reader's language. What only a host reads on her own pages (a person's row, "Sam's
- * page", what he paid, her folded notes) is still built here in English, and moves with part 3.
+ * page", what he paid, her folded notes) is said in her language too (part 3, piece 3t): the areas "people"
+ * (./people-words.ts) and "notes" (./notes-words.ts), where the functions that fill those sentences stand now.
  */
 import { ENGLISH } from "./languages";
-import { moneyText } from "./money";
 import { say } from "./say";
 
 /**
@@ -51,11 +51,6 @@ export type Talked = {
   /** When the last of them started; null when there was none. */
   lastAt: string | null;
 };
-
-/** "once", "twice", "3 times": for a person's row on a host's own page (`rowWords`), which is still English. */
-export function timesWords(times: number): string {
-  return times === 1 ? "once" : times === 2 ? "twice" : `${times} times`;
-}
 
 /**
  * The two photos stand together only when there is something to stand for, and both are there (rule 3): the two have
@@ -131,11 +126,7 @@ export type NotesWith = { lasting: string | null; calls: CallNote[] };
  */
 export type LatestNote = { text: string; callAt: string | null };
 
-/** Over the calls of her notes that stand folded away: "1 earlier call", "4 earlier calls" (rule 11). */
-// plans/171, part 3: a host's screen, moved later.
-export const earlierCallsWords = (count: number): string => `${count} earlier ${count === 1 ? "call" : "calls"}`;
-
-/** How many calls of her notes about a person stand open; the rest are behind "4 earlier calls". */
+/** How many calls of her notes about a person stand open; the rest are behind "4 earlier calls" (rule 11; `earlierCallsSaid`, ./notes-words.ts). */
 export const CALL_NOTES_OPEN = 3;
 
 /**
@@ -149,28 +140,8 @@ export function talkedLine(words: Pick<WeTalkedWords, "weTalked" | "namedTalked"
 }
 
 /**
- * "Sam paid $420.00 in total" (rule 23): what the customer has paid the host, on the page about him only. The
- * founder, 23 December 2026: "Show what he paid", "with tips and membership". One number and no list of what it is
- * made of, so the phone apps, which are told nothing about a tip, say the same as the website.
- */
-// plans/171, part 3: a host's screen, moved later.
-export const paidWords = (name: string, cents: number): string => `${name} paid ${moneyText(cents)} in total`;
-
-/**
  * The address of the page about one person (plans/164, rule 16): only a host they were a customer of can open it.
- * Her notes about them stand open there.
+ * Her notes about them stand open there. (The link to it beside a call, "Sam's page", a person's row on "People I
+ * have talked to" and "Sam paid $420.00 in total" are sentences of the area "people": ./people-words.ts.)
  */
 export const personPage = (personId: string): string => `/contacts/${encodeURIComponent(personId)}`;
-
-/** The link to that page beside a call: "Sam's page". */
-// plans/171, part 3: a host's screen, moved later.
-export const pageWords = (name: string): string => `${name}'s page`;
-
-/**
- * A person's row on "People I have talked to" (rule 18): "Talked 7 times", and where they stand with her
- * membership in a word or two, when there is something between the two: "Talked 7 times · Member".
- */
-// plans/171, part 3: a host's screen, moved later.
-export function rowWords(times: number, standing: string | null): string {
-  return `Talked ${timesWords(times)}${standing ? ` · ${standing}` : ""}`;
-}

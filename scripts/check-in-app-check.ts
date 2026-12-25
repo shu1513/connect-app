@@ -44,6 +44,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppCheckInSaved, AppContacts, AppHome, AppNoticeOpened, AppPhoneRegistered, AppReminderPeople, Refusal } from "../src/lib/app-door/types";
 import { APP_NAME } from "../src/lib/home/app-name";
 import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInToday } from "../src/lib/home/check-in";
+import { REMINDER_REFUSALS } from "../src/lib/people/reminder-refusals";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -494,8 +495,8 @@ async function main() {
     const refusals = [
       ["nothing written and nobody added", await reminder(maria, "add", { day: inTwoDays, text: "   ", people: [] }), CHECK_IN_WORDS.needsSomething],
       ["a day that has passed", await reminder(maria, "add", { day: checkInToday(ZONE, new Date(now.getTime() - 3 * DAY)), text: dentist, people: [] }), CHECK_IN_WORDS.notThisDay],
-      ["a mark that is not on her list", await reminder(maria, "add", { day: inTwoDays, text: dentist, people: [samBox.key, "x".repeat(43)] }), CHECK_IN_WORDS.notAllowed],
-      ["Sam, who is no host", await reminder(sam, "add", { day: inTwoDays, text: dentist, people: [] }), CHECK_IN_WORDS.hostsOnly],
+      ["a mark that is not on her list", await reminder(maria, "add", { day: inTwoDays, text: dentist, people: [samBox.key, "x".repeat(43)] }), REMINDER_REFUSALS.notAllowed],
+      ["Sam, who is no host", await reminder(sam, "add", { day: inTwoDays, text: dentist, people: [] }), REMINDER_REFUSALS.hostsOnly],
     ] as const;
     for (const [what, reply, words] of refusals) check(`refused: ${what} ("${words}")`, refusal(reply) === "not_valid" && said(reply) === words, reply.text);
     const malformed = [await reminder(maria, "add", { day: inTwoDays, text: dentist, people: "Sam" }), await reminder(maria, "add", { day: inTwoDays, text: dentist }), await reminder(maria, "remove", { id: 7 }), await reminder(maria, "add", { day: "soon", text: dentist, people: [] })];

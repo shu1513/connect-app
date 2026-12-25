@@ -17,7 +17,6 @@ import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
-import { noteShown } from "@/lib/home/note-page";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
@@ -82,16 +81,15 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   // For the host while she waits (plans/164, rule 6a): "We talked 7 times", and her latest note, open as in the call's
   // box on her calendar; with no note yet, the way to write one; and the customer's newest videos, when he said yes to
   // that. Nothing of it is made for the customer.
-  // A customer whose name cannot be said is "this customer", in her language. Her note is only shown here, so the
-  // date lines in it are written her way (`noteShown`); what is stored stays as it is.
-  // plans/171, part 3: the three pieces themselves (the lines, the note's heading and "Show more", the videos' title)
-  // are her people's and her notes', moved later with them.
+  // A customer whose name cannot be said is "this customer", in her language. The three pieces themselves (the
+  // lines, the note with its heading and "Show more", the videos' title) say her language too (piece 3t): her note
+  // is only shown here, so the date lines in it are written her way by the piece that draws it.
   const thisCustomer = other?.name ?? standIns(language).customer.this;
   const aboutThem =
     page.together || page.latestNote || role === "host" ? (
       <>
         {page.together && <WeTalked {...page.together} name={thisCustomer} />}
-        {page.latestNote ? <LatestNote name={thisCustomer} note={{ ...page.latestNote, text: noteShown(page.latestNote.text, language) }} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
+        {page.latestNote ? <LatestNote name={thisCustomer} note={page.latestNote} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
         {/* "Sam's newest videos", when he said yes to it (plans/166): also before their first call. The server decides, when the row asks. */}
         {role === "host" && <CustomerVideos call={call.id} name={thisCustomer} />}
       </>

@@ -159,7 +159,7 @@ export function KeepTime({
                 </p>
               </div>
             </div>
-            {/* plans/171, part 3: her folded notes ("My notes with …"), moved later with her people and notes (piece 3t). */}
+            {/* Her folded notes ("My notes with …") say their heading in her language themselves (the area "person"). */}
             {about.card.note !== null && <AboutCustomer key={person} name={about.card.name} text={about.card.note} folded />}
           </div>
         ) : (

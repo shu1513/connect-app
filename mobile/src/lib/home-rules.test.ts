@@ -47,6 +47,11 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: "124000" } })).toBe(false);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950 } }] })).toBe(true);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: -1 } }] })).toBe(false);
+    // What a finished call earned its host: from a server before plans/171, piece 3s without the row's sentence, since then with it.
+    const earned = { text: "$37.74", cents: 3774, soFar: false };
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned })] })).toBe(true);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { ...earned, line: "You earned $37.74" } })] })).toBe(true);
+    for (const line of ["", null, 3774, ["You earned $37.74"]]) expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true }), earned: { ...earned, line } }] })).toBe(false);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false, urgent: false }, noCall: null })).toBe(true);
     // "We talked 7 times" (plans/164): the first call's start, her own photo, the customer's mark and her latest note.
     const about = { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null };
@@ -128,6 +133,11 @@ describe("the server's answer for the home page", () => {
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: 5 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: 4 } },
       { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingLead: 4 } },
+      // The same sentence in parts (plans/171, part 3, piece 3r): plain words and bold words only, and never empty.
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: "4 people" } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [] } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [{ bold: 4 }, " are waiting"] } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 people are waiting for a time with you", waitingParts: [{ time: "2026-11-20T20:00:00.000Z" }] } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },
       { ...home, dispute: "du_1TomsDispute" },
@@ -229,6 +239,11 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, followUp: null })).toBe(true);
     expect(isHome({ ...home, followUp: { ...row, people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
     for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, says: "" }, { ...one, hide: undefined }, "Sam"]) expect(isHome({ ...home, followUp: { ...row, people: [broken] } })).toBe(false);
+    // A person's whole box as one sentence for a screen reader (plans/171, part 3, piece 3r): a text, or left out by an older server.
+    expect(isHome({ ...home, followUp: { ...row, people: [{ ...one, label: "Message Sam. First call Dec 21" }] } })).toBe(true);
+    for (const label of ["", 7, null]) expect(isHome({ ...home, followUp: { ...row, people: [{ ...one, label }] } })).toBe(false);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: "4 Personen warten", waitingLead: null, waitingParts: ["Es warten ", { bold: "4 Personen" }] } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: null, visits: null, followers: null, waiting: null, waitingLead: null, waitingParts: null } })).toBe(true);
     expect(isHome({ ...home, followUp: { ...row, people: [] } })).toBe(false);
     expect(isHome({ ...home, followUp: { ...row, title: "", people: [one] } })).toBe(false);
     expect(isHome({ ...home, followUp: { title: "Follow up", people: [one] } })).toBe(false);

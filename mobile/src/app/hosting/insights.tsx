@@ -2,9 +2,9 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppInsights } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
-import { isInsights } from "@/lib/insights-rules";
+import { ask, unreachable } from "@/lib/api";
+import { isInsights, sentenceOf, sentenceWords } from "@/lib/insights-rules";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { FollowersGraph } from "@/hosting/followers-graph";
 import { InsightsGraph } from "@/hosting/insights-graph";
@@ -31,6 +31,8 @@ import { type, useColors } from "@/ui/theme";
  */
 export default function HostInsightsScreen() {
   const colors = useColors();
+  // The screen's name while nothing has arrived yet: the app says it itself, in the reader's language.
+  const words = useWords("insights");
   const { refresh: askOpening } = useOpening();
   const [page, setPage] = useState<AppInsights | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function HostInsightsScreen() {
       void askOpening();
     } else {
       // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
   }, [askOpening]);
 
@@ -78,7 +80,7 @@ export default function HostInsightsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Insights"}</Title>
+      <Title>{page?.title ?? words.title}</Title>
       {page ? (
         <>
           {problem ? <Notice>{problem}</Notice> : null}
@@ -201,19 +203,28 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
           {/* Each part stays in one piece and brings its dot before it; the row is pulled left by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
           <View style={styles.cut}>
             <View style={styles.parts}>
+              {/* "$312.40 earned" and "4 hours 15 minutes talked", each as one sentence in her language with its amount standing out.
+                  A server from before piece 3u of plans/171 sends the amount and the word apart: written one after the other, as before. */}
               {(
                 [
-                  [one.earned, customers.words.earned],
-                  [one.talked, customers.words.talked],
-                  [null, one.calls],
+                  one.earned ? (sentenceOf(one.earnedSaid) ?? [{ bold: one.earned }, ` ${customers.words.earned}`]) : null,
+                  one.talked ? (sentenceOf(one.talkedSaid) ?? [{ bold: one.talked }, ` ${customers.words.talked}`]) : null,
+                  one.calls ? [one.calls] : null,
                 ] as const
-              ).map(([amount, words], at) =>
-                amount || (at === 2 && words) ? (
-                  <View key={at} accessible accessibilityLabel={amount ? `${amount} ${words}` : (words ?? "")} style={styles.part}>
+              ).map((parts, at) =>
+                parts ? (
+                  <View key={at} accessible accessibilityLabel={sentenceWords(parts)} style={styles.part}>
                     <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
-                    <Text style={[styles.words, { color: amount ? colors.text : colors.soft }]}>
-                      {amount ? <Text style={styles.bold}>{amount}</Text> : null}
-                      {amount ? ` ${words}` : words}
+                    <Text style={[styles.words, { color: at === 2 ? colors.soft : colors.text }]}>
+                      {parts.map((part, index) =>
+                        typeof part === "string" ? (
+                          part
+                        ) : (
+                          <Text key={index} style={styles.bold}>
+                            {part.bold}
+                          </Text>
+                        ),
+                      )}
                     </Text>
                   </View>
                 ) : null,

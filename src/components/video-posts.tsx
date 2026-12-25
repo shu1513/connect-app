@@ -8,15 +8,27 @@ import { BlockSure } from "./block-sure";
 import { HostPhoto } from "./host-photo";
 import { PostTime } from "./post-time";
 import { firstWords } from "@/lib/posts/text-rules";
+import { APP_NAME } from "@/lib/home/app-name";
+import { FEED_WORDS, FRIENDLY_ENGLISH, type FriendlySaid } from "@/lib/home/feed-words";
+import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { say } from "@/lib/home/say";
+import { POSTS_ENGLISH, takenDownSaid, type PostsSaid } from "@/lib/home/text-post-words";
 import { VIDEO_WORDS, type VideoWords } from "@/lib/posts/video-words";
-import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 
 /**
- * What a video's card says, in the reader's language (the area "videos"; plans/171, piece 3e): the page that draws
- * the cards hands it in. English when left out: the home feed does that until its own piece (3u) of that plan.
+ * What stands on every post's card beside a video's own words (plans/171, piece 3u): what the green dot after a
+ * host's name says (the area "host-card"), when the post was written and what the "…" is called (the area "feed",
+ * the small words), and a text post's own words (the area "posts").
  */
-export type VideoSaid = { words: Pick<VideoWords, "more" | "report" | "hide" | "showAgain" | "hiddenNote" | "play">; language: string };
+export type PostCardSaid = { available: string; friendly: FriendlySaid; menu: string; posts: PostsSaid };
+const ENGLISH_CARD: PostCardSaid = { available: HOST_CARD_WORDS.availableNow, friendly: FRIENDLY_ENGLISH, menu: FEED_WORDS.menu, posts: POSTS_ENGLISH };
+
+/**
+ * What a post's card says, in the reader's language (the area "videos"; plans/171, piece 3e; `card`: the rest of
+ * it, piece 3u): the page that draws the cards hands it in (`videoSaid`, src/lib/posts/post-said.ts). English when
+ * left out.
+ */
+export type VideoSaid = { words: Pick<VideoWords, "more" | "report" | "hide" | "showAgain" | "hiddenNote" | "play">; language: string; card?: PostCardSaid };
 const ENGLISH_SAID: VideoSaid = { words: VIDEO_WORDS, language: "en" };
 
 export type VideoPost = {
@@ -124,7 +136,7 @@ function Card({ post, own, report, host, setHidden, removeText, results, said }:
  * The top of every post, a text post or a video: her round photo, her name, and under the name when it was written
  * or published (and for a video the network). What can be done with the post (`children`, the "…") stands at the right.
  */
-function Top({ id, host, iso, network, onlyShe, children }: { /** The post's number, told to the server when her name on it is pressed in the home feed. */ id: string; host: Host; iso: string; network?: string; onlyShe: boolean; children?: ReactNode }) {
+function Top({ id, host, iso, network, onlyShe, card, children }: { /** The post's number, told to the server when her name on it is pressed in the home feed. */ id: string; host: Host; iso: string; network?: string; onlyShe: boolean; card: PostCardSaid; children?: ReactNode }) {
   // A press on her name in the home feed is told to the server (plans/161-post-results.md, R2), every press: by the
   // press itself, not by a mark in her page's address, which the website also fetches ahead of a press. The link
   // works whether or not the telling succeeds.
@@ -144,14 +156,13 @@ function Top({ id, host, iso, network, onlyShe, children }: { /** The post's num
             <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
               {host.name}
             </Link>
-            {/* plans/171, part 3: the feed's own words, moved later (piece 3u). */}
-            {host.available && <span role="img" aria-label={POST_WORDS.feedAvailable} title={POST_WORDS.feedAvailable} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
+            {host.available && <span role="img" aria-label={card.available} title={card.available} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
           </span>
         ) : (
           <span className="block font-semibold break-words">{host.name}</span>
         )}
         <span className="block text-sm text-stone-600">
-          <PostTime iso={iso} />
+          <PostTime iso={iso} said={card.friendly} />
           {/* In a narrow column the network goes onto a line of its own whole, with its dot. */}
           {network && <> <span className="whitespace-nowrap">· {network}</span></>}
         </span>
@@ -175,19 +186,21 @@ function Top({ id, host, iso, network, onlyShe, children }: { /** The post's num
  */
 export function TextCard({ post, own, report, host, removeText, said = ENGLISH_SAID }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void>; said?: VideoSaid }) {
   const notShown = post.takenDown !== null || post.waiting;
-  // plans/171, part 3: a text post's own words, moved later (piece 3u). Only "Report" is a video's word too.
+  const card = said.card ?? ENGLISH_CARD;
+  // A text post's own words (the area "posts"). Only "Report" is a video's word too.
+  const posts = card.posts.words;
   return (
     <>
-      <Top id={post.id} host={host} iso={post.publishedIso} onlyShe={notShown}>
+      <Top id={post.id} host={host} iso={post.publishedIso} onlyShe={notShown} card={card}>
         {notShown ? null : own && removeText ? (
-          <More>
+          <More label={card.menu}>
             <form action={removeText}>
               <input type="hidden" name="id" value={post.id} />
-              <BlockSure label={TEXT_WORDS.remove} className={MENU_ITEM} quote={firstWords(post.words)} sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }} />
+              <BlockSure label={posts.remove} className={MENU_ITEM} quote={firstWords(post.words)} sure={{ title: posts.removeTitle, words: posts.removeWords, yes: posts.remove, no: posts.removeNo }} />
             </form>
           </More>
         ) : report ? (
-          <More>
+          <More label={card.menu}>
             <Link href={`/report?textpost=${post.id}`} className={MENU_ITEM} data-text-report>
               {said.words.report}
             </Link>
@@ -197,17 +210,15 @@ export function TextCard({ post, own, report, host, removeText, said = ENGLISH_S
       <p className="mt-3 break-words whitespace-pre-line">{post.words}</p>
       {post.waiting ? (
         <p className="mt-3 text-sm font-medium text-stone-900" data-text-waiting>
-          {TEXT_WORDS.waiting}
+          {posts.waiting}
         </p>
       ) : (
         post.takenDown !== null && (
           <p className="mt-3 text-sm font-medium text-stone-900" data-text-taken-down>
-            <span className="break-words">
-              {TEXT_WORDS.takenDown}
-              {post.takenDown}
-            </span>
+            {/* One sentence with the founder's few words in it, which stay as they were written. */}
+            <span className="break-words">{takenDownSaid(APP_NAME, post.takenDown, card.posts)}</span>
             <br />
-            {TEXT_WORDS.onlyYou}
+            {posts.onlyYou}
           </p>
         )
       )}
@@ -222,7 +233,7 @@ export function TextCard({ post, own, report, host, removeText, said = ENGLISH_S
  * does the box that asks before "Delete" when it closes: that box stands inside the menu, so the menu must stay
  * open behind it for as long as it is on the screen.
  */
-function More({ children }: { children: ReactNode }) {
+function More({ label, children }: { /** What a screen reader calls the "…". */ label: string; children: ReactNode }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const one = menu.current;
@@ -252,7 +263,7 @@ function More({ children }: { children: ReactNode }) {
   }, []);
   return (
     <details ref={menu} name="post-more" className="relative -mt-2 -mr-2 shrink-0 self-start" data-post-more>
-      <summary aria-label={TEXT_WORDS.menu} className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 [&::-webkit-details-marker]:hidden">
+      <summary aria-label={label} className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 [&::-webkit-details-marker]:hidden">
         <svg aria-hidden viewBox="0 0 20 4" className="w-5 fill-current">
           <circle cx="2" cy="2" r="2" />
           <circle cx="10" cy="2" r="2" />
@@ -273,11 +284,12 @@ function More({ children }: { children: ReactNode }) {
 export function VideoCard({ post, own, report, host, setHidden, said = ENGLISH_SAID }: { post: VideoPost; own: boolean; report: boolean; host: Host; setHidden?: (formData: FormData) => Promise<void>; said?: VideoSaid }) {
   const [playing, setPlaying] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
+  const card = said.card ?? ENGLISH_CARD;
   return (
     <>
-      <Top id={post.id} host={host} iso={post.publishedIso} network={post.networkName} onlyShe={post.hidden}>
+      <Top id={post.id} host={host} iso={post.publishedIso} network={post.networkName} onlyShe={post.hidden} card={card}>
         {own && setHidden ? (
-          <More>
+          <More label={card.menu}>
             <form action={setHidden}>
               <input type="hidden" name="id" value={post.id} />
               <input type="hidden" name="hidden" value={post.hidden ? "0" : "1"} />
@@ -287,7 +299,7 @@ export function VideoCard({ post, own, report, host, setHidden, said = ENGLISH_S
             </form>
           </More>
         ) : report ? (
-          <More>
+          <More label={card.menu}>
             <Link href={`/report?video=${post.id}`} className={MENU_ITEM} data-video-report>
               {said.words.report}
             </Link>

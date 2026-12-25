@@ -36,17 +36,19 @@ import type { Tx } from "@/lib/payments/operations";
 import { noteHostActive } from "@/lib/profiles/last-active";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
 import { afterJudgement, AWAY, AWAY_CUSTOMERS, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
-import { awayEmail, founderEmail, MISSED_CALLS_WORDS, pauseEmail, type MissedCall } from "./words";
+import { CALLS_PAUSE_REFUSALS } from "./pause-words";
+import { awayEmail, founderEmail, pauseEmail, type MissedCall } from "./words";
 
 /**
  * A press that is refused, in words for the person who pressed.
  *
  * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
  * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
- * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
- * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ * whoever catches it (`refusalSaid`, `refuseWith`). Both of this file's are made so, from the area
+ * "calls-pause-refusals" (./pause-words.ts; piece 3r); their English message is the text it was, to the letter.
  */
 export class MissedCallsError<T extends string = string> extends Refusal<T> {}
 
@@ -450,8 +452,8 @@ export async function takeCallsAgain(input: { hostId: string; by: "host" | "admi
     if (!profile?.callsPausedAt) return { membersTold: 0, lifted: false, away: false };
     const away = profile.callsPauseReason === AWAY;
     if (by === "host") {
-      if (!away && profile.callsPauseLift !== "host") throw new MissedCallsError(MISSED_CALLS_WORDS.onlyConnect(SUPPORT_EMAIL));
-      if (!person || person.closedAt || person.pausedAt) throw new MissedCallsError(MISSED_CALLS_WORDS.accountPaused);
+      if (!away && profile.callsPauseLift !== "host") throw new MissedCallsError(CALLS_PAUSE_REFUSALS.onlyApp, { app: APP_NAME, supportEmail: SUPPORT_EMAIL });
+      if (!person || person.closedAt || person.pausedAt) throw new MissedCallsError(CALLS_PAUSE_REFUSALS.accountPaused);
     }
     const lifted = { callsPausedAt: null, callsPauseLift: null, callsPauseReason: null, callsAwayFrom: now, updatedAt: now };
     await tx.update(profiles).set(away ? lifted : { ...lifted, missedInARow: 0, callsOnTrial: by === "host", callsCountFrom: now }).where(eq(profiles.userId, hostId));

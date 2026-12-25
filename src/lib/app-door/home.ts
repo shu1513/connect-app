@@ -7,7 +7,7 @@
  * must not have can travel inside something it may: not a customer's email, not the diary choice
  * that sits in a followed host's line, not a field added to a record later.
  */
-import { WAIT_WORDS } from "@/lib/home/wait-hours";
+import { waitingRowParts } from "@/lib/home/hours-grid-words";
 import "server-only";
 import { appChoices } from "./choices";
 import { feedForApp, writeBoxFor } from "./posts";
@@ -29,10 +29,9 @@ import { cancelQuestion } from "@/lib/home/request-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { RHYTHM } from "@/lib/people/rhythm";
 import { hasShownPosts } from "@/lib/posts/results";
-import { RESULT_WORDS } from "@/lib/posts/words";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -43,14 +42,16 @@ import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, inSentences, named } from "./people";
 import { REFUND_ROW_WORDS } from "@/lib/home/refund-row";
-import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
-import { FOLLOW_UP_WORDS } from "@/lib/home/follow-up";
-import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
+import { isBellKind, type Reminder } from "@/lib/home/check-in";
+import { aboutLines, callLineSaid, hideSaid, messageLineSaid, messageToSaid, seeAllRequestsSaid } from "@/lib/home/home-host-words";
+import { dueSaid } from "@/lib/home/reminder-words";
+import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { requestGroups, requestPriceShort } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 import { cardPrice } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { followersSaid } from "@/lib/home/people-words";
 import { words } from "@/words/areas";
 
 /** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
@@ -73,7 +74,8 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
     open: call.open && !call.finished,
     finished: call.finished,
     payment: call.payment,
-    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar } } : {}),
+    // (`line`: the row's sentence about it, whole, in the asker's language: plans/171, piece 3s.)
+    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar, line: call.earned.line } } : {}),
     ...(call.moneyOpen ? { moneyOpen: true as const } : {}),
     ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents } } : {}),
     ...(call.about
@@ -88,13 +90,15 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
  * requests", the green row, the label of a followed host's week bars and the line when no call is coming (piece
  * 2c), and "Cancel request" with its question (piece 2i). The calendar's sentences are the apps' own to say (piece
  * 2d: the area "home-calendar", which they carry); this answer hands them what to say them about, and how one of
- * the person's own requests stands by name. What stays English here says why, each at its place: what only a host
- * is sent (part 3), member time and the refund row (part 4).
+ * the person's own requests stands by name. A host's own rows are said in it too (part 3, piece 3r): the box of a
+ * host who is not taking calls, the people who wait for a time, "See all 12 requests", her reminders, and the box
+ * "Follow up", a request's own rows (piece 3o), her followers (piece 3t) and "Insights" (piece 3u). What stays
+ * English here says why, each at its place: member time and the refund row (part 4).
  */
 /** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
 const reminderFor =
-  (hostId: string) =>
-  (one: Reminder): AppReminder => ({ id: one.id, day: one.day, text: one.text, people: one.people.map((who) => ({ key: contactKey(hostId, who.id), name: named(who.name, "customer").name })) });
+  (hostId: string, language: Language) =>
+  (one: Reminder): AppReminder => ({ id: one.id, day: one.day, text: one.text, people: one.people.map((who) => ({ key: contactKey(hostId, who.id), name: named(who.name, "customer", language).name })) });
 
 export async function homeFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, switches: AppSwitches, texts = false, language: Language = ENGLISH): Promise<AppHome> {
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
@@ -102,6 +106,18 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
   const home = await gatherHome(person, dayAsked, { diary: false, weeksForAvailable: !switches.availableNow, language });
   const said = words(language, "home");
+  // A host's half of Home in her language (plans/171, part 3, piece 3r): the areas "home-host" and "reminders",
+  // and the row about the people who wait for a time (the area "hours-grid"), cut once for the three ways it is sent.
+  const hostSaid = words(language, "home-host");
+  const remindSaid = reminderSaidIn(language);
+  const waitingParts = home.waitingCount > 0 ? waitingRowParts(words(language, "hours-grid"), home.waitingCount, language).flatMap((part) => (typeof part === "string" || "bold" in part ? [part] : [])) : null;
+  const waitingSaid = waitingParts ? waitingParts.map((part) => (typeof part === "string" ? part : part.bold)).join("") : null;
+  const waitingBold = waitingParts?.flatMap((part) => (typeof part === "string" ? [] : [part.bold]))[0] ?? null;
+  // One person on the box "Follow up": the line under the name, and what a screen reader hears, whole and in the two parts an older app puts together.
+  const followPerson = (one: { customerId: string; name: string; photoId: string | null }, kind: "first" | "last", day: string) => {
+    const shown = named(one.name, "customer", language);
+    return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: callLineSaid(hostSaid, kind, day, home.today, language), says: messageToSaid(hostSaid, shown.inWords, language), hide: hideSaid(hostSaid, shown.inWords, language), label: messageLineSaid(hostSaid, kind, shown.inWords, day, home.today, language) };
+  };
   // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
   // order is the website's own, from the one function that groups them (plans/69, choice E).
   const times = byTime(home.toAnswer);
@@ -135,10 +151,10 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
   // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
-  const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off") : null;
+  const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off", language) : null;
   // The lines about visits to her page are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing
   // while the founder's switch for counting is off, and no members named while memberships are off for the apps.
-  const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null;
+  const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }, insightsSaid(language)) : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
@@ -151,16 +167,19 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
           visits,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
-          followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
+          // (Her followers' own word, the area "people", in the asker's language.)
+          followers: home.followerCount > 0 ? followersSaid(words(language, "people"), home.followerCount, language) : null,
           // "4 people are waiting for a time with you", the way to her hours (plans/149, part 3): nothing while nobody waits.
-          waiting: home.waitingCount > 0 ? WAIT_WORDS.waiting(home.waitingCount) : null,
-          // How that sentence begins, for the app's row to draw in bold (the founder's chosen look, 24 December 2026).
-          waitingLead: home.waitingCount > 0 ? WAIT_WORDS.waitingPeople(home.waitingCount) : null,
+          waiting: waitingSaid,
+          // How that sentence begins, for the row of an app from before `waitingParts` to draw in bold (the founder's chosen
+          // look, 24 December 2026); nothing where a language does not begin the sentence with the count.
+          waitingLead: waitingSaid !== null && waitingBold !== null && waitingSaid.startsWith(waitingBold) ? waitingBold : null,
+          waitingParts,
           callsPause,
           // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers, a post people can see,
           // or lines about visits (they stand on "Insights" and nowhere else). Like that line, not for someone whose only
           // hosting matter is the box about missed calls.
-          insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? RESULT_WORDS.title : null,
+          insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? words(language, "insights").title : null,
         }
       : null,
     calls: home.listed.map((call) => callFor(call, bothSides(home.listed), person.id)),
@@ -172,7 +191,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // Drawn for whoever has something on it, as on the website: also a request of her own, a dated note or a kept time alone (choice F2).
       shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.hasReminders || home.keptTimes.length > 0,
       // Her reminders of the days around the day in view (plans/159, part 3), and whether she can make one here: a host.
-      reminders: home.reminders.map(reminderFor(person.id)),
+      reminders: home.reminders.map(reminderFor(person.id, language)),
       remind: home.ownProfile !== null,
       day: home.day,
       asks: home.asks.map((ask) => ({ startsAt: ask.startsAt, endsAt: ask.endsAt, count: ask.count })),
@@ -256,7 +275,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // time" (plans/143, rule B); and the way to the whole list when there are more times than these.
       groups: await requestGroups(person.id, listed, aboutListed, language),
       // Only when there are more than are shown (21 December 2026: less to read); an app draws no link for an empty label.
-      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : "",
+      all: times.length > HOME.requestTimesShown ? seeAllRequestsSaid(hostSaid, home.toAnswer.length, language) : "",
       // What an app built before plans/143 draws: the same requests, with no buttons.
       shown: listed
         .flatMap(([, rows]) => rows)
@@ -305,8 +324,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     // "New from my hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
     // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
-    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts),
-    ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle) : null } : {}),
+    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts, language),
+    ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle, language) : null } : {}),
     suggested: home.suggested
       ? {
           day: home.suggested.day,
@@ -333,42 +352,37 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // "Check in with Sam" (plans/158-check-in.md, part 2): her reminders whose day has come, each with the person's
     // mark. Only the bell's kind, one person and no words: that is what an app of before plan 159 knows a reminder as.
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
-    reminders: home.checkIns.map(reminderFor(person.id)),
+    reminders: home.checkIns.map(reminderFor(person.id, language)),
     // "Sam asked for a refund" (the founder, 24 December 2026): the refund requests she can answer right now, as on
     // the website's home page. A name that may not be shown is "This customer", as everywhere in the apps.
+    // plans/171, part 4.
     refundRequests: home.refundRows.map((row) => {
       const who = named(row.name, "customer");
       return { callId: row.callId, lead: inSentences(REFUND_ROW_WORDS.lead(who.inWords), who), callAt: row.startsAt, call: REFUND_ROW_WORDS.call, answerBy: row.answerBy ? { words: REFUND_ROW_WORDS.answerBy, at: row.answerBy } : null };
     }),
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
     nowForYou: switches.availableNow ? home.nowForYou.map((host) => ({ name: host.name, handle: host.handle, photoId: home.photos.get(host.hostId) ?? null, words: say(said.availableNow, { name: host.name }, language), ...(host.canHide ? { hide: say(said.hideAvailableNow, { name: host.name }, language) } : {}) })) : [],
-    checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),
+    checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: dueSaid(remindSaid, [named(one.people[0].name, "customer", language).inWords]), done: remindSaid.done })),
     // "Follow up" (plans/168-follow-up.md): each person by their mark. Only while the apps' messages are on: a touch
     // opens the conversation.
     followUp:
       switches.messages && home.followUps.length > 0
         ? {
-            title: FOLLOW_UP_WORDS.title,
-            button: FOLLOW_UP_WORDS.button,
-            people: home.followUps.map((one) => {
-              const shown = named(one.name, "customer");
-              return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: FOLLOW_UP_WORDS.first(one.callDay, home.today), says: FOLLOW_UP_WORDS.message(shown.inWords), hide: FOLLOW_UP_WORDS.hide(shown.inWords) };
-            }),
+            title: hostSaid.followUp,
+            button: hostSaid.message,
+            people: home.followUps.map((one) => followPerson(one, "first", one.callDay)),
           }
         : null,
     // The two as one box for an app that knows it (the founder, 23 December 2026): the title and what the "i" says.
-    followUpRow: switches.messages && home.followUps.length + home.lately.length > 0 ? { title: FOLLOW_UP_WORDS.title, about: { label: FOLLOW_UP_WORDS.aboutLabel, lead: FOLLOW_UP_WORDS.aboutLead, lines: FOLLOW_UP_WORDS.about(RHYTHM.fallbackDays) } } : null,
+    followUpRow: switches.messages && home.followUps.length + home.lately.length > 0 ? { title: hostSaid.followUp, about: { label: hostSaid.aboutLabel, lead: hostSaid.aboutLead, lines: aboutLines(hostSaid, RHYTHM.fallbackDays, language) } } : null,
     // "Haven't called lately" (plans/158-check-in.md, part 4): each person by their mark. Only while the apps'
     // messages are on: a touch opens the conversation.
     lately:
       switches.messages && home.lately.length > 0
         ? {
-            title: NOT_LATELY_WORDS.title,
-            button: NOT_LATELY_WORDS.button,
-            people: home.lately.map((one) => {
-              const shown = named(one.name, "customer");
-              return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: NOT_LATELY_WORDS.last(one.lastDay, home.today), says: NOT_LATELY_WORDS.message(shown.inWords), hide: NOT_LATELY_WORDS.hide(shown.inWords) };
-            }),
+            title: hostSaid.lately,
+            button: hostSaid.message,
+            people: home.lately.map((one) => followPerson(one, "last", one.lastDay)),
           }
         : null,
     takeCalls: home.soonest.length === 0,

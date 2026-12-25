@@ -10,8 +10,10 @@ import { CallNotes, NotePage } from "@/components/note-page";
 import { SitePage } from "@/components/site-page";
 import { WeTalkedLines } from "@/components/we-talked";
 import { WriteTo } from "@/components/write-to";
-import { ENGLISH } from "@/lib/home/languages";
-import { paidWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { paidSaid } from "@/lib/home/people-words";
+import { notesWithSaid } from "@/lib/home/person-words";
+import { personPage, photosTogether } from "@/lib/home/we-talked";
+import { viewerLanguage } from "@/lib/language";
 import { invitingFor } from "@/lib/membership/access";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
@@ -19,15 +21,17 @@ import { readNotice, withNotice } from "@/lib/notice";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { notesWith } from "@/lib/people/call-notes";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
-import { NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { paidTo } from "@/lib/people/paid";
-import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
+import { membershipStanding } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/profiles/photo";
 import { conversationsOn } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import { Membership } from "../membership";
 
-export const metadata: Metadata = { title: CONTACTS_WORDS.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "app").contacts };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +45,12 @@ export const dynamic = "force-dynamic";
  * for, by the very reading that list is made from (a closed account and a block either way are left out there).
  * Any other address answers "not found", whoever asks. It is not a profile: the person fills nothing in, and
  * never sees it.
+ *
+ * In the reader's language (plans/171, part 3, piece 3t): the areas "people", "we-talked" and "person", and her
+ * notes' own words (the area "notes"), which the parts that run in the browser were handed by the frame around all
+ * pages. A person's name is never translated. The bell says her reminders' words (the area "reminders") and the box
+ * "Invite Sam" its own (the area "invite"), each in her language. Still English: "Message", her membership and what
+ * its steps answer (part 4).
  */
 export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const { id } = await props.params;
@@ -56,6 +66,10 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
     notFound();
   }
   const here = personPage(contact.userId);
+  const language = await viewerLanguage();
+  const said = words(language, "people");
+  const notesTitle = notesWithSaid(words(language, "person"), contact.name, language);
+  // plans/171, part 4. What a step about her membership answered: English until then.
   const notice = readNotice(here, params);
   // Where this person stands with her membership, and whether she can invite them. Only her own.
   const inviting = await invitingFor(user.id);
@@ -93,7 +107,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/contacts" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {CONTACTS_WORDS.backToList}
+          {said.backToList}
         </Link>
       </p>
       <div className="mt-2 text-sm" data-person={contact.userId}>
@@ -117,11 +131,12 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         {contact.hostHandle && (
           <p className="mt-2">
             <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-              {CONTACTS_WORDS.theirPage}
+              {said.theirPage}
             </Link>
           </p>
         )}
         {/* "Message" and the bell of "Remind me to check in" (plans/158). */}
+        {/* The bell says her reminders' words in her language. plans/171, part 4: "Message". */}
         <MessageAndBell key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} checkIn={checkIns.get(contact.userId) ?? null}>
           {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back={here} short />}
         </MessageAndBell>
@@ -130,14 +145,14 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
             {notice}
           </p>
         )}
+        {/* plans/171, part 4. */}
         <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} />
         <div className="mt-4">
-          {/* plans/171, part 3: a host's screen, moved later. */}
-          <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={WE_TALKED_WORDS} language={ENGLISH} />
+          <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
           {/* "Sam paid $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
           {paidCents > 0 && (
             <p className="opacity-70" data-paid={paidCents}>
-              {paidWords(contact.name, paidCents)}
+              {paidSaid(said, contact.name, paidCents, language)}
             </p>
           )}
         </div>
@@ -145,8 +160,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
           // Her notes, open: the lasting note on top (rule 10), then their calls, the newest first, each with the day,
           // what they wrote when they asked for it, and her note for it (rules 11 and 13). No length of a call (the
           // founder, 22 December 2026).
-          <section className="mt-6" aria-label={NOTE_PAGE_WORDS.about(contact.name)} data-person-notes>
-            <h2 className="text-base font-semibold">{NOTE_PAGE_WORDS.about(contact.name)}</h2>
+          <section className="mt-6" aria-label={notesTitle} data-person-notes>
+            <h2 className="text-base font-semibold">{notesTitle}</h2>
             <NotePage key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={notes.lasting} max={NOTE_MAX} />
             <CallNotes key={`${user.id} calls`} hostId={user.id} customerId={contact.userId} name={contact.name} max={NOTE_MAX} calls={notes.calls} />
           </section>

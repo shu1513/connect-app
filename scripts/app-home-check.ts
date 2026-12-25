@@ -421,7 +421,7 @@ async function main() {
       // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,insights,page,shareUrl,visits,waiting,waitingLead", JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,insights,page,shareUrl,visits,waiting,waitingLead,waitingParts", JSON.stringify(body?.hosting));
       // "1 person is waiting for a time with you" (plans/162, "The row on her Home"): the sentence, and how it begins for the row's bold; nothing of either while nobody waits (Astra, 24 December 2026).
       check("nobody waits for a time with her: no sentence, and nothing to draw in bold", body?.hosting?.waiting === null && body.hosting.waitingLead === null, JSON.stringify(body?.hosting));
       {
@@ -1089,7 +1089,13 @@ async function main() {
     console.log("\n12. A host's dated notes and kept times, in the app (plans/69, part 6)");
     {
       const { writeDatedNote } = await import("../src/lib/people/dated-notes");
-      const { DATED_NOTE_WORDS } = await import("../src/lib/people/note-rules");
+      // The words of the small form and of its two steps, in English, as this check signs in: the area "dated-notes",
+      // with "Day" from the area "hours" and "Remove" from the area "cards" (plans/171, piece 3s).
+      const { DATED_NOTES_WORDS } = await import("../src/lib/people/dated-note-words");
+      const { HOURS_WORDS } = await import("../src/lib/home/hours-words");
+      const { CARDS_WORDS } = await import("../src/lib/home/cards-words");
+      const { say } = await import("../src/lib/home/say");
+      const DATED_NOTE_WORDS = { ...DATED_NOTES_WORDS, day: HOURS_WORDS.day, remove: CARDS_WORDS.remove, text: (name: string) => say(DATED_NOTES_WORDS.text, { name }, "en") };
       const { NoteError } = await import("../src/lib/people/contacts");
       const { phoneProbe } = await import("./phone-probe");
       const nora = await asHost(await newPerson("nora"), "nora", `Nora Notes ${RUN}`);
@@ -1207,7 +1213,7 @@ async function main() {
           await writeDatedNote({ hostId: nora.id, customerId: sam.id, day, text, now: new Date() });
           return "(the website saved it)";
         } catch (error) {
-          return error instanceof NoteError ? `${error.message} ${DATED_NOTE_WORDS.notSaved}` : "(another error)";
+          return error instanceof NoteError ? say(DATED_NOTES_WORDS.notSaved, { refusal: error.message }, "en") : "(another error)";
         }
       };
       const refused: string[] = [];

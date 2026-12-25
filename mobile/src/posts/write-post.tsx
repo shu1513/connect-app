@@ -3,14 +3,12 @@ import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppPostDone, AppWriteBox } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
+import { useLanguage, useWords } from "@/lib/language";
 import { postCount } from "@/lib/post-rules";
 import { IdNeeded } from "@/requests/id-needed";
 import { Button, Notice, TextLink, useKeepInSight, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
-
-/** Said when "Post" got no answer: her words stay in the line, and whether it was posted is not known. */
-const NOT_KNOWN = "We could not confirm that. Your words are still here. Look at your page before you post again.";
 
 /**
  * Where a host writes a post, on her own page and on Home (plans/144-text-posts-by-hosts.md, part 4), as on the
@@ -28,7 +26,11 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
   const sending = useRef(false);
   const [said, setSaid] = useState<{ words: string; done: boolean } | null>(null);
   const closed = box.closed !== null || box.idNeeded !== null;
-  const count = postCount(words, box);
+  // The app's own sentences about her post, in her language: the count beside "Post", and what is said when "Post"
+  // got no answer (her words stay in the line, and whether it was posted is not known).
+  const posts = useWords("posts");
+  const language = useLanguage();
+  const count = postCount(words, box, { words: posts, language });
   // While she types, "Post", the count and what is said under them stay above the keyboard.
   const whole = useRef<ComponentRef<typeof View>>(null);
   const [typing, setTyping] = useState(false);
@@ -48,8 +50,8 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
       setPosted((count) => count + 1);
       setSaid({ words: answer.data.said, done: true });
       await onPosted?.();
-    } else if (answer.ok) setSaid({ words: NOT_KNOWN, done: false });
-    else setSaid({ words: answer.code === "unreachable" ? NOT_KNOWN : answer.message, done: false });
+    } else if (answer.ok) setSaid({ words: posts.notKnown, done: false });
+    else setSaid({ words: answer.code === "unreachable" ? posts.notKnown : answer.message, done: false });
     sending.current = false;
     setBusy(false);
   }

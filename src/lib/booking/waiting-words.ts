@@ -5,8 +5,8 @@
  * Her list of requests, its door and the apps read the areas themselves, in the reader's language
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3o): "host-requests"
  * (src/lib/home/host-requests-words.ts), "host-request-terms" (./host-request-terms.ts) and "invite-refusals"
- * (./invite-refusals.ts). What is left here is read by the screens of other pieces of part 3 that are not moved yet
- * (her people and her followers, her notes on a call's page and after a call) and by the check scripts. Never listed as an area: it holds functions. Every text in it is the sentence of its area,
+ * (./invite-refusals.ts). So do her people, her followers and her notes. What is left here is read by the check
+ * scripts and the tests only. Never listed as an area: it holds functions. Every text in it is the sentence of its area,
  * said in English, so the two can never differ.
  */
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";

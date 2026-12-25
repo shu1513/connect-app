@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { fromWords } from "@/lib/payments/earnings-words";
-import { nameJoin } from "./check-in";
 import { HOURS_WORDS, hoursAddedSaid } from "./hours-words";
 import { LIST_WORDS, listParts, listSaid } from "./list-words";
 
 const NAMES = ["Sam", "Priya", "Leo", "Ana", "Jo", "Mei", "Tom", "Ida"];
+
+// `nameJoin` as it stood in ./check-in.ts until plans/171, part 3, piece 3r, word for word: what stood before a name
+// in a list of names. The two screens that drew names with it draw them with `listParts` now.
+const nameJoin = (index: number, count: number): string => (index === 0 ? "" : index === count - 1 ? " and " : ", ");
 
 describe('several names in a row: "A, B and C" (plans/171, part 3, piece 3a)', () => {
   it("English is what `namesInWords` wrote by hand, for none, one, two, three and many", () => {

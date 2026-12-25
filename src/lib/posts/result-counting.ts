@@ -15,6 +15,7 @@ import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { followerCountOf } from "@/lib/follows/followers";
 import { switches } from "@/lib/safety/switches";
+import { INSIGHTS_ENGLISH, type InsightsSaid } from "@/lib/home/insights-words";
 import { COUNTING, countedSince, resultLine, type PostNumbers } from "./result-rules";
 import { isPostId } from "./rules";
 import { feedPostsAmong } from "./views";
@@ -81,14 +82,14 @@ export async function resultNumbersOf(hostId: string, ids: readonly string[]): P
  * The lines under a host's own posts, by the post's number: "320 views · 32 opened your page (10%) · 3 requests".
  * Only ever asked for the host herself. Empty while the founder's switch is off, and for a host with fewer than 5
  * followers (R8): with so few, "1 opened your page" would tell her who it was. A post whose numbers are all zero
- * has no line (R12).
+ * has no line (R12). `said`: the area "insights" in the reader's language (English when left out).
  */
-export async function resultLinesOf(hostId: string, ids: readonly string[]): Promise<Map<string, string>> {
+export async function resultLinesOf(hostId: string, ids: readonly string[], said: InsightsSaid = INSIGHTS_ENGLISH): Promise<Map<string, string>> {
   const asked = [...new Set(ids)].filter(isPostId);
   const lines = new Map<string, string>();
   if (asked.length === 0 || !(await countedFor(hostId))) return lines;
   for (const [id, numbers] of await resultNumbersOf(hostId, asked)) {
-    const line = resultLine(numbers);
+    const line = resultLine(numbers, said);
     if (line) lines.set(id, line);
   }
   return lines;

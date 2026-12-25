@@ -3,12 +3,10 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { AppHostingDone, AppVideos } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
+import { useWords } from "@/lib/language";
 import { Button, Card, Heading, Notice, TextLink, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { VideoCard } from "./video-card";
-
-/** Said when the press of "Hide" or "Show again" got no answer that can be read. */
-const NOT_KNOWN = "We could not confirm that. Pull down to see how things stand.";
 
 /**
  * "New from Anna" on a host's page (plans/103-new-videos-as-posts.md, part 3): her newest videos, the first few and
@@ -17,6 +15,8 @@ const NOT_KNOWN = "We could not confirm that. Pull down to see how things stand.
  */
 export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A video was hidden or shown again: the page is read again. */ onChanged: () => Promise<void> | void }) {
   const colors = useColors();
+  /** Said when the press of "Hide" or "Show again" got no answer that can be read. */
+  const notKnown = useWords("feed").notKnown;
   const [all, setAll] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   // The player stops when another screen comes over this one (the report screen): a covered player would go on sounding.
@@ -32,7 +32,7 @@ export function HostVideos({ videos, onChanged }: { videos: AppVideos; /** A vid
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/posts/${id}/hidden`, { body: { hidden } });
     // An answer that never came, or cannot be read, is "not known": the step may have been done. A refusal is the server's own sentence.
-    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : notKnown) : answer.code === "unreachable" ? notKnown : answer.message;
     await onChanged();
     setSaid({ id, words });
     setBusy(null);

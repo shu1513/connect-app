@@ -19,12 +19,14 @@ import { recordAdminAction } from "@/lib/safety/audit";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/identity";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { FEED, HOST_PAGE, isPostId, type After } from "./rules";
 import { hasWebAddress, lengthOf, readNote, readWords, TEXT_POST_PLACE, TEXT_POSTS, type WriteRefusal } from "./text-rules";
-import { TEXT_WORDS } from "./words";
+import { words as wordsOf } from "@/words/areas";
 
 const posts = schema.textPosts;
 const profiles = schema.hostProfiles;
@@ -76,27 +78,35 @@ export async function writeTextPost(userId: string, typed: string, now: Date = n
   });
 }
 
-/** The sentence she reads when a post was not posted. Her words stay in the box. */
-export function writeRefusedWords(refused: { why: WriteRefusal; length: number }): string {
+/**
+ * The sentence she reads when a post was not posted, in her language (English when left out). Her words stay in
+ * the box. Without the ID check it is the line that stands under a form that is greyed out, which the identity
+ * check's own area says ("id-check").
+ */
+export function writeRefusedWords(refused: { why: WriteRefusal; length: number }, language: Language = ENGLISH): string {
+  const said = wordsOf(language, "posts-refusals");
   switch (refused.why) {
     case "nothing":
-      return TEXT_WORDS.nothing;
+      return said.nothing;
     case "too_long":
-      return TEXT_WORDS.tooLong(TEXT_POSTS.wordsMax, refused.length);
+      return say(said.tooLong, { max: TEXT_POSTS.wordsMax, has: refused.length }, language);
     case "web_address":
-      return TEXT_WORDS.webAddress;
+      return said.webAddress;
     case "word":
-      return TEXT_WORDS.notAllowed;
+      return say(said.notAllowed, { app: APP_NAME }, language);
     case "too_many":
-      return TEXT_WORDS.tooMany(TEXT_POSTS.most, TEXT_POSTS.withinHours);
+      return say(said.tooMany, { most: TEXT_POSTS.most, hours: TEXT_POSTS.withinHours }, language);
     case "stopped":
-      return `${TEXT_WORDS.stopped} ${SUPPORT_EMAIL}`;
+      return stoppedSaid(language);
     case "id":
-      return HOST_ID_WORDS.toUse;
+      return wordsOf(language, "id-check").needed.toUse;
     case "not_now":
-      return TEXT_WORDS.notNow;
+      return said.notNow;
   }
 }
+
+/** "You cannot post at the moment, because two of your posts were removed. …", with the address she can write to: also the line in the place of her writing line. */
+export const stoppedSaid = (language: Language = ENGLISH): string => say(wordsOf(language, "posts-refusals").stopped, { supportEmail: SUPPORT_EMAIL }, language);
 
 /**
  * "Delete" under one of her own posts. Only her own post, and only one that is shown: a post that three reports

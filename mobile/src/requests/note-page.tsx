@@ -2,19 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useCallback, useEffect, useRef, useState, type ElementRef } from "react";
 import { AppState, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppCallNote, AppNoteSaved } from "../../../src/lib/app-door/types";
-import { NOTE_PAGE_WORDS, noteDayLine, noteToSave, tidyNote, withDayLine } from "../../../src/lib/home/note-page";
-import { ENGLISH } from "../../../src/lib/home/languages";
-import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords } from "../../../src/lib/home/we-talked";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
-import { useWords } from "@/lib/language";
+import { noteDayLine, noteToSave, tidyNote, withDayLine } from "../../../src/lib/home/note-page";
+import { earlierCallsSaid, leftSaid } from "../../../src/lib/home/notes-words";
+import { say } from "../../../src/lib/home/say";
+import { CALL_NOTES_OPEN, callDayWords } from "../../../src/lib/home/we-talked";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { isNoteSaved } from "@/lib/book-rules";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { Button, Notice, TextLink, useKeepInSight } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
-
-// plans/171, part 3: a host's screen, moved later.
-/** Her notes are a host's own screen: a call's day is written in English, in the phone's own time zone. */
-const HOST_READS = { language: ENGLISH };
 
 /** How long after the last key a change is saved. */
 const WAIT_MS = 800;
@@ -48,6 +45,12 @@ type Note = { title: string; text: string | null; max: number };
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the
  * screen after a call: "My note on this call", and over her lasting note "My notes with Sam").
+ *
+ * Its own words are in the app's language (plans/171, piece 3t: the area "notes"), and a call's day is written the
+ * phone's own way of that language, in the phone's own time zone. What she types, and the date line the page writes
+ * into a note, stay the letters they are: what stands in the box is what is saved.
+ * "Show the note as it is stored now" is the word of "Requests for calls" (the area "host-requests"), which wrote
+ * it first.
  */
 export function NotePage({
   path,
@@ -73,7 +76,7 @@ export function NotePage({
   onStored?: (hasNote: boolean) => void;
 }) {
   const colors = useColors();
-  // The one sentence here that is the words of "Requests for calls" (plans/171, part 3, piece 3o); the page's own are moved later, as the mark above says.
+  // The one sentence here that is the words of "Requests for calls" (the area "host-requests").
   const showStored = useWords("host-requests").noteShowStored;
   const [value, setValue] = useState(note.text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(note.text ? "saved" : "");
@@ -81,6 +84,12 @@ export function NotePage({
   /** A refusal about the note: nothing more is sent until she takes the stored note in. */
   const [refused, setRefused] = useState(false);
   const [focused, setFocused] = useState(false);
+  const said = useWords("notes");
+  const savingSaid = useWords("sign-in").saving;
+  const language = useLanguage();
+  const locale = useDateLocale();
+  /** The sentence a save reads later, as it is now. */
+  const kept = said.kept;
   const field = useRef<ElementRef<typeof TextInput>>(null);
   /** The whole page: while she types it stays above the keyboard, also as it grows (found on the iPhone walk of plans/164, part 4: the line she typed in was behind the keyboard). */
   const whole = useRef<ElementRef<typeof View>>(null);
@@ -136,7 +145,7 @@ export function NotePage({
       setStatus("");
       if (answer.ok || answer.code === "unreachable") {
         // No answer that can be read: what she typed stays, and the next change tries again.
-        setProblem(`${UNREACHABLE} ${NOTE_PAGE_WORDS.kept}`);
+        setProblem(`${unreachable()} ${kept}`);
         told.current.onUnsent?.();
         break;
       }
@@ -148,7 +157,7 @@ export function NotePage({
       break;
     }
     saving.current = false;
-  }, [path, step]);
+  }, [path, step, kept]);
 
   function typed(next: string) {
     // The date line is the page's own only while it stands there as written (see the website's page).
@@ -247,9 +256,9 @@ export function NotePage({
       ]}
     >
       <View style={styles.top}>
-        <Text style={[styles.small, styles.topWords, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date(), HOST_READS) : NOTE_PAGE_WORDS.label)}</Text>
+        <Text style={[styles.small, styles.topWords, { color: colors.soft }]}>{heading ?? (call ? callDayWords(new Date(call.at), new Date(), { language, locale }) : said.label)}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.soft }]}>
-          {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
+          {status === "saving" ? savingSaid : status === "saved" ? said.saved : ""}
         </Text>
       </View>
       {/* What the customer typed when asking for this call (rule 13): their words, not hers, so in quotation marks and grey. */}
@@ -273,7 +282,7 @@ export function NotePage({
           scrollEnabled={false}
           maxLength={note.max}
           value={value}
-          placeholder={call ? NOTE_PAGE_WORDS.add : NOTE_PAGE_WORDS.empty}
+          placeholder={call ? said.add : said.empty}
           placeholderTextColor={colors.soft}
           onChangeText={typed}
           onFocus={entered}
@@ -286,17 +295,17 @@ export function NotePage({
       {!focused && value.trim() !== "" && !refused ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={NOTE_PAGE_WORDS.add}
+          accessibilityLabel={said.add}
           onPress={() => {
             toEnd.current = true;
             field.current?.focus();
           }}
           style={styles.add}
         >
-          <Text style={[styles.addWords, { color: colors.soft }]}>{NOTE_PAGE_WORDS.add}</Text>
+          <Text style={[styles.addWords, { color: colors.soft }]}>{said.add}</Text>
         </Pressable>
       ) : null}
-      {room <= SAY_ROOM_LEFT_FROM ? <Text style={[styles.small, { color: colors.soft }]}>{NOTE_PAGE_WORDS.left(Math.max(0, room))}</Text> : null}
+      {room <= SAY_ROOM_LEFT_FROM ? <Text style={[styles.small, { color: colors.soft }]}>{leftSaid(said, Math.max(0, room), language)}</Text> : null}
       {problem ? <Notice>{problem}</Notice> : null}
       {refused ? <Button label={showStored} kind="plain" onPress={takeStored} /> : null}
     </View>
@@ -321,6 +330,10 @@ export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] 
 
 export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes with Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
   const colors = useColors();
+  const said = useWords("notes");
+  const language = useLanguage();
+  const locale = useDateLocale();
+  const dayOf = (at: string) => callDayWords(new Date(at), new Date(), { language, locale });
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [made, setMade] = useState(false);
   /** A note among the earlier calls that was refused, or holds words not yet sent: they are opened, so she sees it. */
@@ -334,7 +347,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
         key={call.id}
         path={`/api/app/calls/${call.id}`}
         step="call-note"
-        note={{ title: `${title}, ${callDayWords(new Date(call.at), new Date(), HOST_READS)}`, text: call.text, max }}
+        note={{ title: say(said.callNote, { title, day: dayOf(call.at) }, language), text: call.text, max }}
         call={{ at: call.at, words: call.words }}
         shut={shut}
         onRefused={(answer) => {
@@ -348,7 +361,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
       />
     ) : (
       <Text key={call.id} style={[styles.small, styles.dayOnly, { color: colors.soft }]}>
-        {callDayWords(new Date(call.at), new Date(), HOST_READS)}
+        {dayOf(call.at)}
       </Text>
     );
   const earlier = calls.slice(open);
@@ -357,7 +370,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
       {calls.slice(0, open).map((call) => entry(call, false, false))}
       {earlier.length > 0 ? (
         <TextLink
-          label={`${earlierOpen ? "▾" : "▸"} ${earlierCallsWords(earlier.length)}`}
+          label={`${earlierOpen ? "▾" : "▸"} ${earlierCallsSaid(said, earlier.length, language)}`}
           onPress={() => {
             setMade(true);
             setEarlierOpen(!earlierOpen);

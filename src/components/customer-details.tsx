@@ -1,11 +1,12 @@
-import Link from "next/link";
+"use client";
+
+import { PersonPageLink } from "@/components/person-page-link";
 import { AboutCustomer } from "@/components/about-customer";
 import { AddNote, LatestNote } from "@/components/latest-note";
+import { useNotesSaid } from "@/components/notes-said";
 import { WeTalkedLines } from "@/components/we-talked";
-import { HOST_REQUESTS_WORDS, type HostRequestsWords } from "@/lib/home/host-requests-words";
 import { type CustomerDetails } from "@/lib/home/rules";
-import { ENGLISH } from "@/lib/home/languages";
-import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { photosTogether } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
@@ -27,11 +28,13 @@ import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/ho
  * It draws what it is given and decides nothing: the server makes these details for the host of
  * the call only (src/lib/home/customer-details.ts), and a call without them draws nothing here.
  *
- * `said`: "ID confirmed", "My member" and "First call with me" as the page says them to its reader (the area
- * "host-requests", which wrote them first; plans/171, part 3, piece 3o).
+ * In the reader's language, on the home page and in her calendar alike: "ID confirmed", "My member" and "First call
+ * with me" are the words of "Requests for calls" (the area "host-requests", which wrote them first), and like the
+ * lines under them they come from the frame around all pages (`useNotesSaid`), so no page that draws this can
+ * forget to hand them in.
  */
-// plans/171, part 3: the pages that draw this (the home page and the box of one call on her calendar) hand `said` in with their own pieces (3r and 3s); until then it is English.
-export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false, noteOpen = false, said = HOST_REQUESTS_WORDS }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean; noteOpen?: boolean; said?: Pick<HostRequestsWords, "idConfirmed" | "myMember" | "firstCall"> }) {
+export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false, noteOpen = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean; noteOpen?: boolean }) {
+  const said = useNotesSaid().about;
   const first = about.callsBefore <= 0;
   const together = photosTogether(about.callsBefore, about.ownPhotoId, photoId);
   return (
@@ -57,20 +60,14 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
       )}
       {!first && (
         <div className="mt-1" data-customer-before={about.callsBefore}>
-          {/* plans/171, part 3: a host's screen, moved later. */}
-          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />
+          {/* In the page's language, like her note and "Sam's page" below (plans/171, piece 3t): these parts take their sentences from the frame around all pages. */}
+          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} />
         </div>
       )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}
       {about.latestNote && (noteOpen ? <LatestNote key={callId} name={name} note={about.latestNote} /> : <AboutCustomer key={callId} name={name} text={about.latestNote.text} callAt={about.latestNote.callAt} folded />)}
       {noteOpen && !about.latestNote && about.personId && <AddNote personId={about.personId} />}
-      {page && about.personId && (
-        <p>
-          <Link href={personPage(about.personId)} className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={about.personId}>
-            {pageWords(name)}
-          </Link>
-        </p>
-      )}
+      {page && about.personId && <PersonPageLink personId={about.personId} name={name} />}
     </div>
   );
 }

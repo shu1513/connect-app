@@ -52,12 +52,11 @@ describe("the list of people, as the website and the app both say it", () => {
   });
 
   it("the website's own files read these sentences from here", () => {
-    // The list, the page about one person and that page's membership lines (plans/164-we-talked.md).
+    // The list and the page about one person say their own in the reader's language since plans/171, piece 3t (the
+    // area "people": src/lib/home/people-words.test.ts). What is left here is what a host reads about managing a
+    // membership from that page, which is part 4.
     const contacts = readFileSync("src/app/contacts/page.tsx", "utf8");
-    for (const key of ["title", "none", "theirPage"]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(contacts).toContain("standingWord(membershipStanding(");
-    const person = readFileSync("src/app/contacts/[id]/page.tsx", "utf8");
-    for (const key of ["theirPage", "backToList"]) expect(person, key).toContain(`CONTACTS_WORDS.${key}`);
     const membership = readFileSync("src/app/contacts/membership.tsx", "utf8");
     for (const key of ["invitedBefore", "invitedAfter", "takeBack", "joining", "member", "memberSince", "pausedMember", "invite("]) expect(membership, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(membership).toContain("membershipStanding(props.link, props.canInvite, props.now)");

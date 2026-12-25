@@ -2,13 +2,13 @@ import { router } from "expo-router";
 import { Fragment, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCheckInDue, AppReminder } from "../../../src/lib/app-door/types";
-import { CHECK_IN_WORDS, isBellKind, nameJoin } from "../../../src/lib/home/check-in";
-import { ENGLISH } from "../../../src/lib/home/languages";
-import { LIST_WORDS, listSaid } from "../../../src/lib/home/list-words";
+import { isBellKind } from "../../../src/lib/home/check-in";
+import { doneNamedSaid, dueParts, dueSaid, namesParts } from "../../../src/lib/home/reminder-words";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { TextLink } from "@/ui/pieces";
 import { ReminderBell } from "./reminder-box";
+import { useReminderSaid } from "./reminder-said";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -21,9 +21,14 @@ import { shape, type, useColors } from "@/ui/theme";
  * "Check in with Sam and Priya". With nobody: her words alone.
  *
  * `rows`: what a server from before plan 159 sends in their place: one person each, the words made by the server.
+ *
+ * What the rows say is the area "reminders", in the language in effect (plans/171, part 3, piece 3r). "Check in
+ * with …" is one sentence, cut around its names, so a language puts the names where they belong and joins them its
+ * own way.
  */
 export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders: AppReminder[] | undefined; rows: AppCheckInDue[] | undefined; onChanged: () => void; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  const said = useReminderSaid();
   const working = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
   const shown: Row[] = reminders ? reminders.map((one) => ({ id: one.id, reminder: one })) : (rows ?? []).map((one) => ({ id: one.id, old: one }));
@@ -46,9 +51,9 @@ export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders
     <View style={styles.rows}>
       {shown.map((row) => {
         // One person and nothing else to say: the whole line is the touch.
-        const one = row.old ? { key: row.old.key, words: row.old.words } : isBellKind(row.reminder) ? { key: row.reminder.people[0].key, words: CHECK_IN_WORDS.due(row.reminder.people[0].name) } : null;
-        // plans/171, part 3: a host's screen, moved later. The names are joined by the one list helper, in English like the words before them.
-        const said = one ? one.words : row.reminder!.text || `${CHECK_IN_WORDS.dueLead} ${listSaid(LIST_WORDS, row.reminder!.people.map((who) => who.name), ENGLISH)}`;
+        const one = row.old ? { key: row.old.key, words: row.old.words } : isBellKind(row.reminder) ? { key: row.reminder.people[0].key, words: dueSaid(said, [row.reminder.people[0].name]) } : null;
+        // The row as one text, for "Done" to name: her own words where she wrote some, else "Check in with Sam and Priya".
+        const what = row.old ? row.old.words : row.reminder!.text || { names: row.reminder!.people.map((who) => who.name) };
         return (
           <View key={row.id} style={[styles.row, { backgroundColor: colors.remind, borderColor: colors.remindLine }]}>
             {/* The bell her calendar marks a reminder with (the founder, 23 December 2026). Decoration only: a screen reader passes it by. */}
@@ -64,21 +69,21 @@ export function CheckInRows({ reminders, rows, onChanged, refused }: { reminders
                 {row.reminder!.text !== "" ? <Text style={bold}>{row.reminder!.text}</Text> : null}
                 {row.reminder!.people.length > 0 ? (
                   <Text style={row.reminder!.text !== "" ? [styles.names, { color: colors.text }] : bold}>
-                    {row.reminder!.text === "" ? `${CHECK_IN_WORDS.dueLead} ` : null}
-                    {row.reminder!.people.map((who, index, all) => (
-                      <Fragment key={who.key}>
-                        {row.reminder!.text !== "" ? (index > 0 ? ", " : "") : nameJoin(index, all.length)}
-                        <Text accessibilityRole="link" style={styles.name} onPress={person(who.key)}>
-                          {who.name}
+                    {(row.reminder!.text !== "" ? namesParts(said, row.reminder!.people.length) : dueParts(said, row.reminder!.people.length)).map((part, index) =>
+                      typeof part === "string" ? (
+                        <Fragment key={index}>{part}</Fragment>
+                      ) : (
+                        <Text key={index} accessibilityRole="link" style={styles.name} onPress={person(row.reminder!.people[part].key)}>
+                          {row.reminder!.people[part].name}
                         </Text>
-                      </Fragment>
-                    ))}
+                      ),
+                    )}
                   </Text>
                 ) : null}
               </View>
             )}
             {/* One at a time: while one "Done" is on its way, no row offers it. */}
-            {busy !== null ? null : <TextLink soft label={CHECK_IN_WORDS.done} name={`${CHECK_IN_WORDS.done}: ${said}`} onPress={() => void done(row)} />}
+            {busy !== null ? null : <TextLink soft label={said.done} name={doneNamedSaid(said, what)} onPress={() => void done(row)} />}
           </View>
         );
       })}
