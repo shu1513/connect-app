@@ -85,9 +85,9 @@ export function InsightsCustomers({
                 </span>
               )}
             </span>
-            {/* Each part stays in one piece and brings its dot before it; the row is pulled left by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
+            {/* Each part stays in one piece and brings its dot before it; the row is pulled toward its start by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
             <span className="block overflow-x-clip">
-              <span className="-ml-[1em] flex flex-wrap">
+              <span className="-ms-[1em] flex flex-wrap">
                 {one.earned && (
                   <span className={part}>
                     <Sentence parts={one.earned} />

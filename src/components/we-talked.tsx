@@ -25,7 +25,7 @@ export function TwoPhotos({ ownPhotoId, photoId, name, big = false }: { ownPhoto
       <span className={ring}>
         <HostPhoto photoId={ownPhotoId} name="" small={!big} />
       </span>
-      <span className={`${ring} ${big ? "-ml-5" : "-ml-3"}`}>
+      <span className={`${ring} ${big ? "-ms-5" : "-ms-3"}`}>
         <HostPhoto photoId={photoId} name={name} small={!big} />
       </span>
     </span>

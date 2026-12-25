@@ -59,7 +59,7 @@ export function useCheckInBell({ hostId, customerId, name, checkIn }: { hostId: 
         <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" />
         <path d="M10 19a2 2 0 0 0 4 0" />
       </svg>
-      {current && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-[#c2410c]" />}
+      {current && <span className="absolute -top-0.5 -end-0.5 size-3 rounded-full border-2 border-white bg-[#c2410c]" />}
     </button>
   );
   const under = (

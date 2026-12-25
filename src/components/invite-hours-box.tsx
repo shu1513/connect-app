@@ -41,7 +41,7 @@ export function InviteHoursBox({ title, close, closeTo, children }: { title: str
         if (event.target === event.currentTarget && pressedBeside.current) event.currentTarget.close();
       }}
       // (It opens with the page, so nothing was pressed here: it stands at the top of the screen, not in the middle, and nothing is greyed out. The founder, 23 December 2026.)
-      className="mx-auto mt-4 mb-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-transparent max-sm:m-auto max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
+      className="mx-auto mt-4 mb-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-start text-base text-stone-900 shadow-2xl backdrop:bg-transparent max-sm:m-auto max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
       data-invite-hours
     >
       <div className="p-5">

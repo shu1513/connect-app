@@ -233,3 +233,33 @@ describe("the form a whole number takes, written out for the phone apps", () => 
     }
   });
 });
+
+describe("what fills a sentence written from the right (plans/171, part 6, rule 6)", () => {
+  const KEPT = "\u2068";
+  const END = "\u2069";
+
+  it("a name, a price and a time stand between the two unseen signs that keep each together", () => {
+    expect(say("مكالمة مع {name} مقابل {price}", { name: "Olive Stone (@olive)", price: "$50.00" }, "ar")).toBe(`مكالمة مع ${KEPT}Olive Stone (@olive)${END} مقابل ${KEPT}$50.00${END}`);
+  });
+
+  it("by the sentence's own letters, whatever language is named", () => {
+    expect(say("مرحبا {name}", { name: "Lena" }, "en")).toBe(`مرحبا ${KEPT}Lena${END}`);
+    expect(say("Hello, {name}", { name: "Lena" }, "ar")).toBe("Hello, Lena");
+    expect(say("Hello, {name}", { name: "نور" }, "ar")).toBe("Hello, نور");
+  });
+
+  it("a web address is handed over bare, and so is nothing", () => {
+    expect(say("افتح {link}", { link: "https://creatorblvd.com/h/olive" }, "ar")).toBe("افتح https://creatorblvd.com/h/olive");
+    expect(say("ملاحظة: {note}", { note: "" }, "ar")).toBe("ملاحظة: ");
+  });
+
+  it("a blank inside a counted form is kept together too; the count itself is a bare number", () => {
+    expect(say("{count, plural, other {# مع {name}}}", { count: 3, name: "Sam" }, "ar")).toBe(`3 مع ${KEPT}Sam${END}`);
+  });
+
+  it("a sentence written from the left is filled to the letter as before", () => {
+    for (const { code } of LANGUAGES.filter((language) => language.code !== "ar")) {
+      expect(say("{name}: {price}", { name: "Olive", price: "$50.00" }, code)).toBe("Olive: $50.00");
+    }
+  });
+});

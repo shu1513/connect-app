@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { fromRight, leftBeside } from "@/components/from-start";
 import { SHARE_LINK_COPIED_MS, SHARE_PLACES, shareOrCopy, shareSentence, type ShareSaid } from "@/lib/share-link";
 
 /** For how long the copy-only button says "Copied". */
@@ -45,7 +46,7 @@ export function CopyLink({ address, label, notCopied, copied }: { address?: stri
         {state.said === "copied" && <span className="sr-only">{copied}</span>}
         {state.said === "refused" && (
           <>
-            {notCopied} <span className="select-all break-all">{state.link}</span>
+            {notCopied} <span className="select-all break-all" dir="ltr">{state.link}</span>
           </>
         )}
       </span>
@@ -54,7 +55,7 @@ export function CopyLink({ address, label, notCopied, copied }: { address?: stri
 }
 
 /** One line of the share menu: a name, and under it a small line that says what a press does. */
-const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left hover:bg-[#fff7ed]";
+const MENU_LINE = "warm-focus flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-start hover:bg-[#fff7ed]";
 /** How far the share menu keeps from its button and from the edges of the screen, in pixels. */
 const MENU_GAP = 8;
 
@@ -109,7 +110,10 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
     const height = Math.min(box.height, Math.max(under ? roomUnder : roomOver, 0));
     list.style.maxHeight = `${height}px`;
     list.style.top = `${under ? by.bottom + MENU_GAP : Math.max(MENU_GAP, by.top - MENU_GAP - height)}px`;
-    list.style.left = `${Math.max(MENU_GAP, Math.min(by.left, window.innerWidth - box.width - MENU_GAP))}px`;
+    // Sideways it begins where the button begins and opens toward the inside of the page: from the button's right
+    // edge leftward on a page written from the right (plans/171, part 6). Set in dots from the left: it is worked
+    // out from where the button is on the screen.
+    list.style.left = `${leftBeside(by, box.width, window.innerWidth, MENU_GAP, fromRight(list))}px`;
     const shut = () => list.close();
     window.addEventListener("scroll", shut, { passive: true });
     window.addEventListener("resize", shut);
@@ -176,7 +180,7 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
         {(state.said === "copied" || state.said === "place") && state.words}
         {state.said === "refused" && (
           <>
-            {said.notCopied} <span className="select-all break-all">{state.text}</span>
+            {said.notCopied} <span className="select-all break-all" dir="ltr">{state.text}</span>
           </>
         )}
       </span>
@@ -192,7 +196,7 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
             onClick={(event) => {
               if (event.target === event.currentTarget) close();
             }}
-            className="inset-auto m-0 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[#d6d3d1] bg-white p-0 text-left text-base text-[#1c1917] shadow-lg backdrop:bg-transparent"
+            className="inset-auto m-0 w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[#d6d3d1] bg-white p-0 text-start text-base text-[#1c1917] shadow-lg backdrop:bg-transparent"
             data-share-menu
           >
             <div className="p-1.5">

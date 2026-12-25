@@ -49,12 +49,12 @@ export function DeclineSure({ label, className, sure, note, detail }: { label: s
       {/* (Its own colours and size: the box stands in a row of small text.) */}
       {/* A row can stand in the box over the calendar, which is a dialog too. This box closing is not that one closing:
           React hands a dialog's "close" and "cancel" up to the dialogs around it, so they are stopped here. */}
-      <dialog ref={box} aria-labelledby={`${id}-title`} onClose={(event) => event.stopPropagation()} onCancel={(event) => event.stopPropagation()} onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-left text-base font-normal text-stone-900 opacity-100 shadow-2xl`} data-decline-sure>
+      <dialog ref={box} aria-labelledby={`${id}-title`} onClose={(event) => event.stopPropagation()} onCancel={(event) => event.stopPropagation()} onPointerDown={pressBegan} onClick={closeBeside} className={`${POP_LOOK} w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-stone-300 bg-white p-5 text-start text-base font-normal text-stone-900 opacity-100 shadow-2xl`} data-decline-sure>
         <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="text-lg font-bold outline-none">
           {sure.title}
         </h2>
         {detail && <p className="mt-1 text-stone-600">{detail}</p>}
-        {note && <textarea name="note" rows={3} maxLength={note.max} placeholder={note.placeholder} aria-label={note.label} className="mt-3 block w-full rounded border border-neutral-400 bg-transparent p-2 text-base" />}
+        {note && <textarea name="note" rows={3} maxLength={note.max} placeholder={note.placeholder} aria-label={note.label} dir="auto" className="mt-3 block w-full rounded border border-neutral-400 bg-transparent p-2 text-base" />}
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             type="button"

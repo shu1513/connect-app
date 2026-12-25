@@ -1,4 +1,5 @@
 import type { MouseEvent, PointerEvent } from "react";
+import { fromRight, leftBeside } from "./from-start";
 
 /**
  * A box that asks or shows something opens as a little box right at what was pressed, never in the middle of the
@@ -9,6 +10,10 @@ import type { MouseEvent, PointerEvent } from "react";
  * it, and nothing of the page can cut it off. Only its look and its place change: no grey behind it
  * (`POP_LOOK`), and it stands under what was pressed, or over it where there is room over it and none under. It
  * never lies on what was pressed, and it moves with the page when the page is scrolled.
+ *
+ * Sideways it begins where the pressed thing begins and opens toward the inside of the page: on a page written
+ * from the right (Arabic; plans/171, part 6) its right edge stands at the thing's right edge (`leftBeside`). The
+ * place itself is still set in dots from the left: it is worked out from where the thing is on the screen.
  */
 const EDGE = 12;
 const GAP = 6;
@@ -61,7 +66,7 @@ export function showAt(box: HTMLDialogElement, pressed: Element) {
   const over = at.top - GAP - height;
   // Under what was pressed; over it only where it fits there and not under. With room on neither side it stays
   // under, and the page scrolls to the rest of it.
-  put(Math.max(EDGE, Math.min(at.left, wide - width - EDGE)), under + height <= tall - EDGE || over < EDGE ? under : over);
+  put(leftBeside(at, width, wide, EDGE, fromRight(box)), under + height <= tall - EDGE || over < EDGE ? under : over);
   if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
 }
 
@@ -113,9 +118,10 @@ export function showLargeAt(box: HTMLDialogElement, pressed: Element | DOMRect |
     const under = at ? at.bottom + GAP : EDGE;
     const over = at ? at.top - GAP - height : EDGE;
     const top = under <= lowest ? under : over >= EDGE ? over : lowest;
-    const left = at ? at.left : (wide - width) / 2;
+    // (With nothing pressed: the middle, which is the middle in every language.)
+    const left = at ? leftBeside(at, width, wide, EDGE, fromRight(box)) : Math.max(EDGE, Math.min((wide - width) / 2, wide - width - EDGE));
     box.style.inset = "auto";
-    box.style.left = `${Math.max(EDGE, Math.min(left, wide - width - EDGE))}px`;
+    box.style.left = `${left}px`;
     box.style.top = `${Math.max(EDGE, Math.min(top, lowest))}px`;
   };
   if (!box.open) box.showModal();

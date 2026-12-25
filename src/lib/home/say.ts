@@ -208,16 +208,32 @@ function formFor(language: string, value: number, forms: Record<string, Piece[]>
   return Object.hasOwn(forms, kind) ? forms[kind] : forms.other;
 }
 
-function shown(pieces: Piece[], values: Values, language: string, number: string | null): string {
+/** A letter of a script that is written from the right: Hebrew, Arabic and their like, with the forms a font may use. */
+const FROM_RIGHT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+
+/**
+ * What fills a blank of a sentence written from the right, between two unseen signs that keep it together
+ * (U+2068 and U+2069; plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 6). A name, a
+ * price or a time is then ordered by its own first letter, and cannot be torn apart by the Arabic around it
+ * nor pull those words out of their order ("$50.00", "Olive Stone (@olive)", "2:05 PM PST").
+ *
+ * A web address is handed over bare: a program that turns addresses into links must never take a sign into
+ * the address. So is nothing at all.
+ */
+function keptTogether(value: string): string {
+  return value === "" || /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `\u2068${value}\u2069`;
+}
+
+function shown(pieces: Piece[], values: Values, language: string, number: string | null, fromRight: boolean): string {
   let out = "";
   for (const piece of pieces) {
     if (typeof piece === "string") out += number === null ? piece : piece.replaceAll("#", number);
-    else if ("blank" in piece) out += values[piece.blank] === undefined ? piece.raw : String(values[piece.blank]);
+    else if ("blank" in piece) out += values[piece.blank] === undefined ? piece.raw : fromRight ? keptTogether(String(values[piece.blank])) : String(values[piece.blank]);
     else if ("count" in piece) {
       const given = values[piece.count];
       const value = given === undefined || given === "" ? NaN : Number(given);
       const written = piece.written ?? language;
-      out += Number.isFinite(value) ? shown(formFor(written, value, piece.forms), values, language, numberIn(written, value)) : piece.raw;
+      out += Number.isFinite(value) ? shown(formFor(written, value, piece.forms), values, language, numberIn(written, value), fromRight) : piece.raw;
     }
     // Braces that are neither a blank nor a plural are shown as they were written: nothing is lost.
     else out += piece.raw;
@@ -230,7 +246,18 @@ function shown(pieces: Piece[], values: Values, language: string, number: string
  * stays as written ("{name}"): a page with one odd word is better than no page.
  */
 export function say<T extends string>(sentence: T, values: BlanksOf<T>, language: string): string {
-  return shown(piecesOf(sentence), values as Values, language, null);
+  // Whether the SENTENCE is written from the right, by its own letters: the reader's language does not say it
+  // (a sentence that waits in English on an Arabic screen is an English sentence).
+  return shown(piecesOf(sentence), values as Values, language, null, FROM_RIGHT.test(sentence));
+}
+
+/**
+ * `say` for one PART of a sentence that was cut at its marks (`sentenceParts` and its like). Whether what fills a
+ * blank is kept together is said by the WHOLE sentence's letters: a part may hold nothing but a blank
+ * ("<b>{amount}</b>"), and "$50.00" alone in an Arabic line is drawn "50.00$" (plans/171, part 6, rule 6).
+ */
+export function sayPart(part: string, values: Values, language: string, whole: string): string {
+  return shown(piecesOf(part), values, language, null, FROM_RIGHT.test(whole));
 }
 
 /** Every piece of a sentence that is not plain words, those inside a plural's forms too, in the order written. */

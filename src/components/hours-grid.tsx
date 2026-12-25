@@ -420,7 +420,7 @@ function Painter({
               {usualLines.map((block) => (
                 <li key={block.id}>
                   {hoursLineSaid(sentences.hours, sentences.time, block, sentences.language, own)}
-                  {block.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">{sentences.hours.membersOnly}</span>}
+                  {block.membersOnly && <span className="ms-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">{sentences.hours.membersOnly}</span>}
                 </li>
               ))}
             </ul>
@@ -627,20 +627,21 @@ function Painter({
         </p>
         <div className="flex items-center gap-2">
           <button type="button" className={arrow} aria-label={columns === 7 ? sentences.weekBefore : sentences.threeBefore} disabled={days[0] <= today} onClick={() => onShow(dayToMoveTo(first, columns, -1))} data-hours-before>
-            ‹
+            {/* The two signs point the way the days run: on a page written from the right the browser itself draws "‹" as "›", like a bracket, so nothing is turned by hand (plans/171, part 6, rule 3). */}
+            <span>‹</span>
           </button>
           <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-[#d6d3d1] px-4 text-sm hover:bg-[#f5f5f4]" onClick={() => onShow(today)} data-hours-today>
             {columns === 7 ? sentences.words.thisWeek : sentences.today}
           </button>
           <button type="button" className={arrow} aria-label={columns === 7 ? sentences.weekAfter : sentences.threeAfter} disabled={addDays(days[0], columns) > last} onClick={() => onShow(dayToMoveTo(first, columns, 1))} data-hours-after>
-            ›
+            <span>›</span>
           </button>
         </div>
       </div>
 
       <div className="mt-3 text-xs select-none" data-hours-calendar>
         {/* The day names stay where they are while the hours scroll under them. Both boxes keep the same room for a scroll bar, so every name stands exactly over its day. */}
-        <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+        <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
           <div />
           {days.map((one) => {
             const { own, blocks } = blocksOn(saved, draft, one);
@@ -676,11 +677,11 @@ function Painter({
             );
           })}
         </div>
-        <div ref={hoursWindow} className="overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (scrolledRef.current = event.currentTarget.scrollTop)} data-hours-window>
+        <div ref={hoursWindow} className="overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (scrolledRef.current = event.currentTarget.scrollTop)} data-hours-window>
           <div className="relative grid" style={acrossDays}>
             <div className="relative" style={{ height: HEIGHT }} aria-hidden>
               {Array.from({ length: 24 }, (_, index) => (
-                <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
+                <span key={index} className="absolute end-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
                   {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </span>
               ))}
@@ -692,7 +693,7 @@ function Painter({
               return (
                 <div
                   key={one}
-                  className={`relative border-l border-[#e7e5e4] ${mine ? "cursor-crosshair" : "opacity-50"}`}
+                  className={`relative border-s border-[#e7e5e4] ${mine ? "cursor-crosshair" : "opacity-50"}`}
                   style={{ height: HEIGHT, ...hourLines, ...(own && blocks.length === 0 ? { backgroundColor: "#f5f5f4" } : {}) }}
                   data-hours-column={one}
                   data-hours-own={own ? (blocks.length === 0 ? "closed" : "own") : undefined}
@@ -720,9 +721,9 @@ function Painter({
                         {(own || members) && <span className="block overflow-hidden text-[10px] text-ellipsis whitespace-nowrap">{own && members ? sentences.words.onlyMembersMark : own ? sentences.words.onlyMark : sentences.words.membersMark}</span>}
                       </>
                     );
-                    const frame = "flex h-full w-full flex-col justify-start overflow-hidden rounded-md px-1 text-left text-[11px] leading-[13px]";
+                    const frame = "flex h-full w-full flex-col justify-start overflow-hidden rounded-md px-1 text-start text-[11px] leading-[13px]";
                     return (
-                      <div key={key} className="absolute right-px left-px" style={place(at)} data-hours-block={`${at.startMinute}-${at.endMinute}`} data-hours-kind={own ? "date" : "usual"} data-hours-members={members ? "" : undefined}>
+                      <div key={key} className="absolute inset-x-px" style={place(at)} data-hours-block={`${at.startMinute}-${at.endMinute}`} data-hours-kind={own ? "date" : "usual"} data-hours-members={members ? "" : undefined}>
                         {mine ? (
                           <>
                             <button
@@ -751,13 +752,13 @@ function Painter({
                       </div>
                     );
                   })}
-                  {/* What she is taken for (plans/162): grey over whatever lies under it, a little in from the left so the
+                  {/* What she is taken for (plans/162): grey over whatever lies under it, a little in from the day's start side so the
                       edge of her open hours stays in sight. The grey only darkens what is under it, so the words and the
                       handles of a block stay readable. It takes no press: the hours under a call can still be changed. */}
                   {takenParts
                     .filter((part) => part.day === one)
                     .map((part, index) => (
-                      <div key={`taken-${index}`} className="pointer-events-none absolute right-px left-2.5 rounded-sm bg-[#a8a29e] mix-blend-multiply" style={place({ startMinute: part.from, endMinute: part.to })} data-hours-taken={`${part.from}-${part.to}`}>
+                      <div key={`taken-${index}`} className="pointer-events-none absolute end-px start-2.5 rounded-sm bg-[#a8a29e] mix-blend-multiply" style={place({ startMinute: part.from, endMinute: part.to })} data-hours-taken={`${part.from}-${part.to}`}>
                         <span className="sr-only">{busySaid({ startMinute: part.from, endMinute: part.to }, inWords)}</span>
                       </div>
                     ))}
@@ -776,7 +777,7 @@ function Painter({
                           type="button"
                           aria-haspopup="dialog"
                           aria-label={spotWords(one, hour, people, "add", inWords)}
-                          className="absolute right-0.5 z-10 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#1c1917] px-1.5 text-[11px] leading-none font-semibold text-white hover:bg-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] [@media(pointer:coarse)]:-translate-y-1"
+                          className="absolute end-0.5 z-10 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#1c1917] px-1.5 text-[11px] leading-none font-semibold text-white hover:bg-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] [@media(pointer:coarse)]:-translate-y-1"
                           style={{ top: (hour + 1) * HOUR - 28, height: 24, minHeight: 0, minWidth: 24 }}
                           onClick={pressSpot(one, hour)}
                           data-hours-waiting={`${hour}:${people}`}
@@ -785,7 +786,7 @@ function Painter({
                           {people}
                         </button>
                       ) : (
-                        <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full border border-[#1c1917] bg-white px-1 text-[10px] leading-[14px] font-semibold text-[#1c1917]" style={{ top: (hour + 1) * HOUR - 19 }} data-hours-waiting={`${hour}:${people}`} data-hours-spot="plain">
+                        <span key={`waiting-${hour}`} className="pointer-events-none absolute end-0.5 z-10 rounded-full border border-[#1c1917] bg-white px-1 text-[10px] leading-[14px] font-semibold text-[#1c1917]" style={{ top: (hour + 1) * HOUR - 19 }} data-hours-waiting={`${hour}:${people}`} data-hours-spot="plain">
                           <span aria-hidden>{people}</span>
                           {/* Read out with its date and hour, and with what stands there already: the bare number says nothing to someone who does not see where it stands. */}
                           <span className="sr-only">
@@ -802,7 +803,7 @@ function Painter({
                     )}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
-                    <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? "" : undefined}>
+                    <div className={`pointer-events-none absolute inset-x-px rounded-md px-1 text-[11px] leading-[13px] ${(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? "" : undefined}>
                       {rangeWords(painting, inWords)}
                     </div>
                   )}
@@ -908,7 +909,7 @@ function Painter({
                 </label>
                 {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}
                 {box.ref === null && box.scope === "usual" && (
-                  <fieldset className="ml-6 flex flex-wrap gap-x-4">
+                  <fieldset className="ms-6 flex flex-wrap gap-x-4">
                     <legend className="sr-only">{sentences.words.alsoOn}</legend>
                     {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
                       <label key={weekday} className="flex min-h-11 items-center gap-2">
@@ -970,7 +971,7 @@ function Painter({
           <div className="text-sm" data-hours-day-box={dayBox}>
             <p>{dayShown.own ? (dayShown.blocks.length === 0 ? sentences.words.isClosed : sentences.words.hasOwn) : sentences.words.followsUsual}</p>
             {dayShown.blocks.length > 0 && (
-              <ul className="mt-2 list-disc pl-5">
+              <ul className="mt-2 list-disc ps-5">
                 {dayShown.blocks.map((block) => (
                   <li key={refKey(block.ref)}>{listedWords(block, inWords)}</li>
                 ))}
@@ -1060,7 +1061,7 @@ function MemberStep({
         {ask.title}
       </h2>
       <p className="mt-3">{ask.change}</p>
-      <ul className="mt-3 list-disc space-y-2 pl-5">
+      <ul className="mt-3 list-disc space-y-2 ps-5">
         {ask.lines.map((line, index) => (
           <li key={index}>{index === 0 && !ask.plain ? <strong>{line}</strong> : line}</li>
         ))}
@@ -1110,7 +1111,7 @@ function MemberStep({
         </ul>
       )}
       {!ask.plain && (
-        <ul className="mt-4 list-disc space-y-1 pl-5 opacity-80">
+        <ul className="mt-4 list-disc space-y-1 ps-5 opacity-80">
           {ask.after.map((line) => (
             <li key={line}>{line}</li>
           ))}

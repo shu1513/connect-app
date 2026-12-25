@@ -24,7 +24,7 @@ export function WeekBars({ handle, week, language = ENGLISH }: { handle: string;
 }
 
 /**
- * "Available now" at the right of a followed host's row: a green dot and small teal words that lead to her page,
+ * "Available now" at the far end of a followed host's row: a green dot and small teal words that lead to her page,
  * where a call is asked for. No "Call now" beside it (the founder, 20 December 2026: less like selling, and one
  * thing in the row, not two).
  *
@@ -34,7 +34,7 @@ export function WeekBars({ handle, week, language = ENGLISH }: { handle: string;
 export function AvailableNowLink({ handle, language = ENGLISH, label }: { handle: string; language?: Language; label?: string }) {
   return (
     <Link href={`/h/${handle}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-[#0f766e] hover:underline" data-followed-available>
-      <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+      <span aria-hidden className="me-2 inline-block h-3 w-3 rounded-full bg-green-600" />
       {label ?? words(language, "host-card").availableNow}
     </Link>
   );

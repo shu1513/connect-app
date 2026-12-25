@@ -104,7 +104,7 @@ export function NowRequestsBox(props: { said: AvailableNowSaid | null; open: boo
             <p role="alert" className="mt-3 rounded border border-red-600 p-3 text-sm">
               {props.problem}
               {props.retryBlock && (
-                <button type="button" onClick={() => props.onAnswer(props.retryBlock!, "block")} disabled={busy !== null} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
+                <button type="button" onClick={() => props.onAnswer(props.retryBlock!, "block")} disabled={busy !== null} className="ms-3 min-h-11 rounded border border-red-600 px-3 py-1">
                   {said.blockAgain}
                 </button>
               )}

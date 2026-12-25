@@ -211,13 +211,14 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       {call?.words && (
         // What the customer typed when he asked for this call (rule 13): his words, not hers, so in quotation marks and grey.
         <p className="mt-1 text-sm break-words whitespace-pre-line text-[#57534e]" data-call-words>
-          &ldquo;{call.words}&rdquo;
+          <bdi>&ldquo;{call.words}&rdquo;</bdi>
         </p>
       )}
       <textarea
         ref={area}
         rows={1}
         maxLength={max}
+        dir="auto"
         value={value}
         aria-label={heading ?? notesWithSaid(said.person, name, language)}
         placeholder={call ? said.notes.add : said.notes.empty}
@@ -230,7 +231,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
       {!focused && value.trim() !== "" && (
         <button
           type="button"
-          className="mt-3 block w-full text-left text-[#1c1917]/45"
+          className="mt-3 block w-full text-start text-[#1c1917]/45"
           style={{ minHeight: 0 }}
           onClick={() => {
             toEnd.current = true;

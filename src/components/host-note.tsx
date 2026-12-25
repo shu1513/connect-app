@@ -9,7 +9,7 @@ import Link from "next/link";
  */
 export function HostNote({ note, report }: { note: { words: string; bookingId: string }; report: string }) {
   return (
-    <p className="mt-3 break-words whitespace-pre-line" data-host-note={note.bookingId}>
+    <p className="mt-3 break-words whitespace-pre-line" dir="auto" data-host-note={note.bookingId}>
       {note.words}{" "}
       <Link href={`/report?booking=${note.bookingId}`} className="underline underline-offset-2 opacity-70" data-host-note-report>
         {report}

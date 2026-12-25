@@ -81,7 +81,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
             <p role="alert" className="mb-3 rounded border border-red-600 p-3">
               {keeper.problem}
               {keeper.retryBlock && (
-                <button type="button" onClick={keeper.tryBlockAgain} className="ml-3 min-h-11 rounded border border-red-600 px-3 py-1">
+                <button type="button" onClick={keeper.tryBlockAgain} className="ms-3 min-h-11 rounded border border-red-600 px-3 py-1">
                   {said.blockAgain}
                 </button>
               )}

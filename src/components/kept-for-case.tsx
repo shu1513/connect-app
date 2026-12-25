@@ -15,7 +15,7 @@ const WHAT: Record<KeptKind, string> = {
 export function KeptForCase({ kind, id, kept }: { kind: KeptKind; id: string; kept: Kept | null }) {
   if (kept) {
     return (
-      <div className="mt-3 rounded border border-neutral-500 p-3 text-sm" data-kept-for-case="on">
+      <div className="mt-3 rounded border border-neutral-500 p-3 text-sm" dir="ltr" lang="en" data-kept-for-case="on">
         <p className="font-medium">
           Kept for a case since <LocalTime iso={kept.since.toISOString()} dateOnly /> by {kept.byName}.{kept.reason ? ` Reason: ${kept.reason}` : ""}
         </p>
@@ -33,7 +33,7 @@ export function KeptForCase({ kind, id, kept }: { kind: KeptKind; id: string; ke
     );
   }
   return (
-    <form action={keepForCaseAction} className="mt-3 rounded border border-neutral-400/60 p-3 text-sm" data-kept-for-case="off">
+    <form action={keepForCaseAction} className="mt-3 rounded border border-neutral-400/60 p-3 text-sm" dir="ltr" lang="en" data-kept-for-case="off">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
       <label className="block">

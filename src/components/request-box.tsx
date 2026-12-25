@@ -154,7 +154,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
             folded.length > 0 || seller ? (
               <>
                 {folded.length > 0 && (
-                  <ul className="list-disc space-y-1 pl-5" data-points="folded">
+                  <ul className="list-disc space-y-1 ps-5" data-points="folded">
                     {folded.map((point, index) => (
                       <li key={index}>
                         <Sentence parts={point} />

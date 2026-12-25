@@ -148,6 +148,7 @@ export function ReminderForm({
         placeholder={said.words.text}
         value={text}
         maxLength={REMINDER.textMost}
+        dir="auto"
         onChange={(event) => {
           setText(event.target.value);
           setProblem(null);
@@ -205,6 +206,7 @@ export function ReminderForm({
                 }}
                 aria-label={said.words.name}
                 placeholder={said.words.name}
+                dir="auto"
                 value={named}
                 onChange={(event) => setNamed(event.target.value)}
                 className={field}
@@ -220,7 +222,7 @@ export function ReminderForm({
                         setNamed("");
                         setProblem(null);
                       }}
-                      className="block min-h-11 w-full truncate rounded px-3 text-left text-sm hover:bg-[#f5f5f4]"
+                      className="block min-h-11 w-full truncate rounded px-3 text-start text-sm hover:bg-[#f5f5f4]"
                       data-reminder-choice={one.id}
                     >
                       {one.name}
@@ -267,7 +269,7 @@ export function ReminderShown({
     <div className="py-1 text-sm" data-reminder-shown={reminder.id}>
       <p className="text-[#57534e]">{dayWords}</p>
       {reminder.text !== "" && (
-        <p className="mt-1 text-base font-bold break-words" data-reminder-words>
+        <p className="mt-1 text-base font-bold break-words" dir="auto" data-reminder-words>
           {reminder.text}
         </p>
       )}

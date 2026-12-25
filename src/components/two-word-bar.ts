@@ -16,5 +16,5 @@ export const TWO_WORD_BAR = {
    * and its empty `before:` reaches 6 over and 6 under it, so a finger still has its 44.
    */
   half: (chosen: boolean, second: boolean): string =>
-    `relative inline-flex min-h-8! items-center px-3 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${second ? "rounded-r-full border-l border-[#a8a29e]" : "rounded-l-full"} ${chosen ? "font-semibold text-[#1c1917]" : "bg-[#e7e5e4] text-[#57534e]"}`,
+    `relative inline-flex min-h-8! items-center px-3 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${second ? "rounded-e-full border-s border-[#a8a29e]" : "rounded-s-full"} ${chosen ? "font-semibold text-[#1c1917]" : "bg-[#e7e5e4] text-[#57534e]"}`,
 } as const;

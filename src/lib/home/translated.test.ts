@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { say } from "./say";
-import { markedEnglish, sentencesOf, shownWaiting, translated, type Translations, waitingIn } from "./translated";
+import { fromTheLeft, markedEnglish, sentencesOf, shownWaiting, translated, type Translations, waitingIn } from "./translated";
 
 const ENGLISH = {
   title: "Your account",
@@ -99,5 +99,43 @@ describe("sentences that wait for a translation, marked for a test server", () =
     expect(translated(ENGLISH, pairs)).toEqual(translated(ENGLISH, pairs, false));
     expect(translated(ENGLISH, pairs).save).toBe("Save");
     expect(shownWaiting("Home")).toBe("‹Home›");
+  });
+});
+
+describe("a sentence that waits in English on a screen read from the right (plans/171, part 6, rule 5)", () => {
+  const english = { home: "Home", none: "Nothing booked this week.", minutes: "{count, plural, one {# minute} other {# minutes}}", empty: "", sign: "·", rows: ["First.", "Second."] } as const;
+  const pairs: Translations = { home: ["Home", "الرئيسية"] };
+  const FROM = "\u2066";
+  const END = "\u2069";
+
+  it("stands between the two unseen signs; a translated one stands bare", () => {
+    const words = translated(english, pairs, false, true);
+    expect(words.home).toBe("الرئيسية");
+    expect(words.none).toBe(`${FROM}Nothing booked this week.${END}`);
+    expect(words.rows).toEqual([`${FROM}First.${END}`, `${FROM}Second.${END}`]);
+  });
+
+  it("a sentence with no letter is left alone: an empty one stays empty", () => {
+    const words = translated(english, pairs, false, true);
+    expect(words.empty).toBe("");
+    expect(words.sign).toBe("·");
+    expect(fromTheLeft("")).toBe("");
+  });
+
+  it("the sentence itself is unchanged between the signs, so it still tells that it waits, and still counts in English", () => {
+    const words = translated(english, pairs, false, true);
+    expect(words.none.includes(markedEnglish(english.none))).toBe(true);
+    expect(words.minutes.includes(markedEnglish(english.minutes))).toBe(true);
+    expect(say(words.minutes, { count: 1 }, "ar")).toBe(`${FROM}1 minute${END}`);
+    expect(say(words.minutes, { count: 3 }, "ar")).toBe(`${FROM}3 minutes${END}`);
+  });
+
+  it("a test server's marks stand inside the signs", () => {
+    expect(translated(english, pairs, true, true).none).toBe(`${FROM}‹Nothing booked this week.›${END}`);
+  });
+
+  it("a language read from the left gets no sign at all", () => {
+    const words = translated(english, {}, false);
+    expect(JSON.stringify(words)).not.toMatch(/[\u2066-\u2069]/);
   });
 });

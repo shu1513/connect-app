@@ -89,7 +89,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
       )}
       <details data-full-details>
         <summary className="cursor-pointer py-3 underline underline-offset-2">{book.fullDetails}</summary>
-        <ul className="list-disc space-y-1 pl-5" data-points="folded">
+        <ul className="list-disc space-y-1 ps-5" data-points="folded">
           {points.map((point, index) => (
             <li key={index}>
               <Sentence parts={point} />

@@ -112,12 +112,15 @@ function rowOf(sentence: string): HoursRow {
   for (const part of partsOf(sentence)) {
     if (typeof part === "string") words += part;
     else if (part.mark === "from" || part.mark === "to") {
-      lists.push({ list: part.mark, words: words.trim() });
+      lists.push({ list: part.mark, words: bare(words) });
       words = "";
     } else words += part.text;
   }
-  return { lists, after: words.trim() };
+  return { lists, after: bare(words) };
 }
+
+/** The words of one place in the row. An unseen sign left over where a waiting sentence begins or ends with a list (`fromTheLeft`) is no words: it would be drawn as an empty box. */
+const bare = (words: string): string => (/^[\s\u2066-\u2069]*$/.test(words) ? "" : words.trim());
 
 /**
  * "only between [the first hour] and [the second hour]", cut where the two lists stand. A translator moves the two

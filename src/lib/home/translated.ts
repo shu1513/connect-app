@@ -53,14 +53,37 @@ export function shownWaiting(sentence: string): string {
   return `‹${sentence}›`;
 }
 
-function copyOf(english: unknown, translations: Translations, path: readonly (string | number)[], waitingMarked: boolean): unknown {
+/**
+ * An English sentence that stands in for a translation on a screen read from the right (Arabic), between two
+ * unseen signs that say "this runs from the left" (U+2066 and U+2069; plans/171-the-app-in-your-language/
+ * 06-arabic-from-the-right.md, rule 5). Without them the line would be ordered as an Arabic one, and "Nothing
+ * booked this week." would show its full stop at the wrong end.
+ *
+ * The signs are no letters and no program shows them. The sentence itself stands unchanged between them, so
+ * whoever asks whether a sentence still waits (`said.includes(markedEnglish(english))`) is answered as before.
+ * A sentence with no letter in it (an empty one, a lone sign) is left alone: there is nothing to order, and an
+ * empty sentence must stay empty for the code that asks whether there is one.
+ */
+export function fromTheLeft(sentence: string): string {
+  return /[A-Za-z]/.test(sentence) ? `\u2066${sentence}\u2069` : sentence;
+}
+
+/**
+ * Words that LEAVE the app as letters (an email, a sentence copied to paste elsewhere) go without the unseen signs:
+ * a program that looks for a web address in them takes a sign that stands right behind the address as part of it,
+ * and the link then leads nowhere. On a screen the signs stay.
+ */
+export const withoutSigns = (words: string): string => words.replace(/[\u2066-\u2069]/g, "");
+
+function copyOf(english: unknown, translations: Translations, path: readonly (string | number)[], waitingMarked: boolean, fromRight: boolean): unknown {
   if (typeof english === "string") {
     const kept = translations[nameOf(path)];
     if (kept && kept[0] === english) return kept[1];
-    return waitingMarked ? shownWaiting(markedEnglish(english)) : markedEnglish(english);
+    const waiting = waitingMarked ? shownWaiting(markedEnglish(english)) : markedEnglish(english);
+    return fromRight ? fromTheLeft(waiting) : waiting;
   }
-  if (Array.isArray(english)) return english.map((item, place) => copyOf(item, translations, [...path, place], waitingMarked));
-  if (english !== null && typeof english === "object") return Object.fromEntries(Object.entries(english).map(([key, value]) => [key, copyOf(value, translations, [...path, key], waitingMarked)]));
+  if (Array.isArray(english)) return english.map((item, place) => copyOf(item, translations, [...path, place], waitingMarked, fromRight));
+  if (english !== null && typeof english === "object") return Object.fromEntries(Object.entries(english).map(([key, value]) => [key, copyOf(value, translations, [...path, key], waitingMarked, fromRight)]));
   return english;
 }
 
@@ -72,9 +95,10 @@ function copyOf(english: unknown, translations: Translations, path: readonly (st
  * the same blanks as its English sentence, so `say` can go on checking them from the English text.
  *
  * `waitingMarked`: for a test server or a test build only, see `shownWaiting`.
+ * `fromRight`: the language is read from the right (`directionOf`, ./languages.ts), see `fromTheLeft`.
  */
-export function translated<T>(english: T, translations: Translations, waitingMarked = false): T {
-  return copyOf(english, translations, [], waitingMarked) as T;
+export function translated<T>(english: T, translations: Translations, waitingMarked = false, fromRight = false): T {
+  return copyOf(english, translations, [], waitingMarked, fromRight) as T;
 }
 
 /** What a round of translating has to write for one language: the sentences with no translation, and those whose English has changed since. */

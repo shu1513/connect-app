@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CalendarBox } from "@/components/calendar-box";
 import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/components/call-row";
+import { lanePlace } from "@/components/from-start";
 import { LocalTime } from "@/components/local-time";
 import { useDateLocale } from "@/components/page-language";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf } from "@/lib/home/calendar";
@@ -505,7 +506,7 @@ export function CallsCalendar({
       data-calendar-note={note.id}
       className={
         small
-          ? "block w-full overflow-hidden rounded-md border border-[#a8a29e] bg-[#fafaf9] px-1 text-left text-[11px] leading-[14px] text-ellipsis whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+          ? "block w-full overflow-hidden rounded-md border border-[#a8a29e] bg-[#fafaf9] px-1 text-start text-[11px] leading-[14px] text-ellipsis whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
           : `inline-flex min-h-11 items-center underline underline-offset-2 ${chosen === note.id ? "font-bold" : ""}`
       }
       // The thin row sets the site's least size for a button aside, as the blocks below do; the list view has the full-size ones.
@@ -529,7 +530,7 @@ export function CallsCalendar({
         data-calendar-reminder={reminder.id}
         className={
           small
-            ? "flex w-full items-center gap-0.5 overflow-hidden rounded-md border border-[#fde047] bg-[#fef9c3] px-1 text-left text-[11px] leading-[14px] whitespace-nowrap text-[#713f12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+            ? "flex w-full items-center gap-0.5 overflow-hidden rounded-md border border-[#fde047] bg-[#fef9c3] px-1 text-start text-[11px] leading-[14px] whitespace-nowrap text-[#713f12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
             : `inline-flex min-h-11 items-center gap-1 underline underline-offset-2 ${chosen === id ? "font-bold" : ""}`
         }
         style={small ? { minHeight: 0, minWidth: 0 } : undefined}
@@ -549,13 +550,14 @@ export function CallsCalendar({
         </p>
         <div className="flex items-center gap-2">
           <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? words.weekBefore : words.threeBefore}>
-            ‹
+            {/* The two signs point the way the days run: on a page written from the right the browser itself draws "‹" as "›", like a bracket, so nothing is turned by hand (plans/171, part 6, rule 3). */}
+            <span>‹</span>
           </Link>
           <Link href="/" scroll={false} className="inline-flex min-h-11 items-center rounded-full border border-[#d6d3d1] px-4 text-sm hover:bg-[#f5f5f4]">
             {words.today}
           </Link>
           <Link href={`/?day=${dayToMoveTo(shown, columns, 1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? words.weekAfter : words.threeAfter}>
-            ›
+            <span>›</span>
           </Link>
           {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. */}
           {remind && (
@@ -596,7 +598,7 @@ export function CallsCalendar({
           <div className={`mt-3 text-xs ${remind ? "touch-manipulation select-none" : ""}`} data-calendar-grid>
             {/* The day names, and her notes, stay where they are while the hours scroll under them. Both boxes keep the same
                 room for a scroll bar, whether one is drawn or not, so every name stands exactly over its day. */}
-            <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+            <div className="grid overflow-hidden pe-1 [scrollbar-gutter:stable]" style={acrossDays}>
               <div />
               {days.map((one) => (
                 <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} onClick={dayPress(one)} data-calendar-day={one}>
@@ -608,7 +610,7 @@ export function CallsCalendar({
                 <>
                   <div />
                   {days.map((one) => (
-                    <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" onClick={dayPress(one)} data-calendar-notes={one}>
+                    <div key={one} className="flex min-w-0 flex-col gap-0.5 border-s border-[#e7e5e4] px-px py-1" onClick={dayPress(one)} data-calendar-notes={one}>
                       {remindersInView.filter((reminder) => reminder.day === one).map((reminder) => reminderButton(reminder, true))}
                       {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
                     </div>
@@ -621,7 +623,7 @@ export function CallsCalendar({
               <div className="relative grid" style={acrossDays}>
                 <div className="relative" style={{ height }} aria-hidden>
                   {Array.from({ length: hours.to - hours.from }, (_, index) => (
-                    <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * hourPixels }}>
+                    <span key={index} className="absolute end-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * hourPixels }}>
                       {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                     </span>
                   ))}
@@ -629,7 +631,7 @@ export function CallsCalendar({
                 {days.map((one) => (
                   <div
                     key={one}
-                    className="relative border-l border-[#e7e5e4]"
+                    className="relative border-s border-[#e7e5e4]"
                     // In the short grid today's column is lightly shaded: it says which day is today.
                     style={{ height, ...hourLines(hourPixels), ...(empty && one === today ? { backgroundColor: "#fff7ed" } : {}) }}
                     onClick={dayPress(one)}
@@ -640,7 +642,8 @@ export function CallsCalendar({
                       const tall = (Math.max(segment.to - segment.from, CALENDAR.leastMinutes) / 60) * CALENDAR.hourPixels;
                       // Three or more side by side: less room is left at the sides, so "10:15" stays whole in a block a third of the day wide.
                       const sides = segment.lanes > 2 ? "px-0.5 tracking-tight" : "px-1";
-                      const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`, width: `calc(${100 / segment.lanes}% - 2px)` };
+                      // (Its share of the day counts from the side the day starts on: the right on a page written from the right, plans/171, part 6, rule 4.)
+                      const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, ...lanePlace(segment.lane, segment.lanes) };
                       if (segment.ask) {
                         const ask = segment.ask;
                         const count = askBlockSaid(hostWords, ask.count, language);
@@ -655,7 +658,7 @@ export function CallsCalendar({
                             onClick={press(`ask:${ask.startsAt}`)}
                             data-calendar-ask={ask.count}
                             data-ask-at={ask.startsAt}
-                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md bg-[#c2410c] ${sides} text-left text-[11px] leading-[14px] font-bold whitespace-nowrap text-white hover:bg-[#9a3412] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md bg-[#c2410c] ${sides} text-start text-[11px] leading-[14px] font-bold whitespace-nowrap text-white hover:bg-[#9a3412] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
                             {inLines(tall - 1, 14, count)}
@@ -673,7 +676,7 @@ export function CallsCalendar({
                             aria-label={keptSaid(hostWords, { ...startOf(time.startsAt, writtenIn("keptSaid")), name: time.name }, language)}
                             onClick={press(`kept:${time.id}`)}
                             data-calendar-kept={time.id}
-                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-start text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
                             {inLines(tall - 3, 12, say(hostWords.keptBlock, { name: firstName(time.name) }, language))}
@@ -692,7 +695,7 @@ export function CallsCalendar({
                             onClick={press(ask.id)}
                             data-calendar-own={ask.id}
                             // (A button puts its words in its middle by itself: `flex-col justify-start` keeps them at the top, as in the blocks that are links.)
-                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-start text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
                             {inLines(tall - 3, 12, say(words.ownBlock, { name: firstName(ask.name) }, language))}
@@ -709,7 +712,7 @@ export function CallsCalendar({
                           onClick={press(call.id)}
                           data-calendar-call={call.id}
                           data-calendar-look={lookOf(call)}
-                          className={`absolute flex flex-col justify-start overflow-hidden rounded-md ${sides} text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)}`}
+                          className={`absolute flex flex-col justify-start overflow-hidden rounded-md ${sides} text-start text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)}`}
                           // A block is as tall as its call is long and as wide as its share of the day, so the site's least
                           // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
                           style={place}
@@ -741,7 +744,7 @@ export function CallsCalendar({
                 {/* Only for someone with no call coming at all (plans/141): with a call on a day that is not in view, "Nothing booked this week" would not be true, and the short grid is drawn without it. */}
                 {empty && !callComing && (
                   // (Only the box itself takes a press: the days beside it stay pressable, for a new reminder.)
-                  <div className="pointer-events-none absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
+                  <div className="pointer-events-none absolute inset-y-0 end-0 start-11 flex items-center justify-center px-2">
                     <div className="pointer-events-auto max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
                       <p className="font-semibold">{words.nothingBooked}</p>
                       {findHost && (
@@ -856,7 +859,7 @@ function NoteShown({ note, head, remove, back }: { note: DayNote; head: string; 
   return (
     <div className="py-3 text-sm" data-note-shown={note.id}>
       <p className="text-base font-bold">{head}</p>
-      <p className="mt-1 whitespace-pre-wrap">{note.text}</p>
+      <p className="mt-1 whitespace-pre-wrap" dir="auto">{note.text}</p>
       <form action={removeDatedNoteAction} className="mt-2">
         <input type="hidden" name="id" value={note.id} />
         <input type="hidden" name="back" value={back} />
@@ -927,6 +930,7 @@ function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt
     nearest.block.focus({ preventScroll: true });
   };
   // A small pill over the window's edge. The site's least size for a button is set aside: a full-size one would cover an hour of the calendar.
+  // (`left-1/2` with its half step back: the middle, which is the middle in every language. plans/171, part 6, rule 2.)
   const note = "absolute left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#a8a29e] bg-white px-3 py-1 text-xs font-semibold text-[#1c1917] shadow-sm hover:bg-[#fff7ed]";
   useLayoutEffect(() => {
     if (!box.current) return;
@@ -940,7 +944,7 @@ function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt
   }, [from]);
   return (
     <div className="relative">
-      <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
+      <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pe-1 [scrollbar-gutter:stable]" style={{ maxHeight: WINDOW_AT_MOST }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
         {children}
       </div>
       {hidden.earlier > 0 && (
@@ -957,10 +961,10 @@ function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt
   );
 }
 
-/** The short grid of days that hold nothing (plans/76-empty-week-grid.md): all in sight, so nothing scrolls. It keeps the same room at its right as the day names, and says its hours as the window does. */
+/** The short grid of days that hold nothing (plans/76-empty-week-grid.md): all in sight, so nothing scrolls. It keeps the same room at its far side as the day names, and says its hours as the window does. */
 function ShortHours({ from, to, children }: { opensAt: number; from: number; to: number; words: HomeCalendarSaid["calendar"]; language: string; children: ReactNode }) {
   return (
-    <div className="overflow-hidden pr-1 [scrollbar-gutter:stable]" data-calendar-hours={`${from}-${to}`}>
+    <div className="overflow-hidden pe-1 [scrollbar-gutter:stable]" data-calendar-hours={`${from}-${to}`}>
       {children}
     </div>
   );

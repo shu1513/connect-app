@@ -49,7 +49,7 @@ function Card({ day, host, language }: { day: string; host: SuggestedHost; langu
         <p className="mt-1" data-suggested-open={host.open.availableNow ? "now" : "later"}>
           {host.open.availableNow ? (
             <span className="font-semibold">
-              <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+              <span aria-hidden className="me-2 inline-block h-3 w-3 rounded-full bg-green-600" />
               {card.availableNow}
             </span>
           ) : (

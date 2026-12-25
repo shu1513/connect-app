@@ -45,7 +45,7 @@ export function LatestNote({ name, note }: { name: string; note: Latest }) {
           <CallDay iso={note.callAt} />
         </p>
       )}
-      <p ref={lines} className={`mt-1 break-words whitespace-pre-wrap ${all ? "" : "line-clamp-4"}`}>
+      <p ref={lines} dir="auto" className={`mt-1 break-words whitespace-pre-wrap ${all ? "" : "line-clamp-4"}`}>
         {noteShown(note.text, language)}
       </p>
       {more && !all && (

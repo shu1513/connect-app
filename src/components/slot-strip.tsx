@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { betweenSides } from "@/components/from-start";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { daysInView, segmentsOf } from "@/lib/home/calendar";
@@ -85,27 +86,28 @@ export function SlotStrip({ start, ends, taken, said = SLOT_STRIP_ENGLISH }: { s
         ))}
       </div>
       <div className="relative grid" style={{ height: SLOT_STRIP.height, gridTemplateColumns: "34px repeat(7, 1fr)" }}>
-        <div className="relative text-left text-[11px] leading-none text-[#78716c]">
-          <span className="absolute top-0 left-0">{hourName(fromHour)}</span>
-          <span className="absolute bottom-0 left-0">{hourName(toHour)}</span>
+        <div className="relative text-start text-[11px] leading-none text-[#78716c]">
+          <span className="absolute top-0 start-0">{hourName(fromHour)}</span>
+          <span className="absolute bottom-0 start-0">{hourName(toHour)}</span>
         </div>
         {days.map((day) => {
           // The parts of the time asked for that fall on this day: all begin together (at the time, or at midnight).
           const mine = asked.filter((part) => part.day === day);
           // Something she already has at the very time asked for: the two then share the day's width, orange on the
-          // left and grey on the right, so neither hides the other.
+          // day's start side and grey on its end side (left and right; the other way round on a page written from the
+          // right: plans/171, part 6, rule 4), so neither hides the other.
           const askedTo = Math.max(0, ...mine.map((part) => part.to));
           const clashes = (bar: { from: number; to: number }) => mine.length > 0 && bar.from < askedTo && bar.to > mine[0].from;
           const today = bars.filter((bar) => bar.day === day);
           const shared = today.some(clashes);
           return (
-            <div key={day} className="relative" style={{ borderLeft: "1px solid #e7e5e4", background: mine.length > 0 ? "#fff7ed" : undefined }} data-slot-day={day}>
+            <div key={day} className="relative" style={{ borderInlineStart: "1px solid #e7e5e4", background: mine.length > 0 ? "#fff7ed" : undefined }} data-slot-day={day}>
               {today.map((bar, index) => (
-                <div key={index} className="absolute" style={{ left: clashes(bar) ? "50%" : 2, right: 2, top: y(bar.from), height: Math.max(3, y(bar.to) - y(bar.from)), borderRadius: 2, background: "#a8a29e" }} data-slot-taken />
+                <div key={index} className="absolute" style={{ ...betweenSides(clashes(bar) ? "50%" : 2, 2), top: y(bar.from), height: Math.max(3, y(bar.to) - y(bar.from)), borderRadius: 2, background: "#a8a29e" }} data-slot-taken />
               ))}
               {mine.length > 0 && (
                 // One sliver for each person who asked (at most four fit), side by side: one slot, wanted by several.
-                <div className="absolute flex" style={{ left: 1, right: shared ? "50%" : 1, top: y(mine[0].from), gap: 1, alignItems: "flex-start" }} data-slot-ask>
+                <div className="absolute flex" style={{ ...betweenSides(1, shared ? "50%" : 1), top: y(mine[0].from), gap: 1, alignItems: "flex-start" }} data-slot-ask>
                   {people.map((_, person) => {
                     const part = mine.find((one) => one.call.person === person);
                     // Someone whose call would be over before this day keeps their place, empty.

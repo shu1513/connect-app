@@ -7,6 +7,7 @@
  */
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { withoutSigns } from "@/lib/home/translated";
 
 export type EmailKind = "confirm" | "reset" | "notice" | "booking";
 
@@ -53,8 +54,9 @@ export async function sendEmail(message: Email): Promise<void> {
     await tx.insert(schema.emailOutbox).values({
       to,
       kind: message.kind,
-      subject: message.subject,
-      body: message.text,
+      // Without the unseen signs of a screen written from the right (plans/171, part 6): an email is letters only.
+      subject: withoutSigns(message.subject),
+      body: withoutSigns(message.text),
       // A link that has expired is not worth sending any more.
       expiresAt: message.kind === "confirm" || message.kind === "reset" ? new Date(Date.now() + 3_600_000) : null,
     });
@@ -120,8 +122,9 @@ export async function queueEmail(
     .values({
       to: message.to.trim().toLowerCase(),
       kind: message.kind ?? "booking",
-      subject: message.subject,
-      body: message.text,
+      // Without the unseen signs of a screen written from the right (plans/171, part 6): an email is letters only.
+      subject: withoutSigns(message.subject),
+      body: withoutSigns(message.text),
       dedupeKey: message.key,
       expiresAt: message.expiresAt ?? null,
       headers: message.headers ? JSON.stringify(message.headers) : null,

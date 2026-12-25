@@ -50,7 +50,7 @@ export function CallLengthsField({
       <legend>{words.lengthsLabel}</legend>
       <div className="mt-1 grid grid-cols-[6.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-1" data-call-lengths>
         <span className="opacity-70">{words.lengthsMinutes}</span>
-        <span className="text-right opacity-70">{pricePer15Cents === null ? "" : words.lengthsPrice}</span>
+        <span className="text-end opacity-70">{pricePer15Cents === null ? "" : words.lengthsPrice}</span>
         <span />
         {rows.map((row) => {
           const minutes = row.typed.trim() === "" ? null : Number(row.typed);
@@ -64,6 +64,7 @@ export function CallLengthsField({
                 min={MIN_LENGTH_MINUTES}
                 max={MAX_LENGTH_MINUTES}
                 step={1}
+                dir="ltr"
                 value={row.typed}
                 aria-label={words.lengthsMinutes}
                 // The cursor goes into a box she has just added.
@@ -76,7 +77,7 @@ export function CallLengthsField({
                 onChange={(event) => change(row.key, event.currentTarget.value)}
                 className={`${className} w-full`}
               />
-              <span className="text-right" data-call-length-price>
+              <span className="text-end" data-call-length-price>
                 {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : ""}
               </span>
               {rows.length > 1 ? (
