@@ -50,7 +50,9 @@ import { needsAnAnswer, requestViewOf } from "@/lib/refunds/requests";
 import { emptiedEmail, notEmptiedYet } from "@/lib/retention";
 import { ofAMarkedRecord, ofANeededRecord, openAbout, stillNeeded, type StillNeeded } from "@/lib/still-needed";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { removedEmail, WIPE_FROM_DAYS } from "./delete-words";
+import { deletingEmailSaid } from "./email-said";
 import { DELETED_NAME, DELETED_PROJECT } from "./wiped-names";
 import { APP_NAME } from "@/lib/home/app-name";
 import { MESSAGE_REMOVED } from "@/lib/home/messages-words";
@@ -703,8 +705,13 @@ export type OnlyThese = { userIds: string[]; outside?: Outside };
  * the name and the address are gone too, and the last email is written.
  */
 export async function wipe(userId: string, now: Date, outside: Outside = atStripe): Promise<"not_due" | "kept" | "finished"> {
-  const [person] = await db.select({ deletedAt: schema.user.deletedByOwnerAt, finishedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, userId));
+  const [person] = await db.select({ deletedAt: schema.user.deletedByOwnerAt, finishedAt: schema.user.wipeFinishedAt, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, userId));
   if (!person?.deletedAt || person.finishedAt || now < wipeFrom(person.deletedAt)) return "not_due";
+  // The last email is written in the person's language (plans/171, part 5), and the step below empties that
+  // language with the rest of their row. So it is asked for HERE, before anything is removed, and carried to where
+  // the email is written. (In a later round, after a case kept the account open, the row has no language any
+  // more, and the email is English.)
+  const language = await receiverLanguages().of(person);
   // What is open is read with the person's row held, as the last step below reads it: a report by or about the
   // person, or a bank dispute, names them, and waits for this row before it can be written. So it is either seen
   // here, and its call is left whole, or it is written after this step. (Read before the row was held, a report made
@@ -746,7 +753,7 @@ export async function wipe(userId: string, now: Date, outside: Outside = atStrip
     if (late) return false;
     // A made-up address that no email can reach, different each time: the real one can sign up again one day.
     await tx.update(schema.user).set({ name: DELETED_NAME, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
-    await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }), key: `${LAST_EMAIL_KEY}${userId}` });
+    await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }, deletingEmailSaid(language)), key: `${LAST_EMAIL_KEY}${userId}` });
     return true;
   });
   return finished ? "finished" : "kept";

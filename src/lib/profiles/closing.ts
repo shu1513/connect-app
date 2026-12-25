@@ -16,8 +16,10 @@ import { deleteSourcesInStep } from "@/lib/posts/sources";
 import { ProfileError } from "./profiles";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { deletedEmail } from "./delete-words";
+import { accountClosedEmail } from "./decision-email";
+import { deletingEmailSaid, profileEmailSaid } from "./email-said";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { settleClaimsAtDeletion } from "@/lib/safety/id-claims";
-import { APP_NAME } from "@/lib/home/app-name";
 import { endWaitsOfInStep } from "@/lib/waits/end";
 
 /** The reason stored on an account its owner deleted. A fixed sentence: nothing a person typed. */
@@ -62,8 +64,11 @@ export async function closeAccount(input: {
       .update(schema.user)
       .set({ closedAt: now, closedReason: reason ?? null, ...(input.byOwner ? { deletedByOwnerAt: now } : {}), updatedAt: now })
       .where(and(eq(schema.user.id, input.userId), isNull(schema.user.closedAt)))
-      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email, pausedAt: schema.user.pausedAt });
+      .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email, language: schema.user.language, pausedAt: schema.user.pausedAt });
     if (closed.length === 0) throw new ProfileError("That account was not found, or is already closed.");
+    // The one email about the closing is written in the language of the person whose account it is, whoever
+    // closed it (plans/171, part 5): their kept language comes back with their row, and is asked through this step.
+    const language = await receiverLanguages(tx).of(closed[0]);
     // One ID, one account (plans/86, decisions 10 and 11): an account its owner deletes lets its ID go at once,
     // unless something is held against it. In this step, which holds the account's line: a check result that
     // arrives from Stripe a moment later finds the account deleted and claims nothing. (An account the founder
@@ -72,12 +77,7 @@ export async function closeAccount(input: {
     // Written straight to the person's address: the usual wrappers do not write to a closed account, and this is the one email about the closing.
     // (The email of a deletion by the owner is written at the end of this step, once it is known whether a photo was deleted.)
     if (!input.byOwner && input.reason) {
-      await queueEmail(tx, {
-        to: closed[0].email,
-        subject: `Your ${APP_NAME} account has been closed`,
-        text: `Hi ${closed[0].name},\n\nYour ${APP_NAME} account has been closed. You can no longer sign in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.\n\nThe reason:\n\n${input.reason}\n\nIf you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
-        key: `account-closed:${input.userId}:${now.getTime()}`,
-      });
+      await queueEmail(tx, { to: closed[0].email, ...accountClosedEmail({ name: closed[0].name, reason: input.reason }, profileEmailSaid(language)), key: `account-closed:${input.userId}:${now.getTime()}` });
     }
     await tx.delete(schema.session).where(eq(schema.session.userId, input.userId));
     const hostProfile = await tx
@@ -106,7 +106,7 @@ export async function closeAccount(input: {
     await tx.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, input.userId));
     await tx.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, input.userId));
     if (input.byOwner) {
-      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
+      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }, deletingEmailSaid(language)), key: `account-deleted:${input.userId}` });
     }
   });
   // The account is closed from here on, whatever happens next. First what keeps people safe (requests and

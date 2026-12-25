@@ -11,12 +11,13 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { recordAdminAction } from "./audit";
+import { safetyEmailSaid } from "./email-said";
 import { SAME_ID, SET_ASIDE } from "./identity-rules";
-import { ID_CHECK_EMAILS } from "./identity-words";
+import { idHolderEmail } from "./identity-words";
 import { paidCallOf } from "./paid-call";
-import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select" | "execute">;
@@ -62,15 +63,14 @@ export async function claimIn(tx: Tx, userId: string, mark: string): Promise<{ m
  * The email to the account that already has the ID (decision 7). It names nobody, and it is the
  * hint for someone who forgot which address they used: it lands in that inbox. Never to an
  * account that is closed or deleted: nobody can sign in there. One email for each refused check.
+ *
+ * Written in the HOLDER's language, not that of the person whose check was refused (plans/171, part 5): one small
+ * read of it, through the caller's step.
  */
 export async function tellHolderIn(tx: Tx, holder: Holder, refusedCheckId: string): Promise<void> {
   if (holder.closed) return;
-  await queueEmail(tx, {
-    to: holder.email,
-    subject: ID_CHECK_EMAILS.holderSubject,
-    text: `Hi ${holder.name},\n\n${ID_CHECK_EMAILS.holderEmail}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`,
-    key: `id-used-elsewhere:${refusedCheckId}`,
-  });
+  const said = safetyEmailSaid(await receiverLanguages(tx).ofId(holder.id));
+  await queueEmail(tx, { to: holder.email, ...idHolderEmail(said, { name: holder.name, supportEmail: SUPPORT_EMAIL }), key: `id-used-elsewhere:${refusedCheckId}` });
 }
 
 /**

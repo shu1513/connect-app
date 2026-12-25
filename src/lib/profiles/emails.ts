@@ -1,16 +1,20 @@
 /**
  * The email a host gets when the founder decides about their profile. Written in the same
  * database step as the decision (see queueEmail), so a host is told exactly when it happens.
+ *
+ * Each is written in the language of the person it is for, not of the staff member who decided
+ * (plans/171, part 5): their kept language is read with their name, and asked through the same step.
  */
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
-import { profileDecisionEmail } from "./decision-email";
+import { receiverLanguages } from "@/lib/receiver-language";
+import { accountTakenOffEmail, profileDecisionEmail } from "./decision-email";
+import { profileEmailSaid } from "./email-said";
 import { topPriceEmail } from "./top-price-email";
 import { APP_NAME } from "@/lib/home/app-name";
 import { payoutEmailSaid } from "@/lib/payments/payout-email-said";
-import { receiverLanguages } from "@/lib/receiver-language";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 
@@ -25,42 +29,10 @@ function appUrl(): string {
  * for their photo (plans/129-customers-connect-accounts.md); their email speaks of the account and the Account page.
  */
 export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: string; accountId: string; account: string; hidden: boolean; hosting?: boolean }): Promise<boolean> {
-  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
+  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!host || host.closedAt) return false;
-  if (input.hosting === false) {
-    await queueEmail(tx, {
-      to: host.email,
-      subject: `An account was taken off your ${APP_NAME} account`,
-      text: [
-        `Hi ${host.name},`,
-        "",
-        `We removed ${input.account} from your ${APP_NAME} account, because we could not be sure that it is yours. If your photo came from it, the photo was removed too.`,
-        "",
-        "If the account is yours, you can connect it again on your Account page:",
-        `${appUrl()}/account`,
-        "",
-        "If you think this is a mistake, answer this email.",
-      ].join("\n"),
-      key: `account-taken-off:${input.accountId}`,
-    });
-    return true;
-  }
-  await queueEmail(tx, {
-    to: host.email,
-    subject: `An account was taken off your ${APP_NAME} profile`,
-    text: [
-      `Hi ${host.name},`,
-      "",
-      `We took the account ${input.account} off your ${APP_NAME} profile, because we could not be sure that it is yours to show there.`,
-      ...(input.hidden ? ["", "Your page needs one Instagram, TikTok or YouTube account that is confirmed automatically, and it has none now, so your page is not shown until such an account is confirmed again."] : []),
-      "",
-      "If the account is yours, you can confirm it again on your Hosting page:",
-      `${appUrl()}/host`,
-      "",
-      "If you think this is a mistake, answer this email.",
-    ].join("\n"),
-    key: `account-taken-off:${input.accountId}`,
-  });
+  const said = profileEmailSaid(await receiverLanguages(tx).of(host));
+  await queueEmail(tx, { to: host.email, ...accountTakenOffEmail({ name: host.name, account: input.account, hidden: input.hidden, hosting: input.hosting, url: appUrl() }, said), key: `account-taken-off:${input.accountId}` });
   return true;
 }
 
@@ -70,13 +42,13 @@ export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: str
  */
 export async function queueProfileDecisionEmail(tx: Writer, input: { userId: string; decision: "approved" | "declined" | "suspended"; /** For "declined" and "suspended": why, as saved with the decision. */ reason?: string | null }): Promise<void> {
   const [host] = await tx
-    .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle, hidden: schema.hostProfiles.hidden })
+    .select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle, hidden: schema.hostProfiles.hidden })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
     .where(eq(schema.hostProfiles.userId, input.userId));
   // A closed account is not written to.
   if (!host || host.closedAt) return;
-  const { subject, text } = profileDecisionEmail(input.decision, host, appUrl(), input.reason ?? null);
+  const { subject, text } = profileDecisionEmail(input.decision, host, appUrl(), input.reason ?? null, profileEmailSaid(await receiverLanguages(tx).of(host)));
   await queueEmail(tx, { to: host.email, subject, text, key: `profile_${input.decision}:${input.userId}:${randomUUID()}` });
 }
 

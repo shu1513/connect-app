@@ -23,6 +23,9 @@ import { db, schema } from "@/db";
 import type { Call, Membership } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { whenFor } from "@/lib/booking/emails";
+import { momentWritten } from "@/lib/moment-written";
+import { receiverLanguages } from "@/lib/receiver-language";
+import { safetyEmailSaid } from "@/lib/safety/email-said";
 import { endRequestsOfAwayHostIn, offerOf } from "@/lib/booking/bookings";
 import { endBookingsOfSuspendedHost } from "@/lib/booking/moderation";
 import { setAvailableNow } from "@/lib/booking/now";
@@ -173,16 +176,21 @@ async function pauseMembersInStep(tx: Tx, hostId: string, now: Date): Promise<st
 async function pauseForMissedCallsInStep(tx: Tx, profile: HostProfile, lift: PauseLift, trigger: Pick<Call, "customerId" | "startsAt">, now: Date): Promise<void> {
   const hostId = profile.userId;
   const [paused] = await tx.update(profiles).set({ callsPausedAt: now, callsPauseLift: lift, callsPauseReason: null, missedInARow: 0, callsOnTrial: false, updatedAt: now }).where(eq(profiles.userId, hostId)).returning();
-  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, hostId));
+  // (Her language is read beside her time zone: her email is written in it, plans/171, part 5.)
+  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, hostId));
   if (!host) return;
   // The calls this pause is about. The call that set it off is written down as missed only at the end of this
   // step (after her memberships and months, see `judge`), so it is added here to the misses written before it.
   const [waited] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, trigger.customerId));
   const earlier = (await missedCallsOf(tx, paused)).slice(lift === "admin" ? 1 : -(MISSES_TO_PAUSE - 1));
-  const missed = [...earlier, { name: waited?.name ?? "", startsAt: trigger.startsAt }].map((call) => ({ name: call.name, when: whenFor(host, call.startsAt) }));
-  const toHost = pauseEmail({ name: host.name, lift, missed, supportEmail: SUPPORT_EMAIL, homeUrl: `${appUrl()}/` });
+  const calls = [...earlier, { name: waited?.name ?? "", startsAt: trigger.startsAt }];
+  // To her: in her language, each call's moment written in the language of the sentence it stands in, in her time zone.
+  const said = safetyEmailSaid(await receiverLanguages(tx).of(host));
+  const toHost = pauseEmail({ name: host.name, lift, missed: calls.map((call) => ({ name: call.name, when: (written) => momentWritten(host, written, call.startsAt) })), supportEmail: SUPPORT_EMAIL, homeUrl: `${appUrl()}/` }, said);
   await queueEmail(tx, { to: host.email, subject: toHost.subject, text: toHost.text, key: `calls-paused:${hostId}:${now.getTime()}` });
   if (lift === "admin") {
+    // To the founder: English, with the moments as her own time zone has them.
+    const missed = calls.map((call) => ({ name: call.name, when: whenFor(host, call.startsAt) }));
     const toFounder = founderEmail({ name: host.name, email: host.email, handle: `${appUrl()}/h/${profile.handle}`, missed, adminUrl: `${appUrl()}/admin/people` });
     await tellFounders(tx, { subject: toFounder.subject, text: toFounder.text, key: `calls-paused:${hostId}:${now.getTime()}:founder` });
   }
@@ -320,7 +328,7 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
     // Her own row first, then her profile: the order everything else locks the two in (`lockedProfile`). Her row is
     // locked, not only read, because a sign-in writes her date on it without her calendar's lock: it now waits for
     // this step, or was written before this read.
-    const [person] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId)).for("no key update");
+    const [person] = await tx.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId)).for("no key update");
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
     // Only a host who can be asked today (rule 3): not one who is paused already, whose account is paused or closed, or whose page is not open.
     if (!profile || !person || profile.status !== "approved" || profile.callsPausedAt || person.closedAt || person.pausedAt) return false;
@@ -337,7 +345,8 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
     // (Counted before the requests that still wait are ended: those end as "declined", and are not what ran out.)
     const ranOut = await tx.$count(schema.bookings, ranOutUnanswered(hostId, from, at));
     await endRequestsOfAwayHostIn(tx, hostId, at);
-    const toHost = awayEmail({ name: person.name, ranOut, homeUrl: `${appUrl()}/` });
+    // Written in her language (plans/171, part 5), asked through this step.
+    const toHost = awayEmail({ name: person.name, ranOut, homeUrl: `${appUrl()}/` }, safetyEmailSaid(await receiverLanguages(tx).of(person)));
     await queueEmail(tx, { to: person.email, subject: toHost.subject, text: toHost.text, key: `calls-paused:${hostId}:${at.getTime()}` });
     return true;
   });

@@ -192,6 +192,8 @@ import { CONTRIBUTION_EMAIL, CONTRIBUTION_EMAIL_TERMS } from "@/lib/contribution
 import { FOLLOW_EMAIL } from "@/lib/follows/email-words";
 import { WAIT_EMAIL, WAIT_EMAIL_TERMS } from "@/lib/waits/email-words";
 import { QUIET_HOST_EMAIL, QUIET_HOST_EMAIL_TERMS } from "@/lib/profiles/quiet-host-email-words";
+import { SAFETY_EMAIL, SAFETY_EMAIL_TERMS } from "@/lib/safety/email-words";
+import { PROFILE_EMAIL, PROFILE_EMAIL_TERMS } from "@/lib/profiles/email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -632,6 +634,14 @@ export const AREAS = {
   "quiet-host-email": QUIET_HOST_EMAIL,
   /** The last line of that email (piece 5k): that it is an advertisement, and how to stop such emails, as United States law asks. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "quiet-host-email-terms": QUIET_HOST_EMAIL_TERMS,
+  /** The emails about safety that a person receives (part 5, piece 5j): a report that was looked at, and the opening of a reminder of the rules. Written for the person who receives them, in their language. Only the server says it. */
+  "safety-email": SAFETY_EMAIL,
+  /** The same emails where they tell a person about money, a rule, a pause and what it stops, a deadline or their rights: what becomes of a call's money after a report, each rule in short, a paused account and why, the warning about low ratings, the face check before a host's calls, an ID that belongs to another account, and a host who is not taking calls (missed calls, or away). The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "safety-email-terms": SAFETY_EMAIL_TERMS,
+  /** The emails about a person's page and account (part 5, piece 5j): a host's page approved, an account taken off a profile, and the subject of "Your country has changed". Written for the person who receives them, in their language. Only the server says it. */
+  "profile-email": PROFILE_EMAIL,
+  /** The same emails where they tell a person about their rights, what a decision stops or ends, and what deleting does and keeps: a page declined or suspended and why, a page that is not shown, an account closed, and the two emails of an account its owner deleted. The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it; it names monthly contributions, so the door of the phone apps never reads it. */
+  "profile-email-terms": PROFILE_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 // stand in a file that also writes money, and that file knows the database: nothing here asks it.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { DELETE_ACCOUNT_REFUSALS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WORDS, DELETE_WORDS, deletedEmail, deleteSaid, ENGLISH_DELETE, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS } from "./delete-words";
+import { DELETE_ACCOUNT_REFUSALS, DELETE_ACCOUNT_TERMS, DELETE_ACCOUNT_WORDS, DELETE_WORDS, deletedEmail, deleteSaid, DELETING_EMAILS, ENGLISH_DELETE, ENGLISH_DELETING, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS, type DeletingSaid } from "./delete-words";
+import { PROFILE_EMAIL_TERMS } from "./email-words";
+import { EMAIL_FRAME, emailFrameIn } from "@/lib/email-frame-words";
 import { earningsSentence, fourteenLines, generalSentences, happensNow, type WhatDeletingDoes } from "./delete-lines";
 import { DELETE_ACCOUNT_WEB_TERMS } from "./delete-web-terms";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -369,5 +371,80 @@ describe("deleting an account: where the sentences stand", () => {
     expect(source("src/lib/profiles/wiped-names.ts")).toContain('export const DELETED_NAME = "A deleted account";');
     expect(source("src/lib/profiles/wiped-names.ts")).toContain('export const DELETED_PROJECT = "A deleted project";');
     expect(source("src/lib/profiles/closing.ts")).toContain('export const DELETED_BY_OWNER = "Deleted by its owner.";');
+  });
+});
+
+// plans/171, part 5, piece 5j: the two emails are written for the person who deleted, in their language. English is
+// to the letter what it was; German is a made-up translation (no language has one yet).
+describe("the two emails of a deleted account, for the person who receives them", () => {
+  const D = DELETING_EMAILS;
+  const SUPPORT = "support@connect.example";
+  const FOOTER = `—\n${APP_NAME} · questions: ${SUPPORT}`;
+  const GERMAN: DeletingSaid = {
+    deleting: translated(DELETING_EMAILS, {
+      deletedSubject: [D.deletedSubject, "Dein Konto bei {app} ist gelöscht"],
+      deletedClosed: [D.deletedClosed, "Niemand kann sich mehr anmelden. Du hast dein Konto bei {app} gelöscht."],
+      deletedEndedPhoto: [D.deletedEndedPhoto, "Dein Foto ist gelöscht. Anfragen, Anrufe und Mitgliedschaften sind beendet."],
+      deletedHost: [D.deletedHost, "Schreib von der Adresse des Kontos an {supportEmail}, wenn du eine Rückbuchung für falsch hältst."],
+      deletedDetails: [D.deletedDetails, "Innerhalb von {days, plural, one {# Tag} other {# Tagen}} entfernen wir deine Angaben."],
+      deletedReference: [D.deletedReference, "{reference}: nenne diese Nummer, wenn du uns schreibst."],
+      removedSubject: [D.removedSubject, "Deine Angaben sind bei {app} entfernt"],
+      removedDone: [D.removedDone, "Wir haben deine Angaben entfernt. Du hattest dein Konto bei {app} gelöscht."],
+      removedLast: [D.removedLast, "Das ist die letzte E-Mail von {app} an diese Adresse."],
+      removedReference: [D.removedReference, "{reference}: nenne diese Nummer, wenn du uns dazu schreibst."],
+    }),
+    cards: "Deine Karten sind bei Stripe entfernt.",
+    frame: emailFrameIn(translated(EMAIL_FRAME, { hi: [EMAIL_FRAME.hi, "Hallo {name},"], hello: [EMAIL_FRAME.hello, "Guten Tag,"], footer: [EMAIL_FRAME.footer, "Fragen: {supportEmail} · {app}"] }), "de"),
+    language: "de",
+  };
+
+  it("their sentences are a part of the area \"profile-email-terms\"; the paragraph about saved cards is the screen's own", () => {
+    expect(PROFILE_EMAIL_TERMS.deleting).toBe(DELETING_EMAILS);
+    expect(ENGLISH_DELETING.cards).toBe("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.");
+    expect(DELETE_ACCOUNT_TERMS.wiped).toContain(ENGLISH_DELETING.cards);
+    expect(sentencesOf(DELETING_EMAILS).map((one) => one.english)).not.toContain(ENGLISH_DELETING.cards);
+  });
+
+  it("English, to the letter: the email at the lock for a customer with a photo, and for a host without", () => {
+    const ended = "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.";
+    const money = "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.";
+    const details = "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.";
+    const end = `Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\nIf you write to us about this account, name this reference: account-123\n\n${FOOTER}`;
+    expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: SUPPORT, photoDeleted: true })).toEqual({
+      subject: `You deleted your ${APP_NAME} account`,
+      text: `Hi Ben,\n\nYou deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n${ended} Your photo is deleted.\n\n${money}\n\n${details}\n\n${end}`,
+    });
+    expect(deletedEmail({ name: "Maya", reference: "account-123", supportEmail: SUPPORT, photoDeleted: false, host: true }).text).toBe(
+      `Hi Maya,\n\nYou deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n${ended}\n\n${money}\n\nEarnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to ${SUPPORT} from the account's email address.\n\n${details}\n\n${end}`,
+    );
+  });
+
+  it("English, to the letter: the last email", () => {
+    expect(removedEmail({ reference: "account-123", supportEmail: SUPPORT })).toEqual({
+      subject: `Your details have been removed from ${APP_NAME}`,
+      text: `Hello,\n\nYou deleted your ${APP_NAME} account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\nWhat is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\nThis is the last email from ${APP_NAME} to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\nIf you write to us about this, name this reference: account-123\n\n${FOOTER}`,
+    });
+  });
+
+  it("a German person: both emails in their words, the days counted the German way, what waits in English", () => {
+    const first = deletedEmail({ name: "Hana", reference: "account-123", supportEmail: SUPPORT, photoDeleted: true, host: true }, GERMAN);
+    expect(first.subject).toBe(`Dein Konto bei ${APP_NAME} ist gelöscht`);
+    expect(first.text.split("\n\n")).toEqual([
+      "Hallo Hana,",
+      `Niemand kann sich mehr anmelden. Du hast dein Konto bei ${APP_NAME} gelöscht.`,
+      "Dein Foto ist gelöscht. Anfragen, Anrufe und Mitgliedschaften sind beendet.",
+      D.deletedMoney,
+      `Schreib von der Adresse des Kontos an ${SUPPORT}, wenn du eine Rückbuchung für falsch hältst.`,
+      "Innerhalb von 30 Tagen entfernen wir deine Angaben.",
+      "Deine Karten sind bei Stripe entfernt.",
+      "account-123: nenne diese Nummer, wenn du uns schreibst.",
+      `—\nFragen: ${SUPPORT} · ${APP_NAME}`,
+    ]);
+    // Without a photo the paragraph waits for its translation: English.
+    expect(deletedEmail({ name: "Hana", reference: "account-123", supportEmail: SUPPORT, photoDeleted: false }, GERMAN).text.split("\n\n")[2]).toBe(D.deletedEnded);
+    expect(removedEmail({ reference: "account-123", supportEmail: SUPPORT }, GERMAN)).toEqual({
+      subject: `Deine Angaben sind bei ${APP_NAME} entfernt`,
+      text: ["Guten Tag,", `Wir haben deine Angaben entfernt. Du hattest dein Konto bei ${APP_NAME} gelöscht.`, D.removedKept, `Das ist die letzte E-Mail von ${APP_NAME} an diese Adresse.`, "account-123: nenne diese Nummer, wenn du uns dazu schreibst.", `—\nFragen: ${SUPPORT} · ${APP_NAME}`].join("\n\n"),
+    });
   });
 });

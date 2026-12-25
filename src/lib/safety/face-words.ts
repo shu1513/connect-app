@@ -8,8 +8,9 @@
  * piece 4g): `FACE_CHECK_WORDS`, `FACE_CHECK_TERMS` and `FACE_CHECK_REFUSALS` (./face-sentences.ts; the areas
  * "face-check", "face-check-terms" and "face-check-refusals"). A function here is handed them in the reader's
  * language (`FaceSaid`; `faceSaidIn` in ./said.ts reads them for a language). `FACE_WORDS` is English in the form
- * the code had before: for logs, the check script, and the emails to the host and to staff, which are written here
- * and stay English (emails are part 5 of that plan; what staff read stays English for good).
+ * the code had before: for logs, the check script, and the emails to staff, which are written here and stay
+ * English for good. The one email to the HOST is written in her language (`faceHostEmail`, below; the area
+ * "safety-email-terms", ./email-words.ts; plans/171, part 5, piece 5j).
  */
 
 import { APP_NAME } from "@/lib/home/app-name";
@@ -17,6 +18,7 @@ import { APP_WORDS } from "@/lib/home/app-words";
 import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 import { say } from "@/lib/home/say";
+import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS, type FaceCheckRefusals, type FaceCheckTerms, type FaceCheckWords } from "./face-sentences";
 
 /** How many times a host may fail for one call before she cannot enter it (decision 31: "a few"; 3 is the builder's). */
@@ -86,8 +88,31 @@ export function faceDoneFromAppSaid(said: FaceSaid): string {
 }
 
 /**
+ * The one email to a host when a report "Someone else took my call" about her opens (decision 33), in HER
+ * language: `said` is the area "safety-email-terms" with the frame and the sentence about a mistake, as she reads them
+ * (`safetyEmailSaid`, ./email-said.ts). She is not told who reported, or about which call.
+ */
+export function faceHostEmail(said: SafetyEmailWords, input: { name: string; appUrl: string; supportEmail: string }): { subject: string; text: string } {
+  const { terms, frame, language } = said;
+  return {
+    subject: terms.faceSubject,
+    text: [
+      frame.hi(input.name),
+      "",
+      say(terms.faceReported, { app: APP_NAME }, language),
+      "",
+      terms.faceCheck,
+      "",
+      say(terms.faceNotice, { url: `${input.appUrl}/face-check-notice` }, language),
+      "",
+      say(said.mistake as string, { supportEmail: input.supportEmail }, language),
+    ].join("\n"),
+  };
+}
+
+/**
  * In English, in the form the code had before plans/171, piece 4g: a text, or a function that fills one. For
- * logs, the check script and the emails; a screen reads the areas in its reader's language (`faceSaidIn`).
+ * logs, the check script and staff's emails; a screen reads the areas in its reader's language (`faceSaidIn`).
  * Never listed as an area: it holds functions.
  */
 export const FACE_WORDS = {
@@ -126,11 +151,9 @@ export const FACE_WORDS = {
   notReached: say(APP_WORDS.unreachable, { app: APP_NAME }, "en"),
   cameraProblem: FACE_CHECK_WORDS.cameraProblem,
 
-  // plans/171, part 5.
-  /** The one email to a host when such a report opens (decision 33). She is not told who reported, or about which call. */
-  hostSubject: "A face check before your calls",
-  hostText: (name: string, appUrl: string, supportEmail: string) =>
-    `Hi ${name},\n\nA customer told ${APP_NAME} that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: ${appUrl}/face-check-notice\n\nIf you think this is a mistake, write to ${supportEmail}.`,
+  /** The one email to a host when such a report opens, in English (`faceHostEmail` writes it for her). */
+  hostSubject: ENGLISH_SAFETY_EMAIL.terms.faceSubject,
+  hostText: (name: string, appUrl: string, supportEmail: string) => faceHostEmail(ENGLISH_SAFETY_EMAIL, { name, appUrl, supportEmail }).text,
 
   /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
   noIdPicture: (supportEmail: string) => say(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail }, "en"),

@@ -11,6 +11,7 @@ import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { RULES, SUPPORT_EMAIL } from "@/lib/terms";
 import { endRequestsAndCallsOf } from "@/lib/profiles/closing";
 import { photosOf } from "@/lib/profiles/photo";
@@ -21,17 +22,19 @@ import { publicPost } from "@/lib/projects/posts";
 import { linksOf } from "@/lib/projects/rules";
 import { hasBlocked } from "@/lib/follows/follows";
 import { recordAdminAction } from "./audit";
-import { AUTO_PAUSE, AUTO_PAUSE_WORDS } from "./auto-pause-rules";
+import { AUTO_PAUSE, AUTO_PAUSE_WORDS, type PauseCause } from "./auto-pause-rules";
 import { block } from "./blocks";
+import { safetyEmailSaid } from "./email-said";
 import { tellHostOfFaceChecks } from "./face-check";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
+import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy, type ReportFound } from "./person-emails";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
 import { openPost } from "@/lib/posts/views";
 import { hideAtThreeReports, holdTextPost, openTextPost } from "@/lib/posts/text";
 import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
-import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
+import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
 import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
@@ -366,10 +369,12 @@ export async function openReports() {
 }
 
 /**
- * Closes a report with staff's note and tells the reporter. `found`: what the reporter is told was found, in
- * place of "we cannot say what the action was" (only the two decisions on "Someone else took my call" say it).
+ * Closes a report with staff's note and tells the reporter. `found`: what the reporter is told was found, by its
+ * name, in place of "we cannot say what the action was" (only the two decisions on "Someone else took my call" say it).
+ *
+ * The email is written in the REPORTER's language, not staff's (plans/171, part 5).
  */
-export async function closeReport(input: { reportId: string; adminId: string; note: string; found?: string }): Promise<void> {
+export async function closeReport(input: { reportId: string; adminId: string; note: string; found?: ReportFound }): Promise<void> {
   await db.transaction(async (tx) => {
     // A report for "someone under 18" about a post: the post's lock first, so that two such reports closed at the
     // same moment, or one closed while another is made, cannot both go by what was true before.
@@ -393,12 +398,8 @@ export async function closeReport(input: { reportId: string; adminId: string; no
     if (marksPictures) await liftSuspectedByReport(tx, report.contextId, new Date());
     const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
-      await queueEmail(tx, {
-        to: reporter.email,
-        subject: `Your report R-${report.reference} has been looked at`,
-        text: `Hi ${reporter.name},\n\nThank you for your report R-${report.reference}. ${input.found ?? "We have looked at it and taken the action we thought right. For privacy we cannot say what that was."}\n\nIf anything else happens, please report it again.`,
-        key: `report-closed:${report.id}`,
-      });
+      const said = safetyEmailSaid(await receiverLanguages(tx).of(reporter));
+      await queueEmail(tx, { to: reporter.email, ...reportClosedEmail(said, { name: reporter.name, reference: report.reference, found: input.found }), key: `report-closed:${report.id}` });
     }
     await recordAdminAction({ adminId: input.adminId, action: "report closed", targetUserId: report.reportedId, targetId: report.id, detail: input.note }, tx);
   });
@@ -417,14 +418,14 @@ export async function closeReport(input: { reportId: string; adminId: string; no
 export async function someoneElseTookCall(input: { reportId: string; adminId: string }): Promise<void> {
   const report = await openStandIn(input.reportId);
   await giveCallBack({ callId: report.contextId, adminId: input.adminId, now: new Date() });
-  await closeReport({ ...input, note: STAND_IN_CONFIRMED, found: STAND_IN_WORDS.emailConfirmed });
+  await closeReport({ ...input, note: STAND_IN_CONFIRMED, found: "notCharged" });
 }
 
 /** "The host took this call": the review mark of this report comes off, and the helper takes the money as for every call. */
 export async function hostTookCall(input: { reportId: string; adminId: string }): Promise<void> {
   const report = await openStandIn(input.reportId);
   const { charged } = await chargeAsUsual(report.contextId, report.reference);
-  await closeReport({ ...input, note: STAND_IN_NOT_CONFIRMED, found: charged ? STAND_IN_WORDS.emailCharged : STAND_IN_WORDS.emailNothingLeft });
+  await closeReport({ ...input, note: STAND_IN_NOT_CONFIRMED, found: charged ? "charged" : "nothingLeft" });
 }
 
 async function openStandIn(reportId: string) {
@@ -434,19 +435,16 @@ async function openStandIn(reportId: string) {
   return report;
 }
 
-/** A reminder of the rules, by email. */
+/** A reminder of the rules, by email: in the language of the person it is for, with the admin's own note as typed. */
 export async function warn(input: { adminId: string; userId: string; ruleKey: string; note: string; requestId: string }): Promise<void> {
   const rule = RULES.find((r) => r.key === input.ruleKey);
-  if (!rule) throw new ReportError("Choose a rule.");
+  if (!rule || !isRuleKey(rule.key)) throw new ReportError("Choose a rule.");
+  const ruleKey = rule.key;
   const [person] = await db.select().from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person) throw new ReportError("Person not found.");
   await db.transaction(async (tx) => {
-    await queueEmail(tx, {
-      to: person.email,
-      subject: `A reminder of the ${APP_NAME} rules`,
-      text: `Hi ${person.name},\n\nThis is a reminder of one of the rules of ${APP_NAME}:\n\n${rule.title}. ${rule.text}\n\n${input.note ? `${input.note}\n\n` : ""}Please keep to the rules. Breaking them again can mean a paused or closed account. The full rules are at ${appUrl()}/rules. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
-      key: `warning:${input.userId}:${input.requestId}`,
-    });
+    const said = safetyEmailSaid(await receiverLanguages(tx).of(person));
+    await queueEmail(tx, { to: person.email, ...warningEmail(said, { name: person.name, rule: ruleKey, note: input.note, rulesUrl: `${appUrl()}/rules`, supportEmail: SUPPORT_EMAIL }), key: `warning:${input.userId}:${input.requestId}` });
     await recordAdminAction({ adminId: input.adminId, action: "warning sent", targetUserId: input.userId, targetId: input.requestId, detail: `${rule.title}. ${input.note}` }, tx);
   });
 }
@@ -461,14 +459,15 @@ export async function warn(input: { adminId: string; userId: string; ruleKey: st
  */
 export async function pauseAccount(input: { adminId: string; userId: string; ruleKey: string; note: string; requestId: string }): Promise<{ callsNotEnded: number }> {
   const rule = RULES.find((r) => r.key === input.ruleKey);
-  if (!rule) throw new ReportError("Choose a rule.");
+  if (!rule || !isRuleKey(rule.key)) throw new ReportError("Choose a rule.");
   const [person] = await db.select().from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person) throw new ReportError("Person not found.");
   const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.userId, input.userId));
   if (admin) throw new ReportError("An admin account cannot be paused here.");
   const reason = `${rule.title}.${input.note ? ` ${input.note}` : ""}`;
   if (person.pausedAt) throw new ReportError("This account is already paused.");
-  const paused = await pause({ person, reason, because: `because of this rule:\n\n${reason}`, emailKey: `paused:${input.userId}:${input.requestId}`, adminId: input.adminId });
+  // What is saved stays English (`reason`); the email names the rule by its key and says it in the person's language.
+  const paused = await pause({ person, reason, because: { kind: "rule", rule: rule.key, note: input.note }, emailKey: `paused:${input.userId}:${input.requestId}`, adminId: input.adminId });
   if (typeof paused === "string") throw new ReportError("This account is already paused.");
   return paused;
 }
@@ -483,11 +482,12 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function pause(input: {
   /** Done first, in the same database step as the pause. If it answers false, nothing is paused or written. */
   first?: (tx: Tx) => Promise<boolean>;
-  person: { id: string; name: string; email: string };
-  /** What the paused page and the founder's list show. */
+  /** `language`: the person's kept language, read with the rest of their row: their email is written in it. */
+  person: { id: string; name: string; email: string; language: string | null };
+  /** What the paused page and the founder's list show: saved in English. */
   reason: string;
-  /** How the email goes on after "Your account has been paused". */
-  because: string;
+  /** Why, by a name: the person's email says it in their language (`pausedEmail`, ./person-emails.ts). */
+  because: PauseWhy;
   emailKey: string;
   /** False when the person is not to be written to: a closed account, which was told when it was closed and cannot "still log in". */
   tellPerson?: boolean;
@@ -521,12 +521,11 @@ async function pause(input: {
     // Their monthly contributions, as a host and as a contributor, wait in the same way (plans/54); a single
     // payment that was not taken yet ends. What was only held is let go below.
     givenUpPayments = await pauseContributionsOf(tx, person.id, pausedAt, new Date());
-    if (input.tellPerson !== false) await queueEmail(tx, {
-      to: person.email,
-      subject: `Your ${APP_NAME} account is paused`,
-      text: `Hi ${person.name},\n\nYour account has been paused ${input.because}\n\nYou can still sign in and see your past calls and receipts, but you cannot book, host or join calls until the pause is lifted. We are ending your requests that were waiting and cancelling your calls that have not started, at no charge to anyone. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
-      key: input.emailKey,
-    });
+    if (input.tellPerson !== false) {
+      // In the paused person's language, whoever paused them (an admin, or the app by itself): plans/171, part 5.
+      const said = safetyEmailSaid(await receiverLanguages(tx).of(person));
+      await queueEmail(tx, { to: person.email, ...pausedEmail(said, { name: person.name, why: input.because, supportEmail: SUPPORT_EMAIL }), key: input.emailKey });
+    }
     if (input.adminId) await recordAdminAction({ adminId: input.adminId, action: "account paused", targetUserId: person.id, detail: reason }, tx);
     if (input.tellFounder) {
       const text = typeof input.tellFounder.text === "function" ? input.tellFounder.text() : input.tellFounder.text;
@@ -606,7 +605,7 @@ export async function pauseUnderage(input: {
     },
     person,
     reason: `${rule.title}. An identity check gave an age under 18.`,
-    because: `because the identity check you took gave an age under 18, and ${APP_NAME} is for adults only.`,
+    because: { kind: "underage" },
     emailKey: key,
     tellPerson: !person.closedAt,
     adminId: null,
@@ -654,7 +653,8 @@ export async function pauseByItself(input: {
   /** What the caller counted, counted again inside the pause's own step (with that step as the reader). False: nothing is done. */
   stillTrue?: (tx: Tx) => Promise<boolean>;
   reason: string;
-  because: string;
+  /** The cause's name (`AUTO_PAUSE_WORDS.….because`, ./auto-pause-rules.ts): the person's email says it in their language. */
+  because: PauseCause;
   founder: { subject: string; text: string | (() => string); alreadyText: string };
   key: string;
 }): Promise<"paused" | "not_paused"> {

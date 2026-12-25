@@ -332,8 +332,9 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(FACE_WORDS.notReached).toBe(`Cannot reach ${APP_NAME}. Check your connection and try again.`);
     expect(FACE_WORDS.cameraProblem).toBe("The camera could not be used, or the check was stopped. Nothing was counted. Please try again.");
     expect(FACE_WORDS.noIdPicture("help@example.test")).toBe("The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to help@example.test.");
-    // The email to the host is part 5 of the plan, and is written as before.
+    // The email to the host is written in her language from the area "safety-email-terms" (part 5, piece 5j); in English it is as before.
     expect(FACE_WORDS.hostSubject).toBe("A face check before your calls");
+    expect(AREAS["safety-email-terms"].faceSubject).toBe(FACE_WORDS.hostSubject);
   });
 
   it("what a report, a block and a picture are refused with", () => {

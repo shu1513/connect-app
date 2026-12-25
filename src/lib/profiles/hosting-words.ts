@@ -24,6 +24,7 @@ import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
 import { switchedKey } from "./country-lines";
+import { PROFILE_EMAIL } from "./email-words";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { COUNTRY_TERMS } from "./country-terms";
 
@@ -136,8 +137,8 @@ export const MOVE_WORDS = {
   waiting: CHANGE.waiting,
   notChecked: CHANGE.notChecked,
   notStarted: PAYOUT_REFUSALS.notStarted,
-  // plans/171, part 5. The subject of the message and the email she gets when the switch is made.
-  switchedSubject: `Your country on ${APP_NAME} has changed`,
+  /** The subject of the message and the email she gets when the switch is made, in English (the area "profile-email"; ./move.ts writes it for her). */
+  switchedSubject: say(PROFILE_EMAIL.movedSubject, { app: APP_NAME }, "en"),
   earlierButton: GETTING_PAID_WORDS.earlierButton,
   /** After a press that started a move, when Stripe's form could not be opened in the same step. */
   started: CHANGE.started,
@@ -148,8 +149,8 @@ export const moveUnderWay = (from: string, to: string) => say(CHANGE.underWay, {
 /** Said to a host who starts a second move while one is under way, in English. */
 export const moveAlready = (to: string) => say(COUNTRY_REFUSALS.moveAlready, { country: inSentence(to) }, "en");
 /**
- * What she is told when the switch is made, in English: on the page for an English reader, and in the message and
- * the email she gets (plans/171, part 5: those stay as they are).
+ * What she is told when the switch is made, in English: for the check scripts and the tests. A page, and the
+ * message and the email she gets, say it in her language (`switched`, ./country-lines.ts).
  *
  * `across`: the country she left, and how hosts are paid there and where she is now ("connect": Connect charges the
  * customer and sends her share; "host": the card is charged in her name, in one of the six countries of plans/78).

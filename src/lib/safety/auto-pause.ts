@@ -13,8 +13,10 @@ import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
 import { countedUpTo, type CountedRating, RATING, shownAverage, type ShownAverage } from "@/lib/ratings/rules";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { AUTO_PAUSE, AUTO_PAUSE_WORDS, ratingsPause, ratingsWarn, reportsPause, warnedLongEnough } from "./auto-pause-rules";
+import { AUTO_PAUSE, AUTO_PAUSE_WORDS, ratingsPause, ratingsWarn, ratingsWarning, reportsPause, warnedLongEnough } from "./auto-pause-rules";
+import { safetyEmailSaid } from "./email-said";
 import { paidCallOf } from "./paid-call";
 import { ABOUT_A_POST } from "./report-words";
 import { pauseByItself, pausedListUrl } from "./reports";
@@ -172,7 +174,7 @@ async function warnAboutRatings(one: Candidate, now: Date): Promise<boolean> {
   return db.transaction(async (tx) => {
     // (Held the way a pause holds it, which lets a call or a request that names this person be written meanwhile.)
     const [row] = await tx
-      .select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt, from: schema.user.autoPauseFrom, warnedAt: markOf(one.as) })
+      .select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt, from: schema.user.autoPauseFrom, warnedAt: markOf(one.as), language: schema.user.language })
       .from(schema.user)
       .where(eq(schema.user.id, one.id))
       .for("no key update");
@@ -182,7 +184,9 @@ async function warnAboutRatings(one: Candidate, now: Date): Promise<boolean> {
     const shown = await averageSince(one.id, one.as, one.from, at, tx);
     if (!ratingsWarn(shown) && !ratingsPause(shown)) return false;
     await tx.update(schema.user).set(markSet(one.as, at)).where(eq(schema.user.id, one.id));
-    await queueEmail(tx, { to: one.email, subject: AUTO_PAUSE_WORDS.ratings.warnSubject, text: AUTO_PAUSE_WORDS.ratings.warnText(one.name, one.as, SUPPORT_EMAIL), key: warningKey(one.id, one.as, at) });
+    // Written in the person's own language (plans/171, part 5): read with their row, asked through this step.
+    const said = safetyEmailSaid(await receiverLanguages(tx).of(row));
+    await queueEmail(tx, { to: one.email, ...ratingsWarning(said, { name: one.name, as: one.as, supportEmail: SUPPORT_EMAIL }), key: warningKey(one.id, one.as, at) });
     return true;
   });
 }

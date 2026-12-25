@@ -124,7 +124,7 @@ describe('the page "Confirm who I am" reads in English as it always did', () => 
     expect(ID_CHECK_WORDS.app).toEqual({ tickFirst: "Please tick the box first.", notOpened: "The page for the check could not be opened on this phone. Please try again." });
   });
 
-  it("the emails stay as they were, outside every area (part 5)", () => {
+  it("the emails: the one to the account that has the ID is read from its area and is English to the letter; the three lines of a new request's email stay as they were, outside every area", () => {
     expect(ID_CHECK_EMAILS.holderSubject).toBe(`Someone tried to use your ID for another ${APP_NAME} account`);
     expect(ID_CHECK_EMAILS.holderEmail).toBe(
       `Someone tried to use the ID on your ${APP_NAME} account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.`,
@@ -138,7 +138,10 @@ describe('the page "Confirm who I am" reads in English as it always did', () => 
     const handedOut = Object.values(AREAS).flatMap((area) => sentencesOf(area).map((one) => one.english));
     // (The three lines of the email about a new request are moved: that email reads them from the area
     // "booking-email-terms", in the host's language. Piece 5b; src/lib/booking/email-words.test.ts holds the two equal.)
-    for (const email of [ID_CHECK_EMAILS.holderSubject, ID_CHECK_EMAILS.holderEmail]) expect(handedOut).not.toContain(email);
+    // The email to the holder is written for its receiver from the area "safety-email-terms" (plans/171, part 5, piece 5j).
+    const terms = AREAS["safety-email-terms"];
+    expect(ID_CHECK_EMAILS.holderSubject).toBe(terms.idSubject.replace("{app}", APP_NAME));
+    expect(ID_CHECK_EMAILS.holderEmail).toBe([terms.idRefused.replace("{app}", APP_NAME), terms.idYours, terms.idNotYou].join("\n\n"));
   });
 });
 

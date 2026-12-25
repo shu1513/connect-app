@@ -32,10 +32,12 @@ import { markFor } from "@/lib/app-door/mark";
 import { roomState } from "@/lib/calls";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { Refusal } from "@/lib/home/refusal";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { safetyEmailSaid } from "./email-said";
 import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
-import { FACE_TRIES, FACE_WORDS, mayDeclineFaceCheck, type StaffNote } from "./face-words";
+import { FACE_TRIES, FACE_WORDS, faceHostEmail, mayDeclineFaceCheck, type StaffNote } from "./face-words";
 import { STAND_IN } from "./stand-in-words";
 import { switches } from "./switches";
 
@@ -132,9 +134,11 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
  */
 export async function tellHostOfFaceChecks(writer: Writer, hostId: string, reportId: string): Promise<void> {
   if ((await switches(writer)).faceCheckOff) return;
-  const [host] = await writer.select({ name: schema.user.name, email: schema.user.email }).from(schema.user).where(eq(schema.user.id, hostId));
-  // plans/171, part 5.
-  if (host) await queueEmail(writer, { to: host.email, subject: FACE_WORDS.hostSubject, text: FACE_WORDS.hostText(host.name, appUrl(), SUPPORT_EMAIL), key: `face-check:told:${reportId}` });
+  const [host] = await writer.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, hostId));
+  if (!host) return;
+  // Written in HER language, not the reporter's (plans/171, part 5): asked through the report's own step.
+  const said = safetyEmailSaid(await receiverLanguages(writer).of(host));
+  await queueEmail(writer, { to: host.email, ...faceHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL }), key: `face-check:told:${reportId}` });
 }
 
 /** Everything the check's page and its two addresses need to know about one call of this person, or null when it is not a call she hosts. */
