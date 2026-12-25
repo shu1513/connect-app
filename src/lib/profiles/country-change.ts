@@ -73,7 +73,7 @@ export async function changeOwnCountry(userId: string, toCountry: string): Promi
     const now = new Date();
     // (`usConfirmedAt` is the moment she said where she is based: that moment is now.)
     await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
-    if (settings) await tx.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false, payoutsCheckedAt: null, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
+    if (settings) await tx.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false, payoutsCheckedAt: null, payoutSetupAt: null, payoutsReadyFirstAt: null, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
     const accountId = settings?.accountId ?? null;
     const [change] = await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: profile.country, toCountry, fromAccountId: accountId }).returning({ id: schema.hostCountryChanges.id });
     return { changeId: change.id, accountId };

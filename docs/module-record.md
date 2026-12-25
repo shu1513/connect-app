@@ -24860,3 +24860,58 @@ screen's buttons by their names, which did not change).
 
 **For the lawyer.** docs/for-the-lawyer.md, section 121: the call's price and "The rules" are not on the screen during
 a call.
+
+## Her hours go live by themselves when Stripe approves her payout account, with one email (24 December 2026)
+
+**What was asked.** The founder, looking at pictures of the payout setup: while Stripe checks a host she should be able
+to set her hours, "and those hours would be listed as soon as the Stripe thing passes"; and "probably the host should
+get an email too so the host knows that everything is live now." The plan: plans/175-hours-live-when-stripe-approves.md.
+
+**What was built.** Until now the app learned of Stripe's yes only when the host opened her Hosting page or the app's
+payout screen. The always-on helper now asks Stripe itself, in a loop of its own (`worker/closer.ts`, "payouts ready",
+about once a minute; `refreshWaitingPayouts` in src/lib/payments/payouts-ready-round.ts): about every host with an
+account that is not ready, every 5 minutes in the first week after she last pressed "Set up payouts" or "Continue
+payout setup" (`host_settings.payout_setup_at`), hourly up to a month, daily after that; 25 hosts a round at most, the
+one asked longest ago first; a question that fails sends that host to the back of the line. The answer is written by
+`refreshPayoutsReady` as always. That function now also marks the first time an account is found ready
+(`host_settings.payouts_ready_first_at`), and when the helper is the one that finds it, her one email is written in
+that same database step ("Your payout account is ready. Your available hours are now live." with her page's web
+address; without the second sentence, and with her Hosting page's address, when her page cannot be found, has no hours
+open to everyone, is paused, or the founder's switch "No new requests for calls" is on). At sending it is held back
+when the account is no longer hers, is no longer ready, or her account here is closed. Accounts ready before this part
+are marked by the migration (0156), so nobody already live is written to. No screen changed, on the website or in the
+phone apps.
+
+**Whose choices.** The founder's: hours live by themselves when Stripe approves, and an email. Mine: asking Stripe
+from the helper (not Stripe's own message), the three steps of how often and the 25, no email when she has read
+"ready" on a screen of hers first, one email for one account, the email's wording (the founder is shown it), no phone
+notification.
+
+**Astra's read, and what was done.** Of the idea, before building: agreed, and proposed the three steps, the mark on
+the account and the two wordings; its proposal to look again at accounts that are already ready was left out (the
+plan says why). Of the code, six points. Taken: the email's reads now happen inside the open database step (they
+borrowed a second connection while holding her settings); a failed question is written down only while that account
+is still hers; the email does not say "hours are now live" while the founder's switch for new requests is on; an
+account switched to by a move starts its setup time anew. Not taken, with the reasons in the plan: a look of hers
+that crosses the helper's in the same second (she misses the email, her hours are live within five minutes), and a
+money step that finds the account ready first (such a step runs only for a host whose account was ready before).
+
+**CodeRabbit's read.** Two small points on the code and four on the design; none taken. A failed question in the
+very round in which she changes her country is asked again a minute later, not five (harmless). The others concern
+the few seconds between the email being written and being sent (the founder switches new requests off, she pauses,
+or Stripe takes its yes back in just those seconds), and a step back to the older code with emails still waiting.
+Holding the email back for those would cost her the email; a sentence a few seconds old is the smaller fault.
+
+**Checked.** Unit tests (all 3181 pass; one failed once in a full run while two check scripts ran beside it and
+passed on the next run, which one was not kept), types, lint. For real, on a private database with test accounts at
+Stripe, again after Astra's points (`scripts/payouts-ready-check.ts`): an unfinished account, two that Stripe
+approved, one that does not exist; a host who looks first gets no email; the helper's host is among "Hosts to explore"
+and gets one email; how often; one email ever; held back at sending; both wordings; the founder's switch. Also
+`scripts/hours-set-check.ts` and `scripts/country-change-check.ts`. Not checked: the helper running for hours against
+Stripe, an email really sent through Amazon, a host in one of the six countries where the card is charged in her name.
+
+**For the lawyer.** docs/for-the-lawyer.md, section 122: whether this email is a message about her account in every
+country.
+
+**To do when it goes online.** The shared test database and the live one need migration 0156; the live site needs
+"Manual Deploy" at Render.

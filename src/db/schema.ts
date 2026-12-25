@@ -1734,6 +1734,10 @@ export const hostSettings = pgTable("host_settings", {
   /** Whether Stripe says this account can receive money. Refreshed from Stripe, never assumed. */
   payoutsReady: boolean("payouts_ready").notNull().default(false),
   payoutsCheckedAt: timestamp("payouts_checked_at", { withTimezone: true }),
+  /** When she last worked on her payout setup (pressed "Set up payouts" or "Continue payout setup"). The helper asks Stripe often while this is fresh (plans/175). */
+  payoutSetupAt: timestamp("payout_setup_at", { withTimezone: true }),
+  /** When the account linked to her was first found ready, on a screen of hers or by the helper (plans/175). Written once for an account: her one email hangs on it. */
+  payoutsReadyFirstAt: timestamp("payouts_ready_first_at", { withTimezone: true }),
   /** The host's cancelling rule: minutes before the start that cancelling is free. */
   freeCancelMinutes: integer("free_cancel_minutes").notNull().default(0),
   /** The host's own switch: only people who have passed the identity check can send a new request. */
