@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
-import { LEGAL_LINKS } from "@/components/site-page";
+import { Suspense } from "react";
+import { LanguageLink } from "@/components/language-link";
+import { anyLanguageOpen, LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import { afterSaid, BECOME_CARD, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, whoCreator, type BecomeViewer } from "@/lib/profiles/become-words";
@@ -16,6 +18,7 @@ import { sixCountriesOpen } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
+import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 
@@ -103,6 +106,7 @@ export default async function BecomeAHostPage() {
   // What happens after the button: only for someone who has not begun a host profile, and only while a network can be connected.
   const after = afterSaid(said, viewer, networks, language);
   const countries = hostCountries(await sixCountriesOpen());
+  const languageChoice = language !== ENGLISH || (await anyLanguageOpen());
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
@@ -226,6 +230,12 @@ export default async function BecomeAHostPage() {
             {frame[link.key]}
           </Link>
         ))}
+        {/* The way to another language, as in the front page's foot: only while a language is open, or the reader already reads one. */}
+        {languageChoice && (
+          <Suspense fallback={null}>
+            <LanguageLink label={frame.language} className={footerLink} />
+          </Suspense>
+        )}
       </footer>
     </div>
   );
