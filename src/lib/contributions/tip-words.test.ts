@@ -304,6 +304,27 @@ describe("what a person agrees to before the card step of a tip (the area \"tip-
     expect(sentences[1]).toBe(`Hana erhält $4.55; 45 Cent sind die Zahlungsgebühr. / ${APP_NAME} keeps nothing of your tip.`);
     expect(sentences.slice(2)).toEqual(tipSentencesBefore({ tipCents: 500, hostName: "Hana", callOn: "3 November" }).slice(2));
   });
+
+  it("what stands inside a sentence that still waits is English too: a fee in cents, and a host who cannot be named", () => {
+    // A made-up German in which "45 Cent" and the stand-in are translated, and the sentences around them are not.
+    const german: TipTermsSaid = { language: "de", terms: translated(TIP_TERMS_WORDS, { cents: [TIP_TERMS_WORDS.cents, "{cents, plural, one {# Cent} other {# Cent}}"] }) };
+    const host = (inside: string) => (inside === "de" ? "deine Gastgeberin" : "your host");
+    // Every sentence comes out as English wrote it, whole: "45 cents", never "45 Cent".
+    expect(tipSentences({ tipCents: 500, hostName: "Hana", callOn: "3 November" }, german)).toEqual(tipSentencesBefore({ tipCents: 500, hostName: "Hana", callOn: "3 November" }));
+    expect(tipSentences({ tipCents: 500, hostName: "Hana", callOn: "3 November" }, german)[1]).toBe(`A payment fee of 45 cents comes out of it, and Hana receives $4.55. ${APP_NAME} keeps nothing of your tip.`);
+    expect(tipSentences({ tipCents: 500, hostName: host, callOn: "3 November" }, german)).toEqual(tipSentencesBefore({ tipCents: 500, hostName: "your host", callOn: "3 November" }));
+    // Where the sentence about the fee is translated, the cents and the stand-in are the reader's; the sentences that wait keep the English one.
+    const more: TipTermsSaid = { language: "de", terms: translated(TIP_TERMS_WORDS, { cents: [TIP_TERMS_WORDS.cents, "{cents, plural, one {# Cent} other {# Cent}}"], feeOut: [TIP_TERMS_WORDS.feeOut, "{host} erhält {reaches}; {fee} sind die Zahlungsgebühr."] }) };
+    const mixed = tipSentences({ tipCents: 500, hostName: host, callOn: "3 November" }, more);
+    expect(mixed[0]).toBe("You pay $5.00, once: a tip for your call with your host on 3 November.");
+    expect(mixed[1]).toBe(`deine Gastgeberin erhält $4.55; 45 Cent sind die Zahlungsgebühr. ${APP_NAME} keeps nothing of your tip.`);
+    expect(mixed[5]).toBe("Once money has been taken, giving it back is your host's decision.");
+    // The box before a large tip: its one sentence, the same way.
+    const box = { language: "de" as const, tip: translated(TIP_WORDS, {}) };
+    expect(sureWords(15_000, host, box)).toBe("You are sending your host a thank-you of $150.00.");
+    expect(sureWords(15_000, host, { language: "de", tip: translated(TIP_WORDS, { sure: [TIP_WORDS.sure, "Du schickst {host} ein Dankeschön von {amount}."] }) })).toBe("Du schickst deine Gastgeberin ein Dankeschön von $150.00.");
+    expect(sureWords(15_000, host)).toBe("You are sending your host a thank-you of $150.00.");
+  });
 });
 
 describe("the tip box and the box before a large one (the area \"tip\")", () => {

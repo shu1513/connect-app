@@ -4,9 +4,13 @@ import { redirect } from "next/navigation";
 import { letPaymentGo, stopContribution } from "@/lib/contributions/monthly";
 import { ContributionError } from "@/lib/contributions/rules";
 import { contributionFor, payNow, startContribution } from "@/lib/contributions/start";
+import type { Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { MoneyError } from "@/lib/payments/operations";
 import { requireActiveUser, requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * What a contributor does with a contribution. These are the only things that may start a
@@ -16,12 +20,17 @@ import { requireActiveUser, requireUser } from "@/lib/session";
  *
  * Starting and paying need an account that is not paused. Cancelling and stopping do not: they
  * work whatever else is going on.
+ *
+ * What an action answers with is said in the reader's language (plans/171, part 4, piece 4k): a refusal by its
+ * own sentence (the area "contribution-refusals"), the rest from the area "contribution", which only the website
+ * reads. A tip's page uses the same actions, and reads the same sentences.
  */
 
-function problem(error: unknown): string {
-  if (error instanceof ContributionError || error instanceof MoneyError) return error.message;
+function problem(error: unknown, language: Language): string {
+  // (A `MoneyError` is the founder's and the helper's: its text is in no area, and is said as it is.)
+  if (error instanceof ContributionError || error instanceof MoneyError) return refusalSaid(error, language);
   console.error("[contributions] a contributor's action failed", error);
-  return "Something went wrong. Please look at this page again to see how things stand, and try again.";
+  return words(language, "contribution").wentWrong;
 }
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,7 +54,7 @@ export async function startContributionAction(formData: FormData) {
     await payNow({ paymentId: started.paymentId, contributorId: user.id }).catch((error) => console.error(`[contributions] could not make payment ${started.paymentId} ready yet`, error));
     to = `/contributions/${started.contributionId}`;
   } catch (error) {
-    to = withNotice(`/contributions/new?project=${projectId}&kind=${kind}&amount=${encodeURIComponent(amount)}`, problem(error));
+    to = withNotice(`/contributions/new?project=${projectId}&kind=${kind}&amount=${encodeURIComponent(amount)}`, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
@@ -61,9 +70,9 @@ export async function payNowAction(formData: FormData) {
     // The payment the page showed, and only if it is one of this contribution's.
     const payment = found.payments.find((one) => one.id === idOf(formData.get("payment")));
     const ready = payment ? await payNow({ paymentId: payment.id, contributorId: user.id }) : null;
-    if (!ready) to = withNotice(back, "There is nothing to pay at the moment. This page shows how your contribution stands.");
+    if (!ready) to = withNotice(back, words(await viewerLanguage(), "contribution").nothingToPay);
   } catch (error) {
-    to = withNotice(back, problem(error));
+    to = withNotice(back, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
@@ -74,11 +83,12 @@ export async function cancelPaymentAction(formData: FormData) {
   const found = await contributionFor(user.id, String(formData.get("contribution") ?? ""));
   if (!found) redirect("/account");
   const back = `/contributions/${found.contribution.id}`;
-  let notice = "We are cancelling this payment. This page says so once it is done; only then is it certain that nothing was charged.";
+  const language = await viewerLanguage();
+  let notice: string = words(language, "contribution").cancellingNotice;
   try {
     await letPaymentGo({ paymentId: idOf(formData.get("payment")), by: "contributor", actorId: user.id });
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   redirect(withNotice(back, notice));
 }
@@ -89,12 +99,14 @@ export async function stopContributionAction(formData: FormData) {
   const found = await contributionFor(user.id, String(formData.get("contribution") ?? ""));
   if (!found) redirect("/account");
   const back = `/contributions/${found.contribution.id}`;
-  if (formData.get("sure") !== "on") redirect(withNotice(back, "Tick the box to stop contributing. Nothing was changed."));
-  let notice = "Your contribution has stopped. No further month is held or taken.";
+  const language = await viewerLanguage();
+  const said = words(language, "contribution");
+  if (formData.get("sure") !== "on") redirect(withNotice(back, said.tickToStop));
+  let notice: string = said.stopped;
   try {
     await stopContribution({ contributionId: found.contribution.id, contributorId: user.id });
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   redirect(withNotice(back, notice));
 }

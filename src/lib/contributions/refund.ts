@@ -26,19 +26,25 @@ import { earlierTryAtStripe, failedForGood, isTry, refundOnStripesList } from "@
 import { stripe } from "@/lib/payments/stripe";
 import { queueRefundEmail } from "./emails";
 import { lockForPayment, lockShare, paymentOwner, type LockedPayment } from "./locks";
+import { CONTRIBUTION_REFUSALS as NO, PAYMENT_NOT_FOUND } from "./contribution-refusals";
 import { ContributionError } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+
+// What a refund is refused with is written in ./contribution-refusals.ts (the area "contribution-refusals";
+// plans/171, part 4, piece 4k): a host reads these on the website, in her language. The two that only the
+// founder's form can meet (`shownSent`) stay a plain English text.
 
 /**
  * What the host or the founder is told when a refund of this payment has failed before. Stripe takes no other refund
  * of such a payment, so a new one would only be refused, and would put the same money on the founder's list "Owed
- * by hand" a second time (docs/module-record.md, "A refund that can never be paid").
+ * by hand" a second time (docs/module-record.md, "A refund that can never be paid"). Here in English, filled.
  */
-export const NO_MORE_REFUNDS = `A refund of this payment failed before, and Stripe takes no other refund of such a payment. Nothing was refunded now. ${APP_NAME} pays back what is owed another way.`;
+export const NO_MORE_REFUNDS = say(NO.noMoreRefunds, { app: APP_NAME }, "en");
 
-/** What a host is told about a tip or a contribution she has collected. */
-export const COLLECTED_FOR_HOST = `This contribution has already been collected, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`;
+/** What a host is told about a tip or a contribution she has collected. Here in English, filled. */
+export const COLLECTED_FOR_HOST = say(NO.collected, { app: APP_NAME }, "en");
 
 const lines = schema.contributionRefunds;
 const pays = schema.contributionPayments;
@@ -61,7 +67,7 @@ const frozen = (payment: { dispute: string }) => payment.dispute === "open" || p
  * Returns the line. The helper sends it (sendRefund).
  */
 export async function refundContribution(input: { paymentId: string; amountCents: number; by: "host" | "founder"; deciderId: string; reason: string; requestKey: string; shownSent?: boolean; now?: Date }): Promise<ContributionRefund> {
-  if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new ContributionError("Please give an amount to refund.");
+  if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new ContributionError(NO.giveAmount);
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(lines).where(eq(lines.sourceKey, `refund:${input.requestKey}`));
     if (existing) return existing;
@@ -69,18 +75,19 @@ export async function refundContribution(input: { paymentId: string; amountCents
     // Looked up again now that the locks are held: the same press sent twice at the same moment gets the one line.
     const [meanwhile] = await tx.select().from(lines).where(eq(lines.sourceKey, `refund:${input.requestKey}`));
     if (meanwhile) return meanwhile;
-    if (input.by === "host" && contribution.hostId !== input.deciderId) throw new ContributionError("Payment not found.");
-    if (payment.status !== "taken" || payment.problem) throw new ContributionError("This payment's money has not been taken, so there is nothing to refund.");
-    if (frozen(payment)) throw new ContributionError("This charge is disputed at the contributor's bank, so nothing can be refunded from it now.");
+    if (input.by === "host" && contribution.hostId !== input.deciderId) throw new ContributionError(PAYMENT_NOT_FOUND);
+    if (payment.status !== "taken" || payment.problem) throw new ContributionError(NO.notTaken);
+    if (frozen(payment)) throw new ContributionError(NO.disputed);
     const share = await lockShare(tx, payment.id);
-    if (!share) throw new ContributionError("This payment is already being paid back in full.");
+    if (!share) throw new ContributionError(NO.paidBackInFull);
     const [sending] = await tx
       .select({ id: schema.moneyOperations.id })
       .from(schema.moneyOperations)
       .where(and(eq(schema.moneyOperations.paymentId, share.id), eq(schema.moneyOperations.kind, "transfer"), eq(schema.moneyOperations.status, "started")));
-    if (sending) throw new ContributionError("This share is being sent to the host right now. Please try again in a few minutes.");
+    if (sending) throw new ContributionError(NO.shareBeingSent);
     const sent = share.transferStatus === "sent";
-    if (sent && input.by !== "founder") throw new ContributionError(COLLECTED_FOR_HOST);
+    if (sent && input.by !== "founder") throw new ContributionError(NO.collected, { app: APP_NAME });
+    // (Only the founder's form sends `shownSent`: these two stay a plain English text.)
     if (input.shownSent !== undefined && input.shownSent !== sent) throw new ContributionError(sent ? "The host has collected her share of this payment since this page was drawn. Nothing was refunded. Please look at the form again: a refund now makes her owe her share of it back." : "This page is out of date. Nothing was refunded. Please look at the form again.");
     const [{ owed }] = await tx
       .select({ owed: sql<number>`coalesce(sum(${lines.amountCents}), 0)::int` })
@@ -88,9 +95,9 @@ export async function refundContribution(input: { paymentId: string; amountCents
       // (A line whose refund failed after Stripe had confirmed it is over: it owes nothing any more.)
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
-    if (input.amountCents > left) throw new ContributionError(left > 0 ? `Only ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
+    if (input.amountCents > left) throw left > 0 ? new ContributionError(NO.onlyLeft, { amount: moneyText(left) }) : new ContributionError(NO.allRefunded);
     const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);
-    if (failedBefore) throw new ContributionError(NO_MORE_REFUNDS);
+    if (failedBefore) throw new ContributionError(NO.noMoreRefunds, { app: APP_NAME });
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })

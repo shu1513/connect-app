@@ -5,17 +5,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
-import { ContributionError, kindsOffered, readAmount } from "@/lib/contributions/rules";
+import { amountRow, strongAmount } from "@/lib/contributions/contribution-page";
+import { contributionSaid, refusedSaid } from "@/lib/contributions/contribution-said";
+import { ContributionError, kindNotOffered, readAmount } from "@/lib/contributions/rules";
 import { whyNotContribute } from "@/lib/contributions/start";
-import { agreementBox, CONTRIBUTION_WORDING_VERSION, summarySentences } from "@/lib/contributions/wording";
+import { agreementBoxSaid, CONTRIBUTION_WORDING_VERSION, summarySentences } from "@/lib/contributions/wording";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { isId } from "@/lib/projects/projects";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { startContributionAction } from "../actions";
+import { Linked } from "../drawn";
 
-export const metadata: Metadata = { title: "Contribute" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "contribution").newTitle };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +35,10 @@ export const dynamic = "force-dynamic";
  *
  * The address names the project, the kind and the amount as the person picked or typed them on
  * the project's page.
+ *
+ * Every sentence is said in the reader's language (plans/171, part 4, piece 4k), from areas only the website
+ * reads: "contribution", what the person agrees to ("contribution-terms"), and what a contribution is refused
+ * with ("contribution-refusals").
  */
 export default async function NewContributionPage(props: PageProps<"/contributions/new">) {
   const query = await props.searchParams;
@@ -49,28 +61,31 @@ export default async function NewContributionPage(props: PageProps<"/contributio
   if (!found || !(await projectsOnFor(found.project.hostId))) notFound();
   const { project, hostName, handle } = found;
   const back = `/h/${handle}/project`;
+  const language = await viewerLanguage();
+  const said = contributionSaid(language);
+  const own = said.own;
+  const terms = { terms: said.terms, language };
 
   // Asked here so that a page that cannot lead anywhere says so at once; asked again, under its locks, when the form is sent.
-  let cannot = await whyNotContribute(db, { contributorId: user.id, project });
-  if (!cannot && !kindsOffered(project).includes(kind)) cannot = kind === "monthly" ? "This project does not take monthly contributions at the moment." : "This project only takes monthly contributions at the moment.";
+  const cannot = (await whyNotContribute(db, { contributorId: user.id, project })) ?? kindNotOffered(project, kind);
   let amountCents: number | null = null;
   let amountProblem: string | null = null;
   try {
     amountCents = readAmount(typed);
   } catch (error) {
     if (!(error instanceof ContributionError)) throw error;
-    amountProblem = typed ? error.message : "Please pick or type an amount.";
+    amountProblem = typed ? refusalSaid(error, language) : own.pickAmount;
   }
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href={back} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← {project.name}
+          {say(own.backToProject, { project: project.name }, language)}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">Contribute to {project.name}</h1>
-      <p className="mt-1 text-sm opacity-70">A project by {hostName}.</p>
+      <h1 className="mt-2 text-2xl font-semibold">{say(own.contributeTo, { project: project.name }, language)}</h1>
+      <p className="mt-1 text-sm opacity-70">{say(own.projectBy, { host: hostName }, language)}</p>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -80,25 +95,28 @@ export default async function NewContributionPage(props: PageProps<"/contributio
 
       {cannot ? (
         <p className="mt-6 text-sm" data-cannot>
-          {cannot}
+          {refusedSaid(cannot, language)}
         </p>
       ) : amountCents === null ? (
         <p className="mt-6 text-sm" data-amount-problem>
-          {amountProblem}{" "}
-          <Link href={back} className="underline underline-offset-2">
-            Choose an amount on the project&apos;s page.
-          </Link>
+          <Linked
+            parts={amountRow(amountProblem ?? own.pickAmount, "project", said)}
+            links={{
+              page: (text) => (
+                <Link href={back} className="underline underline-offset-2">
+                  {text}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : (
         <section className="mt-6 text-sm" data-summary>
           <p className="text-base">
-            <strong>
-              {formatMoney(amountCents)}
-              {kind === "monthly" ? " every month" : ", once"}
-            </strong>
+            <strong>{strongAmount({ kind, amountCents }, said)}</strong>
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-5">
-            {summarySentences({ kind, amountCents, hostName, projectName: project.name }).map((sentence) => (
+            {summarySentences({ kind, amountCents, hostName, projectName: project.name }, terms).map((sentence) => (
               <li key={sentence}>{sentence}</li>
             ))}
           </ul>
@@ -112,13 +130,13 @@ export default async function NewContributionPage(props: PageProps<"/contributio
             {kind === "monthly" && (
               <label className="flex items-start gap-2">
                 <input type="checkbox" name="agreed" required className="mt-1" />
-                <span>{agreementBox(amountCents)}</span>
+                <span>{agreementBoxSaid(amountCents, terms)}</span>
               </label>
             )}
             <button type="submit" className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-              Continue to the card step
+              {said.shared.toCardStep}
             </button>
-            <p className="mt-2 opacity-70">The next step asks for your card. Nothing is held until you have paid there.</p>
+            <p className="mt-2 opacity-70">{said.terms.cardNext}</p>
           </form>
         </section>
       )}

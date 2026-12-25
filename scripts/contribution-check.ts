@@ -24,6 +24,7 @@ import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed } from "./stopped-customer";
+import { CONTRIBUTION_WORDS } from "../src/lib/contributions/contribution-words";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
@@ -1757,8 +1758,9 @@ async function main() {
     const monthlyWords = summarySentences({ kind: "monthly", amountCents: 1000, hostName: "Hana", projectName: "Bread" }).join(" ");
     check("before paying once, the page says what the rulebook asks: the amount, held first and normally three days, cancel and pay nothing, supports the project and buys no call or reward, no charity and no tax deduction, refunds are the host's decision", /\$25\.00, once/.test(once) && /first only held/.test(once) && /three days/.test(once) && /cancel and pay nothing/.test(once) && /does not buy a call or any promised reward/.test(once) && /not a donation to a charity/.test(once) && /no charitable tax deduction/.test(once) && /Hana's decision/.test(once));
     check("before a monthly contribution it also says: every month, starting with a hold today, taken three days later each time, how to stop", /\$10\.00 every month, starting with a hold today/.test(monthlyWords) && /taken three days later/.test(monthlyWords) && /stop at any time/.test(monthlyWords) && agreementBox(1000) === `I agree that ${APP_NAME} holds $10.00 on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`);
-    const ownPage = readFileSync("src/app/contributions/[id]/page.tsx", "utf8");
-    check("\"nothing was charged\" is said on the page only for a payment whose hold is certainly gone; until then it says the payment is being cancelled", /state === "cancelling" && \(\s*<>\s*<p className="mt-1">We are cancelling this payment\./.test(ownPage) && /state === "cancelled" && <p className="mt-1">\{payment\.authorisedAt \? "Cancelled\. The hold was let go, and nothing was charged\."/.test(ownPage));
+    // (Which sentence a payment's state gets is picked beside the words since plans/171, piece 4k2.)
+    const ownLines = readFileSync("src/lib/contributions/contribution-page.ts", "utf8");
+    check("\"nothing was charged\" is said on the page only for a payment whose hold is certainly gone; until then it says the payment is being cancelled", /if \(state === "cancelling"\) paragraphs\.push\(parts\(own\.cancelling\)\);\n  if \(state === "cancelled"\) paragraphs\.push\(parts\(facts\.everHeld \? own\.cancelledHeld : own\.cancelled\)\);/.test(ownLines) && CONTRIBUTION_WORDS.cancelling.startsWith("We are cancelling this payment.") && CONTRIBUTION_WORDS.cancelledHeld === "Cancelled. The hold was let go, and nothing was charged.");
     const { stateOf } = await import("../src/lib/contributions/views");
     check("a payment that was given up and whose hold is not yet let go is \"being cancelled\", never \"cancelled\"", stateOf({ status: "held", endedHow: "cancelled", problem: null, needsAction: false, firstFailedAt: null }) === "cancelling" && stateOf({ status: "given_up", endedHow: "cancelled", problem: null, needsAction: false, firstFailedAt: null }) === "cancelled" && stateOf({ status: "to_pay", endedHow: null, problem: null, needsAction: true, firstFailedAt: new Date() }) === "confirm");
   });

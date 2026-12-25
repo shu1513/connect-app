@@ -15,6 +15,7 @@ import { isId } from "@/lib/projects/projects";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { giveUpInStep, letGo, writeDownPayment } from "./charge";
+import { CONTRIBUTION_REFUSALS as NO, PAYMENT_NOT_FOUND } from "./contribution-refusals";
 import { makeWait } from "./account-pause";
 import { endContribution, endInStep, letGoAll, whyMustEnd } from "./ending";
 import { lockContribution, lockForPayment, lockPair, lockSwitchForWriting } from "./locks";
@@ -110,15 +111,15 @@ export async function writeDuePayments(now: Date = new Date()): Promise<void> {
  * taken, and a payment that is still only held is let go. Money that was taken is not returned.
  */
 export async function stopContribution(input: { contributionId: string; contributorId: string; now?: Date }): Promise<void> {
-  if (!isId(input.contributionId)) throw new ContributionError("Contribution not found.");
+  if (!isId(input.contributionId)) throw new ContributionError(NO.contributionNotFound);
   const [found] = await db
     .select({ id: schema.contributions.id, kind: schema.contributions.kind })
     .from(schema.contributions)
     .where(and(eq(schema.contributions.id, input.contributionId.toLowerCase()), eq(schema.contributions.contributorId, input.contributorId)));
   // Someone else's and one that does not exist look the same.
-  if (!found) throw new ContributionError("Contribution not found.");
+  if (!found) throw new ContributionError(NO.contributionNotFound);
   // Only a monthly contribution is stopped. One made once, or a tip, has a single payment, which is cancelled instead.
-  if (found.kind !== "monthly") throw new ContributionError("Only a monthly contribution can be stopped. A single payment can be cancelled while it is held.");
+  if (found.kind !== "monthly") throw new ContributionError(NO.onlyMonthlyStops);
   await endContribution(found.id, "stopped", input.now ?? new Date());
 }
 
@@ -138,9 +139,10 @@ const HOW = { contributor: "cancelled", host: "host_let_go", founder: "founder_l
  */
 export async function letPaymentGo(input: { paymentId: string; by: keyof typeof HOW; actorId: string; note?: string; now?: Date }): Promise<void> {
   const now = input.now ?? new Date();
-  if (!isId(input.paymentId)) throw new ContributionError("Payment not found.");
+  if (!isId(input.paymentId)) throw new ContributionError(PAYMENT_NOT_FOUND);
   const paymentId = input.paymentId.toLowerCase();
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+  // (Only the founder reads this one: it stays a plain English text.)
   if (input.by === "founder" && !note) throw new ContributionError("Please give a reason. It is kept.");
   await db.transaction(async (tx) => {
     const [seen] = await tx
@@ -149,13 +151,13 @@ export async function letPaymentGo(input: { paymentId: string; by: keyof typeof 
       .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
       .where(eq(schema.contributionPayments.id, paymentId));
     // Someone else's and one that does not exist look the same.
-    if (!seen || (input.by === "contributor" && seen.contributorId !== input.actorId) || (input.by === "host" && seen.hostId !== input.actorId)) throw new ContributionError("Payment not found.");
+    if (!seen || (input.by === "contributor" && seen.contributorId !== input.actorId) || (input.by === "host" && seen.hostId !== input.actorId)) throw new ContributionError(PAYMENT_NOT_FOUND);
     const locked = await lockForPayment(tx, paymentId);
     const { contribution, payment } = locked;
-    if (payment.status === "taken") throw new ContributionError("This payment's money has already been taken. Giving it back is a refund.");
-    if (payment.status === "given_up" || payment.endedHow) throw new ContributionError("This payment was already cancelled.");
+    if (payment.status === "taken") throw new ContributionError(NO.alreadyTaken);
+    if (payment.status === "given_up" || payment.endedHow) throw new ContributionError(NO.alreadyCancelled);
     // The host and the founder let a hold go. Only the contributor cancels a payment they have not paid yet.
-    if (payment.status !== "held" && input.by !== "contributor") throw new ContributionError("Nothing is held for this payment at the moment.");
+    if (payment.status !== "held" && input.by !== "contributor") throw new ContributionError(NO.nothingHeld);
     await giveUpInStep(tx, locked, HOW[input.by], now);
     const [after] = await tx.select().from(schema.contributions).where(eq(schema.contributions.id, contribution.id));
     if (after.kind === "monthly" && after.status !== "ended") await addSkipped(tx, after, [payment.number], now);

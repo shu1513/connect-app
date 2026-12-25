@@ -2,21 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DiaryPicture } from "@/components/diary-picture";
-import { LocalTime } from "@/components/local-time";
+import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
 import { readNotice } from "@/lib/notice";
+import { fixedLine, fullLine, postFormSaid } from "@/lib/projects/lines";
 import { picturesOf } from "@/lib/projects/pictures";
 import { postForHost } from "@/lib/projects/posts";
 import { linksOf, PICTURE, PROJECT } from "@/lib/projects/rules";
+import { projectSaid } from "@/lib/projects/said";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { changePostAction, removePictureAction, removePostAction } from "../../actions";
 import { PostForm } from "../../post-form";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: "My post" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "project").post.title };
+}
 
-/** One post of the host's diary, to change or remove, and its pictures. Someone else's post, a removed one and one that does not exist are all "not found". */
+/**
+ * One post of the host's diary, to change or remove, and its pictures. Someone else's post, a removed one and one that does not exist are all "not found".
+ *
+ * Every sentence in the reader's language (plans/171, piece 4k): the areas "project" and "project-terms", which
+ * only the website reads. What a check said about a picture is shown as the checking service wrote it.
+ */
 export default async function HostPostPage(props: PageProps<"/host/project/posts/[id]">) {
   const { id } = await props.params;
   const user = await requireUser(`/host/project/posts/${id}`);
@@ -26,12 +39,10 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
   const { post, project } = found;
   const notice = readNotice(`/host/project/posts/${post.id}`, await props.searchParams);
   const links = linksOf(post.links);
-  // Why this post cannot be changed right now, if it cannot. Removing is always possible.
-  const fixed = post.hiddenAt
-    ? `This post was hidden by ${APP_NAME}, so it cannot be changed. You can remove it.`
-    : project.status !== "running"
-      ? "This project has ended, so its posts can no longer be changed. You can remove this one."
-      : null;
+  const { language, project: mine, terms } = await projectSaid();
+  const said = mine.post;
+  // Why this post cannot be changed right now, if it cannot, with what the app's people wrote about it. Removing is always possible.
+  const fixed = fixedLine({ hidden: post.hiddenAt !== null, note: post.hiddenNote }, project.status === "running", mine, language);
   const pictures = (await picturesOf([post.id], { forHost: true })).get(post.id) ?? [];
   // A picture that was not accepted is not one of the post's four.
   const counted = pictures.filter((picture) => picture.state !== "refused").length;
@@ -40,12 +51,12 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/host/project" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← My project
+          {mine.back}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">My post</h1>
+      <h1 className="mt-2 text-2xl font-semibold">{said.title}</h1>
       <p className="mt-1 text-sm opacity-70">
-        In &ldquo;{project.name}&rdquo;, written <LocalTime iso={post.createdAt.toISOString()} />.
+        <Sentence parts={sentenceParts(said.writtenIn, { project: project.name }, { when: post.createdAt.toISOString() }, language)} />
       </p>
 
       {notice && (
@@ -60,8 +71,9 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
         hidden={{ name: "postId", value: post.id }}
         text={post.text}
         links={links}
-        button="Save the post"
-        closed={fixed ? `${fixed}${post.hiddenAt && post.hiddenNote ? ` "${post.hiddenNote}"` : ""}` : null}
+        button={said.save}
+        said={postFormSaid(mine, language)}
+        closed={fixed}
         rows={10}
         textMax={PROJECT.postTextMax}
         linksMax={PROJECT.linksMax}
@@ -69,9 +81,9 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
       />
 
       <section className="mt-8 border-t border-neutral-400/40 pt-4" data-pictures>
-        <h2 className="text-lg font-semibold">Pictures</h2>
+        <h2 className="text-lg font-semibold">{said.pictures}</h2>
         <p className="mt-1 text-sm opacity-70">
-          Up to {PICTURE.perPost}{` in a post. ${APP_NAME} makes its own copy of your picture and checks it automatically before anyone else can see it. The copy is usually sent to an outside checking service for that.`}
+          {say(terms.pictures, { most: PICTURE.perPost, app: APP_NAME }, language)}
         </p>
         {pictures.length > 0 && (
           <ul className="mt-3 space-y-3">
@@ -79,22 +91,22 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
               <li key={picture.id} className="rounded border border-neutral-400 p-3 text-sm" data-picture={picture.state}>
                 {picture.state === "refused" ? (
                   <>
-                    <p className="text-amber-700">This picture was not accepted. It looks like it breaks the rules on nudity, violence or self-harm. Nobody can see it.</p>
-                    {picture.checkDetail && <p className="mt-1 opacity-70">What the automatic check said: {picture.checkDetail}</p>}
+                    <p className="text-amber-700">{said.refused}</p>
+                    {picture.checkDetail && <p className="mt-1 opacity-70">{say(said.checkSaid, { detail: picture.checkDetail }, language)}</p>}
                   </>
                 ) : picture.held ? (
-                  <p className="text-amber-700">{`${APP_NAME} is looking at this picture. Nobody can see it for now.`}</p>
+                  <p className="text-amber-700">{say(said.held, { app: APP_NAME }, language)}</p>
                 ) : (
                   <>
                     <DiaryPicture id={picture.id} width={picture.width} height={picture.height} small />
-                    <p className="mt-2">{picture.state === "shown" ? "Shown in your diary." : "Being checked. This usually takes a few seconds; reload the page to see when it is done. Only you can see it until then."}</p>
+                    <p className="mt-2">{picture.state === "shown" ? said.shown : said.beingChecked}</p>
                   </>
                 )}
                 <form action={removePictureAction} className="mt-2">
                   <input type="hidden" name="postId" value={post.id} />
                   <input type="hidden" name="pictureId" value={picture.id} />
                   <button type="submit" className="underline underline-offset-2">
-                    {picture.state === "refused" ? "Clear this away" : "Remove this picture"}
+                    {picture.state === "refused" ? said.clearAway : said.removePicture}
                   </button>
                 </form>
               </li>
@@ -102,18 +114,18 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
           </ul>
         )}
         {fixed ? (
-          <p className="mt-3 text-sm opacity-70">No pictures can be added to this post.</p>
+          <p className="mt-3 text-sm opacity-70">{said.noMore}</p>
         ) : counted >= PICTURE.perPost ? (
-          <p className="mt-3 text-sm opacity-70">This post has its {PICTURE.perPost} pictures. Remove one to add another.</p>
+          <p className="mt-3 text-sm opacity-70">{fullLine(mine, language)}</p>
         ) : (
           // A plain form to an address of its own: a picture does not fit into the app's ordinary forms.
           <form method="post" action={`/host/project/posts/${post.id}/pictures`} encType="multipart/form-data" className="mt-3 text-sm">
             <label className="block">
-              Add a picture (JPEG, PNG or WebP, up to 10 MB)
+              {said.add}
               <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
             </label>
             <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-              Add this picture
+              {said.addButton}
             </button>
           </form>
         )}
@@ -122,9 +134,9 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
       <form action={removePostAction} className="mt-8 border-t border-neutral-400/40 pt-4 text-sm">
         <input type="hidden" name="postId" value={post.id} />
         <button type="submit" className="underline underline-offset-2">
-          Remove this post
+          {said.remove}
         </button>
-        <span className="ml-2 opacity-70">{`It disappears from the diary with its pictures and cannot be brought back. If it was reported, ${APP_NAME} keeps what it said.`}</span>
+        <span className="ml-2 opacity-70">{say(terms.removeMeans, { app: APP_NAME }, language)}</span>
       </form>
     </SitePage>
   );

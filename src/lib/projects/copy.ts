@@ -8,16 +8,15 @@
  * photo was taken, not the camera, not the file's own colour description.
  */
 import sharp, { type Metadata, type OutputInfo } from "sharp";
-import { say } from "@/lib/home/say";
 import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { isAnimatedPng, PICTURE, pictureKind, ProjectError } from "./rules";
 
 export type Copy = { bytes: Buffer; width: number; height: number };
 
 // Why a file is no picture we can use. The sentences stand in the area "photo-refusals" (plans/171, piece 3f): a
-// person's photo is copied here too, and its page says the reason in the reader's language. They are thrown in
-// English, as before, and a try for a photo keeps them so.
-// plans/171, part 4: a diary's own page still says them in English.
+// person's photo is copied here too, and its page says the reason in the reader's language. Each is thrown as a
+// refusal that knows its sentence: its text is the English it always was, which a try for a photo keeps, and the
+// step that adds a picture to a diary says it in the host's language (plans/171, piece 4k).
 const WHY = PHOTO_REFUSALS;
 const WRONG_KIND = WHY.wrongKind;
 const MOVING = WHY.moving;
@@ -53,7 +52,7 @@ export async function makeCopy(original: Buffer, options: { square?: number } = 
   if ((seen.pages ?? 1) > 1) throw new ProjectError(MOVING);
   if (!seen.width || !seen.height) throw new ProjectError(UNREADABLE);
   if (seen.width * seen.height > PICTURE.maxPixels) throw new ProjectError(WHY.tooManyPoints);
-  if (Math.min(seen.width, seen.height) < PICTURE.minSide) throw new ProjectError(say(WHY.tooSmall, sides, "en"));
+  if (Math.min(seen.width, seen.height) < PICTURE.minSide) throw new ProjectError(WHY.tooSmall, sides);
   // A square is as large as the picture's shorter side allows, up to the size asked for. (Turning the picture the
   // right way up swaps its sides at most, so the shorter side is the same before and after.)
   const square = options.square ? Math.min(options.square, seen.width, seen.height) : null;
@@ -75,7 +74,7 @@ export async function makeCopy(original: Buffer, options: { square?: number } = 
       throw new ProjectError(UNREADABLE);
     }
     // A very long, thin picture is large enough as it comes and too small once it is shrunk to fit. The copy is what is checked and shown, so the copy must be large enough.
-    if (Math.min(made.info.width, made.info.height) < PICTURE.minSide) throw new ProjectError(say(WHY.tooThin, sides, "en"));
+    if (Math.min(made.info.width, made.info.height) < PICTURE.minSide) throw new ProjectError(WHY.tooThin, sides);
     if (made.data.length <= PICTURE.maxBytes) return { bytes: made.data, width: made.info.width, height: made.info.height };
   }
   throw new ProjectError(WHY.tooDetailed);

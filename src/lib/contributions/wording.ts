@@ -3,27 +3,40 @@
  * contribution, and their version (plans/23, "Contributing once", "Contributing monthly"). One
  * place: the page shows them from here and `start.ts` records the version, so the two can never
  * differ. Change a sentence, change the version.
+ *
+ * The sentences themselves, and today's box, are written in ./contribution-terms-words.ts (the area
+ * "contribution-terms"; plans/171-the-app-in-your-language/04-everything-else.md, piece 4k). They moved there
+ * letter for letter, so the version did not change. Here they are filled with one contribution's numbers and said
+ * in a reader's words: English when none are handed in, word for word as before. What is RECORDED with a
+ * contribution is the version below and nothing else, and the email that confirms a monthly contribution quotes
+ * the box in English: a translation changes no version and nothing that is written down.
  */
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { CONTRIBUTION_TERMS, type ContributionTerms } from "./contribution-terms-words";
 export const CONTRIBUTION_WORDING_VERSION = "2026-12-24";
 
 const money = moneyText;
 
-/** What the page says before they pay, with this contribution's numbers in it. */
-export function summarySentences(input: { kind: "once" | "monthly"; amountCents: number; hostName: string; projectName: string }): string[] {
+/** What a person agrees to before they contribute, in one reader's language (the area "contribution-terms"). */
+export type ContributionTermsSaid = { terms: ContributionTerms; language: string };
+
+export const ENGLISH_CONTRIBUTION_TERMS: ContributionTermsSaid = { terms: CONTRIBUTION_TERMS, language: "en" };
+
+/** What the page says before they pay, with this contribution's numbers in it. `said`: the reader's words; without them English. */
+export function summarySentences(input: { kind: "once" | "monthly"; amountCents: number; hostName: string; projectName: string }, said: ContributionTermsSaid = ENGLISH_CONTRIBUTION_TERMS): string[] {
   const { kind, amountCents, hostName, projectName } = input;
+  const { terms, language } = said;
   const amount = money(amountCents);
   return [
-    kind === "monthly" ? `You pay ${amount} every month, starting with a hold today, until you stop.` : `You pay ${amount}, once.`,
-    kind === "monthly"
-      ? `Each month the amount is first only held on your card, and normally taken three days later. Until it is taken you can cancel that month's payment and pay nothing for it.`
-      : `The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.`,
-    `A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.`,
-    `Your contribution supports ${hostName}'s project "${projectName}". It does not buy a call or any promised reward.`,
-    `It is not a donation to a charity, and it gives you no charitable tax deduction.`,
-    `Once money has been taken, giving it back is ${hostName}'s decision.`,
-    ...(kind === "monthly" ? [`You can stop at any time on "My account", under "Projects I support". It takes effect at once: no further month is held or taken. Money that was already taken is not returned by stopping.`] : []),
+    say(kind === "monthly" ? terms.payMonthly : terms.payOnce, { amount }, language),
+    kind === "monthly" ? terms.heldMonthly : terms.heldOnce,
+    terms.bank,
+    say(terms.supports, { host: hostName, project: projectName }, language),
+    terms.noCharity,
+    say(terms.givingBack, { host: hostName }, language),
+    ...(kind === "monthly" ? [terms.stopAnyTime] : []),
   ];
 }
 
@@ -44,13 +57,21 @@ const BOXES: Record<string, (amount: string) => string> = {
   "2026-11-19": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, until I cancel.`,
   "2026-11-20": (amount) => `I agree that Connect holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
   "2026-12-10": (amount) => `I agree that Creator Blvd holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
-  "2026-12-24": (amount) => `I agree that ${APP_NAME} holds ${amount} on my card today and every month, and takes it three days later each time, or sooner if my bank shortens the hold, until I cancel.`,
+  // Today's box is a sentence of the area "contribution-terms": the one a page says in the reader's language.
+  "2026-12-24": (amount) => say(CONTRIBUTION_TERMS.box, { app: APP_NAME, amount }, "en"),
 };
 
 /**
- * The box a person ticks for a monthly contribution: today's, or the one of the version they agreed
- * to. A version this file does not know (there is none) reads as today's.
+ * The box a person ticks for a monthly contribution, IN ENGLISH: today's, or the one of the version they agreed
+ * to. A version this file does not know (there is none) reads as today's. For what is written down and sent: the
+ * email that confirms a monthly contribution quotes it.
  */
+// plans/171, part 5. (The confirming email, ./emails.ts, quotes the box from here and stays English.)
 export function agreementBox(amountCents: number, version: string = CONTRIBUTION_WORDING_VERSION): string {
   return (BOXES[version] ?? BOXES[CONTRIBUTION_WORDING_VERSION])(money(amountCents));
+}
+
+/** Today's box as the page before paying shows it, in the reader's words. In English it is `agreementBox` to the letter. */
+export function agreementBoxSaid(amountCents: number, said: ContributionTermsSaid = ENGLISH_CONTRIBUTION_TERMS): string {
+  return say(said.terms.box, { app: APP_NAME, amount: money(amountCents) }, said.language);
 }

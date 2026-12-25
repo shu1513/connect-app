@@ -3,6 +3,7 @@
  * network, so every line can be tested on its own.
  */
 import { Refusal } from "@/lib/home/refusal";
+import { PROJECT_REFUSALS } from "./refusal-words";
 
 /**
  * Something a person asked for cannot be done, for a reason they can read. Nothing was changed.
@@ -10,7 +11,11 @@ import { Refusal } from "@/lib/home/refusal";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). One made from a finished text is shown as it is, in English: what only the app's people read
+ * (./moderation.ts, the founder's steps in ./posts.ts) is thrown so.
+ *
+ * What a host is refused with stands in the area "project-refusals" (./refusal-words.ts, piece 4k): only the
+ * website says it.
  */
 export class ProjectError<T extends string = string> extends Refusal<T> {}
 
@@ -101,11 +106,11 @@ export function tidyName(typed: string): string {
   return typed.replace(UNSEEN, "").replace(/\s+/g, " ").trim();
 }
 
-/** Says what is wrong with a tidied name and description, or null when they are fine. */
-export function projectProblem(input: { name: string; description: string }): string | null {
-  if (input.name.length < PROJECT.nameMin) return "Give your project a name.";
-  if (input.name.length > PROJECT.nameMax) return `Please keep the name under ${PROJECT.nameMax} characters.`;
-  if (input.description.length > PROJECT.descriptionMax) return `Please keep the description under ${PROJECT.descriptionMax} characters.`;
+/** What is wrong with a tidied name and description, as a refusal that knows its sentence, or null when they are fine. */
+export function projectProblem(input: { name: string; description: string }): ProjectError | null {
+  if (input.name.length < PROJECT.nameMin) return new ProjectError(PROJECT_REFUSALS.nameNeeded);
+  if (input.name.length > PROJECT.nameMax) return new ProjectError(PROJECT_REFUSALS.nameLong, { max: PROJECT.nameMax });
+  if (input.description.length > PROJECT.descriptionMax) return new ProjectError(PROJECT_REFUSALS.descriptionLong, { max: PROJECT.descriptionMax });
   return null;
 }
 
@@ -173,16 +178,16 @@ export function youtubeLink(typed: string): string | null {
  */
 export function readPost(input: { text: string; links: string[] }): { text: string; links: string[] } {
   const text = tidyText(input.text);
-  if (text.length === 0) throw new ProjectError("Write something in your post first.");
-  if (text.length > PROJECT.postTextMax) throw new ProjectError(`Please keep a post under ${PROJECT.postTextMax} characters.`);
+  if (text.length === 0) throw new ProjectError(PROJECT_REFUSALS.postEmpty);
+  if (text.length > PROJECT.postTextMax) throw new ProjectError(PROJECT_REFUSALS.postLong, { max: PROJECT.postTextMax });
   const links: string[] = [];
   for (const typed of input.links) {
     if (typed.trim() === "") continue;
     const link = youtubeLink(typed);
-    if (!link) throw new ProjectError("A link must be the address of a YouTube video or channel, for example https://www.youtube.com/watch?v=… or https://youtu.be/…");
+    if (!link) throw new ProjectError(PROJECT_REFUSALS.linkWrong);
     if (!links.includes(link)) links.push(link);
   }
-  if (links.length > PROJECT.linksMax) throw new ProjectError(`A post can have up to ${PROJECT.linksMax} YouTube links.`);
+  if (links.length > PROJECT.linksMax) throw new ProjectError(PROJECT_REFUSALS.linksMany, { most: PROJECT.linksMax });
   return { text, links };
 }
 

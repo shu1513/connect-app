@@ -27,7 +27,7 @@ import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { Marked } from "@/components/marked";
-import { countryWayOf, earlierAccountsOf, lastSwitchOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, type CountryWay } from "@/lib/profiles/move";
+import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNoteFor, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
@@ -38,7 +38,12 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
+import { Sentence } from "@/components/sentence";
+import type { Language } from "@/lib/home/languages";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { moveNoteSaid } from "@/lib/projects/lines";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
+import { startProblemSaid } from "@/lib/projects/said";
 import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork } from "@/lib/posts/rules";
@@ -207,6 +212,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const countryNotes = fees.countryNotes(sixOpen);
   // A host with a project who could move into one of the six reads what that does to her project (website only).
   const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
+  // One of her project's sentences (the area "project-terms", plans/171, piece 4k), with the six countries named in its own language.
+  const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms"), countrySaid.six, language) : null;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
@@ -253,9 +260,10 @@ export default async function HostPage(props: PageProps<"/host">) {
     ["profile", said.jump.profile],
     ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", accountsMine.intro.navigation]] : []), ["photo", said.jump.photo]] : []),
     ["paid", said.jump.paid],
-    // plans/171, part 4. (These two words are never in an area the phone apps carry.)
+    // plans/171, part 4 (piece 4d). (This word is never in an area the phone apps carry.)
     ["membership", "Membership"],
-    ...(projectsOn ? [["project", "Project"]] : []),
+    // The area "project", which only the website reads (piece 4k).
+    ...(projectsOn ? [["project", words(language, "project").jump]] : []),
     ["cancelling", said.jump.cancelling],
     ["who-can-ask", said.jump.whoCanAsk],
   ];
@@ -457,7 +465,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     <p className="opacity-70">{countrySaid.terms.moveHint}</p>
                     {projectNote && (
                       <p className="opacity-70" data-move-project-note>
-                        {MOVE_PROJECT_NOTE}
+                        {moveProjectNote}
                       </p>
                     )}
                     <label className="block">
@@ -498,7 +506,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     <p className="opacity-70">{countrySaid.changeHint}</p>
                     {projectNote && (
                       <p className="opacity-70" data-move-project-note>
-                        {MOVE_PROJECT_NOTE}
+                        {moveProjectNote}
                       </p>
                     )}
                     {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
@@ -851,7 +859,7 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} />
 
-      {projectsOn && <ProjectPart hostId={user.id} />}
+      {projectsOn && <ProjectPart hostId={user.id} language={language} />}
 
       <section id="cancelling" className="mt-10 scroll-mt-4">
         <h2 className="text-lg font-semibold">{mine.terms.cancelTitle}</h2>
@@ -892,25 +900,28 @@ export default async function HostPage(props: PageProps<"/host">) {
  * The part "My project" of Hosting: a short note and the way to the project's own page, where
  * everything about it is done (plans/24, choice 1). The page draws it, and the link that jumps to
  * it, only while projects are switched on for her (plans/69, choice U).
+ *
+ * In the reader's language (plans/171, piece 4k): the area "project", which only the website reads.
  */
-async function ProjectPart({ hostId }: { hostId: string }) {
+async function ProjectPart({ hostId, language }: { hostId: string; language: Language }) {
   const running = await runningProjectOf(hostId);
   const cannotStart = running ? null : await startProblem(hostId);
+  const said = words(language, "project");
   return (
     <section id="project" className="mt-10 scroll-mt-4">
-      <h2 className="text-lg font-semibold">My project</h2>
+      <h2 className="text-lg font-semibold">{said.title}</h2>
       <p className="mt-2 text-sm">
         {running ? (
           <>
-            Running: <strong>{running.name}</strong>.{" "}
+            <Sentence parts={sentenceParts(said.hosting.running, { name: running.name }, {}, language)} />{" "}
           </>
         ) : cannotStart ? (
-          <>{cannotStart} </>
+          <>{startProblemSaid(cannotStart, language)} </>
         ) : (
-          "You have no project at the moment. "
+          <>{said.hosting.none} </>
         )}
         <Link href="/host/project" className="underline underline-offset-2">
-          {running ? "Write a post, change or end it" : cannotStart ? "See my earlier projects" : "Start a project"}
+          {running ? said.hosting.manage : cannotStart ? said.hosting.seeEarlier : said.start}
         </Link>
       </p>
     </section>

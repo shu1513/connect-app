@@ -25,6 +25,7 @@ import { tipSaid } from "@/lib/contributions/tip-said";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { firstLines } from "@/lib/projects/rules";
+import { say } from "@/lib/home/say";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
 import { gatherRefund } from "@/lib/call-page/refund";
@@ -350,12 +351,12 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {ask && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-project-ask>
           <h2 className="text-base font-semibold">
-            {ask.hostName} is working on {ask.project.name}
+            {say(words(language, "project-diary").hostWorkingOn, { host: ask.hostName, project: ask.project.name }, language)}
           </h2>
           {ask.project.description && <p className="mt-1 opacity-80">{firstLines(ask.project.description, 200)}</p>}
           <p className="mt-2">
             <Link href={ask.href} className="inline-flex min-h-11 items-center underline underline-offset-2">
-              See the project
+              {words(language, "project-diary").see}
             </Link>
           </p>
         </section>

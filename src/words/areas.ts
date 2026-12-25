@@ -152,6 +152,14 @@ import { DISPUTE_WEB_WORDS } from "@/lib/disputes/web-words";
 import { MESSAGES_WORDS } from "@/lib/home/messages-words";
 import { MESSAGES_TERMS } from "@/lib/conversations/terms-words";
 import { MESSAGE_REFUSALS } from "@/lib/conversations/refusal-words";
+import { PROJECT_REFUSALS } from "@/lib/projects/refusal-words";
+import { PROJECT_TERMS } from "@/lib/projects/terms";
+import { PROJECT_DIARY_WORDS, PROJECT_WORDS } from "@/lib/projects/words";
+import { CONTRIBUTION_REFUSALS } from "@/lib/contributions/contribution-refusals";
+import { CONTRIBUTION_TERMS } from "@/lib/contributions/contribution-terms-words";
+import { CONTRIBUTION_WORDS } from "@/lib/contributions/contribution-words";
+import { TIP_PAGE_WORDS } from "@/lib/contributions/tip-page-words";
+import { DIARY_NEWS_WORDS } from "@/lib/diary/news-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -460,6 +468,24 @@ export const AREAS = {
   "messages-terms": MESSAGES_TERMS,
   /** Why a person cannot write in a conversation, and what a message that was not sent is answered with: the limits, too long, a conversation that is not there (piece 4e). An empty message is refused with the sentence of an empty post (the area "posts-refusals"). Only the server says it. */
   "messages-refusals": MESSAGE_REFUSALS,
+  /** A host's project as she reads it herself: her page "My project", the page of one post with its pictures, the form a post is written with, the contributions to it, what each step answers with, and the part "My project" on her Hosting page (piece 4k). Only the website says it: the phone apps must never show a project, a diary or a contribution, and no file of their door reads it. */
+  project: PROJECT_WORDS,
+  /** A project as a visitor reads it: the diary's own page with "Contribute", the project's box on a host's public page, and the box after a call (piece 4k). Only the website says it, like "project". */
+  "project-diary": PROJECT_DIARY_WORDS,
+  /** What a host is told about the money of her project, what ending it and removing a post do for good, where her pictures are sent, what a move to another country does to it, and what a visitor is told before they contribute (piece 4k): an area of its own, so that a round of translating can leave it out. Only the website says it. */
+  "project-terms": PROJECT_TERMS,
+  /** What the server refuses a host's step on her project, a post or a picture with (piece 4k). Only the website's pages say it. */
+  "project-refusals": PROJECT_REFUSALS,
+  /** A contribution to a host's project, as its contributor reads it: the page before paying, the contribution's own page with its card step, its payments and "Stop contributing", the card form, why it ended, and what the page's buttons answer with (part 4, piece 4k). A tip's payment is said with the same sentences. It names contributions and projects, so only the website says it: the phone apps never carry it. */
+  contribution: CONTRIBUTION_WORDS,
+  /** What a person agrees to, or is told about their money and their rights, when they contribute, and on the page of a contribution or a tip: the summary before paying with the box of a monthly contribution (the wording `CONTRIBUTION_WORDING_VERSION` names), the card step, how long it stays open, what stopping does, whose decision a refund is (piece 4k). An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the website says it. */
+  "contribution-terms": CONTRIBUTION_TERMS,
+  /** What the server refuses with when an amount cannot be read, when a contribution or a tip is started, stopped or let go, and when a host refunds one (piece 4k). What only the founder or the helper reads is not in it. Only the website says it. */
+  "contribution-refusals": CONTRIBUTION_REFUSALS,
+  /** A tip's own pages: the page before the card step with the box that asks once more, the tip's reading of the page it lives on afterwards, and what the host's two buttons on the call's results answer with (piece 4k). The box after a call and a tip's line are the area "tip". Only the website says it: the phone apps never carry it. */
+  "tip-page": TIP_PAGE_WORDS,
+  /** A project's diary outside the project's own pages: "News from my hosts" on the home page, and what a picture of a diary says to someone who cannot see it (piece 4k). Only the website says it: the phone apps never carry it. */
+  "diary-news": DIARY_NEWS_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

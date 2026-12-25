@@ -90,10 +90,10 @@ describe("a project's name and description", () => {
     expect(projectProblem({ name: "x".repeat(PROJECT.nameMax), description: "y".repeat(PROJECT.descriptionMax) })).toBeNull();
   });
   it("refuses a missing or too long name, and a too long description", () => {
-    expect(projectProblem({ name: "", description: "" })).toMatch(/name/);
-    expect(projectProblem({ name: "x", description: "" })).toMatch(/name/);
-    expect(projectProblem({ name: "x".repeat(PROJECT.nameMax + 1), description: "" })).toMatch(/80/);
-    expect(projectProblem({ name: "My film", description: "y".repeat(PROJECT.descriptionMax + 1) })).toMatch(/1000/);
+    expect(projectProblem({ name: "", description: "" })?.message).toMatch(/name/);
+    expect(projectProblem({ name: "x", description: "" })?.message).toMatch(/name/);
+    expect(projectProblem({ name: "x".repeat(PROJECT.nameMax + 1), description: "" })?.message).toMatch(/80/);
+    expect(projectProblem({ name: "My film", description: "y".repeat(PROJECT.descriptionMax + 1) })?.message).toMatch(/1000/);
   });
   it("tidies a name to one line and text to plain line ends", () => {
     expect(tidyName("  My \n film  ")).toBe("My film");

@@ -2,24 +2,54 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LocalTime } from "@/components/local-time";
+import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
+import {
+  cardFormSaid,
+  cardStepParts,
+  endedLine,
+  headingWords,
+  holdButton,
+  leadParts,
+  paymentCheckSaid,
+  paymentLineWords,
+  paymentTitle,
+  payUntilParts,
+  waitingTitle,
+  type ContributionSaid,
+} from "@/lib/contributions/contribution-page";
+import { contributionSaid } from "@/lib/contributions/contribution-said";
 import { contributionFor, secretToPay, tooLateForItsMonth } from "@/lib/contributions/start";
-import { endedWords, paymentRows, stateOf, type PaymentRow } from "@/lib/contributions/views";
+import { paymentRows, stateOf, type PaymentRow } from "@/lib/contributions/views";
+import type { NameIn } from "@/lib/home/person-words";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import { cancelPaymentAction, payNowAction, stopContributionAction } from "../actions";
+import { Linked } from "../drawn";
 import { ContributionCardForm, PaymentCheck } from "./card-form";
-import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "My contribution" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "contribution").pageTitle };
+}
 
 export const dynamic = "force-dynamic";
 
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
+
+/** How the words of a sentence that lead somewhere are drawn: underlined, to `href`. */
+function underlined(href: string) {
+  return function underlinedWords(text: string) {
+    return (
+      <Link href={href} className="underline underline-offset-2">
+        {text}
+      </Link>
+    );
+  };
+}
 
 /**
  * One contribution, for its contributor only (plans/25, "The pages"): the card step, and after
@@ -35,6 +65,11 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  *
  * A tip after a call (plans/44) lives on this page too, in a tip's words: it is a contribution of
  * kind "tip", with a call and no project, and its one payment moves as one made once does.
+ *
+ * Every sentence is said in the reader's language (plans/171, part 4, piece 4k). Which one is said, and with
+ * what in its blanks, is decided in src/lib/contributions/contribution-page.ts; the sentences are areas only the
+ * website reads ("contribution", "contribution-terms", "tip-page"), and what a membership's card step said first
+ * is read from its areas (src/lib/contributions/contribution-said.ts).
  */
 export default async function ContributionPage(props: PageProps<"/contributions/[id]">) {
   const { id } = await props.params;
@@ -47,11 +82,14 @@ export default async function ContributionPage(props: PageProps<"/contributions/
   const now = new Date();
   const rows = await paymentRows(contribution.id);
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, contribution.hostId));
-  const hostName = profile?.displayName ?? "the host";
+  const said = contributionSaid(await viewerLanguage());
+  const { own, terms } = said;
+  // A host or a project that cannot be named: "the host" and "the project", each in the language of the sentence it goes into.
+  const hostName: NameIn = profile?.displayName ?? ((inside) => contributionSaid(inside).shared.theHost);
   const monthly = contribution.kind === "monthly";
   const tip = contribution.kind === "tip";
   const tipCents = contribution.tipCents ?? contribution.amountCents;
-  const projectName = project?.name ?? "the project";
+  const projectName: NameIn = project?.name ?? ((inside) => contributionSaid(inside).own.theProject);
 
   // The one payment that waits for this person's card, if any: at the card step, after a failure, or for the bank's confirmation.
   const waiting = rows.map((row) => row.payment).find((payment) => payment.status === "to_pay" && !payment.endedHow && !payment.problem) ?? null;
@@ -65,37 +103,20 @@ export default async function ContributionPage(props: PageProps<"/contributions/
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/account" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← My account
+          {said.shared.backToAccount}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">{tip ? `My tip for ${hostName}` : `My contribution to ${projectName}`}</h1>
-      {tip ? (
-        <p className="mt-1 text-sm" data-tip-lead>
-          {formatMoney(contribution.amountCents)}, once: a tip for{" "}
-          {contribution.callId ? (
-            <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
-              your call with {hostName}
-            </Link>
-          ) : (
-            `your call with ${hostName}`
-          )}
-          {/* How the tip is divided, whatever became of it: what was taken, cancelled or paid back is said below. */}
-          . Of it, {formatMoney(tipCents)} is for {hostName} and {formatMoney(contribution.amountCents - tipCents)} is the payment fee. It is a thank-you; it does not buy a call or any promised reward.
-        </p>
-      ) : (
-        <p className="mt-1 text-sm">
-          {formatMoney(contribution.amountCents)}
-          {monthly ? " every month" : ", once"}, to{" "}
-          {profile ? (
-            <Link href={`/h/${profile.handle}/project`} className="underline underline-offset-2">
-              {hostName}&apos;s project
-            </Link>
-          ) : (
-            `${hostName}'s project`
-          )}
-          . It supports the project; it does not buy a call or any promised reward.
-        </p>
-      )}
+      <h1 className="mt-2 text-2xl font-semibold">{headingWords({ tip, hostName, projectName }, said)}</h1>
+      {/* A tip: also how it is divided, whatever became of it. What was taken, cancelled or paid back is said below. */}
+      <p className="mt-1 text-sm" data-tip-lead={tip ? true : undefined}>
+        <Linked
+          parts={leadParts({ kind: contribution.kind, amountCents: contribution.amountCents, tipCents, hostName }, said)}
+          links={{
+            call: contribution.callId ? underlined(`/calls/${contribution.callId}/results`) : null,
+            project: profile ? underlined(`/h/${profile.handle}/project`) : null,
+          }}
+        />
+      </p>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -105,48 +126,45 @@ export default async function ContributionPage(props: PageProps<"/contributions/
 
       {contribution.status === "running" && contribution.accountPausedAt && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-account-paused>
-          This monthly contribution is paused, because one of the two accounts was paused. No new payment is started while it is paused. When that pause is over it carries on by itself, and the months in
-          between are never charged; we write to you when that happens. You can stop it at any time.
+          {terms.accountPaused}
         </p>
       )}
 
       {contribution.status === "ended" && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-ended>
-          {monthly ? "This monthly contribution has ended." : contribution.endedHow === "paid" ? `This ${tip ? "tip" : "contribution"} is complete.` : `This ${tip ? "tip" : "contribution"} has ended.`} {endedWords(contribution.endedHow)}
-          {monthly && " No further month is held or taken."}
+          {endedLine({ kind: contribution.kind, endedHow: contribution.endedHow }, said)}
         </p>
       )}
 
       {waiting && (
         <section className="mt-6 text-sm" data-pay>
-          <h2 className="text-lg font-semibold">{waiting.number === 1 ? "The card step" : waiting.needsAction ? "Your bank wants you to confirm this month's payment" : waiting.firstFailedAt ? "This month's payment did not go through" : "This month's payment"}</h2>
+          <h2 className="text-lg font-semibold">{waitingTitle(waiting, said)}</h2>
           {!inTime ? (
             <>
               {/* A hold placed in time, whose way back arrived late, still counts: nothing is claimed before the bank was asked. */}
-              <p className="mt-2">The time to pay is over. We are checking with the bank what became of your payment. If your card was held in time, this page shows it in a moment. If not, nothing is charged.</p>
-              <PaymentCheck contributionId={contribution.id} paymentId={waiting.id} />
+              <p className="mt-2">{own.payOver}</p>
+              <PaymentCheck contributionId={contribution.id} paymentId={waiting.id} said={paymentCheckSaid(said)} />
             </>
           ) : (
             <>
               <p className="mt-2">
-                <strong>{formatMoney(waiting.amountCents)}</strong> is first only held on your card, and taken three days later (sooner if your bank makes the hold shorter; this page then shows the exact moment). Until it is taken you can cancel it and pay nothing.
-                {monthly && " The card you use here is kept for the monthly payment."}
+                <Sentence parts={cardStepParts({ amountCents: waiting.amountCents, monthly }, said)} />
               </p>
               {waiting.cardStepExpiresAt && (
                 <p className="mt-2 opacity-80">
-                  You can pay until <LocalTime iso={waiting.cardStepExpiresAt.toISOString()} />. After that nothing is charged and this {tip ? "tip" : "contribution"} is undone.
+                  <Sentence parts={payUntilParts({ after: "undone", tip, until: waiting.cardStepExpiresAt.toISOString() }, said)} />
                 </p>
               )}
               {waiting.giveUpAt && (
                 <p className="mt-2 opacity-80">
-                  You can pay until <LocalTime iso={waiting.giveUpAt.toISOString()} />. After that your monthly contribution is stopped, and nothing is owed.
+                  <Sentence parts={payUntilParts({ after: "stopped", tip, until: waiting.giveUpAt.toISOString() }, said)} />
                 </p>
               )}
               {read.secret ? (
-                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={`Hold ${formatMoney(waiting.amountCents)}`} />
+                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={holdButton(waiting.amountCents, said)} said={cardFormSaid(said)} />
               ) : !read.reached ? (
                 <p role="alert" className="mt-4 rounded border border-red-600 p-3">
-                  We could not reach the payment service just now, so the card form cannot be shown. Please reload this page in a moment.
+                  {own.notReached}
                 </p>
               ) : (
                 <>
@@ -155,18 +173,18 @@ export default async function ContributionPage(props: PageProps<"/contributions/
                     {/* The payment this page shows: only that one is made ready. */}
                     <input type="hidden" name="payment" value={waiting.id} />
                     <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                      {waiting.number === 1 ? "Continue to the card step" : "Pay now"}
+                      {waiting.number === 1 ? said.shared.toCardStep : said.shared.payNow}
                     </button>
-                    <span className="ml-2 opacity-70">The next step asks for your card.</span>
+                    <span className="ml-2 opacity-70">{said.shared.nextStepCard}</span>
                   </form>
-                  <PaymentCheck contributionId={contribution.id} paymentId={waiting.id} />
+                  <PaymentCheck contributionId={contribution.id} paymentId={waiting.id} said={paymentCheckSaid(said)} />
                 </>
               )}
               <form action={cancelPaymentAction} className="mt-4">
                 <input type="hidden" name="contribution" value={contribution.id} />
                 <input type="hidden" name="payment" value={waiting.id} />
                 <button type="submit" className={smallButton}>
-                  {waiting.number === 1 ? "Cancel, nothing is charged" : "Skip this month"}
+                  {waiting.number === 1 ? own.cancelNothing : own.skipMonth}
                 </button>
               </form>
             </>
@@ -175,26 +193,26 @@ export default async function ContributionPage(props: PageProps<"/contributions/
       )}
 
       <section className="mt-8 text-sm" data-payments>
-        <h2 className="text-lg font-semibold">{monthly ? "Its payments" : "Its payment"}</h2>
+        <h2 className="text-lg font-semibold">{monthly ? own.payments : own.payment}</h2>
         <ul className="mt-3 space-y-3">
           {[...rows].reverse().map((row) => (
-            <PaymentLine key={row.payment.id} row={row} contributionId={contribution.id} monthly={monthly} hostName={hostName} />
+            <PaymentLine key={row.payment.id} row={row} contributionId={contribution.id} monthly={monthly} hostName={hostName} said={said} />
           ))}
         </ul>
       </section>
 
       {monthly && contribution.status !== "ended" && (
         <section className="mt-8 text-sm" data-stop>
-          <h2 className="text-lg font-semibold">Stop contributing</h2>
-          <p className="mt-2">Stopping takes effect at once: no further month is held or taken, and a payment that is only held is let go. Money that was already taken is not returned by stopping.</p>
+          <h2 className="text-lg font-semibold">{own.stop}</h2>
+          <p className="mt-2">{terms.stopping}</p>
           <form action={stopContributionAction} className="mt-3">
             <input type="hidden" name="contribution" value={contribution.id} />
             <label className="flex items-start gap-2">
               <input type="checkbox" name="sure" className="mt-1" />
-              <span>Yes, stop my monthly contribution.</span>
+              <span>{terms.stopTick}</span>
             </label>
             <button type="submit" className={`${smallButton} mt-3`}>
-              Stop contributing
+              {own.stop}
             </button>
           </form>
         </section>
@@ -203,52 +221,46 @@ export default async function ContributionPage(props: PageProps<"/contributions/
   );
 }
 
-function PaymentLine({ row, contributionId, monthly, hostName }: { row: PaymentRow; contributionId: string; monthly: boolean; hostName: string }) {
+/** One payment in the list. What it says is decided in `paymentLineWords`; here are its buttons. */
+function PaymentLine({ row, contributionId, monthly, hostName, said }: { row: PaymentRow; contributionId: string; monthly: boolean; hostName: NameIn; said: ContributionSaid }) {
   const { payment } = row;
   const state = stateOf(payment);
+  const line = paymentLineWords(
+    {
+      state,
+      amountCents: payment.amountCents,
+      takeAt: payment.takeAt ? payment.takeAt.toISOString() : null,
+      takenAt: payment.takenAt ? payment.takenAt.toISOString() : null,
+      takenCents: payment.takenCents,
+      everHeld: Boolean(payment.authorisedAt),
+      refundedCents: payment.refundedCents,
+      refundUnderWayCents: row.refundUnderWayCents,
+      disputed: payment.dispute === "open" || payment.dispute === "lost",
+      hostName,
+    },
+    said,
+  );
   return (
     <li className="rounded border border-neutral-300 p-3" data-payment={state}>
-      <p className="font-medium">
-        {formatMoney(payment.amountCents)}
-        {monthly ? `, month ${payment.number}` : ""}
-      </p>
+      <p className="font-medium">{paymentTitle({ amountCents: payment.amountCents, number: payment.number, monthly }, said)}</p>
+      {line.paragraphs.map((parts, place) => (
+        <p key={place} className="mt-1">
+          <Sentence parts={parts} />
+        </p>
+      ))}
       {state === "held" && payment.takeAt && (
-        <>
-          <p className="mt-1">
-            Held on your card. The money is taken on <LocalTime iso={payment.takeAt.toISOString()} />. Until then you can cancel this payment, and nothing is charged.
-          </p>
-          <form action={cancelPaymentAction} className="mt-2">
-            <input type="hidden" name="contribution" value={contributionId} />
-            <input type="hidden" name="payment" value={payment.id} />
-            <button type="submit" className={smallButton}>
-              Cancel, nothing is charged
-            </button>
-            {monthly && <span className="ml-2 opacity-70">This skips this month only. Your contribution goes on.</span>}
-          </form>
-        </>
+        <form action={cancelPaymentAction} className="mt-2">
+          <input type="hidden" name="contribution" value={contributionId} />
+          <input type="hidden" name="payment" value={payment.id} />
+          <button type="submit" className={smallButton}>
+            {said.own.cancelNothing}
+          </button>
+          {monthly && <span className="ml-2 opacity-70">{said.terms.skipsOnly}</span>}
+        </form>
       )}
-      {state === "to_pay" && <p className="mt-1">Waiting for my card.</p>}
-      {state === "failed" && <p className="mt-1">This payment did not go through. Nothing has been charged. You can pay above.</p>}
-      {state === "confirm" && <p className="mt-1">Your bank wants you to confirm this payment. Nothing has been charged. You can do that above.</p>}
-      {state === "cancelling" && (
-        <>
-          <p className="mt-1">We are cancelling this payment. This page says so once that is done.</p>
-          <PaymentCheck contributionId={contributionId} paymentId={payment.id} />
-        </>
-      )}
-      {state === "cancelled" && <p className="mt-1">{payment.authorisedAt ? "Cancelled. The hold was let go, and nothing was charged." : "Cancelled. Nothing was charged."}</p>}
-      {state === "problem" && <p className="mt-1">{`Something about this payment needs a look by ${APP_NAME}. Nothing more happens to it until then.`}</p>}
-      {state === "taken" && payment.takenAt && (
-        <>
-          <p className="mt-1">
-            {formatMoney(payment.takenCents ?? payment.amountCents)} was taken on <LocalTime iso={payment.takenAt.toISOString()} />.
-          </p>
-          {payment.refundedCents > 0 && <p className="mt-1">{formatMoney(payment.refundedCents)} of it was paid back to your card.</p>}
-          {row.refundUnderWayCents > 0 && <p className="mt-1">{formatMoney(row.refundUnderWayCents)} is on its way back to your card.</p>}
-          {/* (Not while its charge is disputed at the bank: nothing can be given back from it then.) */}
-          {payment.refundedCents === 0 && row.refundUnderWayCents === 0 && payment.dispute !== "open" && payment.dispute !== "lost" && <p className="mt-1 opacity-70">Giving it back is {hostName}&apos;s decision.</p>}
-        </>
-      )}
+      {state === "cancelling" && <PaymentCheck contributionId={contributionId} paymentId={payment.id} said={paymentCheckSaid(said)} />}
+      {/* (Not while its charge is disputed at the bank: nothing can be given back from it then.) */}
+      {line.decision && <p className="mt-1 opacity-70">{line.decision}</p>}
     </li>
   );
 }

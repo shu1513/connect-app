@@ -17,10 +17,12 @@ import { makeCopy } from "./copy";
 import { adminUrl, hasOpenUnder18Report, lockInStep, removeInStep, tellFounders } from "./picture-steps";
 import { ownPost } from "./posts";
 import { isId, PROJECTS_OFF } from "./projects";
+import { PROJECT_REFUSALS } from "./refusal-words";
 import { PICTURE, ProjectError } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
-const NOT_FOUND = "Picture not found.";
+// What a host is refused with stands in the area "project-refusals" (plans/171, piece 4k).
+const NOT_FOUND = PROJECT_REFUSALS.pictureNotFound;
 const pictures = schema.projectPictures;
 /** The states that count toward a post's four pictures. */
 const COUNTED = ["waiting", "shown", "locked"];
@@ -64,7 +66,7 @@ export function givePlace(): void {
  * past either limit. Nothing of the original file is kept.
  */
 export async function acceptUpload(input: { hostId: string; postId: string; original: Buffer; now: Date }): Promise<ProjectPicture> {
-  if (!mayUpload()) throw new ProjectError("Pictures cannot be uploaded at the moment.");
+  if (!mayUpload()) throw new ProjectError(PROJECT_REFUSALS.uploadsOff);
   const copy = await makeCopy(input.original);
   const sha256 = createHash("sha256").update(copy.bytes).digest("hex");
 
@@ -75,19 +77,19 @@ export async function acceptUpload(input: { hostId: string; postId: string; orig
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`pictures:${input.hostId}`}))`);
     if (!(await projectsOnFor(input.hostId, tx))) throw new ProjectError(PROJECTS_OFF);
     const { post, project } = await ownPost(tx, input.hostId, input.postId);
-    if (project.status !== "running") throw new ProjectError("This project has ended, so no pictures can be added to its posts.");
-    if (post.hiddenAt) throw new ProjectError(`This post was hidden by ${APP_NAME}, so no pictures can be added to it.`);
+    if (project.status !== "running") throw new ProjectError(PROJECT_REFUSALS.picturesEnded);
+    if (post.hiddenAt) throw new ProjectError(PROJECT_REFUSALS.picturesHidden, { app: APP_NAME });
 
     const [{ today }] = await tx
       .select({ today: sql<number>`count(*)::int` })
       .from(pictures)
       .where(and(eq(pictures.hostId, input.hostId), gt(pictures.uploadedAt, new Date(input.now.getTime() - 24 * 3_600_000))));
-    if (today >= PICTURE.perDay) throw new ProjectError(`You have uploaded ${PICTURE.perDay} pictures in the last 24 hours, which is the limit. Please try again tomorrow.`);
+    if (today >= PICTURE.perDay) throw new ProjectError(PROJECT_REFUSALS.dayLimit, { most: PICTURE.perDay });
     const [{ inPost }] = await tx
       .select({ inPost: sql<number>`count(*)::int` })
       .from(pictures)
       .where(and(eq(pictures.postId, post.id), inArray(pictures.state, COUNTED)));
-    if (inPost >= PICTURE.perPost) throw new ProjectError(`A post can have up to ${PICTURE.perPost} pictures. Remove one first.`);
+    if (inPost >= PICTURE.perPost) throw new ProjectError(PROJECT_REFUSALS.postFull, { most: PICTURE.perPost });
 
     // The same bytes as one of her pictures that a checker refused (also one she has cleared away since), or that
     // is locked: an upload is not a second try at a clean answer.

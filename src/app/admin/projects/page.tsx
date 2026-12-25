@@ -22,6 +22,7 @@ import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { hidePostAction, holdPictureAction, liftPictureAction, lockPictureAction, projectsSwitchAction, removePictureAction, reportMadeAction, showPostAction, tipsSwitchAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
 
 export const metadata: Metadata = { title: "Admin: projects" };
 
@@ -521,7 +522,8 @@ function PictureCard({ picture, where, postId }: { picture: ProjectPicture; wher
       )}
       {mayBeFetched(picture) ? (
         <div className="mt-2">
-          <DiaryPicture id={picture.id} width={picture.width} height={picture.height} small />
+          {/* The founder's page is English for good: so is what the picture says to someone who cannot see it. */}
+          <DiaryPicture id={picture.id} width={picture.width} height={picture.height} small language={ENGLISH} />
         </div>
       ) : (
         <p className="mt-2 text-amber-700">Not shown to anyone, you included, until the check against known pictures of child abuse has answered for it.</p>
