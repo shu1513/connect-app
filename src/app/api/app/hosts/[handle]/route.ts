@@ -13,6 +13,8 @@ import { switchesForApps } from "@/lib/app-door/start";
  * when the page cannot be shown to a guest, such a person is told to accept first (the app then
  * asks where she stands and shows the step), for every handle alike, so nothing is given away
  * (plans/91).
+ *
+ * The page's own sentences, and a refusal, are said in the language the app asked in (plans/171, piece 2e).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]">) {
   const asked = await appRequest(request, "anyone");
@@ -20,7 +22,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   const { handle } = await ctx.params;
   const query = new URL(request.url).searchParams;
   const viewer = asked.person?.welcomed ? { id: asked.person.id } : null;
-  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined, after: query.get("after") ?? undefined }, switchesForApps(asked.switches), { counted: asked.switches.pageVisitsOnAt !== null, signedInId: asked.person?.id ?? null }, knowsTextPosts(asked.client));
-  if (!page && asked.person && !asked.person.welcomed) return refuse("welcome_needed");
-  return page ? answer(page) : refuse("not_found");
+  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined, after: query.get("after") ?? undefined }, switchesForApps(asked.switches), { counted: asked.switches.pageVisitsOnAt !== null, signedInId: asked.person?.id ?? null }, knowsTextPosts(asked.client), asked.language);
+  if (!page && asked.person && !asked.person.welcomed) return refuse("welcome_needed", undefined, undefined, asked.language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

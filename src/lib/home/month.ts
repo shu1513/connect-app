@@ -8,7 +8,9 @@
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
 import { minuteOfDay, weekdayOf } from "./calendar";
+import type { OPEN_TIMES_WORDS } from "./open-times-words";
 import { dayOf } from "./rules";
+import { say } from "./say";
 
 /** The days that have open times, the earliest first, each with its times in order. */
 export type OpenDays = Array<{ day: string; starts: string[] }>;
@@ -61,9 +63,13 @@ export function timesInParts(starts: string[], timeZone: string): Array<{ headin
  * another (the founder, 23 December 2026: "make the Morning, afternoon, Evening collapsible", "but default is still
  * uncollapsed"). Every day opens with all of them open. What is folded stays folded while the person goes from day
  * to day. A folded heading says how many times it holds: "Morning · 9 times".
+ *
+ * `heading` is the part's name as the code knows it ("Morning", from `partOfDay`); what a person reads is looked
+ * up in `words`, the area "open-times" in the reader's language (plans/171, piece 2e).
  */
-export function partHeadingWords(heading: string, count: number, folded: boolean): string {
-  return folded ? `${heading} · ${count === 1 ? "1 time" : `${count} times`}` : heading;
+export function partHeadingWords(words: typeof OPEN_TIMES_WORDS, heading: string, count: number, folded: boolean, language: string): string {
+  const part = Object.hasOwn(words.parts, heading) ? words.parts[heading as keyof typeof words.parts] : heading;
+  return folded ? say(words.partFolded, { part, count }, language) : part;
 }
 
 /** The folded headings after a press on one: folded when it was open, open when it was folded. */

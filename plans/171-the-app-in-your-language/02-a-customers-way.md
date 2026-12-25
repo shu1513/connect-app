@@ -74,7 +74,8 @@ website and in the apps.
 **2j.** "Call now", the customer's side.
 
 *The call road:*
-**2k.** The call's page before the call, and the lists of calls.
+**2k.** The call's page before the call, and the lists of calls. With it: "We talked 7 times · Since March" and "Last time Dec 2", which one file says
+on a host's page, the call's page, Home's rows and the host's pages about a person (found with piece 2e).
 **2l.** The waiting room and the call room.
 **2m.** More time during a call.
 **2n.** "End call now", the ended screen, the stars, the next call.
@@ -283,3 +284,60 @@ untouched. Five points; one taken:
 5. *Waits: `scripts/language-check.ts` does not ask for these screens in another language.* Nothing of them
    is translated yet, so there is nothing to compare with; the script grows with the round that translates
    them. Until then each piece is looked at with the marks.
+
+### Piece 2e: a host's public page (24 December 2026)
+
+Kenji opens Maya's page. After the next "translate" he reads it in Japanese: "Follow", "Share this page",
+"Book a one-on-one call with Maya", "Call length", the time-zone line and its list, the month calendar with
+what a screen reader says for each day, the notes in the calendar's place (she is paused, away, cannot be
+paid yet, has no open times), the box of a time she keeps for him, "Available now", what a visitor reads who
+is not signed in, and the links "Report this page" and "Block Maya". 55 sentences in two new areas:
+`host-page` (30) and `open-times` (25, the month calendar wherever it is drawn). The apps say both.
+
+**The week starts on the reader's day.** The month calendar began on Sunday for everyone. Now
+(`src/lib/home/week-start.ts`): an English page is exactly as before; a page in the device's own language
+keeps the device's own day; a page in a language the device does not speak takes that language's custom
+(Monday for German, Saturday for Arabic). Lena, with German chosen on an English phone, sees Monday first on
+the website and on both phones.
+
+**What stays English on this page, on purpose:**
+
+- All 55 sentences in every language, until the founder says "translate".
+- The request box under a chosen time, "Reserve", "Accept the updated terms to request this call": piece 2g.
+- "Call now", its price line, "… is no longer available": piece 2j.
+- Everything "Notify me" opens, and what following refuses with: piece 2f.
+- **"We talked 7 times · Since March" and "Last time Dec 2"**: one file says them on a host's page, the
+  call's page, Home's rows and the host's pages about a person. They move once, with piece 2k.
+- Member time and the membership parts, the box that asks before a block: part 4. Her posts and intro
+  video: part 3. Projects, diaries, contributing: website only, a later part.
+- The names of the languages she holds calls in (see piece 2b).
+- "Report this page" and "Block {name}" exist twice until part 4 moves those screens; a test keeps the two
+  copies equal.
+
+**Checked:** 210 test files with 3,113 tests on the website, 43 suites with 629 tests in the apps (together
+with piece 2b, merged before); types and lint; the full build; the apps' export; on the private database
+`language-check`, `app-hosts-check` and `app-booking-check`, all "All checks passed". Looked at with the
+marks on, in German: Maya's page on the website, the iPhone simulator and the Android test phone: every
+moved sentence stands between the marks, "30 Minuten" (translated in the first round) reads German, and the
+week starts on Monday.
+
+**Astra's read of piece 2e (GPT-6.3 Astra, high).** It found the English and an English reader's week
+unchanged: all 356 call lengths, 32 forms of the calendar, and the weekdays of a whole 400-year cycle for
+every first day. Five points; two taken:
+
+1. *Stays English, noted above:* "We talked 7 times" on her page. Given to piece 2k.
+2. *Waits:* a browser that cannot say which day its weeks start on gets the language's custom, not its
+   region's (Mexican Spanish would get Monday). Phones and current browsers do say.
+3. *Taken:* a language that puts the time-zone list first in its sentence left the list without a name for
+   a screen reader. The words after the list name it then; English is as it was.
+4. *Waits:* a phone that stays on her page while the language is changed on another device can show two
+   languages for a minute.
+5. *Taken:* one "cannot reach" sentence in the apps was still the English one.
+
+**The second read of pull request 646 (Claude's own).** CodeRabbit had used up its reviews ("Review limit
+reached"), so I read the whole change myself after Astra: the page, the calendar, the lengths, the follow
+and block links, the signed-out box, the door's answer and the apps' screen and calendar. The two sentences
+the signed-out box now takes from the sign-up words are the same English as before. Nothing further to
+change. (CodeRabbit did read piece 2b, pull request 644: no points.)
+
+No new point for the lawyer in this piece.

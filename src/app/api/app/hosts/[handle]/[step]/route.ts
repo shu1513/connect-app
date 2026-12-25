@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { readChoices } from "@/lib/app-door/people";
 import type { AppBlockDone, AppFollowDone } from "@/lib/app-door/types";
 import { saveChoices } from "@/lib/follows/emails";
@@ -34,12 +34,16 @@ async function hostOf(typed: string): Promise<string | null> {
  * Who follows comes from the sign-in, never from what is sent. **The choice about emails for new
  * diary posts is not among these, and is never touched from here:** the function underneath
  * changes only what it is handed, so the choice a person made on the website stays as it was.
+ *
+ * A refusal is answered in the language the app asked in (plans/171, piece 2e). The sentences following and
+ * blocking themselves refuse with are English until their own pieces move them (2f, part 4): a refusal of
+ * following already goes through `refuseWith`, so it is said in that language from the day its sentence is.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/[step]">) {
   const { handle, step } = await ctx.params;
   if (step !== "follow" && step !== "unfollow" && step !== "choices" && step !== "block") {
     const anyone = await appRequest(request, "anyone");
-    return anyone instanceof Response ? anyone : refuse("not_found");
+    return anyone instanceof Response ? anyone : refuse("not_found", undefined, undefined, anyone.language);
   }
   // Following is for someone who may act; ending it, and switching emails off, also for a paused person (as on the website).
   const asked = await appRequest(request, step === "follow" ? "active" : "member");
@@ -55,7 +59,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       return answer(body);
     } catch (error) {
       if (!(error instanceof FollowError)) console.error("[follows] could not follow", error);
-      return refuse("not_valid", error instanceof FollowError ? error.message : WRONG);
+      return error instanceof FollowError ? refuseWith("not_valid", error, asked.language) : refuse("not_valid", WRONG, undefined, asked.language);
     }
   }
 
@@ -72,7 +76,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       return answer(body);
     } catch (error) {
       if (!(error instanceof BlockError)) console.error("[safety] could not block from a host's page in the app", error);
-      return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong);
+      return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong, undefined, asked.language);
     }
   }
   if (step === "unfollow") {
@@ -81,7 +85,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       if (hostId) await unfollow({ followerId: me.id, hostId, now });
     } catch (error) {
       console.error("[follows] could not unfollow", error);
-      return refuse("not_valid", WRONG);
+      return refuse("not_valid", WRONG, undefined, asked.language);
     }
     // The very same answer whether or not there is such a host, and whatever the state of her page: the app
     // names hosts by their page's name, and an answer that differed would tell which names exist, hidden ones too.
@@ -91,7 +95,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 
   // The choices, read by the one reading the list "Hosts I follow" uses too (part 17).
   const choice = readChoices(await request.json().catch(() => null));
-  if ("problem" in choice) return refuse("not_valid", choice.problem ?? undefined);
+  if ("problem" in choice) return refuse("not_valid", choice.problem ?? undefined, undefined, asked.language);
   try {
     // A name that is no host's is handed on as a host nobody can follow, so that it is answered by the very same
     // steps, in the same order and with the same sentences, as a host this person does not follow.
@@ -99,7 +103,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     await saveChoices({ followerId: me.id, hostId: hostId ?? "no-such-host", ...choice.given, now });
   } catch (error) {
     if (!(error instanceof FollowError)) console.error("[follows] could not save the choice of emails", error);
-    return refuse("not_valid", error instanceof FollowError ? error.message : WRONG);
+    return error instanceof FollowError ? refuseWith("not_valid", error, asked.language) : refuse("not_valid", WRONG, undefined, asked.language);
   }
   return answer({ words: FOLLOWING_WORDS.choicesSaved });
 }
