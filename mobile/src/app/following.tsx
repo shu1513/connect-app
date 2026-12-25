@@ -3,8 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 import type { AppFollowing, AppNumberChoice } from "../../../src/lib/app-door/types";
 import { say } from "../../../src/lib/home/say";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, whereNext } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { whereNext } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
@@ -87,7 +87,7 @@ export default function FollowingScreen() {
       void askOpening();
     } else {
       // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
-      setProblem(UNREACHABLE);
+      setProblem(unreachable());
     }
   }, [askOpening]);
 
