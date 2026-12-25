@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { hideSuggestion, makeSuggestions, markOpened, markSeen } from "@/lib/suggestions/suggestions";
@@ -40,12 +41,14 @@ export async function markOpenedAction(day: string, place: number): Promise<void
 /** The X on a suggestion: hides that host from this person's suggestions for good. A paused person can do this too. */
 export async function hideSuggestionAction(formData: FormData): Promise<void> {
   const user = await requireUser();
-  let notice = "Hidden. You will not be suggested this host again. You can still find them with the search.";
+  // The notice travels to the home page in English, as every notice in a web address does; the home page says it
+  // again in the reader's language (plans/171, part 2, piece 2b).
+  let notice: string = SUGGESTED_WORDS.hidden;
   try {
     await hideSuggestion(user.id, String(formData.get("handle") ?? ""), new Date());
   } catch (error) {
     console.error("[suggestions] could not hide a suggestion", error);
-    notice = "Something went wrong. Nothing was changed. Please try again.";
+    notice = SUGGESTED_WORDS.notHidden;
   }
   redirect(withNotice("/", notice));
 }

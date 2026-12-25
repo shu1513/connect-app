@@ -51,7 +51,9 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { hostsToExplore, hostsWhoFit } = await import("../src/lib/profiles/search");
-  const { dailyDraw, drawDay, EXPLORE_TITLE, SEARCH } = await import("../src/lib/profiles/search-rules");
+  const { dailyDraw, drawDay, SEARCH } = await import("../src/lib/profiles/search-rules");
+  // The heading's English, from the words of the search (plans/171, part 2, piece 2b).
+  const EXPLORE_TITLE = (await import("../src/lib/home/search-words")).SEARCH_WORDS.exploreTitle;
   const { stripeConfigured } = await import("../src/lib/payments/stripe");
   if ((await fetch(`${BASE}/login`).then((reply) => reply.status).catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();

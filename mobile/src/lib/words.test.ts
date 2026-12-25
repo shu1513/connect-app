@@ -48,8 +48,9 @@ describe("the app's own sentences in a language", () => {
     const german = wordsIn("de", "app");
     const flat = (words: object) => Object.values(words).flat() as string[];
     const same = flat(APP_WORDS).filter((sentence, at) => flat(german)[at] === sentence);
-    // "Hosting" is the same word in German.
-    expect(same).toEqual(["Hosting"]);
+    // "Hosting" is the same word in German. The three after it are the places at the bottom (plans/171, piece 2b),
+    // which wait for the founder's "translate": the round that translates them takes them off this list.
+    expect(same).toEqual(["Hosting", "Search", "Calls", "Messages are not available in the app right now."]);
   });
 
   it("an area that is not translated yet is said in English in every language (plans/171, part 2)", () => {
@@ -57,6 +58,13 @@ describe("the app's own sentences in a language", () => {
     expect(wordsIn("de", "zones").names.losAngeles).toBe("Pacific Time (Los Angeles)");
     // A counted sentence that stands in for a translation counts the English way.
     expect(wordsIn("fr", "small").minutesAgo).toBe("{minutes, plural:en, one {# minute} other {# minutes}} ago");
+    // The Search screen, a host's card and "Suggested hosts" (piece 2b).
+    expect(wordsIn("de", "search").title).toBe("Find a host");
+    expect(wordsIn("de", "host-card").pricePer15).toBe("{price} per 15 minutes");
+    expect(wordsIn("fr", "suggested").showMore).toBe("Show {count, plural:en, one {# more} other {# more}}");
+    // The places at the bottom: two are the website's top bar's words, which wait too.
+    expect([wordsIn("de", "frame").home, wordsIn("de", "frame").messages, wordsIn("de", "app").placeSearch, wordsIn("de", "app").placeCalls]).toEqual(["Home", "Messages", "Search", "Calls"]);
+    expect(wordsIn("de", "app").account).not.toBe("Account");
   });
 
   it("a language the app carries nothing for, or an unknown one, is English", () => {
@@ -72,6 +80,9 @@ describe("the app's own sentences in a language", () => {
     const waiting: string[] = [
       "small",
       "zones",
+      "host-card",
+      "search",
+      "suggested",
       "host-page",
       "open-times",
       "following",

@@ -37,6 +37,10 @@ import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { SIGN_IN_EMAILS } from "@/lib/sign-in-emails";
 import { WAIT_REFUSALS } from "@/lib/waits/refusal-words";
 import { wordsIn } from "@/lib/words";
+import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
+import { SEARCH_WORDS } from "@/lib/home/search-words";
+import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
+import { FRONT_WORDS } from "@/lib/profiles/front-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -67,6 +71,14 @@ export const AREAS = {
   welcome: WELCOME_WORDS,
   /** The names of the time zones, and the words of the list they are chosen from. The phone apps say them too. */
   zones: ZONE_WORDS,
+  /** The visitor's front page of the website (piece 2b). Only the website says it. */
+  front: FRONT_WORDS,
+  /** A host as a card in a list: her price, "Available now", her languages (piece 2b). The phone apps say them too. */
+  "host-card": HOST_CARD_WORDS,
+  /** Finding a host: the search page and its box, the apps' Search screen, what a search answers (piece 2b). The phone apps say them too. */
+  search: SEARCH_WORDS,
+  /** "Suggested hosts" on the home page (piece 2b). The phone apps say them too. */
+  suggested: SUGGESTED_WORDS,
   /** A host's public page, for someone who looks at it (piece 2e). The phone apps say it too. */
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times, wherever it is drawn (piece 2e). The phone apps say it too. */

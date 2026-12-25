@@ -210,3 +210,127 @@ points; seven were taken, one waits.
 8. *Waits:* the hour names of the small week ("14") and a host's time field ("14:00") do not follow a
    phone's region the way the booking times do ("2:00 p.m." on a Mexican phone in Spanish). The hour is
    right; only the form differs. For the piece that moves those screens (2f).
+
+**The second read of pull request 643 (Claude's own).** CodeRabbit skipped the change again (over 100 files,
+and its answer says the subscription is cancelled), so I read the whole change myself, line by line, after
+Astra: the time-zone list and its names, the card's name, the list of calls, the average, "2 days" (it says
+what the old helper said, also for 0), the apps' date writers, the week bars and the small week. Nothing
+further to change.
+
+**Merged with main on the way.** Main had changed many headings and buttons to "My" and "I" (pull request
+642). One moved sentence took the new wording ("Find my time zone"). That change also altered the English of
+26 sentences translated in the first round (account 8, account-web 8, app 6, sign-in 4): they read English
+again in every language until the founder says "translate", as his rule has it.
+
+### Piece 2b: the top bar, the tabs, the front page, search, "Suggested hosts" (24 December 2026)
+
+Kenji, with Japanese set, will read these in Japanese after the next "translate": the website's top bar and
+menu, the names of the five places at the bottom of the phone apps, the visitor's front page, the search page
+and the apps' Search screen with what a search answers, and a host's card in a list ("$25.00 per 15
+minutes", "Available now", "Languages: …") with "Suggested hosts" around it. 43 sentences.
+
+**Where they live.** Four new areas: `front` (7, website only), `search` (9), `host-card` (5), `suggested`
+(9); the apps say the last three too. The top bar's 10 sentences were ADDED to `frame` and the tab names'
+3 to `app`, both translated in the first round: no sentence of theirs was changed, so nothing of the first
+round was lost. A link and the page it leads to say the same word: "Sign in" in the bar is the sign-in
+page's, "Find a host" the search page's name, the "Account" tab the Account screen's title.
+
+**The notice after the X on a suggested host** travels in the web address as English and is said again by
+Home in the reader's language (`saidAgain`, the page's own area).
+
+**The front page's foot has the small "Language" link** under the rule of every other foot: only while a
+language is open or the page is not English. With every language closed, nobody sees a change.
+
+**What stays English on these screens, on purpose:**
+
+- All 43 sentences in every language, until the founder says "translate".
+- "Hello, Sam" in the bar and on Home, and what a screen reader says for Home's search box: Home's own
+  sentences, piece 2c.
+- "Admin" and the founder's pages.
+- The host's "Available now" slide and the ID notice in the bar (part 3); the invitation pop-up (part 4).
+- **The names of the languages a host holds calls in** ("English, German") on her card: 51 names from a
+  fixed list, shown in three places (a card, her page, her Hosting page). They move together, with part 3.
+- "Instagram: @maya" (a brand and a handle), and what a host wrote herself.
+- The price on a post's card in the feed (part 3).
+
+**Left as found: the word "Free calls"** on the card of a host whose price was set to zero before
+19 November 2026. The founder's rule is that a call is never called free. The sentence was there before and
+is moved as it stands; it is his to drop or keep, and no test host has such a price.
+
+**Checked:** 206 test files with 3,086 tests on the website, 43 suites with 623 tests in the apps; types and
+lint; the full build; the apps' export; on the private database `language-check`, `look-around-check`,
+`app-home-check` and `app-hosts-check`, all "All checks passed" (`suggestions-check` skips itself: suggested
+hosts are switched off). Looked at with the marks on: the front page and the search page in German on the
+website, and Home and Search on the iPhone simulator and the Android test phone: every moved sentence stands
+between the marks, "Konto" (translated in the first round) reads German.
+
+No new point for the lawyer in this piece.
+
+**Astra's read of piece 2b (GPT-6.3 Astra, high).** It compared 144 forms of a host's card and of a
+suggestion with the code before and found the English the same, and every old sentence of `frame` and `app`
+untouched. Five points; one taken:
+
+1. *Taken: the apps' Search screen kept what it had found in the old language* after a change of language
+   under Account (the price line, "Showing the 20 best matches"). The screen now starts anew when the
+   language changes.
+2. *Not taken: Home says a booking's failure again with the suggestions' sentence*, because both read
+   "Something went wrong. Nothing was changed. Please try again." The same English means the same thing
+   here, so the reader gets the right sentence. Piece 2c moves Home's notices and gives it its place.
+3. *Not taken: a German visitor's front page has the documents' names in German in its foot and the small
+   "Language" link.* That is the foot of every other page since part 1, on purpose.
+4. *Waits: a notice after the X on a suggested host stays in the old language* in the apps after a change of
+   language. Suggested hosts are switched off.
+5. *Waits: `scripts/language-check.ts` does not ask for these screens in another language.* Nothing of them
+   is translated yet, so there is nothing to compare with; the script grows with the round that translates
+   them. Until then each piece is looked at with the marks.
+
+### Piece 2e: a host's public page (24 December 2026)
+
+Kenji opens Maya's page. After the next "translate" he reads it in Japanese: "Follow", "Share this page",
+"Book a one-on-one call with Maya", "Call length", the time-zone line and its list, the month calendar with
+what a screen reader says for each day, the notes in the calendar's place (she is paused, away, cannot be
+paid yet, has no open times), the box of a time she keeps for him, "Available now", what a visitor reads who
+is not signed in, and the links "Report this page" and "Block Maya". 55 sentences in two new areas:
+`host-page` (30) and `open-times` (25, the month calendar wherever it is drawn). The apps say both.
+
+**The week starts on the reader's day.** The month calendar began on Sunday for everyone. Now
+(`src/lib/home/week-start.ts`): an English page is exactly as before; a page in the device's own language
+keeps the device's own day; a page in a language the device does not speak takes that language's custom
+(Monday for German, Saturday for Arabic). Lena, with German chosen on an English phone, sees Monday first on
+the website and on both phones.
+
+**What stays English on this page, on purpose:**
+
+- All 55 sentences in every language, until the founder says "translate".
+- The request box under a chosen time, "Reserve", "Accept the updated terms to request this call": piece 2g.
+- "Call now", its price line, "… is no longer available": piece 2j.
+- Everything "Notify me" opens, and what following refuses with: piece 2f.
+- **"We talked 7 times · Since March" and "Last time Dec 2"**: one file says them on a host's page, the
+  call's page, Home's rows and the host's pages about a person. They move once, with piece 2k.
+- Member time and the membership parts, the box that asks before a block: part 4. Her posts and intro
+  video: part 3. Projects, diaries, contributing: website only, a later part.
+- The names of the languages she holds calls in (see piece 2b).
+- "Report this page" and "Block {name}" exist twice until part 4 moves those screens; a test keeps the two
+  copies equal.
+
+**Checked:** 210 test files with 3,113 tests on the website, 43 suites with 629 tests in the apps (together
+with piece 2b, merged before); types and lint; the full build; the apps' export; on the private database
+`language-check`, `app-hosts-check` and `app-booking-check`, all "All checks passed". Looked at with the
+marks on, in German: Maya's page on the website, the iPhone simulator and the Android test phone: every
+moved sentence stands between the marks, "30 Minuten" (translated in the first round) reads German, and the
+week starts on Monday.
+
+**Astra's read of piece 2e (GPT-6.3 Astra, high).** It found the English and an English reader's week
+unchanged: all 356 call lengths, 32 forms of the calendar, and the weekdays of a whole 400-year cycle for
+every first day. Five points; two taken:
+
+1. *Stays English, noted above:* "We talked 7 times" on her page. Given to piece 2k.
+2. *Waits:* a browser that cannot say which day its weeks start on gets the language's custom, not its
+   region's (Mexican Spanish would get Monday). Phones and current browsers do say.
+3. *Taken:* a language that puts the time-zone list first in its sentence left the list without a name for
+   a screen reader. The words after the list name it then; English is as it was.
+4. *Waits:* a phone that stays on her page while the language is changed on another device can show two
+   languages for a minute.
+5. *Taken:* one "cannot reach" sentence in the apps was still the English one.
+
+No new point for the lawyer in this piece.

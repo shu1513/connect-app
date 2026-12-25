@@ -199,7 +199,8 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
           <>
             <label>
               {zoneWordsIn(0, listAt === -1 ? undefined : listAt)}
-              <select value={zone} onChange={(event) => chooseZone(event.target.value)} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
+              {/* A language that puts the list first ("<zone></zone> als Zeitzone") has no words before it for the label to hold: the words after the list name it then. English is as it was. */}
+              <select value={zone} onChange={(event) => chooseZone(event.target.value)} aria-label={listAt !== -1 && zoneWordsIn(0, listAt).trim() === "" ? zoneWordsIn(listAt + 1).trim() || undefined : undefined} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
                 {/* The zone shown always has a line: also one picked before the device's own zone changed, mid-visit. */}
                 {offered.includes(zone) ? null : <option value={zone}>{zoneName(zoneWords, zone, own)}</option>}
                 {zones.first ? <option value={zones.first.zone}>{zones.first.name}</option> : null}

@@ -20,6 +20,9 @@ import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated, type Translations } from "../../../src/lib/home/translated";
 import { WELCOME_WORDS } from "../../../src/lib/home/welcome-words";
 import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
+import { HOST_CARD_WORDS } from "../../../src/lib/home/host-card-words";
+import { SEARCH_WORDS } from "../../../src/lib/home/search-words";
+import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
 import { BUNDLED } from "./bundled-words";
 
 /** The areas the app says itself, by the name of their translation file. */
@@ -34,6 +37,12 @@ export const APP_AREAS = {
   welcome: WELCOME_WORDS,
   /** The names of the time zones, and the words of the list they are chosen from (piece 2a): the same. */
   zones: ZONE_WORDS,
+  /** A host as a card in a list: her price, "Available now", her languages (piece 2b): no translation yet either. */
+  "host-card": HOST_CARD_WORDS,
+  /** Finding a host: the Search screen's own words (piece 2b): the same. */
+  search: SEARCH_WORDS,
+  /** "Suggested hosts" on the home screen (piece 2b): the same. */
+  suggested: SUGGESTED_WORDS,
   /** A host's page, for someone who looks at it (piece 2e): the same. */
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times (piece 2e): the same. */

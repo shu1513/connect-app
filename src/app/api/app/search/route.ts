@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "anyone");
   if (asked instanceof Response) return asked;
   const viewer = asked.person?.welcomed ? { id: asked.person.id } : null;
-  return answer(await searchFor(viewer, new URL(request.url).searchParams.get("q"), switchesForApps(asked.switches), asked.person?.id ?? null));
+  return answer(await searchFor(viewer, new URL(request.url).searchParams.get("q"), switchesForApps(asked.switches), asked.person?.id ?? null, asked.language));
 }

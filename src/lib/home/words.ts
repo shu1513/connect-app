@@ -48,6 +48,14 @@ export const HOME_LIST_WORDS = {
   keptFor: " for you",
   bookIt: "Book it",
   /**
+   * A time a host set aside for the person is a row of its own near the top of the home page, pressed whole (the
+   * founder, 24 December 2026: "Book it" was not understood, and under "Your requests" the row read as if the person
+   * had asked): her name, `setAside`, the time, `justForYou`. The three words above are only for a phone app built
+   * before that day, which still draws the row among the requests.
+   */
+  setAside: " set aside ",
+  justForYou: " just for you",
+  /**
    * Rows that say what they are (plans/143-home-rows-say-what-they-are.md). A request that waits for the host's
    * answer: the word after its date and time (rule C2).
    */
