@@ -7541,3 +7541,24 @@ ending comes by itself as before (section 68).
 **The question.** Is it enough that the price of the call is shown before joining and after
 the call, and not during it? If the price or "The rules" should be reachable during the call,
 they can be shown together with the buttons.
+
+## 122. One email when Stripe approves a host's payout account (new, plan 175, 24 December 2026; asked for by the founder; built)
+
+**What is built.** A host sets up her payout account on Stripe's own form. Stripe then checks
+her, usually within minutes, sometimes longer. Our helper now asks Stripe by itself whether
+her account is ready, and from that moment her page takes calls. When the helper is the first
+to learn it, she gets one email, once for an account: "You can now receive payments. Your
+available hours are now live.", with the web address of her page. When her hours are not
+live (she has set none, or her page is not public), the email says only "You can now receive
+payments." and leads to her Hosting page. A host who reads "Your payout account is ready." on
+a screen of hers first gets no email.
+
+**How we treat it.** As an email about her own account, like the emails about a booked call
+or a payment: it goes to hosts in every country, it carries no postal address, no word
+"Advertisement" and no way to stop it, and it is sent whether or not she has stopped
+advertising emails (section 115).
+
+**The questions.** Is this email a message about her account in every country we take hosts
+from, or could the sentence "Your available hours are now live" with the link to her page
+make it advertising somewhere? If so, should that email be left to the United States, or
+carry the lines an advertising email carries?

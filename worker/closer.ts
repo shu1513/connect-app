@@ -65,6 +65,7 @@ async function main() {
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { writeQuietHostEmails } = await import("../src/lib/profiles/quiet-host-email");
+  const { refreshWaitingPayouts } = await import("../src/lib/payments/payouts-ready-round");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
   const { letGoKeptClaims } = await import("../src/lib/safety/id-claims");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
@@ -328,6 +329,18 @@ async function main() {
     }
   }
   /**
+   * About once a minute, in a loop of its own (it asks Stripe, and that must never delay closing a room or the money
+   * work): Stripe is asked about each host whose payout account is not ready yet and whose turn it is, so that her
+   * hours go live by themselves when Stripe approves her (plans/175-hours-live-when-stripe-approves.md).
+   */
+  const PAYOUTS_READY_EVERY_MS = 60_000;
+  let nextPayoutsReadyAt = 0;
+  async function payoutsReadyPass() {
+    if (!stripeConfigured() || Date.now() < nextPayoutsReadyAt) return;
+    nextPayoutsReadyAt = Date.now() + PAYOUTS_READY_EVERY_MS;
+    await refreshWaitingPayouts(new Date());
+  }
+  /**
    * Once a day: a host in the United States who has given no sign of life for 45 days, with no money waiting and no
    * pause, gets one email (plans/170-quiet-host-email.md). This asks only the database, and writes nothing while
    * there is no postal address.
@@ -451,6 +464,7 @@ async function main() {
     await uncollectedPass();
     await earningsRemindersPass();
     await quietHostEmailsPass();
+    await payoutsReadyPass();
     await uncollectedRerunPass();
     await uncollectedTellPass();
     await wipePass();
@@ -477,7 +491,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("payouts ready", payoutsReadyPass),loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

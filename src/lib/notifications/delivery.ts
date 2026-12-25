@@ -27,6 +27,7 @@ import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
+import { readPayoutsReadyKey } from "@/lib/payments/payouts-ready-rules";
 import { readQuietHostKey } from "@/lib/profiles/quiet-host-rules";
 
 /** How many emails one call of deliverEmails sends at most. */
@@ -204,6 +205,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   // "Your page is still here", to a host who has gone quiet (plans/170): asked in full as things stand now, and never
   // sent while there is no postal address. (Loaded only for such an email: that file reads her earnings.)
   if (readQuietHostKey(key)) return (await (await import("@/lib/profiles/quiet-host-email")).quietHostEmailProblem(email)) ?? null;
+  // "Your payout account is ready" (plans/175): not when the account is no longer hers or no longer ready.
+  // (Loaded only for such an email: that file reads who can be found.)
+  if (readPayoutsReadyKey(key)) return (await (await import("@/lib/payments/payouts-ready-round")).payoutsReadyEmailProblem(email)) ?? null;
   // Without its key such an email cannot be judged, so it is not sent.
   if (email.kind === "follow") return "an email to a follower without its key";
   // The reminder of earnings that wait (plans/79): not once reminders were switched off or the account was closed,
