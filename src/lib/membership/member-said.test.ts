@@ -12,7 +12,8 @@ import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { sentencesOf } from "@/lib/home/translated";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WEB_WORDS, MEMBERSHIP_WORDS, type MemberTerms, type MembershipWords } from "./member-sentences";
-import { ENGLISH_MEMBER, MEMBER_WORDS, memberSaid, PAUSED_WHY, reasonShown, standingWords, type MemberSet } from "./member-words";
+import { MEMBERSHIP_EMAIL } from "./email-sentences";
+import { ENGLISH_MEMBER, MEMBER_WORDS, memberSaid, reasonShown, standingWords, type MemberSet } from "./member-words";
 import { FOURTEEN_DAYS_TERMS } from "./fourteen-days-words";
 import { MEMBERSHIP_REASONS } from "./reason-words";
 import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE } from "./rules";
@@ -142,18 +143,22 @@ describe("a member's own pages in another language", () => {
 });
 
 describe("the old English object, built on the areas' sentences", () => {
-  it("says to an email why a membership is paused in the very words of the page's sentence", () => {
-    // (emails.ts writes these after "because": each is the area's sentence without its beginning and its full stop.)
+  it("an email says why a membership is paused in a whole sentence of its own, with the very words of the page's sentence", () => {
+    // (Until plans/171, part 5, emails.ts cut the page's sentence by its length and wrote the rest after "because".
+    // Now each reason has its own sentence for the member's email (./email-sentences.ts): in English it ends as the
+    // page's sentence does, so the page and the email can never give two reasons for one pause.)
+    const PAUSED = MEMBERSHIP_EMAIL.pausedMember as Record<string, string>;
     for (const [reason, sentence] of Object.entries(MEMBERSHIP_WORDS.pausedWhy)) {
       expect(sentence.startsWith("Paused, because ")).toBe(true);
       expect(sentence.endsWith(".")).toBe(true);
-      expect(`Paused, because ${PAUSED_WHY[reason]}.`).toBe(sentence);
+      expect(PAUSED[reason], reason).toBe(`Your membership with {host} is paused, because ${sentence.slice("Paused, because ".length)}`);
     }
-    expect(Object.keys(PAUSED_WHY).sort()).toEqual(Object.keys(MEMBERSHIP_WORDS.pausedWhy).sort());
+    // One for each reason the page knows, and one for a reason that has no sentence.
+    expect(Object.keys(PAUSED).sort()).toEqual([...Object.keys(MEMBERSHIP_WORDS.pausedWhy), "other"].sort());
     // The two reasons the rules name by a constant are the ones the sentences are kept under.
-    expect(PAUSED_WHY[ACCOUNT_PAUSE]).toBe("one of the two accounts was paused");
-    expect(PAUSED_WHY[HOST_CALLS_PAUSE]).toBe("the host is not taking calls at the moment");
-    expect(PAUSED_WHY.hold_lost).toBe("your bank released the hold on your card before the payment was taken");
+    expect(PAUSED[ACCOUNT_PAUSE]).toBe("Your membership with {host} is paused, because one of the two accounts was paused.");
+    expect(PAUSED[HOST_CALLS_PAUSE]).toBe("Your membership with {host} is paused, because the host is not taking calls at the moment.");
+    expect(PAUSED.hold_lost).toBe("Your membership with {host} is paused, because your bank released the hold on your card before the payment was taken.");
   });
 
   it("keeps the forms only the old readers use", () => {

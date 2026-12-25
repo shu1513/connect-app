@@ -6,7 +6,8 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 import type { MembershipMonth } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { APP_NAME } from "@/lib/home/app-name";
-import { MEMBER_BOOK_WORDS, MEMBER_WORDS, PAUSED_WHY, payBackState, standingWords } from "./member-words";
+import { MEMBERSHIP_EMAIL } from "./email-sentences";
+import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "./member-words";
 
 /** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
 const plain = (parts: Part[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? `*${part.bold}*` : `<${part.time}>`)).join("");
@@ -95,7 +96,9 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(MEMBER_WORDS.pausedResuming("offer", "Maya")).toBe("When you resume you get Maya's membership time of that day, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
     expect(MEMBER_WORDS.resumeOwnPrice("Maya")).toBe("You come back with Maya's membership time of today, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     expect(MEMBER_WORDS.resumeKept("Maya")).toBe("Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
-    expect(PAUSED_WHY.account).not.toMatch(/your|the host's|member's/);
+    // Why it is paused with an account, as the email says it to either of the two: never which of the two.
+    expect(MEMBERSHIP_EMAIL.pausedMember.account.split("because ")[1]).not.toMatch(/your|the host's|member's/);
+    expect(MEMBERSHIP_EMAIL.pausedHost.account.split("because ")[1]).not.toMatch(/your|the host's|member's/);
   });
 
   it("an offer of less time", () => {
@@ -291,7 +294,7 @@ describe("the rule above all others", () => {
     };
     collect(Object.values(MEMBER_WORDS).filter((entry) => typeof entry !== "function"));
     collect(Object.values(MEMBER_BOOK_WORDS).filter((entry) => typeof entry !== "function"));
-    collect(Object.values(PAUSED_WHY));
+    collect(Object.values(MEMBERSHIP_EMAIL.pausedMember));
     // (Sentences that are functions are passed over above. Those of "Cancel within 14 days" are fed in as they read, in every variant.)
     for (const asked of [null, { day: "2026-12-05", inWriting: false }, { day: "2026-12-05", inWriting: true }]) {
       collect(MEMBER_WORDS.fourteenFor("2026-12-09", asked));

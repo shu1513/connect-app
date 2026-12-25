@@ -14,7 +14,7 @@
  *
  * What the founder reads for the same cases (`WHY_FOR_FOUNDER`, the form's day, a request settled by hand) and what
  * only the helper is told stay English in ./fourteen-days.ts. What the member's email says (`fourteenDayNote`) is
- * part 5 of the plan.
+ * in the area "membership-email-terms" (./email-sentences.ts; part 5 of the plan, piece 5d).
  *
  * `app`: the app's name.
  *

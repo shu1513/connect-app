@@ -4,25 +4,25 @@
  *
  * Their links use the addresses fixed in the rulebook (plans/19-memberships.md, "How the parts
  * connect"). Those pages are built in part three; until then only the check scripts get these.
+ *
+ * Each email is written in the language of the person who RECEIVES it, whoever pressed the button and whatever
+ * the helper is doing (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5d): the member's in
+ * the member's, the host's in the host's. Their languages are read beside their time zones (`peopleOf`). What an
+ * email says is in ./email-sentences.ts (the areas "membership-email" and "membership-email-terms"), picked and
+ * filled in ./email-words.ts; here is who is written to, when, and under which key.
  */
 import { membershipsFullyOnForApps, queueNotice } from "@/lib/notifications/phone-notices";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
-import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
-import { PAUSED_WHY } from "./member-words";
-import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, keepsOwnPrice, payBackReasonFor, timeWords } from "./rules";
-import { moneyText } from "@/lib/format";
-import { APP_NAME } from "@/lib/home/app-name";
-import { SUPPORT_EMAIL } from "@/lib/terms";
-
-export { timeWords };
+import { receiverLanguages } from "@/lib/receiver-language";
+import { membershipEmailsIn } from "./email-said";
+import type { MembershipEmails } from "./email-words";
+import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE } from "./rules";
 
 type Writer = Pick<typeof db, "insert" | "select">;
-type Person = { id: string; name: string; email: string; timeZone: string | null };
-
-const money = moneyText;
+type Person = { id: string; name: string; email: string; timeZone: string | null; language: string | null };
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -30,18 +30,26 @@ function appUrl(): string {
 
 const memberPage = (membership: Pick<Membership, "id">) => `${appUrl()}/memberships/${membership.id}`;
 const payPage = (membership: Pick<Membership, "id">) => `${appUrl()}/memberships/${membership.id}/pay`;
+/** Where a host's emails lead: her membership on her own page. */
+const hostPage = () => `${appUrl()}/host#membership`;
 
-/** The host and the member of a membership, with the host's name as customers know it. */
-async function peopleOf(tx: Writer, membership: Pick<Membership, "hostId" | "customerId">): Promise<{ host: Person; member: Person; hostName: string } | null> {
+/**
+ * The host and the member of a membership, with the host's name as customers know it, and the emails as each of
+ * the two reads them: `toMember()` in the member's language, `toHost()` in the host's. (Asked only for whom an
+ * email is written to: the founder's list of open languages is read at most once, and only for someone who chose
+ * another language than English.)
+ */
+async function peopleOf(tx: Writer, membership: Pick<Membership, "hostId" | "customerId">): Promise<{ host: Person; member: Person; hostName: string; toMember: () => Promise<MembershipEmails>; toHost: () => Promise<MembershipEmails> } | null> {
   const rows = await tx
-    .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone })
+    .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language })
     .from(schema.user)
     .where(inArray(schema.user.id, [membership.hostId, membership.customerId]));
   const host = rows.find((row) => row.id === membership.hostId);
   const member = rows.find((row) => row.id === membership.customerId);
   if (!host || !member) return null;
   const [profile] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-  return { host, member, hostName: profile?.displayName ?? host.name };
+  const languages = receiverLanguages(tx);
+  return { host, member, hostName: profile?.displayName ?? host.name, toMember: async () => membershipEmailsIn(await languages.of(member)), toHost: async () => membershipEmailsIn(await languages.of(host)) };
 }
 
 /** The monthly receipt: the amount is held now, when it will be taken, and that cancelling before then costs nothing. */
@@ -49,15 +57,8 @@ export async function queueReceiptEmail(tx: Writer, membership: Membership, mont
   const found = await peopleOf(tx, membership);
   if (!found || !month.endsAt) return;
   const { member, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `month-receipt:${month.id}`,
-    subject: `Your membership with ${hostName}: ${money(month.totalCents)} for this month`,
-    text:
-      `Hi ${member.name},\n\nA new month of your membership with ${hostName} has started. It gives you ${timeWords(month.includedMinutes)} of calls and runs until ${whenFor(member, month.endsAt)}. Time you have not used by then expires.\n\n` +
-      `${money(month.totalCents)} is held on your card now. It is taken when you make your first booking of this month, or on ${whenFor(member, offeredUntil)}, whichever comes first.\n\n` +
-      `If you cancel before it is taken, nothing is charged.\n\nYour membership: ${memberPage(membership)}\n`,
-  });
+  const said = await found.toMember();
+  await queueEmail(tx, { to: member.email, key: `month-receipt:${month.id}`, ...said.receipt(member, { host: hostName, totalCents: month.totalCents, minutes: month.includedMinutes, endsAt: month.endsAt, takenBy: offeredUntil, page: memberPage(membership) }) });
 }
 
 /** A monthly payment did not go through. Sent once for each try that failed. */
@@ -65,15 +66,18 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
+  const said = await found.toMember();
   const told = await queueEmail(tx, {
     to: member.email,
     key: `month-failed:${month.id}:${input.failedTry}`,
-    subject: `Your membership payment for ${hostName} did not go through`,
-    text:
-      `Hi ${member.name},\n\nWe could not hold ${money(month.totalCents)} on your card for the next month of your membership with ${hostName}. ` +
-      (input.failedTry === "lost" ? "Your bank released the hold on your card before the payment was taken. " : input.noCard ? "We have no card of yours to try. " : input.needsAction ? "Your bank wants you to approve this payment yourself. " : "Your bank refused it. ") +
-      `Until it goes through you have no membership time and cannot book as a member.\n\n` +
-      `You can pay here: ${payPage(membership)}\n\n${input.triedAgain === false ? "We will not try by ourselves again. " : "We will also try your card again. "}If no payment has gone through by ${whenFor(member, input.giveUpAt)}, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n`,
+    ...said.paymentFailed(member, {
+      host: hostName,
+      totalCents: month.totalCents,
+      why: input.failedTry === "lost" ? "hold_lost" : input.noCard ? "no_card" : input.needsAction ? "approve" : "refused",
+      triesAgain: input.triedAgain !== false,
+      giveUpAt: input.giveUpAt,
+      payPage: payPage(membership),
+    }),
   });
   // A payment that waits for the member, on their phones too, as often as the email (plans/45-phone-apps/12-notifications.md).
   if (told) await needsYouNotice(tx, membership, { key: `month-failed:${month.id}:${input.failedTry}`, variant: "pay", expiresAt: input.giveUpAt });
@@ -81,10 +85,6 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
 
 // The reason a membership carries when it was paused because one of its two accounts was paused (plans/53).
 export { ACCOUNT_PAUSE };
-
-// Why a membership is paused, in the words said to its member: one table for the email here and for the
-// member's page and the phone app (member-words.ts).
-export { PAUSED_WHY };
 
 /**
  * "Your membership needs you", on the member's phones (plans/45-phone-apps/12-notifications.md): a payment
@@ -102,47 +102,14 @@ export async function queuePausedEmail(tx: Writer, membership: Membership, reaso
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
-  const why = PAUSED_WHY[reason] ?? "it could not go on";
   const key = `membership-paused:${membership.id}:${membership.period}`;
-  if (reason === ACCOUNT_PAUSE) {
-    // Paused with an account (plans/53): the paid month is settled as after an ending, and resuming waits for the account.
-    await queueEmail(tx, {
-      to: member.email,
-      key: `${key}:member`,
-      subject: `Your membership with ${hostName} is paused`,
-      text: `Hi ${member.name},\n\nYour membership with ${hostName} is paused, because ${why}.\n\nMember calls that were still to come are cancelled at no charge. If this month was already paid for, the membership time you had not used is paid back to your card, and you get an email when that has gone through; if its amount was only held on your card, the hold is let go. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nNo new month is started while it is paused. You stay in ${hostName}'s member list, and you can resume once that pause is over, if there is room in ${hostName}'s hours then: we will write to you. When you resume, you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower).\n\nYour membership: ${memberPage(membership)}\n`,
-    });
-    await queueEmail(tx, {
-      to: host.email,
-      key: `${key}:host`,
-      subject: `${member.name}'s membership is paused`,
-      text: `Hi ${host.name},\n\n${member.name}'s membership with you is paused, because ${why}.\n\nTheir member calls that were still to come are cancelled, and membership time they had paid for and not used is paid back to them. They stay in your member list as paused, and can resume by themselves once that pause is over.\n`,
-    });
-    return;
-  }
-  if (reason === HOST_CALLS_PAUSE) {
-    // The host is paused for missed calls (plans/99-host-misses-calls.md), and this member's month had ended or was
-    // only held. Only the member is written to: the host has her own email about her pause. Never why she is paused.
-    await queueEmail(tx, {
-      to: member.email,
-      key: `${key}:member`,
-      subject: `Your membership with ${hostName} is paused`,
-      text: `Hi ${member.name},\n\nYour membership with ${hostName} is paused, because ${why}.\n\nNothing is charged while it is paused. If an amount was held on your card for a new month, the hold is let go; your bank may still show it for a few days.\n\nYou stay in ${hostName}'s member list. Once ${hostName} takes calls again we write to you, and you can resume by yourself: with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower).\n\nYour membership: ${memberPage(membership)}\n`,
-    });
-    return;
-  }
-  await queueEmail(tx, {
-    to: member.email,
-    key: `${key}:member`,
-    subject: `Your membership with ${hostName} is paused`,
-    text: `Hi ${member.name},\n\nYour membership with ${hostName} is paused, because ${why}.\n\n${reason === "cancel_now" ? "Nothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. " : ""}Nothing is charged while it is paused, and you have no membership time. You can still book ${hostName} like any customer. ${keepsOwnPrice(reason) ? `When you resume, you get ${hostName}'s membership time as it is then, at the price you had (or at ${hostName}'s member price of that day, if that is lower).` : `When you resume, you get ${hostName}'s membership as it is then.`}\n\nYour membership: ${memberPage(membership)}\n`,
-  });
-  await queueEmail(tx, {
-    to: host.email,
-    key: `${key}:host`,
-    subject: `${member.name}'s membership is paused`,
-    text: `Hi ${host.name},\n\n${member.name}'s membership with you is paused, because ${why.replace("you cancelled it", "they cancelled it").replace("your bank", "their bank").replace("your card", "their card")}.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\n${appUrl()}/host#membership\n`,
-  });
+  // Why, as one whole sentence for each reason, to each of the two in their own words ("you cancelled it", "they
+  // cancelled it"): the email's own sentences, which a test holds against the sentence the member's page says.
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership) }) });
+  // The host is paused for missed calls (plans/99-host-misses-calls.md), and this member's month had ended or was
+  // only held. Only the member is written to: the host has her own email about her pause. Never why she is paused.
+  if (reason === HOST_CALLS_PAUSE) return;
+  await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).pausedHost(host, { member: member.name, reason, hostPage: hostPage() }) });
 }
 
 /**
@@ -154,12 +121,7 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  const told = await queueEmail(tx, {
-    to: member.email,
-    key: `membership-can-resume:${membership.id}:${at.getTime()}`,
-    subject: `You can resume your membership with ${hostName}`,
-    text: `Hi ${member.name},\n\nYour membership with ${hostName} was paused because one of the two accounts was paused. That pause is over.\n\nYour membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.\n\nYour membership: ${memberPage(membership)}\n`,
-  });
+  const told = await queueEmail(tx, { to: member.email, key: `membership-can-resume:${membership.id}:${at.getTime()}`, ...(await found.toMember()).canResume(member, { host: hostName, after: "account", page: memberPage(membership) }) });
   if (told) await needsYouNotice(tx, membership, { key: `membership-can-resume:${membership.id}:${at.getTime()}`, variant: "resume", expiresAt: null });
 }
 
@@ -177,42 +139,26 @@ export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Memb
   if (!found) return;
   const { member, hostName } = found;
   const key = `membership-host-takes-calls-again:${membership.id}:${at.getTime()}`;
-  const told = await queueEmail(tx, {
-    to: member.email,
-    key,
-    subject: `You can resume your membership with ${hostName}`,
-    text: `Hi ${member.name},\n\n${hostName} is taking calls on ${APP_NAME} again.\n\nYour membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.\n\nYour membership: ${memberPage(membership)}\n`,
-  });
+  const told = await queueEmail(tx, { to: member.email, key, ...(await found.toMember()).canResume(member, { host: hostName, after: "host_calls", page: memberPage(membership) }) });
   if (told) await needsYouNotice(tx, membership, { key, variant: "resume", expiresAt: null });
 }
 
-/** What a host reads in place of the reason, when the reason is a member's bank dispute. */
-const ENDED_FOR_THE_HOST = "it could not go on";
-
 /**
- * The membership has ended for good. To both. `memberNote` is more for the member alone (a cancellation within 14 days says what goes back and what stays paid for).
+ * The membership has ended for good. To both. `memberNote` is more for the member alone (a cancellation within 14 days says what goes back and what stays paid for);
+ * whoever hands it over has written it in the member's language (./fourteen-days.ts).
+ *
+ * `reason` is the text the database keeps, in English: each of the two reads it looked up in their own language.
  *
  * A host is never told that a member has a bank dispute (plans/45-phone-apps/13b-a-hosts-memberships.md):
- * when that is the reason, her copy says neutral words in its place. The member's copy keeps the reason.
+ * when that is the reason, her copy says neutral words in its place ("it could not go on"). The member's copy keeps the reason.
  */
 export async function queueEndedEmail(tx: Writer, membership: Membership, reason: string, memberNote?: string): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-ended:${membership.id}`;
-  const reasonForHost = reason === ENDED_BY_DISPUTE ? ENDED_FOR_THE_HOST : reason;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `${key}:member`,
-    subject: `Your membership with ${hostName} has ended`,
-    text: `Hi ${member.name},\n\nYour membership with ${hostName} has ended: ${reason}.\n\n${memberNote ? `${memberNote}\n\nYou will not be charged for it again. Member calls that were still to come are cancelled.` : `You will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)`}\n\n${memberPage(membership)}\n`,
-  });
-  await queueEmail(tx, {
-    to: host.email,
-    key: `${key}:host`,
-    subject: `${member.name}'s membership has ended`,
-    text: `Hi ${host.name},\n\n${member.name}'s membership with you has ended: ${reasonForHost}.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\n${appUrl()}/host#membership\n`,
-  });
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).endedMember(member, { host: hostName, reason, note: memberNote, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).endedHost(host, { member: member.name, reason: reason === ENDED_BY_DISPUTE ? null : reason, hostPage: hostPage() }) });
 }
 
 /** A pay-back has gone through at Stripe. */
@@ -223,12 +169,12 @@ export async function queuePayBackEmail(tx: Writer, membership: Membership, refu
   // Paid another way, because it could not go to the card (plans/127-paid-by-hand.md). Under a key of its own: a
   // pay-back that Stripe first confirmed and that then failed already has its "paid back to your card" email, and
   // this one must still be written. It is written once: a pay-back is closed by hand once.
-  const reason = payBackReasonFor(refund.reason, hostName);
-  const told =
-    how === "by_hand"
-      ? { subject: `${money(refund.amountCents)} paid back to you`, text: `${money(refund.amountCents)} of your membership with ${hostName} has been paid back to you. It could not go to your card, so ${APP_NAME} paid it another way. ${reason}\n\nIf you have not received it, write to ${SUPPORT_EMAIL}.` }
-      : { subject: `${money(refund.amountCents)} paid back to your card`, text: `${money(refund.amountCents)} of your membership with ${hostName} has been paid back to your card. ${reason}\n\nYour bank may take a few days to show it.` };
-  await queueEmail(tx, { to: member.email, key: how === "by_hand" ? `month-payback-by-hand:${refund.id}` : `month-payback:${refund.id}`, subject: told.subject, text: `Hi ${member.name},\n\n${told.text}\n\n${memberPage(membership)}\n` });
+  // (The pay-back's reason is a text the database keeps: the member reads it looked up, in their language.)
+  await queueEmail(tx, {
+    to: member.email,
+    key: how === "by_hand" ? `month-payback-by-hand:${refund.id}` : `month-payback:${refund.id}`,
+    ...(await found.toMember()).payBack(member, { host: hostName, amountCents: refund.amountCents, reason: refund.reason, how, page: memberPage(membership) }),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -246,15 +192,13 @@ export async function queueInvitedEmail(tx: Writer, membership: Membership, inpu
   if (!found) return;
   const { member, hostName } = found;
   const monthly = (input.pricePer15Cents * input.minutes) / 15;
+  const link = `${appUrl()}/h/${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}`;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-invited:${input.inviteId}`,
     // Never delivered after the invitation itself has run out.
     expiresAt: input.expiresAt,
-    subject: `You are invited to join ${hostName}'s inner circle`,
-    text:
-      `Hi ${member.name},\n\n${hostName} invites you to become a member: ${timeWords(input.minutes)} of calls each month for ${money(monthly)} a month (${money(input.pricePer15Cents)} per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\n` +
-      `The invitation is open until ${whenFor(member, input.expiresAt)}. Nothing is charged unless you join.\n\n${appUrl()}/h/${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}\n`,
+    ...(await found.toMember()).invited(member, { host: hostName, minutes: input.minutes, monthlyCents: monthly, pricePer15Cents: input.pricePer15Cents, until: input.expiresAt, link }),
   });
 }
 
@@ -263,29 +207,15 @@ export async function queueInvitationOverEmail(tx: Writer, membership: Membershi
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `membership-invite-over:${inviteId}:member`,
-    subject: `The invitation from ${hostName} is no longer open`,
-    text: `Hi ${member.name},\n\n${how === "ran_out" ? `The invitation to ${hostName}'s membership was open for 24 hours and has run out.` : `${hostName} has taken back the invitation to the membership.`} Nothing was charged. You can still book ${hostName} like any customer.\n`,
-  });
-  if (how === "ran_out") {
-    await queueEmail(tx, {
-      to: host.email,
-      key: `membership-invite-over:${inviteId}:host`,
-      subject: `Your invitation to ${member.name} has run out`,
-      text: `Hi ${host.name},\n\n${member.name} did not join within 24 hours, so the invitation has ended and its place is free again. You can invite them again from "People I have talked to".\n\n${appUrl()}/host#membership\n`,
-    });
-  }
+  await queueEmail(tx, { to: member.email, key: `membership-invite-over:${inviteId}:member`, ...(await found.toMember()).invitationOverMember(member, { host: hostName, how }) });
+  if (how === "ran_out") await queueEmail(tx, { to: host.email, key: `membership-invite-over:${inviteId}:host`, ...(await found.toHost()).invitationOverHost(host, { member: member.name, hostPage: hostPage() }) });
 }
 
-/** How a host is paid for a member's month, in the email about a new member. */
-const JOINED_PAID = "You are paid as their time is used, and for unused time when each month ends.";
-/** The same for a host whose customers' cards are charged in the host's own name (plans/78, part 5): the month is one earning. */
-const JOINED_PAID_OWN_ACCOUNT =
-  "The month's money, less the fee, is in your own Stripe account from the day it is taken. You can collect it once the month is over: one day after its end at the earliest. Money that goes back to them (time you cancelled or gave back, say) comes out of it first.";
-
-/** Someone joined, or came back after a pause. To the host (the member has the receipt). */
+/**
+ * Someone joined, or came back after a pause. To the host (the member has the receipt). How she is paid for the
+ * month is said in one of two ways: for a host whose customers' cards are charged in the host's own name
+ * (plans/78, part 5) the month is one earning.
+ */
 export async function queueJoinedEmail(tx: Writer, membership: Membership, month: MembershipMonth, resumed: boolean): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
@@ -293,8 +223,7 @@ export async function queueJoinedEmail(tx: Writer, membership: Membership, month
   await queueEmail(tx, {
     to: host.email,
     key: `membership-joined:${month.id}`,
-    subject: resumed ? `${member.name} has resumed their membership` : `${member.name} is now a member`,
-    text: `Hi ${host.name},\n\n${member.name} ${resumed ? "has resumed their membership with you" : "has joined your membership"}: ${timeWords(month.includedMinutes)} a month for ${money(month.totalCents)}. They can book your open times without waiting for your answer. ${month.sellerCountry ? JOINED_PAID_OWN_ACCOUNT : JOINED_PAID}\n\n${appUrl()}/host#membership\n`,
+    ...(await found.toHost()).joined(host, { member: member.name, resumed, minutes: month.includedMinutes, totalCents: month.totalCents, ownAccount: Boolean(month.sellerCountry), hostPage: hostPage() }),
   });
 }
 
@@ -304,22 +233,8 @@ export async function queueRenewalStoppedEmail(tx: Writer, membership: Membershi
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-stopped:${membership.id}:${by}:${at.getTime()}`;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `${key}:member`,
-    subject: by === "member" ? `Your membership with ${hostName} ends on its paid month's last day` : `${hostName} has paused your membership after this month`,
-    text:
-      `Hi ${member.name},\n\n${by === "member" ? "You cancelled your membership" : `${hostName} has chosen to pause your membership`} with ${hostName} after this month. Nothing changes until ${whenFor(member, endsAt)}: your bookings stay, and the time you have left can still be booked and used. No new month is charged. On that day your membership is paused.\n\n` +
-      `${by === "member" ? `Changed your mind? Until then you can switch it back on with "Keep my membership".` : "A paused membership costs nothing, and you can resume it by yourself when there is room."}\n\n${memberPage(membership)}\n`,
-  });
-  if (by === "member") {
-    await queueEmail(tx, {
-      to: host.email,
-      key: `${key}:host`,
-      subject: `${member.name} has cancelled their membership`,
-      text: `Hi ${host.name},\n\n${member.name} has cancelled their membership with you. It runs until ${whenFor(host, endsAt)} and is then paused. Until then they can still book and use their time, and they can switch it back on.\n\n${appUrl()}/host#membership\n`,
-    });
-  }
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).renewalStoppedMember(member, { host: hostName, by, endsAt, page: memberPage(membership) }) });
+  if (by === "member") await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).renewalStoppedHost(host, { member: member.name, endsAt, hostPage: hostPage() }) });
 }
 
 /**
@@ -331,23 +246,8 @@ export async function queueRenewalBackEmail(tx: Writer, membership: Membership, 
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-back:${membership.id}:${by}:${at.getTime()}`;
-  const still = "it is still paused when the month you paid for ends";
-  const forMember = {
-    host: `You switched your membership with ${hostName} back on. But ${hostName} has paused it after this month, so ${still}. Only ${hostName} can take that back.`,
-    declined: `You switched your membership with ${hostName} back on. But you said "No thanks" to the smaller time ${hostName} offered, so ${still}. You can resume it later, when ${hostName} has room.`,
-    member: `${hostName} has taken back the pause. But you cancelled your membership yourself, so ${still}, unless you switch it back on with "Keep my membership".`,
-    offer_off: `${hostName} has taken back the pause. But the membership was switched off for a while during this month, which stopped your renewal, so ${still}, unless you switch it back on with "Keep my membership".`,
-    none: `${by === "member" ? "You switched your membership back on" : `${hostName} has taken back the pause`}. Your membership with ${hostName} renews as before at the end of the month you paid for. Nothing is charged today.`,
-  }[left ?? "none"];
-  const forHost = {
-    host: `${member.name} has switched their membership back on. Your own pause after this month still stands, so it is paused when their paid month ends unless you take the pause back.`,
-    declined: `${member.name} has switched their membership back on. But they said "No thanks" to the smaller time you offered, and that stands, so it is still paused when their paid month ends. They can resume it later, when you have room.`,
-    member: `You took back the pause for ${member.name}. They cancelled their membership themselves, so it is still paused when their paid month ends unless they switch it back on.`,
-    offer_off: `You took back the pause for ${member.name}. Their renewal is still stopped, because your membership was switched off for a while during this month. Only they can bring it back, with "Keep my membership".`,
-    none: by === "member" ? `${member.name} has switched their membership back on. It renews as before.` : `You took back the pause for ${member.name}. Their membership renews as before.`,
-  }[left ?? "none"];
-  await queueEmail(tx, { to: member.email, key: `${key}:member`, subject: left ? `Your membership with ${hostName}: still set to pause` : `Your membership with ${hostName} goes on`, text: `Hi ${member.name},\n\n${forMember}\n\n${memberPage(membership)}\n` });
-  await queueEmail(tx, { to: host.email, key: `${key}:host`, subject: left ? `${member.name}'s membership is still set to pause` : by === "member" ? `${member.name} keeps their membership` : `${member.name}'s membership goes on`, text: `Hi ${host.name},\n\n${forHost}\n\n${appUrl()}/host#membership\n` });
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).renewalBackMember(member, { host: hostName, by, left, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).renewalBackHost(host, { member: member.name, by, left, hostPage: hostPage() }) });
 }
 
 /** The host lowered the member price: this member pays less from their next month, for the same time. */
@@ -355,21 +255,23 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  const monthly = (price: number) => money((price * input.minutes) / 15);
+  const monthly = (price: number, minutes = input.minutes) => (price * minutes) / 15;
   // With an offer of less time still open there is no "next month for the same time" to promise: the next month is
   // the smaller time if they accept, and none if they do not. And "do nothing" would pause them (plans/134).
   const openOffer = membership.offerId && membership.offeredMinutes ? membership.offeredMinutes : null;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-price:${membership.id}:${input.offerVersion}`,
-    subject: `Your membership with ${hostName} will cost less`,
-    text: openOffer
-      ? `Hi ${member.name},\n\n${hostName} has lowered the member price to ${money(input.toPricePer15Cents)} per 15 minutes. ${hostName}'s offer of ${timeWords(openOffer)} a month still needs your answer. If you accept, you pay ${money((input.toPricePer15Cents * openOffer) / 15)} a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.\n\n${memberPage(membership)}\n`
-      : `Hi ${member.name},\n\n${hostName} has lowered the member price. ` +
-      (input.openMonthCents !== null
-        ? `The month whose payment is open now keeps its amount of ${money(input.openMonthCents)}. From the month after it you pay ${monthly(input.toPricePer15Cents)} a month`
-        : `From your next month you pay ${monthly(input.toPricePer15Cents)} a month instead of ${monthly(input.fromPricePer15Cents)}`) +
-        `, for the same ${timeWords(input.minutes)}. The month you have already paid for does not change. You do not have to do anything.\n\n${memberPage(membership)}\n`,
+    ...(await found.toMember()).lowerPrice(member, {
+      host: hostName,
+      pricePer15Cents: input.toPricePer15Cents,
+      monthlyCents: monthly(input.toPricePer15Cents),
+      beforeCents: monthly(input.fromPricePer15Cents),
+      minutes: input.minutes,
+      openMonthCents: input.openMonthCents,
+      openOffer: openOffer ? { minutes: openOffer, monthlyCents: monthly(input.toPricePer15Cents, openOffer) } : null,
+      page: memberPage(membership),
+    }),
   });
 }
 
@@ -385,15 +287,11 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  const monthly = (minutes: number) => money((input.pricePer15Cents * minutes) / 15);
+  const monthly = (minutes: number) => (input.pricePer15Cents * minutes) / 15;
   const told = await queueEmail(tx, {
     to: member.email,
     key: `membership-offer:${offerKey(membership, input.offerId)}`,
-    subject: `${hostName} offers you less time instead of a pause`,
-    text:
-      `Hi ${member.name},\n\n${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}. Answer before then.\n\n` +
-      `If you say no, or do not answer in time, your membership is paused when this month ends. The month you paid for stays as it is either way.\n\n` +
-      `The smaller time stays.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
+    ...(await found.toMember()).lessOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), answerBy: input.answerBy, link: `${memberPage(membership)}?offer=${input.offerId}` }),
   });
   // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
   if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${offerKey(membership, input.offerId)}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
@@ -404,20 +302,9 @@ export async function queueLessTimeOutcomeEmail(tx: Writer, membership: Membersh
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
-  const toMember = {
-    accepted: `You accepted ${timeWords(input.offeredMinutes)} a month with ${hostName}. It applies from your next month, and you pay less from then on. Nothing is charged today.`,
-    declined: `You said no to less time with ${hostName}. Your membership is paused when the month you paid for ends. You can resume it by yourself when there is room.`,
-    taken_back_kept: `${hostName} has taken back the offer of less time. Your membership goes on with the time you had.`,
-    taken_back_paused: `${hostName} has taken back the offer of less time. Your membership is paused when the month you paid for ends. You can resume it by yourself when there is room.`,
-  }[input.outcome];
-  const toHost = {
-    accepted: `${member.name} accepted ${timeWords(input.offeredMinutes)} a month. It applies from their next month.`,
-    declined: `${member.name} said no to less time. Their membership is paused when their paid month ends.`,
-    taken_back_kept: `You took back the offer of less time to ${member.name}. Their membership goes on with the time they had.`,
-    taken_back_paused: `You took back the offer of less time to ${member.name}. Their membership is paused when their paid month ends.`,
-  }[input.outcome];
-  await queueEmail(tx, { to: member.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of less time`, text: `Hi ${member.name},\n\n${toMember}\n\n${memberPage(membership)}\n` });
-  await queueEmail(tx, { to: host.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of less time`, text: `Hi ${host.name},\n\n${toHost}\n\n${appUrl()}/host#membership\n` });
+  const key = `membership-offer-outcome:${offerKey(membership, input.offerId)}`;
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).lessOutcomeMember(member, { host: hostName, outcome: input.outcome, minutes: input.offeredMinutes, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).lessOutcomeHost(host, { member: member.name, outcome: input.outcome, minutes: input.offeredMinutes, hostPage: hostPage() }) });
 }
 
 // ---- An offer of more time (plans/133-offer-more-time-to-one-member.md).
@@ -427,14 +314,11 @@ export async function queueMoreTimeOfferEmail(tx: Writer, membership: Membership
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  const monthly = (minutes: number) => money((input.pricePer15Cents * minutes) / 15);
+  const monthly = (minutes: number) => (input.pricePer15Cents * minutes) / 15;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-more:${offerKey(membership, input.offerId)}`,
-    subject: `${hostName} offers you more time`,
-    text:
-      `Hi ${member.name},\n\n${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}.\n\n` +
-      `Nothing changes unless you accept. You can answer until then.\n\n${memberPage(membership)}\n`,
+    ...(await found.toMember()).moreOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), answerBy: input.answerBy, page: memberPage(membership) }),
   });
 }
 
@@ -443,20 +327,9 @@ export async function queueMoreTimeAcceptedEmail(tx: Writer, membership: Members
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`,
-    subject: `Your membership with ${hostName}: ${timeWords(input.minutes)} a month from your next month`,
-    text:
-      `Hi ${member.name},\n\nYou accepted ${timeWords(input.minutes)} a month with ${hostName}. From ${whenFor(member, input.from)} you pay ${money(input.monthlyCents)} a month, on the card saved for this membership. Nothing is charged today, and the month you paid for does not change.\n\n` +
-      `You can cancel before that day, and then the bigger amount is never charged.\n\n${memberPage(membership)}\n`,
-  });
-  await queueEmail(tx, {
-    to: host.email,
-    key: `membership-more-outcome:${offerKey(membership, input.offerId)}:host`,
-    subject: `${member.name} accepted more time`,
-    text: `Hi ${host.name},\n\n${member.name} accepted ${timeWords(input.minutes)} a month. It applies from their next month.\n\n${appUrl()}/host#membership\n`,
-  });
+  const key = `membership-more-outcome:${offerKey(membership, input.offerId)}`;
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).moreAcceptedMember(member, { host: hostName, minutes: input.minutes, monthlyCents: input.monthlyCents, from: input.from, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).moreAcceptedHost(host, { member: member.name, minutes: input.minutes, hostPage: hostPage() }) });
 }
 
 /** An offer of more time that came to nothing: "No thanks" is told to the host, a taking back to the member. Nothing about the membership changed. */
@@ -464,11 +337,9 @@ export async function queueMoreTimeOutcomeEmail(tx: Writer, membership: Membersh
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
-  if (input.outcome === "declined") {
-    await queueEmail(tx, { to: host.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of more time`, text: `Hi ${host.name},\n\n${member.name} said no to ${timeWords(input.offeredMinutes)} a month. Their membership goes on with the time they have.\n\n${appUrl()}/host#membership\n` });
-  } else {
-    await queueEmail(tx, { to: member.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of more time`, text: `Hi ${member.name},\n\n${hostName} has cancelled the offer of ${timeWords(input.offeredMinutes)} a month. Your membership goes on with the time you have.\n\n${memberPage(membership)}\n` });
-  }
+  const key = `membership-more-outcome:${offerKey(membership, input.offerId)}`;
+  if (input.outcome === "declined") await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).moreDeclinedHost(host, { member: member.name, minutes: input.offeredMinutes, hostPage: hostPage() }) });
+  else await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).moreTakenBackMember(member, { host: hostName, minutes: input.offeredMinutes, page: memberPage(membership) }) });
 }
 
 /** The host switched her membership off: this member keeps the month they paid for, and is paused when it ends unless it is on again and they keep it. */
@@ -476,10 +347,5 @@ export async function queueOfferOffEmail(tx: Writer, membership: Membership, end
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `membership-offer-off:${membership.id}:${at.getTime()}`,
-    subject: `${hostName} is not offering the membership at the moment`,
-    text: `Hi ${member.name},\n\n${hostName} has switched the membership off. Nothing changes until ${whenFor(member, endsAt)}: your bookings stay, and the time you have left can still be booked and used. No new month is charged, and on that day your membership is paused.\n\nIf ${hostName} switches the membership on again before then, you can keep yours with "Keep my membership". After that day you can resume it whenever it is offered again and there is room.\n\n${memberPage(membership)}\n`,
-  });
+  await queueEmail(tx, { to: member.email, key: `membership-offer-off:${membership.id}:${at.getTime()}`, ...(await found.toMember()).offerOff(member, { host: hostName, endsAt, page: memberPage(membership) }) });
 }

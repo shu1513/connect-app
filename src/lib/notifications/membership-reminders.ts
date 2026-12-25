@@ -9,36 +9,29 @@
  * arrive after the payment it announces. When its turn to be sent comes, the membership is looked
  * at once more (`membershipReminderProblem`), and a reminder that is no longer true is dropped: by
  * the facts kept beside the email, never by its words (./membership-reminder-facts.ts).
+ *
+ * It is written in the member's language (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5d):
+ * its sentences are in src/lib/membership/email-sentences.ts (the area "membership-email-terms"), picked and filled
+ * in src/lib/membership/email-words.ts from the very facts that are kept beside it. The facts do not depend on
+ * the language.
  */
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
-import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
-import { minutesCovered, monthTotalCents, timeWords } from "@/lib/membership/rules";
+import { membershipEmailsIn } from "@/lib/membership/email-said";
+import { minutesCovered } from "@/lib/membership/rules";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { membershipsOnFor } from "@/lib/safety/switches";
-import { moneyText } from "@/lib/format";
-import { reminderFactsOf, reminderProblem, type PauseReason, type ReminderKind, type ReminderNow, type Standing } from "./membership-reminder-facts";
+import { reminderFactsOf, reminderProblem, type ReminderNow, type Standing } from "./membership-reminder-facts";
 
 export const REMINDER_BEFORE_MS = 3 * 24 * 3_600_000;
 
-const money = moneyText;
 const keyFor = (monthId: string) => `month-reminder:${monthId}`;
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
 }
-
-/** What the end of the month brings: a payment, an offer to answer, or a pause. */
-type Kind = ReminderKind;
-
-// (No countdown in the subject: a reminder written late, after the helper was down, would then give the wrong one. The text names the exact moment.)
-const SUBJECT_END: Record<Kind, string> = {
-  renewal: " renews soon",
-  offer: ": an offer to answer before your month ends",
-  pause: " will be paused when your month ends",
-};
-const subjectFor = (kind: Kind, hostName: string) => `Your membership with ${hostName}${SUBJECT_END[kind]}`;
 
 /**
  * How things stand for a month that has started, as of now. "A renewal is coming" needs all of:
@@ -57,72 +50,16 @@ async function standing(membership: Membership): Promise<Standing> {
   return { kind: "renewal" };
 }
 
-/** Why the membership is paused when the month ends, as the reminder says it after "because". (What is kept and compared is the reason's name, never these words.) */
-const PAUSED_BECAUSE: Record<PauseReason, string> = {
-  member_cancelled: "you cancelled it",
-  said_no_to_offer: "you said \"No thanks\" to the smaller time that was offered",
-  host_paused: "the host paused it after this month",
-  host_switched_off: "the host switched the membership off during this month",
-  host_not_offering: "the host is not offering a membership at the moment",
-  not_renewed: "memberships are not being renewed at the moment",
-};
-
-async function hostNameOf(hostId: string): Promise<string> {
+/** The host's name as her customers know her; null for a host with no page, whom the email then calls "your host" in its own language. */
+async function hostNameOf(hostId: string): Promise<string | null> {
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  return profile?.displayName ?? "your host";
+  return profile?.displayName ?? null;
 }
-
-/**
- * The one sentence a reminder is about: the next payment with its amount and time, the offer with
- * its own link and numbers, or the pause with its reason. It is written into the email. The same
- * facts are kept beside the email as numbers and names (`reminderFactsOf`), and those are asked
- * again when the email is about to be sent: if they would differ by then (the host lowered the
- * price, another offer replaced this one, the reason changed), the reminder is dropped.
- */
-function factsOf(kind: Kind, why: string, membership: Membership, month: MembershipMonth): string[] {
-  const ownPrice = membership.ownPricePer15Cents ?? month.pricePer15Cents;
-  const ownMinutes = membership.ownMinutes ?? month.includedMinutes;
-  if (kind === "renewal") return [`Your next payment: ${money(monthTotalCents(ownPrice, ownMinutes))} for ${timeWords(ownMinutes)}`];
-  // An offer is named by its numbers and by the link that carries its own id.
-  if (kind === "offer") return [`go on with ${timeWords(membership.offeredMinutes ?? 0)} a month for ${money(monthTotalCents(ownPrice, membership.offeredMinutes ?? 0))}`, `?offer=${membership.offerId}`];
-  return [`Your membership is paused then, because ${why}.`];
-}
-
-/** What a reminder says about unused time: gone at the month's end, or, for a month in which the host was paused (plans/99), paid back. */
-const UNUSED_EXPIRES = "Time you have not used by then expires and is not paid back.";
-const UNUSED_GOES_BACK = "Time you have not used by then goes back to your card.";
 
 /** Whether this host is paused as a host right now (plans/99): then no new month is charged, and there is nothing to remind of. */
 async function hostCallsPausedNow(hostId: string): Promise<boolean> {
   const [profile] = await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   return Boolean(profile?.callsPausedAt);
-}
-
-function textFor(input: { standing: Standing; membership: Membership; month: MembershipMonth; member: { name: string; timeZone: string | null }; hostName: string }): string {
-  const { membership, month, member, hostName } = input;
-  const { kind } = input.standing;
-  const ends = whenFor(member, month.endsAt!);
-  const left = timeWords(minutesCovered(month.status === "held" ? month.totalCents : month.freeCents, month.pricePer15Cents));
-  const [fact] = factsOf(kind, input.standing.kind === "pause" ? PAUSED_BECAUSE[input.standing.reason] : "", membership, month);
-  const page = `${appUrl()}/memberships/${membership.id}`;
-  // (The time left is said as of the moment of writing: a booking made before this is read uses some of it.)
-  const lines = [
-    `Hi ${member.name},`,
-    "",
-    `Your month with ${hostName} ends on ${ends}. As this is written you have ${left} left. ` +
-      (month.hostCallsPausedAt
-        ? UNUSED_GOES_BACK
-        : UNUSED_EXPIRES + (month.hostCausedCents > 0 ? ` (The one exception: time that came back to you because ${hostName} cancelled a call is paid back to your card if you do not use it.)` : "")),
-    "",
-  ];
-  if (kind === "renewal") {
-    lines.push(`${fact}, on ${ends}. It is first only held on your card.`, "", `To cancel before then, use "Cancel membership" here: ${page}`);
-  } else if (kind === "offer") {
-    lines.push(`${hostName} has offered you less time. Accept by ${ends} to ${fact}. Otherwise your membership is paused then, and nothing is charged.`, "", `Answer here: ${page}?offer=${membership.offerId}`);
-  } else {
-    lines.push(`${fact} No payment is taken. A paused membership costs nothing, and you can resume it when there is room.`, "", `Your membership: ${page}`);
-  }
-  return [...lines, ""].join("\n");
 }
 
 /** Writes the reminder for every month that ends within three days and has none yet. Returns how many were written. `only` keeps a check script to its own months on a database it shares. */
@@ -136,6 +73,8 @@ export async function writeMembershipReminders(now: Date, only?: { monthIds: str
   if (due.length === 0) return 0;
   // Most passes find every reminder already written: one read says which.
   const have = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, due.map(({ month }) => keyFor(month.id))))).map((row) => row.key));
+  // Each member's language is asked here, before the step that writes their email is opened.
+  const languages = receiverLanguages();
   let written = 0;
   for (const { membership, month } of due) {
     if (have.has(keyFor(month.id)) || !month.endsAt) continue;
@@ -144,20 +83,34 @@ export async function writeMembershipReminders(now: Date, only?: { monthIds: str
     // like any other, and its member, who got no email about her pause (plans/155, rule 6a), is reminded as the
     // Payment Terms promise, with the sentence that is true for such a month: what is not used is paid back.
     if (month.hostCallsPausedAt && (await hostCallsPausedNow(membership.hostId))) continue;
-    const [member] = await db.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, membership.customerId));
+    const [member] = await db.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, membership.customerId));
     if (!member || member.closedAt) continue;
     const hostName = await hostNameOf(membership.hostId);
     const stands = await standing(membership);
+    // The one thing a reminder is about: the next payment with its amount and time, the offer with its own link
+    // and numbers, or the pause with its reason. Worked out once, as facts; the email's sentences are filled from
+    // them, and they are kept beside the email and asked again when it is about to be sent: if they would differ
+    // by then (the host lowered the price, another offer replaced this one, the reason changed), it is dropped.
+    const facts = reminderFactsOf(stands, membership, month);
+    const endsAt = month.endsAt;
+    const said = membershipEmailsIn(await languages.of(member)).reminder(member, {
+      host: hostName,
+      facts,
+      endsAt,
+      minutesLeft: minutesCovered(month.status === "held" ? month.totalCents : month.freeCents, month.pricePer15Cents),
+      // (What is not used expires, but for time that came back because she cancelled a call: said only where there is such time.)
+      exception: month.hostCausedCents > 0,
+      page: `${appUrl()}/memberships/${membership.id}`,
+    });
     await db.transaction((tx) =>
       queueEmail(tx, {
         to: member.email,
         key: keyFor(month.id),
-        subject: subjectFor(stands.kind, hostName),
-        text: textFor({ standing: stands, membership, month, member, hostName }),
+        ...said,
         // It announces what happens when the month ends: after that moment it would be wrong.
-        expiresAt: month.endsAt!,
+        expiresAt: endsAt,
         // What it says, as facts: asked again when its turn to be sent comes, whatever language it is written in.
-        facts: reminderFactsOf(stands, membership, month),
+        facts,
       }),
     );
     written++;

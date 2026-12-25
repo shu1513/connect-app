@@ -184,6 +184,7 @@ import { SHARE_WORDS } from "@/lib/share-link";
 import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
 import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
 import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words";
+import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -594,6 +595,10 @@ export const AREAS = {
   "times-email": TIMES_EMAIL,
   /** What those messages tell a person about money, a deadline or a rule: nobody else can ask for a kept time and what booking it costs, until when a proposed time is kept and until when one can be chosen, what became of the old request and its card, and the card hold of a call that moved (piece 5c). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "times-email-terms": TIMES_EMAIL_TERMS,
+  /** The emails about a membership, to a member and to a host (part 5, piece 5d): what each is called, what happened and why (why it is paused, as one whole sentence for each reason), and the line over a link. Written in the language of the person who receives the email. Only the server says it. */
+  "membership-email": MEMBERSHIP_EMAIL,
+  /** What those emails tell a person about money and time: what is held, taken and paid back and when, what cancelling does, until when an offer can be answered and what follows without an answer, the reminder before a month ends, and the note of "Cancel within 14 days" (piece 5d). Wording a person relies on: an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "membership-email-terms": MEMBERSHIP_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
