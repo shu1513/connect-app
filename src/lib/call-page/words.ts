@@ -8,7 +8,8 @@
  * the reader's language (`CallSaid`; `callSaid` in ./call-said.ts reads them for a language). `ENGLISH_CALL` is
  * the same in English: for a screen that is not moved yet, for emails, logs and checks.
  *
- * What a call paid with member time says is still built here in English, and moves with part 4 of that plan. What
+ * What a call paid with member time says is written in the areas "member-time" and "member-time-terms"
+ * (src/lib/membership/time-sentences.ts; part 4, piece 4c), handed here as `CallSaid.member`. What
  * a host is told before she cancels a member's call is the area "host-cancel-terms" (./host-cancel-terms.ts; part 3,
  * piece 3k); the heading of her notes about a customer is `notesWithSaid` (src/lib/home/person-words.ts).
  *
@@ -23,6 +24,7 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { cardSaid, SMALL_WORDS } from "@/lib/home/small-words";
+import { ENGLISH_MEMBER_TIME, type MemberTimeSaid } from "@/lib/membership/time-words";
 import { HOST_CANCEL_TERMS, type HostCancelTerms } from "./host-cancel-terms";
 
 export { CALL_WORDS };
@@ -33,11 +35,15 @@ type Part = SentencePart;
 /**
  * The words these functions say, in one reader's language: the call page's own, the small words (a card's name),
  * and what "End call now" costs, which is a sentence of the card terms a person agreed to (the area "card-terms").
+ * `member`: what a call with member time says (plans/171, part 4, piece 4c); English where none is handed.
  */
-export type CallSaid = { call: CallWords; small: typeof SMALL_WORDS; endNow: string; language: Language };
+export type CallSaid = { call: CallWords; small: typeof SMALL_WORDS; endNow: string; member?: MemberTimeSaid; language: Language };
+
+/** What is said of member time: as handed (`CallSaid.member`), or in English. */
+const memberOf = (said: CallSaid): MemberTimeSaid => said.member ?? ENGLISH_MEMBER_TIME;
 
 /** The same in English. */
-export const ENGLISH_CALL: CallSaid = { call: CALL_WORDS, small: SMALL_WORDS, endNow: CARD_TERMS_WORDS.endNow, language: ENGLISH };
+export const ENGLISH_CALL: CallSaid = { call: CALL_WORDS, small: SMALL_WORDS, endNow: CARD_TERMS_WORDS.endNow, member: ENGLISH_MEMBER_TIME, language: ENGLISH };
 
 /** "Call with Maya": the page's title. */
 export function callTitle(words: Pick<CallWords, "title">, otherName: string, language: Language): string {
@@ -67,12 +73,11 @@ export function cancelRuleSentence(said: CallSaid, freeCancelMinutes: number, bo
 /** What follows the booked times in the line under the title: how the call is paid for. */
 export function paidHowWords(said: CallSaid, input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
   if (input.kind === null) return said.call.noPayment;
-  // plans/171, part 4: member time, moved later.
-  if (input.memberMinutes) return `${input.memberMinutes} min member time + up to ${input.upTo}`;
+  const member = memberOf(said);
+  if (input.memberMinutes) return say(member.words.callPartUpTo, { minutes: input.memberMinutes, upTo: input.upTo ?? "" }, member.language);
   // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
   if (input.perMinute) return say(said.call.perMinute, { per15: input.pricePer15 ?? "", perMinute: input.perMinute }, said.language);
-  // plans/171, part 4: member time, moved later.
-  if (input.kind === "member_call") return `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}`;
+  if (input.kind === "member_call") return say(input.role === "customer" ? member.words.callFromYours : member.words.callFromCustomers, { upTo: input.upTo ?? "" }, member.language);
   return say(said.call.upTo, { upTo: input.upTo ?? "" }, said.language);
 }
 
@@ -92,11 +97,11 @@ export function payPoints(said: CallSaid, input: {
 }): Part[][] {
   const { bookedPrice } = input;
   const { call, language } = said;
+  const member = memberOf(said);
   return [
     ...(input.payBy ? [sentenceParts(call.payBy, {}, { when: input.payBy.toISOString() }, language)] : []),
     input.memberMinutes
-      ? // plans/171, part 4: member time, moved later.
-        [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, ` by card. ${input.memberMinutes} minutes of it are from your member time.`]
+      ? sentenceParts(member.terms.partCosts, { per15: input.pricePer15, price: bookedPrice, minutes: input.memberMinutes }, {}, member.language)
       : sentenceParts(call.costs, { per15: input.pricePer15, price: bookedPrice }, {}, language),
     [say(call.heldNow, { price: bookedPrice }, language)],
     sentenceParts(call.payFor, {}, {}, language),
@@ -104,8 +109,7 @@ export function payPoints(said: CallSaid, input: {
     // What "End call now" costs: the sentence of the card terms the customer agreed to when they asked for the call.
     ...(input.wholeBookingSaid ? [[said.endNow] as Part[]] : []),
     [input.cancelRule],
-    // plans/171, part 4: member time, moved later.
-    ...(input.memberMinutes ? [[`A late cancellation also uses your ${input.memberMinutes} minutes of member time.`] as Part[]] : []),
+    ...(input.memberMinutes ? [[say(member.terms.partLateAlso, { minutes: input.memberMinutes }, member.language)] as Part[]] : []),
     ...(input.cardKept ? [[call.cardKept] as Part[]] : []),
   ];
 }
@@ -154,25 +158,18 @@ export function approveWords(said: CallSaid, card: { brand: string; last4: strin
 
 /** What cancelling right now would mean, said above the button. */
 export function cancelWords(said: CallSaid, input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean; /** A call with member time and the rest by card (plans/169, rule 8): the member's minutes. */ memberMinutes?: number | null }): string {
-  // plans/171, part 4: member time, moved later.
+  // What cancelling a call with member time means is what a member agrees to: the area "member-time-terms".
+  const { terms, language } = memberOf(said);
+  const price = input.bookedPrice ?? "";
   // Both parts follow the one rule: in time both come back, late both are used.
   if (!input.member && input.memberMinutes) {
-    return input.outcome === "free"
-      ? "Cancelling now is free. Nothing is charged, and the member time booked for this call is given back."
-      : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged, and the ${input.memberMinutes} minutes of member time booked for this call are used. The host may choose to refund you.`;
+    return input.outcome === "free" ? terms.partCancelFree : say(terms.partCancelLate, { price, minutes: input.memberMinutes }, language);
   }
-  // plans/171, part 4: member time, moved later.
   if (input.member) {
     // A month whose payment is disputed at the bank is frozen: nothing of it moves, whoever cancels and whenever.
     // What becomes of the time once the month is no longer frozen is said too, with the amount: that is what is agreed to.
-    if (input.frozen) {
-      return input.outcome === "free"
-        ? `Cancelling now is free. ${MEMBER_TIME_KEPT} If the month is freed again, the time booked for this call is given back.`
-        : `Cancelling now is past the free period. ${MEMBER_TIME_KEPT} If the month is freed again, all the membership time booked for this call (${input.bookedPrice}) is used. The host may choose to give time back.`;
-    }
-    return input.outcome === "free"
-      ? "Cancelling now is free. The membership time booked for this call is given back."
-      : `Cancelling now is past the free period: all the membership time booked for this call (${input.bookedPrice}) is used. The host may choose to give time back.`;
+    if (input.frozen) return input.outcome === "free" ? terms.cancelFreeFrozen : say(terms.cancelLateFrozen, { price }, language);
+    return input.outcome === "free" ? terms.cancelFree : say(terms.cancelLate, { price }, language);
   }
   return input.outcome === "free" ? said.call.cancelFree : say(said.call.cancelLate, { price: input.bookedPrice ?? "" }, said.language);
 }
@@ -208,24 +205,20 @@ export function hostCancelMemberWords(terms: HostCancelTerms, input: { name: str
 
 /** What is said after a call was cancelled. */
 export function cancelledWords(said: CallSaid, input: { member: boolean; outcome: "free" | "late_charge"; memberMoney?: "free" | "card" | "used" | "kept" | null; holdLetGo?: boolean }): string {
-  // plans/171, part 4: member time, moved later.
   if (input.member) {
-    const cancelled = input.outcome === "late_charge" ? "The call was cancelled after the free period" : "The call was cancelled";
+    // In time, or after the free period: each a list of whole sentences (the area "member-time-terms").
+    const cancelled = input.outcome === "late_charge" ? memberOf(said).terms.cancelledLate : memberOf(said).terms.cancelled;
     // What really became of the membership time, as the step that cancelled the call settled it.
-    if (input.memberMoney === "kept") return `${cancelled}. ${MEMBER_TIME_KEPT}`;
-    if (input.memberMoney === "used") return `${cancelled}, so all the membership time booked for it is used.`;
-    if (input.memberMoney === "free") return `${cancelled}. The time booked for it is back in the membership.`;
-    if (input.memberMoney === "card") return `${cancelled}. What was set aside for it from the membership will be paid back to the card.`;
-    return `${cancelled}.`;
+    if (input.memberMoney === "kept") return cancelled.kept;
+    if (input.memberMoney === "used") return cancelled.used;
+    if (input.memberMoney === "free") return cancelled.back;
+    if (input.memberMoney === "card") return cancelled.toCard;
+    return cancelled.plain;
   }
   if (input.outcome === "late_charge") return said.call.wasCancelledLate;
   // A hold on the card is let go right away, but the bank decides when that shows: it is not said to be gone already.
   return input.holdLetGo ? said.call.wasCancelledHold : said.call.wasCancelled;
 }
-
-// plans/171, part 4: member time, moved later.
-/** Said of a member's call whose month is frozen. */
-const MEMBER_TIME_KEPT = "This month's membership payment is frozen because of a dispute at the bank, so the time set aside for this call stays where it is while that lasts.";
 
 /** "$16.00"'s owed sentence for the host of a call now whose customer's payment did not go through. */
 export function owedForHostSaid(said: CallSaid, amount: string, customerName: string): string {

@@ -2,11 +2,13 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppMemberBook, AppMemberBooked } from "../../../../src/lib/app-door/types";
+import { say } from "../../../../src/lib/home/say";
 import { ask, unreachable } from "@/lib/api";
 import { BookingHeading } from "@/hosts/heading";
 import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { isMemberBook, isMemberBooked } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, NotFound, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -25,6 +27,10 @@ type Ready = Extract<AppMemberBook, { kind: "ok" }>;
  * words have changed meanwhile the server books nothing and says so; the summary is then read
  * again, with the new words to read and the button to press again. The app holds no copy of the
  * words and no version of its own.
+ *
+ * The few lines the screen says by itself are in the reader's language (plans/171, part 4, piece 4c): its own
+ * three (the area "member-book-app", which names no membership), and the ones it shares with the request box
+ * and a host's screen ("Full details", "(30 minutes)", "Try again", the line under "Not found").
  */
 export default function MemberBookScreen() {
   const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[] }>();
@@ -36,6 +42,12 @@ export default function MemberBookScreen() {
 
 function OneSummary({ handle, time }: { handle: string; time: { start: string; length: number } | null }) {
   const colors = useColors();
+  const language = useLanguage();
+  const own = useWords("member-book-app");
+  const book = useWords("booking");
+  const app = useWords("app");
+  // The line under "Not found" is a host's screen's own (a sentence stands once): the area "host-page".
+  const { notHere } = useWords("host-page");
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [summary, setSummary] = useState<AppMemberBook | null>(null);
@@ -134,18 +146,12 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
 
   if (made) {
     return (
-      <Page title="My booking">
-        <Button label="Open my booking" onPress={() => router.replace(`/bookings/${made}`)} />
+      <Page title={own.made}>
+        <Button label={own.open} onPress={() => router.replace(`/bookings/${made}`)} />
       </Page>
     );
   }
-  if (gone) {
-    // plans/171, part 4 (piece 4c): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <NotFound words="There is no page here, or it is not open at the moment." onBack={back} />
-    );
-  }
+  if (gone) return <NotFound words={notHere} onBack={back} />;
   if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   if (summary.kind === "gone") {
     return (
@@ -178,7 +184,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
         <Notice>
           {said ?? unreachable()}
           {"\n\n"}
-          Your booking may or may not have been made. Try again to find out: it is never made twice, and it is made exactly as shown here.
+          {own.unsure}
         </Notice>
       ) : said ? (
         <Notice>{said}</Notice>
@@ -186,7 +192,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       <Card>
         <View>
           <Words>
-            <Text style={styles.bold}>{localSpan(shown.startsAt, shown.minutes)}</Text> ({shown.minutes}{"\u00a0"}minutes){shown.membersOnly ? ` · ${shown.membersOnly}` : ""}
+            <Text style={styles.bold}>{localSpan(shown.startsAt, shown.minutes)}</Text> {say(book.minutesInBrackets, { minutes: shown.minutes }, language).replace(/ /g, "\u00a0")}{shown.membersOnly ? ` · ${shown.membersOnly}` : ""}
           </Words>
         </View>
         <View>
@@ -202,16 +208,16 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
           <Sentence key={index} parts={point} lead="• " />
         ))}
         {shown.seller ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
             <Words>
-              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
             </Words>
           </Pressable>
         ) : null}
         {detailsOpen && shown.seller ? <Words soft>{shown.seller}</Words> : null}
       </Card>
       {unsure ? (
-        <Button label="Try again" busy={sending} onPress={() => void send(unsure, true)} />
+        <Button label={app.tryAgain} busy={sending} onPress={() => void send(unsure, true)} />
       ) : (
         <Button
           label={shown.button}

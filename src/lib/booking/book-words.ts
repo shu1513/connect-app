@@ -17,6 +17,8 @@ import { AFTER_CALL_MINUTES, KEPT_LEAD_MINUTES, LIMITS, PAY, noticeWords } from 
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { say, type Values } from "@/lib/home/say";
@@ -35,19 +37,29 @@ export type BookSaid = { book: typeof BOOKING_WORDS; terms: typeof CARD_TERMS_WO
 /** The same in English: for the screens that are not moved yet, for what booking refuses with, and for logs and checks. */
 export const ENGLISH_BOOK: BookSaid = { book: BOOKING_WORDS, terms: CARD_TERMS_WORDS, lengths: LENGTH_WORDS, language: "en" };
 
+/**
+ * A notice INSIDE one of the box's sentences ("10 minutes", "1 day"), written in that sentence's language: English
+ * while the sentence still waits for its translation, so that nobody reads "Maya takes requests until 30 Minuten
+ * before a time." `sentence`: as the reader gets it; `english`: the same entry as written in the code.
+ */
+function noticeIn(said: BookSaid, sentence: string, english: string, minutes: number): string {
+  const written = sentenceLanguage(sentence, english, said.language as Language);
+  return written === ENGLISH ? noticeSaid(LENGTH_WORDS, minutes, ENGLISH) : noticeSaid(said.lengths, minutes, written);
+}
+
 /** Why a time that is only too close cannot be asked for: the whole sentence (the phone apps' one line), and the reason alone (under the title). */
 export function tooSoonSaid(said: BookSaid, hostName: string, noticeMinutes: number): string {
-  return say(said.book.tooSoon, { host: hostName, notice: noticeSaid(said.lengths, noticeMinutes, said.language) }, said.language);
+  return say(said.book.tooSoon, { host: hostName, notice: noticeIn(said, said.book.tooSoon, BOOKING_WORDS.tooSoon, noticeMinutes) }, said.language);
 }
 export function tooSoonWhySaid(said: BookSaid, hostName: string, noticeMinutes: number): string {
-  return say(said.book.tooSoonWhy, { host: hostName, notice: noticeSaid(said.lengths, noticeMinutes, said.language) }, said.language);
+  return say(said.book.tooSoonWhy, { host: hostName, notice: noticeIn(said, said.book.tooSoonWhy, BOOKING_WORDS.tooSoonWhy, noticeMinutes) }, said.language);
 }
 /** The same for a time the host keeps for this person: her own notice does not count there, only the shortest anyone has. */
 export function tooSoonKeptSaid(said: BookSaid): string {
-  return say(said.book.tooSoonKept, { notice: noticeSaid(said.lengths, KEPT_LEAD_MINUTES, said.language) }, said.language);
+  return say(said.book.tooSoonKept, { notice: noticeIn(said, said.book.tooSoonKept, BOOKING_WORDS.tooSoonKept, KEPT_LEAD_MINUTES) }, said.language);
 }
 export function tooSoonKeptWhySaid(said: BookSaid): string {
-  return say(said.book.tooSoonKeptWhy, { notice: noticeSaid(said.lengths, KEPT_LEAD_MINUTES, said.language) }, said.language);
+  return say(said.book.tooSoonKeptWhy, { notice: noticeIn(said, said.book.tooSoonKeptWhy, BOOKING_WORDS.tooSoonKeptWhy, KEPT_LEAD_MINUTES) }, said.language);
 }
 
 /** The price of the booked length, and nothing else (the founder, 13 December 2026): "$50.00 for 30 minutes". That less is charged when the host is late or leaves early is said in the points. */

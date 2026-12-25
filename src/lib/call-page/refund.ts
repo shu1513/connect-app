@@ -14,6 +14,7 @@ import "server-only";
 import type { QualitySummary } from "@/lib/quality/summary";
 import { MEMBER_PART } from "@/lib/membership/part-call";
 import { partChargeLabel } from "@/lib/membership/part-words";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import { qualityMemberSwitch } from "@/lib/quality-member/switch";
 import { askBy, loadSummary } from "@/lib/refunds/requests";
 import { recordVisibleTo } from "@/lib/refunds/rules";
@@ -76,11 +77,11 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
   const memberPart = results.payments.find((p) => p.kind === "member_call" && p.extensionId !== null && results.extensionOf.get(p.extensionId)?.kind === MEMBER_PART);
   // A label only ever stands inside a sentence (a legend, a question asked once more): it is handed over in the
   // reader's words and in English, and each sentence takes the one of its own language.
+  // (The label of a part of a call with member time is a sentence of the area "member-time": plans/171, part 4, piece 4c.)
+  const member = memberTimeSaid(options.language ?? ENGLISH);
   const chargeLabel = (p: (typeof results.payments)[number]): Inside => {
-    // plans/171, part 4 (piece 4c): the label of a part paid with member time is a membership's sentence, still English.
-    // (Once it is said in the reader's language, that goes into `said` here; `english` stays, for a sentence that waits.)
-    const part = partChargeLabel(p, memberPart?.id ?? null);
-    if (part !== null) return { said: part, english: part };
+    const part = partChargeLabel(p, memberPart?.id ?? null, member);
+    if (part !== null) return { said: part, english: partChargeLabel(p, memberPart?.id ?? null) ?? part };
     const added = p.extensionId ? (results.extensionOf.get(p.extensionId)?.minutes ?? 0) : null;
     return { said: chargeSaid(added, said), english: chargeSaid(added) };
   };

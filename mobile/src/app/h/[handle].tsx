@@ -12,7 +12,7 @@ import { chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
-import { isHostPage, nowPayAfter } from "@/lib/host-rules";
+import { inviteSaid, isHostPage, memberSaid, nowPayAfter } from "@/lib/host-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
@@ -69,7 +69,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const small = useWords("small");
   const language = useLanguage();
   // What her page itself says, in the language in effect (plans/171, piece 2e), with the two ways in for someone signed
-  // out and the app's "Back". A membership's lines on this screen are part 4 of that plan, and English until then.
+  // out and the app's "Back". A membership's lines on this screen are the server's own, sent whole (part 4, piece 4c);
+  // a server from before that sends none, and the screen says what it said then (`inviteSaid`, `memberSaid`).
   const said = useWords("host-page");
   // "Confirm who I am" is the request box's word (a sentence stands once).
   const confirmId = useWords("booking").confirmId.button;
@@ -337,6 +338,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   const membership = page.membership;
   const member = membership?.member ?? null;
+  // A membership's sentences: the server's, whole, or, from a server from before plans/171, piece 4c, the ones this screen had until then.
+  const invite = membership ? inviteSaid(membership, page.name) : null;
+  const memberWords = member ? memberSaid(member, page.name) : null;
   /** The viewer's own membership with this host, on its own screen: the invitation, the card step, paying, cancelling, the receipts. */
   const openMembership = () => (membership ? router.push({ pathname: "/memberships/[id]", params: { id: membership.id } }) : undefined);
   const availableNow = page.now !== null && clock < nowUntil ? page.now : null;
@@ -361,9 +365,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               onZone={pickZone}
               now={clock}
               marked={memberTimes.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
-              markedLabel="A time for members only"
+              markedLabel={memberWords?.membersOnly}
               goOn={RESERVE}
-              goOnWith="with your membership"
+              goOnName={memberWords?.reserveSaid}
               onChoose={(start) => (memberTimes.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(memberTimes.chosen) } }) : undefined)}
             />
           </>
@@ -460,12 +464,11 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
 
         {page.shareUrl ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
-        {membership?.invitedUntil ? (
+        {/* A membership's sentences are the server's, whole, in the reader's language (plans/171, part 4, piece 4c). From a server from before that, they are the ones this screen had until then (lib/host-rules.ts). */}
+        {membership && invite ? (
           <Card>
-            <Heading>{`You are invited to join ${page.name}'s inner circle`}</Heading>
-            <Words>
-              A fixed amount each month, as talk time with {page.name} at a lower price. The invitation is open until {localTime(membership.invitedUntil)}. Nothing is charged unless you join.
-            </Words>
+            <Heading>{invite.title}</Heading>
+            <Words>{invite.words.map((part) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : part.bold))}</Words>
             <Button label={membership.open} onPress={openMembership} />
           </Card>
         ) : null}
@@ -477,12 +480,10 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             <Button label={membership.open} kind="plain" onPress={openMembership} />
           </Card>
         ) : null}
-        {member && membership ? (
+        {member && memberWords && membership ? (
           <Card>
             <Heading>{membership.title}</Heading>
-            <Words>
-              <Text style={styles.bold}>{member.left}</Text>, until {localTime(member.until)}. Your price is {member.price}.
-            </Words>
+            <Words>{memberWords.line.map((part, place) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : <Text key={place} style={styles.bold}>{part.bold}</Text>))}</Words>
             <TextLink label={membership.open} onPress={openMembership} />
             {member.held ? <Words soft>{member.held}</Words> : null}
             {!member.canBook ? null : member.tooLittle && member.part ? (
@@ -492,21 +493,21 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
                 <OpenTimes starts={member.part.starts} zone={shownZone} onZone={pickZone} now={clock} under={(start) => (partPicked ? requestBox(start, member.part!.minutes, true) : null)} onPick={() => { setPartPicked(true); setNowOpen(false); }} />
               </>
             ) : member.tooLittle ? (
-              <Words>The time you have left does not cover a call with {page.name}. You can still ask for one the ordinary way below, at the regular price.</Words>
+              <Words>{memberWords.tooLittleWords}</Words>
             ) : (
               <>
                 <Lengths lengths={member.lengths} chosen={member.chosen} onChoose={setMemberLength} />
                 {member.times.length === 0 ? (
-                  <Words soft>There are no open times for this length before your month ends. Please look again later.</Words>
+                  <Words soft>{memberWords.noTimes}</Words>
                 ) : (
                   <OpenTimes
                     starts={member.times.map((time) => time.startsAt)}
                     zone={shownZone} onZone={pickZone}
                     now={clock}
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
-                    markedLabel="A time for members only"
+                    markedLabel={memberWords.membersOnly}
                     goOn={RESERVE}
-                    goOnWith="with your membership"
+                    goOnName={memberWords.reserveSaid}
                     onChoose={(start) => (member.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(member.chosen) } }) : undefined)}
                   />
                 )}

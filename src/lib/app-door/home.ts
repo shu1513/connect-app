@@ -26,8 +26,12 @@ import { noCallWords, setAsideSaid } from "@/lib/home/home-words";
 import { say } from "@/lib/home/say";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { cancelQuestion } from "@/lib/home/request-words";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { timeWords } from "@/lib/membership/rules";
+import { memberTimeSaid } from "@/lib/membership/time-said";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { memberTimeIn } from "@/lib/membership/time-words";
+import { MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
 import { formatMoney } from "@/lib/payments/access";
 import { RHYTHM } from "@/lib/people/rhythm";
 import { hasShownPosts } from "@/lib/posts/results";
@@ -107,6 +111,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
   const home = await gatherHome(person, dayAsked, { diary: false, weeksForAvailable: !switches.availableNow, language });
   const said = words(language, "home");
+  // What is said of member time and of a member's booking (plans/171, part 4, piece 4c): sent filled in, never carried by the apps.
+  const member = memberTimeSaid(language);
   // A host's half of Home in her language (plans/171, part 3, piece 3r): the areas "home-host" and "reminders",
   // and the row about the people who wait for a time (the area "hours-grid"), cut once for the three ways it is sent.
   const hostSaid = words(language, "home-host");
@@ -198,8 +204,9 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       asks: home.asks.map((ask) => ({ startsAt: ask.startsAt, endsAt: ask.endsAt, count: ask.count })),
       // Her own requests that are still alive, as the website's calendar is handed them (choice F). How each stands
       // goes by name (`standing`): the app says that sentence itself, in the language in effect (plans/171, piece 2d).
-      // `words` stay English: an app built before puts them after its own English "My request: ".
-      own: home.ownAsks.map((ask) => ({ id: ask.id, name: ask.name, startsAt: ask.startsAt, endsAt: ask.endsAt, words: ask.words, standing: ask.standing })),
+      // `words` stay English: an app built before puts them after its own English "My request: ". A standing without
+      // a name comes with its own two sentences, whole, in the asker's language (piece 4c).
+      own: home.ownAsks.map((ask) => ({ id: ask.id, name: ask.name, startsAt: ask.startsAt, endsAt: ask.endsAt, words: ask.words, standing: ask.standing, ...(ask.line && ask.said ? { line: ask.line, said: ask.said } : {}) })),
       // Her dated notes of the days around the day in view (decision 3): read by her own id, so only ever hers. The
       // person each is about is named by their mark, never an account id: "Remove" names the note through it.
       notes: home.datedNotes.map((note) => ({ id: note.id, day: note.day, name: note.name, text: note.text, key: contactKey(person.id, home.notedPeople.get(note.id) ?? "") })),
@@ -242,9 +249,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           // The host's photo beside her name (the founder, 23 December 2026); null: her letter.
           photoId: home.rowPhotos.get(ask.id) ?? null,
           startsAt: ask.startsAt,
-          // The two rare other standings say what is to do. (plans/171, part 4: a member's booking, "This month's
-          // payment is being taken" and "Finish booking" below, moved later.)
-          line: ask.stage === "card" ? said.cardNotSaved : ask.stage === "paying" ? HOME_LIST_WORDS.paying : null,
+          // The two rare other standings say what is to do.
+          line: ask.stage === "card" ? said.cardNotSaved : ask.stage === "paying" ? member.words.homePaying : null,
           now: ask.answerBy !== null,
           // Small grey words and a question first, which names the host and says that cancelling a request is free.
           // In the row only where "Open" is not (below). Still sent with every waiting request: an app built before plans/143 draws it.
@@ -256,7 +262,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           // The card step is on the request's own screen, which says so itself where the app may not take the card.
           card: ask.stage === "card" ? said.finishCard : null,
           // Carrying a member's booking on takes the month's money: offered as on the request's screen before (above).
-          finish: mayFinish.has(ask.id) ? MEMBER_BOOK_WORDS.finish : null,
+          finish: mayFinish.has(ask.id) ? memberBookSaidIn(language).finish : null,
         })),
       // No host to open (plans/142): the link "Choose another time" is gone, and an app built before draws it only with one.
       ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words, handle: null, photoId: home.rowPhotos.get(ended.id) ?? null })),
@@ -304,10 +310,16 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
             name: line.name,
             handle: line.handle,
             photoId: line.photoId,
+            // (English, for an app built before piece 4c: it puts its own English " until " after it.)
             left: `${timeWords(line.minutesLeft)} left`,
             until: line.monthEndsAt.toISOString(),
             book: mayInApp(switches.memberships, line.held ? "book_held" : "book_paid"),
+            // The row's sentence whole, in the asker's language: the time in bold, the day for the phone to write.
+            line: sentenceParts(member.words.homeLeft, { time: memberTimeIn(member, line.minutesLeft, member.words.homeLeft, MEMBER_TIME_WORDS.homeLeft) }, { when: line.monthEndsAt.toISOString() }, language),
+            bookSaid: member.words.homeBook,
           })),
+    // (The box's heading names member time: not sent while memberships are off for the apps, as no line is.)
+    ...(switches.memberships === "off" ? {} : { memberTimeTitle: member.words.homeTitle }),
     followed: {
       total: home.followed.length,
       // Name, page, "available now" and photo, and nothing else of the line: the host's account id, the diary choice and the email hours stay on the server.

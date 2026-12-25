@@ -5,7 +5,11 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { CallLengths } from "@/components/call-lengths";
 import { RequestBox } from "@/components/request-box";
+import { memberSaidIn } from "@/lib/membership/member-said";
 import { partOfferLine } from "@/lib/membership/part-words";
+import { memberTimeSaid } from "@/lib/membership/time-said";
+import { MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
+import { memberTimeIn } from "@/lib/membership/time-words";
 import { NowBox } from "@/components/now-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
@@ -14,7 +18,6 @@ import { mayMessageHost } from "@/lib/conversations/send";
 import { WaitBox } from "@/components/wait-box";
 import { waitOf } from "@/lib/waits/waits";
 import { readNotice } from "@/lib/notice";
-import { timeWords } from "@/lib/membership/rules";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { nowSaid } from "@/lib/booking/now-said";
 import { goneSaid, payAfterPrice } from "@/lib/booking/now-words";
@@ -138,9 +141,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
   // What a visitor reads on her page, in the reader's language (plans/171, piece 2e): the page's own sentences, the
   // month calendar's, and the small words it shares with other pages. What other pieces of that plan own (following,
-  // a membership, a post she wrote) is English still.
+  // a post she wrote) is English still.
   const language = await viewerLanguage();
   const said = words(language, "host-page");
+  // What a membership with her says on this page (plans/171, part 4, piece 4c): the areas "member-time" and "member-time-terms".
+  const memberWords = memberTimeSaid(language);
   // Her project's box (plans/171, piece 4k): an area only the website reads, since the phone apps show nothing of a project.
   const projectWords = words(language, "project-diary");
   // "Call now", its price and "… is not available right now" (piece 2j): the same words the box it opens says.
@@ -362,26 +367,27 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {own && invitedUntil && (
         <section className={`${warm.card} mt-6`}>
-          <h2 className="text-lg font-semibold">{`You are invited to join ${profile.displayName}'s inner circle`}</h2>
+          {/* The heading and the button are the invitation's own (the area "membership", piece 4b: a sentence stands once). */}
+          <h2 className="text-lg font-semibold">{memberSaidIn(language).inviteTitle(profile.displayName)}</h2>
           <p className="mt-1">
-            A fixed amount each month, as talk time with {profile.displayName} at a lower price. The invitation is open until <LocalTime iso={invitedUntil.toISOString()} />. Nothing is charged unless you join.
+            {sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil.toISOString() }, language).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : part.bold))}
           </p>
           <p className="mt-3">
             <Link href={`/h/${profile.handle}/membership?invite=${own.inviteId}`} className={warm.button}>
-              See the invitation
+              {memberSaidIn(language).seeInvitation}
             </Link>
           </p>
         </section>
       )}
       {own && (own.status === "joining" || own.status === "unpaid" || own.status === "paused") && (
         <section className={`${warm.card} mt-6`}>
-          <h2 className="text-lg font-semibold">My membership</h2>
+          <h2 className="text-lg font-semibold">{memberWords.words.pageTitle}</h2>
           <p className="mt-1">
-            {membershipStateWords(own.status)}
+            {membershipStateWords(own.status, memberWords)}
           </p>
           <p className="mt-3">
             <Link href={own.status === "unpaid" ? `/memberships/${own.id}/pay` : own.status === "paused" ? `/memberships/${own.id}` : `/h/${profile.handle}/membership`} className={warm.secondary}>
-              {membershipLinkWords(own.status)}
+              {membershipLinkWords(own.status, memberWords)}
             </Link>
           </p>
         </section>
@@ -389,31 +395,35 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {memberView && (
         <section id="member" className={`${warm.card} mt-6 scroll-mt-4`}>
-          <h2 className="text-lg font-semibold">My membership</h2>
+          <h2 className="text-lg font-semibold">{memberWords.words.pageTitle}</h2>
           <p className="mt-1">
-            <strong>{timeWords(memberView.minutesLeft)} left</strong>, until <LocalTime iso={memberView.monthEndsAt.toISOString()} />. Your price is{" "}
-            {formatMoney(memberView.month.pricePer15Cents)} per 15 minutes.
+            {sentenceParts(
+              memberWords.words.pageLeft,
+              { time: memberTimeIn(memberWords, memberView.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(memberView.month.pricePer15Cents) },
+              { when: memberView.monthEndsAt.toISOString() },
+              language,
+            ).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : <strong key={index}>{part.bold}</strong>))}
           </p>
           {own && (
             <p className="mt-1">
               <Link href={`/memberships/${own.id}`} className="underline underline-offset-2">
-                {membershipLinkWords("active")}
+                {membershipLinkWords("active", memberWords)}
               </Link>
             </p>
           )}
           {memberView.month.status === "held" && (
             <p className="mt-2 text-sm opacity-70">
-              This month&apos;s {formatMoney(memberView.month.totalCents)} is only held on your card so far. It is taken when you make your first booking of the month.
+              {say(memberWords.terms.heldFirst, { amount: formatMoney(memberView.month.totalCents) }, language)}
             </p>
           )}
           {!memberChosen && part ? (
             <>
               {/* Her shortest call, with his time and the rest by card (plans/169, rule 1). It is a request, asked right under the chosen time. */}
               <p className="mt-2" data-part-offer>
-                {partOfferLine(part)}
+                {partOfferLine(part, memberWords)}
               </p>
               {part.starts.length === 0 ? (
-                <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
+                <p className="mt-4 text-sm opacity-70">{memberWords.words.noTimes}</p>
               ) : (
                 <div className={warm.slots}>
                   <SlotPicker
@@ -431,15 +441,13 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               )}
             </>
           ) : !memberChosen ? (
-            <p className="mt-2">
-              The time you have left does not cover a call with {profile.displayName}. You can still ask for one the ordinary way below, at the regular price.
-            </p>
+            <p className="mt-2">{say(memberWords.words.tooLittle, { host: profile.displayName }, language)}</p>
           ) : (
             <>
               {/* No sentence here (the founder, 21 December 2026: less to read): the box that books says both points before the booking. */}
               <CallLengths href={(minutes) => `/h/${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} language={language} />
               {memberTimes.length === 0 ? (
-                <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
+                <p className="mt-4 text-sm opacity-70">{memberWords.words.noTimes}</p>
               ) : (
                 <div className={warm.slots}>
                   <SlotPicker
@@ -449,7 +457,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                     hrefBase={`/h/${profile.handle}/book?as=member&length=${memberChosen}`}
                     goOn={RESERVE}
                     marked={memberTimes.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
-                    markedLabel="A time for members only"
+                    markedLabel={memberWords.words.membersOnlyTime}
                   />
                 </div>
               )}
@@ -528,7 +536,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             {/* A member of hers gets no email about her pause (plans/155, rule 6a): he reads here what happens to his month. */}
             {unusedBackAt && (
               <p className="mt-2 text-sm" data-member-unused-back>
-                {memberUnusedBack(unusedBackAt).map((part, index) => (typeof part === "string" ? part : <LocalTime key={index} iso={part.time} dateOnly />))}
+                {memberUnusedBack(unusedBackAt, memberWords).map((part, index) => (typeof part === "string" ? part : <LocalTime key={index} iso={part.time} dateOnly />))}
               </p>
             )}
           </>

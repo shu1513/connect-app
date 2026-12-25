@@ -57,11 +57,12 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * are shown to read (her own page).
  *
  * With `goOn` ("Reserve"), a touch chooses the time (it turns blue), and a button with those words appears under
- * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md). `goOnWith` is said after that
- * word to a screen reader ("with your membership"), where a screen has two calendars.
+ * the times and leads on with it (plans/120-reserve-and-a-shorter-booking-step.md). `goOnName` is what a screen
+ * reader is told in place of that word ("Reserve with your membership"), where a screen has two calendars: one
+ * whole sentence, which the server says (plans/171, part 4, piece 4c).
  *
  * The calendar's own sentences are said in the language in effect (plans/171, piece 2e). `markedLabel`, `goOn` and
- * `goOnWith` are the screen's own words, as it hands them in.
+ * `goOnName` are the screen's own words, as it hands them in.
  *
  * With `under`, a touch chooses the time in the same way, and what `under` gives for it stands under the times in
  * the button's place: the request itself, with no other screen (plans/122-book-on-the-calendar.md).
@@ -69,7 +70,7 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * With `first`, the calendar opens with that time chosen: the time someone picked before signing up or signing in
  * (plans/147-sign-up-to-book.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first, onZone, onPick }: { /** With `under`: told each time a time is pressed, also the one already chosen. */ onPick?: () => void; starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnName, under, first, onZone, onPick }: { /** With `under`: told each time a time is pressed, also the one already chosen. */ onPick?: () => void; starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnName?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
   const colors = useColors();
   // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
   useDateLocale();
@@ -313,8 +314,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
           {under && chosenTime ? (
             under(chosenTime)
           ) : goOn && onChoose && chosenTime ? (
-            // (`goOnWith` is a member's calendar's own addition to its button's name: plans/171, part 4, joined on as it always was.)
-            <Button label={goOn} says={goOnSaid(words, goOnWith ? `${goOn} ${goOnWith}` : goOn, chosenName, labelOf.get(chosenTime) ?? "", isMarked.has(chosenTime) && markedLabel ? markedLabel : null, language)} onPress={() => onChoose(chosenTime)} />
+            <Button label={goOn} says={goOnSaid(words, goOnName ?? goOn, chosenName, labelOf.get(chosenTime) ?? "", isMarked.has(chosenTime) && markedLabel ? markedLabel : null, language)} onPress={() => onChoose(chosenTime)} />
           ) : null}
         </View>
       ) : (

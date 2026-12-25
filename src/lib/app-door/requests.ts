@@ -9,12 +9,13 @@
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3o): a door address hands in what its app asked
  * for; a caller that hands in none gets English. What stays English says why at its place.
  */
-import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
+import { partPrice, partPriceInside, partsOfBooking } from "@/lib/membership/part-words";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { offerOf, waitingForHost, requestsWithTimeTaken } from "@/lib/booking/bookings";
-import { acceptSureParts } from "@/lib/booking/host-request-terms";
+import { acceptSureParts, HOST_REQUEST_TERMS } from "@/lib/booking/host-request-terms";
 import { hostRequestsSaid, type HostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { keptChosenLengthSaid, keptStartSaid } from "@/lib/booking/kept-said";
 import { keepWeekFor } from "@/lib/booking/kept-times";
@@ -24,7 +25,7 @@ import { invitableFor } from "@/lib/booking/proposals";
 import { LIMITS, PROPOSAL_HOURS } from "@/lib/booking/rules";
 import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { aroundWhen } from "@/lib/home/home-words";
-import { requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "@/lib/home/host-requests-words";
+import { HOST_REQUESTS_WORDS, requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "@/lib/home/host-requests-words";
 import { inviteHintSaid, inviteTitleSaid } from "@/lib/home/invite-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
@@ -54,17 +55,22 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
  * (plans/169): "10 min member time + $6.67". For a phone app from before piece 3o, which makes the row's line out
  * of it; an app since then is sent the whole line (`requestLine`), and the home screen's rows still read this.
  */
-// plans/171, part 4. (The price with member time in it; and the bare word for a request with nothing to pay, which only an older app still draws.)
+// English, as an app from before piece 3o glues its own English line around it: the price with member time in it,
+// and the bare word for a request with nothing to pay. No app since then draws either.
 export function requestPriceShort(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }): string {
   const parts = partsOfBooking(booking);
   return parts ? partPrice(parts) : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
 }
 
-/** What a request costs, as its sentences take it: the amount written out, or null for a request with nothing to pay. */
-function priceOf(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }): string | null {
+/**
+ * What a request costs, as its sentences take it: the amount written out, or null for a request with nothing to pay.
+ * `inside`: the sentence the price goes into, as the reader gets it and as the code writes it. A price with member
+ * time in it is a sentence itself, and follows the one that holds it.
+ */
+function priceOf(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }, language: Language, inside: readonly [sentence: string, english: string]): string | null {
   const parts = partsOfBooking(booking);
-  // plans/171, part 4. (A price with member time in it: "10 min member time + $6.67".)
-  if (parts) return partPrice(parts);
+  // (A price with member time in it, "10 min member time + $6.67": a sentence of the area "member-time", plans/171, part 4, piece 4c.)
+  if (parts) return partPriceInside(parts, memberTimeSaid(language), inside[0], inside[1]);
   return booking.totalCents > 0 ? formatMoney(booking.totalCents) : null;
 }
 
@@ -74,7 +80,7 @@ const proposeHintSaid = (language: Language): string => say(words(language, "kep
 /** After the name of the person who asks: "30 minutes, $40.00", or the line of a call now that has no length (plans/85). */
 function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid): string {
   if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), said.language);
-  return requestLineSaid(said.own, booking.lengthMinutes, priceOf(booking), said.language);
+  return requestLineSaid(said.own, booking.lengthMinutes, priceOf(booking, said.language, [said.own.line, HOST_REQUESTS_WORDS.line]), said.language);
 }
 
 /**
@@ -94,7 +100,7 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     taken: taken ? said.own.taken : null,
     decline: said.decline,
     // The question she agrees to with a press (the area "host-request-terms"), with the call's time for the phone to write.
-    sure: acceptSureParts(said.terms, { minutes: booking.lengthMinutes, startsAt: booking.startsAt.toISOString(), price: priceOf(booking), per15: noLength }, language),
+    sure: acceptSureParts(said.terms, { minutes: booking.lengthMinutes, startsAt: booking.startsAt.toISOString(), price: priceOf(booking, language, [said.terms.acceptSure, HOST_REQUEST_TERMS.acceptSure]), per15: noLength }, language),
     yes: said.accept,
     no: said.notNow,
     elsewhere: instant ? said.own.nowElsewhere : null,

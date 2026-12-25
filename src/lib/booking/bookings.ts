@@ -819,7 +819,7 @@ export async function askForCall(input: {
       if (input.withMemberTime) {
         part = keptTimeId === undefined ? await partOfferFor(tx, { customerId: customer.id, hostId: input.hostId, offer: current, now }) : null;
         const shown = input.withMemberTime;
-        // plans/171, part 4: member time's own three refusals stay English until memberships are moved.
+        // Member time's own three refusals: sentences of the area "member-book-refusals" (plans/171, part 4, piece 4c).
         if (!part || part.parts.lengthMinutes !== lengthMinutes || part.parts.memberMinutes !== shown.memberMinutes || part.parts.cardCents !== shown.cardCents) throw new BookingError(PART_WORDS.changed);
         if (startsAt.getTime() + lengthMinutes * 60_000 > part.monthEndsAt.getTime()) throw new BookingError(PART_WORDS.pastMonth);
         // One such request at a time (rule 6). Said here, before a card is typed, and asked again where a request is sent.
@@ -1463,8 +1463,8 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
         await lockCalendars(tx, [seen.hostId, seen.customerId]);
         await endWaiting(tx, eq(schema.bookings.id, seen.id), "passed_over", MEMBER_TIME_GONE, input.live ? new Date() : input.now);
       });
-      // plans/171, part 4: member time, moved later. (Its English is, to the letter, the sentence she reads when a request
-      // can no longer be accepted for any other reason, so a refusal's lookup already says it in her language.)
+      // (The sentence she reads when a request can no longer be accepted for any other reason: the area
+      // "host-request-refusals", so a refusal's lookup says it in her language.)
       throw new BookingError(PART_NO_LONGER);
     }
     throw error;

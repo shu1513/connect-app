@@ -21,7 +21,6 @@
  */
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
-import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
@@ -500,46 +499,9 @@ export const MEMBER_WORDS = {
   movedOnPay: MEMBER_REFUSALS.movedOnPay,
 } as const;
 
-const MEMBER_CANCEL_RULE: Record<number, string> = {
-  0: "You can cancel for free any time before the call starts. The time then goes back to your membership.",
-  60: "You can cancel for free until 1 hour before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-  720: "You can cancel for free until 12 hours before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-  1440: "You can cancel for free until 24 hours before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-};
-
 /**
- * What a member reads before booking a call from their membership's time (the website's summary
- * page, src/app/h/[handle]/book/page.tsx, and the phone app's). The points say what the booking's
- * own words version stands for (booking/rules.ts, CARD_CONSENT_VERSION): the booking records it.
+ * What a member reads before booking a call from their membership's time, in English and in its old form: the
+ * sentences are piece 4c's (./book-sentences.ts), picked and filled in ./book-words.ts. Kept under this name here
+ * for whoever reads it from this file.
  */
-export const MEMBER_BOOK_WORDS = {
-  title: (hostName: string) => `Book a call with ${hostName}`,
-  membersOnly: "a time for members only",
-  paidLabel: "Paid from my membership",
-  paid: (minutes: number, cents: number, freeCents: number) => `Uses ${minutes} minutes of your membership (${formatMoney(cents)} of the ${formatMoney(freeCents)} you have left)`,
-  pointsTitle: "What happens when I press \"Book\"",
-  points: (input: { hostName: string; minutes: number; /** The month's whole amount, when it is only held so far: this booking takes it. */ heldCents: number | null; freeCancelMinutes: number; monthEndsAt: Date; hostToo: boolean; /** The time for free cancelling has passed already for this start (plans/101, rule 4). */ cancelPassed?: boolean }): Part[][] => [
-    [bold("The call is booked at once."), ` ${input.hostName} does not need to accept it.`],
-    ...(input.heldCents !== null
-      ? [[`This is your first booking of this month, so the ${formatMoney(input.heldCents)} that is held on your card is `, bold("taken now"), ", before the call is booked. After that, \"Cancel now\" is no longer possible for this month."] as Part[]]
-      : []),
-    [
-      `After the call, your membership time is used for the time ${input.hostName} was in the call during the booked time, never more than these ${input.minutes} minutes. `,
-      bold("That includes time they spend waiting if you are late or do not join."),
-      " If they are late, leave early or do not show up, that time comes back to you.",
-    ],
-    [MEMBER_END_NOW_RULE],
-    // A member's booking is a call at once, with no answer to wait for: so there is no "until she accepts" here.
-    [input.cancelPassed ? `This call starts sooner than ${input.hostName}'s time for free cancelling. Cancelling it uses all the time you booked.` : (MEMBER_CANCEL_RULE[input.freeCancelMinutes] ?? "")],
-    ["The call must end before your month ends, on ", time(input.monthEndsAt), "."],
-    ...(input.hostToo ? [[bold("You are a host too:"), " nobody can book you during this call, and you can no longer accept requests for that time."] as Part[]] : []),
-  ],
-  button: "Book",
-  booked: "Your call is booked.",
-  wrong: "Something went wrong. Nothing was booked. Please try again.",
-  /** A booking that waits for its month's payment (the first booking of a month takes the month's money first). */
-  paying: "This is your first booking of the month, so the month's amount is taken from your card first. Nothing is kept for you until that is done. If this page still says so after a moment, press the button.",
-  finish: "Finish booking",
-  notMade: "This booking could not be made.",
-  finishWrong: "Something went wrong. Please try again in a moment.",
-} as const;
+export { MEMBER_BOOK_WORDS } from "./book-words";

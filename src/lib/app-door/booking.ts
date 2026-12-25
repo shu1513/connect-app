@@ -30,7 +30,8 @@ import { cancelQuestion } from "@/lib/home/request-words";
 import { words } from "@/words/areas";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
 import { END_WORDS } from "@/lib/call-page/end-words";
@@ -105,8 +106,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     hostTime: say(book.hostTime, { host: name, when: page.hostZoneTime }, language),
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
-    // (Member time: English until plans/171, part 4.)
-    price: page.part ? partOfferLine(page.part) : priceSaid(said, page.totalCents, page.minutes),
+    // (With member time: a sentence of the area "member-time", plans/171, part 4, piece 4c.)
+    price: page.part ? partOfferLine(page.part, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed, said),
     pointsTitle: forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: name }, language),
     seller: await sellerLine(profile.userId, name, said),
@@ -337,7 +338,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     write: mayWriteTo ? messageToSaid(words(language, "home-host"), namedInside(otherName, mine ? "host" : "customer"), language) : null,
     // A member's booking that waits for its month's payment: carrying it on takes the month's money, so it is offered
     // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
-    finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,
+    finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: memberBookSaidIn(language).paying, button: memberBookSaidIn(language).finish } : null,
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     // His request was answered with other times (plans/131): the way to choose one, while that is open.

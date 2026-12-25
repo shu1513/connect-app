@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, calendarWeekStart, isHeading, isHostPage, isSearch, nowPayAfter, weekStartKnown, weekStartOf } from "./host-rules";
+import { byDay, calendarWeekStart, inviteSaid, isHeading, isHostPage, isSearch, memberSaid, nowPayAfter, weekStartKnown, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -71,6 +71,13 @@ describe("the server's answers for search and a host's page", () => {
         membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", state: { status: "paused", words: "Your membership is paused." }, member: { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: true }] } },
       }),
     ).toBe(true);
+    // The box's sentences as the server says them, whole (plans/171, part 4, piece 4c): taken, and a server from before sends none.
+    const running = { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [] };
+    const said = { line: [{ bold: "1 hour left" }, ", until ", { time: "2026-12-01T00:00:00.000Z" }, ". Your price is $15.00 per 15 minutes."], tooLittleWords: "The time you have left does not cover a call with Maya.", noTimes: "There are no open times for this length before your month ends.", membersOnly: "A time for members only", reserveSaid: "Reserve with your membership" };
+    const invite = { title: "You are invited to join Maya's inner circle", words: ["The invitation is open until ", { time: "2026-12-01T00:00:00.000Z" }, "."] };
+    expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite, member: { ...running, ...said } } })).toBe(true);
+    for (const bad of [{ line: [] }, { line: "1 hour left" }, { line: [{ time: "soon" }] }, { noTimes: 1 }, { membersOnly: null }, { reserveSaid: [] }, { tooLittleWords: {} }]) expect(isHostPage({ ...page, membership: { ...ownMembership, member: { ...running, ...bad } } })).toBe(false);
+    for (const bad of [{ title: 1, words: ["x"] }, { title: "t", words: [] }, { title: "t" }, "t"]) expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite: bad } })).toBe(false);
     // The time left covers no call: her shortest call with that time and the rest by card (plans/169), or nothing (also from a server before it).
     const short = { left: "10 minutes left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: true, canBook: true, lengths: [], chosen: null, times: [] };
     const withPart = (part: unknown) => isHostPage({ ...page, membership: { ...ownMembership, member: { ...short, part } } });
@@ -107,6 +114,44 @@ describe("the server's answers for search and a host's page", () => {
     ]) {
       expect(isHostPage(bad)).toBe(false);
     }
+  });
+});
+
+describe("a membership on a host's page from a server from before plans/171, piece 4c (none of the whole sentences)", () => {
+  const until = "2026-12-01T00:00:00.000Z";
+  // The answer as such a server sends it: the old fields only.
+  const oldMember = { left: "1 hour left", until, price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: true }] };
+  const invited = { ...ownMembership, invitedUntil: until };
+  const running = { ...ownMembership, member: oldMember };
+
+  it("is taken, and the screen says what it said before that piece, in English, from the old fields", () => {
+    expect(isHostPage({ ...page, membership: invited })).toBe(true);
+    expect(isHostPage({ ...page, membership: running })).toBe(true);
+    // The invitation: its heading, what it is, and until when it is open (the moment is the phone's to write).
+    expect(inviteSaid(invited, "Maya")).toEqual({
+      title: "You are invited to join Maya's inner circle",
+      words: ["A fixed amount each month, as talk time with Maya at a lower price. The invitation is open until ", { time: until }, ". Nothing is charged unless you join."],
+    });
+    // Nobody is invited: no card.
+    expect(inviteSaid(ownMembership, "Maya")).toBeNull();
+    // The member's card: the time left in bold, the end of the month, the price; "too little time", "no times"; and
+    // the two lines of the member's calendar (a marked time, and "Reserve" as a screen reader is told it).
+    expect(memberSaid(oldMember, "Maya")).toEqual({
+      line: [{ bold: "1 hour left" }, ", until ", { time: until }, ". Your price is $15.00 per 15 minutes."],
+      tooLittleWords: "The time you have left does not cover a call with Maya. You can still ask for one the ordinary way below, at the regular price.",
+      noTimes: "There are no open times for this length before your month ends. Please look again later.",
+      membersOnly: "A time for members only",
+      reserveSaid: "Reserve with your membership",
+    });
+  });
+
+  it("what a server since then sends is what is drawn, each sentence by itself", () => {
+    const invite = { title: "Maya lädt dich ein", words: ["Offen bis ", { time: until }, "."] };
+    expect(inviteSaid({ ...invited, invite }, "Maya")).toEqual(invite);
+    const said = { line: [{ time: until }, ": ", { bold: "noch 1 Stunde" }], tooLittleWords: "Zu wenig Zeit.", noTimes: "Keine Termine.", membersOnly: "Nur für Mitglieder", reserveSaid: "Mit der Mitgliedschaft reservieren" };
+    expect(memberSaid({ ...oldMember, ...said }, "Maya")).toEqual(said);
+    // One sentence alone: that one is the server's, the others are the old ones.
+    expect(memberSaid({ ...oldMember, noTimes: "Keine Termine." }, "Maya")).toMatchObject({ noTimes: "Keine Termine.", membersOnly: "A time for members only" });
   });
 });
 

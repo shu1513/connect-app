@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from "rea
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
 import { cardLanguages } from "../../../src/lib/home/host-card-words";
+import { say } from "../../../src/lib/home/say";
 import { sentenceParts } from "../../../src/lib/home/sentence-parts";
 import { hideSaid, showMoreSaid } from "../../../src/lib/home/suggested-words";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { requestGroupsOf } from "@/lib/book-rules";
-import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { dateOnly, localTime, memberTimeRow, memberTimeTitle, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { seeAllWords } from "@/lib/people-rules";
@@ -82,29 +83,35 @@ export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppH
  * "My member time" (plans/69, choice X): one row for each host this person has a month with that still has time in
  * it, drawn as a row of "Upcoming calls" (the founder, 23 December 2026): her small picture, her name, the time left
  * and "Book". "Book" leads to her page, and is there only where the server says the app may book from that month.
- * The time itself ("45 minutes") is green and bold, as on the website: the server sends it with its " left", which
- * stays in the plain colour. A server from before the pictures sends no photo, and none is drawn.
+ * The time itself ("45 minutes") is green and bold, as on the website. A server from before the pictures sends no
+ * photo, and none is drawn.
+ *
+ * Every sentence of the box is the server's, whole, in the reader's language (plans/171, part 4, piece 4c): the
+ * heading, each row's line in parts (the time in bold, the day the month ends for the phone to write) and the word
+ * "Book". A server from before that sends none of them: the box is then drawn as it was before, in English, from
+ * the fields such a server sends (`memberTimeTitle`, `memberTimeRow`, lib/home-rules.ts). What a screen reader is
+ * told for "Book" is a sentence the app has ("Book a time with Maya", the area "messages").
  */
-export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
+export function MemberTime({ lines, title }: { lines: AppHome["memberTime"]; title: AppHome["memberTimeTitle"] }) {
   const colors = useColors();
+  const language = useLanguage();
+  const { bookATime } = useWords("messages");
   if (lines.length === 0) return null;
   return (
     <Card>
-      {/* plans/171, part 4: member time, moved later, the whole box at once. */}
-      <Heading>My member time</Heading>
+      <Heading>{memberTimeTitle(title)}</Heading>
       {lines.map((line, index) => {
-        const time = line.left.endsWith(" left") ? line.left.slice(0, -" left".length) : line.left;
+        const row = memberTimeRow(line);
         return (
           <View key={line.handle} style={[styles.person, styles.memberRow, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
             {line.photoId !== undefined ? <Photo photoId={line.photoId} name={line.name} small /> : null}
             <View style={styles.personWords}>
               <Text style={[styles.rowTitle, { color: colors.text }]}>{line.name}</Text>
               <Text style={[styles.small, { color: colors.text }]}>
-                <Text style={[styles.time, { color: colors.goDeep }]}>{time}</Text>
-                {line.left.slice(time.length)} until {dateOnly(line.until)}
+                {row.line.map((part, place) => (typeof part === "string" ? part : "bold" in part ? <Text key={place} style={[styles.time, { color: colors.goDeep }]}>{part.bold}</Text> : dateOnly(part.time)))}
               </Text>
             </View>
-            {line.book ? <TextLink label="Book" name={`Book a time with ${line.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
+            {line.book ? <TextLink label={row.bookSaid} name={say(bookATime, { name: line.name }, language)} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
           </View>
         );
       })}

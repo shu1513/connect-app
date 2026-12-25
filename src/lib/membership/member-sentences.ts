@@ -18,7 +18,7 @@
  *
  * Not here: the sentences a person agrees to before joining (wording.ts) and what cancelling within 14 days
  * answers (fourteen-days.ts), which are piece 4b1's; what a member reads before booking from their membership's
- * time (`MEMBER_BOOK_WORDS` in ./member-words.ts), which is piece 4c's; and seven sentences that stand in other
+ * time (./book-sentences.ts), which is piece 4c's; and seven sentences that stand in other
  * areas already and are read from there: "Not now" and "My memberships" (the area "app"), "Not yet"
  * ("host-profile"), "Check again", "Your card could not be held. Please try another card." and "Something went
  * wrong. Nothing was changed. Please try again." ("call"), and, on the website's page only, "Go to the card step"

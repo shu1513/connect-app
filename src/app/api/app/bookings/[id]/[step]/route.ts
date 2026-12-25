@@ -15,7 +15,7 @@ import { requestSaid } from "@/lib/booking/request-said";
 import { stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
-import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -118,16 +118,17 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   if (step === "finish") {
     // Carrying on a member's first booking of a month takes the month's money: only where the apps may take a
     // monthly payment (the one rule, src/lib/app-door/rules.ts). The request's page offers the button by the same rule.
-    // plans/171, part 4: a member's booking, moved later.
     if (booking.source !== "member") return notFound();
     if (!mayInApp(switches.memberships, "book_held")) return refuse("switched_off", undefined, undefined, language);
     try {
       // The booking's own key and terms, on the function the website's "Finish booking" calls.
       const result = await continueMemberBooking({ customer: me, bookingId: id, now });
       if (!result) return notFound();
-      return page(result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? MEMBER_BOOK_WORDS.notMade));
+      // What the press answered with is English as the booking keeps it: looked up, and said to the asker (plans/171, part 4, piece 4c).
+      const member = memberBookSaidIn(language);
+      return page(result.outcome === "booked" ? member.booked : result.message ? member.reason(result.message) : member.notMade);
     } catch (error) {
-      if (error instanceof BookingError) return refuse("not_valid", error.message);
+      if (error instanceof BookingError) return refuseWith("not_valid", error, language);
       console.error(`[membership] could not continue a member's booking for the app (${error instanceof Error ? error.message : "unknown error"})`);
       // What became of it cannot be told: said as the server not being reached, and the app reads the request again.
       return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });

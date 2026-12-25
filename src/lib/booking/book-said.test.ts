@@ -189,6 +189,17 @@ describe("the request box in another language", () => {
     expect(confirmIdWordsSaid(german, "host", "Maya")).toBe("Bitte bestätigen Sie, wer Sie sind: Maya nimmt nur Gespräche mit bestätigten Personen an.");
   });
 
+  it("a notice inside a sentence that still waits is English with it: no sentence is half one language and half another", () => {
+    // The lengths are translated; `tooSoonWhy` and the two of a kept time still wait. (A member's booking says these too: its page, and its answer to the apps.)
+    expect(tooSoonWhySaid(german, "Maya", 30)).toBe("Maya takes requests until 30 minutes before a time. Please choose a later one.");
+    expect(tooSoonWhySaid(german, "Maya", 1440)).toBe("Maya takes requests until 1 day before a time. Please choose a later one.");
+    expect(tooSoonKeptSaid(german)).toBe(tooSoonKeptSaid(ENGLISH_BOOK));
+    expect(tooSoonKeptWhySaid(german)).toBe(tooSoonKeptWhySaid(ENGLISH_BOOK));
+    // The apps' one line, with nothing of the box translated: wholly English, also on a test server that marks what waits.
+    expect(tooSoonSaid({ ...german, book: translated(BOOKING_WORDS, {}) }, "Maya", 30)).toBe("This time starts too soon. Maya takes requests until 30 minutes before a time. Please choose a later one.");
+    expect(tooSoonSaid({ ...german, book: translated(BOOKING_WORDS, {}, true) }, "Maya", 30)).toBe("‹This time starts too soon. Maya takes requests until 30 minutes before a time. Please choose a later one.›");
+  });
+
   it("a moment and stressed words stand where the translation puts them", () => {
     const answerBy = new Date("2027-01-10T18:00:00.000Z");
     const asked = bookPoints({ hostName: "Mia", totalCents: 0, freeCancelMinutes: 0, answerBy, payBy: { kind: "a_day" }, hostToo: false }, german);
@@ -201,7 +212,8 @@ describe("the request box in another language", () => {
   });
 
   it("a sentence with no translation yet stays English, with English forms", () => {
-    expect(tooSoonKeptSaid(german)).toBe("This time starts too soon. A time kept for you can be booked until 10 Minuten before it starts.");
+    // (Its notice too: a length inside a sentence follows that sentence, so nobody reads "until 10 Minuten before it starts".)
+    expect(tooSoonKeptSaid(german)).toBe("This time starts too soon. A time kept for you can be booked until 10 minutes before it starts.");
     expect(sentenceParts(german.book.points.whileWaiting, { app: APP_NAME, minutes: 2 }, {}, "de")).toEqual([
       `While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the 2 minutes after it.`,
     ]);

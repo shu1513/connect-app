@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
@@ -84,6 +84,38 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calendar: { ...home.calendar, own: [own] } })).toBe(true);
     // A name is a word, or nothing.
     for (const standing of [1, true, {}, ["waiting"]]) expect(isHome({ ...home, calendar: { ...home.calendar, own: [{ ...own, standing }] } })).toBe(false);
+  });
+
+  it("takes the server's own sentences for a booking whose month is being paid and for \"My member time\", and a server that sends none (plans/171, piece 4c)", () => {
+    const own = { id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "this month's payment is being taken; open it to finish the booking", standing: null };
+    const withOwn = (more: object) => isHome({ ...home, calendar: { ...home.calendar, own: [{ ...own, ...more }] } });
+    expect(withOwn({ line: "My request: this month's payment is being taken; open it to finish the booking", said: "{day}, {time}, I asked {name} for a call, this month's payment is being taken; open it to finish the booking" })).toBe(true);
+    expect(withOwn({})).toBe(true);
+    for (const bad of [{ line: 1 }, { said: null }, { line: ["x"] }]) expect(withOwn(bad)).toBe(false);
+
+    const line = { name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true };
+    const withLine = (more: object, title?: unknown) => isHome({ ...home, memberTime: [{ ...line, ...more }], ...(title === undefined ? {} : { memberTimeTitle: title }) });
+    expect(withLine({ line: [{ bold: "45 minutes" }, " left until ", { time: "2026-12-14T20:00:00.000Z" }], bookSaid: "Book" }, "My member time")).toBe(true);
+    expect(withLine({})).toBe(true);
+    for (const bad of [{ line: [] }, { line: "45 minutes left" }, { line: [{ time: "soon" }] }, { bookSaid: 1 }]) expect(withLine(bad, "My member time")).toBe(false);
+    expect(withLine({}, 5)).toBe(false);
+  });
+
+  it("\"My member time\" from a server from before piece 4c (no heading, no whole line, no \"Book\"): drawn as before, in English, from the old fields", () => {
+    // The answer as such a server sends it: taken, and none of the new fields in it.
+    const old = { name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true, photoId: null };
+    const answer = { ...home, memberTime: [old] };
+    expect(isHome(answer)).toBe(true);
+    expect(answer.memberTimeTitle).toBeUndefined();
+    // The heading, the time in bold without its " left", then " left until " and the day for the phone to write, and "Book".
+    expect(memberTimeTitle(answer.memberTimeTitle)).toBe("My member time");
+    expect(memberTimeRow(old)).toEqual({ line: [{ bold: "45 minutes" }, " left until ", { time: "2026-12-14T20:00:00.000Z" }], bookSaid: "Book" });
+    // Words that do not end in " left" are bold whole, as they were.
+    expect(memberTimeRow({ ...old, left: "1 hour" }).line).toEqual([{ bold: "1 hour" }, " until ", { time: "2026-12-14T20:00:00.000Z" }]);
+    // What a server since then sends is what is drawn, whatever the old fields say.
+    const sent = { ...old, line: [{ time: "2026-12-14T20:00:00.000Z" }, ": noch ", { bold: "45 Minuten" }], bookSaid: "Buchen" };
+    expect(memberTimeRow(sent)).toEqual({ line: sent.line, bookSaid: "Buchen" });
+    expect(memberTimeTitle("Meine Mitgliedszeit")).toBe("Meine Mitgliedszeit");
   });
 
   it("is not taken when a part is missing or is not what it should be", () => {

@@ -16,8 +16,10 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Membership, MembershipMonth, Payment } from "@/db/schema";
+import { HOST_REQUEST_REFUSALS } from "@/lib/booking/host-request-refusals";
 import { PASSED_OVER } from "@/lib/booking/rules";
 import type { Tx } from "@/lib/payments/operations";
+import { MEMBER_BOOK_REFUSALS } from "./book-sentences";
 import { lockMembership, lockMonth } from "./locks";
 import { canBookFrom, setAside } from "./months";
 import { partCallOf, type PartCall } from "./rules";
@@ -30,15 +32,20 @@ export const MEMBER_PART = "member_part";
 /** Written on a request that ended because the month could no longer give the member's part when the host said yes (rule 7). */
 export const MEMBER_TIME_GONE = PASSED_OVER.memberTime;
 
-/** What its host reads then. The request has ended. */
-export const PART_NO_LONGER = "This request can no longer be accepted.";
+/** What its host reads then. The request has ended. (The sentence every request that can no longer be accepted is refused with: the area "host-request-refusals".) */
+export const PART_NO_LONGER = HOST_REQUEST_REFUSALS.notAcceptedNow;
 
+/**
+ * What a request with member time is refused with where it is made: three sentences of the area
+ * "member-book-refusals" (./book-sentences.ts; plans/171, part 4, piece 4c), under the names the booking code
+ * throws them by.
+ */
 export const PART_WORDS = {
   /** The page showed parts that are no longer the parts. Nothing was made. */
-  changed: "Your member time changed while you were looking. Please check the details again.",
-  oneAtATime: "You already have a request that uses your member time. Wait for its answer first.",
+  changed: MEMBER_BOOK_REFUSALS.partChanged,
+  oneAtATime: MEMBER_BOOK_REFUSALS.partOneAtATime,
   /** A call with member time must end before the paid month ends. */
-  pastMonth: "That time is after your paid month ends. Please choose an earlier one.",
+  pastMonth: MEMBER_BOOK_REFUSALS.partPastMonth,
 } as const;
 
 /**

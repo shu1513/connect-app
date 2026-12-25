@@ -23,8 +23,11 @@ import { insightsSaid } from "@/lib/posts/post-said";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { nowSaid } from "@/lib/booking/now-said";
 import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
-import { MEMBER_WORDS } from "@/lib/membership/member-words";
+import { memberSaidIn } from "@/lib/membership/member-said";
 import { timeWords } from "@/lib/membership/rules";
+import { memberTimeSaid } from "@/lib/membership/time-said";
+import { MEMBER_TIME_WORDS } from "@/lib/membership/time-sentences";
+import { memberTimeIn } from "@/lib/membership/time-words";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
@@ -137,6 +140,9 @@ export async function hostPageFor(
 ): Promise<AppHostPage | null> {
   const said = words(language, "host-page");
   const lengths = words(language, "lengths");
+  // What a membership with her says on her page (plans/171, part 4, pieces 4b and 4c).
+  const memberWords = memberTimeSaid(language);
+  const ofMembership = memberSaidIn(language);
   const callNow = nowSaid(language);
   // Her videos as posts, in the asker's language (plans/171, piece 3e).
   const videosIn = { words: words(language, "videos"), language };
@@ -245,7 +251,7 @@ export async function hostPageFor(
       title: askTitleSaid(said, Boolean(member), Boolean(now), profile.displayName, language),
       titleNotNow: askTitleSaid(said, Boolean(member), false, profile.displayName, language),
       closed,
-      closedMember: closed && memberships && page.unusedBackAt ? memberUnusedBack(page.unusedBackAt) : null,
+      closedMember: closed && memberships && page.unusedBackAt ? memberUnusedBack(page.unusedBackAt, memberWords) : null,
       // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
       words: null,
       lengths: !closed && offer ? offer.lengths.map((minutes) => lengthLine(minutes, offer.pricePer15Cents)) : [],
@@ -271,24 +277,34 @@ export async function hostPageFor(
         ? {
             id: page.own.id,
             // What a membership is called in the app (plans/45-phone-apps/13-memberships.md, decision 5).
-            title: MEMBER_WORDS.appName(profile.displayName),
-            open: invitedUntil ? MEMBER_WORDS.seeInvitation : leadsOn ? membershipLinkWords(state ?? "active") : membershipLinkWords("see"),
+            // Every sentence of the box is said here, whole, in the asker's language (plans/171, part 4, piece 4c): the
+            // apps carry no sentence of a membership. The invitation's heading and its button are the invitation's own
+            // (the area "membership", piece 4b).
+            title: ofMembership.appName(profile.displayName),
+            open: invitedUntil ? ofMembership.seeInvitation : leadsOn ? membershipLinkWords(state ?? "active", memberWords) : membershipLinkWords("see", memberWords),
             invitedUntil,
-            state: state ? { status: state, words: membershipStateWords(state) } : null,
+            ...(invitedUntil ? { invite: { title: ofMembership.inviteTitle(profile.displayName), words: sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil }, language) } } : {}),
+            state: state ? { status: state, words: membershipStateWords(state, memberWords) } : null,
             member: member
               ? {
+                  // (`left` and `price` stay English: an app built before piece 4c puts its own English words around them. An app since then draws `line`.)
                   left: `${timeWords(member.minutesLeft)} left`,
                   until: member.monthEndsAt.toISOString(),
                   price: `${formatMoney(member.month.pricePer15Cents)} per 15 minutes`,
-                  held:
-                    member.month.status !== "held"
-                      ? null
-                      : memberCanBook
-                        ? `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. It is taken when you make your first booking of the month.`
-                        : `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. A call cannot be booked with it in the app yet.`,
+                  line: sentenceParts(
+                    memberWords.words.pageLeft,
+                    { time: memberTimeIn(memberWords, member.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(member.month.pricePer15Cents) },
+                    { when: member.monthEndsAt.toISOString() },
+                    language,
+                  ),
+                  held: member.month.status !== "held" ? null : say(memberCanBook ? memberWords.terms.heldFirst : memberWords.terms.heldNotInApp, { amount: formatMoney(member.month.totalCents) }, language),
                   tooLittle: memberCanBook && !page.memberChosen,
+                  tooLittleWords: say(memberWords.words.tooLittle, { host: profile.displayName }, language),
+                  noTimes: memberWords.words.noTimes,
+                  membersOnly: memberWords.words.membersOnlyTime,
+                  reserveSaid: memberWords.words.reserveWith,
                   // Then her shortest call with that time and the rest by card (plans/169), by the rule of the website's page.
-                  part: memberCanBook && !page.memberChosen && page.part ? { words: partOfferLine(page.part), minutes: page.part.lengthMinutes, starts: page.part.starts.map((start) => start.toISOString()) } : null,
+                  part: memberCanBook && !page.memberChosen && page.part ? { words: partOfferLine(page.part, memberWords), minutes: page.part.lengthMinutes, starts: page.part.starts.map((start) => start.toISOString()) } : null,
                   canBook: memberCanBook,
                   lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthSaid(lengths, minutes, language), length: lengthSaid(lengths, minutes, language), price: null })) : [],
                   chosen: memberCanBook ? page.memberChosen : null,

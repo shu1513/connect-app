@@ -54,6 +54,7 @@ import { notLately } from "@/lib/people/not-lately";
 import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import type { DayNote } from "@/lib/people/note-rules";
 import { memberBookingView } from "@/lib/membership/book";
+import { memberTimeSaid } from "@/lib/membership/time-said";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -147,13 +148,17 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
   // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
   const ownAsks: OwnAsk[] = [];
+  // A member's booking whose month is being paid has no named standing: its two sentences on the calendar are a
+  // membership's, said here whole in the reader's language (plans/171, part 4, piece 4c).
+  const memberWords = memberTimeSaid(options.language).words;
+  const payingSaid = { line: memberWords.ownLinePaying, said: memberWords.ownSaidPaying };
   // The kept times a request of this person's stands for in that list: not listed a second time below (plans/142).
   const askedKept = new Set<string>();
   for (const { booking, hostName } of requests) {
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
     if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, standing: standing.standing, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, standing: standing.standing, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null, ...(booking.source === "member" && booking.stage === "paying" ? payingSaid : {}) });
   }
   // What waits for this person's own choice (plans/142, rule C): the top rows of "My requests" and "Requests for me".
   const choices = await choicesWaitingFor(user.id, now, askedKept);

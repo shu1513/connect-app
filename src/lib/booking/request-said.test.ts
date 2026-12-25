@@ -102,7 +102,7 @@ describe("the request's page, in English as before", () => {
   it("the heading, for each of the two", () => {
     expect(requestTitle(asked, "customer", "Maya")).toBe("Call request to Maya");
     expect(requestTitle(asked, "host", "Sam")).toBe("Request from Sam");
-    // A member's booking (plans/171, part 4: moved later).
+    // A member's booking (the area "member-time": plans/171, part 4, piece 4c).
     expect(requestTitle({ ...asked, source: "member" }, "customer", "Maya")).toBe("Your call with Maya");
     expect(requestTitle({ ...asked, source: "member" }, "host", "Sam")).toBe("Call with Sam");
   });
@@ -144,7 +144,7 @@ describe("the request's page, in English as before", () => {
     expect(host({ stage: "card" })).toBe("card");
   });
 
-  it("a member's booking says what it said (plans/171, part 4: moved later)", () => {
+  it("a member's booking says what it said (the area \"member-time\": plans/171, part 4, piece 4c)", () => {
     const member = { ...asked, source: "member" };
     expect(stageWords({ ...member, stage: "paying" }, "customer")).toBe("We are taking this month's payment. Your call is booked as soon as that is done.");
     expect(stageWords({ ...member, stage: "accepted" }, "customer")).toBe("Booked with your membership.");
