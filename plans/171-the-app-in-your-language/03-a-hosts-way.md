@@ -588,8 +588,10 @@ host: the Hosting page's photo, "Getting paid", fee and earnings parts on the we
 payouts and photo screens on the iPhone and on Android. "Collect earnings" was not pressed (it would
 ask Stripe).
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** (pull request 662, 94 files) had one point, taken: the account check script, as I had
+brought it up to date, expected the "Language" part of the account answer always, but the door sends it
+only while a language is open, so the script would have failed with every language closed (the founder's
+setting). Its list follows the switch now, and it passes both ways.
 
 ### Pieces 3r, 3s, 3t and 3u: her half of Home, the Home calendar, her people and notes, "Insights" and posts (one change, 25 December 2026)
 
@@ -675,11 +677,33 @@ sentences runs. On the private test database: `app-home-check`, `check-in-check`
 `app-posts-check`, `call-notes-check`, `follow-up-check`, `not-lately-check`, `not-lately-app-check`,
 `post-results-check`, `text-posts-check` pass. `app-people-check` passes but for two lines about emails
 to followers: the script and the test server read different settings for that switch, and this change
-does not touch that code. `dated-notes-check` passes but for the line that needs the test admin's second
+does not touch that code. `home-check` passes after the change named below. `dated-notes-check` passes but for the line that needs the test admin's second
 login step. `missed-calls-check` did not run (it needs memberships switched on and changes no switch
 itself). Looked at with the test server's marks, as a German host: Home, the people list, "My
 followers" and "Insights" on the website; Home, the people list and "Insights" on the iPhone and on
 Android.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit could not read this change** (pull request 661): 176 files, and its limit is 100 files for a
+pull request since the repository's CodeRabbit subscription was cancelled. The change cannot be cut into
+halves that work alone, so it was read a second time by us instead: two helpers on my own model (Fable 5.2,
+high) read every changed file but the tests, one the Home and calendar half, one the people, notes,
+"Insights" and posts half. Neither found a fault in what a person reads or in what the server does: every
+moved sentence equal to before but the two wanted changes, refusals caught where they were, nothing new
+written, nothing of a host on a customer's page, old and new app copies each taking the other's answers.
+
+Taken from that read:
+
+- `home-check` failed three lines that look for bare words on a customer's Home ("My member", "calls
+  before", "earned"). Every page now carries the empty sentences of the calendar and of the lines about a
+  customer for the browser; no customer's page holds the data. The script looks for the data now (how many
+  calls, an ID confirmed, an amount earned) and passes.
+
+Not taken, and why:
+
+- A new app with a server from before shows "$5.00" alone for a fully charged call ("You earned" is the
+  server's sentence): the apps are in no store and are built with the server they talk to.
+- A few short words stand in two groups ("Remove", "Day", "Save", "Name" in `reminders`; "Show more",
+  "Invited", "Member", "Keep it", "More"): single words were double between groups before, and the groups
+  are read in different places.
+- A stand-in name ("this customer") or a length could be translated inside a sentence that still waits,
+  if one group were translated without the other: a round translates all groups together.

@@ -73,6 +73,12 @@ const unescape = (text: string) => text.replace(/&amp;/g, "&").replace(/&quot;/g
 /** What a person reads on a page: the text, without the markup. */
 const words = (html: string) => unescape(html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 const count = (text: string, piece: string) => text.split(piece).length - 1;
+// Since plans/171 (pieces 3o, 3s, 3t) every page carries the empty SENTENCES of the calendar and of the lines about
+// a customer, for the parts that run in the browser: "My member", "{count} calls before…", "You earned {amount}".
+// A sentence is nobody's data. What a customer's page must not hold is the data: how many calls, whether an ID is
+// confirmed, an amount earned. These two look for that, in the whole reply.
+const aboutHanded = (text: string) => /callsBefore\\?":\s*\d/.test(text) || /idConfirmed\\?":\s*(true|false)/.test(text);
+const earnedHanded = (text: string) => /earned\\?":\s*\{/.test(text) || /\$[\d,.]+(<\/b>)? earned/.test(text) || /earned \$\d/.test(text);
 /** The page without its scripts: the data the browser part is given is in there a second time. */
 const markup = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ");
 
@@ -590,12 +596,12 @@ async function main() {
       const herPageForGuest = await page(`/h/${bri.handle}`);
       check("someone not signed in sees her page without any of it", herPageForGuest.status === 200 && herPageForGuest.html.includes("data-host-heading") && !herPageForGuest.html.includes("data-we-talked"), String(herPageForGuest.status));
       const his = await page("/", regular.jar);
-      check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("My member") && !his.text.includes("calls before") : false);
+      check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !words(his.text).includes("My member") && !/\d calls? before/.test(his.text) : false);
       check("and no shortcuts and no slide for someone who only books calls, who is greeted in the top bar all the same", !his.html.includes("data-host-shortcuts") && !his.html.includes("data-site-now") && his.html.includes('class="warm-hello"'));
       // What a page hands to the parts that run in the browser travels inside the page itself. So the whole reply is
       // searched, not only what is drawn. The minute's refresh is made by the same code with the same data, but it is
       // not fetched here: that, and a note staying open over it, is tried in a real browser.
-      check("nor in what the first page hands to the parts that run in the browser; the host's page does hold it there", !his.text.includes("callsBefore") && !his.text.includes("idConfirmed") && hers.text.includes("callsBefore") && hers.text.includes(noteText));
+      check("nor in what the first page hands to the parts that run in the browser; the host's page does hold it there", !aboutHanded(his.text) && aboutHanded(hers.text) && hers.text.includes(noteText));
       const sellers = await signUp("sellerlogin");
       const sellersCall = await call({ hostId: sellers.id, customerId: regular.id, startsInMinutes: 600 });
       await requestOf(sellersCall);
@@ -993,7 +999,7 @@ async function main() {
       check("the person who asked is handed an empty list of times", hisHanded !== null && hisHanded.asks.length === 0, JSON.stringify(hisHanded?.asks ?? "nothing handed over"));
       check("and their own two requests, which the host who was asked is not handed", hisHanded?.own.length === 2 && hersHanded?.own.length === 0, JSON.stringify(hisHanded?.own ?? "nothing handed over").slice(0, 200));
       check("and each of their calls, finished or coming, without what it earned, whether its money is open, or anything a host is told about a customer", theirCalls.every((one) => one !== undefined && one.hosting === false && !("earned" in one) && !("moneyOpen" in one) && !("about" in one)), JSON.stringify(theirCalls.map((one) => (one ? Object.keys(one).sort().join() : "missing"))).slice(0, 300));
-      check("the customer of those calls is handed the same calls, and nothing a host earned", [paid, halfBack, held, coming].every((c) => his.text.includes(c.id)) && !his.text.includes(earnedPaid) && !his.text.includes(earnedHalf) && !his.text.includes("earned") && !his.text.includes(`Calendar words ${RUN}`));
+      check("the customer of those calls is handed the same calls, and nothing a host earned", [paid, halfBack, held, coming].every((c) => his.text.includes(c.id)) && !his.text.includes(earnedPaid) && !his.text.includes(earnedHalf) && !earnedHanded(his.text) && !his.text.includes(`Calendar words ${RUN}`));
       check("and never the call their host booked with someone else", !his.text.includes(sheBooked.id));
       const nobody = await page("/", outsider.jar);
       // (They asked her for a call themselves, so they have a calendar now: with that one request of their own, and no call.)
