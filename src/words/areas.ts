@@ -189,6 +189,9 @@ import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email
 import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
 import { BOOKING_EMAIL, BOOKING_EMAIL_TERMS } from "@/lib/booking/email-words";
 import { CONTRIBUTION_EMAIL, CONTRIBUTION_EMAIL_TERMS } from "@/lib/contributions/contribution-email-words";
+import { FOLLOW_EMAIL } from "@/lib/follows/email-words";
+import { WAIT_EMAIL, WAIT_EMAIL_TERMS } from "@/lib/waits/email-words";
+import { QUIET_HOST_EMAIL, QUIET_HOST_EMAIL_TERMS } from "@/lib/profiles/quiet-host-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -619,6 +622,16 @@ export const AREAS = {
   "contribution-email": CONTRIBUTION_EMAIL,
   /** What those emails tell a person about their money and their rights (piece 5i): what is held, taken, charged, paid back or owed, and when; until when a payment can be cancelled and how a contribution is stopped; what a contribution or a tip is and does not buy; what a pause or an end does to money. An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the website's server and the helper say it, like "contribution-email". */
   "contribution-email-terms": CONTRIBUTION_EMAIL_TERMS,
+  /** The two emails to a follower (part 5, piece 5k): "Anna is available now" and "Anna wrote in her diary", written in the follower's language. Their greeting and last lines are the frame's. Switched off while there is no postal address. The second names a project's diary: only the server's emails say it, never the phone apps or their door. */
+  "follow-email": FOLLOW_EMAIL,
+  /** "Maya has a time open" (piece 5k): the message from the app to someone who pressed "Notify me", and its email, written in that person's language and kept as written. The email is not sent while there is no postal address. Only the server says it. */
+  "wait-email": WAIT_EMAIL,
+  /** The line of that email that says how to stop being told about this host (piece 5k): what the law asks for in an email that offers something for sale. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "wait-email-terms": WAIT_EMAIL_TERMS,
+  /** The one email to a host who has gone quiet (piece 5k): "Your page is still here", written in her language. Not written while there is no postal address. Only the server says it. */
+  "quiet-host-email": QUIET_HOST_EMAIL,
+  /** The last line of that email (piece 5k): that it is an advertisement, and how to stop such emails, as United States law asks. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "quiet-host-email-terms": QUIET_HOST_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

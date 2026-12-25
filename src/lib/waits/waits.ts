@@ -7,6 +7,8 @@
  * - The helper looks every five minutes (`runWaitRound`). What is news is decided by rules.ts.
  * - He is told three ways in one database step: a message from the app with its email (`tell`), and a
  *   notification on his phones. The email waits for a postal address (rules.ts, `waitEmailsAddress`).
+ *   The message and its email are written in HIS language, read with his own row (plans/171, part 5): the
+ *   sentences are the areas "wait-email" and "wait-email-terms" (email-words.ts).
  * - Nothing is kept for him, and nothing here ever says who else waits or who got a time.
  * - The same hours also tell him when she is "Available now" inside them
  *   (plans/160-available-now-in-my-hours.md): a row on his home page and a notification on his phones, and
@@ -21,12 +23,15 @@ import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { LIMITS, takenUntil } from "@/lib/booking/rules";
 import { isCalendarZone, openStarts, type Interval } from "@/lib/booking/slots";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { WAIT_HOURS } from "@/lib/home/wait-hours";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
 import { appUrl, tell } from "@/lib/messages/messages";
 import { queueConnectWrote, queueNotice } from "@/lib/notifications/phone-notices";
 import { isUnsubscribeToken, unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
 import { whyOwes } from "@/lib/payments/owing";
+import { receiverLanguages, type ReceiverLanguages } from "@/lib/receiver-language";
 import { hostForMemberByHandle } from "@/lib/membership/access";
 import { tidyHandle } from "@/lib/profiles/handles";
 import { publicProfile } from "@/lib/profiles/profiles";
@@ -36,6 +41,7 @@ import { switches } from "@/lib/safety/switches";
 import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, NO_ADDRESS_YET, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage } from "./rules";
 import { Refusal } from "@/lib/home/refusal";
 import { WAIT_REFUSALS } from "./refusal-words";
+import { words } from "@/words/areas";
 
 const MINUTE = 60_000;
 const waits = schema.timeWaits;
@@ -240,10 +246,13 @@ function stopAddresses(token: string, handle: string): { page: string; oneClick:
   return { page: `${appUrl()}/unsubscribe?${query}`, oneClick: `${appUrl()}/api/unsubscribe?${query}` };
 }
 
-/** One look for one waiting person, and the message if there is news. Returns whether he was told. */
-async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boolean> {
+/**
+ * One look for one waiting person, and the message if there is news. Returns whether he was told.
+ * `languages`: the round's look-up of the languages people are written to in.
+ */
+async function lookFor(wait: TimeWait, host: HostLook, now: Date, languages: ReceiverLanguages): Promise<boolean> {
   const [person] = await db
-    .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt })
+    .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language })
     .from(schema.user)
     .where(eq(schema.user.id, wait.customerId));
   // A closed account waits for nothing (closing removes the row; this is the second look).
@@ -258,6 +267,8 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
   const looked = lookAt({ matching: open.map((time) => time.start), known: wait.knownStarts, lookedUntil: wait.lookedUntil.getTime(), calendarEnd: end, lengthMs: wait.lengthMinutes * MINUTE, toldAt: wait.toldAt?.getTime() ?? null, now: now.getTime() });
   const [profile] = looked.tell ? await db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, wait.hostId)) : [];
   const token = looked.tell ? await unsubscribeTokenFor(wait.customerId) : "";
+  // The message is for him: written in his language, asked before the step that writes it is opened.
+  const language = looked.tell ? await languages.of(person) : ENGLISH;
   return db.transaction(async (tx) => {
     // His account's line first, then his wait: the order in which saving and deleting an account take the two.
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, wait.customerId)).for("key share");
@@ -274,7 +285,8 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
     const named = looked.news.slice(0, WAIT.namedTimes);
     const membersOnly = named.some((start) => open.find((time) => time.start === start)?.membersOnly);
     const key = waitKey(wait.id, now, membersOnly);
-    const words = waitMessage(profile.displayName, looked.news, wait.timeZone);
+    const said = words(language, "wait-email");
+    const message = waitMessage(profile.displayName, looked.news, wait.timeZone, { words: said, language });
     const stop = stopAddresses(token, profile.handle);
     const address = waitEmailsAddress();
     // No longer worth sending once the first time it names has begun.
@@ -282,15 +294,17 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
     const told = await tell(tx, {
       to: { id: person.id, email: person.email },
       key,
-      subject: words.subject,
-      text: words.text,
+      subject: message.subject,
+      text: message.text,
       path: `/h/${profile.handle}`,
       emailExpiresAt: worthUntil,
-      emailLinkWords: `See ${profile.displayName}'s calendar`,
-      emailEnd: `Stop telling me about ${profile.displayName}:\n${stop.page}${address ? `\n\n${APP_NAME} · ${address}` : ""}`,
+      emailLinkWords: say(said.seeCalendar, { host: profile.displayName }, language),
+      // The line with the postal address is written unchanged in every language: the look before sending reads it (`waitEmailProblem`).
+      emailEnd: `${say(words(language, "wait-email-terms").stop, { host: profile.displayName }, language)}\n${stop.page}${address ? `\n\n${APP_NAME} · ${address}` : ""}`,
       emailHeaders: { "List-Unsubscribe": `<${stop.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       // While there is no postal address no email is written at all: nothing that an older helper could send.
       noEmail: !address,
+      language,
     });
     if (told) await queueConnectWrote(tx, { to: person.id, key, cause: "time_opened", aboutId: wait.id, expiresAt: worthUntil });
     await tx
@@ -309,6 +323,8 @@ export async function runWaitRound(now: Date, only?: { hostIds: string[] }): Pro
   const all = await switches();
   if (all.timeWaitsOff || all.requestsOff) return 0;
   const hosts = (await db.selectDistinct({ hostId: waits.hostId }).from(waits)).map((row) => row.hostId).filter((hostId) => !only || only.hostIds.includes(hostId));
+  // One look-up of the languages for the whole round: the founder's list of open languages is read at most once.
+  const languages = receiverLanguages();
   let told = 0;
   for (const hostId of hosts) {
     try {
@@ -318,7 +334,7 @@ export async function runWaitRound(now: Date, only?: { hostIds: string[] }): Pro
       const host = await hostLookOf(hostId, now);
       for (const wait of waiting) {
         try {
-          if (await lookFor(wait, host, now)) told++;
+          if (await lookFor(wait, host, now, languages)) told++;
         } catch (error) {
           console.error(`[time waits] the look for one waiting person failed (${error instanceof Error ? error.name : "unknown error"}); will retry`);
         }

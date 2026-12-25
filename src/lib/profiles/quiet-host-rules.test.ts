@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EMAIL_FRAME, emailFrameIn } from "@/lib/email-frame-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { translated } from "@/lib/home/translated";
+import { QUIET_HOST_EMAIL, QUIET_HOST_EMAIL_TERMS } from "./quiet-host-email-words";
 import { type QuietHost, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostAddressLine, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
 
 const DAY = 24 * 3_600_000;
@@ -59,6 +62,37 @@ describe("the email to a host who has gone quiet (plans/170)", () => {
     expect(words.text).not.toContain(`\n${quietHostAddressLine("Main Street, Springfield")}\n`);
     // No sum of money is promised.
     expect(words.text).not.toMatch(/\$|earn|income/i);
+  });
+
+  it("naming English is the same as naming nothing", () => {
+    const facts = { name: "Maya Lopez", link: "https://example.test/host", address: "1 Main Street, Springfield", stopUrl: "https://example.test/unsubscribe?token=t&what=marketing" };
+    expect(quietHostWords(facts, { frame: emailFrameIn(EMAIL_FRAME, "en"), words: QUIET_HOST_EMAIL, terms: QUIET_HOST_EMAIL_TERMS, language: "en" })).toEqual(quietHostWords(facts));
+  });
+
+  describe("for a German host (made-up translations, sentences and blanks in another order)", () => {
+    const facts = { name: "Maya Lopez", link: "https://example.test/host", address: "1 Main Street, Springfield", stopUrl: "https://example.test/unsubscribe?token=t&what=marketing" };
+    const frame = emailFrameIn(translated(EMAIL_FRAME, { hi: [EMAIL_FRAME.hi, "Hallo {name},"] }), "de");
+    const german = translated(QUIET_HOST_EMAIL, {
+      subject: [QUIET_HOST_EMAIL.subject, "Deine Seite ist noch da"],
+      invite: [QUIET_HOST_EMAIL.invite, "Öffne ein paar Stunden unter {link}\nDeine Follower würden gern mit dir sprechen."],
+    });
+    const terms = translated(QUIET_HOST_EMAIL_TERMS, { advertisement: [QUIET_HOST_EMAIL_TERMS.advertisement, "Werbung. {url} beendet solche E-Mails."] });
+
+    it("every sentence is the German one, and the address line is written exactly as in English", () => {
+      const words = quietHostWords(facts, { frame, words: german, terms, language: "de" });
+      expect(words.subject).toBe("Deine Seite ist noch da");
+      expect(words.text).toBe(
+        ["Hallo Maya Lopez,", "", "Öffne ein paar Stunden unter https://example.test/host", "Deine Follower würden gern mit dir sprechen.", "", "—", `${APP_NAME} · 1 Main Street, Springfield`, "Werbung. https://example.test/unsubscribe?token=t&what=marketing beendet solche E-Mails."].join("\n"),
+      );
+      // What the last look before sending asks for: the whole line, on a line of its own.
+      expect(words.text).toContain(`\n${quietHostAddressLine("1 Main Street, Springfield")}\n`);
+      expect(words.text).not.toMatch(/Advertisement|Your followers|Hi Maya/);
+    });
+
+    it("the lawyer's line can wait for its translation while the rest is German", () => {
+      const words = quietHostWords(facts, { frame, words: german, terms: translated(QUIET_HOST_EMAIL_TERMS, {}), language: "de" });
+      expect(words.text.split("\n").slice(-2)).toEqual([`${APP_NAME} · 1 Main Street, Springfield`, "Advertisement. To stop emails like this: https://example.test/unsubscribe?token=t&what=marketing"]);
+    });
   });
 
   describe("the switch", () => {

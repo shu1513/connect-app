@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Nothing is read from the database here: the file the moment writer builds on (`whenFor`'s) opens it.
+vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+
+import { translated } from "@/lib/home/translated";
+import { momentWritten } from "@/lib/moment-written";
 import { blockPulled, blocksOf, blockTimes, countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, sameMarks, WAIT_WORDS, weekdaysFrom, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch } from "@/lib/home/wait-hours";
+import { WAIT_EMAIL } from "./email-words";
 import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
 
 const HOUR = 3_600_000;
@@ -298,6 +305,80 @@ describe("the message", () => {
     const many = waitMessage("Maya", [wed, wed + HOUR, wed + 2 * HOUR, wed + 3 * HOUR, wed + 4 * HOUR], LA);
     expect(many.text.endsWith("\nand 2 more")).toBe(true);
     expect(many.text.split("\n")).toHaveLength(6);
+  });
+
+  it("a count is written as it always was: no comma in a thousand, and \"1 more\" like \"2 more\"", () => {
+    const starts = (count: number) => Array.from({ length: count }, (_, place) => wed + place * HOUR);
+    expect(waitMessage("Maya", starts(2688), LA).subject).toBe("Maya has 2688 times open");
+    expect(waitMessage("Maya", starts(2688), LA).text.endsWith("\nand 2685 more")).toBe(true);
+    expect(waitMessage("Maya", starts(4), LA).text.endsWith("\nand 1 more")).toBe(true);
+    // Three are written out, so exactly three have no last line.
+    expect(waitMessage("Maya", starts(3), LA).text.split("\n")).toHaveLength(5);
+    // A name is put in as it is, whatever it holds.
+    expect(waitMessage("{host} & Co", [wed], LA).subject).toBe("{host} & Co has a time open: Wed, Jan 6, 2:00 PM PST");
+  });
+
+  it("an English time is to the letter the fixed American form it was written in before there were languages", () => {
+    /** What `timeLine` wrote until plans/171, part 5. */
+    const before = (start: number, timeZone: string) => new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(start));
+    const moments = ["2026-12-01T07:15:00Z", "2026-07-04T16:00:00Z", "2026-03-08T07:30:00Z", "2026-11-01T06:00:00Z", "2026-12-31T23:59:00Z", "2028-02-29T12:00:00Z"].map((at) => Date.parse(at));
+    let compared = 0;
+    for (const timeZone of [LA, "America/New_York", "America/Sao_Paulo", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Tokyo", "Pacific/Auckland", "UTC"]) {
+      for (const moment of moments) {
+        const message = waitMessage("Maya", [moment], timeZone);
+        expect(message.subject, `${timeZone} ${moment}`).toBe(`Maya has a time open: ${before(moment, timeZone)}`);
+        expect(message.text).toBe(`Maya has a time open:\n\n${before(moment, timeZone)}`);
+        compared++;
+      }
+    }
+    expect(compared).toBe(60);
+  });
+
+  it("naming English is the same as naming nothing", () => {
+    for (const news of [[wed], [thu, wed], [wed, wed + HOUR, wed + 2 * HOUR, wed + 3 * HOUR]]) expect(waitMessage("Maya", news, LA, { words: WAIT_EMAIL, language: "en" })).toEqual(waitMessage("Maya", news, LA));
+  });
+
+  describe("for a German receiver (made-up translations, blanks in another order)", () => {
+    const BERLIN = "Europe/Berlin";
+    const GERMAN = translated(WAIT_EMAIL, {
+      subjectOne: [WAIT_EMAIL.subjectOne, "{time}: frei bei {host}"],
+      subjectMany: [WAIT_EMAIL.subjectMany, "{count, plural, one {{count} freier Termin} other {{count} freie Termine}} bei {host}"],
+      one: [WAIT_EMAIL.one, "Bei {host} ist ein Termin frei:"],
+      many: [WAIT_EMAIL.many, "Bei {host} sind Termine frei:"],
+      more: [WAIT_EMAIL.more, "{more, plural, one {und {more} weiterer} other {und {more} weitere}}"],
+    });
+    const german = (moment: number) => momentWritten({ timeZone: BERLIN }, "de", new Date(moment), { day: "short" });
+
+    it("one time: the German sentences, and the time in German on the clock his marks are in", () => {
+      const message = waitMessage("Maya", [wed], BERLIN, { words: GERMAN, language: "de" });
+      expect(german(wed)).toContain("Mi., 6. Jan.");
+      expect(german(wed)).toContain("23:00");
+      expect(message.subject).toBe(`${german(wed)}: frei bei Maya`);
+      expect(message.text).toBe(`Bei Maya ist ein Termin frei:\n\n${german(wed)}`);
+      expect(`${message.subject}${message.text}`).not.toMatch(/Wed|PM|PST|open/);
+    });
+
+    it("several: counted by the German forms, the earliest first", () => {
+      const message = waitMessage("Maya", [thu, wed], BERLIN, { words: GERMAN, language: "de" });
+      expect(message.subject).toBe("2 freie Termine bei Maya");
+      expect(message.text).toBe(`Bei Maya sind Termine frei:\n\n${german(wed)}\n${german(thu)}`);
+      const four = waitMessage("Maya", [wed, wed + HOUR, wed + 2 * HOUR, wed + 3 * HOUR], BERLIN, { words: GERMAN, language: "de" });
+      expect(four.text.endsWith("\nund 1 weiterer")).toBe(true);
+      const five = waitMessage("Maya", [wed, wed + HOUR, wed + 2 * HOUR, wed + 3 * HOUR, wed + 4 * HOUR], BERLIN, { words: GERMAN, language: "de" });
+      expect(five.text.endsWith("\nund 2 weitere")).toBe(true);
+      expect(five.text.split("\n")).toHaveLength(6);
+    });
+
+    it("a time follows the sentence it stands in or under: English while that one still waits for its translation", () => {
+      // Only the heading over several times is translated so far.
+      const some = translated(WAIT_EMAIL, { many: [WAIT_EMAIL.many, "Bei {host} sind Termine frei:"] });
+      const one = waitMessage("Maya", [wed], BERLIN, { words: some, language: "de" });
+      expect(one.subject).toBe("Maya has a time open: Wed, Jan 6, 11:00 PM GMT+1");
+      expect(one.text).toBe("Maya has a time open:\n\nWed, Jan 6, 11:00 PM GMT+1");
+      const two = waitMessage("Maya", [wed, thu], BERLIN, { words: some, language: "de" });
+      expect(two.subject).toBe("Maya has 2 times open");
+      expect(two.text).toBe(`Bei Maya sind Termine frei:\n\n${german(wed)}\n${german(thu)}`);
+    });
   });
 
   it("has a key that names the wait and the moment", () => {
