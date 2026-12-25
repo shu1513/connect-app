@@ -14,7 +14,6 @@ import type { PartCall } from "@/lib/membership/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerOf, openTimes, tooSoonToAsk, type Offer } from "./bookings";
 import { proposalToChoose, proposedStartOffered } from "./proposals";
-import { whenFor } from "./emails";
 import { answerDeadline, payByAtAsking } from "./rules";
 
 export type BookPage =
@@ -47,8 +46,8 @@ export type BookPage =
       payBy: ReturnType<typeof payByAtAsking>;
       /** The host's time for free cancelling has passed already for this start (rule 4): the page says what that means. */
       cancelPassed: boolean;
-      /** The start, written in the host's own time zone. */
-      hostZoneTime: string;
+      /** The host's own time zone: the start is written for it too, in the reader's language. */
+      hostZone: string | null;
       /** The person asking is a host too: the call takes time out of their own calendar. */
       hostToo: boolean;
       /** The person has asked for a call before (any request of theirs made with the request box): the money line is then under "Full details" (`pointsInView`). */
@@ -133,7 +132,7 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     answerBy: answerDeadline({ startsAt, requestedAt: now }),
     payBy: payByAtAsking({ startsAt, now }),
     cancelPassed: paid && startsAt.getTime() - offer.freeCancelMinutes * 60_000 <= now.getTime(),
-    hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
+    hostZone: offer.timeZone,
     hostToo: await isHostToo(person.id),
     askedBefore: await hasAskedBefore(person.id),
     keptTimeId: kept?.id ?? null,

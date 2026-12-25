@@ -42,7 +42,8 @@ export async function connectMessagesFor(person: { id: string }, language: Langu
     list: messages.map((message) => {
       const to = wayFor(message.path, message.key);
       const note = notes.get(message.id);
-      // plans/171, part 5. (The subject and the words of a message from the app: as they were written when it was sent.
+      // (The subject and the words of a message from the app: as they were written when it was sent, in the language of
+      // that moment: plans/171, part 5, written once and kept as written.
       // Only what the app put in place of a removed message is looked up, and said in the asker's language.)
       return { id: message.id, subject: storedSaid(said, message.subject), words: storedSaid(said, message.body), at: message.createdAt.toISOString(), new: message.readAt ? null : said.isNew, open: to ? { label: words(language, "home").open, to } : null, ...(note ? { note: appHostNote(note, language) } : {}) };
     }),

@@ -26,7 +26,6 @@ import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
 import { bookSaid } from "@/lib/booking/book-said";
 import { confirmIdWordsSaid, tooSoonSaid } from "@/lib/booking/book-words";
-import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -41,6 +40,7 @@ import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { payBackState, type MemberSaid } from "@/lib/membership/member-words";
 import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
+import { momentInSentence } from "@/lib/moment-written";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { words } from "@/words/areas";
@@ -438,8 +438,8 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
     startsAt: startsAt.toISOString(),
     minutes,
     membersOnly: page.membersOnly ? member.membersOnly : null,
-    // (The moment in her own time zone is written where the emails write it: English until plans/171, part 5.)
-    hostTime: say(book.hostTime, { host: inside(book.hostTime, BOOKING_WORDS.hostTime), when: whenFor({ timeZone: view.offer.timeZone }, startsAt) }, language),
+    // (The moment in her own time zone is written in the language of its sentence, as an email writes one: plans/171, part 5.)
+    hostTime: say(book.hostTime, { host: inside(book.hostTime, BOOKING_WORDS.hostTime), when: momentInSentence({ timeZone: view.offer.timeZone }, startsAt, book.hostTime, BOOKING_WORDS.hostTime, language) }, language),
     paid: { label: member.paidLabel, words: member.paid(minutes, page.cents, view.freeCents) },
     pointsTitle: member.pointsTitle,
     seller: await sellerLine(host.userId, name, said),
