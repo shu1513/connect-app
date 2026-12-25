@@ -349,8 +349,7 @@ sentences runs. On the private test database: `app-hosting-check`, `agreements-c
 with the test server's marks, as a German host: the whole Hosting page on the website; the Hosting screen,
 the profile screen and the accounts screen on the iPhone and on Android.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** read the whole change (after its hourly limit had passed) and had no point.
 
 ### Pieces 3l, 3m and 3n: "Available hours" (one change, 24 December 2026)
 
@@ -436,5 +435,7 @@ sentences runs. On the private test database: `app-calendar-check`, `hours-set-c
 the test server's marks, as a German host: the whole "Available hours" page on the website, and the
 screen on the iPhone and on Android.
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** read the whole change (after its hourly limit had passed) and had one point, taken: a
+block's label "9:00 AM – 12:00 PM" has no word in it, so a translation can be the same letters as the
+English, and its hours would then have stayed English; a label drawn alone now follows the reader at
+once, and a date line's day follows the language its stretches are written in.
