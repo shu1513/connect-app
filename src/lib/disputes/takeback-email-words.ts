@@ -59,12 +59,6 @@ export const TAKEBACK_EMAIL = {
   leftoverTaken: "{app} had taken {amount} back from you for <what></what>, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.",
   leftoverPaid: "You had paid {amount} back to {app} for <what></what>, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.",
 
-  /**
-   * The amount where it was taken in her own money (a payment made in her own name): "$12.38 (about €11.20)". It
-   * stands in the `{amount}` of the other sentences. `{own}`: the amount in her money, written out.
-   */
-  amountInOwn: "{amount} (about {own})",
-
   // Her objection, and the answer to it.
   objected: "You told us that taking {amount} back for <what></what> is wrong. A person at {app} will read what you wrote and answer you.",
   /** The answer itself follows on lines of its own, as a person at the app typed it. */
@@ -175,6 +169,13 @@ export const TAKEBACK_EMAIL_TERMS = {
   countedNothingMore: "Nothing more is owed for it. If this is not right, write to us at {supportEmail}.",
   /** The refund her take-back came from failed, and she had paid nothing for it. */
   shareWholeAgain: "So your share of that payment is whole again, and the {amount} we had written that you owe is not owed. Nothing is taken for it.",
+
+  /**
+   * The amount where it was taken in her own money (a payment made in her own name): "$12.38 (about €11.20)". It
+   * stands in the `{amount}` of the other sentences. `{own}`: the amount in her money, written out. Here, with the
+   * sentences it mostly stands in: held back with them, it stays English inside them.
+   */
+  amountInOwn: "{amount} (about {own})",
 
   // What says whose money it is, and that what she owed is settled (moved here from "takeback-email" after Astra's
   // read: they state a right to money, like the sentences around them).

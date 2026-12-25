@@ -868,7 +868,7 @@ describe("the two areas of these messages", () => {
     expect(AREAS["takeback-email"]).toBe(TAKEBACK_EMAIL);
     expect(AREAS["takeback-email-terms"]).toBe(TAKEBACK_EMAIL_TERMS);
     expect(words("en", "takeback-email")).toEqual(TAKEBACK_EMAIL);
-    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([19, 53]);
+    expect([sentencesOf(TAKEBACK_EMAIL).length, sentencesOf(TAKEBACK_EMAIL_TERMS).length]).toEqual([18, 54]);
     // No plural and no mark but the two a message fills.
     for (const area of mine) for (const { english, name } of sentencesOf(AREAS[area])) {
       expect(english, name).not.toContain("plural");

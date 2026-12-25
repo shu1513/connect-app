@@ -246,7 +246,7 @@ export function hostTakebackWords(told: TakebackTold) {
    * Her facts with the amount as she reads it: "$12.38 (about €11.20)" where it was taken in her own money, the
    * dollars alone otherwise. Asked once, by the step that writes a message, before her words fill it in.
    */
-  const withOwn = (facts: HostDebtFacts): HostDebtFacts => (facts.own ? { ...facts, amount: line(word((words) => words.amountInOwn), { amount: facts.amount, own: facts.own }), own: null } : facts);
+  const withOwn = (facts: HostDebtFacts): HostDebtFacts => (facts.own ? { ...facts, amount: line(term((terms) => terms.amountInOwn), { amount: facts.amount, own: facts.own }), own: null } : facts);
 
   return {
     language,

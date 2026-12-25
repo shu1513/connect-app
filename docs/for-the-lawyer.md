@@ -7551,8 +7551,7 @@ nobody but the founder can see any of it):**
   it was translated from? (b) must such a notice also carry the English, or a line that
   says the English version governs? (c) is it enough that the record keeps the words as
   sent, in the language sent? Each group below ends in "-terms". The app writes
-  to a person in their language only once the emails' greeting and footer are translated
-  into it, so as long as these questions are open a round of translating leaves the
+  to a person in their language only once the emails' greeting is translated into it, so as long as these questions are open a round of translating leaves the
   emails out, and every email, message, notification and calendar entry stays English as
   a whole (no email that is half translated).
 - 63. Emails about bookings (piece 5b), group `booking-email-terms` (31 sentences,
@@ -7584,8 +7583,8 @@ nobody but the founder can see any of it):**
   choose and what happens without a choice, what is held, what the bank decides, and the
   take-back after a message and 14 days; for the customer, what they cannot start while
   the dispute is open, that a membership ends, and what each ending means. And about
-  money owed and taken back (piece 5g), group `takeback-email-terms` (53 sentences,
-  `src/lib/disputes/takeback-email-words.ts`, lines 94 to 202): what is owed or taken,
+  money owed and taken back (piece 5g), group `takeback-email-terms` (54 sentences,
+  `src/lib/disputes/takeback-email-words.ts`, lines 88 to 203): what is owed or taken,
   how the amount is worked out, from when it is taken (14 days, 3 days), her way to
   object and that an email alone stops nothing, what is no longer owed, what is settled,
   money that is hers again ("That money is yours."), and a lowered amount. These are the notices the 14 days run from: question (a) matters most here.
@@ -7615,7 +7614,7 @@ nobody but the founder can see any of it):**
   removed. A reason the founder typed is written as typed; a rule's title is written in
   the receiver's language beside English rules (as point 61). One gap, left as it is: a
   person whose deleting takes more than one round has their language removed first, so
-  the last email ("your account is deleted") can be English for someone who read
+  the last email ("Your details have been removed from …") can be English for someone who read
   everything else in their language. Is that acceptable?
 - 70. The emails that are switched off (piece 5k): to followers, "Notify me" and a quiet
   host. They stay off until there is a postal address. Their wording that United States

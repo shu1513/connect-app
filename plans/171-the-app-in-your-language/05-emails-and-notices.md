@@ -103,10 +103,10 @@ read in its place at its limit), merge when green. Pull requests stay under 100 
 notifications (`phone-notice` 19 on the server, `phone-notice-app` 7 in the apps), calendar entries
 (`calendar-entry` 2), the sentence a host shares with her link (`share` 1), and for each feature a group of
 its own with a "-terms" group beside it: bookings (61 + 31), kept, proposed and moved times (21 + 8),
-memberships (59 + 112), refunds (16 + 24), bank disputes (32 + 27), money owed and taken back (19 + 53),
+memberships (59 + 112), refunds (16 + 24), bank disputes (32 + 27), money owed and taken back (18 + 54),
 money to a host (20 + 37), contributions and tips (48 + 52, website only), safety and pauses (5 + 51),
 profile decisions and deleting (12 + 23), and the three emails that are switched off (follow 7, "Notify
-me" 6 + 1, a quiet host 2 + 1). 420 of the 767 are in "-terms" groups. No translation file was touched.
+me" 6 + 1, a quiet host 2 + 1). 421 of the 767 are in "-terms" groups. No translation file was touched.
 
 **How it is decided what language a person is written to in** (`src/lib/receiver-language.ts`):
 
