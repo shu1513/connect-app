@@ -135,6 +135,34 @@ where it stood already.
 
 **For the lawyer:** point 45 of section 116 (the camera's picture in the connection check).
 
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026).** No change to English wording, to payment
+decisions, to stored reasons or to who can see a private error. All eight kinds of error with their
+subclasses keep their text, name and catches; no place that catches refusals in general now shows a
+founder-only message. Every changed comparison decides as before, also for bookings ended before this
+change. The 50 swaps of the connection line in 29 app files keep the English and none runs before the
+language is known. The connection check's wording matches in all 25 languages; its door keeps its
+statuses and codes.
+
+Taken:
+
+- Five of the six app screens with "Not found" still wrote the heading and "Back" themselves: they draw
+  the shared piece now, each with its own line (still English until its piece). The sixth, a
+  membership's screen, is being moved by piece 4b.
+- A time zone's name could be German inside a waiting English line ("Time zone: Westeuropa…"), on the
+  website's and the apps' lists of open times: the name follows its line (part 2's code, fixed in the
+  same go).
+- The field for a day or a time wrote its value by a line that has no word of its own ("{label}:
+  {value}"), which can never be told from a waiting one: the value is drawn as a thing that stands
+  alone, the reader's way at once.
+- The lawyer point: written (it was added after the commits Astra read).
+
+Not taken, and why:
+
+- "Change: {label}" for a screen reader can hold a translated label inside a waiting sentence, if one
+  group were translated without the other: a round translates all groups together.
+- A refusal written out whole as data would now show its sentence and values beside its text: Astra
+  found no place that does, and neither did I.
+
 **Checked.** Website tests 3,820, app tests 660, types and lint clean on both, the count of waiting
 sentences runs (125 groups before the connection check's three). On the private test database:
 `connection-check` and `app-connection-check` pass. Looked at with the test server's marks: the

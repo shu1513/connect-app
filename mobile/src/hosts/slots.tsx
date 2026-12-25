@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { zoneLineSaid } from "../../../src/lib/home/open-times-words";
+import { zoneLineNamed } from "../../../src/lib/home/open-times-words";
 import { zoneName } from "../../../src/lib/home/zone-list";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dayName, phoneZone, timeOnly } from "@/lib/home-rules";
@@ -36,7 +36,7 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
   const isMarked = new Set(marked ?? []);
   return (
     <View style={styles.all}>
-      <Text style={[styles.small, { color: colors.soft }]}>{zoneLineSaid(times, zoneName(zoneWords, zone, zone), isMarked.size > 0 && markedLabel ? markedLabel : null, language)}</Text>
+      <Text style={[styles.small, { color: colors.soft }]}>{zoneLineNamed(times, zoneWords, zone, zone, isMarked.size > 0 && markedLabel ? markedLabel : null, language)}</Text>
       {days.slice(0, daysShown).map(({ day, starts: times }) => {
         // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
         const plain = times.map((iso) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }));

@@ -11,7 +11,7 @@ import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, NotFound, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
@@ -146,10 +146,7 @@ export default function HostMembershipScreen() {
     // plans/171, part 4 (piece 4d): the line under "Not found" is this screen's own and is still English. Once it is
     // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is nothing here for this account.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is nothing here for this account." onBack={back} />
     );
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;

@@ -10,9 +10,10 @@
  *
  * Sentences only. In this folder, importing nothing outside it, because the phone app reads it too.
  */
+import { sentenceLanguage } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
 import { say } from "./say";
-import { ZONE_WORDS } from "./zone-list";
+import { ZONE_WORDS, zoneName } from "./zone-list";
 
 export const OPEN_TIMES_WORDS = {
   /** Until the browser has said its time zone, no calendar can be drawn. */
@@ -65,6 +66,18 @@ export const OPEN_TIMES_ENGLISH: OpenTimesSaid = { language: ENGLISH, times: OPE
  */
 export function zoneLineSaid(words: typeof OPEN_TIMES_WORDS, zone: string, mark: string | null, language: string): string {
   return mark ? say(words.zoneMarked, { zone, mark }, language) : say(words.zone, { zone }, language);
+}
+
+/**
+ * The zone words a zone's name is written with INSIDE one of these sentences: the reader's, or English while
+ * that sentence still waits for its translation, so nobody reads "Time zone: Westeuropa (London, Dublin, Lissabon)".
+ */
+export const zonesInside = (words: typeof OPEN_TIMES_WORDS, name: "zone" | "zoneMarked" | "zoneChange" | "zoneClose", zones: typeof ZONE_WORDS, language: string): typeof ZONE_WORDS =>
+  sentenceLanguage(words[name], OPEN_TIMES_WORDS[name], language as Language) === language ? zones : ZONE_WORDS;
+
+/** The same line from the zone itself: its name is written as the line's language writes it. `own`: the reader's own zone, as `zoneName` takes it. */
+export function zoneLineNamed(words: typeof OPEN_TIMES_WORDS, zones: typeof ZONE_WORDS, zone: string, own: string | null, mark: string | null, language: string): string {
+  return zoneLineSaid(words, zoneName(zonesInside(words, mark ? "zoneMarked" : "zone", zones, language), zone, own), mark, language);
 }
 
 /** What a screen reader says of one day of the calendar. */

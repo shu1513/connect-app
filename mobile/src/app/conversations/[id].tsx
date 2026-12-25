@@ -16,7 +16,7 @@ import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { blockSent } from "@/lib/requests-fresh";
 import { MoreMenu } from "@/results/more-menu";
-import { BackLink, Button, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { BackLink, Button, Heading, Loading, NotFound, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -277,10 +277,7 @@ function Conversation({ id }: { id: string }) {
     // plans/171, part 4 (piece 4e): the line under "Not found" is this screen's own and is still English. Once it is
     // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is no conversation here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is no conversation here, or it is not yours." onBack={back} />
     );
   }
   if (!page) {

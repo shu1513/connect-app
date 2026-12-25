@@ -27,8 +27,10 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
     const when = file("ui/when.tsx");
     for (const typed of ["not chosen yet", 'label="Done"', '? "Change"', ': "Choose"']) expect(when).not.toContain(typed);
     for (const piece of ['useWords("app-pieces")', 'useWords("hours").app', 'useWords("hours-grid")', "say(chosen, { label, value: shown }, language)", "say(own.notChosen, { label }, language)", "say(shown ? own.change : own.choose, { label }, language)", "label={done}"]) expect(when).toContain(piece);
-    // The time inside the line follows the line's language: English while that line still waits for its translation.
-    expect(when).toContain("sentenceLanguage(chosen, HOURS_WORDS.app.chosen, language)");
+    // The line has no word of its own ("{label}: {value}"), so its day and time are drawn as things that stand alone:
+    // the reader's way at once, never by guessing whether the line still waits.
+    expect(when).toContain("clockRead(value, language)");
+    expect(when).not.toContain("sentenceLanguage");
 
     const box = file("ui/ask-box.tsx");
     for (const typed of ['"OK"', '"Close"']) expect(box.replace(/\/\*\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")).not.toContain(typed);
@@ -40,7 +42,7 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
 
     const slots = file("hosts/slots.tsx");
     for (const typed of ["Time zone:", 'label="Show more days"']) expect(slots).not.toContain(typed);
-    for (const piece of ["zoneLineSaid(times, zoneName(zoneWords, zone, zone), isMarked.size > 0 && markedLabel ? markedLabel : null, language)", "label={moreDays}"]) expect(slots).toContain(piece);
+    for (const piece of ["zoneLineNamed(times, zoneWords, zone, zone, isMarked.size > 0 && markedLabel ? markedLabel : null, language)", "label={moreDays}"]) expect(slots).toContain(piece);
   });
 
   it('"Cannot reach …" is the app\'s own sentence, and no screen says it in English any more', () => {
@@ -73,11 +75,11 @@ describe("the apps' shared pieces say their own sentences in the reader's langua
     const pieces = file("ui/pieces.tsx");
     expect(pieces).toContain("export function NotFound({ words, onBack }: { words: string; onBack: () => void })");
     for (const piece of ['const { notFoundTitle } = useWords("call");', 'const { back } = useWords("app");', "<Page title={notFoundTitle}>", "<Words soft>{words}</Words>", '<Button label={back} kind="plain" onPress={onBack} />']) expect(pieces).toContain(piece);
-    // The six screens whose line under "Not found" is their own keep their three lines until their piece moves that
-    // line: each carries the mark that names its piece.
+    // The six screens whose line under "Not found" is their own: five draw the shared piece with their own line in
+    // English still (it moves with their piece, named by the mark); the sixth is being moved by piece 4b.
     for (const [screen, piece] of [["app/conversations/[id].tsx", "4e"], ["app/host-membership/change.tsx", "4d"], ["app/host-membership/index.tsx", "4d"], ["app/member-book/[handle].tsx", "4c"], ["app/memberships/[id].tsx", "4b"], ["app/report.tsx", "4g"]]) {
       expect(file(screen)).toContain(`// plans/171, part 4 (piece ${piece}): the line under "Not found" is this screen's own`);
-      expect(file(screen)).toContain('<Page title="Not found">');
+      expect(file(screen)).toContain(piece === "4b" ? '<Page title="Not found">' : "<NotFound words=");
     }
   });
 });

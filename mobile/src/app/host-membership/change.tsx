@@ -5,7 +5,7 @@ import type { AppHostOfferChange } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { afterStep, changePath, isHostOfferChange, staysAfter } from "@/lib/host-membership-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Loading, NotFound, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const SAVE = "/api/app/host/membership/change";
@@ -134,10 +134,7 @@ export default function HostMembershipChangeScreen() {
     // plans/171, part 4 (piece 4d): the line under "Not found" is this screen's own and is still English. Once it is
     // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is no change to show here.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is no change to show here." onBack={back} />
     );
   }
   if (saved !== null) {

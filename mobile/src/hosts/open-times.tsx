@@ -2,7 +2,7 @@ import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
-import { chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineSaid } from "../../../src/lib/home/open-times-words";
+import { chosenSaid, daySaid, goOnSaid, timeSaid, zoneLineNamed, zonesInside } from "../../../src/lib/home/open-times-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
 import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
@@ -172,12 +172,12 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
       {onZone ? (
         <>
           {/* The line is the way to the list: a visitor who will be elsewhere on the day looks at the times as they are there. */}
-          <TextLink label={zoneLineSaid(words, zoneName(zoneWords, zone, phone), null, language)} name={say(choosing ? words.zoneClose : words.zoneChange, { zone: zoneName(zoneWords, zone, phone) }, language)} onPress={() => setChoosing(!choosing)} />
+          <TextLink label={zoneLineNamed(words, zoneWords, zone, phone, null, language)} name={say(choosing ? words.zoneClose : words.zoneChange, { zone: zoneName(zonesInside(words, choosing ? "zoneClose" : "zoneChange", zoneWords, language), zone, phone) }, language)} onPress={() => setChoosing(!choosing)} />
           {choosing ? <ZoneList common={zoneList(zoneWords, phone)} value={zone} onPick={(next) => (setChoosing(false), onZone(next))} /> : null}
           {starMeans ? <Text style={[styles.small, { color: colors.soft }]}>★ {starMeans}</Text> : null}
         </>
       ) : (
-        <Text style={[styles.small, { color: colors.soft }]}>{zoneLineSaid(words, zoneName(zoneWords, zone, phone), starMeans, language)}</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{zoneLineNamed(words, zoneWords, zone, phone, starMeans, language)}</Text>
       )}
       <View>
         <View style={styles.head}>

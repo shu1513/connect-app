@@ -10,7 +10,7 @@ import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { isBlocked, isReportForm, isReportSent, pictureOf, receiptOf, reportPlace } from "@/lib/room-rules";
 import { openWebsite } from "@/lib/website";
-import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Loading, NotFound, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -121,10 +121,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     // plans/171, part 4 (piece 4g): the line under "Not found" is this screen's own and is still English. Once it is
     // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is nothing to report from here.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is nothing to report from here." onBack={back} />
     );
   }
   /** The receipt's "Block": the server looks up afresh whose report that number is, and who it was about. */

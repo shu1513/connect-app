@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
 import { isMemberBook, isMemberBooked } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, NotFound, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
@@ -143,10 +143,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
     // plans/171, part 4 (piece 4c): the line under "Not found" is this screen's own and is still English. Once it is
     // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
     return (
-      <Page title="Not found">
-        <Words soft>There is no page here, or it is not open at the moment.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
-      </Page>
+      <NotFound words="There is no page here, or it is not open at the moment." onBack={back} />
     );
   }
   if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
