@@ -378,7 +378,11 @@ async function main() {
     console.log("\n4. A host who has been paid moves to another country: a second account, and one switch");
     const M = await import("../src/lib/profiles/move");
     const { MOVE_WORDS, moveSwitched } = await import("../src/lib/profiles/hosting-words");
-    const { basedInLine, MONTH_NAMES, movesInYear } = await import("../src/lib/payments/statement");
+    const { basedInLine: basedInLineIn, movesInYear } = await import("../src/lib/payments/statement");
+    // The statement's sentences are an area, and its months the date helper's, since plans/171, piece 3j: read in English here, as before.
+    const { STATEMENT_WORDS } = await import("../src/lib/payments/statement-words");
+    const { monthSaid } = await import("../src/lib/home/day-names");
+    const basedInLine = (moves: Parameters<typeof basedInLineIn>[1]) => basedInLineIn(STATEMENT_WORDS, moves, "en");
     const moves = schema.hostMoves;
     const changes = schema.hostCountryChanges;
     const collectAt = (host: Person, now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
@@ -452,7 +456,7 @@ async function main() {
 
     const year = move.endedAt!.getUTCFullYear();
     const line = basedInLine(await movesInYear(tom.id, year));
-    check("the year's statement says where he was based, and from when", line === `Based in the United Kingdom until ${move.endedAt!.getUTCDate()} ${MONTH_NAMES[move.endedAt!.getUTCMonth()]}, in Germany from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
+    check("the year's statement says where he was based, and from when", line === `Based in the United Kingdom until ${move.endedAt!.getUTCDate()} ${monthSaid(move.endedAt!.getUTCMonth() + 1, "long", "en")}, in Germany from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
     const next = await M.countryWayOf({ id: tom.id, paused: false }, "DE");
     check("a later move is offered in the same way", next.is === "move", next);
 

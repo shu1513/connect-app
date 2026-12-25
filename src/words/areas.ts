@@ -75,6 +75,7 @@ import { PERSON_WORDS } from "@/lib/home/person-words";
 import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
 import { ID_CHECK_REFUSALS, ID_CHECK_TERMS } from "@/lib/safety/identity-words";
 import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
+import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -197,6 +198,8 @@ export const AREAS = {
   "id-check-refusals": ID_CHECK_REFUSALS,
   /** What the server refuses with when a page showed a legal document in a version that is no longer the one due (piece 3g, for the identity check; applying to host and the face check throw it too). Only the server says it. */
   "agreement-refusals": AGREEMENT_REFUSALS,
+  /** A host's yearly statement: the page, its table, what each column means, and the words of the file for a spreadsheet (piece 3j). It names memberships, a project's contributions and tips, so only the website says it: the phone apps never carry it. */
+  statement: STATEMENT_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
