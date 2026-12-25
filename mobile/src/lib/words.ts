@@ -48,6 +48,7 @@ import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
 import { HOST_REQUESTS_WORDS } from "../../../src/lib/home/host-requests-words";
 import { INVITE_PAGE_WORDS } from "../../../src/lib/home/invite-words";
+import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -123,6 +124,8 @@ export const APP_AREAS = {
   "host-requests": HOST_REQUESTS_WORDS,
   /** Inviting a person (piece 3o): the same. The app says from here the screen "Invite Sam" with the calendar of her hours; the invitation after a request comes from the server. */
   invite: INVITE_PAGE_WORDS,
+  /** "Available now" as a host reads it (piece 3q): the same. The server sends the sentences of her screens; the app says from here what it says before the server has answered (the name of the "i"). What sliding it on means for her pay and what the switch is refused with are the server's to say (the areas "available-now-terms" and "available-now-refusals"), and are not carried here. */
+  "available-now": AVAILABLE_NOW_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

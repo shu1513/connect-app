@@ -104,6 +104,9 @@ import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
 import { HOST_REQUEST_TERMS } from "@/lib/booking/host-request-terms";
 import { INVITE_PAGE_WORDS } from "@/lib/home/invite-words";
 import { INVITE_REFUSALS } from "@/lib/booking/invite-refusals";
+import { AVAILABLE_NOW_WORDS } from "@/lib/home/available-now-words";
+import { AVAILABLE_NOW_TERMS } from "@/lib/booking/available-now-terms";
+import { AVAILABLE_NOW_REFUSALS } from "@/lib/booking/available-now-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -292,6 +295,12 @@ export const AREAS = {
   invite: INVITE_PAGE_WORDS,
   /** What the server refuses with when a host proposes or invites under a time zone her calendar no longer has, when a person can no longer be invited, and when the hours she painted to invite would leave her members too little time (piece 3o). Only the server says it. */
   "invite-refusals": INVITE_REFUSALS,
+  /** "Available now" as a host reads it: the slide in the top bar and on the apps' home screen, what stands behind its "i", why she cannot switch it on yet, and the box of people asking for a call right now (piece 3q). Its name, "Available now", is a host card's word (the area "host-card"). The phone apps say it too. */
+  "available-now": AVAILABLE_NOW_WORDS,
+  /** What a host is told about her pay before she takes a call now, which she agrees to by sliding "Available now" on (piece 3q): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "available-now-terms": AVAILABLE_NOW_TERMS,
+  /** What the server refuses with when a host switches "Available now" on (piece 3q). Only the server says it. */
+  "available-now-refusals": AVAILABLE_NOW_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
