@@ -53,6 +53,15 @@ describe("a waiting request opened by \"Open\" on the home screen (plans/143, ru
     expect(REQUEST_SENT_LATER).toBe("Your request was sent. You will get an email when the host accepts.");
   });
 
+  it("says \"sent\" in the words it is handed: the language in effect (plans/171, piece 2g)", () => {
+    const german = { sent: "Deine Anfrage wurde gesendet.", sentLater: "Deine Anfrage wurde gesendet. Du bekommst eine E-Mail, wenn zugesagt wird." };
+    expect(onwardFromRequest(page({}), false, german)).toEqual({ to: "home", say: german.sent });
+    expect(onwardFromRequest(page({ opened }), false, german)).toEqual({ to: "home", say: german.sentLater });
+    // The server's own sentence is passed on as it came.
+    expect(onwardFromRequest(page({ takeBack: null, stageWords: "This request is no longer available." }), false, german)).toEqual({ to: "home", say: "This request is no longer available." });
+    expect(REQUEST_SENT).toBe("Your request was sent.");
+  });
+
   it("leads on as ever when the server sends nothing to show: a call asked for right now, details held back, a server from before the plan", () => {
     expect(onwardFromRequest(page({ opened: null }), true)).toEqual({ to: "home", say: REQUEST_SENT });
     expect(onwardFromRequest(page({}), true)).toEqual({ to: "home", say: REQUEST_SENT });

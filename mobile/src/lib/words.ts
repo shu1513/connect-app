@@ -21,6 +21,7 @@ import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
 import { HOST_CARD_WORDS } from "../../../src/lib/home/host-card-words";
 import { SEARCH_WORDS } from "../../../src/lib/home/search-words";
 import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
+import { BOOKING_WORDS } from "../../../src/lib/home/booking-words";
 import { BUNDLED } from "./bundled-words";
 
 /** The areas the app says itself, by the name of their translation file. */
@@ -45,6 +46,8 @@ export const APP_AREAS = {
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times (piece 2e): the same. */
   "open-times": OPEN_TIMES_WORDS,
+  /** The request box under a chosen time, and the booking screen (piece 2g): the same. What a person agrees to about the card is the server's to say (the area "card-terms"), and is not carried here. */
+  booking: BOOKING_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

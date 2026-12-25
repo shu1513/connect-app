@@ -1,26 +1,86 @@
 /**
- * The sentences of the page on which a customer asks a host for a call at a time, kept in one
- * place so that the website's page and the phone app say the same
+ * The page on which a customer asks a host for a call at a time: the functions that pick and fill its sentences,
+ * kept in one place so that the website's box and the phone app say the same
  * (plans/45-phone-apps/06-asking-for-a-call.md).
+ *
+ * The sentences themselves are written in two words objects (plans/171-the-app-in-your-language/02-a-customers-way.md,
+ * piece 2g): `BOOKING_WORDS` (src/lib/home/booking-words.ts, the area "booking") and `CARD_TERMS_WORDS`
+ * (src/lib/home/card-terms-words.ts, the area "card-terms": what a person agrees to about the card). A function
+ * here is handed both in the reader's language (`BookSaid`; `bookSaid` in ./book-said.ts reads them for a
+ * language), and says English when it is handed none.
  *
  * A sentence that stresses some words, or names an exact moment, is given in parts: the website
  * writes a moment in the browser's time zone, the phone in its own.
  */
 import { formatMoney } from "@/lib/payments/access";
-import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, PAY, lengthWords, noticeWords } from "./rules";
+import { AFTER_CALL_MINUTES, KEPT_LEAD_MINUTES, LIMITS, PAY, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
+import { say, type Values } from "@/lib/home/say";
+import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { MAX_SAVED_CARDS } from "./saved-card-rules";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
-export type Part = string | { bold: string } | { time: string };
+export type Part = SentencePart;
 
-const CANCEL_RULE: Record<number, string> = {
-  0: "You can cancel for free any time before the call starts.",
-  60: "You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price.",
-  720: "You can cancel for free until 12 hours before the call starts. After that, cancelling costs the full booked price.",
-  1440: "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.",
-};
+/**
+ * The words these functions say, in one reader's language: the request box's own, the card terms, and the lengths
+ * ("30 minutes", "1 day") that stand in some of their blanks.
+ */
+export type BookSaid = { book: typeof BOOKING_WORDS; terms: typeof CARD_TERMS_WORDS; lengths: typeof LENGTH_WORDS; language: string };
+
+/** The same in English: for the screens that are not moved yet, for what booking refuses with, and for logs and checks. */
+export const ENGLISH_BOOK: BookSaid = { book: BOOKING_WORDS, terms: CARD_TERMS_WORDS, lengths: LENGTH_WORDS, language: "en" };
+
+/** Why a time that is only too close cannot be asked for: the whole sentence (the phone apps' one line), and the reason alone (under the title). */
+export function tooSoonSaid(said: BookSaid, hostName: string, noticeMinutes: number): string {
+  return say(said.book.tooSoon, { host: hostName, notice: noticeSaid(said.lengths, noticeMinutes, said.language) }, said.language);
+}
+export function tooSoonWhySaid(said: BookSaid, hostName: string, noticeMinutes: number): string {
+  return say(said.book.tooSoonWhy, { host: hostName, notice: noticeSaid(said.lengths, noticeMinutes, said.language) }, said.language);
+}
+/** The same for a time the host keeps for this person: her own notice does not count there, only the shortest anyone has. */
+export function tooSoonKeptSaid(said: BookSaid): string {
+  return say(said.book.tooSoonKept, { notice: noticeSaid(said.lengths, KEPT_LEAD_MINUTES, said.language) }, said.language);
+}
+export function tooSoonKeptWhySaid(said: BookSaid): string {
+  return say(said.book.tooSoonKeptWhy, { notice: noticeSaid(said.lengths, KEPT_LEAD_MINUTES, said.language) }, said.language);
+}
+
+/** The price of the booked length, and nothing else (the founder, 13 December 2026): "$50.00 for 30 minutes". That less is charged when the host is late or leaves early is said in the points. */
+export function priceSaid(said: BookSaid, totalCents: number, minutes: number): string {
+  return totalCents > 0 ? say(said.book.price, { price: formatMoney(totalCents), length: lengthSaid(said.lengths, minutes, said.language) }, said.language) : said.book.priceNone;
+}
+
+/** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
+export function keptOwnTakenSaid(said: BookSaid): string {
+  return say(said.book.keptOwnTaken, { minutes: AFTER_CALL_MINUTES }, said.language);
+}
+
+/** Why the identity check comes first: before a call that costs nothing, or because this host asks it of everyone. */
+export function confirmIdWordsSaid(said: BookSaid, reason: "free" | "host", hostName: string): string {
+  return reason === "free" ? said.book.confirmId.wordsFree : say(said.book.confirmId.wordsHost, { host: hostName }, said.language);
+}
+
+/**
+ * The words of the card in the box, as the form is handed them (src/components/request-form.tsx): the heading and
+ * the ways to another card, and the one line under a card typed now, which is part of the card terms. With
+ * `MAX_SAVED_CARDS` in the list no new card is typed: one is removed first. (So what the page says of a typed card
+ * is always true: it is saved.)
+ */
+export function cardWords(said: BookSaid) {
+  const { card } = said.book;
+  return { title: card.title, savedLine: said.terms.savedLine, change: card.change, useNew: card.useNew, expired: card.expired, full: say(card.full, { count: MAX_SAVED_CARDS }, said.language), yourCards: card.yourCards };
+}
+
+/** What the form says while it sends, and when a press did not go through (src/components/request-form.tsx). */
+export function formWords(said: BookSaid) {
+  const { sending, unsure, wentWrong, checkCard, cardNotSaved, cardNotConfirmed, bankNotConfirmed } = said.book;
+  return { sending, unsure, wentWrong, checkCard, cardNotSaved, cardNotConfirmed, bankNotConfirmed };
+}
 
 /**
  * What is being asked for, said on the phone app's summary in the words the app stores' rules
@@ -35,108 +95,125 @@ const CANCEL_RULE: Record<number, string> = {
  * something is in view among the points instead (`pointsInView`; the founder: it is shown, not tucked away), and is
  * not said twice on one screen.
  */
-export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false): string {
-  const rule = paid && (cancelPassed || freeCancelMinutes > 0) ? "" : CANCEL_RULE[0];
-  return `A live, private one-on-one video call. It is not recorded. ${rule}`.trim();
+export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false, said: BookSaid = ENGLISH_BOOK): string {
+  return paid && (cancelPassed || freeCancelMinutes > 0) ? said.book.what : said.book.whatFreeCancel;
 }
 
+/**
+ * The same sentences in English, in the form the code had before plans/171, piece 2g: a text, or a function that
+ * fills one. For the screens that are not moved yet ("Call now": piece 2j; a member's booking: part 4), for what
+ * booking refuses with (piece 2h) and for the check scripts. A moved screen reads `words(language, "booking")`.
+ * Never listed as an area: it holds functions.
+ */
 export const BOOK_WORDS = {
-  gone: "That time is no longer open",
+  gone: BOOKING_WORDS.gone,
   /**
    * A time that can no longer be asked for only because it is too close (plans/101-booking-on-short-notice.md, rule
    * 9), in place of "no longer open": the customer is told the reason. `tooSoon` is the whole sentence, for a
    * refusal; the title and the reason apart are for the page that stands in place of the summary.
    */
-  tooSoonTitle: "This time starts too soon",
-  tooSoonWhy: (hostName: string, noticeMinutes: number) => `${hostName} takes requests until ${noticeWords(noticeMinutes)} before a time. Please choose a later one.`,
-  tooSoon: (hostName: string, noticeMinutes: number) => `This time starts too soon. ${hostName} takes requests until ${noticeWords(noticeMinutes)} before a time. Please choose a later one.`,
+  tooSoonTitle: BOOKING_WORDS.tooSoonTitle,
+  tooSoonWhy: (hostName: string, noticeMinutes: number) => tooSoonWhySaid(ENGLISH_BOOK, hostName, noticeMinutes),
+  tooSoon: (hostName: string, noticeMinutes: number) => tooSoonSaid(ENGLISH_BOOK, hostName, noticeMinutes),
   /** The same for a time the host keeps for this person: her own notice does not count there, only the shortest anyone has. */
-  tooSoonKeptWhy: `A time kept for you can be booked until ${noticeWords(KEPT_LEAD_MINUTES)} before it starts.`,
-  tooSoonKept: `This time starts too soon. A time kept for you can be booked until ${noticeWords(KEPT_LEAD_MINUTES)} before it starts.`,
-  /** With a host's open times, always: how close to its start a time can still be asked for. */
+  tooSoonKeptWhy: tooSoonKeptWhySaid(ENGLISH_BOOK),
+  tooSoonKept: tooSoonKeptSaid(ENGLISH_BOOK),
+  /** With a host's open times, always: how close to its start a time can still be asked for. (No screen says it today, so it is in no area.) */
   askUntil: (hostName: string, noticeMinutes: number) => `You can ask ${hostName} for a time until ${noticeWords(noticeMinutes)} before it starts.`,
-  chooseAnother: "Choose another time",
-  ownTitle: "This is your own page",
-  own: "You cannot book a call with yourself.",
+  chooseAnother: BOOKING_WORDS.chooseAnother,
+  ownTitle: BOOKING_WORDS.ownTitle,
+  own: BOOKING_WORDS.own,
   /** The founder, 14 December 2026: "Call with Maya", in place of "Ask Maya for a call". */
-  title: (hostName: string) => `Call with ${hostName}`,
-  hostTime: (hostName: string, when: string) => `For ${hostName}: ${when}`,
+  title: (hostName: string) => say(BOOKING_WORDS.title, { host: hostName }, "en"),
+  hostTime: (hostName: string, when: string) => say(BOOKING_WORDS.hostTime, { host: hostName, when }, "en"),
   /** The price of the booked length, and nothing else (the founder, 13 December 2026). That less is charged when the host is late or leaves early is said in the points. */
-  price: (totalCents: number, minutes: number) => (totalCents > 0 ? `${formatMoney(totalCents)} for ${lengthWords(minutes)}` : "Free"),
+  price: (totalCents: number, minutes: number) => priceSaid(ENGLISH_BOOK, totalCents, minutes),
   // ("Request" already says that she has to accept: the founder, 14 December 2026. First "Request a call with Maya at this time"; the same day without "at this time".)
-  pointsTitle: (hostName: string) => `Request a call with ${hostName}`,
+  pointsTitle: (hostName: string) => say(BOOKING_WORDS.pointsTitle, { host: hostName }, "en"),
   /** The label of the note that goes with the request (the founder, 14 December 2026: "Message to Maya" and no more). The field itself stops at `LIMITS.noteMax` letters; who may read a note is in the Privacy Policy. */
-  note: (hostName: string) => `Message to ${hostName}`,
-  idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
+  note: (hostName: string) => say(BOOKING_WORDS.note, { host: hostName }, "en"),
+  idLine: (hostName: string) => say(BOOKING_WORDS.idLine, { host: hostName }, "en"),
   /** The one button of the box on the host's calendar (plans/122-book-on-the-calendar.md): it sends the request, with the card for a paid call. */
-  send: "Request to book",
+  send: BOOKING_WORDS.send,
   /** For someone who is not signed in yet: straight to sign-up, and back to the same time (plans/147-sign-up-to-book.md). Someone who has an account gets the small line under it. The words are the phone apps' too. */
   signUp: WAY_WORDS.toBook,
   signIn: WAY_WORDS.signInLink,
   /** For someone who is signed in and has new terms to accept first (plans/91): the way to that one screen, and back to the same time. */
-  termsFirst: "Accept the updated terms to request this call",
-  /** The phone app's booking screen, until its own part of plan 122: for a paid call its button leads on to the card. */
-  button: (paid: boolean) => (paid ? "Continue to card details" : "Request to book"),
+  termsFirst: BOOKING_WORDS.termsFirst,
+  /** The phone app's booking screen, until its own part of plan 122: for a paid call its button leads on to the card. (No screen says it today, so it is in no area.) */
+  button: (paid: boolean) => (paid ? "Continue to card details" : BOOKING_WORDS.send),
   /** The line that opens the rest of what the tick box about the card stands for (`cardTermsMore`). */
-  cardTermsTitle: "Card terms",
+  cardTermsTitle: BOOKING_WORDS.cardTermsTitle,
   /** The line that opens the points that are not in view at first (`pointsInView`). */
-  fullDetails: "Full details",
+  fullDetails: BOOKING_WORDS.fullDetails,
   /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
-  keptTitle: (hostName: string) => `Book the time ${hostName} kept for me`,
-  keptPointsTitle: "What happens when I book this time",
+  keptTitle: (hostName: string) => say(BOOKING_WORDS.keptTitle, { host: hostName }, "en"),
+  keptPointsTitle: BOOKING_WORDS.keptPointsTitle,
   /** The website's one button for a kept time; and the phone app's, which leads on to the card for a paid call until its own part of plan 122. */
-  keptSend: "Book this call",
-  keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
+  keptSend: BOOKING_WORDS.keptSend,
+  keptButton: (paid: boolean) => (paid ? "Continue to card details" : BOOKING_WORDS.keptSend),
   /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
-  keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is cancelled.`,
-  keptOwnTakenLink: "See my calls and requests",
+  keptOwnTaken: keptOwnTakenSaid(ENGLISH_BOOK),
+  keptOwnTakenLink: BOOKING_WORDS.keptOwnTakenLink,
 } as const;
 
+/** What cancelling a paid call costs, by the host's own rule (`FREE_CANCEL_CHOICES_MINUTES`). Part of the card terms. */
+function cancelRule(terms: typeof CARD_TERMS_WORDS, freeCancelMinutes: number): string {
+  const rules: Record<number, string> = { 0: terms.cancelAnyTime, 60: terms.cancel1Hour, 720: terms.cancel12Hours, 1440: terms.cancel24Hours };
+  return rules[freeCancelMinutes];
+}
+
 /** Said in place of the host's cancelling rule when her time for free cancelling has already passed for the time asked for (plans/101, rule 4). */
-export const cancelPassedWords = (hostName: string, kept: boolean) =>
-  `This call starts sooner than ${hostName}'s time for free cancelling. So cancelling is free only until the price is held on your card, which happens right after ${kept ? "you book" : `${hostName} accepts`}. After that it costs the full booked price.`;
+export const cancelPassedWords = (hostName: string, kept: boolean, said: BookSaid = ENGLISH_BOOK) => say(kept ? said.terms.cancelPassedKept : said.terms.cancelPassedRequest, { host: hostName }, said.language);
 
 /**
  * The points a customer reads before sending the request: that it is a request, by when the
  * answer comes, what it keeps free, and, for a paid call, everything about the money.
+ *
+ * Each point is one whole sentence of its words object, cut into parts for the page (`sentenceParts`). **The list
+ * keeps its order and its number in every language:** `pointsInView` names points by their place in it.
  */
-export function bookPoints(input: {
-  hostName: string;
-  totalCents: number;
-  freeCancelMinutes: number;
-  answerBy: Date;
-  /** What can be said, before the host has answered, about until when a card that could not be held can be put right (`payByAtAsking` in rules.ts). */
-  payBy: { kind: "day_before"; until: Date } | { kind: "a_day" } | { kind: "close" };
-  /** The host's time for free cancelling has already passed for this start (plans/101, rule 4). Never for a free call, or a host whose rule is "until the start". */
-  cancelPassed?: boolean;
-  hostToo: boolean;
-  kept?: boolean;
-  /** With `kept`: the time is one the host proposed among others (plans/131). It is hers to give, but not kept for the person until they book. */
-  proposed?: boolean;
-}): Part[][] {
-  const { hostName } = input;
+export function bookPoints(
+  input: {
+    hostName: string;
+    totalCents: number;
+    freeCancelMinutes: number;
+    answerBy: Date;
+    /** What can be said, before the host has answered, about until when a card that could not be held can be put right (`payByAtAsking` in rules.ts). */
+    payBy: { kind: "day_before"; until: Date } | { kind: "a_day" } | { kind: "close" };
+    /** The host's time for free cancelling has already passed for this start (plans/101, rule 4). Never for a free call, or a host whose rule is "until the start". */
+    cancelPassed?: boolean;
+    hostToo: boolean;
+    kept?: boolean;
+    /** With `kept`: the time is one the host proposed among others (plans/131). It is hers to give, but not kept for the person until they book. */
+    proposed?: boolean;
+  },
+  said: BookSaid = ENGLISH_BOOK,
+): Part[][] {
+  const { terms, language } = said;
+  const words = said.book.points;
+  const host = input.hostName;
   const total = formatMoney(input.totalCents);
+  const paid = input.totalCents > 0;
+  const parts = (sentence: string, values: Values = {}, moments: Record<string, string> = {}): Part[] => sentenceParts(sentence, values, moments, language);
   // `kept`: a time the host keeps for this person (plans/56, decision 7). The call is fixed as soon as the request is
   // sent (for a paid call: as soon as the card is saved), so nothing here speaks of waiting, of other people asking,
   // or of taking the request back.
   const points: Part[][] = input.kept
     ? [
-        input.proposed ? [{ bold: "This time is not kept for you yet." }, ` Until your call is booked, someone else may take it.`] : [{ bold: "This time is kept for you." }, ` Nobody else can ask ${hostName} for it.`],
-        [
-          { bold: input.totalCents > 0 ? "Your call is booked as soon as your card is saved." : "Your call is booked as soon as you press the button." },
-          input.proposed ? ` ${hostName} has already said yes to this time, so there is no waiting for an answer.` : ` ${hostName} has already said yes by keeping this time, so there is no waiting for an answer.`,
-        ],
+        input.proposed ? parts(words.notKeptYet) : parts(words.keptForYou, { host }),
+        parts(paid ? (input.proposed ? words.bookedAtCardProposed : words.bookedAtCardKept) : input.proposed ? words.bookedAtPressProposed : words.bookedAtPressKept, { host }),
       ]
     : [
         // The button that leads here says "Reserve" (the founder, 14 December 2026), so this no longer says "not a reservation": it says what has to happen first.
         // ("Other people may ask for the same time, and Maya chooses." stood after it; the founder took it out the same day. The Terms, section 5.5, say it.)
-        [{ bold: `${hostName} has to accept before the call is booked.` }],
-        ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
-        [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
+        parts(words.mustAccept, { host }),
+        parts(words.answerBy, {}, { answerBy: input.answerBy.toISOString() }),
+        parts(words.whileWaiting, { app: APP_NAME, minutes: AFTER_CALL_MINUTES }),
       ];
-  if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and you can no longer accept requests for that time." : " while this request waits, and during the call, nobody can book you at this time."]);
-  if (!input.kept) points.push(["You can cancel the request for free at any time before it is accepted."]);
-  if (input.totalCents > 0) {
+  if (input.hostToo) points.push(parts(input.kept ? words.hostTooKept : words.hostTooRequest));
+  if (!input.kept) points.push(parts(words.cancelRequest));
+  if (paid) {
     // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). Her 24
     // hours to answer begin when the card is saved, and that step may take `LIMITS.cardStepMinutes`. So "48 hours" alone is
     // said only when her last moment to answer, moved by that long, is still 48 hours before the start (the start is
@@ -144,32 +221,19 @@ export function bookPoints(input: {
     const sure =
       input.payBy.kind === "day_before" &&
       (Boolean(input.kept) || input.payBy.until.getTime() + PAY.fixMs - input.answerBy.getTime() >= PAY.triedBeforeStartMs + LIMITS.cardStepMinutes * 60_000);
-    const heldWhen = sure ? "48 hours before the call starts" : "48 hours before the call starts, or immediately if the call is sooner";
-    const byItself = "You do not need to come back for the hold. ";
     points.push(
       // The one line in view, in the founder's words (14 December 2026): nothing is charged now, the money is held 48 hours
       // before the call, and the charge comes after it. Holding is not charging, and the line keeps the two apart.
-      [{ bold: "Nothing is charged now." }, ` ${input.kept ? `${total} is` : `If ${hostName} accepts the call, ${total} is`} held on your card ${heldWhen}. You will be charged after the call.`],
+      parts(input.kept ? (sure ? terms.heldKept : terms.heldKeptOrAtOnce) : sure ? terms.heldRequest : terms.heldRequestOrAtOnce, { host, total }),
       // What cancelling costs. While no money is held, cancelling costs nothing (`cancellationOutcome` in src/lib/payments/rules.ts):
       // so a customer who asks after her time for free cancelling is told exactly until when it is free.
-      [input.cancelPassed ? cancelPassedWords(hostName, Boolean(input.kept)) : CANCEL_RULE[input.freeCancelMinutes]],
-      [
-        `After the call you are charged for the time ${hostName} was in the call during the booked time, never more than ${total}. `,
-        { bold: "That includes time they spend waiting if you are late or do not join." },
-        " If they are late, leave early or do not show up, you do not pay for that time.",
-      ],
+      [input.cancelPassed ? cancelPassedWords(host, Boolean(input.kept), said) : cancelRule(terms, input.freeCancelMinutes)],
+      parts(terms.chargedAfter, { host, total }),
       // What "End call now" costs him (plans/51): part of the wording CARD_CONSENT_VERSION names.
-      [END_NOW_RULE],
-      input.payBy.kind === "day_before"
-        ? [`${byItself}If your card cannot be held, we email you and you can fix it until `, { time: input.payBy.until.toISOString() }, ". After that an unpaid call is cancelled at no cost."]
-        : [
-            input.payBy.kind === "close"
-              ? `${byItself}If your card cannot be held, we email you at once and you have 15 minutes to fix it on the call's page, and never past the start of the call.`
-              : `${byItself}If your card cannot be held, we email you at once and you have 24 hours to fix it on the call's page, but no later than 1 hour before the call. If ${hostName} says yes close to the call, you have at least 15 minutes, but never past its start. The call's page shows until when.`,
-            " After that an unpaid call is cancelled at no cost.",
-          ],
+      parts(terms.endNow),
+      input.payBy.kind === "day_before" ? parts(terms.fixUntil, {}, { until: input.payBy.until.toISOString() }) : parts(input.payBy.kind === "close" ? terms.fixClose : terms.fixInADay, { host }),
     );
-  } else points.push([CANCEL_RULE[0]]);
+  } else points.push(parts(words.cancelFree));
   return points;
 }
 
@@ -219,37 +283,32 @@ export function pointsInView(input: {
  * button is the agreement. **This is the wording CARD_CONSENT_VERSION (rules.ts) names:** change the version
  * whenever any of it changes. Whether a press under a short line covers what is folded is asked in
  * docs/for-the-lawyer.md (section 76).
+ *
+ * In English, in the form the code had before plans/171, piece 2g (see `BOOK_WORDS`): the heading and the ways to
+ * another card are the area "booking"; the one line under a card typed now (`savedLine`) is the card terms'.
  */
-export const CARD_WORDS = {
-  /** The heading over the card. */
-  title: "My card",
-  /** Under a card typed now, in view (decision 3b): pressing the button does not by itself tell a person that the card is kept. */
-  savedLine: "Your card is saved for your next calls.",
-  /** Beside a saved card: the way to the others, and to a new one. */
-  change: "Change",
-  useNew: "Use a new card",
-  expired: "expired",
-  /** With `MAX_SAVED_CARDS` in the list no new card is typed: one is removed first. (So what the page says of a typed card is always true: it is saved.) */
-  full: `You have ${MAX_SAVED_CARDS} saved cards. To use a new one, remove a card first.`,
-  yourCards: "My cards",
-} as const;
+export const CARD_WORDS = cardWords(ENGLISH_BOOK);
+
+/** The sentences of the card terms one after the other, as one paragraph. */
+function inARow(said: BookSaid, sentences: readonly string[]): string {
+  return sentences.reduce((before, next) => say(said.terms.row, { before, next }, said.language));
+}
 
 /**
  * What stands under "Card terms". `how`: the button whose press is the agreement, and the card it is given for:
  * one typed now (`"new"`), or a saved card by its name ("Visa ending 4242"). Without `how` it is the part for the
  * phone app's tick box (`cardTermsWords`), which says the first and the last sentence itself.
  */
-export function cardTermsMore(totalCents: number, kept = false, how: { button: string; card: "new" | { label: string } } | null = null): string {
+export function cardTermsMore(totalCents: number, kept = false, how: { button: string; card: "new" | { label: string } } | null = null, said: BookSaid = ENGLISH_BOOK): string {
+  const { terms, language } = said;
   const total = formatMoney(totalCents);
-  const ifAccepted = kept ? "" : ", if your request is accepted,";
-  const held = `${kept ? "Up" : "If your request is accepted, up"} to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way.`;
-  const remove = 'You can remove the card at any time under "My cards" in your account.';
-  if (!how) return `${held} ${remove}`;
+  const rest = [say(kept ? terms.heldAwayKept : terms.heldAwayRequest, { total }, language), terms.moreTime, terms.removeCard];
+  if (!how) return inARow(said, rest);
   const allow =
     how.card === "new"
-      ? `By pressing "${how.button}" you allow ${APP_NAME} to save this card for your future calls and${ifAccepted} to charge up to ${total} after the call.`
-      : `By pressing "${how.button}" you allow ${APP_NAME}${ifAccepted} to charge your ${how.card.label} up to ${total} after the call.`;
-  return `${allow} ${held} ${remove} Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for the call as booked and know that the right ends once the call has taken place.`;
+      ? say(kept ? terms.allowNewKept : terms.allowNewRequest, { button: how.button, app: APP_NAME, total }, language)
+      : say(kept ? terms.allowSavedKept : terms.allowSavedRequest, { button: how.button, app: APP_NAME, card: how.card.label, total }, language);
+  return inARow(said, [allow, ...rest, terms.fourteenDays]);
 }
 
 /**
@@ -257,16 +316,18 @@ export function cardTermsMore(totalCents: number, kept = false, how: { button: s
  * plans/121-saved-cards.md: what that screen shows must be true, and a card typed there is saved too.
  * Part of the wording CARD_CONSENT_VERSION names.
  */
-export function cardTermsWords(totalCents: number, kept = false): string {
+export function cardTermsWords(totalCents: number, kept = false, said: BookSaid = ENGLISH_BOOK): string {
   // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
-  return `I allow ${APP_NAME} to save this card for my future calls and${kept ? "" : ", if my request is accepted,"} to charge up to ${formatMoney(totalCents)} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
+  return inARow(said, [say(kept ? said.terms.tickAllowKept : said.terms.tickAllowRequest, { app: APP_NAME, total: formatMoney(totalCents) }, said.language), said.terms.tickFourteenDays]);
 }
 
-/** Shown in place of the summary when the customer must pass the identity check first. */
+/**
+ * Shown in place of the summary when the customer must pass the identity check first. In English, in the form the
+ * code had before plans/171, piece 2g (see `BOOK_WORDS`).
+ */
 export const CONFIRM_ID_FIRST = {
-  title: "One thing first",
-  words: (reason: "free" | "host", hostName: string) =>
-    `${reason === "free" ? "Before your first free call, please confirm who you are" : `${hostName} only takes calls from people who have confirmed their ID. Please confirm who you are`}: a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. It takes a couple of minutes and is needed once.`,
-  small: (hostName: string) => `${hostName} will see only that your ID is confirmed, never your ID or the name on it.`,
-  button: "Confirm who I am",
+  title: BOOKING_WORDS.confirmId.title,
+  words: (reason: "free" | "host", hostName: string) => confirmIdWordsSaid(ENGLISH_BOOK, reason, hostName),
+  small: (hostName: string) => say(BOOKING_WORDS.confirmId.small, { host: hostName }, "en"),
+  button: BOOKING_WORDS.confirmId.button,
 } as const;

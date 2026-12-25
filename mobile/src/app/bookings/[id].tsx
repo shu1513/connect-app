@@ -12,6 +12,7 @@ import { useWatch } from "@/lib/here";
 import { localSpan, localTime } from "@/lib/home-rules";
 import { sayOnHome } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
+import { wordsNow } from "@/lib/language";
 import { onwardFromRequest, openedOf, type Onward } from "@/lib/request-rules";
 import { blocksSent } from "@/lib/requests-fresh";
 import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -108,7 +109,8 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
         stage.current = answer.data.stage;
         setPage(answer.data);
         // Anyone this screen is not for is sent on (plans/141): only while it is still the one in front, and once.
-        const onward = onwardFromRequest(answer.data, opened);
+        // ("Your request was sent." is said in the language in effect: plans/171, piece 2g. The rest of this screen is piece 2i.)
+        const onward = onwardFromRequest(answer.data, opened, wordsNow("booking"));
         if (onward.to !== "stay" && inFront.current() && !sentOn.current) {
           sentOn.current = true;
           sendOn(onward, id);

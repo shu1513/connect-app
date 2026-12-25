@@ -2,13 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { say } from "../../../../src/lib/home/say";
 import { BookingHeading } from "@/hosts/heading";
 import { RequestBox } from "@/hosts/request-box";
 import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { chosenLength } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
@@ -37,6 +38,9 @@ type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, 
  * now, and shows the same things without a time and without a note. Where a call now has no length and
  * is paid for after the call (plans/85-call-now-pay-after.md), it is opened with `now=1` alone: the
  * server's summary then says so (`payAfter`), no length is shown and none is sent.
+ *
+ * The screen's own sentences (the few that are not the server's) are in the language in effect (plans/171,
+ * piece 2g; the area "booking"), for a time and for a call right now alike.
  */
 export default function BookScreen() {
   const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[]; kept?: string | string[]; old?: string | string[] }>();
@@ -69,6 +73,10 @@ function WithBox({ handle, time, kept }: { handle: string; time: { start: string
 
 function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; now: boolean; nowLength: number | null; kept: string | null }) {
   const colors = useColors();
+  // The screen's own sentences, and the small ones every screen says alike, in the language in effect.
+  const book = useWords("booking");
+  const app = useWords("app");
+  const hostPage = useWords("host-page");
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
   const watch = useWatch();
@@ -141,7 +149,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     } else {
       // Not reached: said beside what is on the screen.
       setGone(false);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [handle, time, now, nowLength, kept, path, askOpening]);
 
@@ -221,7 +229,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
       // It may or may not have arrived.
       frozen.current = true;
       setUnsure(what);
-      setSaid(answer.ok ? UNREACHABLE : answer.message);
+      setSaid(answer.ok ? unreachable() : answer.message);
     }
     busy.current = false;
     setOnItsWay(null);
@@ -240,9 +248,9 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
 
   if (made) {
     return (
-      <Page title="My request">
-        <Words>Your request was made.</Words>
-        <Button label="Open my request" onPress={() => router.replace(`/bookings/${made}`)} />
+      <Page title={book.app.myRequest}>
+        <Words>{book.app.made}</Words>
+        <Button label={book.app.openRequest} onPress={() => router.replace(`/bookings/${made}`)} />
       </Page>
     );
   }
@@ -254,16 +262,16 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     const was = sentView.shown;
     return (
       // The warning that the request may have arrived is at the top: the page goes there when it appears.
-      <Page said={unsure ? (said ?? UNREACHABLE) : null}>
+      <Page said={unsure ? (said ?? unreachable()) : null}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {was.title}
         </Text>
         <BookingHeading heading={was.heading} />
         {unsure ? (
           <Notice>
-            {said ?? UNREACHABLE}
+            {said ?? unreachable()}
             {"\n\n"}
-            Your request may or may not have arrived. Try again to find out: it is never sent twice, and it goes exactly as shown here.
+            {book.app.maybeArrivedAsShown}
           </Notice>
         ) : null}
         <Card>
@@ -282,29 +290,29 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           <Card>
             {was.kind === "ok" ? (
               <View>
-                <Text style={[styles.label, { color: colors.soft }]}>My note</Text>
-                <Words>{sentView.note.trim() ? sentView.note : "None."}</Words>
+                <Text style={[styles.label, { color: colors.soft }]}>{book.app.myNote}</Text>
+                <Words>{sentView.note.trim() ? sentView.note : book.app.noNote}</Words>
               </View>
             ) : null}
             {was.cardTerms ? (
               <View>
-                <Text style={[styles.label, { color: colors.soft }]}>{sentView.ticked ? "You ticked" : "You did not tick"}</Text>
+                <Text style={[styles.label, { color: colors.soft }]}>{sentView.ticked ? book.app.ticked : book.app.notTicked}</Text>
                 <Words soft>{was.cardTerms}</Words>
               </View>
             ) : null}
           </Card>
         ) : null}
-        {unsure ? <Button label="Try again" busy={sending} onPress={() => void send(unsure, true)} /> : <Button label={was.button} busy onPress={() => {}} />}
+        {unsure ? <Button label={app.tryAgain} busy={sending} onPress={() => void send(unsure, true)} /> : <Button label={was.button} busy onPress={() => {}} />}
       </Page>
     );
   }
 
   if (gone) {
     return (
-      <Page title="Not found">
+      <Page title={hostPage.notFound}>
         {said ? <Notice>{said}</Notice> : null}
-        <Words soft>There is no page here, or it is not open at the moment.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+        <Words soft>{hostPage.notHere}</Words>
+        <Button label={app.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -374,10 +382,10 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         {/* Whether she offers calls as a business or as a private person is under "Full details" too, after the points: nobody has to read it, and it is
             there before the person says yes (the founder, 13 December 2026; src/components/seller-line.tsx says why it is not left to the Terms). */}
         {points.folded.length > 0 || summary.seller ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
             {/* Underlined, as on the website: it is a thing to press, not a fourth point. */}
             <Words>
-              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
             </Words>
           </Pressable>
         ) : null}
@@ -428,10 +436,13 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
  */
 function When({ summary }: { summary: Ready }) {
   const colors = useColors();
+  const book = useWords("booking");
+  const language = useLanguage();
   if (summary.kind === "now") {
     // No length to show: the call goes on until one of the two ends it (plans/85-call-now-pay-after.md).
     if (summary.payAfter) return null;
     return (
+      // plans/171, piece 2j: "Call now", moved later. Its two words here are English until then.
       <View>
         <Text style={[styles.label, { color: colors.soft }]}>Length</Text>
         <Words>
@@ -442,7 +453,8 @@ function When({ summary }: { summary: Ready }) {
   }
   return (
     <Words>
-      <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> ({summary.minutes}{"\u00a0"}minutes)
+      {/* (The length in brackets stays on one line: every space in it is one that does not break.) */}
+      <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> {say(book.minutesInBrackets, { minutes: summary.minutes }, language).replace(/ /g, "\u00a0")}
     </Words>
   );
 }

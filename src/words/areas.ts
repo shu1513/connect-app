@@ -36,6 +36,8 @@ import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { SEARCH_WORDS } from "@/lib/home/search-words";
 import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
 import { FRONT_WORDS } from "@/lib/profiles/front-words";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -78,6 +80,10 @@ export const AREAS = {
   "host-page": HOST_WORDS,
   /** The month calendar of a host's open times, wherever it is drawn (piece 2e). The phone apps say it too. */
   "open-times": OPEN_TIMES_WORDS,
+  /** The request box under a chosen time, and the booking screens it leads to (piece 2g). The phone apps say it too. */
+  booking: BOOKING_WORDS,
+  /** What a person agrees to about the card by pressing the box's button (piece 2g): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "card-terms": CARD_TERMS_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

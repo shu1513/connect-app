@@ -1,13 +1,17 @@
 import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppUpcomingCall, AppWaitingChoice } from "../../../src/lib/app-door/types";
+import { BOOKING_WORDS } from "../../../src/lib/home/booking-words";
 import { chooseTimeOf } from "./proposal-rules";
 
-/** What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it. */
-export const REQUEST_SENT = "Your request was sent.";
+/**
+ * What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it.
+ * The English of the two sentences; a screen hands `onwardFromRequest` the ones of the language in effect (the area "booking").
+ */
+export const REQUEST_SENT: string = BOOKING_WORDS.sent;
 /**
  * The same for a request for a later time, as on the website (the founder, 23 December 2026): the email about the
  * host's "Accept" is promised. Not for a call asked for right now, which gets no email (plans/140).
  */
-export const REQUEST_SENT_LATER = "Your request was sent. You will get an email when the host accepts.";
+export const REQUEST_SENT_LATER: string = BOOKING_WORDS.sentLater;
 
 /**
  * Where a person who opens one request's screen belongs (plans/141-requests-on-the-home-page.md, part 3). A request
@@ -28,7 +32,7 @@ export const REQUEST_SENT_LATER = "Your request was sent. You will get an email 
  */
 export type Onward = { to: "stay" } | { to: "call"; id: string } | { to: "requests" } | { to: "proposal"; id: string } | { to: "home"; say: string | null };
 
-export function onwardFromRequest(page: AppBooking, opened = false): Onward {
+export function onwardFromRequest(page: AppBooking, opened = false, said: { sent: string; sentLater: string } = BOOKING_WORDS): Onward {
   if (page.role === "customer" && page.stage === "card") return { to: "stay" };
   if (opened && openedOf(page.opened)) return { to: "stay" };
   if (page.call) return { to: "call", id: page.call.id };
@@ -39,7 +43,7 @@ export function onwardFromRequest(page: AppBooking, opened = false): Onward {
   // two can no longer act, and its own sentence says so: "was sent" would be the wrong thing to say.)
   // (A request for a later time is the one the server sends "Pending" and "Cancel request" for, `opened`: never a call
   // asked for right now. Only for it is the email promised.)
-  if (page.stage === "waiting") return { to: "home", say: page.takeBack ? (openedOf(page.opened) ? REQUEST_SENT_LATER : REQUEST_SENT) : page.stageWords || null };
+  if (page.stage === "waiting") return { to: "home", say: page.takeBack ? (openedOf(page.opened) ? said.sentLater : said.sent) : page.stageWords || null };
   if (page.stage === "paying") return { to: "home", say: null };
   return { to: "home", say: [page.stageWords, page.reason].filter((words) => typeof words === "string" && words !== "").join(" ") || null };
 }

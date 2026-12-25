@@ -14,7 +14,10 @@ import { gatherBookPage } from "@/lib/booking/book-page";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { proposalForRequest } from "./proposals";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
-import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
+import { bookSaid } from "@/lib/booking/book-said";
+import { bookPoints, cardTermsMore, cardTermsWords, cardWords, confirmIdWordsSaid, keptOwnTakenSaid, pointsInView, priceSaid, tooSoonKeptSaid, tooSoonSaid, whatIsAskedFor } from "@/lib/booking/book-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { NOW_WORDS } from "@/lib/booking/now-words";
@@ -51,18 +54,24 @@ const NOW_WAITING_REFRESH_SECONDS = 2;
 /**
  * What a customer reads before asking this host for this time, or null when there is no such page
  * for anyone to open. The same four outcomes as the website's page, by the same function.
+ *
+ * `language`: the asker's (plans/171, piece 2g). The box's own sentences and the card terms are said in it; what
+ * other parts of the plan own is named where it stands, and is English until they move.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date): Promise<AppBookSummary | null> {
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date, language: Language = ENGLISH): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
+  const said = bookSaid(language);
+  const { book } = said;
+  const cards = cardWords(said);
   const page = await gatherBookPage(person, profile, typeof asked.kept === "string" ? { start: asked.start, length: asked.length, kept: asked.kept } : typeof asked.proposal === "string" ? { start: asked.start, length: undefined, proposal: asked.proposal } : typeof asked.part === "string" ? { start: asked.start, length: undefined, part: asked.part } : { start: asked.start, length: asked.length }, now);
   const name = profile.displayName;
   // Only too close (plans/101-booking-on-short-notice.md, rule 9): the whole reason travels as the title of the
   // answer every app knows for a time that is gone, so an app installed before this change says it too.
-  if (page.kind === "too_soon") return { kind: "gone", title: page.kept ? BOOK_WORDS.tooSoonKept : BOOK_WORDS.tooSoon(name, page.noticeMinutes), button: BOOK_WORDS.chooseAnother };
-  if (page.kind === "gone") return { kind: "gone", title: BOOK_WORDS.gone, button: BOOK_WORDS.chooseAnother };
-  if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
-  if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
+  if (page.kind === "too_soon") return { kind: "gone", title: page.kept ? tooSoonKeptSaid(said) : tooSoonSaid(said, name, page.noticeMinutes), button: book.chooseAnother };
+  if (page.kind === "gone") return { kind: "gone", title: book.gone, button: book.chooseAnother };
+  if (page.kind === "own") return { kind: "own", title: book.ownTitle, words: book.own };
+  if (page.kind === "confirm_id") return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(said, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button };
   const { offer } = page;
   // A time she keeps for this person (plans/56): the sentences say what really happens, as on the website's page.
   // So do they for a time out of a proposal (plans/131): choosing it books the call at once, as a kept time does.
@@ -70,10 +79,14 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   const forKept = page.keptTimeId !== null || proposed;
   // The person is taken at that time by something of their own: said plainly, with nothing to send.
   // (A time out of a proposal was not "kept" for the person: its screen is headed like any call with her.)
-  const title = forKept && !proposed ? BOOK_WORDS.keptTitle(name) : BOOK_WORDS.title(name);
-  if (page.ownTaken) return { kind: "taken", title, words: BOOK_WORDS.keptOwnTaken, button: BOOK_WORDS.keptOwnTakenLink };
+  const title = say(forKept && !proposed ? book.keptTitle : book.title, { host: name }, language);
+  if (page.ownTaken) return { kind: "taken", title, words: keptOwnTakenSaid(said), button: book.keptOwnTakenLink };
   // The one button, as on the website (plans/122): pressing it under the card's words is the yes.
-  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // ("Choose new time" is the words of "Propose another time": English until plans/171, part 3.)
+  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? book.keptSend : book.send;
+  // The two sentences beside the tick box of an app from before plans/121, and the rest of that wording.
+  const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said) : null;
+  const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said) : null;
   // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md).
   const usable = page.paid ? (await savedCardsOf(person.id, now)).filter((card) => !card.expired) : [];
   return {
@@ -84,40 +97,44 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     title,
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
-    hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
+    // (The moment in her own time zone is written where the emails write it: English until plans/171, part 5. Only an app from before 14 December 2026 shows the line.)
+    hostTime: say(book.hostTime, { host: name, when: page.hostZoneTime }, language),
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
-    price: page.part ? partOfferLine(page.part) : BOOK_WORDS.price(page.totalCents, page.minutes),
-    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed),
-    pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
-    seller: await sellerLine(profile.userId, name),
-    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed }),
+    // (Member time: English until plans/171, part 4.)
+    price: page.part ? partOfferLine(page.part) : priceSaid(said, page.totalCents, page.minutes),
+    what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed, said),
+    pointsTitle: forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: name }, language),
+    seller: await sellerLine(profile.userId, name, said),
+    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed }, said),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed, askedBefore: page.askedBefore }),
-    note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
+    note: { label: say(book.note, { host: name }, language), max: LIMITS.noteMax },
     // The whole wording in one piece, for an app built before the fold: there nothing of what the tick stands for is out of sight.
-    cardTerms: page.paid ? `${cardTermsWords(page.totalCents, forKept)} ${cardTermsMore(page.totalCents, forKept)}` : null,
+    // (The two parts with one space between them, in every language: the app shows the fold only when the whole is exactly that, `cardFold` in mobile/src/lib/book-rules.ts.)
+    cardTerms: beside !== null && more !== null ? `${beside} ${more}` : null,
     // The same wording as the website shows it since 14 December 2026: two sentences beside the box, the rest folded under "Card terms".
-    cardTermsFold: page.paid ? { beside: cardTermsWords(page.totalCents, forKept), title: BOOK_WORDS.cardTermsTitle, more: cardTermsMore(page.totalCents, forKept) } : null,
+    cardTermsFold: beside !== null && more !== null ? { beside, title: book.cardTermsTitle, more } : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
     cardTermsVersion: page.paid ? CARD_CONSENT_VERSION : null,
     card: page.paid
       ? {
-          title: CARD_WORDS.title,
+          title: cards.title,
           publishableKey: stripePublishableKey(),
-          saved: usable.map((card) => ({ id: card.id, label: card.label, terms: cardTermsMore(page.totalCents, forKept, { button, card: { label: card.label } }) })),
-          full: usable.length >= MAX_SAVED_CARDS ? CARD_WORDS.full : null,
-          change: CARD_WORDS.change,
-          useNew: CARD_WORDS.useNew,
-          savedLine: CARD_WORDS.savedLine,
-          termsTitle: BOOK_WORDS.cardTermsTitle,
-          termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }),
+          saved: usable.map((card) => ({ id: card.id, label: card.label, terms: cardTermsMore(page.totalCents, forKept, { button, card: { label: card.label } }, said) })),
+          full: usable.length >= MAX_SAVED_CARDS ? cards.full : null,
+          change: cards.change,
+          useNew: cards.useNew,
+          savedLine: cards.savedLine,
+          termsTitle: book.cardTermsTitle,
+          termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }, said),
+          // (The request's own words: English until plans/171, piece 2i.)
           notSaved: REQUEST_WORDS.cardNotSaved,
         }
       : null,
     // (Not for a time out of a proposal: it was said at the first request. The founder, 15 December 2026.)
-    idLine: page.idConfirmed && !proposed ? BOOK_WORDS.idLine(name) : null,
+    idLine: page.idConfirmed && !proposed ? say(book.idLine, { host: name }, language) : null,
     button,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)

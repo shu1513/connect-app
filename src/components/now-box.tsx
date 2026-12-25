@@ -2,7 +2,7 @@ import Link from "next/link";
 import { RequestForm } from "@/components/request-form";
 import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
-import { BOOK_WORDS, CARD_WORDS, CONFIRM_ID_FIRST } from "@/lib/booking/book-words";
+import { BOOK_WORDS, CARD_WORDS, CONFIRM_ID_FIRST, ENGLISH_BOOK, formWords } from "@/lib/booking/book-words";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
@@ -105,6 +105,8 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
           button: NOW_WORDS.callNow,
           idLine: page.idConfirmed ? BOOK_WORDS.idLine(profile.displayName) : null,
           card: CARD_WORDS,
+          // plans/171, piece 2j: "Call now", moved later. Until then its box says the form's sentences in English, as the rest of it.
+          form: formWords(ENGLISH_BOOK),
           termsTitle: BOOK_WORDS.cardTermsTitle,
           termsNew: payAfterCardTermsMore(per15, perMinute, "new"),
           termsFor: Object.fromEntries(cards.map((card) => [card.id, payAfterCardTermsMore(per15, perMinute, { label: card.label })])),
