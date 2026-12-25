@@ -79,6 +79,9 @@ import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 import { HOST_REQUEST_REFUSALS } from "@/lib/booking/host-request-refusals";
 import { HOST_RECEIPT_WORDS } from "@/lib/call-page/host-receipt-words";
 import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
+import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
+import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
+import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -209,6 +212,16 @@ export const AREAS = {
   "host-receipt": HOST_RECEIPT_WORDS,
   /** What a host is told about her pay before she cancels a member's call, which she agrees to by pressing the box's button (piece 3k): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "host-cancel-terms": HOST_CANCEL_TERMS,
+  /** "Propose another time" on a waiting request, and the page of one proposal, for the host who sends it and the customer who chooses from it (piece 3p). Only the server says it. */
+  proposal: PROPOSAL_PAGE_WORDS,
+  /** "Propose another time" for a call that is already booked: the lines on the call's page, the page on which either of its two people proposes, and what the one who chooses reads (piece 3p). Only the server says it. */
+  "move-call": MOVE_CALL_WORDS,
+  /** What the one who chooses agrees to by pressing the button under a time for a booked call: the call moves, and everything else stays the same (piece 3p). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "move-terms": MOVE_TERMS_WORDS,
+  /** What the server refuses with when someone proposes other times, answers a proposal or moves a booked call (piece 3p). Only the server says it. */
+  "proposal-refusals": PROPOSAL_REFUSALS,
+  /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
+  "propose-form": PROPOSE_FORM_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

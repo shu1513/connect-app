@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LocalTime } from "@/components/local-time";
 import { ProposeTimes } from "@/components/propose-times";
 import { SitePage } from "@/components/site-page";
+import { TimedSentence } from "@/components/timed-sentence";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { moveFormFor } from "@/lib/booking/move-call";
 import { earliestProposedStart } from "@/lib/booking/proposal-rules";
 import { openHoursAhead } from "@/lib/booking/proposals";
-import { MOVE_WORDS } from "@/lib/booking/proposal-words";
+import { proposalSaid } from "@/lib/booking/proposal-said";
+import { formSaid } from "@/lib/booking/proposal-words";
 import { dayOf } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
-export const metadata: Metadata = { title: "Propose another time" };
+export async function generateMetadata(): Promise<Metadata> {
+  // The tab is named as the button that leads here.
+  return { title: words(await viewerLanguage(), "move-call").button };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +30,9 @@ export const dynamic = "force-dynamic";
  * of its two people. The host sees her own week: her open hours are part of what she offers, and she can add times.
  * The customer sees the host's open hours in green, on his own clock, and marks when he is free. Nothing changes
  * about the call here: it moves only when the other person chooses a time.
+ *
+ * Each of the two reads it in their own language (plans/171, part 3, piece 3p). A notice in the address was made in
+ * the reader's language by the step that sent them back here (./actions.ts), and is shown as it is.
  */
 export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">) {
   const { id } = await props.params;
@@ -31,6 +42,11 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
   if (!form) notFound();
   const notice = readNotice(`/calls/${id}/move`, await props.searchParams);
   const { call, role, otherName, zone } = form;
+  const language = await viewerLanguage();
+  const said = proposalSaid(language);
+  const { proposal: P, move: M } = said;
+  // The form's sentences: a host's say what her form on a request says, a customer's are his own.
+  const filled = formSaid(said, role === "host" ? "call-host" : "call-customer", { name: otherName, zone, minutes: form.minutes });
   const open = form.offer ? await openHoursAhead(call.hostId, now, form.offer) : { open: [], latest: now.toISOString() };
   // What the person is taken for: her own week for the host; his calls and requests for the customer.
   const week =
@@ -40,25 +56,23 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
 
   return (
     <SitePage className="mx-auto w-full max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{MOVE_WORDS.title(otherName)}</h1>
+      <h1 className="text-2xl font-semibold">{say(M.title, { other: otherName }, language)}</h1>
       {notice && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3">
           {notice}
         </p>
       )}
       <p className="mt-3">
-        {MOVE_WORDS.nowAt}
-        <LocalTime iso={call.startsAt.toISOString()} minutes={form.minutes} />.
+        <TimedSentence sentence={M.nowAt} at={call.startsAt} minutes={form.minutes} language={language} />
       </p>
       {form.refused ? (
         <p className="mt-4" data-move-refused>
-          {form.refused}
+          {refusalSaid(form.refused, language)}
         </p>
       ) : (
         <>
           <p className="mt-1 text-[#57534e]">
-            {MOVE_WORDS.staysUntil(otherName)}
-            <LocalTime iso={form.answerBy.toISOString()} />.
+            <TimedSentence sentence={P.listLine} values={{ name: otherName }} at={form.answerBy} language={language} />
           </p>
           {/* The clock the calendar runs on is the form's key: a time marked under one zone is never sent under another. */}
           <ProposeTimes
@@ -74,25 +88,26 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
             week={week}
             open={open.open}
             latest={form.latest.toISOString()}
-            words={
-              role === "host"
-                ? { hint: MOVE_WORDS.hintHost(otherName), typedWrong: MOVE_WORDS.typedWrong(form.minutes) }
-                : {
-                    included: MOVE_WORDS.included(otherName, zone.replace(/_/g, " ")),
-                    keyOpen: MOVE_WORDS.keyOpen(otherName),
-                    keyExtra: MOVE_WORDS.keyExtra,
-                    noExtra: MOVE_WORDS.noExtra,
-                    noExtraTouch: MOVE_WORDS.noExtraTouch,
-                    hint: MOVE_WORDS.hintCustomer(otherName),
-                    typedWrong: MOVE_WORDS.typedWrong(form.minutes),
-                  }
-            }
+            words={{
+              included: filled.included,
+              zone: filled.zone,
+              keyOpen: filled.keyOpen,
+              keyExtra: filled.keyExtra,
+              noExtra: filled.noExtra,
+              noExtraTouch: filled.noExtraTouch,
+              hint: filled.hint,
+              typedWrong: filled.tooShort,
+              remove: filled.remove,
+              send: filled.send,
+              extraLine: said.form.extraLine,
+              midnight: said.time.midnight,
+            }}
           />
         </>
       )}
       <p className="mt-6 text-sm">
         <Link href={`/calls/${call.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {MOVE_WORDS.back}
+          {M.back}
         </Link>
       </p>
     </SitePage>

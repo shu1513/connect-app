@@ -149,13 +149,15 @@ export function monthSaid(month: number, form: "short" | "long", language: Langu
  * The ways a plain day is written out on a host's screens, each as English has always written it:
  *
  *   "weekdayLong"       "Monday, December 21"   (her hours, a date with its own hours)
+ *   "weekdayShort"      "Sat, Dec 19"           (a marked time in the apps' form of "Propose another time")
  *   "weekdayShortYear"  "Sat, Dec 12, 2026"     (a note with a date)
  *   "short"             "Dec 28"                (a reminder, a last call in this year)
  *   "shortYear"         "Dec 28, 2025"          (the same in another year; the date line of a note)
  */
-export type DayForm = "weekdayLong" | "weekdayShortYear" | "short" | "shortYear";
+export type DayForm = "weekdayLong" | "weekdayShort" | "weekdayShortYear" | "short" | "shortYear";
 const DAY_FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
   weekdayLong: { weekday: "long", month: "long", day: "numeric" },
+  weekdayShort: { weekday: "short", month: "short", day: "numeric" },
   weekdayShortYear: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
   short: { month: "short", day: "numeric" },
   shortYear: { month: "short", day: "numeric", year: "numeric" },

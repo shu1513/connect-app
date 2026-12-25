@@ -5,10 +5,13 @@ import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { moveFactsOf, moveFormFor } from "@/lib/booking/move-call";
 import { earliestProposedStart } from "@/lib/booking/proposal-rules";
-import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { proposalSaid } from "@/lib/booking/proposal-said";
+import { aroundMoment, formSaid, INVITE_WORDS, overSaid, type ProposalSaid, type ProposeFormKind, sentOverSaid } from "@/lib/booking/proposal-words";
 import { openHoursAhead, openProposalsOfHost, proposalPage } from "@/lib/booking/proposals";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
-import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
+import { say } from "@/lib/home/say";
+import { refusalSaid } from "@/words/said";
 import type { Call, Payment } from "@/db/schema";
 import { appHostNote } from "./connect-messages";
 import type { AppCallPage, AppMoveForm, AppProposal, AppProposeTimes, AppRequests, AppTimedLine } from "./types";
@@ -17,19 +20,46 @@ import type { AppCallPage, AppMoveForm, AppProposal, AppProposeTimes, AppRequest
  * "Propose another time" with every time that works, for the phone apps (plans/131-propose-all-free-times.md,
  * part 3). Everything here reads; what is sent goes to the website's own functions (`proposeTimes`,
  * `proposeForCall`, `chooseMovedTime`, `endProposal`, and `askForCall` for a time out of a request's proposal).
+ *
+ * Every sentence is said in `language`, the language of the one who asks
+ * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3p): a door address hands in what its app asked
+ * with. It stands last and may be left out, which is English: the door files of her list of requests and of a
+ * call's screen are moved by their own pieces (3o, 3k), and hand it in then.
+ *
+ * A sentence with a moment in it goes out as what stands before the moment and what stands after it (`after`): the
+ * app writes the moment between them on the phone's own clock. An app from before `after` puts a full stop there,
+ * which is what English has.
  */
 
-const TYPED = { legend: PROPOSAL_WORDS.typedLegend, day: PROPOSAL_WORDS.typedDay, from: PROPOSAL_WORDS.typedFrom, to: PROPOSAL_WORDS.typedTo, add: PROPOSAL_WORDS.typedAdd };
-const zoneWords = (zone: string) => zone.replace(/_/g, " ");
+/** The words of the form: what a host's form on a request says, or one of the two for a booked call. One place, so that the website's form and the apps' say the same. */
+function formWords(said: ProposalSaid, kind: ProposeFormKind, facts: { name: string; zone: string; minutes: number }): AppProposeTimes["words"] {
+  const filled = formSaid(said, kind, facts);
+  const P = said.proposal;
+  return {
+    zone: filled.zone,
+    included: filled.included,
+    how: filled.how,
+    keyOpen: filled.keyOpen,
+    keyExtra: filled.keyExtra,
+    // (A phone is tapped: the sentence for a finger.)
+    noExtra: filled.noExtraTouch,
+    remove: filled.remove,
+    hint: filled.hint,
+    tooShort: filled.tooShort,
+    typed: { legend: P.typedLegend, day: P.typedDay, from: P.typedFrom, to: P.typedTo, add: P.typedAdd },
+    send: filled.send,
+  };
+}
 const span = (one: { start: Date; end: Date }) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() });
 
 /**
  * The form on which a host answers one waiting request with other times: her open hours (green, always part of
  * what she sends) and what she is taken for. Null when she has no calendar that can be booked right now.
  */
-export async function requestTimesFor(hostId: string, booking: { startsAt: Date; lengthMinutes: number }, customerName: string, now: Date, /** For an invitation (plans/155): no request ends with it, and the hint says so. */ invite = false): Promise<AppProposeTimes | null> {
+export async function requestTimesFor(hostId: string, booking: { startsAt: Date; lengthMinutes: number }, customerName: string, now: Date, /** For an invitation (plans/155): no request ends with it, and the hint says so. */ invite = false, language: Language = ENGLISH): Promise<AppProposeTimes | null> {
   const offer = await offerOf(hostId);
   if (!offer) return null;
+  const words = formWords(proposalSaid(language), "request", { name: customerName, zone: offer.timeZone, minutes: booking.lengthMinutes });
   const [week, hours] = await Promise.all([keepWeekFor(hostId, now, offer), openHoursAhead(hostId, now, offer)]);
   return {
     timeZone: offer.timeZone,
@@ -40,64 +70,70 @@ export async function requestTimesFor(hostId: string, booking: { startsAt: Date;
     open: hours.open,
     earliest: week.earliest,
     latest: hours.latest,
-    words: {
-      // plans/171, part 2: this screen is moved by a later piece.
-      zone: zoneName(ZONE_WORDS, offer.timeZone, offer.timeZone),
-      included: PROPOSAL_WORDS.included(zoneWords(offer.timeZone)),
-      how: PROPOSAL_WORDS.howTouch,
-      keyOpen: PROPOSAL_WORDS.keyOpen,
-      keyExtra: PROPOSAL_WORDS.keyExtra(customerName),
-      noExtra: PROPOSAL_WORDS.noExtraTouch,
-      remove: PROPOSAL_WORDS.remove,
-      hint: invite ? INVITE_WORDS.hint : PROPOSAL_WORDS.hint,
-      tooShort: PROPOSAL_WORDS.typedWrong(booking.lengthMinutes),
-      typed: TYPED,
-      send: PROPOSAL_WORDS.send(customerName),
-    },
+    // An invitation's hint is the words of "Invite": English until its own piece (3o).
+    // plans/171, part 3: a host's screen, moved later.
+    words: invite ? { ...words, hint: INVITE_WORDS.hint } : words,
   };
 }
 
 /** "Times I proposed" on a host's list of requests: what the website's page lists, by the same function. */
-export async function proposedByHost(hostId: string, now: Date): Promise<NonNullable<AppRequests["proposed"]> | null> {
+export async function proposedByHost(hostId: string, now: Date, language: Language = ENGLISH): Promise<NonNullable<AppRequests["proposed"]> | null> {
   const open = await openProposalsOfHost(hostId, now);
   if (open.length === 0) return null;
-  return { title: PROPOSAL_WORDS.listTitle, rows: open.map((one) => ({ id: one.id, words: PROPOSAL_WORDS.listLine(one.name), until: one.expiresAt.toISOString(), open: PROPOSAL_WORDS.listOpen })) };
+  const said = proposalSaid(language);
+  return {
+    title: said.proposal.listTitle,
+    rows: open.map((one) => {
+      const line = aroundMoment(said.proposal.listLine, { name: one.name }, language);
+      return { id: one.id, words: line.before, until: one.expiresAt.toISOString(), after: line.after, open: said.open };
+    }),
+  };
 }
 
 /** For the customer of a request: the proposal its host answered it with, while he can still choose from it. */
-export async function proposalForRequest(bookingId: string, customerId: string, now: Date): Promise<{ proposal: string; words: string; label: string } | null> {
+export async function proposalForRequest(bookingId: string, customerId: string, now: Date, language: Language = ENGLISH): Promise<{ proposal: string; words: string; label: string } | null> {
   const [open] = await db
     .select({ id: schema.timeProposals.id, hostName: schema.hostProfiles.displayName, invitation: schema.timeProposals.invitation })
     .from(schema.timeProposals)
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.timeProposals.hostId))
     .where(and(eq(schema.timeProposals.bookingId, bookingId), eq(schema.timeProposals.customerId, customerId), eq(schema.timeProposals.proposedBy, "host"), isNull(schema.timeProposals.endedAt), gt(schema.timeProposals.expiresAt, now)))
     .limit(1);
-  return open ? { proposal: open.id, words: open.invitation ? INVITE_WORDS.theirs(open.hostName) : MOVE_WORDS.theirsRequest(open.hostName), label: MOVE_WORDS.theirsChoose } : null;
+  if (!open) return null;
+  const M = proposalSaid(language).move;
+  // An invitation's sentence is the words of "Invite": English until its own piece (3o).
+  // plans/171, part 3: a host's screen, moved later.
+  return { proposal: open.id, words: open.invitation ? INVITE_WORDS.theirs(open.hostName) : say(M.theirsRequest, { host: open.hostName }, language), label: M.theirsChoose };
 }
 
 /** What the call's screen says about moving it: the button, and a proposal that is open either way. */
-export async function moveForCallPage(call: Call, personId: string, payment: Payment | null, otherName: string, now: Date): Promise<NonNullable<AppCallPage["move"]>> {
+export async function moveForCallPage(call: Call, personId: string, payment: Payment | null, otherName: string, now: Date, language: Language = ENGLISH): Promise<NonNullable<AppCallPage["move"]>> {
   const facts = await moveFactsOf(call, personId, payment, now);
+  const M = proposalSaid(language).move;
+  const mine = aroundMoment(M.mine, { other: otherName }, language);
   return {
-    propose: facts.canPropose ? { label: MOVE_WORDS.button } : null,
-    theirs: facts.theirs ? { words: MOVE_WORDS.theirs(otherName), label: MOVE_WORDS.theirsChoose, proposal: facts.theirs.id } : null,
-    mine: facts.mine ? { words: MOVE_WORDS.mine(otherName), until: facts.mine.expiresAt.toISOString(), label: MOVE_WORDS.mineSee, proposal: facts.mine.id } : null,
+    propose: facts.canPropose ? { label: M.button } : null,
+    theirs: facts.theirs ? { words: say(M.theirs, { other: otherName }, language), label: M.theirsChoose, proposal: facts.theirs.id } : null,
+    mine: facts.mine ? { words: mine.before, until: facts.mine.expiresAt.toISOString(), after: mine.after, label: M.mineSee, proposal: facts.mine.id } : null,
   };
 }
 
 /** The form of "Propose another time" for a booked call, for either of its two people; null for anyone else. */
-export async function moveFormForApp(personId: string, callId: string, now: Date): Promise<AppMoveForm | null> {
+export async function moveFormForApp(personId: string, callId: string, now: Date, language: Language = ENGLISH): Promise<AppMoveForm | null> {
   const form = await moveFormFor(callId, personId, now);
   if (!form) return null;
   const { call, role, otherName, zone, offer } = form;
-  const head = { title: MOVE_WORDS.title(otherName), nowAt: { words: MOVE_WORDS.nowAt, startsAt: call.startsAt.toISOString(), minutes: form.minutes }, back: MOVE_WORDS.back };
-  if (form.refused || !offer) return { ...head, until: null, refused: form.refused ?? MOVE_WORDS.notMovable, times: null };
+  const said = proposalSaid(language);
+  const { proposal: P, move: M } = said;
+  const nowAt = aroundMoment(M.nowAt, {}, language);
+  const head = { title: say(M.title, { other: otherName }, language), nowAt: { words: nowAt.before, startsAt: call.startsAt.toISOString(), minutes: form.minutes, after: nowAt.after }, back: M.back };
+  if (form.refused || !offer) return { ...head, until: null, refused: form.refused ? refusalSaid(form.refused, language) : said.refusals.notMovable, times: null };
+  const until = aroundMoment(P.listLine, { name: otherName }, language);
   const hours = await openHoursAhead(call.hostId, now, offer);
   // What the person is taken for: her own week for the host (this call's own time included, as on the website); his calls and requests for the customer.
   const taken = role === "host" ? (await takenAsHost(db, call.hostId, now)).map(span) : form.customerTaken.map(span);
   return {
     ...head,
-    until: { words: MOVE_WORDS.staysUntil(otherName), at: form.answerBy.toISOString() },
+    until: { words: until.before, at: form.answerBy.toISOString(), after: until.after },
     refused: null,
     times: {
       timeZone: zone,
@@ -108,20 +144,8 @@ export async function moveFormForApp(personId: string, callId: string, now: Date
       open: hours.open,
       earliest: earliestProposedStart(now).toISOString(),
       latest: form.latest.toISOString(),
-      words: {
-        // plans/171, part 2: this screen is moved by a later piece.
-        zone: zoneName(ZONE_WORDS, zone, zone),
-        included: role === "host" ? PROPOSAL_WORDS.included(zoneWords(zone)) : MOVE_WORDS.included(otherName, zoneWords(zone)),
-        how: role === "host" ? PROPOSAL_WORDS.howTouch : MOVE_WORDS.howTouch,
-        keyOpen: role === "host" ? PROPOSAL_WORDS.keyOpen : MOVE_WORDS.keyOpen(otherName),
-        keyExtra: role === "host" ? PROPOSAL_WORDS.keyExtra(otherName) : MOVE_WORDS.keyExtra,
-        noExtra: role === "host" ? PROPOSAL_WORDS.noExtraTouch : MOVE_WORDS.noExtraTouch,
-        remove: PROPOSAL_WORDS.remove,
-        hint: role === "host" ? MOVE_WORDS.hintHost(otherName) : MOVE_WORDS.hintCustomer(otherName),
-        tooShort: MOVE_WORDS.typedWrong(form.minutes),
-        typed: TYPED,
-        send: PROPOSAL_WORDS.send(otherName),
-      },
+      // A host's form says what her form on a request says, a customer's is his own.
+      words: formWords(said, role === "host" ? "call-host" : "call-customer", { name: otherName, zone, minutes: form.minutes }),
     },
   };
 }
@@ -130,27 +154,32 @@ export async function moveFormForApp(personId: string, callId: string, now: Date
  * One proposal as its screen in the app shows it, for the one who chooses and the one who sent it; null for anyone
  * else. The sentences are the website's own (`ProposalChoice`, the proposal's page), in the same order.
  */
-export async function proposalForApp(personId: string, proposalId: string, now: Date, notice: string | null = null): Promise<AppProposal | null> {
+export async function proposalForApp(personId: string, proposalId: string, now: Date, notice: string | null = null, language: Language = ENGLISH): Promise<AppProposal | null> {
   const page = await proposalPage(personId, proposalId, now);
   if (page.kind === "none") return null;
   const { proposal, role, host, otherName, state } = page;
   const forCall = page.about === "call";
-  const words = forCall ? MOVE_WORDS : PROPOSAL_WORDS;
-  const sentOver = forCall ? MOVE_WORDS.sentOver : PROPOSAL_WORDS.sentOver;
+  const said = proposalSaid(language);
+  const { proposal: P, move: M } = said;
   const minutes = proposal.lengthMinutes;
+  /** A sentence with a moment in it, as the app is sent it: the words before the moment, the moment, and what follows. */
+  const timed = (sentence: string, values: Record<string, string>, at: Date, more: { minutes?: number; then?: string } = {}): AppTimedLine => {
+    const cut = aroundMoment(sentence, values, language);
+    return { words: cut.before, at: at.toISOString(), ...(more.minutes === undefined ? {} : { minutes: more.minutes }), after: more.then ? `${cut.after} ${more.then}` : cut.after };
+  };
   const lines: AppTimedLine[] = [];
   let noStarts: string | null = null;
   if (role === "chooser") {
-    if (state === "chosen" && page.chosen) lines.push({ words: words.chose, at: page.chosen.startsAt.toISOString(), minutes, after: "." });
-    else if (state !== "open") lines.push({ words: state === "replaced" ? MOVE_WORDS.over.replaced : state === "taken_back" ? words.over.taken_back(otherName) : words.over[state] });
+    if (state === "chosen" && page.chosen) lines.push(timed(forCall ? M.chose : P.chose, {}, page.chosen.startsAt, { minutes }));
+    else if (state !== "open") lines.push({ words: overSaid(said, page.about, state, otherName) });
     else {
-      if (page.callStartsAt) lines.push({ words: MOVE_WORDS.chooserNow, at: page.callStartsAt.toISOString(), minutes, after: `. ${MOVE_WORDS.chooserStays}` });
-      lines.push({ words: PROPOSAL_WORDS.chooseUntil, at: proposal.expiresAt.toISOString(), after: "." });
-      if (!page.canChoose) noStarts = forCall ? MOVE_WORDS.notMovable : PROPOSAL_WORDS.notTaking(otherName);
-      else if (page.starts.length === 0) noStarts = forCall ? MOVE_WORDS.noStarts : PROPOSAL_WORDS.noStarts(otherName);
+      if (page.callStartsAt) lines.push(timed(M.chooserNow, {}, page.callStartsAt, { minutes, then: M.chooserStays }));
+      lines.push(timed(P.chooseUntil, {}, proposal.expiresAt));
+      if (!page.canChoose) noStarts = forCall ? said.refusals.notMovable : say(P.notTaking, { host: otherName }, language);
+      else if (page.starts.length === 0) noStarts = forCall ? M.noStarts : say(P.noStarts, { host: otherName }, language);
     }
-  } else if (state !== "open") lines.push({ words: state === "replaced" ? MOVE_WORDS.sentOver.replaced() : state === "taken_back" ? sentOver.taken_back : sentOver[state](otherName) });
-  else lines.push({ words: PROPOSAL_WORDS.sentOpen(otherName), at: proposal.expiresAt.toISOString(), after: "." });
+  } else if (state !== "open") lines.push({ words: sentOverSaid(said, page.about, state, otherName) });
+  else lines.push(timed(P.sentOpen, { other: otherName }, proposal.expiresAt));
 
   const choosing = role === "chooser" && state === "open";
   // Her own words with these times (plans/155), for the person who chooses.
@@ -158,27 +187,32 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
   // Where it leads: the call (a booked call's proposal always; a request's once a time was booked), else the host's page for the one who chooses.
   const bookedId = !forCall && page.chosen ? page.chosen.href.split("/").pop()! : null;
   const link = proposal.callId
-    ? { label: MOVE_WORDS.seeCall, call: proposal.callId }
+    ? { label: P.seeCall, call: proposal.callId }
     : bookedId
-      ? { label: PROPOSAL_WORDS.seeCall, booking: bookedId }
+      ? { label: P.seeCall, booking: bookedId }
       : role === "chooser"
-        ? { label: PROPOSAL_WORDS.hostPage(host.displayName), handle: host.handle }
+        ? { label: say(P.hostPage, { host: host.displayName }, language), handle: host.handle }
         : null;
+  // What the press under a chosen time agrees to (the area "move-terms"): the call moves to that time, and nothing else changes.
+  const moves = aroundMoment(said.terms.moves, {}, language);
+  // An invitation's title is the words of "Invite": English until its own piece (3o).
+  // plans/171, part 3: a host's screen, moved later.
+  const title = role !== "chooser" ? say(P.sentTitle, { other: otherName }, language) : proposal.invitation ? INVITE_WORDS.chooseTitle(otherName, minutes) : say(P.chooseTitle, { host: otherName, minutes }, language);
   return {
     id: proposal.id,
     about: page.about,
     role,
     state,
-    title: role === "chooser" ? (proposal.invitation ? INVITE_WORDS : PROPOSAL_WORDS).chooseTitle(otherName, minutes) : PROPOSAL_WORDS.sentTitle(otherName),
+    title,
     minutes,
     lines,
     starts: choosing && page.canChoose ? page.starts.map((one) => one.startsAt.toISOString()) : [],
     noStarts,
-    move: choosing && forCall && page.canChoose ? { line: MOVE_WORDS.boxLine, same: MOVE_WORDS.boxSame, button: PROPOSAL_WORDS.chooseSend } : null,
+    move: choosing && forCall && page.canChoose ? { line: moves.before, after: moves.after, same: said.terms.same, button: P.chooseSend } : null,
     book: choosing && !forCall && page.canChoose ? { handle: host.handle } : null,
     ...(hostNote ? { note: appHostNote(hostNote) } : {}),
-    none: choosing ? { button: PROPOSAL_WORDS.none } : null,
-    takeBack: role === "sender" && state === "open" ? { button: PROPOSAL_WORDS.takeBack } : null,
+    none: choosing ? { button: P.none } : null,
+    takeBack: role === "sender" && state === "open" ? { button: P.takeBack } : null,
     link,
     notice,
   };

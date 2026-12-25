@@ -2,12 +2,12 @@ import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askAt } from "@/ui/ask-box";
 import type { AppMoveForm, AppMoveSent } from "../../../../src/lib/app-door/types";
-import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { localSpan, localTime } from "@/lib/home-rules";
 import { keepSaid } from "@/lib/just-said";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isMoveForm, isMoveSent, proposalIdOf } from "@/lib/proposal-rules";
 import { BackLink, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
@@ -20,9 +20,15 @@ import { BackLink, Loading, Notice, Page, Problem, TextLink, Title, Words } from
  *
  * Nothing changes about the call here: it moves only when the other person chooses a time. The server decides what
  * can be sent; once it is sent, the proposal's own screen follows, which says how it stands and can take it back.
+ *
+ * The server's sentences come in the language the app asks with; the question before leaving is the app's own, in
+ * the language in effect (plans/171, part 3, piece 3p).
  */
 export default function MoveCallScreen() {
   const { refresh: askOpening } = useOpening();
+  // The app's own sentences here: the question before leaving, and what stands when there is nothing to show. ("Leave" is the room's word.)
+  const own = useWords("propose-form");
+  const { leave } = useWords("room");
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   // (A call's id has the same shape as a proposal's.)
   const id = proposalIdOf(params.id);
@@ -89,10 +95,10 @@ export default function MoveCallScreen() {
 
   // Leaving with marked times that were not sent asks first (plans/156): the link back, the phone's own way back, and a swipe.
   usePreventRemove(marked && sentTo === null, ({ repeat }) =>
-    askAt(UNSENT_WORDS.title, UNSENT_WORDS.words, [
-      { text: UNSENT_WORDS.stay, style: "cancel" },
+    askAt(own.unsentTitle, own.unsentWords, [
+      { text: own.unsentStay, style: "cancel" },
       {
-        text: UNSENT_WORDS.leave,
+        text: leave,
         style: "destructive",
         onPress: () => {
           setMarked(false);
@@ -106,7 +112,7 @@ export default function MoveCallScreen() {
   }, [sentTo]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (!id) return <Problem words="This page could not be found." onBack={back} />;
+  if (!id) return <Problem words={own.pageNotFound} onBack={back} />;
   if (!form) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   return (
     <Page>
@@ -115,13 +121,16 @@ export default function MoveCallScreen() {
       {problem ? <Notice>{problem}</Notice> : null}
       <Words>
         {form.nowAt.words}
-        {localSpan(form.nowAt.startsAt, form.nowAt.minutes)}.
+        {localSpan(form.nowAt.startsAt, form.nowAt.minutes)}
+        {/* What follows the time is the server's too; one from before that sends none, and means a full stop. */}
+        {form.nowAt.after ?? "."}
       </Words>
       {form.refused ? <Words>{form.refused}</Words> : null}
       {form.until ? (
         <Words soft>
           {form.until.words}
-          {localTime(form.until.at)}.
+          {localTime(form.until.at)}
+          {form.until.after ?? "."}
         </Words>
       ) : null}
       {said ? <Notice>{said}</Notice> : null}

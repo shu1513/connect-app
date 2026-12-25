@@ -74,6 +74,11 @@ describe("the form for a booked call", () => {
     expect(isMoveForm({ ...form, times: null })).toBe(false);
     expect(isMoveForm({ ...form, nowAt: { ...form.nowAt, startsAt: "then" } })).toBe(false);
   });
+  it("may say what follows each moment, where a language puts words there; a server from before sends none", () => {
+    expect(isMoveForm({ ...form, nowAt: { ...form.nowAt, after: " Uhr." }, until: { ...form.until, after: " wählen." } })).toBe(true);
+    expect(isMoveForm({ ...form, nowAt: { ...form.nowAt, after: 1 } })).toBe(false);
+    expect(isMoveForm({ ...form, until: { ...form.until, after: null } })).toBe(false);
+  });
   it("is followed by the proposal's own screen", () => {
     expect(isMoveSent({ proposal: ID, notice: "Sent." })).toBe(true);
     expect(isMoveSent({ proposal: "1", notice: "Sent." })).toBe(false);
@@ -85,6 +90,9 @@ describe("one proposal", () => {
     expect(isProposal(proposal)).toBe(true);
     expect(isProposal({ ...proposal, about: "request", move: null, book: { handle: "maya" }, link: { label: "Maya's page", handle: "maya" } })).toBe(true);
     expect(isProposal({ ...proposal, role: "sender", state: "ran_out", starts: [], move: null, none: null, lines: [{ words: "Sam did not choose in time." }] })).toBe(true);
+    // What follows the chosen time in the box of a booked call: the server's, or absent from one before it.
+    expect(isProposal({ ...proposal, move: { ...proposal.move, after: ", dorthin zieht der Anruf." } })).toBe(true);
+    expect(isProposal({ ...proposal, move: { ...proposal.move, after: 7 } })).toBe(false);
   });
   it("is refused when something is missing or not as it should be", () => {
     for (const broken of [{ ...proposal, state: "later" }, { ...proposal, starts: ["soon"] }, { ...proposal, move: null }, { ...proposal, lines: [{ at: "2026-12-18T14:00:00.000Z" }] }, { ...proposal, book: { handle: "../x" } }, { ...proposal, link: { label: "See my call" } }, { ...proposal, id: "7" }]) {
@@ -109,6 +117,8 @@ describe("what other screens say about a proposal", () => {
     expect(proposedOf(proposed)).toEqual(proposed);
     expect(proposedOf({ ...proposed, rows: [] })).toBeNull();
     expect(proposedOf({ ...proposed, rows: [{ ...proposed.rows[0], id: "x" }] })).toBeNull();
+    expect(proposedOf({ ...proposed, rows: [{ ...proposed.rows[0], after: " wählen." }] })).not.toBeNull();
+    expect(proposedOf({ ...proposed, rows: [{ ...proposed.rows[0], after: 1 }] })).toBeNull();
     expect(chooseTimeOf({ proposal: ID, words: "Maya proposes another time.", label: "Choose a time" })).toEqual({ proposal: ID, words: "Maya proposes another time.", label: "Choose a time" });
     expect(chooseTimeOf(null)).toBeNull();
   });
