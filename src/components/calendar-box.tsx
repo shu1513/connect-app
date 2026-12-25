@@ -22,6 +22,11 @@ export function CalendarBox({ chosen, title, close, onClose, children }: { chose
   // the box, and the "close" of a closing it did itself is passed over: this counts the ones still on their way.
   // (The browser sends exactly one "close" for each shutting of an open box, in order, so the count cannot slip.)
   const ownClosings = useRef(0);
+  // (What the screen wants told of a closing, as it stands now: the effect below runs only when the box opens or shuts.)
+  const tell = useRef(onClose);
+  useEffect(() => {
+    tell.current = onClose;
+  });
   useEffect(() => watchPresses(), []);
   useEffect(() => {
     const dialog = box.current;
@@ -33,6 +38,9 @@ export function CalendarBox({ chosen, title, close, onClose, children }: { chose
     } else if (!open && dialog.open) {
       ownClosings.current++;
       dialog.close();
+      // The screen is told at once, as the late "close" told it before: it may have shut the box only because the
+      // pressed block is no longer in view, and what it still holds as chosen must not open the box again by itself.
+      tell.current();
     }
   }, [open]);
   return (

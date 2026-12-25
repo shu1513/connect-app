@@ -203,6 +203,16 @@ async function main() {
     const boxPlace = () => inPage<{ open: boolean; inside: boolean }>(`(() => { const box = document.querySelector(${JSON.stringify(BOX)}); const place = box.getBoundingClientRect(); return { open: box.open, inside: box.open && place.top >= 0 && place.bottom <= window.innerHeight }; })()`);
     /** Whether the keyboard is on this thing: when the box closes, the keyboard goes back to the block that opened it. */
     const keyboardOn = (selector: string) => inPage<boolean>(`document.activeElement?.matches(${JSON.stringify(selector)}) === true`);
+    /** Waits until something is so: a quarter of a second between looks, fifteen seconds at most. */
+    const until = async (test: () => Promise<boolean>) => {
+      for (let i = 0; i < 60; i++) {
+        if (await test()) return true;
+        await pause(250);
+      }
+      return false;
+    };
+    /** Waits for two pictures of the screen: by then the page has done whatever it was about to do. */
+    const twoPictures = () => chromeDo("Runtime.evaluate", { expression: "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true });
     /** Presses the box's X, and waits until the box is shut and empty again. */
     const closeBox = async () => {
       await tap("[data-calendar-close]");
@@ -293,6 +303,19 @@ async function main() {
     await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
     check("the other call's box has its own customer's words", (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+    // A box that shut by itself stays shut. Narrow, the calendar shows three days from the day asked for: the call's day
+    // is not among them here, so its box closes. Wide again, the call is back in view, and nothing was pressed.
+    const weekDays = (await inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`)).split(",");
+    const [laterDay, laterEnds] = [dayOf(later.startsAt, ZONE), dayOf(new Date(later.startsAt.getTime() + 30 * MINUTE), ZONE)];
+    await open(1280, `/?day=${weekDays.includes(addDays(laterEnds, 1)) ? addDays(laterEnds, 1) : addDays(laterDay, -3)}`);
+    await tap(`[data-calendar-call="${later.id}"]`);
+    const openWide = (await boxPlace()).open;
+    await chromeDo("Emulation.setDeviceMetricsOverride", { width: 600, height: 2600, deviceScaleFactor: 1, mobile: false });
+    const shutNarrow = await until(async () => !(await boxPlace()).open && (await count(`[data-calendar-call="${later.id}"]`)) === 0);
+    await chromeDo("Emulation.setDeviceMetricsOverride", { width: 1280, height: 2600, deviceScaleFactor: 1, mobile: false });
+    const backInView = await until(async () => (await count(`[data-calendar-call="${later.id}"]`)) > 0);
+    await twoPictures();
+    check("a call's box that shut because its day left the narrow calendar does not open again by itself in the wide one", openWide && shutNarrow && backInView && !(await boxPlace()).open, JSON.stringify({ openWide, shutNarrow, backInView }));
 
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");
@@ -334,13 +357,6 @@ async function main() {
     const [ann, bob, cy] = await Promise.all(
       askers.map(async (customerId) => (await db.insert(schema.bookings).values({ hostId: maria.id, customerId, startsAt: slot, endsAt: new Date(slot.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning())[0]),
     );
-    const until = async (test: () => Promise<boolean>) => {
-      for (let i = 0; i < 60; i++) {
-        if (await test()) return true;
-        await pause(250);
-      }
-      return false;
-    };
     const said = (words: string) => inPage<boolean>(`document.body.innerText.includes(${JSON.stringify(words)})`);
     const box = (bookingId: string) => `[data-propose="${bookingId}"]`;
     /** Opens the form of one request and waits for its calendar, which is there once the page's script runs (plans/131-propose-all-free-times.md). */
@@ -432,7 +448,7 @@ async function main() {
       await shut();
       const pressedAtOnce = await until(() => inPage<boolean>("window.pressedAtOnce && window.closeCame"));
       // (Two pictures of the screen later, the page has done whatever that late word made it do.)
-      await chromeDo("Runtime.evaluate", { expression: "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true });
+      await twoPictures();
       check(`a press on a block in the moment the box shuts (${way}) opens it again, and it stays open`, pressedAtOnce && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 3);
     }
     await closeBox();
