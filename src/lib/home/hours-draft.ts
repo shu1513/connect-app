@@ -10,7 +10,9 @@
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
 import { weekdayOf } from "./calendar";
 import { plainDaySaid, weekdaySaid } from "./day-names";
+import { GRID_ENGLISH, type GridSaid, overlapWords, tooManyWords } from "./hours-grid-words";
 import { ENGLISH, type Language } from "./languages";
+import { SIGN_IN_WORDS } from "./sign-in-words";
 
 /** Hours inside one day, in minutes from midnight. An end of 1440 is midnight at the end of the day. */
 export type Block = { startMinute: number; endMinute: number; membersOnly: boolean };
@@ -68,76 +70,14 @@ export function minutesOfField(typed: string, end = false): number | null {
   return end && minutes === 0 ? 1440 : minutes;
 }
 
-/** The sentences of the calendar she paints on, for the website and the phone app alike. */
-export const GRID_WORDS = {
-  zone: (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}).`,
-  how: "Press and drag on the calendar to add hours. Press a block to change or remove it. On a phone, tap an empty time.",
-  /** The same for the phone app, where a finger taps and drags an edge. */
-  howPhone: "Tap an empty time to add an hour. Tap a block to change or remove it, or drag its upper or lower edge.",
-  wholeDay: "Show the whole day",
-  fewerHours: "Show fewer hours",
-  add: "Add hours",
-  unsaved: "You have changes that are not saved.",
-  /** Under the calendar, only while something is not saved (the founder, 22 December 2026: no sentence, "Save changes" and "Cancel"). */
-  save: "Save changes",
-  saving: "Saving…",
-  undo: "Cancel",
-  newTitle: "New hours",
-  changeTitle: "Change these hours",
-  day: "Day",
-  from: "From",
-  to: "To",
-  midnight: 'To end at midnight, enter 00:00 as the "to" time.',
-  repeat: "Repeat",
-  everyWeek: "Every week",
-  alsoOn: "On these days",
-  /** Who can book a block: one of two, chosen with radio buttons (the founder, 14 December 2026). The second choice is `membersOnly`. */
-  /** Above the calendar for a host who came by "Add hours just for members": what she adds now is for members, until she saves. */
-  membersNow: "Hours you add now are for your members only, shown in blue.",
-  whoTitle: "Who can book",
-  everyone: "Everyone",
-  membersOnly: "Members only",
-  membersHint: 'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
-  done: "Done",
-  remove: "Remove",
-  close: "Close",
-  closed: "Closed on this date",
-  backToUsual: "Back to my usual hours",
-  onlyMark: "Only this date",
-  membersMark: "Members",
-  ownNote: "This date has its own hours, so a change here is for this date only. To go back to your usual week on this date, press the date's name over the calendar.",
-  farNote: "This date is more than a year ahead, so a change here is for every week.",
-  timeOff: "Time off",
-  keyUsual: "Open every week",
-  keyOwn: "Only this date",
-  bothTimes: "Enter both times, for example 09:00 and 12:00.",
-  endAfterStart: "The end must be later than the start. To go past midnight, add the rest on the next day.",
-  noDay: "Choose at least one day.",
-  thisWeek: "This week",
-  today: "Today",
-  followsUsual: "This date follows your usual week.",
-  hasOwn: "This date has its own hours. They stand in place of your usual week on this date.",
-  isClosed: "You are closed on this date, whatever your usual week says.",
-  closeDate: "Close this date",
-  ownShort: "Own hours",
-  closedShort: "Closed",
-  notSent: "That could not be sent. Check your connection, then press Save again.",
-  needsScripts: "The calendar you set your hours on appears here in a moment. If it does not, scripts (JavaScript) are switched off in your browser, and the calendar needs them.",
-  usualTitle: "My usual week",
-  ownTitle: "Dates with their own hours",
-  leave: "You have changes that are not saved. Leave this page without saving them?",
-  /** The same question under a heading that already says what is not saved (the phone's own box). */
-  leaveAsk: "Leave this page without saving them?",
-} as const;
-
-/** "Every Monday": the choice that changes her usual week. */
-export const everyWords = (weekday: number) => `Every ${weekdayName(weekday)}`;
-/** "Only Monday, December 21": the choice that gives one date its own hours. */
-export const onlyWords = (day: string) => `Only ${dayLong(day)}`;
-/** "9:00 AM to 12:00 PM". */
-export const blockWords = (block: { startMinute: number; endMinute: number }) => `${clockWords(block.startMinute)} to ${clockWords(block.endMinute)}`;
-const overlapWords = (name: string) => `Those hours overlap hours you already have on ${name}.`;
-const tooManyWords = (name: string) => `That is a lot of separate hours for ${name}. Remove some first.`;
+/**
+ * The calendar's own sentences are the area "hours-grid" (./hours-grid-words.ts; plans/171, part 3, piece 3m).
+ *
+ * plans/171, part 3: what is left here is one sentence that a screen of another piece still reads from this name, in
+ * English: "Saving…" (the apps' screen "Invite Sam", piece 3o). It stands in an area already and is handed on from
+ * there; when that screen asks for it in the reader's language, this goes.
+ */
+export const GRID_WORDS = { saving: SIGN_IN_WORDS.saving } as const;
 
 /** A minute of the day brought to the grid's step, and kept inside the day. */
 export function snapped(minute: number): number {
@@ -195,12 +135,15 @@ export function blocksOn(saved: SavedHours, draft: Draft, day: string): { own: b
   return { own: false, blocks: usualOn(draft, day).map((block) => ({ ...plain(block), ref: { kind: "usual", key: block.key } })) };
 }
 
-/** What is wrong with a day's list of hours, in words, or null: an end that is not after its start, two that overlap, too many. */
-function problemOf(blocks: Block[], name: string): string | null {
+/**
+ * What is wrong with a day's list of hours, in words, or null: an end that is not after its start, two that overlap,
+ * too many. `on`: the day of her usual week, or the date, that the list is of. `said`: the reader's words.
+ */
+function problemOf(blocks: Block[], on: { weekday: number } | { day: string }, said: GridSaid): string | null {
   const sorted = inOrder(blocks);
-  if (sorted.some((block) => !Number.isInteger(block.startMinute) || !Number.isInteger(block.endMinute) || block.startMinute < 0 || block.endMinute > 1440 || block.endMinute <= block.startMinute)) return GRID_WORDS.endAfterStart;
-  if (sorted.some((block, index) => index > 0 && block.startMinute < sorted[index - 1].endMinute)) return overlapWords(name);
-  if (sorted.length > HOURS_GRID.mostADay) return tooManyWords(name);
+  if (sorted.some((block) => !Number.isInteger(block.startMinute) || !Number.isInteger(block.endMinute) || block.startMinute < 0 || block.endMinute > 1440 || block.endMinute <= block.startMinute)) return said.words.endAfterStart;
+  if (sorted.some((block, index) => index > 0 && block.startMinute < sorted[index - 1].endMinute)) return overlapWords(on, said);
+  if (sorted.length > HOURS_GRID.mostADay) return tooManyWords(on, said);
   return null;
 }
 
@@ -226,11 +169,13 @@ function withDate(saved: SavedHours, draft: Draft, day: string, list: Block[] | 
  * usual blocks are copied exactly as they are), and the change is made in that list. A block of a date's own list is
  * always changed in that list.
  *
- * Answers with the new draft, or with what is wrong in words; then the draft is as it was.
+ * Answers with the new draft, or with what is wrong in words; then the draft is as it was. `said`: the calendar's
+ * sentences as the reader gets them (./hours-grid-words.ts), so that what is wrong is said in her language; English
+ * when none is handed in.
  */
-export function applyChange(saved: SavedHours, draft: Draft, change: { day: string; ref: BlockRef | null; block: Block | null; scope: "usual" | "date"; weekdays?: number[] }): { draft: Draft } | { problem: string } {
+export function applyChange(saved: SavedHours, draft: Draft, change: { day: string; ref: BlockRef | null; block: Block | null; scope: "usual" | "date"; weekdays?: number[] }, said: GridSaid = GRID_ENGLISH): { draft: Draft } | { problem: string } {
   const { day, ref, block } = change;
-  if (block && block.endMinute <= block.startMinute) return { problem: GRID_WORDS.endAfterStart };
+  if (block && block.endMinute <= block.startMinute) return { problem: said.words.endAfterStart };
   if (change.scope === "usual" && ref?.kind !== "date") {
     let weekly = draft.weekly;
     let made = draft.made;
@@ -243,11 +188,11 @@ export function applyChange(saved: SavedHours, draft: Draft, change: { day: stri
     } else {
       if (!block) return { draft };
       touched = [...new Set(change.weekdays ?? [weekdayOfDay(day)])].filter((weekday) => Number.isInteger(weekday) && weekday >= 1 && weekday <= 7).sort((a, b) => a - b);
-      if (touched.length === 0) return { problem: GRID_WORDS.noDay };
+      if (touched.length === 0) return { problem: said.words.noDay };
       weekly = [...weekly, ...touched.map((weekday) => ({ ...plain(block), id: null, weekday, key: `new-${++made}` }))];
     }
     for (const weekday of touched) {
-      const problem = problemOf(weekly.filter((one) => one.weekday === weekday), weekdayName(weekday));
+      const problem = problemOf(weekly.filter((one) => one.weekday === weekday), { weekday }, said);
       if (problem) return { problem };
     }
     return { draft: { ...draft, weekly, made } };
@@ -262,7 +207,7 @@ export function applyChange(saved: SavedHours, draft: Draft, change: { day: stri
     list.push(plain(block));
   } else if (block) list[at] = plain(block);
   else list.splice(at, 1);
-  const problem = problemOf(list, dayLong(day));
+  const problem = problemOf(list, { day }, said);
   if (problem) return { problem };
   return { draft: withDate(saved, draft, day, inOrder(list)) };
 }

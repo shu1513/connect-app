@@ -4,25 +4,37 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
-import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
+import { refusedFor } from "@/lib/booking/hours-refused";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { type Language } from "@/lib/home/languages";
+import { isRefusalOf } from "@/lib/home/refusal";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { getUser, requireActiveUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 function back(text: string): never {
   redirect(withNotice("/host/calendar", text));
 }
 
-function problem(error: unknown): string {
-  if (error instanceof CalendarError) return error.message;
+// What a step here has to say travels to the page in its address, or back to the page's script, already in the
+// reader's language (plans/171, part 3, piece 3l), as the steps of "My cards" and of the Following page do.
+
+/**
+ * Why a step was refused, in the reader's language: the refusal's own sentence, with a day or a length in it written
+ * the reader's way (`refusedFor`, which hands every other refusal back as it came).
+ */
+function problem(error: unknown, language: Language): string {
+  if (error instanceof CalendarError) return refusalSaid(refusedFor(error, language), language);
   console.error("[calendar] action failed", error);
-  return CALENDAR_WORDS.wentWrong;
+  return words(language, "hours-refusals").wentWrong;
 }
 
 export async function saveChoices(formData: FormData) {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     await calendarOf(user.id, user.timeZone);
@@ -36,52 +48,59 @@ export async function saveChoices(formData: FormData) {
       horizonWeeks: Number(formData.get("horizonWeeks")),
       breakMinutes: Number(formData.get("breakMinutes")),
     });
-    notice = CALENDAR_WORDS.choicesSaved;
+    notice = words(language, "hours-terms").choicesSaved;
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   back(notice);
 }
 
 export async function addOff(formData: FormData) {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const calendar = await calendarOf(user.id, user.timeZone);
     await addTimeOff(user.id, calendar.timeZone, { from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? "") }, new Date());
-    notice = CALENDAR_WORDS.offAdded;
+    notice = words(language, "hours-terms").offAdded;
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   back(notice);
 }
 
 export async function removeOff(formData: FormData) {
   const user = await requireActiveUser();
-  let notice: string = CALENDAR_WORDS.offRemoved;
+  const language = await viewerLanguage();
+  let notice: string = words(language, "hours").offRemoved;
   try {
     await removeTimeOff(user.id, String(formData.get("id") ?? ""));
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   back(notice);
 }
 
 // ---------------------------------------------------------------------------
 // A time kept for one person (plans/56-a-time-for-one-person.md)
+//
+// What these steps say travels to the page already in the reader's language (plans/171, part 3, piece 3n): the
+// sentences of the area "kept-time", and a refusal said as itself (`refusalSaid`), since one with a name or a
+// number in it cannot be said again from its finished English.
 // ---------------------------------------------------------------------------
 
 /** The host keeps a time for one person. The typed day and time are read in her calendar's time zone, as time off is. */
 export async function keepTimeAction(formData: FormData) {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const calendar = await calendarOf(user.id, user.timeZone);
     const customerId = String(formData.get("person") ?? "");
     await keepTime({ hostId: user.id, customerId, startsAt: momentIn(calendar.timeZone, String(formData.get("start") ?? "")), lengthMinutes: Number(formData.get("length")), now: new Date() });
-    notice = KEPT_WORDS.kept;
+    notice = words(language, "kept-time").kept;
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   back(notice);
 }
@@ -98,7 +117,7 @@ export async function keepCardAction(owner: string, personId: string): Promise<K
   const user = await getUser();
   if (!user || user.id !== owner || user.paused || typeof personId !== "string") return null;
   const calendar = await calendarOf(user.id, user.timeZone);
-  return keepCardFor(user.id, personId, calendar.timeZone, new Date());
+  return keepCardFor(user.id, personId, calendar.timeZone, new Date(), await viewerLanguage());
 }
 
 export type KeepAnswer = { kept: string } | { refused: string };
@@ -111,26 +130,29 @@ export type KeepAnswer = { kept: string } | { refused: string };
  */
 export async function keepTimeNow(owner: string, chosen: { person: string; start: string; length: number }): Promise<KeepAnswer> {
   const user = await getUser();
-  if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press the button again." };
-  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was kept. Load this page again." };
+  const language = await viewerLanguage();
+  const said = words(language, "kept-time");
+  if (!user) return { refused: said.signedOut };
+  if (user.id !== owner) return { refused: said.otherAccount };
   if (user.paused) redirect("/paused");
   try {
     const calendar = await calendarOf(user.id, user.timeZone);
     await keepTime({ hostId: user.id, customerId: String(chosen?.person ?? ""), startsAt: momentIn(calendar.timeZone, String(chosen?.start ?? "")), lengthMinutes: Number(chosen?.length), now: new Date() });
     refresh();
-    return { kept: KEPT_WORDS.kept };
+    return { kept: said.kept };
   } catch (error) {
-    return { refused: problem(error) };
+    return { refused: problem(error, language) };
   }
 }
 
 export async function removeKeptAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice: string = KEPT_WORDS.removed;
+  const language = await viewerLanguage();
+  let notice: string = words(language, "kept-time").removed;
   try {
     await removeKeptTime({ hostId: user.id, keptTimeId: String(formData.get("id") ?? ""), now: new Date() });
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   back(notice);
 }
@@ -154,23 +176,27 @@ export type HoursAnswer = { saved: string } | { ask: AppCalendarCut } | { refuse
 export async function saveHoursAction(owner: string, set: HoursSet, choices?: { mark: string; members: MemberChoice[] }): Promise<HoursAnswer> {
   // Asked without sending the browser to the sign-in page: someone whose sign-in ran out while painting keeps what she painted.
   const user = await getUser();
-  if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press Save." };
+  const language = await viewerLanguage();
+  if (!user) return { refused: words(language, "hours-refusals").signedOut };
   // The calendar she painted on was someone else's: this browser was signed in to another account meanwhile. Hours she adds name no row, so nothing else would stop them.
-  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was saved. Load this page again to see that account's hours." };
+  if (user.id !== owner) return { refused: words(language, "hours-refusals").otherAccount };
   if (user.paused) redirect("/paused");
   try {
     await calendarOf(user.id, user.timeZone);
     const answer = await saveHours(user.id, set, choices);
     if ("ask" in answer) {
       // Nothing was saved: she is shown the step first. (The set passed its checks: every id is one.)
-      return { ask: await cutAnswerForSet(user.id, set, answer.ask) };
+      // (The step is said in the reader's language: plans/171, part 3, piece 3n.)
+      return { ask: await cutAnswerForSet(user.id, set, answer.ask, language) };
     }
     // The page is drawn again in the same answer, with her hours as they are saved now.
     refresh();
-    return { saved: choices ? CALENDAR_WORDS.cutSaved : CALENDAR_WORDS.hoursSaved };
+    const done = words(language, "hours-terms");
+    return { saved: choices ? done.cutSaved : done.hoursSaved };
   } catch (error) {
-    const refused = problem(error);
+    const refused = problem(error, language);
     // (Hours changed in the meantime, in another window say: the same choices could never be saved, so the step for her members closes too.)
-    return { refused, ...(refused === LOOK_AGAIN.members || refused === LOOK_AGAIN.noCut || refused === CHANGED_MEANWHILE ? { again: true } : {}) };
+    // Which refusal it is, is asked of the refusal itself, never of its words: they are in the reader's language.
+    return { refused, ...(isRefusalOf(error, [LOOK_AGAIN.members, LOOK_AGAIN.noCut, CHANGED_MEANWHILE]) ? { again: true } : {}) };
   }
 }

@@ -351,3 +351,90 @@ the profile screen and the accounts screen on the iPhone and on Android.
 
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
 above covers every file).
+
+### Pieces 3l, 3m and 3n: "Available hours" (one change, 24 December 2026)
+
+Built by three helpers side by side, joined by a fourth, looked through by me. Nothing is translated;
+every language stays closed. About 250 sentences in 9 groups.
+
+**3l, the page and her choices.** The frame of "Available hours", "Taken by my own bookings", "Time off",
+"My choices" (time zone, call lengths, notice, how far ahead, break), what saving says and is refused
+with, and what only the apps' screen says. Groups: `hours` (47 sentences, the apps carry it), `hours-terms`
+(7), `hours-refusals` (40). A refusal with a day or a length in it keeps the plain thing beside the
+English words and is written again in the reader's language where it is caught. The apps now carry the
+group `lengths` (translated in part 2), and their own hand-written length writer is gone.
+
+**3m, the calendar she paints on.** Blocks, both boxes, the key, the screen reader's labels, her hours
+as plain lines, the numbers of waiting people, on the website and in the apps. Group: `hours-grid` (67,
+the apps carry it). The glued labels became whole sentences. Days, hours, months and the week's first day
+in these calendars follow the reader's language at once (they stand alone, not inside a sentence).
+
+**3n, a time for one person, and fewer hours.** "A time for one person" on the page and in the apps;
+the box "Fewer hours: what happens to my members". Groups: `kept-time` (30, the apps carry it),
+`kept-time-refusals` (19), `fewer-hours` (29), `fewer-hours-terms` (11), `fewer-hours-refusals` (1). The
+apps are sent the "Fewer hours" box finished, and only while memberships are fully on for them, as
+before.
+
+**The time-zone rule** (decided with piece 3a) is applied in three places: the line under her hours, the
+line over the calendar, the label "Start (…)". English shows the key as today; another language gets the
+list's name.
+
+**Folded at the join.** The labels of her hours ("Add hours", "Day", "From", "To", "Members only", "Time
+off", the midnight line) stand in `hours` only and the calendar reads them there. "Busy" stands in
+`hours-grid` only. With that the small website-only group 3m had made was empty and is gone.
+
+**What stays English on these screens, on purpose.**
+
+- Later pieces of part 3, each marked in the code: the "Invite Sam" box and "Saving…" on the apps' invite
+  screen, "Rating: New", "ID confirmed" and her note's heading on the kept-time card (3o); "4 people are
+  waiting…" on Home and for the apps (3r).
+- Part 4: the one refusal that passes on a membership's own finished sentence.
+- Part 5: the messages and emails to the person a time is kept for.
+- "not chosen yet" and "Done" in the apps' shared day-and-time field: no piece owned it; it moves with the
+  apps' own leftovers in part 4.
+
+**Decided here (my choices).**
+
+- "{from} to {to}" stands twice (two times of day; two dated moments), and a few small labels ("Save",
+  "Change", "Remove", "Price") stand in this page's group as well as in older ones: each screen keeps its
+  own, as the pieces before did. A translator may word them differently per screen.
+- Counts of one now read right ("1 minute", "1 day") where the old code could only glue a plural; none
+  can occur with today's numbers.
+
+**For the lawyer:** points 36 (what a save means for calls already booked), 37 ("Fewer hours: what
+happens to my members") and 38 (three kept-time sentences that say what a press leads to) of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 24 December 2026).** No change to what is saved, refused, charged or
+told to members; the door's calendar answer in English is the same to the byte for every state, and old
+and new app copies each take the other's answer; every weekday, hour and length reads as before.
+
+Taken:
+
+- A length inside a sentence that still waits stayed German ("…, for 30 Minuten.", "Offer less time: 1
+  Stunde a month, at their price"), because the lengths were translated in part 2. The length, and the way
+  names are joined, now follow the sentence they stand in, on the website and in the apps. This matters
+  most for the agreed sentences, which may stay English on purpose.
+- Three callers of "Propose another time" on a request still answered a moved kept-time refusal in
+  English: handed to the join of pieces 3o and 3q, which holds those files.
+
+Not taken, and why:
+
+- A count of a thousand or more gets its comma ("1,000 people are waiting"): every counted sentence does
+  since part 1.
+- The apps' summary rows ("Break after each call: 5 Minuten") are a label and a value, each whole; a value
+  drawn alone follows the reader at once. The same for a day's row of hours and for the line "The change
+  to your usual week: …", whose parts stand in one group and are translated together.
+- Short labels that also stand in older groups ("Save", "Remove", "Day", "From", "To", "← Hosting",
+  "Available hours" as a link and as a title, and the "We could not tell…" sentence, which two older
+  groups already repeat): each screen keeps its own, as before.
+- The stand-in names inside an agreed sentence ("someone", "a member") come from the ordinary group.
+
+**Checked.** Website tests 3,598, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-calendar-check`, `hours-set-check`, `kept-time-check`,
+`time-waits-check`, `available-now-in-hours-check`, `app-notices-check` pass; `kept-for-case-check` and
+`short-notice-check` need the test accounts file or a seeded database and were not run. Looked at with
+the test server's marks, as a German host: the whole "Available hours" page on the website, and the
+screen on the iPhone and on Android.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).

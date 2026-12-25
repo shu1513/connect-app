@@ -2,9 +2,12 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCalendar } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "../../../src/lib/home/calendar";
-import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
+import { clockTimeSaid } from "../../../src/lib/home/day-names";
 import { fieldOfStart, isBefore, type KeepStart, partsOf, startOfField, startPressed, touchesTaken } from "../../../src/lib/home/keep-draft";
+import { chosenSaid } from "../../../src/lib/home/kept-time-words";
 import { dayOf } from "../../../src/lib/home/rules";
+import { ownTagNow } from "@/lib/date-locale";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -22,8 +25,9 @@ const ASKED = { fill: "rgba(255,237,213,0.4)", line: "#c2410c" } as const;
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
-const dayName = (day: string) => plainDay(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
-const monthsOf = (days: string[]) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+// `locale`: how the app writes a date in the language in effect (`useDateLocale`); undefined is the phone's own way, as it always was.
+const dayName = (day: string, locale: string | undefined) => plainDay(day).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+const monthsOf = (days: string[], locale: string | undefined) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 
 type Week = NonNullable<AppCalendar["kept"]["week"]>;
 
@@ -41,6 +45,11 @@ type Week = NonNullable<AppCalendar["kept"]["week"]>;
  *
  * What it says about "taken" and "too soon" is a hint from what the screen was sent: the server decides when she
  * presses "Keep this time". The calendar is for the eye; a screen reader has the field and the line under it.
+ *
+ * Most of its words come with the screen, in her language (`week`). What it says by itself is the line under the
+ * calendar (the area "kept-time"), the names of the two arrows (the area "home-calendar", which first wrote
+ * them) and "Show the whole day" (the area "notify"); its days, months and hours are written the way of the
+ * language in effect (plans/171, part 3, piece 3n).
  */
 export function KeepWeek({
   week,
@@ -67,6 +76,11 @@ export function KeepWeek({
   opensOn?: string;
 }) {
   const colors = useColors();
+  const language = useLanguage();
+  const locale = useDateLocale();
+  const said = useWords("kept-time");
+  const arrows = useWords("home-calendar");
+  const notify = useWords("notify");
   const { today, timeZone } = week;
   const earliest: KeepStart = { day: dayOf(new Date(week.earliest), timeZone), minute: minuteOfDay(new Date(week.earliest), timeZone) };
   const latest: KeepStart = { day: dayOf(new Date(week.latest), timeZone), minute: minuteOfDay(new Date(week.latest), timeZone) };
@@ -132,12 +146,12 @@ export function KeepWeek({
     <View style={styles.all}>
       <Words soft>{week.how}</Words>
       <View style={styles.top}>
-        <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days)}</Text>
+        <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days, locale)}</Text>
         <View style={styles.moves}>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days before" accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={arrows.threeBefore} accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days after" accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={arrows.threeAfter} accessibilityState={{ disabled: noAfter }} disabled={noAfter} style={[round, noAfter ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
         </View>
@@ -149,7 +163,7 @@ export function KeepWeek({
           {days.map((one) => (
             <View key={one} style={[styles.head, { borderBottomColor: colors.edge }, canPut(one) ? null : styles.faint]}>
               <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headWords, { color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
-                {dayName(one)}
+                {dayName(one, locale)}
               </Text>
             </View>
           ))}
@@ -159,7 +173,7 @@ export function KeepWeek({
             {Array.from({ length: toHour - fromHour }, (_, index) =>
               index === 0 ? null : (
                 <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * HOUR - 8, color: colors.soft }]}>
-                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </Text>
               ),
             )}
@@ -202,7 +216,7 @@ export function KeepWeek({
                   return where ? (
                     <View key={`block${part.from}`} pointerEvents="none" style={[styles.block, where, { backgroundColor: hint ? BLOCK.stopped : BLOCK.fill }]}>
                       <Text allowFontScaling={false} style={styles.blockWords}>
-                        {begun && part.day === begun.day ? clockWords(begun.minute) : ""}
+                        {begun && part.day === begun.day ? clockTimeSaid(begun.minute, language, ownTagNow()) : ""}
                       </Text>
                     </View>
                   ) : null;
@@ -212,7 +226,8 @@ export function KeepWeek({
         </View>
       </View>
 
-      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      {/* ("Show fewer hours" and "Show the whole day" are said once, by the small week of "Notify me": the area "notify".) */}
+      <TextLink label={whole ? notify.fewerHours : notify.wholeDay} onPress={() => setWhole(!whole)} />
       <View style={styles.keys}>
         <Key fill={TAKEN} words={week.keys.taken} />
         <Key fill={SHUT} words={week.keys.shut} />
@@ -221,7 +236,7 @@ export function KeepWeek({
       </View>
       {begun ? (
         <Text accessibilityLiveRegion="polite" style={[styles.said, { color: hint ? colors.danger : colors.soft }, hint ? styles.bold : null]}>
-          {`${dayLong(begun.day)}, ${clockWords(begun.minute)}, for ${lengthWords}.${hint ? ` ${hint}` : ""}`}
+          {chosenSaid(said, begun, { minutes, said: lengthWords }, hint, language, ownTagNow())}
         </Text>
       ) : null}
     </View>

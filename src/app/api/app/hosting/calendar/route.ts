@@ -10,12 +10,12 @@ import { switchesForApps } from "@/lib/app-door/start";
  *
  * What the website's calendar page shows, the times kept for one person included.
  * For someone with a host profile, a paused one too, who can read it and change none of it.
- * Reading it only reads.
+ * Reading it only reads. Answered in the asker's language (plans/171, part 3, piece 3l).
  */
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
-  if (!(await hasProfile(me.id))) return refuse("not_found");
-  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date()));
+  if (!(await hasProfile(me.id))) return refuse("not_found", undefined, undefined, asked.language);
+  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date(), asked.language));
 }
