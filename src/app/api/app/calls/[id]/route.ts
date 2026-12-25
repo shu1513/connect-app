@@ -11,6 +11,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const page = await callPageFor(asked.person!, id, new Date());
-  return page ? answer(page) : refuse("not_found");
+  const page = await callPageFor(asked.person!, id, new Date(), null, asked.language);
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

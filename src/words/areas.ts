@@ -44,6 +44,9 @@ import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { HOME_WORDS } from "@/lib/home/home-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
+import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -102,6 +105,12 @@ export const AREAS = {
   booking: BOOKING_WORDS,
   /** What a person agrees to about the card by pressing the box's button (piece 2g): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "card-terms": CARD_TERMS_WORDS,
+  /** One call's page before the call, and the lists of calls: the step to confirm the card, the countdown, cancelling, "Past calls" (piece 2k). The phone apps say it too. */
+  call: CALL_WORDS,
+  /** What the server refuses with when a card is confirmed for a call or a call is cancelled (piece 2k). Only the server says it. */
+  "call-refusals": CALL_REFUSALS,
+  /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
+  "we-talked": WE_TALKED_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

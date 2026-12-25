@@ -2,7 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallNotes, AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
-import { photosTogether } from "../../../src/lib/home/we-talked";
+import { ENGLISH } from "../../../src/lib/home/languages";
+import { photosTogether, WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { WeTalkedLines, openPerson } from "@/home/we-talked";
 import { ask } from "@/lib/api";
@@ -452,7 +453,8 @@ export default function ContactsScreen() {
                   </Card>
                 ) : null}
                 {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
-                {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
+                {/* plans/171, part 3: a host's screen, moved later. */}
+                {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} said={WE_TALKED_WORDS} language={ENGLISH} /> : null}
                 {/* "Sam paid $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
                 {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}
                 {one.note && whole ? (

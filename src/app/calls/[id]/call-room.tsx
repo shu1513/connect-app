@@ -14,7 +14,9 @@ import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { LocalTime } from "@/components/local-time";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
 import { EndCallSure } from "./end-call-sure";
@@ -51,6 +53,12 @@ type Props = {
    * clock: a camera check left open past the start no longer says it.
    */
   heldWords?: string | null;
+  /**
+   * What the page says before the room opens, in the reader's language (the area "call"; plans/171, piece 2k):
+   * "Loading…", "Opens <when></when>" and "The room opens in {clock}." The rest of this screen is still English,
+   * and is moved by a later piece.
+   */
+  before: { loading: string; opens: string; opensIn: string };
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
@@ -219,6 +227,8 @@ const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; o
 });
 
 export function CallRoom(props: Props) {
+  // The language of the page: the sentences before the room opens are said in it (plans/171, piece 2k).
+  const language = usePageLanguage();
   // Clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
   const startsAt = Date.parse(props.startsAt);
@@ -565,7 +575,7 @@ export function CallRoom(props: Props) {
     router.push(after);
   }, [over, endedForBoth, live?.cancelled, isPayAfter, ending, after, router]);
 
-  if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
+  if (now === null) return <p className="mt-10 opacity-70">{props.before.loading}</p>;
 
   // The way on after a call, however it ended: what comes after it (`after`; for a customer "Next call with …"
   // first, which sends him on to the call's page whenever it is not for this call, or he still owes for it).
@@ -603,13 +613,9 @@ export function CallRoom(props: Props) {
       <section className="mt-10">
         {/* One line (the founder, 21 December 2026): the moment it opens, and the count only in the last hour. */}
         <p className="text-lg" data-opens>
-          {opensAt - now > 3_600_000 ? (
-            <>
-              Opens <LocalTime iso={new Date(opensAt).toISOString()} />
-            </>
-          ) : (
-            <>The room opens in {formatDuration((opensAt - now) / 1000)}.</>
-          )}
+          {opensAt - now > 3_600_000
+            ? sentenceParts(props.before.opens, {}, { when: new Date(opensAt).toISOString() }, language).map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} /> : part.bold))
+            : say(props.before.opensIn, { clock: formatDuration((opensAt - now) / 1000) }, language)}
         </p>
         {heldLine}
         {props.whileWaiting}

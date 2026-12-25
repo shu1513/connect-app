@@ -114,7 +114,8 @@ describe("finding a host, a host's card and \"Suggested hosts\" (plans/171, piec
     expect(again(SUGGESTED_WORDS.notHidden)).toBe(SUGGESTED_WORDS.notHidden);
     expect(again("Your request was sent.")).toBe("Your request was sent.");
     expect(source("src/app/suggestions/actions.ts")).toContain("SUGGESTED_WORDS.hidden");
-    expect(source("src/app/page.tsx")).toContain('saidAgain([[SUGGESTED_WORDS, words(language, "suggested")]], {}, language)');
+    // (The home page's list holds other pieces' areas too since piece 2g: only this one's line is looked for.)
+    expect(source("src/app/page.tsx")).toContain('[SUGGESTED_WORDS, words(language, "suggested")],');
   });
 
   it("every English sentence is sound: its blanks and plural forms can be read", () => {

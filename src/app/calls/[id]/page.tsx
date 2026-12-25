@@ -11,12 +11,17 @@ import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { MOVE_WORDS } from "@/lib/booking/proposal-words";
 import { calendarFilePage, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
+import { callSaid } from "@/lib/call-page/call-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
-import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
+import { say } from "@/lib/home/say";
+import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import { cancelCallAction } from "./actions";
 import { AddToCalendar } from "./add-to-calendar";
 import { CancelCallButton } from "./cancel-button";
@@ -25,7 +30,9 @@ import { MovedWatch } from "./moved-watch";
 import { PayPanel } from "./pay-panel";
 import { RefreshWhenPaid } from "./refresh-when-paid";
 
-export const metadata: Metadata = { title: "Call" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "call").tab };
+}
 
 /**
  * The connection check starts by itself only when the call is this close: a check a day ahead
@@ -45,6 +52,13 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   if (!page) notFound();
   const { call, role, payment, bookedPrice, upTo, cancel, state } = page;
   const other = page.otherName ? { name: page.otherName } : undefined;
+  // The page's own sentences in the reader's language (plans/171, piece 2k). What a host alone reads about her
+  // customer, a proposal to move the call, and member time are still English, each marked at its place.
+  const language = await viewerLanguage();
+  const said = callSaid(language);
+  const W = said.call;
+  /** A sentence with a moment in it: the moment is written by the browser, in its own time zone. `minutes`: with the call's end and length. */
+  const withMoment = (parts: SentencePart[], minutes?: number) => parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} minutes={minutes} /> : <strong key={at}>{part.bold}</strong>));
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
   const notice = readNotice(`/calls/${id}`, await props.searchParams);
   // "Propose another time" for a booked call (plans/131, part 2): whether this person can send one now, and the ones that wait.
@@ -54,6 +68,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   // For the host while she waits (plans/164, rule 6a): "We talked 7 times", and her latest note, open as in the call's
   // box on her calendar; with no note yet, the way to write one; and the customer's newest videos, when he said yes to
   // that. Nothing of it is made for the customer.
+  // plans/171, part 3: a host's screen, moved later.
   const aboutThem =
     page.together || page.latestNote || role === "host" ? (
       <>
@@ -68,45 +83,37 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         {/* No "(you are the customer)" beside it (the founder, 21 December 2026: less to read). */}
-        <h1 className="text-xl font-semibold">{CALL_WORDS.title(other?.name ?? "Unknown")}</h1>
+        <h1 className="text-xl font-semibold">{callTitle(W, other?.name ?? said.small.unknown, language)}</h1>
         <p className="text-sm">
           <Link href="/" className="mr-4 underline underline-offset-2">
-            My calls
+            {W.myCalls}
           </Link>
           {/* Before the start there are no results yet, and the rules are in the page's foot: only the way back. */}
           {beforeStart ? null : (
             <>
               <Link href={`/calls/${call.id}/results`} className="mr-4 underline underline-offset-2">
-                Results
+                {W.results}
               </Link>
               <Link href="/rules" target="_blank" className="underline underline-offset-2 opacity-70">
-                The rules
+                {W.rules}
               </Link>
             </>
           )}
         </p>
       </header>
       <p className="mt-1 text-sm opacity-70">
-        {page.payAfter ? (
-          // A call now that is paid for afterwards has no booked end (plans/85-call-now-pay-after.md).
-          <>
-            {CALL_WORDS.callNowAt}
-            <LocalTime iso={call.startsAt.toISOString()} />
-          </>
-        ) : (
-          <>
-            {/* "Dec 25, 11:00 AM – 11:30 AM EST (30 minutes)", as everywhere else. */}
-            <LocalTime iso={call.startsAt.toISOString()} minutes={Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)} />
-          </>
+        {/* "Dec 25, 11:00 AM – 11:30 AM EST (30 minutes)", as everywhere else, and how the call is paid for. A call now that is paid for afterwards has no booked end (plans/85-call-now-pay-after.md): only its start. */}
+        {withMoment(
+          sentenceParts(page.payAfter ? W.callNowWhen : W.when, { how: paidHowWords(said, { kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes }) }, { when: call.startsAt.toISOString() }, language),
+          page.payAfter ? undefined : Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
         )}
-        {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes })}`}
       </p>
       {/* The fallback for a person whose calendar the emails did not reach (plans/145, part 2a): on a booked call that has not started. */}
-      {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} />}
+      {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} said={W} />}
       {/* In the button's place, for a person whose connected calendar holds this call (plans/145, part 3). */}
       {page.inCalendar && (
         <p className="mt-2 text-sm opacity-70" data-in-calendar>
-          {page.inCalendar}
+          {inCalendarSaid(W, page.inCalendar)}
         </p>
       )}
       {notice && (
@@ -117,6 +124,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
 
       {/* A page left open notices when the call was moved to another time, or cancelled. */}
       {beforeStart && !page.payAfter && <MovedWatch callId={call.id} startsAt={call.startsAt.toISOString()} />}
+      {/* plans/171, part 3: moved later, with the proposal's own screens (this line and the next). */}
       {beforeStart && move.theirs && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="theirs">
           {MOVE_WORDS.theirs(other?.name ?? "The other person")}{" "}
@@ -138,19 +146,19 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       {/* What is owed for a call that was paid for afterwards (plans/85, decision 8): both are told, and the customer pays it here. */}
       {role === "host" && page.owed && !page.owed.paid && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-owed="host">
-          {CALL_WORDS.owedForHost(page.owed.amount, other?.name ?? "The customer")}
+          {owedForHostSaid(said, page.owed.amount, other?.name ?? W.customerFirst)}
         </p>
       )}
       {role === "customer" && page.owed?.paid && (
         <p className="mt-4 rounded border border-green-700 p-3 text-sm" data-owed="paid">
-          {CALL_WORDS.owedPaid(page.owed.amount)}
+          {say(W.owedPaid, { amount: page.owed.amount }, language)}
         </p>
       )}
       {/* An ended call now whose last part his bank has not answered yet: a no turns this page into the step to pay. */}
       {page.settling && !page.owedSoon && now >= call.endsAt && <RefreshEvery seconds={15} />}
       {page.owedSoon && (
         <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-owed="soon">
-          {CALL_WORDS.owedSoon}
+          {W.owedSoon}
           {/* What he owes is written down within minutes: the page then shows the step to pay it, without a reload by hand. */}
           <RefreshEvery seconds={15} />
         </p>
@@ -160,26 +168,28 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         <>
           <PayPanel
             callId={call.id}
-            title={CALL_WORDS.owedTitle(page.owed.amount)}
-            points={owedPoints({ amount: page.owed.amount, pricePer15: page.pricePer15 ?? "", hostName: other?.name ?? "the host" })}
-            button={CALL_WORDS.owedButton(page.owed.amount)}
-            busyWords={CALL_WORDS.owedBusy}
-            notHeld={CALL_WORDS.owedNotPaid}
-            notConfirmed={`${CALL_WORDS.owedNotConfirmed} Please reload the page in a moment.`}
-            notStarted={CALL_WORDS.payNotStarted}
+            title={say(W.owedTitle, { amount: page.owed.amount }, language)}
+            points={owedPoints(said, { amount: page.owed.amount, pricePer15: page.pricePer15 ?? "", hostName: other?.name ?? W.theHost })}
+            button={say(W.owedButton, { amount: page.owed.amount }, language)}
+            busyWords={W.owedBusy}
+            notHeld={W.owedNotPaid}
+            notConfirmed={W.owedNotConfirmedWeb}
+            notStarted={W.payNotStarted}
+            loading={W.loadingCard}
+            unreachable={W.unreachable}
           />
           <p className="mt-4 text-sm">
             <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-              {CALL_WORDS.details}
+              {W.details}
             </Link>
           </p>
         </>
       ) : state === "cancelled" || state === "ended" ? (
         <section className="mt-10">
-          <p className="text-lg">{state === "cancelled" ? CALL_WORDS.cancelled : CALL_WORDS.ended}</p>
+          <p className="text-lg">{state === "cancelled" ? W.cancelled : W.ended}</p>
           <p className="mt-2">
             <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-              {CALL_WORDS.details}
+              {W.details}
             </Link>
           </p>
         </section>
@@ -189,35 +199,33 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           {page.follows && <RefreshWhenPaid callId={call.id} paymentStatus={payment.status} until={call.endsAt.toISOString()} />}
           {state === "too_early" ? (
             <section className="mt-10">
-              <p className="text-lg">
-                {CALL_WORDS.tooEarlyBefore}
-                <LocalTime iso={payOpensAt(call.startsAt).toISOString()} />
-                {CALL_WORDS.tooEarlyAfter}
-              </p>
-              <p className="mt-2 text-sm opacity-70">{CALL_WORDS.tooEarlySmall}</p>
+              <p className="text-lg">{withMoment(sentenceParts(W.tooEarly, {}, { when: payOpensAt(call.startsAt).toISOString() }, language))}</p>
+              <p className="mt-2 text-sm opacity-70">{W.tooEarlySmall}</p>
             </section>
           ) : state === "pay" && page.payOver ? (
             <section className="mt-10">
               <p className="text-lg" role="alert">
-                {CALL_WORDS.payOver}
+                {W.payOver}
               </p>
             </section>
           ) : state === "pay" ? (
             <PayPanel
               callId={call.id}
-              title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
-              button={CALL_WORDS.payButton(bookedPrice!)}
-              busyWords={CALL_WORDS.payBusy}
-              notHeld={CALL_WORDS.payNotHeld}
-              notConfirmed={`${CALL_WORDS.payNotConfirmed} Please reload the page in a moment.`}
-              notStarted={CALL_WORDS.payNotStarted}
+              title={W.payTitle}
+              points={payPoints(said, { pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(said, call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
+              button={say(W.payButton, { price: bookedPrice! }, language)}
+              busyWords={W.payBusy}
+              notHeld={W.payNotHeld}
+              notConfirmed={W.payNotConfirmedWeb}
+              notStarted={W.payNotStarted}
+              loading={W.loadingCard}
+              unreachable={W.unreachable}
             />
           ) : (
             <section className="mt-10">
-              <p className="text-lg">{CALL_WORDS.hostWaits(other?.name ?? "the customer")}</p>
+              <p className="text-lg">{say(W.hostWaits, { name: other?.name ?? W.theCustomer }, language)}</p>
               <p className="mt-2 text-sm opacity-70">
-                {CALL_WORDS.hostWaitsSmall(bookedPrice!)}
+                {say(W.hostWaitsSmall, { price: bookedPrice! }, language)}
               </p>
               {aboutThem}
             </section>
@@ -225,10 +233,10 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         </>
       ) : state === "blocked" ? (
         <section className="mt-10">
-          <p className="text-lg">{CALL_WORDS.blocked}</p>
+          <p className="text-lg">{W.blocked}</p>
           <p className="mt-2">
             <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-              {CALL_WORDS.details}
+              {W.details}
             </Link>
           </p>
         </section>
@@ -245,13 +253,15 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           opensAt={roomOpensAt(call).toISOString()}
           serverNow={new Date().toISOString()}
           role={role}
+          // plans/171, part 2: this screen is moved by a later piece (the room, 2l). Only what it says before the room opens is said in the reader's language (`before`).
           otherName={other?.name ?? (role === "host" ? "The customer" : "The host")}
+          before={{ loading: W.loading, opens: W.opens, opensIn: W.opensIn }}
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
           whileWaiting={aboutThem}
           // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
-          heldWords={page.heldWords}
+          heldWords={page.heldNow && bookedPrice ? heldSaid(said, bookedPrice) : null}
           // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.
           payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute, first: now < call.endsAt ? await payAfterLive(call, now) : null } : null}
         />
@@ -273,11 +283,12 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           )}
           {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/130); everyone else reads what cancelling means here, and one press cancels. */}
           {page.hostMemberCancel ? (
-            <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
+            // plans/171, part 3: a host's screen, moved later (what she is told about her pay, and "Propose another time").
+            <CancelCallButton label={W.cancelButton} sure={{ title: W.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: W.cancelYes, no: W.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
           ) : (
             <>
-              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes })}</p>
-              <CancelCallButton label={CALL_WORDS.cancelButton} sure={null} />
+              <p className="opacity-80">{cancelWords(said, { member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen, memberMinutes: page.memberMinutes })}</p>
+              <CancelCallButton label={W.cancelButton} sure={null} />
             </>
           )}
         </form>

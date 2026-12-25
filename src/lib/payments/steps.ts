@@ -7,7 +7,8 @@
  * believed.
  */
 import type { AppApprove } from "@/lib/app-door/types";
-import { approveWords, CALL_WORDS } from "@/lib/call-page/words";
+import { approveWords, ENGLISH_CALL, type CallSaid } from "@/lib/call-page/words";
+import { refusalSaid } from "@/words/said";
 import { callForParticipant } from "./access";
 import { CardTriedFirstError, startHold, syncHold } from "./hold";
 import { MoneyError } from "./operations";
@@ -17,9 +18,12 @@ import { stripePublishableKey } from "./stripe";
 /**
  * The offer as the website and the phone app are handed it: the card as Stripe calls it, and every sentence of the
  * step. Put together here once, for a call's hold and for a membership's month (plans/66-approve-the-membership-month.md).
+ *
+ * `said`: the call page's words in the reader's language (plans/171, piece 2k). A membership's month, which is
+ * moved with part 4 of that plan, hands none and gets English.
  */
-export function approveOffer(card: { paymentMethodId: string; brand: string; last4: string }): AppApprove {
-  return { paymentMethodId: card.paymentMethodId, ...approveWords(card) };
+export function approveOffer(card: { paymentMethodId: string; brand: string; last4: string }, said: CallSaid = ENGLISH_CALL): AppApprove {
+  return { paymentMethodId: card.paymentMethodId, ...approveWords(said, card) };
 }
 
 /** A step that was refused: the sentence to show, and how the website's address numbers it. */
@@ -30,32 +34,35 @@ const refused = (status: 403 | 404 | 409 | 502, message: string): StepRefused =>
  * Starts (or takes up again) the hold for a paid call: what Stripe's card form needs, or that the money is held already.
  * With `approve`, the booking's saved card only waits for the cardholder's approval at the bank: the website and the
  * app offer that first, with the card form one press away (plans/65-approve-with-the-saved-card.md).
+ *
+ * `said`: the call page's words in the reader's language. A refusal and the approval's sentences are said in it.
  */
-export async function startPaymentFor(user: { id: string; name: string; email: string }, callId: string, now: Date): Promise<StepRefused | { alreadyHeld: true } | { clientSecret: string; publishableKey: string; approve?: AppApprove }> {
+export async function startPaymentFor(user: { id: string; name: string; email: string }, callId: string, now: Date, said: CallSaid = ENGLISH_CALL): Promise<StepRefused | { alreadyHeld: true } | { clientSecret: string; publishableKey: string; approve?: AppApprove }> {
   const access = await callForParticipant(callId, user.id);
-  if (!access || !access.payment) return refused(404, CALL_WORDS.notFound);
-  if (access.role !== "customer") return refused(403, CALL_WORDS.payOnlyCustomer);
+  if (!access || !access.payment) return refused(404, said.call.notFound);
+  if (access.role !== "customer") return refused(403, said.call.payOnlyCustomer);
   // A call booked with a membership is paid from the member's month: there is no card step for it.
-  if (access.payment.kind === "member_call") return refused(409, CALL_WORDS.payFromMembership);
+  if (access.payment.kind === "member_call") return refused(409, said.call.payFromMembership);
   try {
     // For a call that was paid for afterwards, the payment to pay by hand is the part he owes, whichever part it is.
     const payment = (access.call.payAfter ? await owedPaymentOf(access.call.id) : null) ?? access.payment;
     const started = await startHold({ payment, call: access.call, customer: user, now });
     if ("alreadyHeld" in started) return { alreadyHeld: true };
     const { approve } = started;
-    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: approveOffer(approve) } : {}) };
+    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: approveOffer(approve, said) } : {}) };
   } catch (error) {
-    if (error instanceof CardTriedFirstError) return { refused: { status: 409, message: error.message, wait: true } };
-    if (error instanceof MoneyError) return refused(409, error.message);
+    // Refused for a reason a person can read: said in the reader's language (the area "call-refusals").
+    if (error instanceof CardTriedFirstError) return { refused: { status: 409, message: refusalSaid(error, said.language), wait: true } };
+    if (error instanceof MoneyError) return refused(409, refusalSaid(error, said.language));
     console.error("[payments] could not start a hold", error);
-    return refused(502, CALL_WORDS.payNotStarted);
+    return refused(502, said.call.payNotStarted);
   }
 }
 
 /** Asks Stripe for the real state of this call's hold and records it. Answers with where the payment stands. */
-export async function syncPaymentFor(userId: string, callId: string, now: Date): Promise<StepRefused | { status: string }> {
+export async function syncPaymentFor(userId: string, callId: string, now: Date, said: CallSaid = ENGLISH_CALL): Promise<StepRefused | { status: string }> {
   const access = await callForParticipant(callId, userId);
-  if (!access || !access.payment) return refused(404, CALL_WORDS.notFound);
+  if (!access || !access.payment) return refused(404, said.call.notFound);
   // A call booked with a membership has no hold at Stripe to ask about: its money is set aside in the member's month.
   if (access.payment.kind === "member_call") return { status: access.payment.status };
   try {
@@ -64,6 +71,6 @@ export async function syncPaymentFor(userId: string, callId: string, now: Date):
     return { status: payment.status };
   } catch (error) {
     console.error("[payments] could not check a hold", error);
-    return refused(502, CALL_WORDS.payNotChecked);
+    return refused(502, said.call.payNotChecked);
   }
 }

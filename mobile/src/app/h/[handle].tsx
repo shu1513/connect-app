@@ -70,6 +70,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // What her page itself says, in the language in effect (plans/171, piece 2e), with the two ways in for someone signed
   // out and the app's "Back". A membership's lines on this screen are part 4 of that plan, and English until then.
   const said = useWords("host-page");
+  const talked = useWords("we-talked");
   const way = useWords("on-the-way");
   const app = useWords("app");
   const { opening, refresh: askOpening } = useOpening();
@@ -403,7 +404,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             ))}
             {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(small, page.rating, "", language)}</Text> : null}
             {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
-            {page.together ? <WeTalkedLines talked={page.together} name={null} /> : null}
+            {page.together ? <WeTalkedLines talked={page.together} name={null} said={talked} language={language} /> : null}
           </View>
         </View>
 

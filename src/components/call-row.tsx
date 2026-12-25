@@ -38,6 +38,12 @@ export type ListedCall = {
   /** What the list says about the call's money. */
   payment: string;
   /**
+   * The row's own words, said on the server in the reader's language (plans/171, piece 2k): the calendar that draws
+   * the row runs in the browser. `length`: "30 minutes", or what stands in place of it; `label`: what a screen reader
+   * says for the whole row, "Open: Emma" or "Details: Emma".
+   */
+  said: { length: string; hosting: string; openNow: string; finished: string; label: string };
+  /**
    * What the call earned its host, for a finished call this person hosted, once something of it
    * is charged (plans/43, decision 8). Worked out on the server and sent with hosted calls only.
    */
@@ -86,26 +92,27 @@ export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; 
       </p>
       <CustomerAccounts accounts={call.accounts} />
       <p className="text-[#57534e]">
-        {call.noLength ?? `${call.minutes} minutes`} · {call.payment}
+        {call.said.length} · {call.payment}
         {call.hosting && call.sayHosting !== false && (
           <>
             {" "}
-            · <span data-hosting>I host this call</span>
+            · <span data-hosting>{call.said.hosting}</span>
           </>
         )}
         {call.open && !call.finished && (
           <>
             {" "}
-            · <strong>Open now</strong>
+            · <strong>{call.said.openNow}</strong>
           </>
         )}
         {call.finished && (
           <>
             {" "}
-            · <span data-finished>Finished</span>
+            · <span data-finished>{call.said.finished}</span>
           </>
         )}
       </p>
+      {/* plans/171, part 3: a host's screen, moved later. */}
       {call.earned && (
         <p className="font-semibold text-[#44403c]" data-earned>
           You earned {call.earned.text}
@@ -132,7 +139,7 @@ export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolea
       <CallPhoto call={call} />
       <CallWords call={call} timeOnly={timeOnly} />
       {/* The whole row is pressed (the founder, 23 December 2026): no "Open" and no "Details" on every row. */}
-      <RowLink href={callAddress(call)} label={`${call.finished ? "Details" : "Open"}: ${call.name}`} />
+      <RowLink href={callAddress(call)} label={call.said.label} />
     </li>
   );
 }
