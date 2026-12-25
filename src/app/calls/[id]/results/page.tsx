@@ -47,7 +47,6 @@ import { blockWhatWebSaid } from "@/lib/safety/block-web";
 import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockTitleSaid, byName } from "@/lib/safety/block-words";
 import { reportPersonSaid } from "@/lib/safety/report-words";
 import { blockSaidIn, blockWebSaidIn, reportSaidIn } from "@/lib/safety/said";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { RateBox } from "@/components/rate-box";
 import { InviteHours } from "@/components/invite-hours";
 import { hostSaidIn } from "@/lib/membership/host-said";

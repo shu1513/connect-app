@@ -324,6 +324,20 @@ on the take-back's page and Stripe named on a dispute's page; "Tip for the call"
 "A thank-you for {host}" as they stand; the block question names "monthly contribution" also while
 projects are switched off.
 
+**How round one went in.** As five pull requests of under 100 files each (664 memberships, 665 bank
+disputes and money owed, 666 refunds, 667 messages, 668 projects, contributions, the tip's pages and
+the diary), cut by script from the one tested tree: a file goes in with the earliest piece that
+touched it, the few shared lists have in-between versions, and the fifth has exactly the tested tree.
+Each was green by itself. CodeRabbit read 664 (two small points, not taken: the plan named lawyer
+points that arrived with a later pull request of the stack; a host whose real name is the very words
+of the stand-in "your host" would read as the stand-in inside a waiting sentence). For 665 to 668
+CodeRabbit was at its hourly limit, so a helper read each whole in its place, every file, old against
+new: no fault in 665, 667 and 668, and one in 666 that shows only once a language is
+translated: where a host answers several payments at once, each line is "{label}: {said}", a sentence
+without a word, so its translation reads the same as the English and the label would have stayed
+English for good. The label is the reader's now, like a row's label (fixed with round two's last pull
+request).
+
 ### Round two: a member's booking, a host's membership, reports and blocks, deleting and a paused account (pieces 4c, 4d, 4g, 4i; 25 December 2026)
 
 Built by four helpers side by side on top of round one, joined and looked through by me. 492 sentences
@@ -383,7 +397,8 @@ for it is gone from the code.
 - "1 minute" where "1 minutes" stood, for a member's time.
 - "paid from the membership, up to " ends there where "up to null" stood (nothing hands it a missing
   amount today).
-- A number from 1,000 in the new counted sentences of a host's membership is written with a comma.
+- A number from 1,000 in the new counted sentences of a host's membership, and in the delete page's two
+  counts ("your 1,000 members", "1,000 requests that are waiting are ended."), is written with a comma.
 - For exactly one minute of member time, two sentences of agreed wording read "this 1 minute" and
   "is used" (see Astra's read, below). No recorded version changed.
 
@@ -467,6 +482,22 @@ states; on the iPhone a host's page with the member box, the report form and a h
 Android a host's membership, the Account page's "Delete my account" and the delete screen. Every
 sentence of these pieces comes through its group; what is not marked is a name, an amount or a moment
 the device writes.
+
+**How round two went in.** As four pull requests cut by script from the one tested tree (669 deleting,
+a paused account and the "stop these emails" page; then a host's membership; a member's booking;
+reports, blocks and the join), each green by itself, the last with exactly the tested tree plus the
+fixes below. A helper read each whole, every file, old against new, because CodeRabbit allows about
+one reading an hour. Three found no fault. The fourth found one that shows only once a language is
+translated: the website's "Block" link in a conversation with someone whose name cannot be read
+handed the box a fixed English "this person", so a German reader would have got it inside German
+sentences. The link takes the stand-in as the door already does, said in the language of each
+sentence. Small leftovers the readers named are gone too: three unused names, and two line ranges in
+lawyer point 55 that stopped one sentence short.
+
+CodeRabbit read the first of the four (669) and named one small point, not taken: a pause's reason is
+looked up by its text, so a note the founder TYPED that is letter for letter the automatic sentence
+("An identity check gave an age under 18.") would be shown in the reader's language like the automatic
+one. It says the same thing either way; telling the two apart would need a new saved field.
 
 **For the lawyer:** points 55 to 61 of section 116 (`member-book-terms` with `member-time-terms`;
 `host-membership-terms`; `report-terms`; `block-terms` with `block-web-terms`; `face-check-terms`;

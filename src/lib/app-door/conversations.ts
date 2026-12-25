@@ -44,7 +44,7 @@ import { block, BlockError } from "@/lib/safety/blocks";
 import { blockSaidIn } from "@/lib/safety/said";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { type AppRequest, appRequest, refuse } from "./gate";
-import { contactByKey, inSentences, named } from "./people";
+import { contactByKey, named } from "./people";
 import { mayInApp } from "./rules";
 import type { AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppSwitches } from "./types";
 import { words } from "@/words/areas";
@@ -106,8 +106,7 @@ export async function setAlertsFor(person: { id: string }, on: boolean, language
  * `name`: as a heading, which stands alone, in the reader's language. `inWords`: inside a sentence, and `first`:
  * at the start of one ("This customer", a form of its own and never made from the other); both are functions,
  * because a stand-in is said in the language of the sentence it goes into, English while that sentence still
- * waits for its translation (`NameIn`, src/lib/home/person-words.ts). `english`: the person in English, for the
- * words of a block, which are English still.
+ * waits for its translation (`NameIn`, src/lib/home/person-words.ts).
  */
 function otherOf(view: ConversationView, language: Language) {
   const role = view.role === "host" ? "customer" : "host";
@@ -120,7 +119,6 @@ function otherOf(view: ConversationView, language: Language) {
       const called = calledIn(inside);
       return called.nameless ? standIns(inside)[role].thisFirst : called.name;
     },
-    english: calledIn(ENGLISH),
   };
 }
 

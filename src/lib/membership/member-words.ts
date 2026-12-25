@@ -39,7 +39,6 @@ import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { MEMBERSHIP_REASONS, membershipReasonSaid, type MembershipReasons } from "./reason-words";
 import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice } from "./rules";
 
-const time = (at: Date): Part => ({ time: at.toISOString() });
 const bold = (words: string): Part => ({ bold: words });
 
 /**

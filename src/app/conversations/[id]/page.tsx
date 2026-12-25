@@ -10,7 +10,7 @@ import { mayMarkShown, otherIn, viewFor } from "@/lib/conversations/read";
 import { CONVERSATION } from "@/lib/conversations/rules";
 import { refusalWords } from "@/lib/conversations/words";
 import { messageToSaid } from "@/lib/home/home-host-words";
-import { composerSaid, MESSAGES_WORDS, namedSaid } from "@/lib/home/messages-words";
+import { composerSaid, namedSaid } from "@/lib/home/messages-words";
 import { viewerLanguage } from "@/lib/language";
 import { messagePlaceText } from "@/lib/safety/kept-messages";
 import { readNotice } from "@/lib/notice";
@@ -185,7 +185,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
             )}
             {!view.facts.blockedByMe && (
               <div className="opacity-70">
-                <BlockButton userId={other.id} name={other.nameless ? MESSAGES_WORDS.nobody : other.name} back={here} other={role === "host" ? "customer" : "host"} />
+                <BlockButton userId={other.id} name={name} back={here} other={role === "host" ? "customer" : "host"} />
               </div>
             )}
           </div>
