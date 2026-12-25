@@ -66,7 +66,8 @@ export function noteDayLine(callAt: Date): string {
   return callAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-const DAY_LINE = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/;
+// Only the form `noteDayLine` writes ("Jan 4, 2027"): a line she typed herself another way ("Jan 04, 2027") is left as she typed it.
+const DAY_LINE = /^([A-Z][a-z]{2}) ([1-9]\d?), (\d{4})$/;
 
 /** The plain day a stored date line names: "Dec 10, 2026" is "2026-12-10". Null for every other line, and for a day that is none ("Feb 30, 2026"). */
 export function dayOfNoteLine(line: string): string | null {

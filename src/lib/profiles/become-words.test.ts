@@ -122,6 +122,18 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(english).not.toContain("Sign in");
   });
 
+  it("a row of networks inside a sentence that still waits for its translation stays English", () => {
+    // Only the row is translated: the sentence around it is not, so the row is English too.
+    const HALF = translated(BECOME, { networksTwo: [BECOME.networksTwo, "{first} oder {second}"], networksThree: [BECOME.networksThree, "{first}, {second} oder {third}"] });
+    const two = { instagram: true, tiktok: false, youtube: true };
+    const three = { instagram: true, tiktok: true, youtube: true };
+    expect(whoCreator(HALF, two, "de")).toBe(whoCreator(BECOME, two, "en"));
+    expect(afterSaid(HALF, "visitor", three, "de")).toBe(afterSaid(BECOME, "visitor", three, "en"));
+    expect(afterSaid(HALF, "member", two, "de")).toBe(afterSaid(BECOME, "member", two, "en"));
+    // With the sentence translated, the row is the reader's.
+    expect(whoCreator(GERMAN, two, "de")).toBe("Du hast ein Konto bei Instagram oder YouTube und möchtest mit deinen Followern sprechen.");
+  });
+
   it("the link preview reads in English as it always did", () => {
     expect(BECOME_CARD).toEqual({ title: "Become a host on Creator Blvd", line: "Offer private video calls to your followers. Set your price and choose your hours.", picture: "Get paid to talk with your followers" });
   });

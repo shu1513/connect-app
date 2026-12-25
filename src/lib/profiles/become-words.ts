@@ -15,6 +15,7 @@ import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import type { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { say } from "@/lib/home/say";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
@@ -167,8 +168,18 @@ export function networkNames(words: BecomeWords, on: NetworksOn, language: strin
 
 /** "You are a creator with an Instagram, TikTok or YouTube account, …": "an" only where the row begins with Instagram. */
 export function whoCreator(words: BecomeWords, on: NetworksOn, language: string): string {
-  const networks = networkNames(words, on, language);
-  return networksOf(on)[0] === "Instagram" ? say(words.whoCreatorAn, { networks }, language) : say(words.whoCreatorA, { networks }, language);
+  const an = networksOf(on)[0] === "Instagram";
+  const sentence = an ? words.whoCreatorAn : words.whoCreatorA;
+  return say(sentence, { networks: networksInside(words, on, sentence, an ? BECOME.whoCreatorAn : BECOME.whoCreatorA, language) }, language);
+}
+
+/**
+ * The row of networks for the inside of a sentence: in English while that sentence still waits for its translation,
+ * so nobody reads "an Instagram oder YouTube account" (as `sentenceLanguage` does for a day or an hour).
+ */
+function networksInside(words: BecomeWords, on: NetworksOn, sentence: string, english: string, language: string): string {
+  const inside = sentenceLanguage(sentence, english, language as Language);
+  return networkNames(inside === language ? words : BECOME, on, inside);
 }
 
 /**
@@ -177,9 +188,8 @@ export function whoCreator(words: BecomeWords, on: NetworksOn, language: string)
  */
 export function afterSaid(words: BecomeWords, viewer: BecomeViewer, on: NetworksOn, language: string): string | null {
   if (!on.instagram && !on.tiktok && !on.youtube) return null;
-  const networks = networkNames(words, on, language);
-  if (viewer === "visitor") return say(words.after, { app: APP_NAME, networks }, language);
-  return viewer === "member" ? say(words.afterMember, { networks }, language) : null;
+  if (viewer === "visitor") return say(words.after, { app: APP_NAME, networks: networksInside(words, on, words.after, BECOME.after, language) }, language);
+  return viewer === "member" ? say(words.afterMember, { networks: networksInside(words, on, words.afterMember, BECOME.afterMember, language) }, language) : null;
 }
 
 /** "4.9", "2": hundredths of a percent as a percentage, without a needless ".0", as the reader's language writes a number ("4,9"). */

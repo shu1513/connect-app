@@ -29,7 +29,7 @@ describe("a stored note's date line, shown in the reader's language", () => {
   });
 
   it("only a whole line that is such a date is read as one", () => {
-    for (const line of ["", "Dec 10", "Dec 10, 2026.", " Dec 10, 2026", "dec 10, 2026", "Dez 10, 2026", "Feb 30, 2026", "Dec 0, 2026", "Dec 32, 2026", "December 10, 2026", "Call again on Dec 20, 2026 maybe."]) expect(dayOfNoteLine(line), line).toBeNull();
+    for (const line of ["", "Dec 10", "Dec 10, 2026.", " Dec 10, 2026", "dec 10, 2026", "Dez 10, 2026", "Feb 30, 2026", "Jan 04, 2027", "Dec 0, 2026", "Dec 32, 2026", "December 10, 2026", "Call again on Dec 20, 2026 maybe."]) expect(dayOfNoteLine(line), line).toBeNull();
     expect(dayOfNoteLine("Feb 29, 2028")).toBe("2028-02-29");
     expect(dayOfNoteLine("Feb 29, 2027")).toBeNull();
   });

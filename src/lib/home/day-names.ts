@@ -171,7 +171,8 @@ const DAY_FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
 export function plainDaySaid(day: string, form: DayForm, language: Language, own?: string | null): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
   const moment = Date.parse(`${day}T12:00:00Z`);
-  if (Number.isNaN(moment)) return "";
+  // "2026-02-29" is no day either: the clock would read it as March 1.
+  if (Number.isNaN(moment) || new Date(moment).toISOString().slice(0, 10) !== day) return "";
   const american = () => writerOf("en-US", `day/${form}`, DAY_FORMS[form]).format(moment);
   if (language === ENGLISH) return american();
   try {

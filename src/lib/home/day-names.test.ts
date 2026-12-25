@@ -153,7 +153,7 @@ describe("a clock time, a month and a plain day, for a host's screens (plans/171
     const austrian = new Intl.DateTimeFormat("de-AT", { timeZone: "UTC", month: "short", day: "numeric" }).format(Date.UTC(2026, 0, 5, 12));
     expect(plainDaySaid("2026-01-05", "short", "de", "de-AT")).toBe(austrian);
     expect(plainDaySaid("2026-01-05", "short", "de", "en-US")).toBe(plainDaySaid("2026-01-05", "short", "de"));
-    for (const not of ["", "2026-12", "2026-12-21T09:00", "21 December", "2026-13-01"]) expect([plainDaySaid(not, "short", "en"), plainDaySaid(not, "weekdayLong", "de")], not).toEqual(["", ""]);
+    for (const not of ["", "2026-12", "2026-12-21T09:00", "21 December", "2026-13-01", "2026-02-29", "2026-04-31"]) expect([plainDaySaid(not, "short", "en"), plainDaySaid(not, "weekdayLong", "de")], not).toEqual(["", ""]);
   });
 
   it("what stands inside a sentence follows the sentence: English while the sentence waits for its translation", () => {

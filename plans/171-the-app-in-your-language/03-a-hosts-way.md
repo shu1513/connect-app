@@ -153,7 +153,17 @@ none, so a visitor who arrived there could not change language).
 English text (`earnings-shown.ts`, `earnings.ts` in 3i; `more-time.ts`'s membership net; the refund step in
 part 4; moving a call in 3p).
 
-**Checked.** Website tests 3,422 of 3,422; app tests 645 of 645; types and lint clean on both sides;
+**Astra's read** (GPT-6.3 Astra, high; the whole change). It compared 96 old and new readings of "Become a
+host", 58 of the share menu, every minute of a day and 1,461 days, and found no change to today's English,
+to how a refusal is caught, to stored text or to what the apps are sent. Taken: a row of networks ("Instagram
+or YouTube") inside a sentence that still waits for its translation stays English too; a day that is none
+("2026-02-29") is written as nothing; a note's day line is only recognised in the form the app writes it.
+Not taken: "Share my link" on the apps' "Insights" screen (it is in piece 3u's door file, which does not
+read a language yet; noted above); the tab's title of "Become a host" follows the reader, as the tab's title
+of every other public page does since part 2, and a search engine that asks for no language gets English.
+CodeRabbit: see the pull request (at its limit it reads nothing; my own second read is then this section).
+
+**Checked.** Website tests 3,423 of 3,423; app tests 645 of 645; types and lint clean on both sides;
 `scripts/words.ts waiting` runs (1,271 sentences wait per language). On the private database:
 `share-link-check`, `link-preview-check`, `check-in-check`, `language-check`, `app-home-check`. Looked at
 with the marks as a German reader: "Become a host" (every sentence marked, the countries in German), the
