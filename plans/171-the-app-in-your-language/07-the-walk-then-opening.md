@@ -77,9 +77,7 @@ layout of every page. The rest looks the same in all 24 languages: English.
 
 ## Not in this part
 
-- A new build on the phones to SEE the phone's own language list and questions: the phones here run
-  the test build, and a new build needs about 10 GB this Mac does not have free. What the build would
-  carry is read from the written-out projects instead.
+- The phone's two questions in another language, seen on a phone: nothing of them is translated yet.
 - The words of the phone's own pieces (the date wheel, the keyboard, Stripe's card form): the phone's.
 - Digits 0 to 9 on older phones in Arabic, arrows inside sentences, the slide between screens in the
   apps: written in part 6's plan; they wait for the person who checks the Arabic and for a round.
@@ -126,6 +124,18 @@ questions go under "ios", since Expo hands a line outside it to an Android phone
 walks at once (one run at a time, said in the tool's head) and the emptied sign-up count (a check
 database only, said there too). The walk over all 24 languages was run again after the fixes: nothing
 is cut, no notes.
+
+**A new build on both phones (25 December 2026, after the founder had disk space cleared).** The test
+app was built with all 24 languages named and put on the iPhone simulator and the Android test
+phone. The iPhone's Settings, under the app, now show "Preferred language" with the app's languages
+(an iPhone shows that row only when the phone itself has two languages set); Android's "App language"
+screen lists them too. The app runs on both. On the iPhone, days and times are now written the
+phone's way (Finnish: "25.12., 8.03 ip."); before, the iPhone knew the app only in English and wrote
+them in English. The build's own folders (`mobile/ios`, `mobile/android`) were removed again.
+
+**CodeRabbit's read: five points, all taken.** A second stop still cleans up; the tool proves that
+the website reads its database before it makes anyone; a missing Chrome and a missing host's page end
+with a plain sentence; a Chrome that stops ends the walk at its clean-up. Each was tried.
 
 **What part 6 left for the walk.** The website at a phone's width in Arabic: looked at, right. A live
 call in Arabic: not looked at. The test call here has no held payment, so its page refuses the call;
