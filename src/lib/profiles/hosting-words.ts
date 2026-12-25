@@ -19,6 +19,13 @@ import { ACCOUNT_WORDS as ACCOUNT_PAGE_WORDS } from "@/lib/account/account-words
 import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
 import { ACCOUNTS_TERMS } from "./accounts-terms";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { COUNTRY_CHANGE_WORDS } from "@/lib/home/country-words";
+import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
+import { switchedKey } from "./country-lines";
+import { COUNTRY_REFUSALS } from "./country-refusals";
+import { COUNTRY_TERMS } from "./country-terms";
 
 /**
  * The frame of the page, "Getting started", applying and what a host agrees to are said in the reader's language
@@ -73,86 +80,87 @@ export const HOSTING_WORDS = {
 /**
  * A host changes her country herself while nobody has asked her for a call or paid her
  * (plans/83-a-host-changes-her-country.md, part 1). On the website and, through the app's door, in the phone apps.
+ *
+ * The sentences themselves stand in the areas "country", "country-terms" and "country-refusals" now
+ * (src/lib/home/country-words.ts, ./country-terms.ts, ./country-refusals.ts; plans/171, piece 3h), and every
+ * screen reads them there, in the reader's language (./country-said.ts). This is the same list in English, word
+ * for word, under the names it had: the check scripts and the tests read it. The same holds for `MOVE_WORDS` and
+ * the five sentences with a country in them below.
  */
+const CHANGE = COUNTRY_CHANGE_WORDS;
+
 export const COUNTRY_WORDS = {
-  open: "Change my country",
-  hint: `You can change this at once because you have not been paid through ${APP_NAME} yet. If you have started payout setup, it starts again from the beginning for the new country.`,
-  label: "The country I am based in",
-  choose: "Choose my country",
-  button: "Change my country",
+  open: CHANGE.change,
+  hint: english(COUNTRY_TERMS.changeHint),
+  label: CHANGE.label,
+  // The profile form's word (the area "host-profile"): a sentence stands once.
+  choose: HOST_PROFILE_WORDS.countryChoose,
+  button: CHANGE.change,
   /** The phone app asks once more before it sends. */
-  sure: "Change your country?",
+  sure: COUNTRY_TERMS.changeSure,
   /** In place of the link, once someone has asked her for a call or paid her. */
-  fixed: "(to change it, write to support)",
-  notInList: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
-  same: "That is already the country on your profile. Nothing was changed.",
-  tooLate: "Someone has asked you for a call or paid you in the meantime, so your country can no longer be changed at once. Nothing was changed. Look at your Hosting page again: you can start a move there.",
+  fixed: CHANGE.fixed,
+  // What applying from a country that is not on the list is refused with (the area "hosting-refusals"): a sentence stands once.
+  notInList: HOSTING_REFUSALS.country,
+  same: COUNTRY_REFUSALS.same,
+  tooLate: COUNTRY_REFUSALS.tooLate,
 } as const;
 
-/** What she is told after the change. */
+/** What she is told after the change, in English. `country`: its English name. */
 export const countryChanged = (country: string, hadAccount: boolean, where: "website" | "app" = "website") =>
-  `Your country is now ${inSentence(country)}.${hadAccount ? (where === "app" ? " Your payout setup starts again for it, under \"Getting started\"." : " Your payout setup starts again for it: press \"Set up payouts\" below.") : ""}`;
+  say(hadAccount ? (where === "app" ? CHANGE.changedSetUpApp : CHANGE.changedSetUp) : CHANGE.changed, { country: inSentence(country) }, "en");
 
 /**
  * A host who has customers and money moves to another country (plans/83-a-host-changes-her-country.md, part 2;
- * profiles/move.ts). On the website and, through the app's door, in the phone apps.
+ * profiles/move.ts). On the website and, through the app's door, in the phone apps. English copies, as above.
  */
 export const MOVE_WORDS = {
-  open: "I have moved to another country",
-  hint: "Stripe never changes the country of a payout account. So a move means a second payout account, for your new country. We send you to Stripe's form, where Stripe checks your address, your ID and your bank there. Until Stripe has finished, nothing changes: you can be booked as before, and your earnings go to the payout account you have now.",
-  label: "The country I live in now",
-  button: "Start my move",
+  open: CHANGE.moveOpen,
+  hint: COUNTRY_TERMS.moveHint,
+  label: CHANGE.moveLabel,
+  button: CHANGE.moveButton,
   /** The phone app asks once more before it sends. */
-  sure: "Start your move?",
-  goOn: "Continue at Stripe",
-  cancel: "Cancel the move",
-  cancelSure: "Cancel your move? The new payout account is closed. Nothing else changes.",
-  cancelled: "Your move was cancelled. Nothing was changed.",
-  noMove: "No move is under way. Nothing was changed.",
-  owes: "You cannot change your country while you owe money back or a customer's bank dispute is open. Once that is settled, you can.",
+  sure: COUNTRY_TERMS.moveSure,
+  goOn: CHANGE.goOn,
+  cancel: CHANGE.cancel,
+  cancelSure: COUNTRY_TERMS.cancelSure,
+  cancelled: CHANGE.cancelled,
+  noMove: COUNTRY_REFUSALS.noMove,
+  owes: COUNTRY_REFUSALS.owes,
   /**
    * A host with no payout account for whom Connect holds earnings, or to whom a payment is on its way (part 3 of
    * the plan, piece 3c): into one of the six countries only once she has a payout account where she is.
    */
-  payoutsFirstHint: `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now.`,
-  payoutsFirst: `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to ${SIX_NAMES_OR}, set up payouts for the country you are in now. Nothing was changed.`,
-  waiting: "Stripe has not finished checking your new payout account. Nothing has changed yet. Look at this page again later, or continue at Stripe if it still needs something from you.",
-  notChecked: "We could not ask Stripe about your new payout account just now. Nothing has changed. Please try again in a minute.",
-  notStarted: "Stripe's form could not be opened just now. Please try again.",
+  payoutsFirstHint: say(CHANGE.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR }, "en"),
+  payoutsFirst: say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR }, "en"),
+  waiting: CHANGE.waiting,
+  notChecked: CHANGE.notChecked,
+  notStarted: PAYOUT_REFUSALS.notStarted,
+  // plans/171, part 5. The subject of the message and the email she gets when the switch is made.
   switchedSubject: `Your country on ${APP_NAME} has changed`,
-  earlierButton: "Update its bank details at Stripe",
+  earlierButton: GETTING_PAID_WORDS.earlierButton,
   /** After a press that started a move, when Stripe's form could not be opened in the same step. */
-  started: "Your move has started. Press \"Continue at Stripe\" to fill in Stripe's form.",
+  started: CHANGE.started,
 } as const;
 
-/** While a move is under way. */
-export const moveUnderWay = (from: string, to: string) =>
-  `You are moving to ${inSentence(to)}. Stripe checks your new payout account there. Until Stripe has finished, nothing changes: your page says ${from}, you can be booked as before, and your earnings go to the payout account you have now. That account stays open after the switch.`;
-/** Said to a host who starts a second move while one is under way. */
-export const moveAlready = (to: string) => `You have already started a move to ${inSentence(to)}. Finish it or cancel it first. Nothing was changed.`;
-/** What she is told, on the page and in writing, when the switch is made. */
+/** While a move is under way, in English. Both countries by their English names. */
+export const moveUnderWay = (from: string, to: string) => say(CHANGE.underWay, { to: inSentence(to), from }, "en");
+/** Said to a host who starts a second move while one is under way, in English. */
+export const moveAlready = (to: string) => say(COUNTRY_REFUSALS.moveAlready, { country: inSentence(to) }, "en");
 /**
+ * What she is told when the switch is made, in English: on the page for an English reader, and in the message and
+ * the email she gets (plans/171, part 5: those stay as they are).
+ *
  * `across`: the country she left, and how hosts are paid there and where she is now ("connect": Connect charges the
  * customer and sends her share; "host": the card is charged in her name, in one of the six countries of plans/78).
  * Between two countries paid Connect's way (or without `across`) the sentence of part 2. In every other move what
- * she earned before the switch stays where it was, with the account she left (plan 83, part 3).
+ * she earned before the switch stays where it was, with the account she left (plan 83, part 3). Which of the four
+ * sentences it is: `switchedKey` (./country-lines.ts).
  */
-export const moveSwitched = (to: string, across?: { from: string; fromWay: "connect" | "host"; toWay: "connect" | "host" }) => {
-  if (!across || (across.fromWay === "connect" && across.toWay === "connect"))
-    return `Your country is now ${inSentence(to)}. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.`;
-  const fromNowOn =
-    across.toWay === "host"
-      ? "From now on your customers' cards are charged in your name, and your earnings land in your new Stripe account."
-      : `From now on ${APP_NAME} holds your earnings and sends them to your new payout account when you collect them.`;
-  const before =
-    across.fromWay === "host"
-      ? `Your earlier Stripe account (${across.from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.`
-      : `Your earlier payout account (${across.from}) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.`;
-  return `Your country is now ${inSentence(to)}. ${fromNowOn} ${before}`;
-};
-/** Under "Getting paid", for each earlier payout account that is kept open. */
-export const earlierAccountWords = (country: string) =>
-  `Your earlier payout account (${country}) stays open. Money you collected before your move is paid to its bank, and a refund after collecting is taken back from it.`;
+export const moveSwitched = (to: string, across?: { from: string; fromWay: "connect" | "host"; toWay: "connect" | "host" }) =>
+  say(CHANGE[switchedKey(across)], { country: inSentence(to), from: across?.from ?? "", app: APP_NAME }, "en");
+/** Under "Getting paid", for each earlier payout account that is kept open, in English. */
+export const earlierAccountWords = (country: string) => say(GETTING_PAID_WORDS.earlier, { country }, "en");
 
 /**
  * The box at the top of the Hosting page, in English: see `hostBoxSaid` (./host-terms-words.ts), which says it in

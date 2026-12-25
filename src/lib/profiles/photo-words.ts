@@ -2,113 +2,151 @@
  * The one sentence a person is told after "Use my Instagram photo", "Use my TikTok photo",
  * "Use my YouTube photo", "Update" or "Upload a photo" (plans/29, plans/33, plans/35, plans/129). Plain words in one place, for the
  * button's action, the return from TikTok and the upload's address.
+ *
+ * The sentences themselves stand in the areas "photo" (src/lib/home/photo-words.ts) and "photo-refusals"
+ * (./photo-refusals.ts) since plans/171, piece 3f. Here is what picks one and fills it, in the reader's language.
  */
 import type { PhotoOutcome, PhotoResult } from "./photo";
 import { PHOTO, type PhotoSource } from "./photo-rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { APP_WORDS } from "@/lib/home/app-words";
+import { CARDS_WORDS } from "@/lib/home/cards-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { PHOTO_PART_WORDS, type PhotoPartWords } from "@/lib/home/photo-words";
+import { gapIn } from "@/lib/home/row-gap";
+import { say, type Values } from "@/lib/home/say";
+import { PICTURE } from "@/lib/projects/rules";
+import { words } from "@/words/areas";
+import { ACCOUNTS_REFUSALS } from "./accounts-refusals";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { PHOTO_REFUSALS } from "./photo-refusals";
+import { PHOTO_TERMS } from "./photo-terms";
 
 /** An upload has no network to name: the sentences that name one are never said after an upload. */
 const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", upload: "social media" };
 
+/** The number in the two sentences about a picture that is too small. */
+const REASON_FILLS: Values = { points: PICTURE.minSide };
+
+/**
+ * Why a picture cannot be used, in the reader's language. `detail` is the reason as it was thrown and as the try
+ * keeps it in the database: English. Where it is, to the letter, one of the sentences of the area
+ * "photo-refusals", that sentence is said as `refusals` has it (the same area in the reader's language); anything
+ * else is shown as it came.
+ */
+export function reasonSaid(detail: string, refusals: typeof PHOTO_REFUSALS, language: Language): string {
+  for (const name of Object.keys(PHOTO_REFUSALS) as Array<keyof typeof PHOTO_REFUSALS>) {
+    if (say(PHOTO_REFUSALS[name] as string, REASON_FILLS, "en") === detail) return say(refusals[name] as string, REASON_FILLS, language);
+  }
+  return detail;
+}
+
+/** The sentences `noticeIn` picks from, in one reader's language. */
+export type NoticeSaid = {
+  /** The area "photo". */
+  photo: PhotoPartWords;
+  /** The area "photo-refusals": why a picture cannot be used. */
+  refusals: typeof PHOTO_REFUSALS;
+  /** "Your account cannot do this at the moment. Nothing was changed.": it stands with the accounts' refusals (a sentence stands once). */
+  cannot: string;
+  /** How two sentences follow one another in one line ("{before} {next}"): the word of the box "Call now". */
+  row: string;
+};
+
+/** The same in English: for the check scripts and the logs. */
+export const ENGLISH_NOTICE: NoticeSaid = { photo: PHOTO_PART_WORDS, refusals: PHOTO_REFUSALS, cannot: ACCOUNTS_REFUSALS.cannotNow, row: CALL_NOW_WORDS.row };
+
 /**
  * Nothing is said about a photo that passed its check (the founder, 15 December 2026): the answer is then empty,
  * and the person sees their new photo. Only a photo that did not pass, or a step that could not be done, is spoken of.
+ *
+ * `language`: the reader's (plans/171, piece 3f). Left out, the sentence is English: for the check scripts and the logs.
  */
-export function photoNotice(result: PhotoResult, network: PhotoSource): string {
-  const label = LABEL[network];
-  const upload = network === "upload";
-  const later = "Please try again in a few minutes.";
-  // A service refused the very picture that was the host's photo: that photo is no longer shown.
-  if (result.outcome === "not_accepted" && result.tookDown) {
-    return "That photo did not pass the check. It is the photo you had, so it was taken down. Please use another photo.";
-  }
-  const said: Record<PhotoOutcome, string> = {
-    shown: "",
-    not_accepted: "That photo did not pass the check. Please use another photo.",
-    refused_before: "That photo did not pass the check before. Please use another photo.",
-    no_picture: upload
-      ? `We could not read your picture. Nothing was changed. ${later}`
-      : network === "instagram"
-        ? "We could not read a profile picture for your Instagram account. It must be a Creator or Business account. If you have changed its name, connect the account again first."
-        : network === "youtube"
-          ? "We could not read a profile picture for your YouTube channel. Nothing was changed."
-          : "TikTok did not give us a profile picture for your account. Nothing was changed.",
-    not_fetched: upload ? `We could not read your picture right now. Nothing was changed. ${later}` : `We could not fetch your photo right now. Nothing was changed. ${later}`,
-    unusable: `${upload ? "That picture" : "Your profile picture"} cannot be used. ${result.detail ?? ""}`.trim(),
-    not_checked: `Your photo could not be checked right now, so nothing was changed. ${later}`,
-    stopped: `Something changed while we were ${upload ? "checking your picture" : "fetching your photo"}, so nothing was taken. Look below to see where things stand.`,
-    cannot: "Your account cannot do this at the moment. Nothing was changed.",
-    locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`,
-    no_account: `Connect your ${label} account first.`,
-    // (A try under way can be of either network, whichever button was pressed now.)
-    running: "Your last try for a photo is still under way. If you were sent to TikTok, finish there. Otherwise wait two minutes and try again.",
-    limit: `You have tried ${PHOTO.triesPerDay} times in the last 24 hours, which is the limit. Please try again tomorrow.`,
-    busy: "Many people are using this right now. Please try again in a little while.",
-    no_checker: `Photos cannot be checked right now, so none can be taken. ${later}`,
-    place_taken: "Another picture is being worked on right now. Please try again in a moment.",
-    failed: "Something went wrong on our side, and we could not finish. Look below to see whether your photo changed before you try again.",
-    // (Said to a host and to a customer alike, so it names no page.)
-    other_account: `You signed in at ${label} with a different account from the one you connected here. Nothing was changed.`,
-    taken_account: `That ${label} account is confirmed for another person. Nothing was changed. If it is yours, write to us.`,
-    already_returned: "This sign-in was already used, or something changed in the meantime. Nothing more was done. Look below to see where things stand.",
-  };
-  return said[result.outcome];
+export function photoNotice(result: PhotoResult, network: PhotoSource, language: Language = ENGLISH): string {
+  if (language === ENGLISH) return noticeIn(result, network, ENGLISH_NOTICE, ENGLISH);
+  return noticeIn(result, network, { photo: words(language, "photo"), refusals: words(language, "photo-refusals"), cannot: words(language, "accounts-refusals").cannotNow, row: words(language, "call-now").row }, language);
 }
 
+/** The sentence itself, picked from `said` and filled for a reader of `language`. */
+export function noticeIn(result: PhotoResult, network: PhotoSource, said: NoticeSaid, language: Language): string {
+  const own = said.photo;
+  const label = LABEL[network];
+  const upload = network === "upload";
+  // A service refused the very picture that was the host's photo: that photo is no longer shown.
+  if (result.outcome === "not_accepted" && result.tookDown) return own.tookDown;
+  // The reason is a sentence of its own, and follows the first as the reader's language writes two sentences in a row.
+  const unusable = upload ? own.unusableUpload : own.unusable;
+  const all: Record<PhotoOutcome, string> = {
+    shown: "",
+    not_accepted: own.notAccepted,
+    refused_before: own.refusedBefore,
+    no_picture: upload ? own.noPictureUpload : network === "instagram" ? own.noPictureInstagram : network === "youtube" ? own.noPictureYouTube : own.noPictureTikTok,
+    not_fetched: upload ? own.notFetchedUpload : own.notFetched,
+    unusable: result.detail ? `${unusable}${gapIn(said.row)}${reasonSaid(result.detail, said.refusals, language)}` : unusable,
+    not_checked: own.notChecked,
+    stopped: upload ? own.stoppedUpload : own.stopped,
+    cannot: said.cannot,
+    locked: say(own.lockedTry, { app: APP_NAME }, language),
+    no_account: say(own.noAccount, { network: label }, language),
+    // (A try under way can be of either network, whichever button was pressed now.)
+    running: own.running,
+    limit: say(own.limit, { tries: PHOTO.triesPerDay }, language),
+    busy: own.busy,
+    no_checker: own.noChecker,
+    place_taken: own.placeTaken,
+    failed: own.failed,
+    // (Said to a host and to a customer alike, so it names no page.)
+    other_account: say(own.otherAccount, { network: label }, language),
+    taken_account: say(own.takenAccount, { network: label }, language),
+    already_returned: own.alreadyReturned,
+  };
+  return all[result.outcome];
+}
+
+const PART = PHOTO_PART_WORDS;
+const english = (sentence: string, values: Values = {}) => say(sentence, { app: APP_NAME, ...values }, "en");
+
 /**
- * A host's photo in the phone app (third piece of plans/45-phone-apps/14-becoming-a-host.md): the
- * sentences of the website's photo section that the app says too. The website's page writes its
- * own with a moment of time set into them; a test looks for these words in the page, so the two
- * cannot drift apart unnoticed.
+ * English copies of the photo's sentences, with the site's name and a network's name filled in, for the check
+ * scripts and the tests (plans/171, piece 3f). No screen reads them any more: a page asks for the areas "photo",
+ * "photo-terms" and "photo-refusals" in the reader's language (`photoPartSaid`, ./photo-said.ts).
  */
 export const PHOTO_WORDS = {
-  title: "My photo",
-  locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`,
-  none: "You have no photo yet. Your page shows the first letter of your name.",
-  uploadFirst: "Upload a picture",
-  uploadAnother: "Upload another picture",
-  uploadKinds: "(JPEG, PNG or WebP, up to 10 MB)",
-  fromPictures: "Choose from my pictures",
-  fromCamera: "Take a picture",
-  useInstagram: "Use my Instagram photo",
-  useTikTok: "Use my TikTok photo",
-  useYouTube: "Use my YouTube photo",
-  update: "Update",
-  remove: "Remove",
-  removed: "Your photo was removed.",
-  noneToRemove: "You have no photo to remove.",
-  tooLarge: "A picture can be up to 10 MB.",
-  choosePicture: "Please choose a picture.",
-  unreadable: "The upload could not be read. Please try again.",
-  chooseOne: "Please choose one picture.",
-  wentWrong: "Something went wrong. Your photo was not changed. Please try again.",
-  chooseAccount: "Choose one of your confirmed accounts.",
-  needsProfile: "You do not have a host profile yet.",
-  // Said by the phone app only: by an app from before the TikTok button, and for a TikTok account from the days of
-  // a code, which has no number from TikTok (the app's own sign-in for the photo needs it, plans/129, part 2).
-  tiktokOnWebsite: `Using your TikTok profile picture is done on ${APP_NAME}'s website for now, under "Hosting".`,
-  tiktokOnWebsiteAccount: `Using your TikTok profile picture is done on ${APP_NAME}'s website for now, on your Account page.`,
-  // Said by the phone app only, to someone with no host profile who has connected no account that can give a photo.
-  connectOnWebsite: `To use your Instagram, TikTok or YouTube picture, connect the account on ${APP_NAME}'s website first, on your Account page.`,
-  /** Before the first photo is sent or taken from an account: who looks at it, and why. The companies as the privacy page names them. */
-  consentTitle: "Before my photo is checked",
-  consent:
-    "Before anyone sees your photo, our copy of it is checked automatically, to keep out pictures that break the rules. For that check our copy is sent, without your name or anything else about you, to these companies: OpenAI, Microsoft (Azure AI Content Safety) and Sightengine. Do you agree to that?",
-  agree: "I agree",
-  notNow: "Not now",
-  // The photo of someone with no host profile, on the Account page (plans/35) and the app's Account screen
-  // (plans/45-phone-apps/18-the-account-page.md).
-  // The one thing said under "My photo" to someone with no host profile: who sees it. (A host's photo is on her public page.)
-  whoSees: "Hosts you ask for a call see your photo beside your name, and so do hosts you follow.",
-  // The same, for someone who has connected an account or is offered to connect one (plans/132-hosts-see-a-customers-accounts.md,
-  // the founder, 15 December 2026: "Hosts see the name"): said before they connect, and for as long as one is connected.
-  whoSeesWithAccounts: "Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.",
-  // And for someone whose photo was removed and locked, who still has an account connected: there is no photo to speak of.
-  whoSeesAccounts: "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.",
-  // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
-  noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",
-  openOwn: "Add, change or remove my photo",
-  /** The same button beside a photo Connect locked, for someone who still has a connected account to take away (plans/137-disconnect-an-account.md). */
-  openAccounts: "My connected accounts",
+  title: PART.title,
+  locked: english(PART.locked),
+  none: PART.none,
+  fromPictures: PART.fromPictures,
+  fromCamera: PART.fromCamera,
+  useInstagram: english(PART.use, { network: LABEL.instagram }),
+  useTikTok: english(PART.use, { network: LABEL.tiktok }),
+  useYouTube: english(PART.use, { network: LABEL.youtube }),
+  update: PART.update,
+  // "My cards" has the word (the area "cards").
+  remove: CARDS_WORDS.remove,
+  removed: PART.removed,
+  noneToRemove: PART.noneToRemove,
+  tooLarge: PHOTO_REFUSALS.tooLarge,
+  choosePicture: PHOTO_REFUSALS.choosePicture,
+  unreadable: PHOTO_REFUSALS.unreadable,
+  chooseOne: PHOTO_REFUSALS.chooseOne,
+  wentWrong: PART.wentWrong,
+  chooseAccount: PHOTO_REFUSALS.chooseAccount,
+  // The Hosting page's refusal (the area "hosting-refusals").
+  needsProfile: HOSTING_REFUSALS.noProfile,
+  tiktokOnWebsite: english(PART.tiktokOnWebsite),
+  tiktokOnWebsiteAccount: english(PART.tiktokOnWebsiteAccount),
+  connectOnWebsite: english(PART.connectOnWebsite),
+  // What a person agrees to before the first photo is checked (the area "photo-terms").
+  consentTitle: PHOTO_TERMS.title,
+  consent: PHOTO_TERMS.consent,
+  agree: PHOTO_TERMS.agree,
+  // The apps' own word (the area "app").
+  notNow: APP_WORDS.notNow,
+  whoSees: PART.whoSees,
+  whoSeesWithAccounts: PART.whoSeesWithAccounts,
+  whoSeesAccounts: PART.whoSeesAccounts,
+  noneForHosts: PART.noneForHosts,
+  openOwn: PART.openOwn,
+  openAccounts: PART.openAccounts,
 } as const;
-

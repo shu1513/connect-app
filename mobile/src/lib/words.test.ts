@@ -72,6 +72,8 @@ describe("the app's own sentences in a language", () => {
     expect([wordsIn("de", "request").takeBack, wordsIn("de", "request").app.notYours]).toEqual(["Cancel request", "There is no request here, or it is not yours."]);
     // The identity check's own screen (piece 3g): what the app says by itself there.
     expect(wordsIn("de", "id-check").app).toEqual({ tickFirst: "Please tick the box first.", notOpened: "The page for the check could not be opened on this phone. Please try again." });
+    // The photo screen (piece 3f): its title before the server has answered, and the question before "Remove".
+    expect([wordsIn("de", "photo").title, wordsIn("de", "photo").app.removeAsk, wordsIn("fr", "photo").app.applyFirst]).toEqual(["My photo", "Remove your photo?", "You can choose a photo here once you have applied to host."]);
   });
 
   it("a language the app carries nothing for, or an unknown one, is English", () => {
@@ -118,6 +120,9 @@ describe("the app's own sentences in a language", () => {
       "host-requests",
       "invite",
       "available-now",
+      "photo",
+      "payouts",
+      "country",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

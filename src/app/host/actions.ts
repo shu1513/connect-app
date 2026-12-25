@@ -10,13 +10,12 @@ import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
-import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
-import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
-import { countryChanged, HOSTING_WORDS, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { countryRefusalSaid, countrySaid } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
@@ -34,12 +33,13 @@ import { NETWORK_NAMES } from "@/lib/posts/views";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
+import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { startInstagramLogin } from "@/lib/profiles/instagram-login";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
-import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
+import { startTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
@@ -66,16 +66,10 @@ async function notConnected(userId: string, text: string): Promise<never> {
   redirect((await isHost(userId)) ? withNotice("/host", text) : photoAddress("/account", text));
 }
 
-function problem(error: unknown): string {
-  if (error instanceof ProfileError) return error.message;
-  console.error("[profiles] action failed", error);
-  return HOSTING_WORDS.wentWrong;
-}
-
 /**
- * The same in the reader's language (plans/171, pieces 3c, 3d and 3e), for the steps whose sentences are moved:
- * applying, the box at the top of the page, her profile's form, her accounts, her intro video and her videos'
- * slide. A refusal says its own sentence; "Something went wrong. …" is the Following page's word.
+ * What a step that failed says, in the reader's language (plans/171, pieces 3c to 3f): applying, the box at the
+ * top of the page, her profile's form, her accounts, her intro video, her videos' slide and her photo. A refusal
+ * says its own sentence; "Something went wrong. …" is the Following page's word.
  */
 function problemSaid(error: unknown, language: Language): string {
   if (error instanceof ProfileError) return refusalSaid(error, language);
@@ -89,9 +83,19 @@ async function notSwitchedOn(network: keyof typeof NETWORKS): Promise<string> {
   return say(mine.accounts.off, { network: NETWORKS[network].label }, mine.language);
 }
 
+/**
+ * The same for the steps on her country and her payout account (plans/171, piece 3h). A refusal that names a
+ * country says it in the language of its sentence (src/lib/profiles/country-lines.ts).
+ */
+function countryProblemSaid(error: unknown, language: Language): string {
+  if (error instanceof ProfileError || error instanceof PayoutSetupError) return countryRefusalSaid(error, language);
+  return problemSaid(error, language);
+}
+
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
 export async function startPayoutSetup() {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let url: string;
   try {
     const accountId = await ensurePayoutAccount(user);
@@ -102,9 +106,9 @@ export async function startPayoutSetup() {
     });
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    if (error instanceof PayoutSetupError) back(error.message);
+    if (error instanceof PayoutSetupError) back(refusalSaid(error, language));
     console.error("[payments] could not start payout setup", error);
-    back(PAYOUT_WORDS.notStartedNow);
+    back(words(language, "payouts").notStartedNow);
   }
   redirect(url);
 }
@@ -116,17 +120,20 @@ export async function startPayoutSetup() {
  */
 export async function collectEarningsAction(formData: FormData) {
   const user = await requireUser("/host");
+  // Said in the reader's language (plans/171, piece 3i): what the press answers, and the refusal's own sentence.
+  const language = await viewerLanguage();
+  const said = earningsSaidIn(language);
   let notice: string;
   try {
     await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id });
-    notice = EARNINGS_WORDS.accepted;
+    notice = said.terms.accepted;
   } catch (error) {
     // A MoneyError is a refusal before anything was accepted. Anything else may have happened after
     // acceptance (even a lost answer from the database), so it must not claim that nothing was sent.
-    if (error instanceof MoneyError) notice = `${error.message}${EARNINGS_WORDS.nothingSent}`;
+    if (error instanceof MoneyError) notice = said.refused(refusalSaid(error, language));
     else {
       console.error("[payments] collecting earnings failed", error);
-      notice = EARNINGS_WORDS.notConfirmed;
+      notice = said.terms.notConfirmed;
     }
   }
   redirect(`${withNotice("/host", notice)}#paid`);
@@ -185,22 +192,25 @@ export async function createProfile(formData: FormData) {
  */
 export async function changeCountry(formData: FormData) {
   const user = await requireActiveUser();
+  const mine = await countrySaid();
+  // The country she picked, by its two letters: a step that goes through has found it on the list.
+  const to = String(formData.get("newCountry") ?? "");
   let notice: string;
   let stripePage: string | null = null;
   try {
     // At once for a host nobody has asked or paid yet; a move for every other host (profiles/move.ts).
-    const changed = await changeCountryFor(user.id, String(formData.get("newCountry") ?? ""));
-    if (changed.is === "changed") notice = countryChanged(changed.country, changed.hadAccount);
+    const changed = await changeCountryFor(user.id, to);
+    if (changed.is === "changed") notice = mine.changed(to, changed.hadAccount);
     else {
       // The move is under way from here on. If Stripe's form cannot be opened now, the page offers it again.
-      notice = MOVE_WORDS.started;
+      notice = mine.said.started;
       stripePage = await moveLink(user, moveReturn()).catch((error) => {
         console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
         return null;
       });
     }
   } catch (error) {
-    notice = problem(error);
+    notice = countryProblemSaid(error, mine.language);
   }
   if (stripePage) redirect(stripePage);
   back(notice);
@@ -215,13 +225,14 @@ function moveReturn() {
 /** "Continue at Stripe": Stripe's form for the new payout account of the move that is under way. */
 export async function continueMove() {
   const user = await requireActiveUser();
+  const language = await viewerLanguage();
   let stripePage: string;
   try {
     stripePage = await moveLink(user, moveReturn());
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(error.message);
+    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(countryRefusalSaid(error, language));
     console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
-    back(MOVE_WORDS.notStarted);
+    back(words(language, "payout-refusals").notStarted);
   }
   redirect(stripePage);
 }
@@ -229,11 +240,12 @@ export async function continueMove() {
 /** "Cancel the move". Also for a paused account: it only undoes. */
 export async function cancelMoveAction() {
   const user = await requireUser("/host");
+  const mine = await countrySaid();
   let notice: string;
   try {
-    notice = (await cancelMove(user.id)) ? MOVE_WORDS.cancelled : MOVE_WORDS.noMove;
+    notice = (await cancelMove(user.id)) ? mine.said.cancelled : mine.refusals.noMove;
   } catch (error) {
-    notice = problem(error);
+    notice = countryProblemSaid(error, mine.language);
   }
   back(notice);
 }
@@ -244,15 +256,17 @@ export async function cancelMoveAction() {
  */
 export async function openEarlierAccount(formData: FormData) {
   const user = await requireActiveUser();
+  // "Stripe's form could not be opened just now. …": the sentence payout setup is refused with, said as it is.
+  const notStarted = words(await viewerLanguage(), "payout-refusals").notStarted;
   const id = String(formData.get("earlier") ?? "");
   const earlier = (await earlierAccountsOf(user.id)).find((one) => one.id === id);
-  if (!earlier) back(MOVE_WORDS.notStarted);
+  if (!earlier) back(notStarted);
   const base = publicAppUrl();
   const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}/host`, refreshUrl: `${base}/host` }).catch((error) => {
     console.error("[profiles] Stripe's form for an earlier payout account could not be opened", error instanceof Error ? error.name : "error");
     return null;
   });
-  if (!stripePage) back(MOVE_WORDS.notStarted);
+  if (!stripePage) back(notStarted);
   redirect(stripePage);
 }
 
@@ -409,13 +423,15 @@ export async function usePhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   let notice: string;
+  // Said in the reader's language, and it travels in the address so (plans/171, piece 3f).
+  const language = await viewerLanguage();
   try {
     const network = formData.get("network");
     // (YouTube's button is out of sight while it is switched off; a press that comes anyway starts nothing.)
-    if (network !== "instagram" && !(network === "youtube" && youtubePhotoOn())) throw new ProfileError("Choose one of your confirmed accounts.");
-    notice = photoNotice(await takePhoto({ userId: user.id, network }), network);
+    if (network !== "instagram" && !(network === "youtube" && youtubePhotoOn())) throw new ProfileError(PHOTO_REFUSALS.chooseAccount);
+    notice = photoNotice(await takePhoto({ userId: user.id, network }), network, language);
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   // A photo that passed has no sentence, so the address she is sent to can be the one she is on already (only
   // "#photo" is new). Next then keeps what it has drawn, old photo and all, unless it is told the page changed.
@@ -428,10 +444,12 @@ export async function usePhoto(formData: FormData) {
 export async function removeOwnPhoto() {
   const user = await requireActiveUser();
   let notice: string;
+  const language = await viewerLanguage();
+  const said = words(language, "photo");
   try {
-    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? "Your photo was removed." : "You have no photo to remove.";
+    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? said.removed : said.noneToRemove;
   } catch (error) {
-    notice = problem(error);
+    notice = problemSaid(error, language);
   }
   redirect(photoAddress("/host", notice));
 }
@@ -468,15 +486,16 @@ export async function useTikTokPhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   const settings = tiktokSettings();
-  // plans/171, part 3: a step on her photo, moved later (piece 3f).
-  if (!settings) redirect(photoAddress(page, TIKTOK_OFF));
+  // Said in the reader's language (plans/171, piece 3f). "Connecting with TikTok is not switched on yet." is the accounts' sentence.
+  const language = await viewerLanguage();
+  if (!settings) redirect(photoAddress(page, await notSwitchedOn("tiktok")));
   let login: Awaited<ReturnType<typeof startTikTokPhoto>>;
   try {
     login = await startTikTokPhoto({ userId: user.id, now: new Date(), settings });
   } catch (error) {
-    redirect(photoAddress(page, problem(error)));
+    redirect(photoAddress(page, problemSaid(error, language)));
   }
-  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok")));
+  if ("refused" in login) redirect(photoAddress(page, photoNotice({ outcome: login.refused }, "tiktok", language)));
   let noteKept = true;
   try {
     const jar = await cookies();
@@ -494,7 +513,7 @@ export async function useTikTokPhoto(formData: FormData) {
     noteKept = false;
     await giveUpTikTokPhoto({ userId: user.id, tryId: login.tryId, now: new Date() }).catch(() => undefined);
   }
-  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok")));
+  if (!noteKept) redirect(photoAddress(page, photoNotice({ outcome: "failed" }, "tiktok", language)));
   redirect(login.url);
 }
 

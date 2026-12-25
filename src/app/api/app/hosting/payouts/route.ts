@@ -15,5 +15,6 @@ import { payoutsFor } from "@/lib/app-door/payouts";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await payoutsFor(asked.person!));
+  // Said in the asker's language (plans/171, piece 3h).
+  return answer(await payoutsFor(asked.person!, asked.language));
 }

@@ -52,11 +52,11 @@ export async function GET(request: NextRequest) {
   const back = { settings, code: query.get("code"), state: query.get("state"), scopes: query.get("scopes"), refused: query.has("error"), note, userId: user.id, now };
   // A sign-in for the host's photo carries its own kind of note, told here by its shape. Each of the two functions
   // checks its own kind of note by itself, so a note of one kind is never accepted as the other.
-  if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto(back)));
+  // Said in the reader's language (plans/171, pieces 3e and 3f): the person is signed in here, so it is worked out as on every page.
+  const language = await viewerLanguage();
+  if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto({ ...back, language })));
   const host = await isHost(user.id);
-  // Said in the reader's language (plans/171, piece 3e): the person is signed in here, so it is worked out as on every page.
-  // (A photo's return, above, is piece 3f's and says English still.)
-  const said = await finishTikTokLogin({ ...back, quiet: !host, language: await viewerLanguage() });
+  const said = await finishTikTokLogin({ ...back, quiet: !host, language });
   // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
   redirect(host || (await isHost(user.id)) ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));

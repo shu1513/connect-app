@@ -49,7 +49,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
         {COLUMNS.map((column) => (
           <li key={column.key}>
-            <Sentence parts={sentenceParts(said.means[column.key], meaningValues(said.means[column.key], STATEMENT_WORDS.means[column.key], language), {}, language)} />
+            <Sentence parts={sentenceParts(said.means[column.key], meaningValues(said.means[column.key], STATEMENT_WORDS.means[column.key], language, words(language, "hosting").app.earnings), {}, language)} />
           </li>
         ))}
         <li>

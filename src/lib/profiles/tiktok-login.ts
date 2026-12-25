@@ -20,7 +20,7 @@ import { refusalSaid } from "@/words/said";
 
 /** The network by its own name, which no language changes. */
 const NETWORK = "TikTok";
-/** In English, for the steps on a photo, which have not been moved yet (piece 3f), and for the check script. */
+/** In English, for the check script. (A page says it in the reader's language, from the area "accounts".) */
 export const TIKTOK_OFF = say(ACCOUNTS_WORDS.off, { network: NETWORK }, "en");
 
 /** Where to send the host, and the note to keep in their browser until they come back. */

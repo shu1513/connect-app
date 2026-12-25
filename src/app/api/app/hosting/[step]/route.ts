@@ -8,7 +8,7 @@ import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/ho
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
-import { countryChanged, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { countryRefusalSaid, countrySaidIn } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
@@ -90,19 +90,27 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
         console.error("[app hosting] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
         return undefined;
       });
+    // Changing her country and a move: said in the asker's language (plans/171, piece 3h).
     if (step === "country") {
+      const countrySaid = countrySaidIn(asked.language);
+      // The country she picked, by its two letters: a step that goes through has found it on the list.
+      const to = typeof sent.country === "string" ? sent.country : "";
       // The shared step checks everything itself: the list, her profile, and which of the two ways is hers.
-      const changed = await changeCountryFor(me.id, typeof sent.country === "string" ? sent.country : "");
-      if (changed.is === "changed") return done(countryChanged(changed.country, changed.hadAccount, "app"));
+      const changed = await changeCountryFor(me.id, to);
+      if (changed.is === "changed") return done(countrySaid.changed(to, changed.hadAccount, "app"));
       // The move is under way from here on, whether or not Stripe's form can be opened in the same step.
       const url = await stripePage().catch(() => undefined);
-      return answer({ said: MOVE_WORDS.started, ...(url ? { url } : {}) } satisfies AppHostingDone);
+      return answer({ said: countrySaid.said.started, ...(url ? { url } : {}) } satisfies AppHostingDone);
     }
     if (step === "move-link") {
       const url = await stripePage();
-      return url ? answer({ said: "", url } satisfies AppHostingDone) : refuse("not_valid", MOVE_WORDS.notStarted);
+      // "Stripe's form could not be opened just now. …": the sentence payout setup is refused with, said as it is.
+      return url ? answer({ said: "", url } satisfies AppHostingDone) : refuse("not_valid", words(asked.language, "payout-refusals").notStarted, undefined, asked.language);
     }
-    if (step === "move-cancel") return done((await cancelMove(me.id)) ? MOVE_WORDS.cancelled : MOVE_WORDS.noMove);
+    if (step === "move-cancel") {
+      const countrySaid = countrySaidIn(asked.language);
+      return done((await cancelMove(me.id)) ? countrySaid.said.cancelled : countrySaid.refusals.noMove);
+    }
     if (step === "take-calls-again") {
       // Whose pause it is comes from the sign-in. A pause only Connect can lift is refused in the shared step's own words.
       // Someone with no host profile is told so: the shared step would do nothing and this would say that it did.
@@ -113,7 +121,9 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     }
   } catch (error) {
     // Each of the three is a refusal that can know its sentence: said in the asker's language where its piece has moved it, as it was thrown where not.
-    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
+    // (A refusal that names a country says it in the language of its sentence: piece 3h, src/lib/profiles/country-lines.ts.)
+    if (error instanceof ProfileError) return refuse("not_valid", countryRefusalSaid(error, asked.language), undefined, asked.language);
+    if (error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
     // "Something went wrong. …" is the Following page's word (a sentence stands once).
     return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);

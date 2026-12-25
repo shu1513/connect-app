@@ -1,26 +1,50 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
+import { EARNINGS_REFUSALS } from "./collect-refusals";
+import { EARNINGS_BOX_WORDS as BOX, EARNINGS_TERMS as TERMS } from "./earnings-box-words";
+import { EARNINGS_IN_ENGLISH, withSlots } from "./earnings-lines";
+import { EARNINGS_WEB_WORDS as WEB } from "./earnings-web-words";
 import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRuleLines, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, onePlaceWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { APP_WORDS } from "@/lib/home/app-words";
+import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+/**
+ * A sentence as a reader sees it, with "[t]" where the moment is written (plans/171, piece 3i: a sentence with a
+ * moment in it is one whole sentence now, so what was once pinned as its first words is pinned whole).
+ */
+const drawn = (sentence: string, values: Record<string, string | number> = {}): string =>
+  sentenceParts(sentence, values, { when: "2026-12-01T07:15:00.000Z" }, "en")
+    .map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[t]"))
+    .join("");
 /** A collection in which nothing happened, to be changed case by case. */
 const collection = (over: Partial<CollectionFacts> = {}): CollectionFacts => ({ sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host", ...over });
 
 describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
-    expect(EARNINGS_WORDS.title).toBe("My earnings");
+    // (The heading is the Hosting screen's row in the apps: the sentence stands once.)
+    expect(HOSTING_FRAME_WORDS.app.earnings).toBe("My earnings");
     expect(EARNINGS_WORDS.rules).toBe(
       `Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
-    expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
-    expect(EARNINGS_WORDS.payoutNotReady).toBe("Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.");
-    expect([EARNINGS_WORDS.collectAgain, EARNINGS_WORDS.collectButton, EARNINGS_WORDS.lastHead]).toEqual(["You can collect again from", "Collect earnings", "My last collection, on"]);
-    expect([EARNINGS_WORDS.callOn, EARNINGS_WORDS.addedTime, EARNINGS_WORDS.expiredTime, EARNINGS_WORDS.monthTo, EARNINGS_WORDS.expiredPiece]).toEqual(["Call on", " (added time)", "Expired member time", ", month to", "expired member time"]);
-    expect([EARNINGS_WORDS.readyOn, EARNINGS_WORDS.refundOnItsWay, EARNINGS_WORDS.request, EARNINGS_WORDS.answerApplying, EARNINGS_WORDS.beingSent, EARNINGS_WORDS.disputeOpen, EARNINGS_WORDS.disputeLost, EARNINGS_WORDS.notYet]).toEqual([
-      "ready on",
+    expect(TERMS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
+    expect(TERMS.payoutNotReady).toBe("Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.");
+    expect([drawn(TERMS.collectAgain), TERMS.collectButton, drawn(BOX.lastHead)]).toEqual(["You can collect again from [t].", "Collect earnings", "My last collection, on [t]:"]);
+    expect([drawn(BOX.call), drawn(BOX.callAdded), BOX.expired, drawn(BOX.expiredTo), BOX.from.expired]).toEqual(["Call on [t]", "Call on [t] (added time)", "Expired member time", "Expired member time, month to [t]", "expired member time"]);
+    expect([BOX.month, drawn(BOX.monthTo), BOX.from.months]).toEqual(["A member's month", "A member's month, month to [t]", "member months"]);
+    // A whole line of what is not ready, as the box and the app both write it.
+    expect(withSlots(say(BOX.line, { amount: "$12.38" }, "en"), { what: [drawn(BOX.call)], why: [drawn(TERMS.reasons.readyOn)] }).join("")).toBe("Call on [t], $12.38: ready on [t]");
+    expect(drawn(BOX.waitingFrom, { amount: "$31.16", payments: 1 })).toBe("Not ready yet: $31.16 (from 1 payment; the reason is beside each)");
+    expect(drawn(BOX.waitingFrom, { amount: "$31.16", payments: 3 })).toBe("Not ready yet: $31.16 (from 3 payments; the reason is beside each)");
+    const R = TERMS.reasons;
+    expect([drawn(R.atStripeFrom), R.atStripe, drawn(R.heldByApp, { app: APP_NAME })]).toEqual(["Stripe makes this money available on [t]", "waiting for Stripe to make this money available", `held back by ${APP_NAME} for now`]);
+    expect([drawn(R.readyOn), R.refundOnItsWay, R.request, R.answerApplying, R.beingSent, R.disputeOpen, R.disputeLost, R.notYet]).toEqual([
+      "ready on [t]",
       "a refund is on its way",
       "waiting for your answer to a refund request",
       "your answer to a refund request is being applied",
@@ -30,13 +54,14 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "not ready yet",
     ]);
     expect(EARNINGS_WORDS.afterHome).toBe("Stripe then pays your bank. A first payout typically takes 7 to 14 days.");
-    expect(EARNINGS_WORDS.afterAbroad).toBe("The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.");
+    expect(TERMS.afterHome).toBe(EARNINGS_WORDS.afterHome);
+    expect(TERMS.afterAbroad).toBe("The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.");
   });
 
   it("what a press answers on the website, to the letter", () => {
-    expect(EARNINGS_WORDS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
-    expect(`${COLLECT_REFUSALS.tooSoon}${EARNINGS_WORDS.nothingSent}`).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
-    expect(EARNINGS_WORDS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
+    expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
+    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.tooSoon)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
+    expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
     expect(COLLECT_REFUSALS).toEqual({
       payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
       tooSoon: "Earnings were already collected in the last 24 hours.",
@@ -80,14 +105,24 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("the website's own files read these sentences from here", () => {
     // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
-    const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
-    for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
-    for (const made of ["readyWords(", "fromWords(", "callsPiece(", "collectWords(", "waitingWords(", "lastCollectionWords("]) expect(box, made).toContain(made);
+    // The box reads every sentence in the reader's language (plans/171, piece 3i): none is typed into it any more.
+    const box = readFileSync("src/app/host/earnings.tsx", "utf8");
+    expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
+    expect(box).toContain('words(language, "hosting").app.earnings');
+    for (const key of ["tooLittle", "payoutNotReady", "collectAgain", "collectButton", "afterAbroad", "afterOwnAccount"]) expect(box, key).toContain(`terms.${key}`);
+    for (const key of ["call", "callAdded", "expired", "expiredTo", "month", "monthTo"]) expect(box, key).toContain(`line.names.${key}`);
+    for (const key of ["readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "atStripeFrom", "atStripe", "heldByApp"]) expect(box, key).toContain(`line.reasons.${key}`);
+    expect(box).toContain("box.lastHead");
+    for (const made of ["said.ready(", "said.from.calls(", "said.collect(", "said.collectOwnAccount(", "said.waiting(", "said.last(", "said.startedByApp(", "line.frame("]) expect(box, made).toContain(made);
+    expect(box).not.toContain("EARNINGS_WORDS");
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(page).toContain("{EARNINGS_WORDS.rulesAbroad}");
+    expect(page).toContain("{earned.terms.rulesAbroad}");
     // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
-    expect(page).toContain("earningsRuleLines(feeWordsViewFor(profile.country))");
-    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("earningsRuleLines(feeWordsViewFor(profile.country))");
+    expect(page).toContain("earned.rules(feeWordsViewFor(profile.country))");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.rules(feeWordsViewFor(profile.country))");
+    // Neither reads an English copy any more: the fold's name and what stands in place of the box are the area "payouts"'s, in the reader's language.
+    for (const source of [page, readFileSync("src/lib/app-door/earnings.ts", "utf8")]) expect(source).not.toMatch(/EARNINGS_WORDS|PAYOUT_WORDS|earningsRuleLines/);
+    for (const read of ["paid.off", "paid.notStarted", "paid.needsProfileApp", "paid.lastKnown", "rulesFold: paid.feesFold"]) expect(readFileSync("src/lib/app-door/earnings.ts", "utf8"), read).toContain(read);
     // Behind its button the rules are short lines, one sentence each, and nothing is left out of them.
     expect(earningsRuleLines()).toEqual([
       "Collect once every 24 hours.",
@@ -108,13 +143,10 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
-    expect(page).toContain("{EARNINGS_WORDS.rulesOwnAccount}");
-    for (const key of ["atStripeFrom", "atStripe"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
+    expect(page).toContain("{earned.terms.rulesOwnAccount}");
     // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
     expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
-    expect(box).toContain("collectWordsOwnAccount(");
-    expect(box).toContain("EARNINGS_WORDS.afterOwnAccount");
-    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("collectWordsOwnAccount(");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.collectOwnAccount(");
     const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
     const paid = { sentCents: 5591, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" };
     expect(lastCollectionWords({ ...paid, paidOwn: "A$84.55" }, usd)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 collection charge).");
@@ -143,25 +175,30 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
     expect(earningsRules(feeWordsViewFor("AU"))).toContain(`on the month's payment. The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`);
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
-    for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
+    for (const read of ["said.terms.accepted", "said.refused(refusalSaid(error, language))", "said.terms.notConfirmed"]) expect(actions, read).toContain(read);
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
     for (const key of Object.keys(COLLECT_REFUSALS)) expect(collect, key).toContain(`COLLECT_REFUSALS.${key}`);
     // What only the app says is read by no page of the website.
-    for (const key of ["otherPiece", "otherLine", "payoutNotReadyApp", "notNow", "acceptedApp", "notConfirmedApp", "toPayouts", "statement"]) for (const source of [box, page, actions]) expect(source, key).not.toContain(`EARNINGS_WORDS.${key}`);
+    // (The page's link "My yearly statement" is another sentence, the area "payouts"'s: it is set aside before the page is looked through.)
+    for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList", "sure"]) for (const source of [box, page.replaceAll("paidSaid.statement", ""), actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
   });
 
   it("what only the app says", () => {
-    expect([EARNINGS_WORDS.otherPiece, EARNINGS_WORDS.otherLine, EARNINGS_WORDS.no]).toEqual(["other earnings", "Other earnings", "Not now"]);
-    expect(EARNINGS_WORDS.payoutNotReadyApp).toBe("Your payout account at Stripe is not ready yet. Once it is, you can collect this.");
-    expect(EARNINGS_WORDS.notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");
-    expect(EARNINGS_WORDS.statement).toBe("Your yearly statement is on the website.");
-    expect(EARNINGS_WORDS.acceptedApp).toBe("Your collection was accepted. What was sent is shown below.");
+    // ("Not now" is the app's own small word, and the way to the payout screen is the Hosting screen's row: each stands once.)
+    expect([BOX.from.other, BOX.other, APP_WORDS.notNow, HOSTING_FRAME_WORDS.app.payouts]).toEqual(["other earnings", "Other earnings", "Not now", "Getting paid: my payout account"]);
+    expect(TERMS.payoutNotReadyApp).toBe("Your payout account at Stripe is not ready yet. Once it is, you can collect this.");
+    expect(EARNINGS_REFUSALS.notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");
+    expect(BOX.statement).toBe("Your yearly statement is on the website.");
+    expect(TERMS.acceptedApp).toBe("Your collection was accepted. What was sent is shown below.");
     // An older collection on the screen proves nothing about this press: the sentence points at the moment, not at "a collection".
-    expect(EARNINGS_WORDS.notConfirmedApp).toContain("We could not confirm what happened.");
-    expect(EARNINGS_WORDS.notConfirmedApp).toContain("if it is from just now");
-    expect(EARNINGS_WORDS.notConfirmedApp).not.toContain("if a collection is shown");
+    expect(TERMS.notConfirmedApp).toContain("We could not confirm what happened.");
+    expect(TERMS.notConfirmedApp).toContain("if it is from just now");
+    expect(TERMS.notConfirmedApp).not.toContain("if a collection is shown");
     // It does not say what the reason is about.
-    expect(EARNINGS_WORDS.notNow.toLowerCase()).not.toMatch(/disput|bank|refund|owe/);
+    expect(EARNINGS_REFUSALS.notNow.toLowerCase()).not.toMatch(/disput|bank|refund|owe/);
+    // What the app's own screen once typed itself, the server says now.
+    expect([TERMS.sure, TERMS.yes]).toEqual(["Are you sure?", "Yes: Collect earnings"]);
+    expect([say(BOX.showAll, { lines: 7 }, "en"), say(BOX.showAll, { lines: 1 }, "en"), BOX.hideList]).toEqual(["Show all 7 lines", "Show all 1 line", "Hide the list"]);
   });
 
   it("the one sentence for a host who changed her country and has earnings ready in two places (plan 83, part 3, piece 3b)", () => {
@@ -171,13 +208,30 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest 24 hours later.");
   });
 
-  it("the file itself holds nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {
-    const file = readFileSync("src/lib/payments/earnings-words.ts", "utf8").toLowerCase();
-    for (const word of ["project", "contribut", "diary"]) expect(file).not.toContain(word);
-    expect(file).not.toMatch(/\btip(s|ped|ping)?\b/);
-    // Those pieces stay written in the website's own page.
-    // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
-    const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
-    for (const piece of ['"tip" : "tips"', '"contribution" : "contributions"', "Tip for the call", "Contribution{project", `held back by ${APP_NAME} for now`]) expect(box).toContain(piece);
+  it("the files of sentences the app's door reads hold nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {
+    for (const path of ["src/lib/payments/earnings-words.ts", "src/lib/payments/earnings-box-words.ts", "src/lib/payments/collect-refusals.ts", "src/lib/payments/earnings-said.ts"]) {
+      const file = readFileSync(path, "utf8").toLowerCase();
+      for (const word of ["project", "contribut", "diary"]) expect(file, path).not.toContain(word);
+      expect(file, path).not.toMatch(/\btip(s|ped|ping)?\b/);
+    }
+    // Those pieces are the website's alone (the area "earnings-web"), to the letter as its page once typed them.
+    expect([1, 2].map((tips) => say(WEB.from.tips, { tips }, "en"))).toEqual(["1 tip", "2 tips"]);
+    expect([1, 2].map((contributions) => say(WEB.from.contributions, { contributions }, "en"))).toEqual(["1 contribution", "2 contributions"]);
+    expect([WEB.tip, drawn(WEB.tipOn), WEB.contribution, drawn(WEB.contributionTaken), drawn(WEB.contributionTo, { project: "Garden" }), drawn(WEB.contributionToTaken, { project: "Garden" })]).toEqual([
+      "Tip for the call",
+      "Tip for the call on [t]",
+      "Contribution",
+      "Contribution, taken [t]",
+      "Contribution to “Garden”",
+      "Contribution to “Garden”, taken [t]",
+    ]);
+    // No file of the app's door reads that area, and the apps do not carry it.
+    for (const path of ["src/lib/app-door/earnings.ts", "src/lib/app-door/earnings-shown.ts", "src/app/api/app/hosting/earnings/route.ts", "src/app/api/app/hosting/earnings/collect/route.ts", "src/lib/payments/earnings-said.ts", "mobile/src/lib/words.ts"]) {
+      const file = readFileSync(path, "utf8");
+      expect(file, path).not.toContain("earnings-web");
+      expect(file, path).not.toContain("EARNINGS_WEB_WORDS");
+    }
+    // (The file of functions the door does read takes only the TYPE of those words, which is gone once it is built.)
+    expect(readFileSync("src/lib/payments/earnings-lines.ts", "utf8")).toMatch(/import type \{ EarningsWebWords \} from "\.\/earnings-web-words";/);
   });
 });

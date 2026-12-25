@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Earning } from "@/lib/payments/collect";
-import { COLLECT_REFUSALS, EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { Refusal } from "@/lib/home/refusal";
+import { say } from "@/lib/home/say";
+import { EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
+import { EARNINGS_BOX_WORDS, EARNINGS_TERMS, type EarningsBoxWords, type EarningsTerms } from "@/lib/payments/earnings-box-words";
+import { earningsLines } from "@/lib/payments/earnings-lines";
+import { COLLECT_REFUSALS } from "@/lib/payments/earnings-words";
+import { FEE_TERMS } from "@/lib/payments/fee-terms";
+import { LIST_WORDS } from "@/lib/home/list-words";
 import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf, type DisputeOfShare } from "./earnings-shown";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -103,7 +110,7 @@ describe("what of a host's earnings the app is shown", () => {
   it("a call's line and a month's line, with each reason in the website's words", () => {
     const line = (one: Earning, disputes = none) => sharesShown([one], disputes, money, when).lines[0].words;
     const tail = (one: Earning, disputes = none) => line(one, disputes).slice(3);
-    expect(line(share({ heldBack: "not_yet", added: true, cents: 523, dueAt: "2026-12-01T18:30:00.000Z" }))).toEqual(["Call on ", "<2026-11-29T18:00:00.000Z>", " (added time), $5.23: ", "ready on ", "<2026-12-01T18:30:00.000Z>"]);
+    expect(line(share({ heldBack: "not_yet", added: true, cents: 523, dueAt: "2026-12-01T18:30:00.000Z" }))).toEqual(["Call on ", "<2026-11-29T18:00:00.000Z>", " (added time)", ", $5.23: ", "ready on ", "<2026-12-01T18:30:00.000Z>"]);
     expect(tail(share({ heldBack: "not_yet", dueAt: null }))).toEqual(["not ready yet"]);
     expect(tail(share({ heldBack: "refund" }))).toEqual(["a refund is on its way"]);
     expect(tail(share({ heldBack: "request" }))).toEqual(["waiting for your answer to a refund request"]);
@@ -119,7 +126,12 @@ describe("what of a host's earnings the app is shown", () => {
     expect(tail(notKnown)).toEqual(["waiting for Stripe to make this money available"]);
     // (Connect holds back only what the app does not name; should it ever be on a call, no day is promised.)
     expect(tail(share({ heldBack: "founder" }))).toEqual(["not ready yet"]);
-    expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", monthEndsAt: "2026-11-30T00:00:00.000Z", dueAt: "2026-12-01T00:00:00.000Z" }))).toEqual(["Expired member time", ", month to ", "<2026-11-30T00:00:00.000Z>", ", $56.76: ", "ready on ", "<2026-12-01T00:00:00.000Z>"]);
+    expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", monthEndsAt: "2026-11-30T00:00:00.000Z", dueAt: "2026-12-01T00:00:00.000Z" }))).toEqual(["Expired member time, month to ", "<2026-11-30T00:00:00.000Z>", ", $56.76: ", "ready on ", "<2026-12-01T00:00:00.000Z>"]);
+    // (Each name of a line is one whole sentence now, plans/171, piece 3i: the same words to the letter, cut at other places.)
+    expect(line(share({ heldBack: "not_yet", added: true, cents: 523, dueAt: "2026-12-01T18:30:00.000Z" })).join("")).toBe("Call on <2026-11-29T18:00:00.000Z> (added time), $5.23: ready on <2026-12-01T18:30:00.000Z>");
+    expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", monthEndsAt: "2026-11-30T00:00:00.000Z", dueAt: "2026-12-01T00:00:00.000Z" })).join("")).toBe("Expired member time, month to <2026-11-30T00:00:00.000Z>, $56.76: ready on <2026-12-01T00:00:00.000Z>");
+    // A host who is paid in her own name: a member's whole month is one earning (plans/78, piece 5c).
+    expect(line(share({ kind: "member_month", cents: 4200, heldBack: "refund" })).join("")).toBe("A member's month, $42.00: a refund is on its way");
     expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "refund", monthEndsAt: null }))).toEqual(["Expired member time", ", $56.76: ", "a refund is on its way"]);
   });
 
@@ -159,9 +171,44 @@ describe("what of a host's earnings the app is shown", () => {
     expect(sharesShown([toms], none, money, when).lines[0].dispute).toBeNull();
   });
 
-  it("a refusal: four are said as they are, everything else in one plain sentence that names no reason", () => {
-    for (const refusal of Object.values(COLLECT_REFUSALS)) expect(refusalForApp(refusal)).toBe(refusal);
+  it("a refusal: some are said as they are, everything else in one plain sentence that names no reason", () => {
+    // (Asked of the refusal itself, never of its English text: plans/171, part 3, rule 2.)
+    for (const refusal of Object.values(COLLECT_REFUSALS)) expect(refusalForApp(new Refusal(refusal))).toBe(refusal);
     // The waiting message about a bank dispute (it can be about anyone's payment), and what an inner step said in its own words.
-    for (const inner of ["Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.", "Contribution not found.", "This account is closed. The founder's final collection is for it.", ""]) expect(refusalForApp(inner), inner).toBe(EARNINGS_WORDS.notNow);
+    for (const inner of ["Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.", "Contribution not found.", "This account is closed. The founder's final collection is for it.", ""]) {
+      expect(refusalForApp(new Refusal(inner)), inner).toBe("Collecting is not possible right now. Please try again in a few minutes.");
+    }
+    expect(refusalForApp(new Refusal(EARNINGS_REFUSALS.disputeWaiting))).toBe(EARNINGS_REFUSALS.notNow);
+    // In a language that has no translation yet, the same English.
+    for (const refusal of Object.values(COLLECT_REFUSALS)) expect(refusalForApp(new Refusal(refusal), "de")).toBe(refusal);
+  });
+
+  it("in another language the same lines, each written whole in ONE language", () => {
+    // A made-up language that puts the moment first and the reason before the name.
+    // (A translation is the same object with other sentences in it: the casts below say only that.)
+    const box = { ...EARNINGS_BOX_WORDS, line: "<why></why> | {amount} | <what></what>", call: "<when></when> RUF", callAdded: "<when></when> RUF+", other: "ANDERES", from: { ...EARNINGS_BOX_WORDS.from, calls: "{calls, plural, one {# RUF} other {# RUFE}}", other: "ANDERES" } };
+    const terms = { ...EARNINGS_TERMS, reasons: { ...EARNINGS_TERMS.reasons, readyOn: "<when></when> BEREIT", notYet: "NOCH NICHT" } };
+    const written: string[] = [];
+    const whenIn = (moment: Date, language: string) => {
+      written.push(language);
+      return `<${moment.toISOString()}>`;
+    };
+    const earnings = [share({ callId: "ready-call" }), share({ kind: "contribution", cents: 500 }), share({ heldBack: "not_yet", callId: "c1", dueAt: "2026-12-01T18:30:00.000Z" }), share({ kind: "contribution", cents: 700, heldBack: "not_yet" })];
+    // Only some sentences of the line are translated: every line stays English, whole.
+    const half = sharesShown(earnings, none, money, whenIn, earningsLines({ box: box as unknown as EarningsBoxWords, terms: terms as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, "de"));
+    expect(half.lines.map((one) => one.words.join(""))).toEqual(["Call on <2026-11-29T18:00:00.000Z>, $12.38: ready on <2026-12-01T18:30:00.000Z>", "Other earnings, $7.00: not ready yet"]);
+    expect(half.from).toEqual(["1 call", "other earnings"]);
+    expect(new Set(written)).toEqual(new Set(["en"]));
+    // Every sentence of the line translated: the line is hers, in her order, and its moments are written in her language.
+    const names = { call: box.call, callAdded: box.callAdded, expired: "ABGELAUFEN", expiredTo: "ABGELAUFEN BIS <when></when>", month: "MONAT", monthTo: "MONAT BIS <when></when>", other: box.other };
+    const reasons = { readyOn: terms.reasons.readyOn, refundOnItsWay: "ERSTATTUNG", request: "ANFRAGE", answerApplying: "ANTWORT", beingSent: "PRUEFUNG", disputeOpen: "STREIT", disputeLost: "VERLOREN", notYet: terms.reasons.notYet, atStripeFrom: "STRIPE AB <when></when>", atStripe: "STRIPE", heldByApp: "VON {app} GEHALTEN" };
+    const all = earningsLines({ box: { ...box, ...names, showAll: "ALLE {lines, plural, one {# ZEILE} other {# ZEILEN}}" } as unknown as EarningsBoxWords, terms: { ...terms, reasons } as unknown as EarningsTerms, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, "de");
+    written.length = 0;
+    const hers = sharesShown(earnings, none, money, whenIn, all);
+    expect(hers.lines.map((one) => one.words)).toEqual([["<2026-12-01T18:30:00.000Z>", " BEREIT", " | $12.38 | ", "<2026-11-29T18:00:00.000Z>", " RUF"], ["NOCH NICHT | $7.00 | ANDERES"]]);
+    expect(new Set(written)).toEqual(new Set(["de"]));
+    // (The words a list is joined with are not translated here, so what the ready amount is made of stays English, whole.)
+    expect(hers.from).toEqual(["1 call", "other earnings"]);
+    expect([1, 2].map((lines) => say(all.box.showAll, { lines }, "de"))).toEqual(["ALLE 1 ZEILE", "ALLE 2 ZEILEN"]);
   });
 });
