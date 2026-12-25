@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { withNotice } from "@/lib/notice";
 import { setPostHidden } from "@/lib/posts/sources";
-import { POST_WORDS } from "@/lib/posts/words";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { requireActiveUser } from "@/lib/session";
 
 /**
@@ -17,5 +17,6 @@ export async function setVideoHidden(formData: FormData) {
   const hidden = formData.get("hidden") === "1";
   const now = await setPostHidden(user.id, String(formData.get("id") ?? ""), hidden);
   const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", hidden ? POST_WORDS.hiddenDone : now === "held" ? POST_WORDS.heldDone : POST_WORDS.shownDone));
+  // Said in the reader's language, and it travels in the address so (plans/171, piece 3e).
+  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", (await accountsSaid()).videoHidden(hidden, now)));
 }

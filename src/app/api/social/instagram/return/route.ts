@@ -13,6 +13,7 @@ import { finishInstagramLogin } from "@/lib/profiles/instagram-login";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest) {
     userId: user.id,
     now: new Date(),
     quiet: !host,
+    // Said in the reader's language (plans/171, piece 3e): the person is signed in here, so it is worked out as on every page.
+    language: await viewerLanguage(),
   });
   // Where to is decided afterwards: someone who became a host while Meta was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).

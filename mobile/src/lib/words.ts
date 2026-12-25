@@ -37,6 +37,7 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { ACCOUNTS_WORDS } from "../../../src/lib/home/accounts-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +91,8 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
+  accounts: ACCOUNTS_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

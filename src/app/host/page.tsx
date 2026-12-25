@@ -19,7 +19,7 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -36,14 +36,13 @@ import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
-import { POST_WORDS } from "@/lib/posts/words";
 import { VideosSlide } from "@/components/videos-slide";
 import { CustomerVideosSlide } from "@/components/customer-videos-slide";
 import { setVideosForHosts } from "@/app/account/actions";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
@@ -197,6 +196,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
   const youtubeOn = youtubeSignInOn();
+  // Her accounts, her intro video and the slide of her videos, in the reader's language (plans/171, piece 3e). Asked
+  // for these parts alone: the other parts of this page are moved by their own pieces.
+  const mine = await accountsSaid();
   // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
   const connected = socials.filter((social) => social.confirmedAt);
   // Her introduction video (plans/136-host-intro-video.md): her YouTube channel, and the video while it is that channel's.
@@ -216,7 +218,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
     ["profile", "Profile"],
-    ...(profile ? [["social", "Social accounts"], ...(introShown ? [["intro", INTRO_WORDS.navigation]] : []), ["photo", "Photo"]] : []),
+    ...(profile ? [["social", "Social accounts"], ...(introShown ? [["intro", mine.intro.navigation]] : []), ["photo", "Photo"]] : []),
     ["paid", "Getting paid"],
     ["membership", "Membership"],
     ...(projectsOn ? [["project", "Project"]] : []),
@@ -541,38 +543,38 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
+          <h2 className="text-lg font-semibold">{mine.accounts.title}</h2>
           {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
           {!youtubeOn && !tiktokOn && !instagramOn && (
             <p className="mt-3 text-sm" data-connect-none>
-              {ACCOUNT_WORDS.none}
+              {mine.accounts.none}
             </p>
           )}
           {instagramOn && (
             <form action={connectInstagram} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-instagram>
-                {ACCOUNT_WORDS.connectInstagram}
+                {mine.connect(NETWORKS.instagram.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectInstagramWords}</p>
+              <p className="mt-1 text-sm opacity-70">{mine.terms.instagram}</p>
               <p className="mt-1 text-sm opacity-70" data-instagram-kind>
-                {ACCOUNT_WORDS.instagramKind}
+                {mine.terms.instagramKind}
               </p>
             </form>
           )}
           {tiktokOn && (
             <form action={connectTikTok} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-tiktok>
-                {ACCOUNT_WORDS.connectTikTok}
+                {mine.connect(NETWORKS.tiktok.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectTikTokWords}</p>
+              <p className="mt-1 text-sm opacity-70">{mine.terms.tiktok}</p>
             </form>
           )}
           {youtubeOn && (
             <form action={connectYouTube} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-youtube>
-                {ACCOUNT_WORDS.connectYouTube}
+                {mine.connect(NETWORKS.youtube.label)}
               </button>
-              <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.connectYouTubeWords}</p>
+              <p className="mt-1 text-sm opacity-70">{mine.youtubeTerms}</p>
             </form>
           )}
           {connected.length > 0 && (
@@ -584,19 +586,19 @@ export default async function HostPage(props: PageProps<"/host">) {
                   </p>
                   {/* An ordinary connected account says nothing more: only what is not ordinary is said. */}
                   <p className={!isShownToOthers(social) || !countsForLive(social) ? "mt-1 text-green-700" : "hidden"} data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
-                    {!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? null : ACCOUNT_WORDS.confirmedByHand}
+                    {!isShownToOthers(social) ? mine.accounts.confirmedNotShown : countsForLive(social) ? null : mine.accounts.confirmedByHand}
                   </p>
                   {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
                   {isPostNetwork(social.network) && postsOn.includes(social.network) && (
                     <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
-                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
+                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={mine.slide(NETWORK_NAMES[social.network])} change={setVideos} />
                       <p className="min-w-0">
-                        <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
+                        <span className="font-medium">{mine.slide(NETWORK_NAMES[social.network])}</span>
                         {/* While it is off the slide itself says so. */}
-                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{POST_WORDS.slideOn(NETWORK_NAMES[social.network])}</span>}
+                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{mine.slideOn(NETWORK_NAMES[social.network])}</span>}
                         {videosFailing.some((failing) => failing.network === social.network) && (
                           <span className="mt-1 block" data-videos-failing>
-                            {POST_WORDS.failing(NETWORK_NAMES[social.network])}
+                            {mine.failing(NETWORK_NAMES[social.network])}
                           </span>
                         )}
                       </p>
@@ -611,7 +613,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   )}
                   {heading?.current === social.id && (
                     <p className="mt-1 opacity-70" data-heading-now>
-                      {ACCOUNT_WORDS.isHeading}
+                      {mine.accounts.isHeading}
                     </p>
                   )}
                   <div className="mt-2 flex gap-4">
@@ -619,14 +621,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <form action={pickHeading}>
                         <input type="hidden" name="id" value={social.id} />
                         <button type="submit" className={smallButton} data-use-as-heading>
-                          {ACCOUNT_WORDS.asHeading}
+                          {mine.accounts.asHeading}
                         </button>
                       </form>
                     )}
                     <form action={removeSocial}>
                       <input type="hidden" name="id" value={social.id} />
                       <button type="submit" className="underline underline-offset-2">
-                        {ACCOUNT_WORDS.remove}
+                        {mine.unlink}
                       </button>
                     </form>
                   </div>
@@ -634,73 +636,73 @@ export default async function HostPage(props: PageProps<"/host">) {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
+          <p className="mt-3 text-sm opacity-70">{mine.accounts.onePer}</p>
         </section>
       )}
 
       {profile && intro && introShown && (
         <section id="intro" className="mt-10 scroll-mt-4" data-intro-part>
-          <h2 className="text-lg font-semibold">{INTRO_WORDS.title}</h2>
-          <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.about}</p>
+          <h2 className="text-lg font-semibold">{mine.intro.title}</h2>
+          <p className="mt-2 text-sm opacity-70">{mine.intro.about}</p>
           {!intro.channel ? (
             // A host with no YouTube channel, for example one with only Instagram or TikTok, is invited to connect one (the founder, 15 December 2026).
             <>
               <p className="mt-3 text-sm" data-intro-connect>
-                {INTRO_WORDS.connectFirst}
+                {mine.intro.connectFirst}
               </p>
               {youtubeOn ? (
                 <form action={connectYouTube} className="mt-3">
                   <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                    {ACCOUNT_WORDS.connectYouTube}
+                    {mine.connect(NETWORKS.youtube.label)}
                   </button>
                 </form>
               ) : (
                 <p className="mt-2 text-sm opacity-70" data-intro-connect-closed>
-                  {INTRO_WORDS.connectNotOpen}
+                  {mine.intro.connectNotOpen}
                 </p>
               )}
             </>
           ) : !introOpen ? (
             <p className="mt-3 text-sm" data-intro-closed>
-              {INTRO_WORDS.notOpen}
+              {mine.intro.notOpen}
             </p>
           ) : !intro.channel.hasNumber ? (
             // A channel from the days of a code in the bio: Connect holds no lasting number for it, so she signs in once.
             <>
               <p className="mt-3 text-sm" data-intro-sign-in>
-                {INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)}
+                {mine.introOutcome("needs_sign_in", intro.channel.nameKey)}
               </p>
               {youtubeOn ? (
                 <form action={connectYouTube} className="mt-3">
                   <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                    {ACCOUNT_WORDS.connectYouTube}
+                    {mine.connect(NETWORKS.youtube.label)}
                   </button>
                 </form>
               ) : (
-                <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.connectNotOpen}</p>
+                <p className="mt-2 text-sm opacity-70">{mine.intro.connectNotOpen}</p>
               )}
             </>
           ) : (
             <form action={saveIntro} className="mt-3 text-sm" data-intro-form>
               <label className="block">
-                {INTRO_WORDS.linkLabel}
+                {mine.intro.linkLabel}
                 <input type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
               </label>
-              <p className="mt-1 opacity-70">{INTRO_WORDS.linkHint}</p>
+              <p className="mt-1 opacity-70">{mine.intro.linkHint}</p>
               <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-                {INTRO_WORDS.save}
+                {mine.save}
               </button>
             </form>
           )}
           {intro.videoKey && (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-intro-set>
-              <span>{INTRO_WORDS.isSet}</span>
+              <span>{mine.intro.isSet}</span>
               <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
-                {INTRO_WORDS.seePage}
+                {mine.intro.seePage}
               </Link>
               <form action={removeIntro}>
                 <button type="submit" className="underline underline-offset-2" data-intro-remove>
-                  {INTRO_WORDS.remove}
+                  {mine.remove}
                 </button>
               </form>
             </div>

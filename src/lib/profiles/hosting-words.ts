@@ -10,6 +10,10 @@
 
 import { inSentence, SIX_NAMES_OR } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ACCOUNT_WORDS as ACCOUNT_PAGE_WORDS } from "@/lib/account/account-words";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { say } from "@/lib/home/say";
+import { ACCOUNTS_TERMS } from "./accounts-terms";
 import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 
 /** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. */
@@ -271,51 +275,46 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
 
 /**
  * A host's social media accounts (plans/106-sign-in-only.md): an account is connected by signing in at its network,
- * and in no other way. These are the sentences of the website's section and of the app's screen.
+ * and in no other way.
+ *
+ * The sentences themselves stand in the areas "accounts" and "accounts-terms" now (src/lib/home/accounts-words.ts,
+ * ./accounts-terms.ts; plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3e), and every screen reads
+ * them there, in the reader's language. This is the same list in English, word for word, under the names it had:
+ * the check scripts read it, and so does what has not been moved yet.
  */
 export const ACCOUNT_WORDS = {
-  title: "My social media accounts",
+  title: ACCOUNTS_WORDS.title,
   /** Said in place of the buttons while none of the three sign-ins is set up. */
-  none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
-  /**
-   * The one line of the phone apps' screen, where there is no button: connecting is done on the website. (It was the
-   * whole paragraph above with four more lines under it; the founder, 16 December 2026: "this is way too much text".)
-   */
-  introApp: `You connect an account on ${APP_NAME}'s website, under "Hosting".`,
-  confirmed: "Confirmed. It is shown on your page.",
-  /** A YouTube channel with no public video (plans/136-host-intro-video.md, rule 12). It still counts for her page being live. */
-  confirmedNotShown: "Confirmed. Shown on your page once the channel has a public video.",
-  /** What an older phone app shows on its card for adding an account, which no longer adds one. */
-  onWebsiteOnly: `An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`,
-  /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
-  confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
+  none: ACCOUNTS_WORDS.none,
+  /** The one line of the phone apps' screen, where there is no button: connecting is done on the website. */
+  introApp: say(ACCOUNTS_WORDS.introApp, { app: APP_NAME }, "en"),
+  confirmed: ACCOUNTS_WORDS.confirmed,
+  confirmedNotShown: ACCOUNTS_WORDS.confirmedNotShown,
+  onWebsiteOnly: say(ACCOUNTS_WORDS.onWebsiteOnly, { app: APP_NAME }, "en"),
+  confirmedByHand: ACCOUNTS_WORDS.confirmedByHand,
   /**
    * The button that takes a connected account away again, for a host and for anyone else
    * (plans/137-disconnect-an-account.md). "Unlink" is the founder's word (16 December 2026); it read "Disconnect"
-   * for a few hours, and "Remove" before. (The key keeps its old name: the apps look for it.)
+   * for a few hours, and "Remove" before. (The key keeps its old name: the apps look for it.) The word itself is
+   * the Account page's, which says it beside a connected calendar: a sentence stands once.
    */
-  remove: "Unlink",
+  remove: ACCOUNT_PAGE_WORDS.calendarUnlink,
   /** What the phone app asks before it does so, naming the network: "Unlink Instagram?". */
-  disconnectAsk: (network: string) => `Unlink ${network}?`,
-  /** Said to someone with no host profile whose photo came from the account that is now gone (plans/29). */
-  photoWentToo: "Your photo came from that account, so it was removed too.",
-  /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
-  asHeading: "Use as my heading",
-  isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
-  headingChanged: "Done. That account is now your heading.",
-  onePer: "Connecting another account of the same network replaces the old one.",
-  removed: "That account is no longer on your profile.",
+  disconnectAsk: (network: string) => say(ACCOUNTS_WORDS.unlinkAsk, { network }, "en"),
+  photoWentToo: ACCOUNTS_WORDS.photoWentToo,
+  asHeading: ACCOUNTS_WORDS.asHeading,
+  isHeading: ACCOUNTS_WORDS.isHeading,
+  headingChanged: ACCOUNTS_WORDS.headingChanged,
+  onePer: ACCOUNTS_WORDS.onePer,
+  removed: ACCOUNTS_WORDS.removed,
   /** The website's three buttons, and the lines under each. */
-  connectYouTube: "Connect my YouTube",
-  connectYouTubeWords:
-    `You sign in at Google and allow ${APP_NAME} to see your YouTube account, and your channel is confirmed at once. Google's screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.`,
-  connectTikTok: "Connect my TikTok",
-  connectTikTokWords: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
-  connectInstagram: "Connect my Instagram",
-  connectInstagramWords:
-    "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
-  /** Meta's rule, and the way round it: said under the Instagram button, on the website. */
-  instagramKind:
-    "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
+  connectYouTube: say(ACCOUNTS_WORDS.connect, { network: "YouTube" }, "en"),
+  connectYouTubeWords: say(ACCOUNTS_TERMS.youtube, { app: APP_NAME }, "en"),
+  connectTikTok: say(ACCOUNTS_WORDS.connect, { network: "TikTok" }, "en"),
+  connectTikTokWords: ACCOUNTS_TERMS.tiktok,
+  connectInstagram: say(ACCOUNTS_WORDS.connect, { network: "Instagram" }, "en"),
+  connectInstagramWords: ACCOUNTS_TERMS.instagram,
+  instagramKind: ACCOUNTS_TERMS.instagramKind,
+  // plans/171, part 3: not about her accounts. A step that needs a host profile refuses with it (changing her country and her profile's own steps), moved later with those.
   needsProfile: "You do not have a host profile yet.",
 } as const;

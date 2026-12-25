@@ -26,7 +26,7 @@ import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -39,6 +39,8 @@ import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { identityState } from "@/lib/safety/identity";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { videoSlidesFor } from "./posts";
@@ -47,14 +49,19 @@ import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { INTRO } from "@/lib/intro/rules";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { accountsSaid, type AccountsSaid } from "@/lib/profiles/accounts-said";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true): Promise<AppHosting> {
+/**
+ * `language`: the asker's (plans/171, piece 3e). Her accounts, her intro video and the slide of her videos are said
+ * in it; the other parts of the answer say English until their own pieces.
+ */
+export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null, membersNamed = true, language: Language = ENGLISH): Promise<AppHosting> {
   // A move whose new payout account Stripe has finished checking is switched before anything is read, as on the
   // website's Hosting page (profiles/move.ts, plans/83 part 2). She is told in writing by that step.
   await settleMove(person.id);
@@ -203,14 +210,18 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         on: Boolean(settings?.verifiedOnly),
       },
     },
-    accounts: profile ? accountsOf(socials, await videoSlidesFor(person.id, now), await introPart(person.id)) : null,
-    photo: profile ? await photoOf(person.id, socials) : null,
+    accounts: profile ? await accountsPart(person.id, socials, now, language) : null,
+    photo: profile ? await photoOf(person.id, socials, true, language) : null,
   };
 }
 
-/** A person's photo part for the app's Account screen: their accounts are read here. `host`: whether they have a host profile. */
-export async function photoPartFor(userId: string, host: boolean): Promise<AppHostingPhoto> {
-  return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)), host);
+/**
+ * A person's photo part for the app's Account screen: their accounts are read here. `host`: whether they have a host profile.
+ * `language`: the asker's (plans/171, piece 3e): "Unlink" beside a connected account and its question are said in it;
+ * the photo's own sentences say English until their piece (3f).
+ */
+export async function photoPartFor(userId: string, host: boolean, language: Language = ENGLISH): Promise<AppHostingPhoto> {
+  return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)), host, language);
 }
 
 /**
@@ -221,8 +232,10 @@ export async function photoPartFor(userId: string, host: boolean): Promise<AppHo
  * of a code the app says that it is done on the website. Someone with no host profile reads who sees the photo,
  * and, with no such account connected, that connecting is done on the website.
  */
-async function photoOf(userId: string, socials: SocialAccount[], host = true): Promise<AppHostingPhoto> {
+async function photoOf(userId: string, socials: SocialAccount[], host = true, language: Language = ENGLISH): Promise<AppHostingPhoto> {
   const { photo, locked } = await ownPhotoState(userId);
+  // "Unlink" and "Unlink Instagram?" beside a connected account, in the asker's language (plans/171, piece 3e).
+  const mine = host ? null : await accountsSaid(language);
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt);
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
   const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
@@ -257,11 +270,11 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
     elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
     // The accounts someone with no host profile has connected, each with "Unlink", as on the website's Account
     // page (plans/137-disconnect-an-account.md). Also beside a locked photo: an account can still be taken away then.
-    accounts: host
+    accounts: !mine
       ? []
       : socials
           .filter((social) => social.confirmedAt && isNetwork(social.network))
-          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: ACCOUNT_WORDS.remove, ask: ACCOUNT_WORDS.disconnectAsk(label(social.network)), hostVideos: hostVideosSlide(social) })),
+          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: mine.unlink, ask: mine.unlinkAsk(label(social.network)), hostVideos: hostVideosSlide(social) })),
   };
 }
 
@@ -269,28 +282,37 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
  * The part "My intro video" as the app shows it (plans/136-host-intro-video.md, part 3): the website's part, with
  * its sentences. The link is pasted in the app. A YouTube channel is connected on the website, as every account is.
  */
-async function introPart(userId: string): Promise<AppHostingIntro> {
+async function introPart(userId: string, mine: AccountsSaid): Promise<AppHostingIntro> {
   const intro = await introVideoForHosting(userId);
   const youtubeOn = youtubeSignInOn();
+  const own = mine.intro;
+  // (Where two sentences are said one after the other, each is a whole sentence of its own, as on the website's
+  // page, which draws them as two lines.)
   const note = !intro.channel
     ? youtubeOn
-      ? INTRO_WORDS.connectFirstApp
-      : `${INTRO_WORDS.connectFirst} ${INTRO_WORDS.connectNotOpen}`
+      ? mine.introConnectFirstApp
+      : `${own.connectFirst} ${own.connectNotOpen}`
     : !introVideoOpen()
-      ? INTRO_WORDS.notOpen
+      ? own.notOpen
       : !intro.channel.hasNumber
         ? // A channel from the days of a code in the bio. While Google's sign-in is off there is no button to send her to.
           youtubeOn
-          ? INTRO_WORDS.needsSignInApp
-          : `${INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)} ${INTRO_WORDS.connectNotOpen}`
+          ? mine.introNeedsSignInApp
+          : `${mine.introOutcome("needs_sign_in", intro.channel.nameKey)} ${own.connectNotOpen}`
         : null;
   return {
-    title: INTRO_WORDS.title,
-    about: INTRO_WORDS.about,
-    form: note === null ? { label: INTRO_WORDS.linkLabel, hint: INTRO_WORDS.linkHint, button: INTRO_WORDS.save, most: INTRO.linkMax } : null,
+    title: own.title,
+    about: own.about,
+    form: note === null ? { label: own.linkLabel, hint: own.linkHint, button: mine.save, most: INTRO.linkMax } : null,
     note,
-    set: intro.videoKey ? { words: INTRO_WORDS.isSet, remove: INTRO_WORDS.remove } : null,
+    set: intro.videoKey ? { words: own.isSet, remove: mine.remove } : null,
   };
+}
+
+/** Her accounts screen: the list, the slides under it and the part "My intro video", in the asker's language (plans/171, piece 3e). */
+async function accountsPart(userId: string, socials: SocialAccount[], now: Date, language: Language): Promise<AppHostingAccounts> {
+  const mine = await accountsSaid(language);
+  return accountsOf(socials, await videoSlidesFor(userId, now, mine), await introPart(userId, mine), mine);
 }
 
 /**
@@ -303,7 +325,10 @@ function hostVideosSlide(social: SocialAccount): AppHostVideosSlide | null {
   return canShowVideos(social) ? { label: CUSTOMER_VIDEOS_WORDS.slide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
 }
 
-function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro): AppHostingAccounts {
+function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro, mine: AccountsSaid): AppHostingAccounts {
+  const said = mine.accounts;
+  const label = (social: SocialAccount) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network);
+  const introApp = say(said.introApp, { app: APP_NAME }, mine.language);
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
   const youtubeOn = youtubeSignInOn();
@@ -311,33 +336,35 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
   // (A YouTube channel whose name is not shown cannot be the heading: plans/136-host-intro-video.md, rule 12.)
   const heading = headingChoice(socials.filter(isShownToOthers));
   return {
-    title: ACCOUNT_WORDS.title,
+    title: said.title,
     // One line and no more (the founder, 16 December 2026): where an account is connected, or that none can be
     // just now. The lines that said so once more for each network are gone; the key stays for the apps.
-    intro: tiktokOn || instagramOn || youtubeOn ? ACCOUNT_WORDS.introApp : ACCOUNT_WORDS.none,
+    intro: tiktokOn || instagramOn || youtubeOn ? introApp : said.none,
     elsewhere: [],
     // Only a confirmed account is listed: no other kind is made any more.
     list: socials
       .filter((social) => social.confirmedAt)
       .map((social) => ({
         id: social.id,
-        name: `${isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @${social.nameKey}`,
-        lines: [[!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand]],
+        name: `${label(social)}: @${social.nameKey}`,
+        lines: [[!isShownToOthers(social) ? said.confirmedNotShown : countsForLive(social) ? said.confirmed : said.confirmedByHand]],
         code: null,
         ready: null,
-        remove: ACCOUNT_WORDS.remove,
-        ask: ACCOUNT_WORDS.disconnectAsk(isNetwork(social.network) ? NETWORKS[social.network].label : social.network),
-        heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
-        asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
+        remove: mine.unlink,
+        ask: mine.unlinkAsk(label(social)),
+        // One whole sentence for a screen reader, with the account as the row names it.
+        removeSays: mine.unlinkSays(`${label(social)}: @${social.nameKey}`),
+        heading: heading?.current === social.id ? said.isHeading : null,
+        asHeading: heading?.others.includes(social.id) ? said.asHeading : null,
         // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
         videos: videoSlides.get(social.network) ?? null,
         // Her own slide for the hosts SHE books as a customer (plans/166, rule 4): apart from the one above.
         hostVideos: hostVideosSlide(social),
       })),
     introVideo,
-    hint: ACCOUNT_WORDS.onePer,
+    hint: said.onePer,
     // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
-    add: { network: ACCOUNT_WORDS.onWebsiteOnly, networks: [], name: "", nameMost: 0, hint: ACCOUNT_WORDS.onePer, button: ACCOUNT_WORDS.title },
+    add: { network: say(said.onWebsiteOnly, { app: APP_NAME }, mine.language), networks: [], name: "", nameMost: 0, hint: said.onePer, button: said.title },
   };
 }
 

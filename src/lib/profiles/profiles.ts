@@ -26,6 +26,7 @@ import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothe
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
+import { ACCOUNTS_REFUSALS } from "./accounts-refusals";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
@@ -50,9 +51,9 @@ export const NAME_MAX = 50;
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.`;
+export const LAST_CONFIRMED_ACCOUNT = ACCOUNTS_REFUSALS.lastConfirmed;
 /** An account belongs to one person, host or customer (plans/129-customers-connect-accounts.md, rule 3). */
-const TAKEN_BY_ANOTHER = "That account is already confirmed for another person. If it is yours, write to us.";
+const TAKEN_BY_ANOTHER = ACCOUNTS_REFUSALS.takenByAnother;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
@@ -600,7 +601,7 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
   const now = input.now ?? new Date();
   // (A YouTube channel is kept only under a channel's lasting number: nothing else is ever held to be one.)
   const confirmed = input.network === "youtube" && !isAccountKey("youtube", input.accountId) ? null : confirmedEntry(input.network, input, now);
-  if (!confirmed) throw new ProfileError(`${input.network === "youtube" ? "Google" : "TikTok"}'s answer could not be read. Nothing was changed.`);
+  if (!confirmed) throw new ProfileError(ACCOUNTS_REFUSALS.answerNotRead, { company: input.network === "youtube" ? "Google" : "TikTok" });
   try {
     await db.transaction(async (tx) => {
       const { host } = await activePerson(tx, input.userId);
@@ -661,7 +662,7 @@ export async function isHost(userId: string): Promise<boolean> {
  */
 async function activePerson(tx: Tx, userId: string): Promise<{ host: boolean }> {
   const { closed, paused, profile } = await lockedProfile(tx, userId);
-  if (closed || paused) throw new ProfileError("Your account cannot do this at the moment. Nothing was changed.");
+  if (closed || paused) throw new ProfileError(ACCOUNTS_REFUSALS.cannotNow);
   return { host: Boolean(profile) };
 }
 
@@ -697,9 +698,9 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
 }
 
 /** Said in the phone app when the account that would be saved is no longer the one the host said yes to (her profile changed meanwhile). */
-export const SIGN_IN_NOT_THE_ONE = "Your profile changed in the meantime. Nothing was changed. Please start again.";
-export const NO_INSTAGRAM_SHARED = "Meta did not share an Instagram account with us. Nothing was changed. It must be a Creator or Business account.";
-export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram account. Nothing was changed. Please try again and share only one.";
+export const SIGN_IN_NOT_THE_ONE = ACCOUNTS_REFUSALS.signInNotTheOne;
+export const NO_INSTAGRAM_SHARED = ACCOUNTS_REFUSALS.noInstagramShared;
+export const SEVERAL_INSTAGRAM_SHARED = ACCOUNTS_REFUSALS.severalInstagramShared;
 
 /**
  * The host signed in at Meta and shared Instagram accounts with us (plans/28). Which one is
@@ -731,7 +732,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       if (choice.kind === "several") throw new ProfileError(SEVERAL_INSTAGRAM_SHARED);
       if (input.saidYesTo !== undefined && choice.account.username !== input.saidYesTo) throw new ProfileError(SIGN_IN_NOT_THE_ONE);
       const confirmed = confirmedEntry("instagram", choice.account, now);
-      if (!confirmed) throw new ProfileError("Meta's answer could not be read. Nothing was changed.");
+      if (!confirmed) throw new ProfileError(ACCOUNTS_REFUSALS.answerNotRead, { company: "Meta" });
       await writeConfirmed(tx, input.userId, "instagram", confirmed);
       await approveIfReadyIn(tx, input.userId);
       return { nameKey: confirmed.nameKey };
@@ -831,7 +832,7 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
     .orderBy(schema.bioChecks.network);
 }
 
-export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account that we confirmed automatically can be your heading.";
+export const HEADING_MUST_COUNT = ACCOUNTS_REFUSALS.headingMustCount;
 
 /**
  * "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): the host picks which of her accounts is the
@@ -840,7 +841,7 @@ export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account 
  * the account is removed (its line is deleted) or replaced by another account (writeConfirmed).
  */
 export async function chooseHeading(userId: string, id: string): Promise<void> {
-  const gone = "That account is no longer on your profile.";
+  const gone = ACCOUNTS_REFUSALS.gone;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError(gone);
   await db.transaction(async (tx) => {
     const { profile } = await lockedProfile(tx, userId);

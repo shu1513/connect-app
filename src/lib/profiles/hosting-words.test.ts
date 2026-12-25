@@ -129,7 +129,7 @@ describe("a host's social media accounts, as the website and the app both say th
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("elsewhere: [],");
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
     expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
-    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.introApp");
+    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("say(said.introApp, { app: APP_NAME }, mine.language)");
   });
 
   it("the videos slide of a channel from the days of the code names the button only while the sign-in is set up", () => {
@@ -141,12 +141,12 @@ describe("a host's social media accounts, as the website and the app both say th
   it("tell a host with a personal Instagram account how to switch, under the button", () => {
     expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
     expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{ACCOUNT_WORDS.instagramKind}");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{mine.terms.instagramKind}");
   });
 
   it("the website's section has the three buttons and no form for a name", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{ACCOUNT_WORDS.none}"]) expect(page).toContain(piece);
+    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{mine.accounts.none}"]) expect(page).toContain(piece);
     for (const piece of ["addSocial", "socialReady", 'name="name"', "codeExpiresAt"]) expect(page).not.toContain(piece);
   });
 
