@@ -5,7 +5,6 @@ import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-nat
 import { askAt } from "@/ui/ask-box";
 import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
@@ -355,7 +354,7 @@ function OneRoom({ id }: { id: string }) {
     setMoreBusy(choice.busy);
     // What the server said about this choice goes back with the press, exactly as it came.
     const answer = await ask<AppMoreTimeAsked>(`${path}/more-time`, { body: { minutes: choice.minutes, shown: choice.shown } });
-    if (still() && !(answer.ok && isMoreTimeAsked(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    if (still() && !(answer.ok && isMoreTimeAsked(answer.data))) setMoreNotice(answer.ok ? unreachable() : answer.message);
     // Where the request stands now, and what can be asked next, is the server's to say.
     await refresh();
     moreSending.current = false;
@@ -369,7 +368,7 @@ function OneRoom({ id }: { id: string }) {
     setMoreNotice(null);
     setAnswering(true);
     const answer = await ask<AppMoreTimeAnswered>(`${path}/more-time-answer`, { body: { extensionId, accept } });
-    if (still() && !(answer.ok && isMoreTimeAnswered(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    if (still() && !(answer.ok && isMoreTimeAnswered(answer.data))) setMoreNotice(answer.ok ? unreachable() : answer.message);
     // The call's new end, if there is one, comes with this reading: the clock moves only when the server says so.
     await refresh();
     moreSending.current = false;
