@@ -7,7 +7,9 @@
  * NOT here: the calendar she paints her hours on and the people who wait (piece 3m), a time kept for one person and
  * the step "Fewer hours: what happens to my members" (piece 3n). What a save is refused with is the area
  * "hours-refusals", and what a save means for calls that are already booked is the area "hours-terms"
- * (src/lib/booking/hours-refusals.ts, hours-terms.ts): the server says both, and the apps do not carry them.
+ * (src/lib/booking/hours-refusals.ts, hours-terms.ts): the server says both, and the apps do not carry them. Nor
+ * "← Hosting" at the top of the website's page: it stands once, in the area that had it first (the yearly
+ * statement's, which only the website reads).
  *
  * A day's name, a time of day and a time zone's name are never written here: the writers of ./day-names.ts,
  * ./time-words.ts and ./zone-list.ts put them into the blanks, in the language of the sentence they stand in.
@@ -27,8 +29,6 @@ export const HOURS_WORDS = {
    * time off". "My calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S).
    */
   title: "Available hours",
-  /** The link at the top of the website's page, back to her Hosting page. */
-  back: "← Hosting",
   noHours: "You have no hours yet, so nobody can book you.",
 
   // Her weekly hours as a list with a form: what a phone app installed before the calendar she paints on (plans/94)

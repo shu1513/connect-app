@@ -30,7 +30,6 @@ import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
-import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { homeCalendarSaid, slotStripSaid } from "@/lib/home/home-calendar-words";
 import { minutesSaid, noCallWords, seeAllSaid } from "@/lib/home/home-words";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
@@ -639,8 +638,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   <p className="text-base font-bold">{choice.name}</p>
                   {choice.invited ? (
                     // An invitation after a request that ended (plans/155): it stands in place of no time.
-                    // plans/171, part 3: an invitation's words ("Propose another time"), moved later.
-                    <p>{INVITE_WORDS.homeLine}</p>
+                    <p>{words(language, "invite").homeLine}</p>
                   ) : choice.askedAt ? (
                     // The row names the time the host cannot do, with its hour (plans/143, rule C3): one sentence with
                     // the moment in it, which the reader's own browser writes.
@@ -652,7 +650,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   )}
                 </div>
                 <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.invited ? INVITE_WORDS.homeButton : said.proposedOther}
+                  {choice.invited ? words(language, "move-call").theirsChoose : said.proposedOther}
                 </Link>
               </li>
             ))}

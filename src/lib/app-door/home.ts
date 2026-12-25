@@ -13,7 +13,7 @@ import { appChoices } from "./choices";
 import { feedForApp, writeBoxFor } from "./posts";
 import { writeLineOnHome } from "@/lib/posts/text";
 import type { ListedCall } from "@/components/call-row";
-import { NOW_WORDS } from "@/lib/booking/now-words";
+import { requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
@@ -243,7 +243,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // The link's words stay: an app built before refuses the whole box without them.
       chooseAnother: HOME_LIST_WORDS.chooseAnother,
       // Times a host proposed in place of a request, and a time a host keeps (plans/142). Not a proposal to move a booked call: that is on its call (plans/143, rule A).
-      choices: appChoices(said, home.requestChoices, home.rowPhotos),
+      choices: appChoices(said, home.requestChoices, home.rowPhotos, { homeLine: words(language, "invite").homeLine, chooseTime: words(language, "move-call").theirsChoose }),
     },
     // A time a host set aside for this person: a row of its own near the top (the founder, 24 December 2026), in the website's words.
     setAside: home.requestChoices.flatMap((choice) => (choice.kind === "kept" && choice.startsAt && choice.handle ? [{ id: choice.id, handle: choice.handle, name: choice.name, at: choice.startsAt, ...setAsideSaid(said, choice.name, choice.startsAt, language) }] : [])),
@@ -254,7 +254,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       choices: [],
       // The first few times as her list of requests has them, each request with Accept, Decline and "Propose another
       // time" (plans/143, rule B); and the way to the whole list when there are more times than these.
-      groups: await requestGroups(person.id, listed, aboutListed),
+      groups: await requestGroups(person.id, listed, aboutListed, language),
       // Only when there are more than are shown (21 December 2026: less to read); an app draws no link for an empty label.
       all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : "",
       // What an app built before plans/143 draws: the same requests, with no buttons.
@@ -271,7 +271,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           callsBefore: aboutListed.get(booking.id)?.callsBefore ?? 0,
           lastCallAt: aboutListed.get(booking.id)?.lastCallAt?.toISOString() ?? null,
           // A request without a length (plans/85): the 15 minutes and their price above are only the call's first part.
-          ...(booking.payAfter ? { line: NOW_WORDS.payAfterRequest(formatMoney(booking.pricePer15Cents)) } : {}),
+          ...(booking.payAfter ? { line: requestNoLengthSaid(words(language, "host-requests"), formatMoney(booking.pricePer15Cents), language) } : {}),
         })),
     },
     // "My member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking

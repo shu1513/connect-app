@@ -1,8 +1,9 @@
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppAnswer } from "../../../src/lib/app-door/types";
+import { callsBeforeParts } from "../../../src/lib/home/host-requests-words";
 import { plainWords } from "@/lib/book-rules";
-import { localTime, ratingWords } from "@/lib/home-rules";
+import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { shownAccounts } from "@/lib/shown-accounts";
 import { Photo } from "@/ui/photo";
@@ -14,12 +15,16 @@ import { type, useColors } from "@/ui/theme";
  * other hosts rated them, and whether their ID is confirmed. What may be said is decided on the
  * server. A request whose two people may no longer act (an account closed or paused, or a block
  * between them) is not on a list at all, and its own page names nobody.
+ *
+ * "ID confirmed" is the app's own to say, in the language in effect (plans/171, part 3, piece 3o; the area
+ * "host-requests").
  */
 export function Asker({ name, photoId, accounts, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
   const language = useLanguage();
+  const said = useWords("host-requests");
   const rated = rating || none ? ratingWords(small, rating, none ?? "", language) : null;
   return (
     <View style={styles.row}>
@@ -29,10 +34,21 @@ export function Asker({ name, photoId, accounts, rating, ratingWords: none, idCo
         <Accounts accounts={accounts} />
         {line ? <Text style={[styles.small, { color: colors.text }]}>{line}</Text> : null}
         {rated ? <Text style={[styles.small, { color: colors.soft }]}>{rated}</Text> : null}
-        {idConfirmed ? <Text style={[styles.small, { color: colors.good }]}>ID confirmed</Text> : null}
+        {idConfirmed ? <Text style={[styles.small, { color: colors.good }]}>{said.idConfirmed}</Text> : null}
       </View>
     </View>
   );
+}
+
+/**
+ * "3 calls before, the last on Nov 16, 2026" (plans/100): how often she has talked with this person, and when last.
+ * One sentence in the language in effect, with the day written on the phone's own clock wherever the language puts it.
+ */
+export function CallsBefore({ calls, lastCallAt }: { calls: number; lastCallAt: string | null }) {
+  const colors = useColors();
+  const said = useWords("host-requests");
+  const language = useLanguage();
+  return <Text style={[styles.small, { color: colors.soft }]}>{callsBeforeParts(said, calls, lastCallAt, language).map((part) => (typeof part === "string" ? part : "time" in part ? dateOnly(part.time) : part.bold))}</Text>;
 }
 
 /**

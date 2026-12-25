@@ -5,10 +5,11 @@ import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
 import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
 import type { KeepWeek } from "@/lib/booking/kept-times";
-import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { LIMITS } from "@/lib/booking/rules";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
+import { say } from "@/lib/home/say";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
 import { HOURS_GRID, snapped } from "@/lib/home/hours-draft";
 import { ENGLISH } from "@/lib/home/languages";
@@ -81,9 +82,11 @@ export function ProposeTimes({
   invite?: boolean;
   /**
    * The form's sentences, filled in. `zone`: the plain name of the calendar's time zone. `extraLine`: the line of
-   * one marked time, with its blanks. `midnight`: what the end of a day is called. What is left out is English.
+   * one marked time, with its blanks. `midnight`: what the end of a day is called. `notSent`: what is said when
+   * nobody can tell whether the press arrived. `noteBox` and `noteField`: the field for her own words with the
+   * times, and its name for a screen reader. What is left out is English.
    */
-  words?: Partial<{ included: string; zone: string; keyOpen: string; keyExtra: string; noExtra: string; noExtraTouch: string; hint: string; typedWrong: string; remove: string; send: string; extraLine: ProposeFormWords["extraLine"]; midnight: TimeWords["midnight"] }>;
+  words?: Partial<{ included: string; zone: string; keyOpen: string; keyExtra: string; noExtra: string; noExtraTouch: string; hint: string; typedWrong: string; remove: string; send: string; extraLine: ProposeFormWords["extraLine"]; midnight: TimeWords["midnight"]; notSent: string; noteBox: string; noteField: string }>;
   /** The page the form is on, so the answer comes back to it. */
   from: string;
   /** Her calendar's time zone, and today's date in it. */
@@ -101,8 +104,8 @@ export function ProposeTimes({
   /** As far ahead as she can be booked: nothing later can be added. */
   latest: string;
 }) {
-  // plans/171, part 3: a host's screen, moved later. (Every "?? PROPOSAL_WORDS…" below is English for her list of
-  // requests, piece 3o, which hands in no words yet. Its marked times are written the English way until then too.)
+  // Every page that draws the form hands in its words (her list of requests since piece 3o). A caller that hands in
+  // none gets English, and its marked times are then written the English way too.
   const pageLanguage = usePageLanguage();
   const language = words?.extraLine === undefined ? ENGLISH : pageLanguage;
   const locale = useDateLocale();
@@ -214,8 +217,7 @@ export function ProposeTimes({
         setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note })).refused);
       } catch (error) {
         unstable_rethrow(error);
-        // plans/171, part 3: a host's screen, moved later. (The sentence of her list of requests: piece 3o.)
-        setAnswer(WAITING_WORDS.proposeNotSent);
+        setAnswer(words?.notSent ?? say(HOST_REQUESTS_WORDS.proposeNotSent, { app: APP_NAME }, ENGLISH));
       }
     });
   };
@@ -351,8 +353,7 @@ export function ProposeTimes({
       </ul>
       {!callId && (
         // An empty field, with no link to unfold first, as in the box of "Decline" (the founder, 21 December 2026).
-        // plans/171, part 3: a host's screen, moved later. (Her own words with the times: piece 3o.)
-        <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={HOST_NOTE_WORDS.box} aria-label={HOST_NOTE_WORDS.field} className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
+        <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={words?.noteBox ?? HOST_REQUESTS_WORDS.noteBox} aria-label={words?.noteField ?? HOST_REQUESTS_WORDS.noteField} className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
       )}
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>

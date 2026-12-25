@@ -1,11 +1,12 @@
 import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { checkInSet, contactByKey, contactKey, contactsFor, inviteFor, openInvitationByMark } from "@/lib/app-door/people";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCheckInSaved, AppNotLatelyHidden, AppNoteSaved } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CalendarError } from "@/lib/booking/calendar";
+import { refusedFor } from "@/lib/booking/hours-refused";
 import { takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
@@ -139,7 +140,10 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       await takeBackInvitation({ hostId: me.id, membershipId, inviteId, now });
     }
   } catch (error) {
-    const hers = error instanceof MembershipError || error instanceof CalendarError;
+    // What her hours are refused with (the screen "Invite Sam" saves them first) knows its sentence, and is said in the asker's language.
+    if (error instanceof CalendarError) return refuseWith("not_valid", refusedFor(error, asked.language), asked.language);
+    // plans/171, part 4. (What a membership's own rules refuse an invitation with.)
+    const hers = error instanceof MembershipError;
     if (!hers) console.error("[membership] an invitation step failed for the app", error);
     return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
   }

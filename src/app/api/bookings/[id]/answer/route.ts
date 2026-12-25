@@ -1,7 +1,10 @@
 import { BookingError } from "@/lib/booking/bookings";
 import { answerNow } from "@/lib/booking/now";
 import { NOW_WORDS } from "@/lib/booking/now-words";
+import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * The host answers an instant request from their live page: `{ answer: "accept" | "decline" | "block" }`.
@@ -10,25 +13,34 @@ import { getUser } from "@/lib/session";
  * answer carries the call's ID so the page can take the host there.
  *
  * The step itself is `answerNow` (src/lib/booking/now.ts), which the phone app's address uses too.
+ *
+ * What it refuses with is said in the reader's language (plans/171, part 3, piece 3q). "Please sign in." is the
+ * sentence the phone apps' door says for the same thing; "Request not found." is the one asking for a call is
+ * refused with; "Something went wrong. Nothing was changed. Please try again." is a request's own; what "Accept"
+ * and "Decline" are refused with knows its sentence (the area "host-request-refusals", piece 3k).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/bookings/[id]/answer">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const language = await viewerLanguage();
+  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  const notFound = words(language, "booking-refusals").requestNotFound;
   const { id } = await ctx.params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: NOW_WORDS.notFound }, { status: 404 });
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: notFound }, { status: 404 });
   const body = (await request.json().catch(() => ({}))) as { answer?: string };
   const now = new Date();
   try {
+    // (For whoever writes a page: the box only ever sends one of the three, so no person reads this.)
     if (body.answer !== "accept" && body.answer !== "decline" && body.answer !== "block") return Response.json({ error: "Say accept, decline or block." }, { status: 400 });
     // Booked requests are answered on the Requests page; this endpoint is the live page's, for instant ones.
     const done = await answerNow({ hostId: user.id, bookingId: id, answer: body.answer, now });
-    if (done.kind === "not_found") return Response.json({ error: NOW_WORDS.notFound }, { status: 404 });
+    if (done.kind === "not_found") return Response.json({ error: notFound }, { status: 404 });
+    // plans/171, part 4.
     if (done.kind === "block_failed") return Response.json({ error: NOW_WORDS.blockFailed, retryBlock: true }, { status: 500 });
     if (done.kind === "accepted") return Response.json({ ok: true, callId: done.callId });
     return Response.json({ ok: true });
   } catch (error) {
-    if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
+    if (error instanceof BookingError) return Response.json({ error: refusalSaid(error, language) }, { status: 409 });
     console.error("[now] could not answer an instant request", error);
-    return Response.json({ error: NOW_WORDS.wrong }, { status: 500 });
+    return Response.json({ error: words(language, "request-refusals").wentWrong }, { status: 500 });
   }
 }

@@ -4,7 +4,6 @@ import { type FormEvent, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { type KeepAnswer, keepCardAction, keepTimeAction, keepTimeNow } from "@/app/host/calendar/actions";
 import type { KeepCard, KeepWeek } from "@/lib/booking/kept-times";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { HOURS_GRID } from "@/lib/home/hours-draft";
 import { startOfField } from "@/lib/home/keep-draft";
 import { chosenSaid, type KeepSaid } from "@/lib/home/kept-time-words";
@@ -154,12 +153,13 @@ export function KeepTime({
                 <CustomerAccounts accounts={about.card.accounts} />
                 <p className="opacity-80">{about.card.line}</p>
                 <p>
-                  {/* plans/171, part 3: a host's screen, moved later. ("Rating: New" and "ID confirmed" are the words of "Requests for calls", another piece's: src/lib/booking/waiting-words.ts.) */}
-                  <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} words={texts.small} language={language} />
-                  {about.card.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
+                  {/* "Rating: New" and "ID confirmed" are the words of "Requests for calls" (the area "host-requests"), handed in with the rest. */}
+                  <Rating shown={about.card.rating} newText={texts.ratingNew} words={texts.small} language={language} />
+                  {about.card.idConfirmed && <span className="text-green-700"> · {texts.idConfirmed}</span>}
                 </p>
               </div>
             </div>
+            {/* plans/171, part 3: her folded notes ("My notes with …"), moved later with her people and notes (piece 3t). */}
             {about.card.note !== null && <AboutCustomer key={person} name={about.card.name} text={about.card.note} folded />}
           </div>
         ) : (

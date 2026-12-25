@@ -975,9 +975,10 @@ export type AppProposeWeek = {
    * its title, the words before the time that was asked for, and whether this is an invitation (the request has
    * ended) and so goes to the step "invite". `one`: the words of the one-time form, which stands where `times` is
    * missing; null for an invitation, which has no such form. `note`: the field for her own words, which is simply
-   * there (no link to unfold). Absent from a server before the screen.
+   * there (no link to unfold). Absent from a server before the screen. `askedAfter`: what follows the time that
+   * was asked for, in a language that puts the moment first (plans/171, piece 3o); absent from a server before it.
    */
-  screen?: { title: string; asked: string; invite: boolean; one: { start: string; zone: string; send: string; hint: string } | null; note: { label: string; max: number } };
+  screen?: { title: string; asked: string; askedAfter?: string; invite: boolean; one: { start: string; zone: string; send: string; hint: string } | null; note: { label: string; max: number } };
 };
 
 /**
@@ -1418,7 +1419,11 @@ export type AppWaitingOne = {
   minutes: number;
   /** "$40.00", or "free". */
   price: string;
-  /** A call now that has no length (plans/85-call-now-pay-after.md): the whole line, in place of the minutes and the price: "no fixed length, $20.00 per 15 minutes". */
+  /**
+   * The whole line after the name, in place of the minutes and the price: "30 minutes, $40.00", or for a call now
+   * that has no length (plans/85-call-now-pay-after.md) "no fixed length, $20.00 per 15 minutes". Since plans/171,
+   * piece 3o, on every request, in the asker's language; a server before it sends it only for a call with no length.
+   */
   line?: string;
   respondBy: string | null;
   known: boolean;
@@ -1468,8 +1473,9 @@ export type AppEarlierOne = {
   id: string;
   name: string;
   minutes: number;
-  /** "Asked for ", and the moment he asked for. */
+  /** "Asked for ", and the moment he asked for; `askedAfter`: what follows it in a language that puts the moment first (absent from a server before plans/171, piece 3o). */
   askedWords: string;
+  askedAfter?: string;
   askedFor: string;
   known: boolean;
   rating: { average: number; count: number } | null;

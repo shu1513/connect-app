@@ -8,7 +8,8 @@ import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
 import { proposalSaid } from "@/lib/booking/proposal-said";
-import { INVITE_WORDS, sentOverSaid } from "@/lib/booking/proposal-words";
+import { sentOverSaid } from "@/lib/booking/proposal-words";
+import { inviteChooseTitleSaid } from "@/lib/home/invite-words";
 import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
@@ -48,14 +49,13 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const here = proposalPath(proposal.id);
   // Her own words with these times (plans/155), for the person who chooses.
-  const hostNote = role === "chooser" && page.about === "request" ? hostNoteOfProposal(proposal, host.displayName) : null;
-  // An invitation's title is the words of "Invite": English until its own piece (3o).
-  // plans/171, part 3: a host's screen, moved later.
+  const hostNote = role === "chooser" && page.about === "request" ? hostNoteOfProposal(proposal, host.displayName, language) : null;
+  // An invitation's title is the words of "Invite" (the area "invite").
   const title =
     role !== "chooser"
       ? say(P.sentTitle, { other: otherName }, language)
       : proposal.invitation
-        ? INVITE_WORDS.chooseTitle(otherName, proposal.lengthMinutes)
+        ? inviteChooseTitleSaid(words(language, "invite"), otherName, proposal.lengthMinutes, language)
         : say(P.chooseTitle, { host: otherName, minutes: proposal.lengthMinutes }, language);
 
   return (

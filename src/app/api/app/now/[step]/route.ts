@@ -1,12 +1,14 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { nowFor } from "@/lib/app-door/now";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppNowAgain, AppNowAnswered } from "@/lib/app-door/types";
+import { switchRefusalSaid } from "@/lib/booking/available-now-said";
 import { BookingError } from "@/lib/booking/bookings";
 import { answerNow, availableAgain, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { isUuid } from "@/lib/booking/rules";
+import { words } from "@/words/areas";
 
 const SWITCH = ["on", "off", "here", "again"];
 const ANSWER = ["accept", "decline", "block"] as const;
@@ -32,6 +34,12 @@ const ANSWER = ["accept", "decline", "block"] as const;
  * of it is refused while "available now" is switched off for the apps: a period a phone started then
  * runs out by itself, within the server's 15 seconds. The first three answer with the screen as it
  * stands afterwards, with the server's own clock.
+ *
+ * Every answer and every refusal is in the asker's language (plans/171, part 3, piece 3q): a refusal that knows
+ * its sentence says it (what the switch is refused with, the area "available-now-refusals"; what "Accept" and
+ * "Decline" are refused with, "host-request-refusals"); "Something went wrong. Nothing was changed. Please try
+ * again." is a request's own, and "Something went wrong. Please try again." the sign-in pages'. English still:
+ * what is said after a block (part 4).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[step]">) {
   const { step } = await ctx.params;
@@ -44,6 +52,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
   if (asked instanceof Response) return asked;
   if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
   const me = asked.person!;
+  const { language } = asked;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; period?: unknown; id?: unknown };
   const place = placeFrom("app", given.place);
@@ -57,20 +66,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
       done = await answerNow({ hostId: me.id, bookingId: given.id, answer: answering, now });
     } catch (error) {
       if (!(error instanceof BookingError)) console.error(`[now] the answer "${answering}" failed for the app`, error);
-      return refuse("not_valid", error instanceof BookingError ? error.message : NOW_WORDS.wrong);
+      return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", words(language, "request-refusals").wentWrong, undefined, language);
     }
     // A request that does not exist, somebody else's, and a booked one (answered on its own page) are the same "not found".
     if (done.kind === "not_found") return refuse("not_found");
     // The answer is given by now. If the panel cannot be read after it, that is "it cannot be told", never "nothing
     // was changed": the app then reads again and finds the call.
-    const panel = await nowFor(me, place, new Date()).catch((error) => {
+    const panel = await nowFor(me, place, new Date(), language).catch((error) => {
       console.error(`[now] the panel could not be read after the answer "${answering}", for the app`, error);
       return null;
     });
     if (!panel) return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
     const body: AppNowAnswered = {
       callId: done.kind === "accepted" ? done.callId : null,
-      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : NOW_WORDS.declined,
+      // (What is said after a block is English: plans/171, part 4.)
+      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : words(language, "host-requests").declined,
       blockAgain: done.kind === "block_failed" ? given.id : null,
       now: panel,
     };
@@ -83,9 +93,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
       wait = (await availableAgain({ hostId: me.id, now, place })).wait;
     } catch (error) {
       console.error(`[now] the step "again" failed for the app`, error);
-      return refuse("not_valid", "Something went wrong. Please try again.");
+      return refuse("not_valid", words(language, "sign-in").wentWrong, undefined, language);
     }
-    const body: AppNowAgain = { wait, now: await nowFor(me, place, new Date()) };
+    const body: AppNowAgain = { wait, now: await nowFor(me, place, new Date(), language) };
     return answer(body);
   }
 
@@ -98,7 +108,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
     }
   } catch (error) {
     if (!(error instanceof BookingError)) console.error(`[now] the step "${step}" failed for the app`, error);
-    return refuse("not_valid", error instanceof BookingError ? error.message : "Something went wrong. Please try again.");
+    // (A refusal of the switch, with the hour in it written the asker's way.)
+    return refuse("not_valid", error instanceof BookingError ? switchRefusalSaid(error, language) : words(language, "sign-in").wentWrong, undefined, language);
   }
-  return answer(await nowFor(me, place, new Date()));
+  return answer(await nowFor(me, place, new Date(), language));
 }

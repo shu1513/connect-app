@@ -8,6 +8,7 @@ import { LIST_WORDS } from "@/lib/home/list-words";
 import { NOTIFY_WORDS } from "@/lib/home/notify-words";
 import { say } from "@/lib/home/say";
 import { TIME_WORDS, weeksSaid } from "@/lib/home/time-words";
+import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 import { hoursGridEnglish } from "./hours-grid-web-words";
 import { CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayWords, hoursLine, zoneWords } from "./calendar-words";
 import { HOURS_REFUSALS } from "./hours-refusals";
@@ -49,7 +50,10 @@ describe("a host's calendar, as the website and the app both say it", () => {
       "To",
       "Save",
     ]);
-    expect(HOURS_WORDS.back).toBe("← Hosting");
+    // "← Hosting" stands once: the page reads the yearly statement's, which had it first.
+    expect(STATEMENT_WORDS.back).toBe("← Hosting");
+    expect(HOURS_WORDS).not.toHaveProperty("back");
+    expect(page).toContain('words(language, "statement").back');
     // No grey sentence under a heading of this page any more (the founder, 18 December 2026): the headings say it.
     for (const gone of ["Changing this moves", "How close to its start", "With a short break", "whatever your hours say", "Nobody can book you at these times"]) expect(page).not.toContain(gone);
     expect(onThePage.noticeLabel).toBe("How soon before a call it can be booked");

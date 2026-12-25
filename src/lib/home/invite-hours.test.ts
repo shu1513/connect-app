@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { INVITE_HOURS_WORDS, missingInWeek, moreWords, weekMinutes, weekNeededFor, WHOLE_WEEK_MINUTES } from "./invite-hours";
+import { INVITE_HOURS_WORDS, missingInWeek, weekMinutes, weekNeededFor, WHOLE_WEEK_MINUTES } from "./invite-hours";
+import { moreSaid, TIME_WORDS } from "./time-words";
+
+/** How much more time, as the box says it in English (the area "time"). */
+const moreWords = (minutes: number) => moreSaid(TIME_WORDS, minutes, "en");
 
 const monday = (startMinute: number, endMinute: number) => ({ weekday: 1, startMinute, endMinute });
 

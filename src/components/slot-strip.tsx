@@ -29,9 +29,8 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * then its place is kept, so nothing jumps.
  *
  * `said`: what a screen reader is told about the picture, as the page says it to its reader, with the reader's
- * language, which also settles the day the week starts on (plans/171, piece 2d: the home page hands it). A page
- * whose own sentences have not been moved yet hands nothing, and the picture speaks English as the rest of that
- * page does: a host's list of requests (part 3) and the page of one request (piece 2i).
+ * language, which also settles the day the week starts on (plans/171, piece 2d: the home page hands it, and so do
+ * the page of one request and a host's list of requests). A page that hands nothing gets English.
  */
 export function SlotStrip({ start, ends, taken, said = SLOT_STRIP_ENGLISH }: { said?: SlotStripSaid; start: string; /** When each call asked for at this time would end: one for each person who asked. */ ends: string[]; taken: { startsAt: string; endsAt: string; kind: "call" | "kept" }[] }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.

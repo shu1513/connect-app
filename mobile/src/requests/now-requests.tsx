@@ -2,12 +2,14 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { clockWords } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useNow } from "@/lib/now";
 import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
 import { Button, Card } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { markStraightIn, stayedHere } from "@/lib/straight-in";
+import { notesWithSaid } from "../../../src/lib/home/person-words";
 
 /**
  * The people asking a host for a call right now, each with Accept and Decline (no "Decline and block" since 20
@@ -16,7 +18,8 @@ import { markStraightIn, stayedHere } from "@/lib/straight-in";
  * (plans/89-available-now-everywhere.md, decision 15; first plans/45-phone-apps/11-available-now.md).
  *
  * Everything on it is the server's: the people, the words, and every clock (counted down from the server's own
- * "now"). Accepting leads to the call's page.
+ * "now"). Accepting leads to the call's page. The one line the app says itself, "My notes with Sam", is the area
+ * "person" in the reader's language (plans/171, part 3, piece 3q).
  *
  * `watch`: says, when the answer to "Accept" is in, whether to go on to the call. For a screen, its own watch
  * (`useWatch`): only while that screen is still the one in front. For the box: as long as the same person is signed
@@ -27,6 +30,8 @@ import { markStraightIn, stayedHere } from "@/lib/straight-in";
  */
 export function NowRequests({ watch }: { watch: () => () => boolean }) {
   const colors = useColors();
+  const language = useLanguage();
+  const person = useWords("person");
   const { read, blockAgain, working, answer } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   /** Whose private note is unfolded: the notes stay folded until asked for, as on the list of requests. */
@@ -75,8 +80,8 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
           <Card key={request.id}>
             <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={request.line} />
             {request.note ? (
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`My notes with ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-                <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} My notes with {request.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={notesWithSaid(person, request.name, language)} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
+                <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} {notesWithSaid(person, request.name, language)}</Text>
                 {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
               </Pressable>
             ) : null}

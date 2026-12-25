@@ -16,6 +16,8 @@ describe("what waits for a person's choice, as the phone apps get it", () => {
     const [row] = appChoices(HOME_WORDS, [{ ...proposal, askedAt: null, invited: true }]);
     expect(row).toEqual({ id: "p1", kind: "proposal", name: "Hanna", before: "Invites you to a call.", at: null, after: "", button: "Choose a time", handle: null, photoId: null });
     expect(row.before).toBe(INVITE_WORDS.homeLine);
+    // Said to the asker in their language (plans/171, part 3, piece 3o): a made-up translation, only to show where it goes.
+    expect(appChoices(HOME_WORDS, [{ ...proposal, askedAt: null, invited: true }], undefined, { homeLine: "Lädt dich zu einem Gespräch ein.", chooseTime: "Zeit wählen" })[0]).toMatchObject({ before: "Lädt dich zu einem Gespräch ein.", at: null, after: "", button: "Zeit wählen" });
   });
 
   // (Since 24 December 2026 an app draws a kept time from `setAside`, near the top; this row is for an app built before.)

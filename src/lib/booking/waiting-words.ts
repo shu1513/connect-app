@@ -1,57 +1,34 @@
 /**
- * The sentences about the requests a host has to answer, kept in one place so that the website's
- * pages and the phone app say the same (plans/45-phone-apps/07-a-hosts-requests.md).
+ * A few sentences about the requests a host has to answer (plans/45-phone-apps/07-a-hosts-requests.md), in English,
+ * in the form they had before her list could be said in a language.
+ *
+ * Her list of requests, its door and the apps read the areas themselves, in the reader's language
+ * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3o): "host-requests"
+ * (src/lib/home/host-requests-words.ts), "host-request-terms" (./host-request-terms.ts) and "invite-refusals"
+ * (./invite-refusals.ts). What is left here is read by the screens of other pieces of part 3 that are not moved yet
+ * (her people and her followers, her notes on a call's page and after a call) and by the check scripts. Never listed as an area: it holds functions. Every text in it is the sentence of its area,
+ * said in English, so the two can never differ.
  */
-import { APP_NAME } from "@/lib/home/app-name";
+import { ACCOUNT_WORDS } from "@/lib/account/account-words";
+import { HOST_REQUESTS_WORDS as W } from "@/lib/home/host-requests-words";
+import { NOTIFY_WORDS } from "@/lib/home/notify-words";
+import { PERSON_WORDS } from "@/lib/home/person-words";
+import { say } from "@/lib/home/say";
+import { INVITE_REFUSALS } from "./invite-refusals";
+
+const ENGLISH = "en";
 
 export const WAITING_WORDS = {
-  title: (count: number) => `Requests for calls (${count})`,
-  empty: "Nothing is waiting for your answer.",
-  many: (people: number) => `${people} people asked for this time. Choose one.`,
-  newCustomer: "Rating: New",
-  idConfirmed: "ID confirmed",
-  accept: "Accept",
-  decline: "Decline",
-  /** Offer this person a different time instead (plans/69-home-page-in-order.md, decision 4). Not on a request for a call right now. */
-  propose: "Propose another time",
-  proposeSend: "Propose this time",
-  /**
-   * In place of "Accept" on a request whose time a call of hers has taken (plans/135-a-clashing-request-stays.md):
-   * such a request no longer ends by itself. She proposes another time or declines.
-   */
-  taken: "You are no longer free at this time.",
+  newCustomer: W.ratingNew,
+  idConfirmed: W.idConfirmed,
   /** The form showed another time zone than her calendar has now (she changed it meanwhile): the typed time would be read as another hour. */
-  proposeZoneChanged: "Your calendar's time zone has changed since this page was opened. Nothing was proposed. Check the time and propose it again.",
-  /** The press never reached the server, or its answer never came: the time may have been proposed all the same. */
-  proposeNotSent: `${APP_NAME} could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.`,
-  proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",
-  /** The phone app asks once more before it accepts: a touch by mistake would make a commitment. The moment stands between the two. */
-  acceptSureBefore: (minutes: number) => `Accept a ${minutes}-minute call on `,
-  acceptSureAfter: (price: string) => (price === "free" ? ", for free?" : ` for ${price}?`),
-  /** The same question for a call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md): the moment stands between the two. `per15`: "$20.00". */
-  acceptSurePayAfterBefore: "Accept a call with no fixed length on ",
-  acceptSurePayAfterAfter: (per15: string) => `, at ${per15} per 15 minutes?`,
-  acceptYes: "Accept",
-  acceptNo: "Not now",
-  /**
-   * The box "Decline" opens before anything is declined, on the website and in the apps (the founder, 21 December
-   * 2026: "in case someone clicked on decline by accident"). Her own words with the "no" are typed in that box
-   * (`HOST_NOTE_WORDS.box`). Not for a call asked for right now, which is answered where such calls arrive.
-   */
-  declineSure: (name: string) => `Decline ${name}'s request?`,
-  declineYes: "Decline",
-  declineNo: "Cancel",
-  /** A call asked for right away is answered where such calls arrive. */
-  nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
-  theirNote: "Their note",
+  proposeZoneChanged: INVITE_REFUSALS.zoneChanged,
+  proposed: W.proposed,
+  declineSure: (name: string) => say(W.declineSure, { name }, ENGLISH),
   /** The host's own notepad about a customer. */
-  noteTitle: (name: string) => `My notes with ${name}`,
-  /** No longer drawn anywhere (the founder, 8 December 2026). Still sent, because an app installed before that day refuses a note without it. */
-  noteHint: "My private notes. Only I can see them.",
-  noteSave: "Save",
-  noteSaved: "Saved.",
-  noteNotSaved: "Nothing was saved. What you typed is still in the box.",
-  // Nobody else is told anything at her yes: a request for the same time stays on her list (plans/135).
-  accepted: "Accepted. The call is booked.",
-  declined: "Declined. The customer has been told.",
+  noteTitle: (name: string) => say(PERSON_WORDS.notesWith, { name }, ENGLISH),
+  noteHint: W.noteHint,
+  noteSave: ACCOUNT_WORDS.save,
+  noteSaved: NOTIFY_WORDS.nowSaved,
+  noteNotSaved: W.noteNotSaved,
 } as const;

@@ -21,17 +21,18 @@ import { goneSaid, NOW_WORDS, nowButton, nowPoints, payAfterCardTermsMore, payAf
 import { newRequestKey, PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsForNow } from "@/lib/booking/saved-cards";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { words } from "@/words/areas";
+import { answerWithinCut, cannotSaid, introSaid, requestsHeadingSaid } from "@/lib/home/available-now-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { minutesSaid } from "@/lib/home/home-words";
+import { requestLineSaid } from "@/lib/home/host-requests-words";
 import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
-import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
+import { idNeededSaid } from "@/lib/safety/identity-said";
 import type { AppBookSummary, AppNow } from "./types";
 
 /** How often the screen asks again while it is in front and this phone is not keeping a period alive (the website's page asks as often). */
@@ -40,34 +41,49 @@ const NOW_REFRESH_SECONDS = 3;
 /**
  * A host's "available now" as her phone shows it. `place`: this phone (`placeFrom`), so the answer can say
  * whether the period that runs is its own. Reading it changes nothing.
+ *
+ * `language`: the asker's (plans/171, part 3, piece 3q). Every sentence her screens draw is said in it: the
+ * slide's and the box's own (the area "available-now"), what sliding it on means for her pay (the area
+ * "available-now-terms"), the slide's name (a host card's word), "Decline" (the area "more-time") and the line
+ * about the identity check (the area "id-check"), and a customer's "Rating: New" (the list of requests' word, the
+ * area "host-requests"). English still, each named where it stands: what no screen draws any more, and the words
+ * of blocking (part 4).
  */
-export async function nowFor(host: { id: string }, place: string | null, now: Date): Promise<AppNow> {
-  // plans/171, part 3: a host's screen, moved later.
+export async function nowFor(host: { id: string }, place: string | null, now: Date, language: Language = ENGLISH): Promise<AppNow> {
+  const said = words(language, "available-now");
+  const title = words(language, "host-card").availableNow;
+  const terms = words(language, "available-now-terms");
+  const requests = words(language, "host-requests");
   // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
   // In the website's order: no page yet, then the identity check, then payouts. A host who has done neither of the
   // last two sees the greyed slide with the way to the check, not the sentence about payouts (plans/82, part 2).
-  const idNeeded = offer ? hostIdNeededWords(hostIdStand(await identityState(host.id)), HOST_ID_WORDS.toUse) : null;
+  const idNeeded = offer ? idNeededSaid(hostIdStand(await identityState(host.id)), "toUse", language) : null;
   const [paused] = offer ? [] : await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
-  const cannot = !offer ? (paused?.callsPausedAt ? NOW_WORDS.notTakingCalls : NOW_WORDS.notApproved) : !idNeeded && !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
+  const cannot = !offer ? cannotSaid(said, paused?.callsPausedAt ? "paused" : "notApproved", "app", language) : !idNeeded && !offer.canTakePaid ? cannotSaid(said, "noPayout", "app", language) : null;
+  // The countdown, cut where the clock stands: the apps write the clock themselves. (The space after each is what
+  // an app was always sent, from when a hint stood behind the countdown; the apps drop it.)
+  const countdown = answerWithinCut(said);
   return {
     serverNow: now.toISOString(),
-    title: NOW_WORDS.title,
-    intro: NOW_WORDS.intro,
+    title,
+    intro: introSaid(said, NOW.answerMinutes, language),
     cannot,
     idNeeded,
-    slide: NOW_WORDS.slide,
-    on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen : NOW_WORDS.elsewhere("app") } : null,
-    // (The apps no longer draw `words` while she is off: the founder, 21 December 2026. They are still sent: the app's own check asks for them.)
-    off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
+    slide: title,
+    // (`line` while this phone keeps it on is drawn by no screen any more: English, see `NOW_WORDS`.)
+    on: live.on ? { period: live.period, mine: live.mine, heading: said.onHeading, line: live.mine ? NOW_WORDS.keepOpen : said.elsewhereApp } : null,
+    // (The apps no longer draw `words` while she is off: the founder, 21 December 2026. They are still sent, in English: the app's own check asks for them.)
+    off: { heading: said.offHeading, words: NOW_WORDS.offWords },
     // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
-    ...(offer && payAfterFor(offer) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
+    ...(offer && payAfterFor(offer) ? { payAfter: [terms.payAfterHost, terms.payAfterHostFee] } : {}),
     ...(live.again ? { again: true as const } : {}),
-    lapsed: NOW_WORDS.lapsed("app"),
+    lapsed: said.lapsedApp,
     requests: {
-      heading: NOW_WORDS.requestsHeading(live.requests.length),
-      empty: live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst,
+      heading: requestsHeadingSaid(said, live.requests.length, language),
+      // (While she is off nothing is drawn in its place: English, see `NOW_WORDS`.)
+      empty: live.on ? said.nobodyYet : NOW_WORDS.switchOnFirst,
       // `liveForHost` has already left out every request whose two people may no longer act (decision 5a).
       list: live.requests.map((request) => ({
         id: request.id,
@@ -77,28 +93,35 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         accounts: request.accounts.map((one) => ({ ...one, url: null })),
         // A call that is paid for afterwards has no line: only the caller, as in the website's box (the founder, 19
         // December 2026: nothing to read while it rings). Empty, not left out: an installed app checks for a text.
-        line: request.payAfter ? "" : `${request.lengthMinutes} minutes, free`,
+        // (The line is the one of the list "Requests for calls" for a request with nothing to pay: the area "host-requests".)
+        line: request.payAfter ? "" : requestLineSaid(requests, request.lengthMinutes, null, language),
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
-        ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
+        // (The word of the list "Requests for calls": the area "host-requests".)
+        ratingWords: request.rating ? null : requests.ratingNew,
         idConfirmed: request.idConfirmed,
         note: request.about,
         respondBy: request.respondBy,
+        // plans/171, part 4.
         blockSure: NOW_WORDS.blockSure(request.customerName, "app"),
       })),
     },
     words: {
-      answerBefore: NOW_WORDS.answerWithinBefore,
-      answerAfter: NOW_WORDS.answerWithinAfter,
-      timeUp: NOW_WORDS.timeUp,
+      answerBefore: countdown.before,
+      answerAfter: `${countdown.after} `,
+      timeUp: `${said.timeUp} `,
+      // (Drawn by no screen any more: English, see `NOW_WORDS`.)
       hint: NOW_WORDS.acceptHint,
-      accept: NOW_WORDS.accept,
-      decline: NOW_WORDS.decline,
+      accept: said.accept,
+      // ("Decline" stands once, where a host answers a request for more time.)
+      decline: words(language, "more-time").decline,
+      // plans/171, part 4.
       block: NOW_WORDS.declineAndBlock,
       blockYes: NOW_WORDS.blockYes,
       blockNo: NOW_WORDS.blockNo,
       blockAgain: NOW_WORDS.blockAgain,
     },
-    arrived: { ...NOW_WORDS.arrived },
+    // (`title` and `later` are drawn by no screen any more: English, see `NOW_WORDS`.)
+    arrived: { title: NOW_WORDS.arrived.title, words: say(said.arrived.words, { minutes: NOW.answerMinutes }, language), open: said.arrived.open, later: NOW_WORDS.arrived.later },
     hereSeconds: NOW.heartbeatSeconds,
     refreshSeconds: NOW_REFRESH_SECONDS,
   };

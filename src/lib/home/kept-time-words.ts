@@ -90,9 +90,10 @@ export type KeepHints = { taken: string; tooSoon: string | null; tooFar: string 
 /**
  * What the website's form of "A time for one person" is handed by the page that draws it, in the reader's
  * language: this area, the word "Length" (the area "host-page"), "Busy" for the calendar's key (the area
- * "hours-grid"), the three hints, and the small words a person's average is written with (the area "small").
+ * "hours-grid"), the three hints, the small words a person's average is written with (the area "small"), and
+ * "Rating: New" and "ID confirmed" on the card of the person chosen (the area "host-requests").
  */
-export type KeepSaid = { words: KeptTimeWords; length: string; busy: string; hints: KeepHints; small: typeof SMALL_WORDS };
+export type KeepSaid = { words: KeptTimeWords; length: string; busy: string; hints: KeepHints; small: typeof SMALL_WORDS; ratingNew: string; idConfirmed: string };
 
 /** "Sam Lee (last call Nov 20, 2026)": `day` is already written out. */
 export function personLineSaid(words: Pick<KeptTimeWords, "personLine">, name: string, day: string, language: string): string {
