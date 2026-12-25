@@ -1,4 +1,4 @@
-import { clockRead, dayRead, lengthInWords } from "./calendar-rules";
+import { clockRead, dayRead } from "./calendar-rules";
 import { dateLocaleFor, dateLocaleIs, dateLocaleNow, ownTagNow, ownTagOf } from "./date-locale";
 import { wordsIn } from "./words";
 import { clockTimeSaid, hourSaid, monthSaid, plainDaySaid, weekdaySaid } from "../../../src/lib/home/day-names";
@@ -34,8 +34,19 @@ describe("hours, days and lengths in the app are what its own screens write by h
     expect([plainDaySaid("2026-12-21", "weekdayLong", "en"), plainDaySaid("2026-12-28", "short", "en")]).toEqual(["Monday, December 21", "Dec 28"]);
   });
 
-  it("a length: `lengthInWords`, for every length a host can type", () => {
-    for (let minutes = 1; minutes <= 1440; minutes++) expect(lengthSaid(LENGTH_WORDS, minutes, "en")).toBe(lengthInWords(minutes));
+  it("a length under its box, for every length a host can type, as the hours screen wrote it by hand until piece 3l", () => {
+    // The screen's own `lengthInWords`, kept here as it stood: the screen says the area "lengths" now, and the English is the same.
+    const byHand = (minutes: number) => {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      const h = hours === 0 ? "" : hours === 1 ? "1 hour" : `${hours} hours`;
+      const m = rest === 0 ? "" : rest === 1 ? "1 minute" : `${rest} minutes`;
+      return [h, m].filter(Boolean).join(" ");
+    };
+    for (let minutes = 1; minutes <= 1440; minutes++) expect(lengthSaid(LENGTH_WORDS, minutes, "en")).toBe(byHand(minutes));
+    // The app carries the area with its translations (it was translated in the first round).
+    expect(wordsIn("en", "lengths")).toBe(LENGTH_WORDS);
+    expect(lengthSaid(wordsIn("de", "lengths"), 135, "de")).toBe("2 Stunden 15 Minuten");
   });
 
   it("the names of days, hours and months", () => {

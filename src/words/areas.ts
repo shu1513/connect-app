@@ -82,6 +82,9 @@ import { HOST_CANCEL_TERMS } from "@/lib/call-page/host-cancel-terms";
 import { MOVE_CALL_WORDS, MOVE_TERMS_WORDS, PROPOSAL_PAGE_WORDS } from "@/lib/booking/proposal-words";
 import { PROPOSAL_REFUSALS } from "@/lib/booking/proposal-refusals";
 import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
+import { HOURS_WORDS } from "@/lib/home/hours-words";
+import { HOURS_TERMS } from "@/lib/booking/hours-terms";
+import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -222,6 +225,12 @@ export const AREAS = {
   "proposal-refusals": PROPOSAL_REFUSALS,
   /** What the form of "Propose another time" says by itself: the line of one marked time, the question before its screen is left, and what the apps' screens say with nothing from the server to show (piece 3p). The phone apps say it too. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** "Available hours": a host's page of her hours, her time off and her choices (time zone, call lengths, notice, how far ahead, the break), without the calendar she paints on and without a time kept for one person (piece 3l). The phone apps say it too. */
+  hours: HOURS_WORDS,
+  /** What a change of her hours or choices means for requests and calls that are already there, and what the tick "Members only" does (piece 3l): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "hours-terms": HOURS_TERMS,
+  /** What the server refuses with when a host saves her hours, her time off or her choices (piece 3l). Only the server says it. */
+  "hours-refusals": HOURS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

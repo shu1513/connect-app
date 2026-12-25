@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hoursAddedOn } from "@/lib/booking/calendar-words";
 import { fromWords } from "@/lib/payments/earnings-words";
 import { nameJoin } from "./check-in";
+import { HOURS_WORDS, hoursAddedSaid } from "./hours-words";
 import { LIST_WORDS, listParts, listSaid } from "./list-words";
 
 const NAMES = ["Sam", "Priya", "Leo", "Ana", "Jo", "Mei", "Tom", "Ida"];
@@ -16,8 +16,13 @@ describe('several names in a row: "A, B and C" (plans/171, part 3, piece 3a)', (
 
   it("it is the list two other sentences of a host's screens join by hand today", () => {
     const days = ["Monday", "Wednesday", "Friday", "Sunday"];
-    // "Those hours were added on Monday, Wednesday and Friday."
-    for (let count = 2; count <= days.length; count++) expect(hoursAddedOn([1, 3, 5, 7].slice(0, count), false)).toBe(`Those hours were added on ${listSaid(LIST_WORDS, days.slice(0, count), "en")}.`);
+    // "Those hours were added on Monday, Wednesday and Friday." `hoursAddedOn` as it stood in src/lib/booking/calendar-words.ts
+    // until piece 3l, word for word; the sentence is the area "hours" now, and joins its days with the list helper.
+    const hoursAddedOn = (names: string[]) => `Those hours were added on ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}.`;
+    for (let count = 2; count <= days.length; count++) {
+      expect(hoursAddedOn(days.slice(0, count))).toBe(`Those hours were added on ${listSaid(LIST_WORDS, days.slice(0, count), "en")}.`);
+      expect(hoursAddedSaid(HOURS_WORDS, LIST_WORDS, [1, 3, 5, 7].slice(0, count), false, "en")).toBe(hoursAddedOn(days.slice(0, count)));
+    }
     // " (from 2 calls, expired member time and other earnings)"
     const pieces = ["2 calls", "expired member time", "member months", "other earnings"];
     for (let count = 1; count <= pieces.length; count++) expect(fromWords(pieces.slice(0, count))).toBe(` (from ${listSaid(LIST_WORDS, pieces.slice(0, count), "en")})`);

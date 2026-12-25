@@ -39,6 +39,8 @@ import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
 import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
+import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
+import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -96,6 +98,10 @@ export const APP_AREAS = {
   "id-check": ID_CHECK_WORDS,
   /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
   "propose-form": PROPOSE_FORM_WORDS,
+  /** A length of time in words: "45 minutes", "1 hour 30 minutes" (piece 1b). Carried since piece 3l, where a screen first writes a length itself: under the box a host types a call length into. It was translated in the first round, so its files are bundled. */
+  lengths: LENGTH_WORDS,
+  /** "Available hours": a host's hours, time off and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
+  hours: HOURS_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAYS, clockWords as calendarClockWords, dayWords as calendarDayWords, horizonChoice, typedClockWords } from "@/lib/booking/calendar-words";
+import { DAYS, clockWords as calendarClockWords, dayWords as calendarDayWords, typedClockWords } from "@/lib/booking/calendar-words";
 import { HORIZON_CHOICES_WEEKS } from "@/lib/booking/rules";
 import { dayWords as noteDayWords } from "@/lib/people/note-rules";
 import { checkInDayWords } from "./check-in";
@@ -80,6 +80,8 @@ describe("a host's hours in English are what was written by hand before", () => 
   });
 
   it("a number of weeks: `horizonChoice`, for every choice a host has", () => {
+    // `horizonChoice` as it stood in src/lib/booking/calendar-words.ts until piece 3l, which made the page and the door say this.
+    const horizonChoice = (weeks: number) => `${weeks} weeks`;
     for (const weeks of HORIZON_CHOICES_WEEKS) expect(weeksSaid(TIME_WORDS, weeks, "en"), String(weeks)).toBe(horizonChoice(weeks));
     expect(weeksSaid(TIME_WORDS, 1, "en")).toBe("1 week");
   });
