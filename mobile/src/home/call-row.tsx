@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
 import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
 import { say } from "../../../src/lib/home/say";
-import { photosTogether } from "../../../src/lib/home/we-talked";
+import { ENGLISH } from "../../../src/lib/home/languages";
+import { photosTogether, WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { Accounts } from "@/requests/asker";
@@ -40,7 +41,8 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
           </Text>
         ) : null}
         {top ? <Text style={[styles.small, { color: colors.soft }]}>{top}</Text> : null}
-        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} />}
+        {/* plans/171, part 3: a host's screen, moved later. */}
+        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />}
         {about.latestNote ? <LatestNote title={NOTE_PAGE_WORDS.about(name)} note={about.latestNote} open={box} /> : null}
         {box && !about.latestNote && about.person ? <AddNote person={about.person} onPerson={onPerson} /> : null}
         {(box || link) && about.person ? <PersonLink person={about.person} name={name} onPerson={onPerson} /> : null}

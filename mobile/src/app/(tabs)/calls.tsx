@@ -6,7 +6,8 @@ import { CallRow } from "@/home/call-row";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isCalls } from "@/lib/call-rules";
-import { starsWords } from "@/lib/home-rules";
+import { say } from "../../../../src/lib/home/say";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -21,10 +22,13 @@ const REFRESH_SECONDS = 30;
  * the stars this person gave it, or "Rate" while it can still be rated, which opens its results
  * (plans/69-home-page-in-order.md, decision 5). Never what the other person gave.
  *
- * It shows what the server says, a page at a time, and decides nothing itself.
+ * It shows what the server says, a page at a time, and decides nothing itself. Its own few sentences are the area
+ * "call" (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k).
  */
 export default function CallsPlace() {
   const { refresh: askOpening } = useOpening();
+  const W = useWords("call");
+  const app = useWords("app");
   const [coming, setComing] = useState<AppCalls | null>(null);
   const [past, setPast] = useState<AppCalls | null>(null);
   const [pages, setPages] = useState({ coming: 1, past: 1 });
@@ -77,10 +81,10 @@ export default function CallsPlace() {
 
   if (!coming || !past) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
   return (
-    <Page title="Calls" refreshing={pulling} onRefresh={() => void pull()}>
+    <Page title={app.placeCalls} refreshing={pulling} onRefresh={() => void pull()}>
       {problem ? <Notice>{problem}</Notice> : null}
-      <Calls list={coming} earlier="Earlier calls" further="Later calls" onPage={(page) => setPages({ ...pages, coming: page })} />
-      <Calls list={past} earlier="Newer calls" further="Older calls" onPage={(page) => setPages({ ...pages, past: page })} />
+      <Calls list={coming} earlier={W.earlierCalls} further={W.laterCalls} onPage={(page) => setPages({ ...pages, coming: page })} />
+      <Calls list={past} earlier={W.newerCalls} further={W.olderCalls} onPage={(page) => setPages({ ...pages, past: page })} />
     </Page>
   );
 }
@@ -88,13 +92,15 @@ export default function CallsPlace() {
 /** One of the two lists, with its way to the page before and the page after. */
 function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: string; further: string; onPage: (page: number) => void }) {
   const colors = useColors();
+  const W = useWords("call");
+  const language = useLanguage();
   return (
     <Card>
       <Heading>{list.title}</Heading>
       {list.empty ? <Words soft>{list.empty}</Words> : null}
       {list.calls.map((call, index) => (
         <View key={call.id}>
-          <Pressable accessibilityRole="link" accessibilityLabel={`Call with ${call.name}. Open this call.`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.row}>
+          <Pressable accessibilityRole="link" accessibilityLabel={say(W.openLabel, { name: call.name }, language)} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.row}>
             <View style={styles.rowMain}>
               <CallRow call={call} plain alone={index === 0} status={call.status} />
             </View>
@@ -102,11 +108,11 @@ function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: st
           </Pressable>
           {/* Her own rating, under the row and outside its link: "Rate" leads to the call's results, where the stars are. */}
           {call.ownRating === "open" ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={`Rate my call with ${call.name}`} onPress={() => router.push({ pathname: "/results", params: { call: call.id } })} style={styles.rate} hitSlop={4}>
-              <Text style={[styles.small, styles.rateWords, { color: colors.accent }]}>Rate</Text>
+            <Pressable accessibilityRole="link" accessibilityLabel={say(W.rateLabel, { name: call.name }, language)} onPress={() => router.push({ pathname: "/results", params: { call: call.id } })} style={styles.rate} hitSlop={4}>
+              <Text style={[styles.small, styles.rateWords, { color: colors.accent }]}>{W.rate}</Text>
             </Pressable>
           ) : call.ownRating ? (
-            <Text style={[styles.small, { color: colors.soft }]}>My rating: {starsWords(call.ownRating)}</Text>
+            <Text style={[styles.small, { color: colors.soft }]}>{say(W.myRating, { stars: say(W.stars, { stars: call.ownRating }, language) }, language)}</Text>
           ) : null}
         </View>
       ))}

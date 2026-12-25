@@ -9,8 +9,11 @@ import { sameId } from "@/lib/book-rules";
 import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf } from "@/lib/call-rules";
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
-import { HOME_WORDS } from "../../../../src/lib/home/home-words";
-import { photosTogether } from "../../../../src/lib/home/we-talked";
+import { aroundWhen } from "../../../../src/lib/home/home-words";
+import { ENGLISH } from "../../../../src/lib/home/languages";
+import { say } from "../../../../src/lib/home/say";
+import { sentenceParts } from "../../../../src/lib/home/sentence-parts";
+import { photosTogether, WE_TALKED_WORDS } from "../../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
@@ -37,6 +40,10 @@ import { type, useColors } from "@/ui/theme";
  * with the hold still open. Cancelling shows first what it would mean, and sends that along: if
  * it has turned from free to charged meanwhile, nothing is cancelled and the page says what it
  * means now.
+ *
+ * Nearly every sentence is the server's, said in the asker's language. The few the app says itself (the booked
+ * time, the countdown, the screen of a call that is not there) are the area "call" and, where the home screen says
+ * the same, the area "home" (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k).
  */
 export default function CallScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -47,6 +54,9 @@ export default function CallScreen() {
 
 function OneCall({ id }: { id: string }) {
   const colors = useColors();
+  const W = useWords("call");
+  const app = useWords("app");
+  const language = useLanguage();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppCallPage | null>(null);
@@ -335,9 +345,9 @@ function OneCall({ id }: { id: string }) {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/calls"));
   if (gone) {
     return (
-      <Page title="Not found">
-        <Words soft>There is no call here, or it is not yours.</Words>
-        <Button label="Back" kind="plain" onPress={back} />
+      <Page title={W.notFoundTitle}>
+        <Words soft>{W.notHere}</Words>
+        <Button label={app.back} kind="plain" onPress={back} />
       </Page>
     );
   }
@@ -366,10 +376,22 @@ function OneCall({ id }: { id: string }) {
       <Card>
         <View>
           {/* A call now that is paid for after the call has no booked end: only its start, under the server's label (plans/85-call-now-pay-after.md). */}
-          <Text style={[styles.small, { color: colors.soft }]}>{noLength ?? "Booked"}</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{noLength ?? W.booked}</Text>
           <Words>
-            <Text style={styles.bold}>{localTime(page.startsAt)}</Text>
-            {noLength ? null : ` to ${localTime(page.endsAt)}`}
+            {noLength ? (
+              <Text style={styles.bold}>{localTime(page.startsAt)}</Text>
+            ) : (
+              // "Nov 20, 5:00 PM PST to Nov 20, 5:30 PM PST", the start in bold: one sentence, in the order the language puts the two.
+              sentenceParts(W.span, { start: localTime(page.startsAt), end: localTime(page.endsAt) }, {}, language).map((part, at) =>
+                typeof part === "string" ? (
+                  part
+                ) : "bold" in part ? (
+                  <Text key={at} style={styles.bold}>
+                    {part.bold}
+                  </Text>
+                ) : null,
+              )
+            )}
           </Words>
         </View>
         <Words soft>{page.paidHow}</Words>
@@ -440,7 +462,8 @@ function OneCall({ id }: { id: string }) {
             <View style={styles.together}>
               {together.ownPhotoId && together.photoId && photosTogether(together.times, together.ownPhotoId, together.photoId) ? <TwoPhotos ownPhotoId={together.ownPhotoId} photoId={together.photoId} name={together.name} /> : null}
               <View style={styles.togetherWords}>
-                <WeTalkedLines talked={together} name={photosTogether(together.times, together.ownPhotoId, together.photoId) ? null : together.name} />
+                {/* plans/171, part 3: a host's screen, moved later. */}
+                <WeTalkedLines talked={together} name={photosTogether(together.times, together.ownPhotoId, together.photoId) ? null : together.name} said={WE_TALKED_WORDS} language={ENGLISH} />
               </View>
             </View>
           ) : null}
@@ -521,6 +544,9 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
+  // Its own sentences: the area "call", and what the home screen's card of the next call says too (the area "home").
+  const W = useWords("call");
+  const home = useWords("home");
   const language = useLanguage();
   const drawnAt = Date.parse(page.serverNow);
   const [passed, setPassed] = useState(0);
@@ -543,6 +569,8 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
   }, [due, onDue]);
 
   const words = countdownWords(small, (opensAt - now) / 1000, language);
+  // "Opens Dec 2, 5:00 PM PST": the moment is written by the phone, where the language puts it.
+  const opens = aroundWhen(W.opens);
   return (
     <>
     {/* "$40.00 is held on your card. You are charged after the call.": gone at the booked start by this screen's own count, also when the server cannot be asked again (plans/63-three-small-decisions.md). */}
@@ -551,18 +579,17 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
       {room.open ? (
         <>
           {/* A call now has no booked start: it started when she accepted (plans/151). */}
-          <Heading>{page.noLength ? "The call has started" : "The room is open"}</Heading>
-          {/* plans/171, part 2: this screen is moved by a later piece; until then the line is said in English, as the heading over it. */}
-          {page.noLength ? null : <Words soft>{startLine(HOME_WORDS, small, startsAt, drawnAt, now, language)}</Words>}
+          <Heading>{page.noLength ? W.hasStarted : home.roomOpen}</Heading>
+          {page.noLength ? null : <Words soft>{startLine(home, small, startsAt, drawnAt, now, language)}</Words>}
           {/* On to the call's own screen: the camera check, and then the room. Whether one may enter is the server's word there. */}
           <Button label={room.enter} onPress={onEnter} />
         </>
       ) : due ? (
-        <Words soft>Checking…</Words>
+        <Words soft>{home.checking}</Words>
       ) : (
         <>
           {/* One line (the founder, 21 December 2026): the moment it opens, and the count only when it is near. */}
-          <Heading>{words?.everySecond ? `The room opens in ${words.text}` : `Opens ${localTime(room.opensAt)}`}</Heading>
+          <Heading>{words?.everySecond ? say(W.opensInApp, { clock: words.text }, language) : `${opens.before}${localTime(room.opensAt)}${opens.after}`}</Heading>
         </>
       )}
     </View>

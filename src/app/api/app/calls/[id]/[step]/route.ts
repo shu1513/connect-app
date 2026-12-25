@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { callPageFor } from "@/lib/app-door/calls";
 import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -7,7 +7,9 @@ import { mayInApp } from "@/lib/app-door/rules";
 import type { AppBlocked, AppEnded, AppInvitedAfterCall, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { callSaid } from "@/lib/call-page/call-said";
 import { cancelledWords } from "@/lib/call-page/words";
+import type { Language } from "@/lib/home/languages";
 import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
 import { readShown } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
@@ -37,11 +39,12 @@ function notKnown(): Response {
 }
 
 /** A refusal of one of the shared pay steps, as the door says it: "not found" stays "not found", a refusal carries its sentence. */
-function refusalOf(step: StepRefused): Response {
+function refusalOf(step: StepRefused, language: Language): Response {
   // Stripe could not be asked: nothing was decided, so nothing is refused.
   if (step.refused.status === 502) return notKnown();
   // "Only the customer can pay" is the other person's step: for the one asking there is no such thing here.
-  return step.refused.status === 404 || step.refused.status === 403 ? refuse("not_found") : refuse("not_valid", step.refused.message);
+  // (The step's own sentence is said in the asker's language already: it was handed the words.)
+  return step.refused.status === 404 || step.refused.status === 403 ? refuse("not_found", undefined, undefined, language) : refuse("not_valid", step.refused.message, undefined, language);
 }
 
 /**
@@ -111,9 +114,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : "member", { safety: step === "end-now" || step === "block" });
   if (asked instanceof Response) return asked;
   const me = asked.person!;
+  // The call's page, and what its own steps (pay, pay-check, cancel) say, in the asker's language (plans/171, piece 2k).
+  const said = callSaid(asked.language);
   const page = async (notice: string | null = null) => {
-    const body = await callPageFor(me, id, new Date(), notice);
-    return body ? answer(body) : refuse("not_found");
+    const body = await callPageFor(me, id, new Date(), notice, asked.language);
+    return body ? answer(body) : refuse("not_found", undefined, undefined, asked.language);
   };
 
   if (step === "enter") {
@@ -310,8 +315,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   }
 
   if (step === "pay") {
-    const started = await startPaymentFor(me, id, new Date());
-    if ("refused" in started) return refusalOf(started);
+    const started = await startPaymentFor(me, id, new Date(), said);
+    if ("refused" in started) return refusalOf(started, asked.language);
     if ("alreadyHeld" in started) return page();
     // With `approve`, the saved card only needs its bank's approval: the app offers that first (plans/65-approve-with-the-saved-card.md).
     const body: AppPayStep = { clientSecret: started.clientSecret, publishableKey: started.publishableKey, merchant: APP_NAME, ...(started.approve ? { approve: started.approve } : {}) };
@@ -319,24 +324,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   }
 
   if (step === "pay-check") {
-    const checked = await syncPaymentFor(me.id, id, new Date());
+    const checked = await syncPaymentFor(me.id, id, new Date(), said);
     // A free call has no payment to ask about: its page is simply read.
-    if ("refused" in checked && checked.refused.status !== 404) return refusalOf(checked);
+    if ("refused" in checked && checked.refused.status !== 404) return refusalOf(checked, asked.language);
     return page();
   }
 
   const sent: unknown = await request.json().catch(() => null);
   const shown = (sent !== null && typeof sent === "object" ? (sent as { shown?: unknown }).shown : undefined) as unknown;
   // What cancelling was said to mean always comes with the press.
-  if (shown !== "free" && shown !== "late_charge") return refuse("not_valid");
+  if (shown !== "free" && shown !== "late_charge") return refuse("not_valid", undefined, undefined, asked.language);
   const access = await callForParticipant(id, me.id);
-  if (!access) return refuse("not_found");
+  if (!access) return refuse("not_found", undefined, undefined, asked.language);
   try {
     const done = await cancelCallWith({ call: access.call, payment: access.payment, by: access.role, now: new Date(), shown });
-    return page(cancelledWords({ member: access.payment?.kind === "member_call", ...done }));
+    return page(cancelledWords(said, { member: access.payment?.kind === "member_call", ...done }));
   } catch (error) {
-    // One of the money rules said no, in its own sentence: nothing was cancelled.
-    if (error instanceof MoneyError) return refuse("not_valid", error.message);
+    // One of the money rules said no, in its own sentence (the area "call-refusals"): nothing was cancelled.
+    if (error instanceof MoneyError) return refuseWith("not_valid", error, asked.language);
     // Anything else (Stripe's answer not known yet, the database, the unforeseen): whether the call was cancelled
     // cannot be told from here, so it is not said that it was not.
     if (!(error instanceof OutcomeUnknownError)) console.error("[payments] could not cancel a call for the app", error);

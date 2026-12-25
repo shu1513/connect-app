@@ -16,7 +16,8 @@ import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherNextCall } from "@/lib/call-page/next-call";
 import { gatherResults } from "@/lib/call-page/results";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS } from "@/lib/call-page/words";
+import { CALL_WORDS, callTitle, youAreWords } from "@/lib/call-page/words";
+import { ENGLISH } from "@/lib/home/languages";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
@@ -101,8 +102,9 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     id: call.id,
     role,
     title: RESULTS_WORDS.title,
-    who: CALL_WORDS.title(otherName),
-    roleWords: CALL_WORDS.role(role),
+    // plans/171, part 2: this screen is moved by a later piece.
+    who: callTitle(CALL_WORDS, otherName, ENGLISH),
+    roleWords: youAreWords(role),
     booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
     ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: RESULTS_WORDS.payOwed } } : {}),

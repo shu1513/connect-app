@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useContext, useSyncExternalStore } from "react";
 import { HostPhoto } from "@/components/host-photo";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { ViewZone } from "@/components/view-zone";
-import { callDayWords, lastTimeWords, pageWords, personPage, photosTogether, talkedLine, type Talked } from "@/lib/home/we-talked";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { callDayWords, lastTimeWords, pageWords, personPage, photosTogether, talkedLine, WE_TALKED_WORDS, type Talked, type WeTalkedWords } from "@/lib/home/we-talked";
 
 const subscribe = () => () => {};
 
@@ -42,7 +44,8 @@ export function CallDay({ iso }: { iso: string }) {
   const chosen = useContext(ViewZone) ?? undefined;
   return (
     <time key={inBrowser ? "browser" : "server"} dateTime={iso} suppressHydrationWarning>
-      {callDayWords(new Date(iso), new Date(), inBrowser ? chosen : "UTC")}
+      {/* plans/171, part 3: a host's screen, moved later. */}
+      {callDayWords(new Date(iso), new Date(), { language: ENGLISH, timeZone: inBrowser ? chosen : "UTC" })}
     </time>
   );
 }
@@ -57,8 +60,12 @@ export function CallDay({ iso }: { iso: string }) {
  * (Whether a year is named hangs on the reader's own clock, which the server cannot know either: the two lines may
  * differ from what the server sent. So they are not mended in place: once the page runs, they are put in afresh,
  * which the changed `key` does.)
+ *
+ * `said`, `language`: the two lines' sentences (the area "we-talked") as said to the reader, and the reader's
+ * language (plans/171, piece 2k). A host's own page, which is still English, hands the English ones and English;
+ * the month and the day are then written the American way, as before.
  */
-export function WeTalkedLines({ talked, name }: { talked: Talked; name: string | null }) {
+export function WeTalkedLines({ talked, name, said, language }: { talked: Talked; name: string | null; said: WeTalkedWords; language: Language }) {
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
@@ -66,14 +73,18 @@ export function WeTalkedLines({ talked, name }: { talked: Talked; name: string |
   );
   const chosen = useContext(ViewZone) ?? undefined;
   const timeZone = inBrowser ? chosen : "UTC";
+  // How the browser writes a date in the page's language: only for lines said in that language.
+  const pageLanguage = usePageLanguage();
+  const pageLocale = useDateLocale();
   if (talked.times <= 0 || !talked.lastAt) return null;
   const now = new Date();
+  const reader = { language, timeZone, locale: inBrowser && language === pageLanguage ? pageLocale : undefined };
   return (
     <div key={inBrowser ? "browser" : "server"} data-we-talked={talked.times}>
-      <p suppressHydrationWarning>{talkedLine(talked, name, now, timeZone)}</p>
+      <p suppressHydrationWarning>{talkedLine(said, talked, name, now, reader)}</p>
       <p className="opacity-70">
         <time dateTime={talked.lastAt} suppressHydrationWarning>
-          {lastTimeWords(new Date(talked.lastAt), now, timeZone)}
+          {lastTimeWords(said, new Date(talked.lastAt), now, reader)}
         </time>
       </p>
     </div>
@@ -91,7 +102,8 @@ export function WeTalked({ talked, ownPhotoId, photoId, name, personId = null }:
     <div className="mt-3 text-sm" data-we-talked-row>
       <div className="flex items-center gap-3">
         {together && ownPhotoId && photoId && <TwoPhotos ownPhotoId={ownPhotoId} photoId={photoId} name={name} />}
-        <WeTalkedLines talked={talked} name={together ? null : name} />
+        {/* plans/171, part 3: a host's screen, moved later. */}
+        <WeTalkedLines talked={talked} name={together ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />
       </div>
       {/* The page about this customer (rule 19): in a new tab, so the page she waits on stays open. */}
       {personId && (

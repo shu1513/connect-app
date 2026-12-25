@@ -7,7 +7,10 @@ import { recordAdminAction } from "@/lib/safety/audit";
 import { answerAfterCharge } from "@/lib/call-page/answer-after";
 import { REFUND_WORDS } from "@/lib/call-page/refund-words";
 import { RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS, cancelledWords } from "@/lib/call-page/words";
+import { callSaid } from "@/lib/call-page/call-said";
+import { cancelledWords } from "@/lib/call-page/words";
+import { viewerLanguage } from "@/lib/language";
+import { refusalSaid } from "@/words/said";
 import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { invite } from "@/lib/membership/join";
@@ -33,18 +36,28 @@ export async function cancelCallAction(formData: FormData) {
   const access = await callForParticipant(callId, user.id);
   if (!access) redirect("/");
 
+  // What is said afterwards travels in the next page's address as finished text: written here, in the reader's
+  // language, before it travels (plans/171, piece 2k).
+  const language = await viewerLanguage();
+  const said = callSaid(language);
   // What the page said cancelling would mean. If it has turned from free to charged since, nothing is cancelled.
   const shown = formData.get("shown");
   // A form that does not say what its page showed cancels nothing: the page is shown again, to be confirmed there.
-  if (shown !== "free" && shown !== "late_charge") redirect(withNotice(`/calls/${callId}`, CALL_WORDS.cancelAskAgain));
+  if (shown !== "free" && shown !== "late_charge") redirect(withNotice(`/calls/${callId}`, said.call.cancelAskAgain));
   let notice: string;
   try {
     const done = await cancelCallWith({ call: access.call, payment: access.payment, by: access.role, now: new Date(), shown });
-    notice = cancelledWords({ member: access.payment?.kind === "member_call", ...done });
+    notice = cancelledWords(said, { member: access.payment?.kind === "member_call", ...done });
   } catch (error) {
     // Back to the call's own page, which says what cancelling means now, to be confirmed again.
-    if (error instanceof CancelChangedError) redirect(withNotice(`/calls/${callId}`, error.message));
-    notice = message(error);
+    if (error instanceof CancelChangedError) redirect(withNotice(`/calls/${callId}`, refusalSaid(error, language)));
+    // One of the money rules said no, in its own sentence (the area "call-refusals").
+    if (error instanceof MoneyError) notice = refusalSaid(error, language);
+    else if (error instanceof OutcomeUnknownError) notice = said.call.stillConfirming;
+    else {
+      console.error("[payments] action failed", error);
+      notice = said.call.wentWrong;
+    }
   }
   redirect(withNotice(`/calls/${callId}/results`, notice));
 }

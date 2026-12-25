@@ -30,7 +30,7 @@ import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-word
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { CALL_WORDS } from "@/lib/call-page/words";
+import { CALL_WORDS, callTitle } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
 // plans/171, part 2: this screen is moved by a later piece. Until then the follow button says English here.
 import { ENGLISH } from "@/lib/home/languages";
@@ -140,7 +140,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ← My calls
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : CALL_WORDS.title(otherName)}</h1>
+      {/* plans/171, part 2: this screen is moved by a later piece. */}
+      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(CALL_WORDS, otherName, ENGLISH)}</h1>
       <p className="mt-1 text-sm opacity-70" data-call-when>
         {role === "admin" ? (
           <>

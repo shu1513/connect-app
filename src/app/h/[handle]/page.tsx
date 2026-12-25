@@ -274,7 +274,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
           {together && (
             <div className="mt-1 text-sm">
-              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} />
+              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} said={words(language, "we-talked")} language={language} />
             </div>
           )}
         </div>

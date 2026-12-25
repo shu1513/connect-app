@@ -13,7 +13,7 @@ import { afterTheWait } from "@/lib/membership/rules";
 import { closeRoom } from "@/lib/video/livekit";
 import { capturePayment, releasePayment } from "./actions";
 import { syncHoldLocked } from "./hold";
-import { CALL_WORDS } from "@/lib/call-page/words";
+import { CALL_REFUSALS } from "./refusal-words";
 import { reportCovers } from "@/lib/safety/block-cost";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { lockPayment, MoneyError } from "./operations";
@@ -95,7 +95,7 @@ export async function cancelCall(input: CancelInput): Promise<"free" | "late_cha
 export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
   const { call, by, now } = input;
   let { payment } = input;
-  if (call.cancelledAt) throw new MoneyError("This call was already cancelled.");
+  if (call.cancelledAt) throw new MoneyError(CALL_REFUSALS.alreadyCancelled);
 
   // Work from the payment as it is right now, not as it was when the page was loaded.
   if (payment) [payment] = await db.select().from(schema.payments).where(eq(schema.payments.id, payment.id));
@@ -115,7 +115,7 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // A month comes before a call, and a call before its payment, in the order of locks.
     if (fromMembership || withMemberPart) await lockMonthsOfCall(tx, call.id);
     const [fresh] = await tx.select().from(schema.calls).where(eq(schema.calls.id, call.id)).for("update");
-    if (!fresh || fresh.cancelledAt) throw new MoneyError("This call can no longer be cancelled.");
+    if (!fresh || fresh.cancelledAt) throw new MoneyError(CALL_REFUSALS.noLongerCancelled);
     let own = paymentId ? await lockPayment(tx, paymentId) : null;
     // The customer may have paid a moment ago without our record knowing yet (the bank can say yes while this step
     // waits for its locks). Stripe is asked here, with the payment locked, so a late cancellation can never slip
@@ -151,8 +151,8 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // (Asked with this step's own connection, the call and its payment held: free also past the free period when the
     // call's two people may no longer act. That look only reads, so it waits for nothing and nothing waits for it.)
     const outcome = neverPaid ? "free" : await cancelOutcomeFor(tx, { call: fresh, by, now: at, held: own?.status === "held" });
-    if (outcome === "not_allowed") return { refused: new MoneyError("This call has started, so it can no longer be cancelled.") };
-    if (input.shown === "free" && outcome === "late_charge") return { refused: new CancelChangedError(CALL_WORDS.cancelChanged) };
+    if (outcome === "not_allowed") return { refused: new MoneyError(CALL_REFUSALS.started) };
+    if (input.shown === "free" && outcome === "late_charge") return { refused: new CancelChangedError(CALL_REFUSALS.cancelChanged) };
 
     // Mark the call cancelled, so nobody can join it. Only the first cancel wins.
     const marked = await tx
@@ -163,7 +163,7 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
       // money follows that button's own rule (payments/owed.ts). A cancellation must never decide it instead.
       .where(and(eq(schema.calls.id, call.id), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), neverPaid ? undefined : gt(schema.calls.startsAt, at)))
       .returning();
-    if (marked.length === 0) return { refused: new MoneyError("This call can no longer be cancelled.") };
+    if (marked.length === 0) return { refused: new MoneyError(CALL_REFUSALS.noLongerCancelled) };
     const memberMoney = fromMembership || withMemberPart ? await settleCancelledMemberIn(tx, marked[0], at, input.reason) : null;
     await releaseBookingOfCall(tx, call.id, by, input.reason, memberMoney);
     return { outcome, memberMoney, own, at };

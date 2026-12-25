@@ -1,36 +1,84 @@
 /**
- * The sentences of one call's page before the call (who and when, the customer's confirm-and-pay
- * step, cancelling), kept in one place so that the website's page and the phone app say the same
+ * One call's page before the call (who and when, the customer's confirm-and-pay step, cancelling): the functions
+ * that pick and fill its sentences, kept in one place so that the website's page and the phone app say the same
  * (plans/45-phone-apps/08-the-calls-page.md).
+ *
+ * The sentences themselves are written in a words object, `CALL_WORDS` (src/lib/home/call-words.ts, the area
+ * "call"; plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2k). A function here is handed them in
+ * the reader's language (`CallSaid`; `callSaid` in ./call-said.ts reads them for a language). `ENGLISH_CALL` is
+ * the same in English: for a screen that is not moved yet, for emails, logs and checks.
+ *
+ * What a call paid with member time says is still built here in English, and moves with part 4 of that plan; what
+ * only a host reads about a member's call, with part 3.
  *
  * A sentence that stresses some words, or names an exact moment, is given in parts: the website
  * writes a moment in the browser's time zone, the phone in its own.
  */
-import type { Part } from "@/lib/booking/book-words";
-import { END_NOW_RULE } from "@/lib/booking/rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
+import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { cardSaid, SMALL_WORDS } from "@/lib/home/small-words";
 
-/** The host's cancelling rule for this call, as the customer reads it before paying. */
-export function cancelRuleSentence(freeCancelMinutes: number, bookedPrice: string): string {
-  if (freeCancelMinutes === 0) return "You can cancel for free at any time before the call starts.";
-  const hours = freeCancelMinutes / 60;
-  const when = hours === 1 ? "1 hour" : `${hours} hours`;
-  return `You can cancel for free until ${when} before the call starts. After that, cancelling costs the full ${bookedPrice}, unless the host chooses to refund you.`;
+export { CALL_WORDS };
+
+/** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
+type Part = SentencePart;
+
+/**
+ * The words these functions say, in one reader's language: the call page's own, the small words (a card's name),
+ * and what "End call now" costs, which is a sentence of the card terms a person agreed to (the area "card-terms").
+ */
+export type CallSaid = { call: CallWords; small: typeof SMALL_WORDS; endNow: string; language: Language };
+
+/** The same in English. */
+export const ENGLISH_CALL: CallSaid = { call: CALL_WORDS, small: SMALL_WORDS, endNow: CARD_TERMS_WORDS.endNow, language: ENGLISH };
+
+/** "Call with Maya": the page's title. */
+export function callTitle(words: Pick<CallWords, "title">, otherName: string, language: Language): string {
+  return say(words.title, { name: otherName }, language);
+}
+
+/** "$40.00 is held on your card. You are charged after the call.": for the customer, once the hold is in place and until the booked start. */
+export function heldSaid(said: CallSaid, bookedPrice: string): string {
+  return say(said.call.held, { price: bookedPrice }, said.language);
+}
+
+/** "In your Google Calendar.", in the place of "Add to calendar": which connected calendar holds the call. */
+export function inCalendarSaid(words: Pick<CallWords, "inGoogleCalendar" | "inOutlookCalendar" | "inAppleCalendar">, which: "google" | "microsoft" | "apple"): string {
+  return which === "google" ? words.inGoogleCalendar : which === "microsoft" ? words.inOutlookCalendar : words.inAppleCalendar;
+}
+
+// plans/171, part 2: this screen is moved by a later piece.
+/** "(you are the host)", beside the title of a call's results. */
+export const youAreWords = (role: "host" | "customer") => `(you are the ${role})`;
+
+// plans/171, part 3: a host's screen, moved later.
+/** The heading of a host's own note about a customer. */
+export const aboutTitle = (customerName: string) => `My notes with ${customerName}`;
+
+/** The host's cancelling rule for this call, as the customer reads it before the card is held. */
+export function cancelRuleSentence(said: CallSaid, freeCancelMinutes: number, bookedPrice: string): string {
+  if (freeCancelMinutes === 0) return said.call.cancelFreeAlways;
+  return say(said.call.cancelFreeUntil, { hours: freeCancelMinutes / 60, price: bookedPrice }, said.language);
 }
 
 /** What follows the booked times in the line under the title: how the call is paid for. */
-export function paidHowWords(input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
-  if (input.kind === null) return "Free call";
+export function paidHowWords(said: CallSaid, input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
+  if (input.kind === null) return said.call.noPayment;
+  // plans/171, part 4: member time, moved later.
   if (input.memberMinutes) return `${input.memberMinutes} min member time + up to ${input.upTo}`;
   // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
-  if (input.perMinute) return `${input.pricePer15} per 15 minutes (${input.perMinute} a minute), for the time you are both in the call`;
-  return input.kind === "member_call" ? `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}` : `up to ${input.upTo}`;
+  if (input.perMinute) return say(said.call.perMinute, { per15: input.pricePer15 ?? "", perMinute: input.perMinute }, said.language);
+  // plans/171, part 4: member time, moved later.
+  if (input.kind === "member_call") return `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}`;
+  return say(said.call.upTo, { upTo: input.upTo ?? "" }, said.language);
 }
 
 /** The points of the confirm-and-pay step: what it costs, that it is only held, what is paid for, and the cancelling rule. */
-export function payPoints(input: {
+export function payPoints(said: CallSaid, input: {
   pricePer15: string;
   bookedPrice: string;
   cancelRule: string;
@@ -44,16 +92,22 @@ export function payPoints(input: {
   memberMinutes?: number | null;
 }): Part[][] {
   const { bookedPrice } = input;
+  const { call, language } = said;
   return [
-    ...(input.payBy ? [["Confirm your card by ", { time: input.payBy.toISOString() }, ". After that this call is cancelled at no cost to you."] as Part[]] : []),
-    [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, input.memberMinutes ? ` by card. ${input.memberMinutes} minutes of it are from your member time.` : " in total."],
-    [`${bookedPrice} is held on your card now. Nothing is charged until after the call, and you are never charged more than that.`],
-    ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
-    ["If the host is late, leaves early or does not show up, you do not pay for that time."],
-    ...(input.wholeBookingSaid ? [[END_NOW_RULE] as Part[]] : []),
+    ...(input.payBy ? [sentenceParts(call.payBy, {}, { when: input.payBy.toISOString() }, language)] : []),
+    input.memberMinutes
+      ? // plans/171, part 4: member time, moved later.
+        [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, ` by card. ${input.memberMinutes} minutes of it are from your member time.`]
+      : sentenceParts(call.costs, { per15: input.pricePer15, price: bookedPrice }, {}, language),
+    [say(call.heldNow, { price: bookedPrice }, language)],
+    sentenceParts(call.payFor, {}, {}, language),
+    [call.hostLate],
+    // What "End call now" costs: the sentence of the card terms the customer agreed to when they asked for the call.
+    ...(input.wholeBookingSaid ? [[said.endNow] as Part[]] : []),
     [input.cancelRule],
+    // plans/171, part 4: member time, moved later.
     ...(input.memberMinutes ? [[`A late cancellation also uses your ${input.memberMinutes} minutes of member time.`] as Part[]] : []),
-    ...(input.cardKept ? [[CARD_KEPT_RULE] as Part[]] : []),
+    ...(input.cardKept ? [[call.cardKept] as Part[]] : []),
   ];
 }
 
@@ -61,19 +115,16 @@ export function payPoints(input: {
  * The step at which a customer pays what he owes for a call now that was paid for afterwards and whose card payment
  * did not go through (plans/85-call-now-pay-after.md, decision 8). `amount`: what he owes, "$16.00".
  */
-export function owedPoints(input: { amount: string; pricePer15: string; hostName: string }): Part[][] {
-  return [
-    ["Your card payment for this call did not go through. You owe ", { bold: input.amount }, `: the time you and ${input.hostName} were both in the part of the call that is not paid, at ${input.pricePer15} per 15 minutes.`],
-    ["Until it is paid you cannot ask for or book a new call. Calls you have already booked stay as they are."],
-    ["You can pay with the same card again, or with another one. As soon as the payment has gone through, you can ask for and book calls again."],
-  ];
+export function owedPoints(said: CallSaid, input: { amount: string; pricePer15: string; hostName: string }): Part[][] {
+  const { call, language } = said;
+  return [sentenceParts(call.owedWhat, { amount: input.amount, host: input.hostName, per15: input.pricePer15 }, {}, language), [call.owedUntil], [call.owedHow]];
 }
 
 /**
  * Said at the confirm-and-pay step, where the customer types a card by hand: what the box they ticked when they
  * asked for the call says of the card saved there, said again of the card entered here.
  */
-export const CARD_KEPT_RULE = "The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over.";
+export const CARD_KEPT_RULE = CALL_WORDS.cardKept;
 
 /** The names of the card brands as Stripe gives them, as a person knows them. Any other brand is simply a "Card". */
 const CARD_BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" };
@@ -91,25 +142,27 @@ export function cardName(words: typeof SMALL_WORDS, brand: string, last4: string
  * the bank (plans/65-approve-with-the-saved-card.md): which card, the one button, the way to the card form, and
  * what is said when the approval does not go through. One copy for the website and the phone app.
  */
-export function approveWords(card: { brand: string; last4: string }): { words: string; button: string; otherCard: string; notApproved: string; givenUp: string } {
+export function approveWords(said: CallSaid, card: { brand: string; last4: string }): { words: string; button: string; otherCard: string; notApproved: string; givenUp: string } {
+  const { call } = said;
   return {
-    // plans/171, part 2: this screen is moved by a later piece.
-    words: CALL_WORDS.approveWhat(cardName(SMALL_WORDS, card.brand, card.last4, ENGLISH)),
-    button: CALL_WORDS.approveButton,
-    otherCard: CALL_WORDS.approveOtherCard,
-    notApproved: CALL_WORDS.approveNotApproved,
-    givenUp: CALL_WORDS.approveGivenUp,
+    words: say(call.approveWhat, { card: cardName(said.small, card.brand, card.last4, said.language) }, said.language),
+    button: call.approveButton,
+    otherCard: call.approveOtherCard,
+    notApproved: call.approveNotApproved,
+    givenUp: call.approveGivenUp,
   };
 }
 
 /** What cancelling right now would mean, said above the button. */
-export function cancelWords(input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean; /** A call with member time and the rest by card (plans/169, rule 8): the member's minutes. */ memberMinutes?: number | null }): string {
+export function cancelWords(said: CallSaid, input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean; /** A call with member time and the rest by card (plans/169, rule 8): the member's minutes. */ memberMinutes?: number | null }): string {
+  // plans/171, part 4: member time, moved later.
   // Both parts follow the one rule: in time both come back, late both are used.
   if (!input.member && input.memberMinutes) {
     return input.outcome === "free"
       ? "Cancelling now is free. Nothing is charged, and the member time booked for this call is given back."
       : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged, and the ${input.memberMinutes} minutes of member time booked for this call are used. The host may choose to refund you.`;
   }
+  // plans/171, part 4: member time, moved later.
   if (input.member) {
     // A month whose payment is disputed at the bank is frozen: nothing of it moves, whoever cancels and whenever.
     // What becomes of the time once the month is no longer frozen is said too, with the amount: that is what is agreed to.
@@ -122,7 +175,7 @@ export function cancelWords(input: { member: boolean; outcome: "free" | "late_ch
       ? "Cancelling now is free. The membership time booked for this call is given back."
       : `Cancelling now is past the free period: all the membership time booked for this call (${input.bookedPrice}) is used. The host may choose to give time back.`;
   }
-  return input.outcome === "free" ? "Cancelling now is free. Nothing is charged." : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged. The host may choose to refund you.`;
+  return input.outcome === "free" ? said.call.cancelFree : say(said.call.cancelLate, { price: input.bookedPrice ?? "" }, said.language);
 }
 
 /**
@@ -141,6 +194,7 @@ export function dayWords(moment: Date, timeZone: string, language: Language): st
  * because time he booked with this money and then cancelled himself in time is his again as plain time.
  * `monthEnds` is null when he can no longer book from that month: the money then goes to his card at once.
  */
+// plans/171, part 3: a host's screen, moved later.
 export function hostCancelMemberWords(input: { name: string | null; amount: string; monthEnds: string | null }): string {
   const who = input.name ?? "the member";
   if (input.monthEnds === null) return `${input.amount} goes back to ${who}'s card, and you are not paid for it.`;
@@ -148,9 +202,10 @@ export function hostCancelMemberWords(input: { name: string | null; amount: stri
 }
 
 /** What is said after a call was cancelled. */
-export function cancelledWords(input: { member: boolean; outcome: "free" | "late_charge"; memberMoney?: "free" | "card" | "used" | "kept" | null; holdLetGo?: boolean }): string {
-  const cancelled = input.outcome === "late_charge" ? "The call was cancelled after the free period" : "The call was cancelled";
+export function cancelledWords(said: CallSaid, input: { member: boolean; outcome: "free" | "late_charge"; memberMoney?: "free" | "card" | "used" | "kept" | null; holdLetGo?: boolean }): string {
+  // plans/171, part 4: member time, moved later.
   if (input.member) {
+    const cancelled = input.outcome === "late_charge" ? "The call was cancelled after the free period" : "The call was cancelled";
     // What really became of the membership time, as the step that cancelled the call settled it.
     if (input.memberMoney === "kept") return `${cancelled}. ${MEMBER_TIME_KEPT}`;
     if (input.memberMoney === "used") return `${cancelled}, so all the membership time booked for it is used.`;
@@ -158,111 +213,16 @@ export function cancelledWords(input: { member: boolean; outcome: "free" | "late
     if (input.memberMoney === "card") return `${cancelled}. What was set aside for it from the membership will be paid back to the card.`;
     return `${cancelled}.`;
   }
-  if (input.outcome === "late_charge") return `${cancelled}, so the booked price is charged.`;
+  if (input.outcome === "late_charge") return said.call.wasCancelledLate;
   // A hold on the card is let go right away, but the bank decides when that shows: it is not said to be gone already.
-  return input.holdLetGo ? `${cancelled}. Nothing is charged, and the hold on the card is being let go.` : `${cancelled}. Nothing is charged.`;
+  return input.holdLetGo ? said.call.wasCancelledHold : said.call.wasCancelled;
 }
 
+// plans/171, part 4: member time, moved later.
 /** Said of a member's call whose month is frozen. */
 const MEMBER_TIME_KEPT = "This month's membership payment is frozen because of a dispute at the bank, so the time set aside for this call stays where it is while that lasts.";
 
-export const CALL_WORDS = {
-  title: (otherName: string) => `Call with ${otherName}`,
-  role: (role: "host" | "customer") => `(you are the ${role})`,
-  cancelled: "This call was cancelled.",
-  ended: "This call has ended.",
-  details: "See the details",
-  /** The customer, more than 2 days before the start. The moment stands between the two. */
-  // Nothing is paid before a call: its price is held on the card and charged after it. So the words of the step
-  // before a call speak of confirming the card and of a hold, never of paying.
-  tooEarlyBefore: "You can confirm your card for this call from ",
-  tooEarlyAfter: ".",
-  tooEarlySmall: "That is 2 days before it starts.",
-  hostWaits: (customerName: string) => `Waiting for ${customerName} to confirm their card.`,
-  hostWaitsSmall: (bookedPrice: string) => `The call can only start once ${bookedPrice} is held on their card.`,
-  updatesByItself: " This page updates by itself.",
-  /** For the customer, once the hold is in place and until the booked start (plans/63-three-small-decisions.md). */
-  held: (bookedPrice: string) => `${bookedPrice} is held on your card. You are charged after the call.`,
-  blocked: "This call cannot go ahead because its payment is no longer in place.",
-  /** For the phone app, in place of the step to pay or the way into the room, when the call's two people may no longer act (an account closed or paused, or a block between them). It says no more than that. */
-  cannotGoAhead: "This call can no longer go ahead.",
-  /** A call now that is paid for afterwards, in place of "Booked: … to …": it has no booked end. The moment stands after it. */
-  callNowAt: "Call now: ",
-  /** The same, as a label over the moment (the phone app's call page). */
-  callNowLabel: "Call now",
-  /** The customer's step to pay what he owes for such a call (decision 8), and what both read about it. */
-  owedTitle: (amount: string) => `You owe ${amount} for this call`,
-  owedButton: (amount: string) => `Pay ${amount}`,
-  owedBusy: "Paying…",
-  owedNotPaid: "Your card could not be charged. Please try another card.",
-  /** He closed the card form of what he owes. (Not "nothing is held": an earlier part of the call may well be.) */
-  owedGivenUp: "You closed the card form before the payment was made. The amount is still owed.",
-  owedNotConfirmed: "The payment could not be confirmed yet.",
-  owedPaid: (amount: string) => `You have paid the ${amount} you owed for this call. Thank you.`,
-  /** For the customer in the minutes after the call, while what he owes is still being worked out from the call's record. */
-  owedSoon: "Your card payment for this call did not go through. What you owe is worked out within a few minutes of the call's end; you can then pay it on this page. Until it is paid you cannot ask for or book a new call.",
-  owedForHost: (amount: string, customerName: string) => `${customerName}'s payment of ${amount} for this call did not go through. They cannot ask for or book a new call until they pay, and you are paid for it when they do. ${APP_NAME} does not pay it in their place.`,
-  payTitle: "Confirm my card",
-  /**
-   * For the customer, once the time to confirm the card is over and before the helper has cancelled the call. It
-   * does not say "is cancelled" outright: a card confirmed in the last seconds may not be written down yet.
-   */
-  payOver: "The time to confirm your card for this call has passed. If your card was not confirmed in time, the call is cancelled at no cost to you.",
-  payButton: (bookedPrice: string) => `Hold ${bookedPrice} and confirm the call`,
-  payBusy: "Placing the hold…",
-  payNotHeld: "Your card could not be held. Please try another card.",
-  payNotConfirmed: "The hold could not be confirmed yet.",
-  /** For the phone app, whose card form is a sheet that can be closed. */
-  payGivenUp: "You closed the card form before the hold was placed. Nothing is held.",
-  payCheckAgain: "Check again",
-  payNotStarted: "The card step could not be started. Please try again.",
-  /** No card form yet: the booking's saved card is tried first (plans/64). The website asks again by itself; in the app the button is pressed again. */
-  payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
-  /** In place of the card form, when the saved card only waits for the cardholder's approval at the bank (plans/65). */
-  approveWhat: (card: string) => `Your bank wants you to approve this hold yourself. Your saved card: ${card}.`,
-  approveButton: "Approve with my bank",
-  approveOtherCard: "Use a different card",
-  approveNotApproved: "Your bank did not approve the hold. Please try again, or use a different card.",
-  /** For the phone app, where the bank's approval can be closed. */
-  approveGivenUp: "You closed your bank's approval before the hold was placed. Nothing is held.",
-  /** (These two are also said at the step where a customer pays what he owes after a call now: they name neither a hold nor a payment.) */
-  payNotChecked: "Could not check your card. Please try again.",
-  payOnlyCustomer: "Only the customer can pay for this call.",
-  payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",
-  notFound: "Call not found.",
-  cancelButton: "Cancel this call",
-  /** The phone app asks once more before it cancels, with the outcome's own sentence. */
-  cancelYes: "Cancel the call",
-  cancelNo: "Keep it",
-  /** The phone app's Calls place. */
-  comingTitle: "Coming calls",
-  noComing: "You have no call coming up.",
-  pastTitle: "Past calls",
-  noPast: "No past calls yet.",
-  noMore: "No more calls.",
-  statusCancelled: "Cancelled",
-  /** One word for a call that is over, as the call's row and the calendar say it (plans/61-walk-findings.md). */
-  statusEnded: "Finished",
-  aboutTitle: (customerName: string) => `My notes with ${customerName}`,
-  /**
-   * "Add to calendar" on a booked call's page, and its three choices
-   * (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a). No sentence stands beside them.
-   */
-  addToCalendar: "Add to calendar",
-  calendarGoogle: "Google Calendar",
-  calendarOutlook: "Outlook",
-  calendarFile: "Apple Calendar or another (file)",
-  /** For the phone app, when the phone opened neither its browser sheet nor its browser. */
-  calendarNotOpened: "The calendar could not be opened on this phone. Please try again.",
-  /**
-   * In place of the button, for a person with a connected calendar whose entry of this call was written there
-   * (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
-   */
-  inGoogleCalendar: "In your Google Calendar.",
-  inOutlookCalendar: "In your Outlook calendar.",
-  inAppleCalendar: "In your Apple Calendar.",
-  /** What cancelling means changed between the page being shown and the button being pressed. */
-  cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",
-  /** The website's form was sent without saying what its page showed. */
-  cancelAskAgain: "Please read what cancelling means, and press the button again.",
-} as const;
+/** "$16.00"'s owed sentence for the host of a call now whose customer's payment did not go through. */
+export function owedForHostSaid(said: CallSaid, amount: string, customerName: string): string {
+  return say(said.call.owedForHost, { name: customerName, amount, app: APP_NAME }, said.language);
+}

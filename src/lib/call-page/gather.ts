@@ -27,7 +27,7 @@ import { owedPaymentOf } from "@/lib/payments/owing";
 import { ownHoldMustReach } from "@/lib/membership/part-call";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
 import { otherNameOf } from "./other-name";
-import { CALL_WORDS, dayWords } from "./words";
+import { dayWords } from "./words";
 
 /** The hold may land any second when the call is this close: the page then follows it by itself. */
 const FOLLOW_WITHIN_MS = 10 * 60_000;
@@ -105,11 +105,12 @@ export type CallPage = {
   payBy: Date | null;
   payOver: boolean;
   /**
-   * "$40.00 is held on your card. You are charged after the call.": for the customer of a call paid by card, from
-   * the moment the hold is in place until the booked start (plans/63-three-small-decisions.md). Null for the host,
-   * for a free call and for a member's call. Not after the start: time added during a call is held on its own.
+   * "$40.00 is held on your card. You are charged after the call." is said: to the customer of a call paid by card,
+   * from the moment the hold is in place until the booked start (plans/63-three-small-decisions.md). False for the
+   * host, for a free call and for a member's call. Not after the start: time added during a call is held on its own.
+   * Whoever shows the page says the sentence in the reader's language (`heldSaid` in ./words.ts).
    */
-  heldWords: string | null;
+  heldNow: boolean;
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no length, and its price is
    * shown by the minute ("$1.33"). Null for every other call.
@@ -135,11 +136,12 @@ export type CallPage = {
    */
   calendar: CalendarEntry | null;
   /**
-   * "In your Google Calendar." or "In your Outlook calendar.", in the button's place: for a person with a connected calendar that works, once the
-   * helper's round has written this call there (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
-   * Null otherwise.
+   * Which connected calendar holds this call, said in the button's place ("In your Google Calendar."): for a person
+   * with a connected calendar that works, once the helper's round has written this call there
+   * (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md). Null otherwise. Whoever shows the page
+   * says the sentence in the reader's language (`inCalendarSaid` in ./words.ts).
    */
-  inCalendar: string | null;
+  inCalendar: "google" | "microsoft" | "apple" | null;
 };
 
 // (It lives in a file of its own, which a check script can read too; the importers that knew it here still find it.)
@@ -232,7 +234,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   if (role === "host" && payment?.kind === "member_call" && payment.monthId !== null && payment.status === "held" && !memberFrozen) {
     const until = await bookableUntil(payment.monthId, now);
     const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
-    // plans/171, part 2: this screen is moved by a later piece.
+    // plans/171, part 3: a host's screen, moved later.
     hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null }), ENGLISH) : null };
   }
   const calendar = await calendarOnPage(await calendarEntryOf(call, role, otherName, now), call.id, userId);
@@ -263,7 +265,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     owedSoon,
     settling,
     calendar: calendar.button,
-    inCalendar: calendar.inCalendar === "google" ? CALL_WORDS.inGoogleCalendar : calendar.inCalendar === "microsoft" ? CALL_WORDS.inOutlookCalendar : calendar.inCalendar === "apple" ? CALL_WORDS.inAppleCalendar : null,
-    heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
+    inCalendar: calendar.inCalendar ?? null,
+    heldNow: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt,
   };
 }

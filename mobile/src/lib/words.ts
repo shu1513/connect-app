@@ -29,6 +29,8 @@ import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { CARDS_WORDS } from "../../../src/lib/home/cards-words";
 import { REQUEST_PAGE_WORDS } from "../../../src/lib/home/request-words";
 import { HOME_CALENDAR_WORDS } from "../../../src/lib/home/home-calendar-words";
+import { CALL_WORDS } from "../../../src/lib/home/call-words";
+import { WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -66,6 +68,10 @@ export const APP_AREAS = {
   request: REQUEST_PAGE_WORDS,
   /** "My calendar" on the home screen: its arrows, blocks, key, list view and box (piece 2d): the same. */
   "home-calendar": HOME_CALENDAR_WORDS,
+  /** One call's screen before the call, and the Calls place (piece 2k): the same. What the server refuses a step with is the server's to say (the area "call-refusals"), and is not carried here. */
+  call: CALL_WORDS,
+  /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k): the same. */
+  "we-talked": WE_TALKED_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

@@ -11,8 +11,8 @@ import { LocalTime } from "@/components/local-time";
 type Part = string | { bold: string } | { time: string };
 
 /**
- * The words are handed in by the page: this file runs in the browser, and the sentences are kept in one place
- * for the website and the phone app (src/lib/call-page/words.ts).
+ * The words are handed in by the page, in the reader's language: this file runs in the browser, and the sentences
+ * are kept in one place for the website and the phone app (src/lib/home/call-words.ts, src/lib/call-page/words.ts).
  */
 type Props = {
   callId: string;
@@ -25,6 +25,9 @@ type Props = {
   notHeld: string;
   notConfirmed: string;
   notStarted: string;
+  /** While the card form is asked for, and when the server cannot be reached. */
+  loading: string;
+  unreachable: string;
 };
 
 /** Whatever the browser thinks happened, the server asks Stripe for the truth. True when the money is held. */
@@ -71,13 +74,13 @@ export function PayPanel(props: Props) {
           if (cancelled) return;
         }
       } catch {
-        if (!cancelled) setError("Could not reach the server. Check your internet connection and reload the page.");
+        if (!cancelled) setError(props.unreachable);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [props.callId, props.notStarted, router]);
+  }, [props.callId, props.notStarted, props.unreachable, router]);
 
   /**
    * An approval did not go through. The server is asked anew what it offers: a card its bank refused outright is
@@ -126,7 +129,7 @@ export function PayPanel(props: Props) {
           </Elements>
         </div>
       ) : (
-        !error && <p className="mt-4 text-sm opacity-70">{waiting ?? "Loading the secure card form…"}</p>
+        !error && <p className="mt-4 text-sm opacity-70">{waiting ?? props.loading}</p>
       )}
     </section>
   );
