@@ -3,12 +3,15 @@
  * stored. Who may keep a note about whom, and saving one, is in contacts.ts.
  */
 
+import { plainDaySaid } from "../home/day-names";
+import { ENGLISH, type Language } from "../home/languages";
+
 /** About two pages: one note is kept per customer and grows from call to call (plans/32). */
 export const NOTE_MAX = 5000;
 
 // How a note's text is tidied, and the notes page (its words, its date line): in a file the phone apps read too
 // (plans/139, part 3), so the website and the apps can never say or save it differently.
-export { NOTE_PAGE_WORDS, noteDayLine, noteToSave, tidyNote, withDayLine } from "../home/note-page";
+export { dayOfNoteLine, NOTE_PAGE_WORDS, noteDayLine, noteShown, noteToSave, tidyNote, withDayLine } from "../home/note-page";
 
 /**
  * A dated note (plans/69-home-page-in-order.md, choice L): a short line with a day on it, shown on the host's
@@ -47,7 +50,10 @@ export function earliestToday(now: Date): string {
   return new Date(now.getTime() - 12 * 60 * 60_000).toISOString().slice(0, 10);
 }
 
-/** A plain day in words, "Sat, Dec 12, 2026": the same on the server and in every browser, whatever its time zone. */
-export function dayWords(day: string): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+/**
+ * A plain day in words, "Sat, Dec 12, 2026": the same on the server and in every browser, whatever its time zone.
+ * By the one writer of plain days (plans/171, part 3, piece 3a): in the reader's language where one is handed in.
+ */
+export function dayWords(day: string, language: Language = ENGLISH): string {
+  return plainDaySaid(day, "weekdayShortYear", language);
 }

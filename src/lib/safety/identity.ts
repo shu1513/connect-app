@@ -16,6 +16,7 @@ import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { stripe } from "@/lib/payments/stripe";
+import { Refusal } from "@/lib/home/refusal";
 import { recordAdminAction } from "./audit";
 import { claimIn, letGoIfUnshownIn, lookAgainAtRefused, tellHolderIn } from "./id-claims";
 import { idMark, idMarkKeyConfigured, markSettings } from "./id-mark";
@@ -41,7 +42,15 @@ export function identityResults(): Stripe {
   return resultsClient;
 }
 
-export class IdentityError extends Error {}
+/**
+ * The ID check cannot be started or go on, for a reason the person can read.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class IdentityError<T extends string = string> extends Refusal<T> {}
 
 export { hostIdStand, IDENTITY_TRIES };
 export type { HostIdStand };

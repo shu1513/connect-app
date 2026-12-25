@@ -67,6 +67,9 @@ import { ENDED_WORDS } from "@/lib/home/ended-words";
 import { END_NOW_TERMS_WORDS } from "@/lib/home/end-now-terms-words";
 import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
 import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
+import { TIME_WORDS } from "@/lib/home/time-words";
+import { LIST_WORDS } from "@/lib/home/list-words";
+import { PERSON_WORDS } from "@/lib/home/person-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -171,6 +174,12 @@ export const AREAS = {
   "after-call": AFTER_CALL_WORDS,
   /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
   "ended-refusals": ENDED_REFUSALS,
+  /** Hours and stretches of time inside a host's sentences: "midnight", "2 more hours and 30 minutes", "8 weeks" (piece 3a). The names of days, hours and months are the device's and are not here. The phone apps say it too. */
+  time: TIME_WORDS,
+  /** Several names said in a row: "Sam and Priya", "Sam, Priya and Leo" (piece 3a). The phone apps say it too. */
+  lists: LIST_WORDS,
+  /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
+  person: PERSON_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

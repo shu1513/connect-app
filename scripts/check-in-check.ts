@@ -39,7 +39,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
-import { CHECK_IN_WORDS, checkInDay, checkInToday, namesInWords, REMINDER } from "../src/lib/home/check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInToday, REMINDER } from "../src/lib/home/check-in";
+import { LIST_WORDS, listSaid } from "../src/lib/home/list-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -415,7 +416,7 @@ async function main() {
     const rowWords = async (id: string) => (await textOf(`[data-check-in-due="${id}"]`)).replace(/\s+/g, " ").trim();
     await open(1280, "/", `[data-check-in-due="${sharedId}"]`);
     check("with her words and two people, the row says her words, then the names, then Done", (await rowWords(sharedId)) === `${recipe} ${priya.name}, ${sam.name} ${CHECK_IN_WORDS.done}`, await rowWords(sharedId));
-    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${CHECK_IN_WORDS.dueLead} ${namesInWords([priya.name, sam.name])} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
+    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${CHECK_IN_WORDS.dueLead} ${listSaid(LIST_WORDS, [priya.name, sam.name], "en")} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
     check("with her words and nobody, it says her words, and there is nothing to open", (await rowWords(aloneId)) === `${paper} ${CHECK_IN_WORDS.done}` && (await count(`[data-check-in-due="${aloneId}"] a`)) === 0, await rowWords(aloneId));
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);

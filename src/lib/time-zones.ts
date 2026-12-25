@@ -58,7 +58,7 @@ export function zoneAtSignUp(saved: string | null, sent: string): string | null 
 }
 
 // The short list itself is in `src/lib/home/zone-list.ts`, where the phone apps can read it too.
-export { ZONE_GROUPS, ZONE_WORDS, zoneCity, zoneChoices, zoneGroups, zoneList, zoneName, type ZoneChoice } from "./home/zone-list";
+export { ZONE_GROUPS, ZONE_WORDS, zoneCity, zoneChoices, zoneGroups, zoneList, zoneName, zoneSaid, type ZoneChoice } from "./home/zone-list";
 
 /**
  * Does this machine know the clocks of 2026? (plans/96-short-time-zone-list.md, second part.)

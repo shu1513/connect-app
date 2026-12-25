@@ -39,3 +39,12 @@ export class Refusal<T extends string = string> extends Error {
 export function isRefusal(error: unknown, sentence: string): boolean {
   return error instanceof Refusal && error.sentence === sentence;
 }
+
+/**
+ * Whether what was caught is one of these refusals: for a place that treats a few refusals alike (the ones an
+ * app is told as they are, while every other becomes one plain sentence). By their sentences, never by their
+ * English text (plans/171, part 3, rule 2).
+ */
+export function isRefusalOf(error: unknown, sentences: readonly string[]): boolean {
+  return error instanceof Refusal && sentences.includes(error.sentence);
+}

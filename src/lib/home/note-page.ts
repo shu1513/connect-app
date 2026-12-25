@@ -5,6 +5,8 @@
  * It lies in this folder because the phone app's bundler reads only this one, app-door and connection: it must
  * import nothing from outside them. The website reads it through src/lib/people/note-rules.ts.
  */
+import { monthSaid, plainDaySaid } from "./day-names";
+import { ENGLISH, type Language } from "./languages";
 
 /**
  * A note as it is stored. Plain text: no control or invisible characters; line breaks are kept;
@@ -52,9 +54,48 @@ export const NOTE_PAGE_WORDS = {
   leave: "Your note is not saved yet. Leave this page?",
 } as const;
 
-/** A call's day as the date line of a note says it, "Dec 10, 2026": written the American way, in the time zone of whoever writes (rule 7). */
+/**
+ * A call's day as the date line of a note says it, "Dec 10, 2026": written the American way, in the time zone of whoever writes (rule 7).
+ *
+ * This line is written INTO the note, stored with it, and compared with it later (`noteToSave`, `withDayLine`). So
+ * it is the American way in every language, for good (plans/171, part 3, rule 6; piece 3a): were it written in the
+ * host's language, a note saved in German and opened in English would get a second line for the same call. Where
+ * a note is only SHOWN, `noteShown` below writes the line the reader's way.
+ */
 export function noteDayLine(callAt: Date): string {
   return callAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+const DAY_LINE = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/;
+
+/** The plain day a stored date line names: "Dec 10, 2026" is "2026-12-10". Null for every other line, and for a day that is none ("Feb 30, 2026"). */
+export function dayOfNoteLine(line: string): string | null {
+  const found = DAY_LINE.exec(line);
+  if (!found) return null;
+  const month = Array.from({ length: 12 }, (_, at) => monthSaid(at + 1, "short", ENGLISH)).indexOf(found[1]) + 1;
+  if (month === 0) return null;
+  const day = `${found[3]}-${String(month).padStart(2, "0")}-${found[2].padStart(2, "0")}`;
+  const read = new Date(`${day}T12:00:00Z`);
+  return !Number.isNaN(read.getTime()) && read.toISOString().slice(0, 10) === day ? day : null;
+}
+
+/**
+ * A stored note as it is SHOWN where it cannot be changed (the latest note over a call, a folded note in a list):
+ * each line that is a date line as `noteDayLine` writes it is written the reader's way ("10. Dez. 2026"), and
+ * every other line stays the letters she typed. English is the stored text itself, to the letter.
+ *
+ * Never for the page she writes in: what stands in that box is what is saved, and the stored line must stay as it
+ * is. Nothing that is stored or compared goes through here.
+ */
+export function noteShown(text: string, language: Language, own?: string | null): string {
+  if (language === ENGLISH) return text;
+  return text
+    .split("\n")
+    .map((line) => {
+      const day = dayOfNoteLine(line);
+      return (day && plainDaySaid(day, "shortYear", language, own)) || line;
+    })
+    .join("\n");
 }
 
 /**

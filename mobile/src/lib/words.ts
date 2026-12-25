@@ -33,6 +33,9 @@ import { CALL_WORDS } from "../../../src/lib/home/call-words";
 import { WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 import { ROOM_WORDS } from "../../../src/lib/home/room-words";
 import { ENDED_WORDS } from "../../../src/lib/home/ended-words";
+import { TIME_WORDS } from "../../../src/lib/home/time-words";
+import { LIST_WORDS } from "../../../src/lib/home/list-words";
+import { PERSON_WORDS } from "../../../src/lib/home/person-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -78,6 +81,12 @@ export const APP_AREAS = {
   room: ROOM_WORDS,
   /** "End call now" and the screen after it (piece 2n): the same. The question before the press and what a step is refused with are the server's to say (the areas "end-now-terms" and "ended-refusals"), and are not carried here. */
   ended: ENDED_WORDS,
+  /** Hours and stretches of time inside a host's sentences: "midnight", "2 more hours and 30 minutes" (part 3, piece 3a): the same. */
+  time: TIME_WORDS,
+  /** Several names said in a row: "Sam, Priya and Leo" (piece 3a): the same. */
+  lists: LIST_WORDS,
+  /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
+  person: PERSON_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

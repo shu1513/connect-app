@@ -21,9 +21,17 @@ import { sql } from "drizzle-orm";
 import { lessTimeProblem, NO_MORE_OFFER, timeWords } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
+import { Refusal } from "@/lib/home/refusal";
 
-/** A problem the host can fix. Its message is safe to show them. */
-export class CalendarError extends Error {}
+/**
+ * A problem the host can fix. Its message is safe to show them.
+ *
+ * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
+ * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ */
+export class CalendarError<T extends string = string> extends Refusal<T> {}
 
 const includes = (choices: readonly number[], value: number) => choices.includes(value);
 

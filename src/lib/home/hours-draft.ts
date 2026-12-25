@@ -9,6 +9,8 @@
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
 import { weekdayOf } from "./calendar";
+import { plainDaySaid, weekdaySaid } from "./day-names";
+import { ENGLISH, type Language } from "./languages";
 
 /** Hours inside one day, in minutes from midnight. An end of 1440 is midnight at the end of the day. */
 export type Block = { startMinute: number; endMinute: number; membersOnly: boolean };
@@ -39,14 +41,16 @@ export const HOURS_GRID = {
   opensAtHour: 8,
 } as const;
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-
 /** The day of the week of a calendar day as her hours count it: 1 Monday to 7 Sunday. */
 export const weekdayOfDay = (day: string): number => ((weekdayOf(day) + 6) % 7) + 1;
-/** 3 → "Wednesday". */
-export const weekdayName = (weekday: number): string => DAY_NAMES[weekday - 1] ?? "?";
-/** "2026-12-21" → "Monday, December 21". */
-export const dayLong = (day: string): string => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${day}T12:00:00Z`));
+/**
+ * 3 → "Wednesday". The name comes from the one list of day names (./day-names.ts; plans/171, part 3, piece 3a):
+ * in English as it was always written here, and in the reader's language for a screen that hands one in. Until
+ * its piece moves a screen, the screen hands none and reads English.
+ */
+export const weekdayName = (weekday: number, language: Language = ENGLISH): string => weekdaySaid(weekday, "long", language) || "?";
+/** "2026-12-21" → "Monday, December 21". The same: the reader's language where a screen hands one in. */
+export const dayLong = (day: string, language: Language = ENGLISH): string => plainDaySaid(day, "weekdayLong", language);
 
 /** 1110 → "6:30 PM"; the end of a day, 1440 → "midnight". As every other time on Connect is written. */
 export function clockWords(minutes: number): string {

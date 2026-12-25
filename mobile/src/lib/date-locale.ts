@@ -11,18 +11,34 @@
  */
 import { dateLocaleOf, type Language } from "../../../src/lib/home/languages";
 
+/**
+ * The phone's own language, "es-MX": the first of its languages as its mark on every request writes them
+ * ("de-CH,de,en"). Null when the phone names none.
+ */
+export const ownTagOf = (phoneTags: string): string | null => phoneTags.split(",")[0] || null;
+
 /** The locale for `toLocaleString` and its like. Undefined is the phone's own way. */
 export function dateLocaleFor(language: Language, phoneTags: string): string | undefined {
-  // The phone's languages as its mark on every request writes them, "de-CH,de,en": the first is the phone's own.
-  return dateLocaleOf(language, phoneTags.split(",")[0] || null);
+  return dateLocaleOf(language, ownTagOf(phoneTags));
 }
 
 let now: string | undefined;
+let own: string | null = null;
 
 /** How a date is written right now. Undefined until language.ts has said the language, which is the phone's own way. */
 export const dateLocaleNow = (): string | undefined => now;
 
+/**
+ * The phone's own language right now, for the writers of hours, days and months that the website and the app
+ * share (`hourSaid`, `clockSaid`, `plainDaySaid` in src/lib/home: their `own`). They are told the language in
+ * effect too, so that the server and the phone write the same; with this, a Mexican phone that reads Spanish
+ * writes "2:00 p.m." where Spanish alone would write "14:00" (plans/171, part 3, piece 3a). Null until language.ts
+ * has said the language.
+ */
+export const ownTagNow = (): string | null => own;
+
 /** The language in effect is known, or has changed. */
 export function dateLocaleIs(language: Language, phoneTags: string): void {
   now = dateLocaleFor(language, phoneTags);
+  own = ownTagOf(phoneTags);
 }
