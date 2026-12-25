@@ -2,8 +2,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppExploreHost, AppFoundHost, AppHeading, AppSearch } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { cardLanguages } from "../../../src/lib/home/host-card-words";
+import { ask, unreachable } from "@/lib/api";
 import { ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { isSearch } from "@/lib/host-rules";
@@ -29,9 +29,19 @@ const ASK_FROM = 2;
  * hosts, and who is available now, are the server's. They are asked for each time the empty screen comes in front,
  * also when the app comes back from the background; they go at the first letter typed, and are asked for again when
  * the box is emptied.
+ *
+ * The screen's own words (its name, the box, the button) are said in the language in effect (plans/171, part 2,
+ * piece 2b); the server's sentences come in the same language.
  */
 export function Search({ onBack }: { onBack?: () => void }) {
+  // What a search found is the server's sentences in the language of that moment ("$25.00 per 15 minutes",
+  // "Showing the 20 best matches"). When the language changes the screen starts anew, so nothing of the old one stays.
+  return <SearchIn key={useLanguage()} onBack={onBack} />;
+}
+
+function SearchIn({ onBack }: { onBack?: () => void }) {
   const colors = useColors();
+  const said = useWords("search");
   const [typed, setTyped] = useState("");
   const [found, setFound] = useState<AppSearch | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -108,15 +118,15 @@ export function Search({ onBack }: { onBack?: () => void }) {
     if (mine !== newest.current) return;
     setBusy(false);
     if (answer.ok && isSearch(answer.data)) setFound(answer.data);
-    else setProblem(answer.ok ? UNREACHABLE : answer.message);
+    else setProblem(answer.ok ? unreachable() : answer.message);
   }
 
   return (
     <Page>
       {onBack ? <BackLink onBack={onBack} /> : null}
-      <Title>Find a host</Title>
-      <Field label="Name, @handle, or Instagram, TikTok or YouTube name" value={typed} onChangeText={onType} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search(typed, true)} />
-      <Button label="Search" busy={busy} disabled={!typed.trim()} onPress={() => void search(typed, true)} />
+      <Title>{said.title}</Title>
+      <Field label={said.appLabel} value={typed} onChangeText={onType} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search(typed, true)} />
+      <Button label={said.button} busy={busy} disabled={!typed.trim()} onPress={() => void search(typed, true)} />
       {problem ? <Notice>{problem}</Notice> : null}
       {found?.hint ? <Words soft>{found.hint}</Words> : null}
       {found && found.hosts.length > 0 ? (
@@ -186,6 +196,7 @@ function Card({ host }: { host: AppFoundHost }) {
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
+  const card = useWords("host-card");
   const language = useLanguage();
   return (
     <Pressable
@@ -206,7 +217,7 @@ function Card({ host }: { host: AppFoundHost }) {
         {host.rating ? `${ratingWords(small, host.rating, "", language)} · ` : ""}
         {host.price}
       </Text>
-      {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
+      {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>{cardLanguages(card, host.languages, language)}</Text> : null}
       {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")}</Text> : null}
       {host.about ? (
         <Text style={[styles.small, { color: colors.soft }]} numberOfLines={4}>

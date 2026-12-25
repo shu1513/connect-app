@@ -5,8 +5,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
 import { nextCallWords } from "@/lib/next-call-words";
 import { WriteTo } from "@/messages/write-to";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../../src/lib/home/say";
 import { chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
@@ -165,7 +164,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
     } else {
       // Not reached: said beside what is on the screen; and "not found", if that was shown, gives way to it.
       setGone(false);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [handle, length, memberLength, askOpening]);
 

@@ -283,7 +283,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -912,6 +912,13 @@ async function main() {
           JSON.stringify(own),
         );
         check("then the time the host keeps for her: its moment, \"Book it\", and the host's page to book it on", own[1]?.id === keptOpen.id && own[1].kind === "kept" && own[1].name === hostB.displayName && own[1].before === "Keeping " && own[1].at === keptOpen.startsAt.toISOString() && own[1].after === " for you" && own[1].button === "Book it" && own[1].handle === hostB.handle, JSON.stringify(own[1] ?? null));
+        // The same time as a row of its own near the top (the founder, 24 December 2026): an app of today draws it there only.
+        const apart = top?.setAside ?? [];
+        check(
+          "and that time is sent as a row of its own too: the host's name, \" set aside \", its moment, \" just for you\", and the host's page to book it on; times she proposed are not among these",
+          apart.length === 1 && apart[0].id === keptOpen.id && apart[0].name === hostB.displayName && apart[0].before === " set aside " && apart[0].at === keptOpen.startsAt.toISOString() && apart[0].after === " just for you" && apart[0].handle === hostB.handle && keys(apart[0]) === "after,at,before,handle,id,name",
+          JSON.stringify(apart),
+        );
         // Rule A: the move is on its call, for the one who has to choose, whichever of the two that is.
         const rows = top?.upcoming?.calls ?? [];
         const asHost = rows.find((c) => c.id === hosted.id);
@@ -942,7 +949,7 @@ async function main() {
         await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id, fromHost.id]));
         await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptOpen.id));
         const gone = (await home(both.jar)).body;
-        check("once nothing waits for her choice, no row is sent, no call has such a line, and only the five soonest calls are rows", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && gone.upcoming?.calls.length === 5 && gone.upcoming.calls.every((c) => c.move === null), JSON.stringify(gone?.upcoming?.calls.map((c) => c.move)));
+        check("once nothing waits for her choice, no row is sent, no call has such a line, and only the five soonest calls are rows", gone?.ownRequests?.choices?.length === 0 && gone.setAside?.length === 0 && gone.toAnswer.choices?.length === 0 && gone.upcoming?.calls.length === 5 && gone.upcoming.calls.every((c) => c.move === null), JSON.stringify(gone?.upcoming?.calls.map((c) => c.move)));
         const madeHere = [hosted.id, bookedByHer.id, ...sooner.map((one) => one.id)];
         await db.delete(schema.bookings).where(inArray(schema.bookings.callId, madeHere));
         await db.delete(schema.calls).where(inArray(schema.calls.id, madeHere));

@@ -14,6 +14,7 @@ import { warm } from "./warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { ENGLISH } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { openLanguagesNow, viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { LanguageLink } from "./language-link";
@@ -89,7 +90,7 @@ async function SiteFooter() {
 }
 
 /** Whether the founder has opened a language (his list is read once for a page, whoever asks). A foot is never kept from being drawn by it. */
-async function anyLanguageOpen(): Promise<boolean> {
+export async function anyLanguageOpen(): Promise<boolean> {
   try {
     return (await openLanguagesNow()).length > 0;
   } catch {
@@ -105,7 +106,13 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   // the other person wrote something they have not been shown (plans/49). Counted per page view, like the rest of the bar.
   const unread = user ? await topBarCount(user.id) : 0;
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
+  // plans/171, part 2: the greeting is the home page's, moved by piece 2c.
   const greeting = !home ? "" : firstName ? `Hello, ${firstName}` : "Hello";
+  // The bar's own words in the reader's language (plans/171, part 2, piece 2b). "Sign in" is the sign-in page's
+  // word and "Find a host" the search page's name, so a link and the page it leads to say the same.
+  const language = await viewerLanguage();
+  const said = words(language, "frame");
+  const menu = unread > 0 ? say(said.menuUnread, { unread }, language) : said.menu;
   // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;
   return (
@@ -116,32 +123,33 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
         <Link href="/" className={warm.brand}>
           {APP_NAME}
         </Link>
-        {user && <MenuFold label={unread > 0 ? `Menu (${unread})` : "Menu"} className={warm.menu} />}
+        {user && <MenuFold label={menu} className={warm.menu} />}
         {!bare && (
-          <nav aria-label="Main" className={warm.nav}>
+          <nav aria-label={said.mainNav} className={warm.nav}>
             {user && (
               <Link href="/" className={warm.navLink}>
-                Home
+                {said.home}
               </Link>
             )}
             <Link href="/search" className={user ? warm.navLink : `${warm.navLink} ${warm.onlyWide}`}>
-              Find a host
+              {words(language, "search").title}
             </Link>
             {user ? (
               <>
                 <Link href="/following" className={warm.navLink}>
-                  Following
+                  {said.following}
                 </Link>
                 <Link href="/host" className={warm.navLink}>
-                  Hosting
+                  {said.hosting}
                 </Link>
                 <Link href="/messages" className={warm.navLink} data-messages-link data-unread={unread}>
-                  Messages{unread > 0 ? ` (${unread})` : ""}
+                  {unread > 0 ? say(said.messagesUnread, { unread }, language) : said.messages}
                 </Link>
                 <Link href="/account" className={warm.navLink}>
-                  My account
+                  {said.account}
                 </Link>
                 {admin && (
+                  // The founder's pages are English, and so is the way to them.
                   <Link href="/admin" className={warm.navLink}>
                     Admin
                   </Link>
@@ -150,10 +158,10 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
             ) : (
               <>
                 <Link href="/login" className={warm.navLink}>
-                  Sign in
+                  {words(language, "sign-in").signIn}
                 </Link>
                 <Link href="/signup" className={warm.signup}>
-                  Create an account
+                  {said.createAccount}
                 </Link>
               </>
             )}
@@ -161,7 +169,7 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
         )}
         {user && (
           <p className={warm.who}>
-            <SignOutButton />
+            <SignOutButton label={said.signOut} />
           </p>
         )}
         {user && slide ? (

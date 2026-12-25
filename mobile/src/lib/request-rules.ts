@@ -86,6 +86,30 @@ export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"
  * The rows of what waits for the person's own choice (plans/142), as the server sent them: only the whole ones, and
  * none from a server from before that plan. A time a host keeps is opened by her page's handle, so one without is left out.
  */
+/** One row of "… set aside … just for you": a time a host keeps for this person, and the way to its booking screen. */
+export type SetAsideRow = { id: string; handle: string; name: string; before: string; at: string; after: string };
+
+/**
+ * The times hosts set aside for this person, as the server sent them (the founder, 24 December 2026): the rows that
+ * are whole. Null for a server from before that day, which sends no such list: its kept times are then drawn among
+ * the person's requests, as before.
+ */
+export function setAsideOf(value: unknown): SetAsideRow[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.filter((one): one is SetAsideRow => isThing(one) && isText(one.id) && isText(one.handle) && isText(one.name) && typeof one.before === "string" && isMoment(one.at) && typeof one.after === "string");
+}
+
+/**
+ * The rows of what waits for the person's choice that stay among their requests: every one but a kept time that has
+ * a row of its own near the top (`apart`, the rows `setAsideOf` let through). A kept time that is not among those
+ * stays here, so no answer of the server's, however it is put together, leaves a time that can be booked without a row.
+ */
+export function choicesBesides(choices: AppWaitingChoice[], apart: SetAsideRow[] | null): AppWaitingChoice[] {
+  if (!apart?.length) return choices;
+  const drawn = new Set(apart.map((row) => row.id));
+  return choices.filter((choice) => !(choice.kind === "kept" && drawn.has(choice.id)));
+}
+
 export function choicesOf(value: unknown): AppWaitingChoice[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
