@@ -9,7 +9,8 @@ import { isRefusal, isRefusalOf, Refusal } from "@/lib/home/refusal";
 import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { say } from "@/lib/home/say";
 import { markedEnglish } from "@/lib/home/translated";
-import { timeWords } from "@/lib/membership/rules";
+import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
+import { lessTimeProblem, lessTimeWhy, timeWords } from "@/lib/membership/rules";
 import { AREAS } from "@/words/areas";
 import { refusalAreas, refusalSaid } from "@/words/said";
 import { CalendarError, CHANGED_MEANWHILE, LOOK_AGAIN } from "./calendar";
@@ -71,13 +72,32 @@ describe("what saving a host's hours is refused with, in English, word for word 
     expect(new CalendarError(NO.membersNoFit, filled.room(120, 90)).message).toContain("they need 2 hours a month, and these hours would offer 1 hour 30 minutes.");
   });
 
+  it("a membership's own rule, refused while her hours are saved, carries that rule's sentence and goes the same way (plans/171, piece 4d)", () => {
+    // What `saveCut` throws for an offer of less time that a membership's rules refuse: the sentence with its blanks, its message the English it always was.
+    const facts = { offeredMinutes: 30, minutesNow: 90, shortestCallMinutes: 60 };
+    const why = lessTimeWhy(facts)!;
+    const thrown = new CalendarError(why.sentence, why.values);
+    expect(thrown.message).toBe(lessTimeProblem(facts));
+    expect(isRefusal(thrown, MEMBERSHIP_REFUSALS.shortestCallOffer)).toBe(true);
+    // Whoever catches it asks `refusedFor`, which hands a refusal that is none of her hours' on to the membership's own writer of lengths.
+    expect(readFileSync("src/lib/booking/hours-refused.ts", "utf8")).toContain("if (!name) return membershipRefusedFor(error, language);");
+    expect(refusedFor(thrown, "en")).toBe(thrown);
+    // The sentence still waits for its translation: a German reader gets it in English, whole.
+    expect(refusalSaid(refusedFor(thrown, "de"), "de")).toBe(lessTimeProblem(facts));
+    const least = lessTimeWhy({ offeredMinutes: 90, minutesNow: 240, lowestMinutes: 120 })!;
+    expect(refusalSaid(refusedFor(new CalendarError(least.sentence, least.values), "de"), "de")).toBe("Offer at least 2 hours: that is your membership's time.");
+    // And it stands in the membership's area of refusals only.
+    expect(Object.values(NO)).not.toContain(why.sentence);
+  });
+
   it("the library, the page's steps and the door throw and say them from the area, and write none themselves", () => {
     const library = readFileSync("src/lib/booking/calendar.ts", "utf8");
-    // Every refusal of the library names an entry (or a refusal's sentence handed in); the one finished text is a membership's own rule.
+    // Every refusal of the library names an entry (or a refusal's sentence handed in); the one that is a membership's own rule carries that rule's sentence and its blanks (plans/171, part 4, piece 4d).
     const thrown = [...library.matchAll(/new CalendarError\(([^)\s,]+)/g)].map((found) => found[1]);
     expect(thrown.length).toBeGreaterThan(40);
-    expect(thrown.filter((what) => !what.startsWith("NO.") && !["CHANGED_MEANWHILE", "LOOK_AGAIN.noCut", "LOOK_AGAIN.members", "options.unseen", "problem"].includes(what))).toEqual([]);
-    expect(library).toContain("// plans/171, part 4. (What a membership's own rules refuse an offer of less time with: a finished English text.)");
+    expect(thrown.filter((what) => !what.startsWith("NO.") && !["CHANGED_MEANWHILE", "LOOK_AGAIN.noCut", "LOOK_AGAIN.members", "options.unseen", "refused.sentence"].includes(what))).toEqual([]);
+    expect(library).toContain("if (refused) throw new CalendarError(refused.sentence, refused.values);");
+    expect(library).not.toContain("plans/171, part 4");
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
     expect(actions).toContain("if (error instanceof CalendarError) return refusalSaid(refusedFor(error, language), language);");
     // Which refusal closes the step for her members is asked of the refusal, never of its words.

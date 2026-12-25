@@ -22,19 +22,21 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
  * count. Nothing without a part to say.
  *
  * `said`: the area "insights" in the reader's language (plans/171, piece 3u), here and in the graph below. Each part
- * is one sentence with its amount in it; the parts about her members wait for part 4 of that plan.
+ * is one sentence with its amount in it. The parts about her members and the line that names tips are two areas of
+ * their own (part 4, piece 4d: "insights-members", and "insights-web", which only the website reads).
  */
 export function InsightsTotals({ totals: counted, members, tips, said, close }: { totals: ReadonlyArray<TotalPart>; members: ReadonlyArray<TotalPart>; tips: boolean; said: InsightsSaid; /** What a screen reader hears for the ✕ of the "i", in the reader's language. */ close: string }) {
   const totals = [...counted, ...members];
   if (totals.length === 0) return null;
-  const about = totalsAbout(totals, RESULTS.chartDays, tips, said);
+  const more = { members: areaWords(said.language, "insights-members"), tips: areaWords(said.language, "insights-web") };
+  const about = totalsAbout(totals, RESULTS.chartDays, tips, said, more);
   return (
     // (No paragraph: the "i" brings its little box with it, and a box cannot stand inside a paragraph. Positioned: that box hangs under this line, and greys out nothing (the founder, 23 December 2026). Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
     <div className="relative mt-1 overflow-x-clip text-sm" data-insights-totals>
       <div className="-ml-[1em] flex flex-wrap items-center">
         {totals.map((one) => (
           <span key={one.kind} className={part} data-total={one.word}>
-            <Sentence parts={totalSaid(one, said)} />
+            <Sentence parts={totalSaid(one, said, more)} />
           </span>
         ))}
         {about.length > 0 && <AboutPop label={said.words.about} lines={about} close={close} />}

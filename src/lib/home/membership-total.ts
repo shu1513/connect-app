@@ -12,6 +12,9 @@
  * piece 4b2), each written whole. Whoever draws the line hands in the sentences as said to the reader; without
  * them it is English.
  */
+import { sentenceLanguage } from "./day-names";
+import { ENGLISH, type Language } from "./languages";
+import { LENGTH_WORDS, lengthSaid } from "./length-words";
 import { moneyText } from "./money";
 import { say } from "./say";
 
@@ -22,6 +25,9 @@ export const MEMBERSHIP_TOTAL_WORDS = {
   membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}.",
 } as const;
 
+/** The two sentences as said to a reader: the area's entries in that reader's language. */
+export type MonthTotalWords = { readonly [Name in keyof typeof MEMBERSHIP_TOTAL_WORDS]: string };
+
 /** A price as a person types it in whole cents: "7", "7.5", "7.50"; and "7,50" from a phone that has no dot key. */
 export const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
 
@@ -31,13 +37,19 @@ export const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
  * was chosen from says it. The second sentence is left out where her regular price is not known,
  * or comes to the same amount. `said`: the area's sentences as said to the reader, and `language` the reader's
  * language; English without.
+ *
+ * The time stands INSIDE the second sentence, so it follows that sentence: where the sentence still waits for its
+ * translation, the time is written in English too ("2 hours", from the minutes), whatever the list says, so that
+ * nobody reads "Your regular price for 1 Stunde is $40.00."
  */
-export function monthTotalWords(input: { typedPrice: string; minutes: number; timeWords: string; regularPricePer15Cents: number | null }, said: typeof MEMBERSHIP_TOTAL_WORDS = MEMBERSHIP_TOTAL_WORDS, language = "en"): string | null {
+export function monthTotalWords(input: { typedPrice: string; minutes: number; timeWords: string; regularPricePer15Cents: number | null }, said: MonthTotalWords = MEMBERSHIP_TOTAL_WORDS, language: Language = ENGLISH): string | null {
   const typed = input.typedPrice.trim();
   if (!WHOLE_CENTS.test(typed) || !Number.isInteger(input.minutes) || input.minutes <= 0) return null;
   const pricePer15Cents = Math.round(Number(typed.replace(",", ".")) * 100);
   if (pricePer15Cents <= 0) return null;
   const month = (pricePer15Cents * input.minutes) / 15;
   const regular = input.regularPricePer15Cents ? (input.regularPricePer15Cents * input.minutes) / 15 : null;
-  return regular !== null && regular !== month ? say(said.membersPayRegular, { amount: moneyText(month), time: input.timeWords, regular: moneyText(regular) }, language) : say(said.membersPay, { amount: moneyText(month) }, language);
+  if (regular === null || regular === month) return say(said.membersPay, { amount: moneyText(month) }, language);
+  const time = sentenceLanguage(said.membersPayRegular, MEMBERSHIP_TOTAL_WORDS.membersPayRegular, language) === language ? input.timeWords : lengthSaid(LENGTH_WORDS, input.minutes, ENGLISH);
+  return say(said.membersPayRegular, { amount: moneyText(month), time, regular: moneyText(regular) }, language);
 }

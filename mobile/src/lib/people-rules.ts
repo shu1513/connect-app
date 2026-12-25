@@ -89,7 +89,7 @@ export function isContacts(value: unknown): value is AppContacts {
     if ((row === undefined) !== (talked === undefined) || (row === undefined) !== (memberSince === undefined)) return false;
     if (row !== undefined && !isLabel(row)) return false;
     if (talked !== undefined && !(isThing(talked) && typeof talked.times === "number" && Number.isInteger(talked.times) && talked.times >= 0 && isMomentOrNull(talked.firstAt) && isMomentOrNull(talked.lastAt))) return false;
-    if (memberSince !== undefined && memberSince !== null && !(isThing(memberSince) && isLabel(memberSince.label) && isText(memberSince.at) && !Number.isNaN(Date.parse(memberSince.at)))) return false;
+    if (memberSince !== undefined && memberSince !== null && !(isThing(memberSince) && isLabel(memberSince.label) && isText(memberSince.at) && !Number.isNaN(Date.parse(memberSince.at)) && (memberSince.said === undefined || isSentence(memberSince.said)))) return false;
     // "Manage membership" (an older server sends none): never without its two words and a whole row.
     const { manage } = one;
     if (manage !== undefined && manage !== null && !(hasLabels(manage, ["button", "close"]) && isMemberRow(manage.row))) return false;

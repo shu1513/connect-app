@@ -6,7 +6,8 @@ import { ask, unreachable } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
-import { formKey, isHostMembership, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { formKey, isHostMembership, timeBeside, timeChosen, timeSaid, totalSaidOf, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { useWords } from "@/lib/language";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
@@ -30,9 +31,13 @@ const PATH = "/api/app/host/membership";
  * shows what the server says happened: done, refused in the server's own words, or "not known",
  * which is said as exactly that. After "not known" the screen only reads how things stand; it
  * never sends the step a second time by itself.
+ *
+ * What the screen says by itself is the area "host-membership-app", in the reader's language (plans/171, part 4,
+ * piece 4d): the line under "Not found", and the two buttons that move along the server's list of times.
  */
 export default function HostMembershipScreen() {
   const { refresh: askOpening } = useOpening();
+  const own = useWords("host-membership-app");
   const [page, setPage] = useState<AppHostMembership | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -142,19 +147,15 @@ export default function HostMembershipScreen() {
   });
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (gone) {
-    // plans/171, part 4 (piece 4d): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <NotFound words="There is nothing here for this account." onBack={back} />
-    );
-  }
+  if (gone) return <NotFound words={own.nothingHere} onBack={back} />;
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { change, members } = page;
   const idle = steps.busy === null;
   // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
-  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }) : null;
+  // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
+  const totalSaid = change ? totalSaidOf(change) : null;
+  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }, totalSaid?.words, totalSaid?.language) : null;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
@@ -187,11 +188,11 @@ export default function HostMembershipScreen() {
           {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}
           <Field label={change.price.label} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
           <Words>{change.time.label}</Words>
-          <Heading>{timeChosen(change.time.choices, typed.minutes) ?? change.time.choices[0].words}</Heading>
+          <Heading>{timeChosen(change.time.choices, typed.minutes) ?? timeSaid(change.time.choices[0])}</Heading>
           {/* The time is chosen from the server's list, one place along it at a time. */}
           <View style={styles.row}>
-            <Button label="Less time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
-            <Button label="More time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
+            <Button label={own.lessTime} kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
+            <Button label={own.moreTime} kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
           </View>
           {total ? (
             <View accessibilityLiveRegion="polite">

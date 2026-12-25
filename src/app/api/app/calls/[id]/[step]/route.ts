@@ -21,10 +21,11 @@ import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payment
 import { inviteFor } from "@/lib/app-door/people";
 import { CalendarError } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
+import { hostSaidIn } from "@/lib/membership/host-said";
+import { membershipRefusedFor } from "@/lib/membership/refused";
 import { MembershipError } from "@/lib/membership/rules";
 import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
-import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block } from "@/lib/safety/blocks";
@@ -222,25 +223,26 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "invite") {
     // The apps' switch as the founder's own memberships switch leaves it, before anyone is looked up (as for the list of people).
-    if (!mayInApp(switchesForApps(asked.switches).memberships, "host_sell")) return refuse("switched_off");
+    if (!mayInApp(switchesForApps(asked.switches).memberships, "host_sell")) return refuse("switched_off", undefined, undefined, asked.language);
     const access = await callForParticipant(id, me.id);
     // Only the call's host invites its customer; for anyone else there is no such step.
-    if (!access || access.role !== "host") return refuse("not_found");
+    if (!access || access.role !== "host") return refuse("not_found", undefined, undefined, asked.language);
     // Inviting starts something: not for a paused host, as on the website and in the list of people.
-    if (me.paused) return refuse("paused");
+    if (me.paused) return refuse("paused", undefined, undefined, asked.language);
     try {
       // Whether this person may be invited (a call the two were in, room in her hours, no block) is decided there.
       // With { hours } from the screen "Invite Sam": her hours are saved first (plans/163).
       await inviteFor(me, switchesForApps(asked.switches).memberships, access.call.customerId, await request.json().catch(() => null), new Date());
-      const body: AppInvitedAfterCall = { notice: CONTACTS_WORDS.invited };
+      // (Said in the asker's language: plans/171, part 4, piece 4d.)
+      const body: AppInvitedAfterCall = { notice: hostSaidIn(asked.language).invited };
       return answer(body);
     } catch (error) {
       // What her hours are refused with (the screen "Invite Sam" saves them first) knows its sentence, and is said in the asker's language.
       if (error instanceof CalendarError) return refuseWith("not_valid", refusedFor(error, asked.language), asked.language);
-      // plans/171, part 4. (What a membership's own rules refuse an invitation with.)
-      const hers = error instanceof MembershipError;
-      if (!hers) console.error("[membership] could not invite after a call, for the app", error);
-      return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
+      // What a membership's own rules refuse an invitation with knows its sentence too: said in the asker's language, with a length of time in it written their way.
+      if (error instanceof MembershipError) return refuseWith("not_valid", membershipRefusedFor(error, asked.language), asked.language);
+      console.error("[membership] could not invite after a call, for the app", error);
+      return refuse("not_valid", hostSaidIn(asked.language).wrong, undefined, asked.language);
     }
   }
 

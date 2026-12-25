@@ -8,6 +8,8 @@
  * shows what it is sent, and hands back what it was shown.
  */
 import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange, AppPart, RefusalCode } from "../../../src/lib/app-door/types";
+import { isLanguage, type Language } from "../../../src/lib/home/languages";
+import type { MonthTotalWords } from "../../../src/lib/home/membership-total";
 import type { Answer } from "./api-rules";
 import { isId, isIdNeeded } from "./book-rules";
 import { isSure } from "./membership-rules";
@@ -69,7 +71,8 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
     if (!isThing(on) || !isLabel(on.label) || typeof on.value !== "boolean") return false;
     if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
     if (!isThing(time) || !isLabel(time.label) || !isWhole(time.value) || !Array.isArray(time.choices) || time.choices.length === 0) return false;
-    if (!time.choices.every((choice) => isThing(choice) && isWhole(choice.minutes) && isLabel(choice.words))) return false;
+    // (`said`: the time as the asker's language writes it, plans/171, part 4. A server from before it, and one answering in English, sends none.)
+    if (!time.choices.every((choice) => isThing(choice) && isWhole(choice.minutes) && isLabel(choice.words) && (choice.said === undefined || isLabel(choice.said)))) return false;
     // Her regular price, for the line that says what a month costs (plans/123). A server from before this sends none: the line then leaves it out.
     if (change.regularPricePer15Cents !== undefined && change.regularPricePer15Cents !== null && !isWhole(change.regularPricePer15Cents)) return false;
   }
@@ -143,9 +146,25 @@ export function formKey(change: NonNullable<AppHostMembership["change"]>): strin
 
 type Choices = NonNullable<AppHostMembership["change"]>["time"]["choices"];
 
+/**
+ * The two sentences of the line that says what a month costs a member, as the server sent them with the form, and
+ * the language they are said in (plans/171, part 4, piece 4d). Null where the server sent none (an older one), or
+ * something that is not two sentences and a language the app knows: the line is then said in English, as before.
+ */
+export function totalSaidOf(change: NonNullable<AppHostMembership["change"]>): { words: MonthTotalWords; language: Language } | null {
+  const total: unknown = change.total;
+  if (!isThing(total) || !isThing(total.words) || !isLanguage(total.language)) return null;
+  const { membersPay, membersPayRegular } = total.words;
+  return isLabel(membersPay) && isLabel(membersPayRegular) ? { words: { membersPay, membersPayRegular }, language: total.language } : null;
+}
+
+/** One time of the server's list as this screen says it: in the asker's language where the server sent that (`said`), else its English `words` (a server from before plans/171, part 4, and every answer in English). */
+export const timeSaid = (choice: Choices[number]): string => choice.said ?? choice.words;
+
 /** The words of the time that is chosen, from the server's list; null for a time the list does not have. */
 export function timeChosen(choices: Choices, minutes: number): string | null {
-  return choices.find((choice) => choice.minutes === minutes)?.words ?? null;
+  const choice = choices.find((one) => one.minutes === minutes);
+  return choice ? timeSaid(choice) : null;
 }
 
 /**

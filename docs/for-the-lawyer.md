@@ -7487,6 +7487,12 @@ nobody but the founder can see any of it):**
   sentences read the same as three of `tip-terms` and are kept apart, because each agreed
   wording has its own version. If a person reads the recorded wording in a translation and
   ticks, which text did they agree to?
+- 56. A host's own membership (piece 4d), group `host-membership-terms` (47 sentences,
+  `src/lib/membership/host-sentences.ts`, lines 164 to 237): what members pay and what she
+  receives, the fee and a lowered price, what pausing does (now, after the month, an unpaid
+  month), the warning before she ends a membership, an offer of less or of more time, and
+  what switching the membership off does. Nothing is recorded when she presses. The same
+  two questions as for point 43.
 - 60. Deleting an account (piece 4i), groups `delete-account-terms` (27 sentences,
   `src/lib/profiles/delete-words.ts`, lines 88 to 153) and `delete-account-web-terms` (3
   sentences, `src/lib/profiles/delete-web-terms.ts`, website only: contributions and a

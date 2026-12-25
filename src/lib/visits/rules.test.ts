@@ -1,4 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { INSIGHTS_ENGLISH, INSIGHTS_WORDS } from "@/lib/home/insights-words";
+import { translated } from "@/lib/home/translated";
+import { INSIGHTS_MEMBERS_WORDS } from "@/lib/posts/member-words";
 import { dayOf, isRobot, periodsAt, visitLines, visitMark, visitorAddress } from "./rules";
 
 // plans/72-page-visits.md, part 1: the plain rules of counting visits to a host's page.
@@ -205,6 +208,23 @@ describe("the words of the lines", () => {
     expect(visitLines({ last: { visits: 0, requests: 0, members: 0 }, before: null, offersMembership: false, since })).toEqual(["Last 7 days: 0 visits to your page · 0 call requests", "Visits are an estimate. Counted since December 10."]);
     // The day is the world clock's, like the counting days.
     expect(visitLines({ last: many, before: null, offersMembership: false, since: at("2026-12-10T23:30:00-08:00") })[1]).toBe("Visits are an estimate. Counted since December 11.");
+  });
+
+  it("the line with her new members is one whole sentence, said in the order its translation has (plans/171, piece 4d)", () => {
+    expect(INSIGHTS_MEMBERS_WORDS.visitsLast).toBe("Last {days, plural, one {# day} other {# days}}: {visits, plural, one {# visit} other {# visits}} to your page · {requests, plural, one {# call request} other {# call requests}} · {members, plural, one {# new member} other {# new members}}");
+    // A made-up German of the first line only, its parts in another order.
+    const said = { ...INSIGHTS_ENGLISH, words: translated(INSIGHTS_WORDS, {}), language: "de" as const };
+    const members = translated(INSIGHTS_MEMBERS_WORDS, {
+      visitsLast: [INSIGHTS_MEMBERS_WORDS.visitsLast, "{members, plural, one {# neues Mitglied} other {# neue Mitglieder}} · {requests, plural, one {# Anfrage} other {# Anfragen}} · {visits, plural, one {# Besuch} other {# Besuche}} deiner Seite in den letzten {days, plural, one {# Tag} other {# Tagen}}"],
+    });
+    expect(visitLines({ last: { visits: 1234, requests: 3, members: 1 }, before: earlier, offersMembership: true, since: null }, said, members)).toEqual([
+      "1 neues Mitglied · 3 Anfragen · 1.234 Besuche deiner Seite in den letzten 7 Tagen",
+      // The second line still waits: English, whole.
+      "The 7 days before: 35 visits · 2 call requests · 0 new members",
+      "Visits are an estimate.",
+    ]);
+    // Without her members the area "insights" says the two lines, as before.
+    expect(visitLines({ last: many, before: earlier, offersMembership: true, since: null, membersNamed: false }, said, members).slice(0, 2)).toEqual(["Last 7 days: 42 visits to your page · 3 call requests", "The 7 days before: 35 visits · 2 call requests"]);
   });
 
   it("a large number gets its comma", () => {

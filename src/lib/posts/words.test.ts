@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { TEXT_POSTS } from "./text-rules";
-import { callsSaid, INSIGHTS_WORDS, showAllSaid } from "@/lib/home/insights-words";
-import { countWords, friendlyTime, TEXT_WORDS, totalsAbout, type TotalPart } from "./words";
+import { callsSaid, INSIGHTS_ENGLISH, INSIGHTS_WORDS, showAllSaid, type InsightsSaid } from "@/lib/home/insights-words";
+import { LENGTH_WORDS } from "@/lib/home/length-words";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { AREAS } from "@/words/areas";
+import { INSIGHTS_WEB_WORDS } from "./insights-web-words";
+import { INSIGHTS_MEMBERS_WORDS } from "./member-words";
+import { countWords, friendlyTime, RESULT_WORDS, TEXT_WORDS, totalSaid, totalsAbout, type TotalPart } from "./words";
 
 // plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
 
@@ -106,6 +111,55 @@ describe("what the \"i\" at the end of the line over the graph says (plan 161, p
   it("names tips only while they are switched on", () => {
     expect(totalsAbout([earned], 30, false)).toEqual(["Earned: $897.75 received in these 30 days, after fees."]);
   });
+  it("her members and tips are two areas of their own, each sentence whole (plans/171, piece 4d)", () => {
+    expect(AREAS["insights-members"]).toBe(INSIGHTS_MEMBERS_WORDS);
+    expect(AREAS["insights-web"]).toBe(INSIGHTS_WEB_WORDS);
+    expect(INSIGHTS_WEB_WORDS).toEqual({ aboutEarnedTips: "Earned: {amount} received in these {days, plural, one {# day} other {# days}}, tips included, after fees." });
+    expect(sentencesOf(INSIGHTS_MEMBERS_WORDS).length).toBe(6);
+    // Only the one sentence of "insights-web" names a tip (the apps' door says it only while tips are switched on for the apps): none of the members' sentences does.
+    for (const one of sentencesOf(INSIGHTS_MEMBERS_WORDS)) expect(one.english).not.toMatch(/project|contribut|diary|\btips?\b|gift/i);
+    // The parts on the line, as before: the amount to stand out, then its word.
+    expect(totalSaid(members)).toEqual([{ bold: "12" }, " members"]);
+    expect(totalSaid({ kind: "members", amount: "1", word: "member", value: 1 })).toEqual([{ bold: "1" }, " member"]);
+    expect(totalSaid({ kind: "members", amount: "1,234", word: "members", value: 1234 })).toEqual([{ bold: "1,234" }, " members"]);
+    expect(totalSaid(aMonth)).toEqual([{ bold: "$480.00" }, " a month"]);
+    // What an old copy of the app writes after an amount, each what is left of its area's sentence.
+    expect([RESULT_WORDS.members(1), RESULT_WORDS.members(12), RESULT_WORDS.aMonth]).toEqual(["member", "members", "a month"]);
+  });
+
+  it("a translated line is said in the order the translation has; one that waits is English whole", () => {
+    // A made-up German of two of the member sentences and of the tips sentence, each in another order.
+    const lengths = translated(LENGTH_WORDS, { hours: [LENGTH_WORDS.hours, "{hours, plural, one {# Stunde} other {# Stunden}}"], minutes: [LENGTH_WORDS.minutes, "{minutes, plural, one {# Minute} other {# Minuten}}"] });
+    const said: InsightsSaid = { ...INSIGHTS_ENGLISH, words: translated(INSIGHTS_WORDS, {}), lengths, language: "de" };
+    const more = {
+      members: translated(INSIGHTS_MEMBERS_WORDS, {
+        members: [INSIGHTS_MEMBERS_WORDS.members, "{count, plural, one {Mitglied} other {Mitglieder}}: <b>{amount}</b>"],
+        aboutAMonth: [INSIGHTS_MEMBERS_WORDS.aboutAMonth, "Im Monat, vor Gebühren: {amount} von {count, plural, one {deinem Mitglied} other {deinen # Mitgliedern}}."],
+        aboutTalked: [INSIGHTS_MEMBERS_WORDS.aboutTalked, "Gesprochen, mit den Anrufen deiner Mitglieder: {amount}."],
+      }),
+      tips: translated(INSIGHTS_WEB_WORDS, { aboutEarnedTips: [INSIGHTS_WEB_WORDS.aboutEarnedTips, "Verdient, mit Trinkgeld, nach Gebühren: {amount} in diesen {days, plural, one {# Tag} other {# Tagen}}."] }),
+    };
+    expect(totalSaid(members, said, more)).toEqual(["Mitglieder: ", { bold: "12" }]);
+    expect(totalSaid({ ...members, value: 1234 }, said, more)).toEqual(["Mitglieder: ", { bold: "1.234" }]);
+    // "a month" has no German here: English, whole.
+    expect(totalSaid(aMonth, said, more)).toEqual([{ bold: "$480.00" }, " a month"]);
+    expect(totalsAbout([talked, earned, members, aMonth], 30, true, said, more)).toEqual([
+      "Gesprochen, mit den Anrufen deiner Mitglieder: 9 Stunden 30 Minuten.",
+      "Verdient, mit Trinkgeld, nach Gebühren: $897.75 in diesen 30 Tagen.",
+      "Im Monat, vor Gebühren: $480.00 von deinen 12 Mitgliedern.",
+    ]);
+    // With the sentences still waiting, a German reader gets each line in English, the time she talked too.
+    const waiting = { members: translated(INSIGHTS_MEMBERS_WORDS, {}), tips: translated(INSIGHTS_WEB_WORDS, {}) };
+    expect(totalsAbout([talked, earned, members, aMonth], 30, true, said, waiting)).toEqual([
+      "Talked: 9 hours 30 minutes in your calls, members' calls included.",
+      "Earned: $897.75 received in these 30 days, tips included, after fees.",
+      "A month: your 12 members pay $480.00 each month, before fees.",
+    ]);
+    expect(totalSaid({ ...members, value: 1234 }, said, waiting)).toEqual([{ bold: "1,234" }, " members"]);
+    // The phone apps' door hands in no sentence about tips (it never reads that area): that one line is English there, as it always was.
+    expect(totalsAbout([earned, members, aMonth], 30, true, said, { members: more.members })).toEqual(["Earned: $897.75 received in these 30 days, tips included, after fees.", "Im Monat, vor Gebühren: $480.00 von deinen 12 Mitgliedern."]);
+  });
+
   it("one member \"pays\"; with members alone, only their line; with nothing on the line, nothing", () => {
     expect(totalsAbout([{ kind: "members", amount: "1", word: "member", value: 1 }, { kind: "aMonth", amount: "$40.00", word: "a month", value: 4000 }], 30, true)).toEqual(["A month: your member pays $40.00 each month, before fees."]);
     expect(totalsAbout([], 30, true)).toEqual([]);

@@ -59,6 +59,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
       price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50" },
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,
+      // The two sentences of the line that says what a month costs a member, for the app to fill while she types (plans/171, piece 4d).
+      total: { words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en" },
       button: "See what this changes",
       small: "",
     });
@@ -306,6 +308,26 @@ describe("what a change would do, for the phone app", () => {
     expect(offerChangeAnswer({ kind: "cannot_save", problem: "The member price cannot be more than your regular price." }, "12")).toMatchObject({ kind: "cannot_save", title: "This cannot be saved", problem: "The member price cannot be more than your regular price.", small: "Nothing was changed." });
     expect(offerChangeAnswer({ kind: "cannot_save", problem: null }, null)).toMatchObject({ kind: "cannot_save", problem: "Enter a member price and choose a time." });
     expect(offerChangeAnswer({ ...ok, nothingChanges: true }, "7.50")).toMatchObject({ kind: "nothing", title: "Change your membership?", words: HOST_WORDS.nothingToSave });
+  });
+
+  it("is answered in the asker's language: with nothing translated yet, every sentence is English, whole (plans/171, piece 4d)", () => {
+    const german = hostMembershipAnswer(page([busy]), { position: "on", hostPaused: false, regularPricePer15Cents: 1000, notice: null }, "de");
+    expect(linesOf(german)).toEqual(linesOf(answerIn("on", page([busy]))));
+    expect(german.change?.total?.language).toBe("de");
+    // A time of the form's list: `words` stays English whoever asks, because an app from before piece 4d puts it into its
+    // own English sentence ("Your regular price for 2 hours is $160.00."); the asker's form travels beside it (a length of
+    // time has its German already), for an app since then to draw alone. An English answer carries no second form.
+    expect(german.change?.time.choices.map((choice) => choice.words)).toEqual(["30 minutes", "1 hour", "1 hour 30 minutes", "2 hours"]);
+    expect(german.change?.time.choices.map((choice) => choice.said)).toEqual(["30 Minuten", "1 Stunde", "1 Stunde 30 Minuten", "2 Stunden"]);
+    expect(german.change?.time.choices.map((choice) => choice.words)).toEqual(answerIn("on", page([busy])).change?.time.choices.map((choice) => choice.words));
+    expect(answerIn("on", page([busy])).change?.time.choices.every((choice) => !("said" in choice))).toBe(true);
+    expect(german.members?.rows[0].lines.map(plain)).toEqual(answerIn("on", page([busy])).members?.rows[0].lines.map(plain));
+    expect(pauseSureFor(busy, "de")).toEqual(pauseSureFor(busy));
+    expect(endSureFor(busy, "de")).toEqual(endSureFor(busy));
+    expect(offerChangeAnswer({ kind: "cannot_save", problem: null }, null, "de")).toEqual(offerChangeAnswer({ kind: "cannot_save", problem: null }, null));
+    // The server's reason is said from the sentence it is, when the reading hands it over.
+    const why = { sentence: "Your weekly hours offer {offered} a month. That is less than the {member} one member would get. Add weekly hours, or choose less time.", values: { offered: "1 hour", offeredMinutes: 60, member: "2 hours", memberMinutes: 120 } };
+    expect(offerChangeAnswer({ kind: "cannot_save", problem: "(the English text)", why }, "12", "de")).toMatchObject({ problem: "Your weekly hours offer 1 hour a month. That is less than the 2 hours one member would get. Add weekly hours, or choose less time." });
   });
 
   it("every answer says how \"not known\" is said", () => {

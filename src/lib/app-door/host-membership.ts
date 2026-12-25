@@ -13,17 +13,24 @@
  * The answers are built field by field. Never sent: an account id of anyone, an email address
  * (also not one that a member saved as their name), which of two accounts was paused or why, and
  * anything about a bank dispute. The app is handed no rule about money or time.
+ *
+ * Every sentence is said in the asker's language (plans/171-the-app-in-your-language/04-everything-else.md, piece
+ * 4d): each function here is handed `language` (`AppRequest.language`), and `hostSaidIn` picks and fills the
+ * sentences (the areas "host-membership" and "host-membership-terms"). English when none is handed. A member's
+ * name is never translated.
  */
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherHostMembership, gatherOfferChange, hostMembersByPerson, MEMBERSHIP_TIMES, type HostMember, type HostMembershipPage, type OfferChangePage } from "@/lib/membership/host-page";
-import { HOST_APP_WORDS, HOST_WORDS } from "@/lib/membership/host-words";
-import { MEMBER_WORDS } from "@/lib/membership/member-words";
-import { timeWords } from "@/lib/membership/rules";
-import { CONTACTS_WORDS, shownName } from "@/lib/people/people-words";
+import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
+import type { HostSaid } from "@/lib/membership/host-words";
+import { shownName } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
+import { idNeededSaid } from "@/lib/safety/identity-said";
+import { words } from "@/words/areas";
+import { ENGLISH, type Language } from "../home/languages";
+import { LENGTH_WORDS, lengthSaid } from "../home/length-words";
 import { WHOLE_CENTS } from "../home/membership-total";
 import { mayInApp } from "./rules";
 import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPauseFor, AppMemberships, AppPart, AppSure } from "./types";
@@ -32,7 +39,14 @@ import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPause
 // and lives with the other rules about people's names, so a page and a check script can ask it too.
 export { shownName };
 
-const sure = (title: string, words: AppPart[], yes: string): AppSure => ({ title, words, yes, no: MEMBER_WORDS.sureNo });
+/** A question to ask once more. Its "no" is "Not yet", as a member's own questions say it. */
+const sure = (said: HostSaid, title: string, words: AppPart[], yes: string): AppSure => ({ title, words, yes, no: said.endAskNo });
+
+/** What a step whose outcome is not known is answered with, and the button under it: a member's own screen says the same two (the area "membership"). */
+const notKnownSaid = (language: Language) => {
+  const member = words(language, "membership");
+  return { notKnown: member.notKnown, lookAgain: member.lookAgain };
+};
 
 /**
  * What "Pause" would do to this member as they stand, and for which month: what the app hands back
@@ -51,67 +65,73 @@ export function pauseFor(member: HostMember): AppHostPauseFor | null {
  * "Pause now" always asks: it cancels a payment, and the host cannot take it back. "Pause after
  * this month" asks only where the member has an offer they have not answered, of less time or of
  * more: the pause closes that offer, and "Undo" does not bring it back.
+ *
+ * The question's words are the member's name, stressed, then whole sentences one after the other. The name is
+ * drawn as it is; where there is none, "A member" stands in its place in the asker's language, as on the list.
  */
-export function pauseSureFor(member: HostMember): AppSure | null {
+export function pauseSureFor(member: HostMember, language: Language = ENGLISH): AppSure | null {
   if (!pauseFor(member)) return null;
-  const name: AppPart = { bold: shownName(member.name) ?? HOST_WORDS.aMember };
+  const said = hostSaidIn(language);
+  const name = shownName(member.name) ?? said.aMember;
   // (An open offer of more time is closed by a pause too, plans/133.)
-  const closesOffer = member.offer ? ` ${HOST_APP_WORDS.pauseClosesOffer}` : member.moreOffer ? ` ${HOST_APP_WORDS.pauseClosesMore}` : "";
+  const closesOffer = member.offer ? [said.app.pauseClosesOffer] : member.moreOffer ? [said.app.pauseClosesMore] : [];
   if (member.pause === "now") {
     // The website's own sentence about the payment that is open, as the row says it.
-    const open = member.membership.status === "unpaid" ? HOST_WORDS.unpaid : HOST_WORDS.beingTaken;
-    return sure(HOST_APP_WORDS.surePauseNowTitle, [name, `. ${open} ${HOST_APP_WORDS.pauseNowStands}${closesOffer}`], HOST_WORDS.pauseNow);
+    const open = member.membership.status === "unpaid" ? said.unpaid : said.beingTaken;
+    return sure(said, said.app.surePauseNowTitle, said.app.sureAbout(name, [open, said.app.pauseNowStands, ...closesOffer]), said.pauseNow);
   }
-  return member.offer || member.moreOffer ? sure(HOST_APP_WORDS.surePauseTitle, [name, `. ${HOST_APP_WORDS.pauseAfterMonth}${closesOffer}`], HOST_WORDS.pauseAfterMonth) : null;
+  return member.offer || member.moreOffer ? sure(said, said.app.surePauseTitle, said.app.sureAbout(name, [said.app.pauseAfterMonth, ...closesOffer]), said.pauseAfterMonth) : null;
 }
 
 /** The question before "End membership", always: it cannot be undone. It names the member, so that the "yes" is for that row and no other. */
-export function endSureFor(member: HostMember): AppSure {
-  return sure(HOST_WORDS.endAskTitle(shownName(member.name)), [HOST_WORDS.endAsk], HOST_WORDS.end);
+export function endSureFor(member: HostMember, language: Language = ENGLISH): AppSure {
+  const said = hostSaidIn(language);
+  return sure(said, said.endAskTitle(shownName(member.name)), [said.endAsk], said.end);
 }
 
 /** One member's row. `stop` and `sell`: what this host may do in the app as the switch and her own account stand. */
-function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppHostMember {
+function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }, language: Language): AppHostMember {
+  const said = hostSaidIn(language);
   const { membership, started } = member;
-  const terms: AppPart[] = membership.since ? [...HOST_WORDS.memberSince(membership.since)] : [];
-  if (membership.ownMinutes && membership.ownPricePer15Cents) terms.push(`${terms.length > 0 ? " " : ""}${HOST_WORDS.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents)}`);
+  const terms: AppPart[] = membership.since ? [...said.memberSince(membership.since)] : [];
+  if (membership.ownMinutes && membership.ownPricePer15Cents) terms.push(`${terms.length > 0 ? " " : ""}${said.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents)}`);
 
   // Where the member stands, sentence by sentence and in the order of the website's row. Each is a fact, and is
   // there whatever the host may do about it: also "You chose…" where there is no "Undo", and the offer she made
   // where it cannot be taken back from the app.
   const lines: AppPart[][] = [];
-  if (member.paused) lines.push([HOST_WORDS.memberPaused(member.pausedWithAccount)]);
-  if (membership.status === "joining") lines.push([HOST_WORDS.atCardStep]);
-  if (membership.status === "unpaid") lines.push([HOST_WORDS.unpaid]);
-  if (membership.status === "active" && member.openPayment) lines.push([HOST_WORDS.beingTaken]);
-  if (started?.endsAt) lines.push(HOST_WORDS.timeLeft(member.minutesLeft, started.endsAt, member.renewal));
-  if (started && membership.memberStoppedAt) lines.push([HOST_WORDS.theyCancelled]);
-  if (started && membership.offerStoppedAt) lines.push([HOST_WORDS.offerSwitchedOff]);
-  if (started && member.saidNo) lines.push([HOST_WORDS.saidNo]);
-  if (member.undo) lines.push([HOST_WORDS.youPaused]);
-  if (member.offer) lines.push([HOST_WORDS.offered(member.offer.minutes)]);
-  if (member.moreOffer) lines.push([HOST_WORDS.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)]);
+  if (member.paused) lines.push([said.memberPaused(member.pausedWithAccount)]);
+  if (membership.status === "joining") lines.push([said.atCardStep]);
+  if (membership.status === "unpaid") lines.push([said.unpaid]);
+  if (membership.status === "active" && member.openPayment) lines.push([said.beingTaken]);
+  if (started?.endsAt) lines.push(said.timeLeft(member.minutesLeft, started.endsAt, member.renewal));
+  if (started && membership.memberStoppedAt) lines.push([said.theyCancelled]);
+  if (started && membership.offerStoppedAt) lines.push([said.offerSwitchedOff]);
+  if (started && member.saidNo) lines.push([said.saidNo]);
+  if (member.undo) lines.push([said.youPaused]);
+  if (member.offer) lines.push([said.offered(member.offer.minutes)]);
+  if (member.moreOffer) lines.push([said.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)]);
 
   const pausing = may.stop ? pauseFor(member) : null;
   return {
     id: membership.id,
-    name: shownName(member.name) ?? HOST_WORDS.aMember,
-    paused: member.paused ? HOST_WORDS.pausedMark : null,
+    name: shownName(member.name) ?? said.aMember,
+    paused: member.paused ? said.pausedMark : null,
     terms: terms.length > 0 ? terms : null,
     lines,
-    pause: pausing ? { ...pausing, button: pausing.effect === "now" ? HOST_WORDS.pauseNow : HOST_WORDS.pauseAfterMonth, sure: pauseSureFor(member) } : null,
-    undo: may.sell && member.undo && member.membership.hostStoppedAt ? { button: HOST_WORDS.undo, small: member.undo.otherStop ? HOST_WORDS.undoOtherStop : null, stopped: member.membership.hostStoppedAt.toISOString() } : null,
-    offer: may.sell && member.offer ? { offerId: member.offer.id, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause } : null,
+    pause: pausing ? { ...pausing, button: pausing.effect === "now" ? said.pauseNow : said.pauseAfterMonth, sure: pauseSureFor(member, language) } : null,
+    undo: may.sell && member.undo && member.membership.hostStoppedAt ? { button: said.undo, small: member.undo.otherStop ? said.undoOtherStop : null, stopped: member.membership.hostStoppedAt.toISOString() } : null,
+    offer: may.sell && member.offer ? { offerId: member.offer.id, keep: said.takeBackKeep, pause: said.takeBackPause } : null,
     // The offer of more time (plans/133). Cancelling it changes nothing for anyone, so it is there wherever she may pause;
     // offering sets what a member would pay, so only where the apps offer memberships.
-    more: may.stop && member.moreOffer ? { offerId: member.moreOffer.id, cancel: HOST_WORDS.moreTakeBack } : null,
+    more: may.stop && member.moreOffer ? { offerId: member.moreOffer.id, cancel: said.moreTakeBack } : null,
     offerMore:
       may.sell && member.moreTimes
-        ? { button: HOST_WORDS.moreButton, label: HOST_WORDS.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.moreSend, what: HOST_WORDS.moreWhat, none: member.moreTimes.length === 0 ? HOST_WORDS.moreNoRoom : null }
+        ? { button: said.moreButton, label: said.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents) })), send: said.moreSend, what: said.moreWhat, none: member.moreTimes.length === 0 ? said.moreNoRoom : null }
         : null,
     // "Offer less time" (plans/134): a "no" pauses the member, and "Undo" does not bring him back, so only where the apps offer memberships.
-    offerLess: may.sell && member.lessTimes ? { button: HOST_WORDS.lessButton, label: HOST_WORDS.moreLabel, choices: member.lessTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.lessSend, what: HOST_WORDS.lessWhat } : null,
-    end: may.stop ? { button: HOST_WORDS.end, sure: endSureFor(member) } : null,
+    offerLess: may.sell && member.lessTimes ? { button: said.lessButton, label: said.moreLabel, choices: member.lessTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents) })), send: said.lessSend, what: said.lessWhat } : null,
+    end: may.stop ? { button: said.end, sure: endSureFor(member, language) } : null,
   };
 }
 
@@ -124,9 +144,21 @@ const mayFor = (position: AppMemberships, hostPaused: boolean) => ({ stop: mayIn
  * the buttons the switch gives her there. `nameOf`: how the list names that person in their box, so that the row
  * and its questions name them the same way (someone who was her host too is listed by their host name).
  */
-export async function memberRowsByPerson(person: { id: string; paused: boolean }, position: AppMemberships, now: Date, nameOf: (customerId: string) => string | null): Promise<Map<string, AppHostMember>> {
+export async function memberRowsByPerson(person: { id: string; paused: boolean }, position: AppMemberships, now: Date, nameOf: (customerId: string) => string | null, language: Language = ENGLISH): Promise<Map<string, AppHostMember>> {
   const may = mayFor(position, person.paused);
-  return new Map([...(await hostMembersByPerson(person.id, now))].map(([customerId, member]) => [customerId, rowFor({ ...member, name: nameOf(customerId) ?? member.name }, may)]));
+  return new Map([...(await hostMembersByPerson(person.id, now))].map(([customerId, member]) => [customerId, rowFor({ ...member, name: nameOf(customerId) ?? member.name }, may, language)]));
+}
+
+/**
+ * One time of the form's list. `words` is English whoever asks: an app from before plans/171, piece 4d puts it
+ * into its own English sentence ("Your regular price for 2 hours is $160.00."), and would otherwise say "for 2
+ * Stunden". `said` is the same time as the asker's language writes it, for an app since then, which draws it alone
+ * and hands it to the line's own sentence; it is left out where it is the English.
+ */
+function timeChoice(minutes: number, said: HostSaid): { minutes: number; words: string; said?: string } {
+  const words = lengthSaid(LENGTH_WORDS, minutes, ENGLISH);
+  const theirs = said.formTimeChoice(minutes);
+  return theirs === words ? { minutes, words } : { minutes, words, said: theirs };
 }
 
 /**
@@ -134,31 +166,32 @@ export async function memberRowsByPerson(person: { id: string; paused: boolean }
  * account is paused; she reads, and is sent no button at all (every step refuses her, as on the
  * website). `regularPricePer15Cents` is for the form's label, as on the website's page.
  */
-export function hostMembershipAnswer(page: HostMembershipPage, input: { position: AppMemberships; hostPaused: boolean; regularPricePer15Cents: number | null; notice: string | null }): AppHostMembership {
-  const base = { title: HOST_WORDS.title, notKnown: MEMBER_WORDS.notKnown, lookAgain: MEMBER_WORDS.lookAgain, notice: input.notice };
+export function hostMembershipAnswer(page: HostMembershipPage, input: { position: AppMemberships; hostPaused: boolean; regularPricePer15Cents: number | null; notice: string | null }, language: Language = ENGLISH): AppHostMembership {
+  const said = hostSaidIn(language);
+  const base = { title: said.title, ...notKnownSaid(language), notice: input.notice };
   // Whether the apps show and do what belongs to offering a membership, as the switch stands.
   const sells = mayInApp(input.position, "host_sell");
   const may = mayFor(input.position, input.hostPaused);
   if (page.closed) {
     // Never opened for her, and nothing of hers to look after. Where the apps offer nothing, said without a word about what is to come.
-    return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], idNeeded: null, change: null, memberHours: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], idNeeded: null, change: null, memberHours: null, members: null };
+    return sells ? { ...base, closed: said.notOpenYet, lines: [], idNeeded: null, change: null, memberHours: null, members: null } : { ...base, closed: null, lines: [{ words: [said.app.noOffer] }], idNeeded: null, change: null, memberHours: null, members: null };
   }
 
   const { open, offer, room, form, members } = page;
   const lines: AppHostMembership["lines"] = [];
   // The founder's switch is off while she has a membership or members: said in every position, since her list and its buttons stay.
-  if (!open) lines.push({ words: [HOST_WORDS.notOpenNow], alert: true });
+  if (!open) lines.push({ words: [said.notOpenNow], alert: true });
   if (sells) {
     // A host who has never offered one is told nothing here: the form says it (the founder, 14 December 2026).
-    if (offer) lines.push({ words: offer.on ? HOST_WORDS.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents) : [HOST_WORDS.offerOff] });
-    if (room) lines.push({ words: [HOST_WORDS.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)] });
+    if (offer) lines.push({ words: offer.on ? said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents) : [said.offerOff] });
+    if (room) lines.push({ words: [said.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)] });
     // Whether her payout account is ready was read from what is stored, with Stripe not asked: said as what was last known.
-    if (page.cannotOffer) lines.push({ words: [page.cannotOffer === "payouts" ? HOST_APP_WORDS.payoutsLastKnown : HOST_WORDS.cannotOffer[page.cannotOffer]], soft: true });
+    if (page.cannotOffer) lines.push({ words: [page.cannotOffer === "payouts" ? said.app.payoutsLastKnown : said.cannotOffer[page.cannotOffer]], soft: true });
     // With the website's way to her list of people, where an invitation is seen and taken back.
-    if (page.invitations > 0) lines.push({ words: [HOST_WORDS.invitations(page.invitations)], contacts: CONTACTS_WORDS.seeInvitations });
+    if (page.invitations > 0) lines.push({ words: [said.invitations(page.invitations)], contacts: said.seeInvitations });
   } else {
     // How her offer stands, and no more: no price and no time of it, no room, nothing about inviting or filling it.
-    lines.push({ words: [offer?.on ? HOST_APP_WORDS.offerOn : offer ? HOST_APP_WORDS.offerOff : HOST_APP_WORDS.noOffer] });
+    lines.push({ words: [offer?.on ? said.app.offerOn : offer ? said.app.offerOff : said.app.noOffer] });
   }
 
   return {
@@ -167,15 +200,17 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
     lines,
     // As the website's box: the form is greyed out for a host who has not passed the identity check, unless her
     // membership is on already (she can then still change it and switch it off). Plans/82, part 2.
-    idNeeded: may.sell && form && page.idNeeded ? hostIdNeededWords(page.idNeeded, HOST_ID_WORDS.toUse) : null,
+    idNeeded: may.sell && form && page.idNeeded ? idNeededSaid(page.idNeeded, "toUse", language) : null,
     change:
       may.sell && form
         ? {
-            on: { label: HOST_WORDS.formOn, value: form.on },
-            price: { label: HOST_WORDS.formPrice(input.regularPricePer15Cents), value: form.price },
-            time: { label: HOST_WORDS.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) })) },
+            on: { label: said.formOn, value: form.on },
+            price: { label: said.formPrice(input.regularPricePer15Cents), value: form.price },
+            time: { label: said.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => timeChoice(minutes, said)) },
             regularPricePer15Cents: input.regularPricePer15Cents,
-            button: HOST_WORDS.formButton,
+            // The two sentences of the line that says what a month costs a member, for the app to fill while she types.
+            total: { words: words(language, "membership-total"), language },
+            button: said.formButton,
             small: "",
           }
         : null,
@@ -183,13 +218,13 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
     // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
     memberHours:
       may.sell && form && !page.idNeeded && page.memberHours
-        ? { button: HOST_WORDS.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? HOST_WORDS.memberHoursNow(page.memberHours.weeklyMinutes) : null }
+        ? { button: said.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? said.memberHoursNow(page.memberHours.weeklyMinutes) : null }
         : null,
     members: members
       ? {
-          title: HOST_WORDS.membersTitle,
-          none: members.length === 0 ? HOST_WORDS.noMembers : null,
-          rows: members.map((member) => rowFor(member, may)),
+          title: said.membersTitle,
+          none: members.length === 0 ? said.noMembers : null,
+          rows: members.map((member) => rowFor(member, may, language)),
           // Once the sentence about what the two buttons do. The founder had it removed (16 December 2026); the key stays, for the apps that read it.
           small: null,
         }
@@ -204,20 +239,22 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
  * reading has turned it into cents already, by the website's own rounding, and the answer says
  * what it was taken as, before anything is saved.
  */
-export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | null): AppHostOfferChange {
-  const base = { notKnown: MEMBER_WORDS.notKnown, lookAgain: MEMBER_WORDS.lookAgain };
-  if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: HOST_WORDS.cannotSaveTitle, problem: page.problem ?? HOST_WORDS.enterPriceAndTime, small: HOST_WORDS.nothingChanged };
-  const title = HOST_WORDS.changeTitle(page.what);
-  if (page.nothingChanges) return { ...base, kind: "nothing", title, words: HOST_WORDS.nothingToSave };
+export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | null, language: Language = ENGLISH): AppHostOfferChange {
+  const said = hostSaidIn(language);
+  const base = notKnownSaid(language);
+  // (The server's reason is said from the sentence it is, with a length of time in it written the asker's way.)
+  if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: said.cannotSaveTitle, problem: page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime), small: said.nothingChanged };
+  const title = said.changeTitle(page.what);
+  if (page.nothingChanges) return { ...base, kind: "nothing", title, words: said.nothingToSave };
   return {
     ...base,
     kind: "ok",
     title,
     // (Switching off keeps the price as it is: nothing was taken from what was typed.)
-    takenAs: page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? HOST_APP_WORDS.priceTakenAs(page.save.priceCents) : null,
-    points: page.what === "switch_off" ? HOST_WORDS.offPoints(page) : HOST_WORDS.changePoints(page),
-    save: { on: page.save.on, priceCents: page.save.priceCents, minutes: page.save.minutes, mark: page.save.mark, button: HOST_WORDS.save },
-    back: HOST_WORDS.doNotChange,
+    takenAs: page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? said.app.priceTakenAs(page.save.priceCents) : null,
+    points: page.what === "switch_off" ? said.offPoints(page) : said.changePoints(page),
+    save: { on: page.save.on, priceCents: page.save.priceCents, minutes: page.save.minutes, mark: page.save.mark, button: said.save },
+    back: said.doNotChange,
   };
 }
 
@@ -248,11 +285,11 @@ export async function isHost(hostId: string): Promise<boolean> {
  * A host's membership and her members, as the apps' switch stands, or null for someone who is no
  * host. `notice`: what was just done, in the answer to a step. It only reads.
  */
-export async function hostMembershipFor(person: { id: string; paused: boolean }, position: AppMemberships, now: Date, notice: string | null = null): Promise<AppHostMembership | null> {
+export async function hostMembershipFor(person: { id: string; paused: boolean }, position: AppMemberships, now: Date, notice: string | null = null, language: Language = ENGLISH): Promise<AppHostMembership | null> {
   const host = await hostOf(person.id);
   if (!host) return null;
   const page = await gatherHostMembership({ hostId: person.id, regularPricePer15Cents: host.regularPricePer15Cents, payoutsReady: host.payoutsReady, now });
-  return hostMembershipAnswer(page, { position, hostPaused: person.paused, regularPricePer15Cents: host.regularPricePer15Cents, notice });
+  return hostMembershipAnswer(page, { position, hostPaused: person.paused, regularPricePer15Cents: host.regularPricePer15Cents, notice }, language);
 }
 
 /**
@@ -274,7 +311,7 @@ export async function hostMemberFor(hostId: string, membershipId: string, now: D
  * the app's form sent, as it came; a value that was not sent at all is no price and no time, as on
  * the website. Nothing is saved by asking.
  */
-export async function offerChangeFor(hostId: string, typed: { on: boolean; price: string | null; minutes: string | null }): Promise<AppHostOfferChange | null> {
+export async function offerChangeFor(hostId: string, typed: { on: boolean; price: string | null; minutes: string | null }, language: Language = ENGLISH): Promise<AppHostOfferChange | null> {
   if (!(await isHost(hostId))) return null;
-  return offerChangeAnswer(await gatherOfferChange(hostId, { on: typed.on, price: typed.price ?? undefined, minutes: typed.minutes ?? undefined }), typed.price);
+  return offerChangeAnswer(await gatherOfferChange(hostId, { on: typed.on, price: typed.price ?? undefined, minutes: typed.minutes ?? undefined }), typed.price, language);
 }

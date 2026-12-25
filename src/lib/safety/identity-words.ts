@@ -144,8 +144,7 @@ export const idNeededLineOf = (line: IdNeededLine | IdNeededEnglish): IdNeededLi
  */
 // Her requests, "Available now", her posts and a kept or proposed time ask `idNeededSaid` (./identity-said.ts) with
 // their reader's language. Still read under these names: by the steps that throw one of the four refusals, by her
-// list of requests to name the line it wants, by the emails (part 5), and by her membership's screen.
-// plans/171, part 4. (Her membership's screen.)
+// list of requests to name the line it wants, and by the emails (part 5).
 export const HOST_ID_WORDS = {
   toAccept: ID_CHECK_WORDS.needed.toAccept,
   toUse: ID_CHECK_WORDS.needed.toUse,
@@ -160,8 +159,8 @@ export const HOST_ID_WORDS = {
   inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,
 } as const;
 
-// The same in English, for the one door file that does not know its asker's language yet: her membership's.
-// plans/171, part 4.
+// The same in English under its old name, for whoever still reads it: every page and door file asks `idNeededSaid`
+// with its reader's language (her membership's screen too, since plans/171, part 4, piece 4d).
 export function hostIdNeededWords(stand: HostIdStand, line: IdNeededEnglish): IdNeeded | null {
   return idNeededWith({ needed: ID_CHECK_WORDS.needed, button: HOST_ID_WORDS.button }, stand, idNeededLineOf(line), ENGLISH);
 }

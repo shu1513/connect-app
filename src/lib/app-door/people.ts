@@ -24,6 +24,8 @@ import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { invitingFor } from "@/lib/membership/access";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
+import { hostSaidIn } from "@/lib/membership/host-said";
+import type { HostSaid } from "@/lib/membership/host-words";
 import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
 import type { CheckIn } from "@/lib/home/check-in";
@@ -90,6 +92,16 @@ export function namedInside(name: string, role: keyof typeof NAMELESS): NameIn {
 }
 
 /**
+ * "Member since Oct 6, 2026", on the screen about one person. `said`: the whole sentence in parts, in the asker's
+ * language, its day where the mark stands. `label`: "Member since", for an app from before plans/171, piece 4d,
+ * which writes an English day after it: English whoever asks, and never cut out of the asker's sentence, where a
+ * language may put the day first or words after it.
+ */
+export function memberSinceFor(since: Date, hers: Pick<HostSaid, "memberSinceDay">): NonNullable<AppContact["memberSince"]> {
+  return { label: CONTACTS_WORDS.memberSince, at: since.toISOString(), said: hers.memberSinceDay(since) };
+}
+
+/**
  * A text that was made with "this customer" in a name's place: where those words begin a sentence
  * they get their capital letter ("This customer is not taking messages right now."). A text made
  * with a real name is left exactly as it is.
@@ -116,8 +128,8 @@ export function inSentences(text: string, who: { inWords: string; nameless: bool
  * her notes are said in it (plans/171, part 3, piece 3t: the areas "people" and "person"); a person's name is never
  * translated. So are the bell and what is under it (the area "reminders"), her notes with a date (the area
  * "dated-notes") and the three small words of the old note box (the areas "host-requests" and "account"), and
- * "Message" (part 4, piece 4e: the words of the box "Follow up", the area "home-host"). Still English: everything
- * about her membership (part 4).
+ * "Message" (part 4, piece 4e: the words of the box "Follow up", the area "home-host"), and everything about her
+ * membership (part 4, piece 4d: the areas "host-membership" and "host-membership-terms").
  */
 export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false, language: Language = ENGLISH): Promise<AppContacts> {
   const list = words(language, "people");
@@ -126,6 +138,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   const remind = reminderSaidIn(language);
   // "Message" and "Message Sam" (plans/171, part 4, piece 4e).
   const message = words(language, "home-host");
+  // Her membership's sentences (plans/171, part 4, piece 4d).
+  const hers = hostSaidIn(language);
   const contacts = await contactsOf(person.id, now);
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
@@ -134,7 +148,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   const week = inviting?.canInvite && sells && !person.paused ? await weekNeededToInvite(person.id, now) : null;
   // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
-  const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null) : new Map<string, AppHostMember>();
+  const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null, language) : new Map<string, AppHostMember>();
   // Whose photo and connected accounts the asker is handed, as on the website's page (plans/139, rule 1). A customer's:
   // by the rule of the photo's own address. Someone who was their host: the photo of their page while it is open to everyone.
   const customerIds = [...customers.keys()];
@@ -164,17 +178,17 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       // The same person inside "Message Sam": in that sentence's own language.
       const inMessage = namedInside(contact.name, contact.wasMyCustomer ? "customer" : "host");
       const standing = inviting && contact.wasMyCustomer ? membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now) : null;
-      // plans/171, part 4. An open invitation and the sentence about a member: English until then.
+      // An open invitation, cut at the moment it runs out, which the phone writes in its own time zone; or where the person stands, in a word or two.
       let membership: AppContact["membership"] = null;
       if (standing?.kind === "invited") {
         if (sells) {
           membership = {
-            words: [`${CONTACTS_WORDS.invitedBefore} `, { time: standing.expiresAt.toISOString() }, CONTACTS_WORDS.invitedAfter],
-            takeBack: person.paused ? null : { label: CONTACTS_WORDS.takeBack, invitation: invitationMark(person.id, contact.userId, standing.membershipId, standing.inviteId) },
+            words: hers.invitedOpen(standing.expiresAt),
+            takeBack: person.paused ? null : { label: hers.takeBackInvitation, invitation: invitationMark(person.id, contact.userId, standing.membershipId, standing.inviteId) },
           };
         }
       } else if (standing && standing.kind !== "invite") {
-        membership = { words: [standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember], takeBack: null };
+        membership = { words: [standing.kind === "joining" ? list.joining : standing.kind === "member" ? list.member : list.pausedMember], takeBack: null };
       }
       // Under that sentence: the member's row, folded shut until "Manage membership" is touched. Not for someone who is only invited.
       const row = standing && standing.kind !== "invite" && standing.kind !== "invited" ? (rows.get(contact.userId) ?? null) : null;
@@ -186,8 +200,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         // invitation is named in a row only where the app may show one.
         row: rowSaid(list, contact.calls, standing && (standing.kind !== "invited" || sells) ? standingWord(standing, list) : null, language),
         talked: { times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() },
-        // plans/171, part 4.
-        memberSince: memberLink?.since ? { label: CONTACTS_WORDS.memberSince, at: memberLink.since.toISOString() } : null,
+        memberSince: memberLink?.since ? memberSinceFor(memberLink.since, hers) : null,
         key: contactKey(person.id, contact.userId),
         name: shown.name,
         photoId: hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null,
@@ -198,9 +211,9 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         calls: sentenceParts(list.callsLastOn, { calls: contact.calls }, { when: contact.lastCallAt.toISOString() }, language),
         page: contact.hostHandle ? { handle: contact.hostHandle, label: list.theirPage } : null,
         membership,
-        // plans/171, part 4. "Manage membership" and inviting.
-        manage: row ? { button: CONTACTS_WORDS.manage, close: CONTACTS_WORDS.manageClose, row } : null,
-        invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
+        // "Manage membership" and inviting. (A customer without a name is called by the stand-in of the language the button's sentence is said in.)
+        manage: row ? { button: hers.manage, close: hers.manageClose, row } : null,
+        invite: standing?.kind === "invite" && sells && !person.paused ? hers.invite((inside) => named(contact.name, "customer", inside).inWords) : null,
         inviteHours: standing?.kind === "invite" && sells && !person.paused && week !== null ? { week, name: shown.inWords } : null,
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.

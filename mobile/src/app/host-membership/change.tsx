@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import type { AppHostOfferChange } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { afterStep, changePath, isHostOfferChange, staysAfter } from "@/lib/host-membership-rules";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Loading, NotFound, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -23,11 +24,16 @@ const one = (value: string | string[] | undefined): string | undefined => (Array
  * does not come, or cannot be read, is "not known": said as that, never as saved and never as
  * refused. The screen then reads what the change would do now (if it was saved, that says there is
  * nothing left to save), and never sends "Save" a second time by itself.
+ *
+ * What the screen says by itself is in the reader's language (plans/171, part 4, piece 4d): the line under "Not
+ * found" (the area "host-membership-app"), and "Back" after a save (the area "app").
  */
 export default function HostMembershipChangeScreen() {
   const params = useLocalSearchParams<{ on?: string | string[]; price?: string | string[]; minutes?: string | string[] }>();
   const path = changePath({ on: one(params.on), price: one(params.price), minutes: one(params.minutes) });
   const { refresh: askOpening } = useOpening();
+  const { noChange } = useWords("host-membership-app");
+  const { back: backLabel } = useWords("app");
   const [page, setPage] = useState<AppHostOfferChange | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   /** The address refused this person (not a host, not switched on for the apps, a paused account): its sentence, and the way back. */
@@ -130,19 +136,13 @@ export default function HostMembershipChangeScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/host-membership"));
-  if (!path) {
-    // plans/171, part 4 (piece 4d): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <NotFound words="There is no change to show here." onBack={back} />
-    );
-  }
+  if (!path) return <NotFound words={noChange} onBack={back} />;
   if (saved !== null) {
     return (
       <Page>
         {page ? <Title>{page.title}</Title> : null}
         {saved ? <Notice>{saved}</Notice> : null}
-        <Button label="Back" onPress={back} />
+        <Button label={backLabel} onPress={back} />
       </Page>
     );
   }

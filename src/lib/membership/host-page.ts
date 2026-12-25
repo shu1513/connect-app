@@ -24,7 +24,7 @@ import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/ident
 import { offerOfHost, previewOfferChange } from "./offers";
 import { readLengths } from "@/lib/booking/rules";
 import { hostMinutes, mostTimeForEach, promisedMinutes } from "./room";
-import { ACCOUNT_PAUSE, MEMBERSHIP, minutesCovered, monthTotalCents, moreTimeOpen, moreTimeProblem, lessTimeProblem } from "./rules";
+import { ACCOUNT_PAUSE, MEMBERSHIP, minutesCovered, monthTotalCents, moreTimeOpen, moreTimeProblem, lessTimeProblem, type Why } from "./rules";
 
 /** The times a membership can include: 30 minutes to 100 hours, in steps of 30 minutes. */
 export const MEMBERSHIP_TIMES = Array.from({ length: MEMBERSHIP.maxMinutes / MEMBERSHIP.stepMinutes }, (_, i) => (i + 1) * MEMBERSHIP.stepMinutes);
@@ -215,7 +215,7 @@ export async function hostMembersByPerson(hostId: string, now: Date): Promise<Ma
  * asking.
  */
 export type OfferChangePage =
-  | { kind: "cannot_save"; /** The server's reason; null when what was typed is no price and no time at all. */ problem: string | null }
+  | { kind: "cannot_save"; /** The server's reason; null when what was typed is no price and no time at all. */ problem: string | null; /** The same reason as the sentence it is and what fills its blanks, for whoever says it in the reader's language (`hostWhySaid`); null or left out with no reason from the server. */ why?: Why | null }
   | {
       kind: "ok";
       what: ChangeKind;
@@ -258,7 +258,7 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
     db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
     db.select({ id: schema.memberships.id, status: schema.memberships.status }).from(schema.memberships).where(eq(schema.memberships.hostId, hostId)),
   ]);
-  if (!change || change.problem) return { kind: "cannot_save", problem: change?.problem ?? null };
+  if (!change || change.problem) return { kind: "cannot_save", problem: change?.problem ?? null, why: change?.why ?? null };
 
   // Switching off keeps the price and the time; only the switch moves.
   const price = input.on || !current ? input.pricePer15Cents : current.pricePer15Cents;
