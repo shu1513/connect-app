@@ -9,8 +9,9 @@
  * "dated-note-refusals": what `writeDatedNote` (./dated-notes.ts) throws.
  *
  * Not here, because each already stands in another area and a sentence stands once: the form's "Day" (the area
- * "hours") and "Remove" (the area "cards"). What her calendar itself says about a note ("Note: Sam", "My note")
- * is the calendar's (the area "host-calendar", src/lib/home/host-calendar-words.ts).
+ * "hours"), "Remove" (the area "cards") and "Something went wrong. Please try again." (the area "sign-in"). What
+ * her calendar itself says about a note ("Note: Sam", "My note") is the calendar's (the area "host-calendar",
+ * src/lib/home/host-calendar-words.ts).
  *
  * Sentences only. Only the server says them: the phone apps do not carry these areas.
  */
@@ -25,8 +26,7 @@ export const DATED_NOTES_WORDS = {
   removed: "The note was removed.",
   /** "Remove" on a note that is gone already, or is hidden from her right now. */
   gone: "That note is no longer there.",
-  /** Something else failed. */
-  wrong: "Something went wrong. Please try again.",
+  // (Something else failed: "Something went wrong. Please try again." of the area "sign-in".)
   /** What the phone apps are told when a note is refused: the refusal's own sentence (`refusal`), and that nothing was written. */
   notSaved: "{refusal} Nothing was saved.",
 } as const;

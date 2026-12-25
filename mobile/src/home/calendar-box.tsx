@@ -67,8 +67,8 @@ export function CalendarBox({ open, title, close, onClose, foot, children }: { o
  *
  * The two things this box says itself while the list is read ("One moment…", "Try again") are the app's own small
  * words, in the language in effect (plans/171, piece 3s: the area "app").
- * plans/171, part 3: the list itself (`RequestGroup`, and what the server said about an answer) is piece 3o's
- * ("Requests for calls"), moved there.
+ * The list itself (`RequestGroup`) says the words of "Requests for calls" in the language in effect, and what the
+ * server said about an answer comes in the language the app asked for.
  */
 export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: string; onLeave: () => void; onChanged: () => void; onGone: (said: string | null) => void; onBusy: (busy: boolean) => void }) {
   const { opening, refresh: askOpening } = useOpening();

@@ -119,9 +119,9 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * read again (`onChanged`).
  *
  * Its own sentences are said in the language in effect (plans/171, piece 2d: the area "home-calendar", with four
- * of the area "home" and the Search place's name). What only a host reads here stays English until part 3, each
- * with a note at its place: the times people asked her for, the times she keeps, her notes and reminders, what a
- * call earned, and the line of the days' money.
+ * of the area "home" and the Search place's name). What only a host reads here is said in it too (part 3: the
+ * areas "host-calendar" and "reminders", and the words of "Requests for calls"): the times people asked her for,
+ * the times she keeps, her notes and reminders, what a call earned, and the line of the days' money.
  */
 export function Calendar({
   calls,
@@ -185,6 +185,8 @@ export function Calendar({
   // her notes, a reminder's mark, what a call earned, the line of the week's money. "Remove" is the saved cards' word.
   const host = useWords("host-calendar");
   const remove = useWords("cards").remove;
+  // The heading of a reminder's box and "New reminder" are her reminders' own words (the area "reminders").
+  const remindWords = useWords("reminders");
   const writtenIn = (name: DatedHostSentence) => (insideHostSaid(host, name, language) === language ? locale : "en-US");
   // The button of days that hold nothing is the Search place's own name, as on the website.
   const findHostWords = useWords("search").title;
@@ -313,7 +315,7 @@ export function Calendar({
             </Text>
           ) : null
         ) : (
-          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{mark || host.reminder}</Text>
+          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{mark || remindWords.reminder}</Text>
         )}
       </Pressable>
     );
@@ -331,10 +333,10 @@ export function Calendar({
     return callBlockSaid(words, call, { day: startDay, time, length: lengthOf(call, home, language), name: call.name }, language);
   };
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
-  // plans/171, part 3: what a reminder's box holds (its form, her words, the names, "Remove") is piece 3r's, moved there.
+  // What a reminder's box holds (its form, her words, the names, "Remove") is said by the box itself, from the same words.
   const inBox: { title: string; body: ReactNode } | null = newFor
     ? {
-        title: host.reminder,
+        title: remindWords.reminder,
         body: (
           <ReminderForm
             key={newFor}
@@ -350,7 +352,7 @@ export function Calendar({
       }
     : chosenReminder
       ? {
-          title: host.reminder,
+          title: remindWords.reminder,
           body: (
             <>
               {/* What the server said when "Remove" did not work: here, in the open box, not under it. */}
@@ -447,7 +449,7 @@ export function Calendar({
           {remind ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={host.newReminder}
+              accessibilityLabel={remindWords.add}
               style={round}
               onPress={() => {
                 setNoteSaid(null);

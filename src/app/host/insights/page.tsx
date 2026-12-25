@@ -9,8 +9,7 @@ import { SitePage } from "@/components/site-page";
 import { TWO_WORD_BAR } from "@/components/two-word-bar";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
-import { followerGraph, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
+import { followerGraph, hasFollowerGraph } from "@/lib/follows/graph-rules";
 import { personPage } from "@/lib/home/we-talked";
 import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/customers";
 import { chartFrom, customerOrder, RESULTS } from "@/lib/posts/result-rules";
@@ -18,7 +17,6 @@ import { postResultsFor } from "@/lib/posts/results";
 import { graphTitleSaid, showAllSaid } from "@/lib/home/insights-words";
 import { viewerLanguage } from "@/lib/language";
 import { insightsSaid } from "@/lib/posts/post-said";
-import { RESULT_WORDS } from "@/lib/posts/words";
 import { words } from "@/words/areas";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { requireUser } from "@/lib/session";
@@ -81,8 +79,8 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {/* plans/171, part 3: the way back and the sentence without a graph are her followers' own words, moved by their piece (3t). */}
-          {FOLLOWERS_WORDS.toHome}
+          {/* "← Home" is the word of a call's page (the area "call"): a sentence stands once. */}
+          {words(said.language, "call").toHome}
         </Link>
       </p>
       <h1 className={`${warm.title} mt-4`}>{insights.title}</h1>
@@ -101,7 +99,8 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         </div>
       ) : (
         <p className="mt-6 text-sm" data-no-followers>
-          {GRAPH_WORDS.none}
+          {/* Her followers' own sentence (the area "people"). */}
+          {words(said.language, "people").graphNone}
         </p>
       )}
       {/* Right under her number: the button that brings her more followers (the founder, 22 December 2026). Only while her page is open to everyone. */}
@@ -123,8 +122,8 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, photoId: one.photoId, member: one.member, earned: one.earnedSaid, talked: one.talkedSaid, calls: one.calls }))}
         byTime={customerOrder(customers, "time").map((one) => customers.indexOf(one))}
         shown={RESULTS.customersShown}
-        // plans/171, part 4: "Member" is a membership's word, and stays English until that part.
-        words={{ title: insights.customers.title, byEarned: insights.customers.byEarned, byTime: insights.customers.byTime, member: RESULT_WORDS.member, showAll: showAllSaid(customers.length, said) }}
+        // "Member" beside a name is the word her list of people says for the same thing (the area "people"): a sentence stands once.
+        words={{ title: insights.customers.title, byEarned: insights.customers.byEarned, byTime: insights.customers.byTime, member: words(said.language, "people").member, showAll: showAllSaid(customers.length, said) }}
       />
 
       {/* The two orders, only while a post of these 30 days has a request: otherwise there is nothing to choose. */}

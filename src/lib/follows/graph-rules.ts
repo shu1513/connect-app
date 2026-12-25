@@ -8,8 +8,8 @@
  *
  * Its words are said in the reader's language (plans/171, part 3, piece 3t): they are in the area "people"
  * (src/lib/home/people-words.ts), and `followerLineSaid`, `graphTitleSaid`, `graphDaySaid` and `graphSaidIn` below
- * fill them. The English ones (`followerLine`, `GRAPH_WORDS`, `graphSaid`) are those in English: "Insights", which
- * draws the graph, still reads them.
+ * fill them: "Insights", which draws the graph, hands them the reader's language. The English ones (`followerLine`,
+ * `GRAPH_WORDS`, `graphSaid`) are those in English, for the checks that read English.
  */
 import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -90,8 +90,7 @@ export function graphDaySaid(words: Pick<PeopleWords, "graphDay">, day: Follower
   return say(words.graphDay, { day: dayIn(day, words.graphDay, PEOPLE_WORDS.graphDay, language), followers: day.followers }, language);
 }
 
-// plans/171, part 3: the three below are English for "Insights" (piece 3u), which draws the graph and hands the
-// reader's language to the four functions around them when the pieces are joined.
+// The three below are the same in English, for the checks: no screen reads them any more.
 export function followerLine(graph: FollowerGraph): string {
   return followerLineSaid(PEOPLE_WORDS, graph, ENGLISH);
 }

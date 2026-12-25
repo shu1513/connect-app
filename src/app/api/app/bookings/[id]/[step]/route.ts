@@ -245,7 +245,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       const body: AppNoteSaved = { text: stored, words: hers.saved };
       return answer(body);
     } catch (error) {
-      // plans/171, part 3: what saving a note is refused with is the words of her notes, moved later (piece 3t): until then `refusalSaid` gives its English.
+      // What saving a note is refused with is the words of her notes (the area "notes-refusals"), in the asker's language.
       if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, language)} ${hers.own.noteNotSaved}`);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);

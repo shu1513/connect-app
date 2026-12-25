@@ -8,12 +8,10 @@ import { Rating } from "@/components/rating";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { dayInZone } from "@/lib/booking/calendar";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { followerCountOf, followersOf, followersPageAsked } from "@/lib/follows/followers";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { callsWithYouSaid, followersSaid, PEOPLE_WORDS, sinceSaid } from "@/lib/home/people-words";
 import { viewerLanguage } from "@/lib/language";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 
@@ -32,8 +30,9 @@ export const dynamic = "force-dynamic";
  * address chooses a host. Someone nobody follows (a person who is no host, too) reads "Nobody
  * follows you yet." Reading the page writes nothing.
  *
- * In the reader's language (plans/171, part 3, piece 3t): the area "people". A day inside a sentence is written
- * in that sentence's language, and a follower's name is never translated.
+ * In the reader's language (plans/171, part 3, piece 3t): the area "people", and for someone who asked her for a
+ * call the words of "Requests for calls" ("Rating: New", "ID confirmed", "My member"). A day inside a sentence is
+ * written in that sentence's language, and a follower's name is never translated.
  */
 export default async function HostFollowersPage(props: PageProps<"/host/followers">) {
   const user = await requireUser("/host/followers");
@@ -43,6 +42,8 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
   const link = "inline-flex min-h-11 items-center underline underline-offset-2";
   const language = await viewerLanguage();
   const said = words(language, "people");
+  // "Rating: New", "ID confirmed" and "My member" are the words of "Requests for calls" (the area "host-requests"), where each stands once.
+  const requests = words(language, "host-requests");
   // Only the day goes to the browser, never the moment: the day in her own time zone, written here on the server.
   // (`sentence`, `english`: the sentence the day stands in, as said to her and in English: the day is in its language.)
   const day = (moment: Date, sentence: string, english: string) => dayInZone(user.timeZone ?? "UTC", moment, sentenceLanguage(sentence, english, language));
@@ -106,10 +107,9 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                           {card.asked.calls > 0 && card.asked.lastCallAt ? callsWithYouSaid(said, card.asked.calls, day(card.asked.lastCallAt, said.callsWithYou, PEOPLE_WORDS.callsWithYou), language) : said.askedOnly}
                         </p>
                         <p className="mt-1 text-[#57534e]">
-                          {/* plans/171, part 3: "Rating: New", "ID confirmed" and "My member" are piece 3o's (its area "host-requests"), on a branch this piece does not have. */}
-                          <Rating shown={card.asked.rating} newText={WAITING_WORDS.newCustomer} words={words(language, "small")} language={language} />
-                          {card.asked.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
-                          {card.asked.member && <span> · {FOLLOWERS_WORDS.member}</span>}
+                          <Rating shown={card.asked.rating} newText={requests.ratingNew} words={words(language, "small")} language={language} />
+                          {card.asked.idConfirmed && <span className="text-green-700"> · {requests.idConfirmed}</span>}
+                          {card.asked.member && <span> · {requests.myMember}</span>}
                         </p>
                         {card.asked.note !== null && <AboutCustomer name={card.name ?? said.thisFollower} text={card.asked.note} folded />}
                       </div>

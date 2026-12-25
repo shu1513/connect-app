@@ -19,6 +19,7 @@ import {
   weekLine,
 } from "./host-calendar-words";
 import { HOME_WORDS } from "./home-words";
+import { REMINDER_WORDS } from "./reminder-words";
 import { say } from "./say";
 import type { SentencePart } from "./sentence-parts";
 import { markedEnglish, sentencesOf, shownWaiting, translated } from "./translated";
@@ -54,11 +55,11 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
   it("is an area of its own, added after the areas that were there, and holds sentences only", () => {
     expect(AREAS["host-calendar"]).toBe(HOST_CALENDAR_WORDS);
     const names = Object.keys(AREAS);
-    expect(names.slice(-3)).toEqual(["host-calendar", "dated-notes", "dated-note-refusals"]);
+    expect(names.slice(names.indexOf("host-calendar"), names.indexOf("host-calendar") + 3)).toEqual(["host-calendar", "dated-notes", "dated-note-refusals"]);
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
-    // 24 sentences of the blocks, boxes and marks, twelve of the line over the days, the tail and "All time".
-    expect(count(HOST_CALENDAR_WORDS)).toBe(38);
-    expect(sentencesOf(HOST_CALENDAR_WORDS)).toHaveLength(38);
+    // 22 sentences of the blocks, boxes and marks, twelve of the line over the days, the tail and "All time".
+    expect(count(HOST_CALENDAR_WORDS)).toBe(36);
+    expect(sentencesOf(HOST_CALENDAR_WORDS)).toHaveLength(36);
   });
 
   it("English is, word for word, what the two calendars wrote by hand until this piece", () => {
@@ -86,9 +87,11 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
     expect(say(HOST_CALENDAR_WORDS.noteSaid, { name: "Sam Lee", day: when.day }, "en")).toBe("My note about Sam Lee for Friday, November 20");
     expect(HOST_CALENDAR_WORDS.noteTitle).toBe("My note");
     expect(say(HOST_CALENDAR_WORDS.noteHead, { name: "Sam Lee", day: when.day }, "en")).toBe("Note about Sam Lee · Friday, November 20");
-    // Her reminders: `${"Reminder"}${mark ? `: ${mark}` : ""}, ${day}`, and "New reminder" for the "+".
-    expect(HOST_CALENDAR_WORDS.reminder).toBe("Reminder");
-    expect(HOST_CALENDAR_WORDS.newReminder).toBe("New reminder");
+    // Her reminders: `${"Reminder"}${mark ? `: ${mark}` : ""}, ${day}`, and "New reminder" for the "+". The two words alone are her reminders' own (the area "reminders"), where each stands once.
+    expect(REMINDER_WORDS.reminder).toBe("Reminder");
+    expect(REMINDER_WORDS.add).toBe("New reminder");
+    expect(Object.keys(HOST_CALENDAR_WORDS)).not.toContain("reminder");
+    expect(Object.keys(HOST_CALENDAR_WORDS)).not.toContain("newReminder");
     expect(reminderSaid(HOST_CALENDAR_WORDS, "", when.day, "en")).toBe("Reminder, Friday, November 20");
     expect(reminderSaid(HOST_CALENDAR_WORDS, "Sam +1", when.day, "en")).toBe("Reminder: Sam +1, Friday, November 20");
     expect(reminderSaidName("")).toBe("reminderSaid");
@@ -190,10 +193,10 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
     expect(page).toContain('host={hostCalendarSaid(words(language, "host-calendar"), words(language, "cards"))}');
     expect(page).toContain('[DATED_NOTES_WORDS, words(language, "dated-notes")]');
     const web = readFileSync("src/components/calls-calendar.tsx", "utf8");
-    for (const used of ["askBlockSaid(hostWords,", "askTitleSaid(hostWords,", "askSaid(hostWords,", "hostWords.answerOnPage", "hostWords.keyAsk", "hostWords.keptBlock", "keptSaid(hostWords,", "hostWords.keptTitle", "keptLineSaid(hostWords,", "hostWords.openHours", "hostWords.keyKept", "hostWords.noteBlock", "hostWords.noteSaid", "hostWords.noteTitle", "hostWords.noteHead", "hostWords.reminder", "hostWords.newReminder", "reminderSaid(hostWords,", "earnedBlockParts(hostWords,", "earnedCallSaid(hostWords,", "weekLine(hostWords,", "host.remove"]) expect(web, used).toContain(used);
+    for (const used of ["askBlockSaid(hostWords,", "askTitleSaid(hostWords,", "askSaid(hostWords,", "hostWords.answerOnPage", "hostWords.keyAsk", "hostWords.keptBlock", "keptSaid(hostWords,", "hostWords.keptTitle", "keptLineSaid(hostWords,", "hostWords.openHours", "hostWords.keyKept", "hostWords.noteBlock", "hostWords.noteSaid", "hostWords.noteTitle", "hostWords.noteHead", "remindWords.reminder", "remindWords.add", "reminderSaid(hostWords,", "earnedBlockParts(hostWords,", "earnedCallSaid(hostWords,", "weekLine(hostWords,", "host.remove"]) expect(web, used).toContain(used);
     expect(readFileSync("src/components/call-row.tsx", "utf8")).toContain("{call.earned.line}");
     const app = readFileSync("mobile/src/home/calendar.tsx", "utf8");
-    for (const used of ['useWords("host-calendar")', 'useWords("cards").remove', "askBlockSaid(host,", "askTitleSaid(host,", "askSaid(host,", "host.keyAsk", "host.keptBlock", "keptSaid(host,", "host.keptTitle", "keptLineSaid(host,", "host.openHours", "host.keyKept", "host.noteBlock", "host.noteSaid", "host.noteHead", "host.reminder", "host.newReminder", "reminderSaid(host,", "earnedBlockParts(host,", "earnedCallSaid(host,", "weekLine(host,"]) expect(app, used).toContain(used);
+    for (const used of ['useWords("host-calendar")', 'useWords("cards").remove', "askBlockSaid(host,", "askTitleSaid(host,", "askSaid(host,", "host.keyAsk", "host.keptBlock", "keptSaid(host,", "host.keptTitle", "keptLineSaid(host,", "host.openHours", "host.keyKept", "host.noteBlock", "host.noteSaid", "host.noteHead", 'useWords("reminders")', "remindWords.reminder", "remindWords.add", "reminderSaid(host,", "earnedBlockParts(host,", "earnedCallSaid(host,", "weekLine(host,"]) expect(app, used).toContain(used);
     expect(readFileSync("mobile/src/home/call-row.tsx", "utf8")).toContain("call.earned.line ?? call.earned.text");
     const box = readFileSync("mobile/src/home/calendar-box.tsx", "utf8");
     for (const used of ['useWords("app")', "app.tryAgain", "app.oneMoment"]) expect(box, used).toContain(used);
@@ -218,7 +221,6 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
       if (area === "host-calendar") continue;
       const theirs = new Set(sentencesOf(object).map((one) => one.english));
       // "My note" is also the heading over a customer's own note on a request (the area "booking"): another note, so a translation may differ.
-      // "Reminder" and "New reminder" are also in the home page's own list of English words (./check-in.ts), which is no area yet.
       for (const english of mine) if (english !== "My note") expect(theirs.has(english), `${area}: ${english}`).toBe(false);
     }
     expect(CARDS_WORDS.remove).toBe("Remove");

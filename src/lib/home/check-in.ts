@@ -106,9 +106,8 @@ export function checkInDayWords(day: string, language: Language = ENGLISH): stri
 
 /**
  * A reminder's words in English, under the names they had before they became sentences of the area "reminders"
- * (./reminder-words.ts; plans/171, part 3, piece 3r), which her screens now say in her language. Kept for the two
- * calendars that still say "Reminder" and "New reminder" from here (piece 3s moves them), for her list of people
- * (piece 3t), and for the checks that read English. What a reminder is refused with is the server's
+ * (./reminder-words.ts; plans/171, part 3, piece 3r), which her screens now say in her language. Kept for the
+ * checks that read English: no screen reads it any more. What a reminder is refused with is the server's
  * (src/lib/people/reminder-refusals.ts).
  */
 export const CHECK_IN_WORDS = {

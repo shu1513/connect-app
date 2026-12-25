@@ -10,6 +10,8 @@
  *  - Her members, what they pay for a month, and tips: part 4 of the plan. Those stay English for now, in
  *    src/lib/posts/words.ts and src/lib/visits/rules.ts.
  *  - Her followers as a line and the heading over them: the followers' own piece (src/lib/follows/graph-rules.ts).
+ *  - "3 requests": the block of a requested time on her calendar says it already (the area "host-calendar",
+ *    `askBlock`), and a sentence stands once. `countSaid` reads it from there.
  *
  * `{count}`, `{days}`, `{visits}`, `{requests}`: a number the sentence counts itself; `#` writes it the reader's
  * way, a thousand with its comma. `{amount}`: a length of time or an amount of money, already written. `{day}`: a
@@ -21,6 +23,7 @@
  * In this folder, importing only from it, because the phone app reads it too (mobile/metro.config.js).
  */
 import { plainDaySaid, sentenceLanguage } from "./day-names";
+import { HOST_CALENDAR_WORDS } from "./host-calendar-words";
 import { cardRow, HOST_CARD_WORDS } from "./host-card-words";
 import { ENGLISH, type Language } from "./languages";
 import { LENGTH_WORDS, lengthSaid } from "./length-words";
@@ -57,8 +60,7 @@ export const INSIGHTS_WORDS = {
 
   // Counted things, each said alone or in a row with others.
   followers: "{count, plural, one {# follower} other {# followers}}",
-  /** Under the graph: every request sent to her in those days. */
-  requests: "{count, plural, one {# request} other {# requests}}",
+  // (Under the graph, every request sent to her in those days, "25 requests": the area "host-calendar", `askBlock`.)
   posts: "{count, plural, one {# post} other {# posts}}",
   /** Beside the total, with a small square in the bars' second colour: the requests that came from a post. Not shown for none. */
   fromPosts: "{count, plural, one {# from a post} other {# from posts}}",
@@ -115,11 +117,12 @@ export const INSIGHTS_WORDS = {
 export type InsightsWords = typeof INSIGHTS_WORDS;
 
 /**
- * What a writer below needs: the area's sentences in the reader's language, with the two areas they borrow from
- * (a length of time, things in a row), and the language itself. English when a caller hands none.
+ * What a writer below needs: the area's sentences in the reader's language, with the three areas they borrow from
+ * (a length of time, things in a row, and "3 requests" as her calendar says it), and the language itself. English
+ * when a caller hands none.
  */
-export type InsightsSaid = { words: InsightsWords; lengths: typeof LENGTH_WORDS; row: Pick<typeof HOST_CARD_WORDS, "list">; language: Language };
-export const INSIGHTS_ENGLISH: InsightsSaid = { words: INSIGHTS_WORDS, lengths: LENGTH_WORDS, row: HOST_CARD_WORDS, language: ENGLISH };
+export type InsightsSaid = { words: InsightsWords; lengths: typeof LENGTH_WORDS; row: Pick<typeof HOST_CARD_WORDS, "list">; asked: Pick<typeof HOST_CALENDAR_WORDS, "askBlock">; language: Language };
+export const INSIGHTS_ENGLISH: InsightsSaid = { words: INSIGHTS_WORDS, lengths: LENGTH_WORDS, row: HOST_CARD_WORDS, asked: HOST_CALENDAR_WORDS, language: ENGLISH };
 
 /**
  * What is put INTO a sentence follows that sentence: English while the sentence still waits in English, so that
@@ -134,7 +137,7 @@ export const numberSaid = (value: number, language: string): string => say("{n, 
 type Counted = "followers" | "requests" | "posts" | "fromPosts" | "fromNow" | "views" | "fromNew";
 
 /** One counted thing: "3 requests", "1 from a post". */
-export const countSaid = (name: Counted, count: number, said: InsightsSaid = INSIGHTS_ENGLISH): string => say(said.words[name], { count }, said.language);
+export const countSaid = (name: Counted, count: number, said: InsightsSaid = INSIGHTS_ENGLISH): string => say(name === "requests" ? said.asked.askBlock : said.words[name], { count }, said.language);
 
 /** Several of them in a row: "3 requests, 2 from posts". */
 const rowSaid = (parts: readonly string[], said: InsightsSaid): string => cardRow(said.row, parts, said.language);

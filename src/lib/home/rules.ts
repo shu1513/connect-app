@@ -154,9 +154,9 @@ export type CustomerDetails = {
  * The words for the calls before, in English. With one or more, a date follows: "1 call before, on …", "3 calls
  * before, the last on …". A moved screen says the whole sentence, with the day in it, in the reader's language
  * (`callsBeforeParts`, ./host-requests-words.ts; plans/171, part 3, piece 3o); these are the same sentences, cut
- * before the day, so the two can never differ.
+ * before the day, so the two can never differ. No screen reads this any more: the checks hold the moved sentence
+ * against it.
  */
-// plans/171, part 3: the call rows of the apps' home screen still read this, moved later (piece 3s).
 export function callsBeforeWords(calls: number): string {
   if (calls <= 0) return HOST_REQUESTS_WORDS.firstCall;
   return say(HOST_REQUESTS_WORDS.callsBefore.replace("<when></when>", ""), { calls }, "en").trimEnd();

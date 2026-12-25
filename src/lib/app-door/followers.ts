@@ -9,7 +9,6 @@
  */
 import "server-only";
 import { dayInZone } from "@/lib/booking/calendar";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { followerCountOf, followersOf } from "@/lib/follows/followers";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { plainSaid } from "@/lib/home/following-words";
@@ -17,7 +16,6 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { callsWithYouSaid, followersSaid, PEOPLE_WORDS, sinceSaid } from "@/lib/home/people-words";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { words } from "@/words/areas";
 import type { AppFollowers, AppSwitches } from "./types";
 
@@ -31,10 +29,12 @@ import type { AppFollowers, AppSwitches } from "./types";
  *
  * `language`: the asker's (`AppRequest.language`): the screen is said in it (plans/171, part 3, piece 3t: the area
  * "people"). A day inside a sentence is written in that sentence's language, and a follower's name is never
- * translated. "Rating: New", "My member" and the hint of the old note box are piece 3o's and stay English here.
+ * translated. "Rating: New", "My member" and the hint of the old note box are the words of "Requests for calls" (the
+ * area "host-requests"), where each stands once.
  */
 export async function followersFor(person: { id: string; timeZone: string | null }, page: number, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppFollowers> {
   const said = words(language, "people");
+  const requests = words(language, "host-requests");
   const [followers, { cards, older }] = await Promise.all([followerCountOf(person.id), followersOf(person.id, page, now)]);
   // (`sentence`, `english`: the sentence the day stands in, as said to her and in English: the day is in its language.)
   const day = (moment: Date, sentence: string, english: string) => dayInZone(person.timeZone ?? "UTC", moment, sentenceLanguage(sentence, english, language));
@@ -58,11 +58,10 @@ export async function followersFor(person: { id: string; timeZone: string | null
           ? {
               line: card.asked.calls > 0 && card.asked.lastCallAt ? callsWithYouSaid(said, card.asked.calls, day(card.asked.lastCallAt, said.callsWithYou, PEOPLE_WORDS.callsWithYou), language) : said.askedOnly,
               rating: card.asked.rating ? { average: card.asked.rating.average, count: card.asked.rating.count } : null,
-              // plans/171, part 3: "Rating: New", "My member" and the note's hint are piece 3o's (its area "host-requests"), on a branch this piece does not have.
-              ratingWords: card.asked.rating ? null : WAITING_WORDS.newCustomer,
+              ratingWords: card.asked.rating ? null : requests.ratingNew,
               idConfirmed: card.asked.idConfirmed,
-              member: card.asked.member && switches.memberships !== "off" ? FOLLOWERS_WORDS.member : null,
-              note: card.asked.note !== null ? { title: notesWithSaid(words(language, "person"), card.name ?? said.thisFollower, language), hint: WAITING_WORDS.noteHint, text: card.asked.note } : null,
+              member: card.asked.member && switches.memberships !== "off" ? requests.myMember : null,
+              note: card.asked.note !== null ? { title: notesWithSaid(words(language, "person"), card.name ?? said.thisFollower, language), hint: requests.noteHint, text: card.asked.note } : null,
             }
           : null,
       };

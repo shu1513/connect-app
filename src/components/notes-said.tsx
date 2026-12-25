@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { HOST_REQUESTS_WORDS, type HostRequestsWords } from "@/lib/home/host-requests-words";
 import { NOTES_WORDS, type NotesWords } from "@/lib/home/notes-words";
 import { PEOPLE_WORDS, type PeopleWords } from "@/lib/home/people-words";
 import { PERSON_WORDS, type PersonWords } from "@/lib/home/person-words";
@@ -22,16 +23,19 @@ export type NotesSaidWords = {
   weTalked: WeTalkedWords;
   /** "Saving…" and "Something went wrong. Please try again." (the area "sign-in"). */
   signIn: Pick<SignInWords, "saving" | "wentWrong">;
+  /** "ID confirmed", "My member" and "First call with me" beside a call she hosts (the area "host-requests", which wrote them first). */
+  about: Pick<HostRequestsWords, "idConfirmed" | "myMember" | "firstCall">;
 };
 
-const ENGLISH_SAID: NotesSaidWords = { notes: NOTES_WORDS, person: PERSON_WORDS, people: PEOPLE_WORDS, weTalked: WE_TALKED_WORDS, signIn: SIGN_IN_WORDS };
+const ENGLISH_SAID: NotesSaidWords = { notes: NOTES_WORDS, person: PERSON_WORDS, people: PEOPLE_WORDS, weTalked: WE_TALKED_WORDS, signIn: SIGN_IN_WORDS, about: HOST_REQUESTS_WORDS };
 
 const Told = createContext<NotesSaidWords>(ENGLISH_SAID);
 
 /**
  * A host's notes in the reader's language, for the parts of a page that run in the browser
- * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3t). Her latest note, "Add a note…", "Sam's page"
- * and "Sam's newest videos" are drawn in many places (the home page's calendar, a request's row, a call's page,
+ * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3t). Her latest note, "Add a note…", "Sam's page",
+ * "Sam's newest videos" and what she is told about the customer of a call ("ID confirmed", "My member", "First call
+ * with me") are drawn in many places (the home page's calendar, a request's row, a call's page,
  * the box of people asking right now, which is on every page), so the frame around all pages says their
  * sentences once (src/app/layout.tsx, with `notesSaid`, src/lib/people/notes-said.ts), as it says the page's
  * language; a part asks with `useNotesSaid`. English where nothing was said.

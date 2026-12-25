@@ -11,7 +11,6 @@ import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
-import { words } from "@/words/areas";
 import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
 import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";

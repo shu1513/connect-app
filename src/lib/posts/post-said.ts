@@ -15,9 +15,9 @@ import type { Language } from "@/lib/home/languages";
 import type { PostsSaid } from "@/lib/home/text-post-words";
 import { words } from "@/words/areas";
 
-/** The area "insights" with the two it borrows from: a length of time, and things said in a row. */
+/** The area "insights" with the three it borrows from: a length of time, things said in a row, and "3 requests" as her calendar says it. */
 export function insightsSaid(language: Language): InsightsSaid {
-  return { words: words(language, "insights"), lengths: words(language, "lengths"), row: { list: words(language, "host-card").list }, language };
+  return { words: words(language, "insights"), lengths: words(language, "lengths"), row: { list: words(language, "host-card").list }, asked: { askBlock: words(language, "host-calendar").askBlock }, language };
 }
 
 /** A text post's own words: the line she writes in, "Delete" and its box, what her own posts say to her. */

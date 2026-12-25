@@ -18,6 +18,7 @@ import { removeDatedNoteAction } from "@/app/contacts/actions";
 import { type Reminder, reminderMark } from "@/lib/home/check-in";
 import type { DayNote } from "@/lib/people/note-rules";
 import { ReminderBell, ReminderForm, ReminderShown } from "./reminder-box";
+import { useReminderSaid } from "./reminder-said";
 import { warm } from "./warm-ui";
 
 const never = () => () => {};
@@ -139,8 +140,8 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * "host-calendar"): the times people asked her for, the times she keeps, her notes, the mark of a reminder, what a
  * call earned, and the line of the week's money. A day or a clock time inside one of those sentences is written
  * in the sentence's language: the American way while the sentence still waits in English on a page of another
- * language. Still English, each with a note at its place: the people who asked for a time, with their buttons
- * (the list of requests' own box, piece 3o), and the box of a reminder (piece 3r).
+ * language. The people who asked for a time, with their buttons, are the list of requests' own box, drawn on the
+ * server in her language; the box of a reminder says its own words (the area "reminders").
  */
 export function CallsCalendar({
   said,
@@ -197,6 +198,8 @@ export function CallsCalendar({
   const locale = useDateLocale();
   const { language, calendar: words } = said;
   const hostWords = host.words;
+  // The heading of a reminder's box and "New reminder" are her reminders' own words (the area "reminders"), which the page says once for its parts in the browser.
+  const remindWords = useReminderSaid().words;
   // How a day or a clock time is written INSIDE one of a host's sentences: the page's way, or the American way while
   // that sentence still waits in English on a page of another language, so that no label is half one language and
   // half another.
@@ -401,13 +404,13 @@ export function CallsCalendar({
   const onward = `${warm.button} inline-flex items-center`;
   const inBox: { title: string; body: ReactNode } | null =
     // A new reminder: over the calendar and over the list alike.
-    // plans/171, part 3: what a reminder's box holds (its form, her words, the names, "Remove") is piece 3r's, moved there.
+    // What a reminder's box holds (its form, her words, the names, "Remove") is said by the box itself, from the same words.
     newFor && remind
-      ? { title: hostWords.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
+      ? { title: remindWords.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
       : view !== "calendar"
       ? null
       : chosenReminder
-      ? { title: hostWords.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
+      ? { title: remindWords.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
       : chosenAsk
         ? {
             title: askTitleSaid(hostWords, chosenAsk.count, language),
@@ -422,7 +425,7 @@ export function CallsCalendar({
                 )}
                 {askBoxes[chosenAsk.startsAt] ? (
                   // The list of requests' own box for this time. Its frame is the box around it.
-                  // plans/171, part 3: the people who asked, with Accept, Decline and "Propose another time", are piece 3o's ("Requests for calls"), drawn on the server and handed in ready.
+                  // The people who asked, with Accept, Decline and "Propose another time": drawn on the server by the list of "Requests for calls", in her language, and handed in ready.
                   <ul className="[&>li]:rounded-none [&>li]:border-0 [&>li]:p-0">{askBoxes[chosenAsk.startsAt]}</ul>
                 ) : (
                   <p className="text-sm">
@@ -532,7 +535,7 @@ export function CallsCalendar({
         style={small ? { minHeight: 0, minWidth: 0 } : undefined}
       >
         <ReminderBell size={small ? 11 : 16} />
-        <span className="overflow-hidden text-ellipsis">{mark || (small ? "" : hostWords.reminder)}</span>
+        <span className="overflow-hidden text-ellipsis">{mark || (small ? "" : remindWords.reminder)}</span>
       </button>
     );
   };
@@ -556,7 +559,7 @@ export function CallsCalendar({
           </Link>
           {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. */}
           {remind && (
-            <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={hostWords.newReminder} aria-haspopup="dialog" data-reminder-add>
+            <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={remindWords.add} aria-haspopup="dialog" data-reminder-add>
               +
             </button>
           )}

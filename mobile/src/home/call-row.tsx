@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
-import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
+import { callsBeforeParts } from "../../../src/lib/home/host-requests-words";
+import { notesWithSaid } from "../../../src/lib/home/person-words";
 import { say } from "../../../src/lib/home/say";
-import { ENGLISH } from "../../../src/lib/home/languages";
-import { photosTogether, WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
-import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
+import { photosTogether } from "../../../src/lib/home/we-talked";
+import { dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
@@ -25,15 +25,21 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  * latest note. `box`: in the box of one call, which opens only on her press, that note stands open, and "Sam's
  * page" leads to the screen about the customer.
  *
- * plans/171, part 3: a host's screen, moved later: "ID confirmed", "My member" and "First call with me" wait for
- * piece 3o's words (the list of requests says them too); "We talked 7 times", her notes and "Sam's page" for piece 3t.
+ * In the language in effect (plans/171, part 3), each sentence from the area that wrote it first: "ID confirmed",
+ * "My member", "First call with me" and "3 calls before, the last on …" are the words of "Requests for calls" (the
+ * area "host-requests"), "My notes with Sam" the area "person"; "We talked 7 times", her latest note and "Sam's
+ * page" say their own (./we-talked.tsx).
  */
 export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
+  const said = useWords("host-requests");
+  const person = useWords("person");
+  const language = useLanguage();
   const [open, setOpen] = useState(false);
+  const notesWith = notesWithSaid(person, name, language);
   if (about.latestNote !== undefined) {
     const first = about.callsBefore <= 0;
-    const top = [about.idConfirmed ? "ID confirmed" : null, about.member ? "My member" : null, first ? "First call with me" : null].filter(Boolean).join(" · ");
+    const top = [about.idConfirmed ? said.idConfirmed : null, about.member ? said.myMember : null, first ? said.firstCall : null].filter(Boolean).join(" · ");
     return (
       <View style={styles.about}>
         {about.words ? (
@@ -42,9 +48,8 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
           </Text>
         ) : null}
         {top ? <Text style={[styles.small, { color: colors.soft }]}>{top}</Text> : null}
-        {/* plans/171, part 3: a host's screen, moved later. */}
-        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />}
-        {about.latestNote ? <LatestNote title={NOTE_PAGE_WORDS.about(name)} note={about.latestNote} open={box} /> : null}
+        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} />}
+        {about.latestNote ? <LatestNote title={notesWith} note={about.latestNote} open={box} /> : null}
         {box && !about.latestNote && about.person ? <AddNote person={about.person} onPerson={onPerson} /> : null}
         {(box || link) && about.person ? <PersonLink person={about.person} name={name} onPerson={onPerson} /> : null}
         {/* His newest videos (plans/166, part 2): in the box of one call, which opens only on her press. */}
@@ -52,7 +57,9 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
       </View>
     );
   }
-  const facts = [about.idConfirmed ? "ID confirmed" : null, about.member ? "My member" : null, `${callsBeforeWords(about.callsBefore)}${about.callsBefore > 0 && about.lastCallAt ? ` ${dateOnly(about.lastCallAt)}` : ""}`].filter(Boolean).join(" · ");
+  // From a server of before plans/164: "3 calls before, the last on Nov 16, 2026", one sentence with the day written on the phone's own clock wherever the language puts it.
+  const before = about.callsBefore <= 0 ? said.firstCall : callsBeforeParts(said, about.callsBefore, about.lastCallAt, language).map((part) => (typeof part === "string" ? part : "time" in part ? dateOnly(part.time) : part.bold)).join("").trimEnd();
+  const facts = [about.idConfirmed ? said.idConfirmed : null, about.member ? said.myMember : null, before].filter(Boolean).join(" · ");
   return (
     <View style={styles.about}>
       {about.words ? (
@@ -65,9 +72,9 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
       {about.note ? (
         // Folded: a list is on show for a long time, and a host may be showing her screen to someone.
         <View style={[styles.note, { borderColor: colors.edge }]}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`My notes with ${name}`} onPress={() => setOpen(!open)} style={styles.noteHead}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={notesWith} onPress={() => setOpen(!open)} style={styles.noteHead}>
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>
-              {open ? "▾" : "▸"} My notes with {name}
+              {open ? "▾" : "▸"} {notesWith}
             </Text>
           </Pressable>
           {open ? (
@@ -91,8 +98,8 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
  *
  * Its own words are said in the language in effect (plans/171, piece 2d: the areas "home-calendar" and "home"), in
  * the calendar's list and box and in the Calls place alike. What the call earned its host is the server's own
- * sentence, sent whole in her language (piece 3s). The lines about the customer stay English: other pieces of
- * part 3 move them (`AboutLines`).
+ * sentence, sent whole in her language (piece 3s). The lines about the customer are said in the language in
+ * effect too (`AboutLines`).
  */
 export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, box = false, onPerson, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; box?: boolean; onPerson?: (person: string) => void; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();

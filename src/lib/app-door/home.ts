@@ -29,7 +29,6 @@ import { cancelQuestion } from "@/lib/home/request-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { RHYTHM } from "@/lib/people/rhythm";
 import { hasShownPosts } from "@/lib/posts/results";
 import { insightsSaid } from "@/lib/posts/post-said";
@@ -52,6 +51,7 @@ import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 import { cardPrice } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { followersSaid } from "@/lib/home/people-words";
 import { words } from "@/words/areas";
 
 /** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
@@ -92,8 +92,8 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
  * 2d: the area "home-calendar", which they carry); this answer hands them what to say them about, and how one of
  * the person's own requests stands by name. A host's own rows are said in it too (part 3, piece 3r): the box of a
  * host who is not taking calls, the people who wait for a time, "See all 12 requests", her reminders, and the box
- * "Follow up". What stays English here says why, each at its place: a request's own rows, her followers and
- * "Insights" (other pieces of part 3), member time and the refund row (part 4).
+ * "Follow up", a request's own rows (piece 3o), her followers (piece 3t) and "Insights" (piece 3u). What stays
+ * English here says why, each at its place: member time and the refund row (part 4).
  */
 /** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
 const reminderFor =
@@ -167,8 +167,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
           visits,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
-          // plans/171, part 3: her followers' words are piece 3t's; English until that piece is joined.
-          followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
+          // (Her followers' own word, the area "people", in the asker's language.)
+          followers: home.followerCount > 0 ? followersSaid(words(language, "people"), home.followerCount, language) : null,
           // "4 people are waiting for a time with you", the way to her hours (plans/149, part 3): nothing while nobody waits.
           waiting: waitingSaid,
           // How that sentence begins, for the row of an app from before `waitingParts` to draw in bold (the founder's chosen
@@ -355,6 +355,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     reminders: home.checkIns.map(reminderFor(person.id, language)),
     // "Sam asked for a refund" (the founder, 24 December 2026): the refund requests she can answer right now, as on
     // the website's home page. A name that may not be shown is "This customer", as everywhere in the apps.
+    // plans/171, part 4.
     refundRequests: home.refundRows.map((row) => {
       const who = named(row.name, "customer");
       return { callId: row.callId, lead: inSentences(REFUND_ROW_WORDS.lead(who.inWords), who), callAt: row.startsAt, call: REFUND_ROW_WORDS.call, answerBy: row.answerBy ? { words: REFUND_ROW_WORDS.answerBy, at: row.answerBy } : null };

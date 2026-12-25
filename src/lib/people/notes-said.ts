@@ -12,11 +12,13 @@ import { words } from "@/words/areas";
 export function notesSaid(language: Language): NotesSaidWords {
   const people = words(language, "people");
   const signIn = words(language, "sign-in");
+  const requests = words(language, "host-requests");
   return {
     notes: words(language, "notes"),
     person: { notesWith: words(language, "person").notesWith },
     people: { page: people.page, videosTitle: people.videosTitle },
     weTalked: words(language, "we-talked"),
     signIn: { saving: signIn.saving, wentWrong: signIn.wentWrong },
+    about: { idConfirmed: requests.idConfirmed, myMember: requests.myMember, firstCall: requests.firstCall },
   };
 }

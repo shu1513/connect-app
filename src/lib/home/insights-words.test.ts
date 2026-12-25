@@ -59,13 +59,13 @@ describe('the area "insights"', () => {
       ...INSIGHTS_WORDS,
       earned: "Verdient: <b>{amount}</b>",
       followers: "{count, plural, one {# Follower} other {# Follower}}",
-      requests: "{count, plural, one {# Anfrage} other {# Anfragen}}",
       fromPosts: "{count, plural, one {# aus einem Beitrag} other {# aus Beiträgen}}",
       dayNumbers: "{numbers} ({day})",
       priceLine: "{was} → {now} für {length} · {day}",
     },
     lengths: LENGTH_WORDS,
     row: HOST_CARD_WORDS,
+    asked: { askBlock: "{count, plural, one {# Anfrage} other {# Anfragen}}" },
     language: "de",
   } as unknown as InsightsSaid;
 

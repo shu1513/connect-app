@@ -31,8 +31,7 @@ export function tidyNote(raw: string): string {
  * was said in the reader's language (plans/171, part 3, piece 3t). The page itself, on the website and in the phone
  * apps, now says the area "notes" (./notes-words.ts). This object stays, each entry built on that area's English
  * and on the areas that already held a sentence ("My notes with Sam": "person"; "Saving…" and "Something went
- * wrong. Please try again.": "sign-in"), for a sibling piece's screen that still reads it until the pieces are
- * joined (a call's row in the apps).
+ * wrong. Please try again.": "sign-in"), for the checks that read English: no screen reads it any more.
  */
 export const NOTE_PAGE_WORDS = {
   /** The small word over the page. */

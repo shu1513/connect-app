@@ -12,10 +12,11 @@
  * The list of her people, the page about one person and "My followers" are said in the reader's language too
  * (plans/171, part 3, piece 3t): their sentences are the area "people" (src/lib/home/people-words.ts). What is
  * left here in English: what she reads about managing a membership on this list, which is part 4; and the two
- * old objects, each entry built on the area's English, for whoever still reads them (the membership steps, a
- * sibling piece's screen until the pieces are joined, the check scripts).
+ * old objects, each entry built on the area's English, for whoever still reads them (the membership steps, the
+ * check scripts).
  */
 import { CALL_WORDS } from "@/lib/home/call-words";
+import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { followersSaid, pastCallsSaid, PEOPLE_WORDS, standingSaid } from "@/lib/home/people-words";
 import { say } from "@/lib/home/say";
@@ -111,8 +112,8 @@ export const FOLLOWERS_WORDS = {
   calls: (calls: number) => say(PEOPLE_WORDS.callsWithYou, { calls, day: "" }, ENGLISH).trimEnd(),
   /** Someone who asked her for a call that has not taken place (yet). */
   askedOnly: PEOPLE_WORDS.askedOnly,
-  // plans/171, part 3: "My member" is piece 3o's (its area "host-requests"), on a branch this piece does not have.
-  member: "My member",
+  // "My member" is the word of "Requests for calls" (the area "host-requests"): a sentence stands once.
+  member: HOST_REQUESTS_WORDS.myMember,
   /** A follower whose own host page is open to everyone (part 3): these words, then the name of that page, which is the link. */
   alsoHost: before(PEOPLE_WORDS.alsoHost, {}, "page"),
   older: PEOPLE_WORDS.older,

@@ -76,8 +76,8 @@ export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photo
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
  *
  * `said`: the calendar's words as the page says them to its reader (plans/171, piece 2d). What the call earned its
- * host is the server's own sentence, in her language (piece 3s). What a host is told about her customer stays
- * English, with a note at its place: other pieces of part 3 move it.
+ * host is the server's own sentence, in her language (piece 3s). What a host is told about her customer is said in
+ * her language too (`CustomerDetailsLines`).
  */
 export function CallWords({ call, timeOnly, page = false, said }: { said: HomeCalendarSaid; call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
   // The clock time follows the language of the page (plans/171, part 2, rule 7). Only the calendar draws this row, and the calendar runs in the browser.
@@ -120,7 +120,7 @@ export function CallWords({ call, timeOnly, page = false, said }: { said: HomeCa
           {call.earned.line}
         </p>
       )}
-      {/* plans/171, part 3: what a host is told about her customer, moved later: "ID confirmed", "My member" and "First call with me" wait for piece 3o's words (the list of requests says them too); "We talked 7 times", her notes and "Sam's page" for piece 3t. */}
+      {/* What a host is told about her customer, in her language: the words of "Requests for calls" and of her notes (see `CustomerDetailsLines`). */}
       {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short page={page} noteOpen={page} />}
       {/* "Sam's newest videos" (plans/166): only in the box of one call, which she opened herself, and only for the host of the call. */}
       {call.about && page && <CustomerVideos key={call.id} call={call.id} name={call.name} />}

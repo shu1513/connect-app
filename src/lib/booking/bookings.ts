@@ -1500,7 +1500,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError(NOT_ACCEPTED_NOW);
   // Her page may be live before the identity check, but no call is fixed for a host who has not passed it
   // (plans/82-id-check-before-the-first-call.md). Asked here, in the step that makes the call.
-  // plans/171, part 3: the ID check's own sentence, moved later with its pages.
+  // (The ID check's own refusal, the area "id-check-refusals": whoever catches it says it in the reader's language.)
   if (!(await identityState(booking.hostId, tx)).passed) throw new BookingError(HOST_ID_WORDS.refusedAccept);
   const paid = booking.totalCents > 0;
   if (paid && !(stripeConfigured() && parties.payoutsReady)) {

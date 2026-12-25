@@ -206,8 +206,9 @@ export default async function HomePage(props: PageProps<"/">) {
   // The reader's language (plans/171, part 2). The page's own sentences are said in it: the search box's and
   // "Suggested hosts" (piece 2b), and the greeting, the card of the next call, "Upcoming calls", "My requests", the
   // green row and "Hosts I follow" (piece 2c, `said`), the calendar (piece 2d), and the wait of a call asked for
-  // right now (piece 2j). What stays English below says why, each at its place: what only a host reads (part 3),
-  // member time, the refund row and the diary (part 4).
+  // right now (piece 2j), and what only a host reads (part 3: the areas "home-host", "reminders", "host-calendar",
+  // and the words of "Requests for calls"). What stays English below says why, each at its place: member time, the
+  // refund row and the diary (part 4).
   const language = await viewerLanguage();
   const search = words(language, "search");
   const said = words(language, "home");
@@ -402,7 +403,7 @@ export default async function HomePage(props: PageProps<"/">) {
                 </p>
               </div>
             </div>
-            {/* plans/171, part 3: what a host is told about her customer ("ID confirmed", "My member", "First call with me") is said by the words of "Requests for calls" (piece 3o, finished on its own branch); English until it is joined. */}
+            {/* What a host is told about her customer, in her language: the words of "Requests for calls" and of her notes, which the frame around all pages hands to this part. */}
             {card.listed.about && (
               <div className="mt-3 text-sm">
                 <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} photoId={card.listed.photoId} page />
@@ -525,7 +526,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <h2 className={sectionTitle}>{hostSaid.requests}</h2>
           {/* No sentence that counts them (plans/143, rule B): the requests, each with its three buttons, are right under the heading. */}
           {/* Nor a row for times a customer proposed for a booked call (rule A): that is on the call, under "Upcoming calls". */}
-          {/* plans/171, part 3: a request's rows are drawn by the list of "Requests for calls" (piece 3o, finished on its own branch); English until it is joined. */}
+          {/* The list of "Requests for calls" draws the rows, in the language of the host who looks. */}
           <div className="mt-3">
             <RequestList hostId={user.id} waiting={toList} everyone={toAnswer} from="home" times={HOME.requestTimesShown} />
           </div>

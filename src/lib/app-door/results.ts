@@ -10,7 +10,6 @@
  * (A refund is its own answer, from its own address: refund.ts.)
  */
 import "server-only";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { bookedParts, byHandSaid, cancelledParts, ENGLISH_AFTER_CALL, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, recordForTwoSaid, starsSaid } from "@/lib/call-page/after-call";
 import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
 import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
@@ -21,6 +20,7 @@ import { gatherResults } from "@/lib/call-page/results";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callTitle, youAreWords } from "@/lib/call-page/words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { words } from "@/words/areas";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
@@ -52,8 +52,8 @@ function callNotesOf(calls: CallNote[], callId: string) {
  * names a membership only while memberships are (what blocking ends). `language`: the asker's, for the receipts,
  * the line about the money and the call's title (plans/171, piece 2o); an address that hands none gets English.
  * The stars, "Next call with …", the follow box and how the call ended are said in it too (piece 2n), and so is
- * what only a host reads of her money (part 3, piece 3k). English still: her notes and her invitation (other pieces
- * of part 3), "Report" and "Block" (part 4).
+ * what only a host reads of her money (part 3, piece 3k), and her notes. English still: her invitation to her
+ * membership, "Report" and "Block" (part 4).
  */
 export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}, language: Language = ENGLISH): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
@@ -162,7 +162,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
                   : rating.state === "never" && result.status !== "in_progress"
                     ? { state: "never", words: W.rateNever }
                     : null,
-    note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+    // Her notepad about the customer, each word from the area that wrote it first: "My notes with Sam" ("person"), the hint and "Nothing was saved…" ("host-requests"), "Save" ("account").
+    note: results.note?.allowed ? { title: notesWithSaid(words(language, "person"), otherName, language), hint: words(language, "host-requests").noteHint, text: results.note.text, max: NOTE_MAX, save: words(language, "account").save, notSaved: words(language, "host-requests").noteNotSaved } : null,
     // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
     ...(results.note?.allowed ? { callAt: call.startsAt.toISOString() } : {}),
     // For an app that knows a note for each call (plans/164, rule 12): this call's own, and their calls before it.
@@ -171,6 +172,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? [], language) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
     // and never offered to a paused host (the step would be refused).
+    // plans/171, part 4.
     invite:
       results.invite && mayInApp(switches.memberships, "host_sell")
         ? results.invite.kind === "invited"

@@ -23,9 +23,6 @@ import type { AppDatedNoteDone, AppDatedNotes } from "./types";
  * (How long a note may be is not sent: the app sets no limit of its own, and a note that is too long is refused here.)
  * "Day" and "Remove" are said from the areas that first wrote them ("hours" and "cards"). A note's day is drawn
  * alone, so it is written the asker's way at once.
- *
- * plans/171, part 3: the list of people (piece 3t, ./people.ts) hands no language yet, so the form it sends is
- * English until that piece hands its own.
  */
 export function datedNotesPart(name: string, notes: Array<{ id: string; day: string; text: string }>, language: Language = ENGLISH): AppDatedNotes {
   const said = words(language, "dated-notes");
@@ -56,7 +53,7 @@ export async function writeDatedNoteFor(hostId: string, customerId: string, sent
     if (error instanceof NoteError) return refuse("not_valid", say(said.notSaved, { refusal: refusalSaid(error, language) }, language), undefined, language);
     // Never the error itself: a database error carries the statement's values, which here are the note that was typed.
     console.error(`[contacts] could not save a dated note from the app (${error instanceof Error ? error.name : "unknown error"})`);
-    return refuse("not_valid", said.wrong, undefined, language);
+    return refuse("not_valid", words(language, "sign-in").wentWrong, undefined, language);
   }
 }
 
@@ -69,6 +66,6 @@ export async function removeDatedNoteFor(hostId: string, sent: unknown, about: (
     return removed ? done(said.removed) : refuse("not_valid", said.gone, undefined, language);
   } catch (error) {
     console.error(`[contacts] could not remove a dated note from the app (${error instanceof Error ? error.name : "unknown error"})`);
-    return refuse("not_valid", said.wrong, undefined, language);
+    return refuse("not_valid", words(language, "sign-in").wentWrong, undefined, language);
   }
 }

@@ -11,12 +11,12 @@
  *
  * Not here, because each already stands in another area and a sentence stands once: the calendar's frame, the
  * blocks of a call and of her own request, "Close" (the area "home-calendar"); "Remove" under a note (the area
- * "cards"); "You earned $40.00" in a call's row (the area "host-receipt", which only the server says: the server
+ * "cards"); "Reminder" and "New reminder" (the area "reminders"); "You earned $40.00" in a call's row (the area "host-receipt", which only the server says: the server
  * writes that row's line whole). "This week" is also a button of the calendar she paints her hours on (the area
  * "hours-grid"): here it only ever begins one of the whole lines below.
  *
- * Not here either: the people who asked for a time, with Accept and Decline (the list of requests' own), what a
- * host is told about her customer, and the box of a reminder: other pieces of part 3.
+ * Not here either: the people who asked for a time, with Accept and Decline, and what a host is told about her
+ * customer (the area "host-requests"), and the box of a reminder (the area "reminders").
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
@@ -30,7 +30,7 @@ import { sentenceParts, type SentencePart } from "./sentence-parts";
 
 export const HOST_CALENDAR_WORDS = {
   // A time people asked her for: the one block that waits for her.
-  /** On the block: how many asked, never who. */
+  /** On the block: how many asked, never who. ("Insights" counts her requests with the same sentence: `countSaid` in ./insights-words.ts.) */
   askBlock: "{count, plural, one {# request} other {# requests}}",
   /** The heading of the box the block opens. */
   askTitle: "{count, plural, one {# request waiting for my answer} other {# requests waiting for my answer}}",
@@ -65,11 +65,8 @@ export const HOST_CALENDAR_WORDS = {
   /** Over the note's text, once it is open. */
   noteHead: "Note about {name} · {day}",
 
-  // A reminder of her own (plans/159): a bell and whom it is about, never her words.
-  /** The heading of a reminder's box, and what the list view writes beside the bell of a reminder about nobody. */
-  reminder: "Reminder",
-  /** What a screen reader says for the "+" beside the arrows. */
-  newReminder: "New reminder",
+  // A reminder of her own (plans/159): a bell and whom it is about, never her words. (The box's heading "Reminder"
+  // and "New reminder" for the "+" beside the arrows are her reminders' own words: the area "reminders".)
   /** What a screen reader is told for a reminder's mark: about nobody, and with whom it is about ("Sam", "Sam +1"). */
   reminderSaid: "Reminder, {day}",
   reminderNamedSaid: "Reminder: {mark}, {day}",

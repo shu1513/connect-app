@@ -130,8 +130,6 @@ export const RESULT_WORDS = {
    */
   members: (count: number) => (count === 1 ? "member" : "members"),
   aMonth: "a month",
-  /** The mark beside a name of "People I talked with" who is her member right now. */
-  member: "Member",
 } as const;
 
 /**

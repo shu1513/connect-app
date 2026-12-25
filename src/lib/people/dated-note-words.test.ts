@@ -10,6 +10,7 @@ vi.mock("@/lib/session", () => ({ signedInFrom: vi.fn() }));
 import { datedNotesPart, removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { isRefusal } from "@/lib/home/refusal";
 import { saidAgain } from "@/lib/home/said-again";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { say } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { AREAS } from "@/words/areas";
@@ -38,7 +39,7 @@ describe("a host's notes with a date, as the server says them (plans/171, part 3
     expect(AREAS["dated-note-refusals"]).toBe(DATED_NOTE_REFUSALS);
     expect(sentencesOf(DATED_NOTES_WORDS)).toHaveLength(Object.keys(DATED_NOTES_WORDS).length);
     expect(sentencesOf(DATED_NOTE_REFUSALS)).toHaveLength(Object.keys(DATED_NOTE_REFUSALS).length);
-    expect(Object.keys(DATED_NOTES_WORDS)).toHaveLength(9);
+    expect(Object.keys(DATED_NOTES_WORDS)).toHaveLength(8);
     expect(Object.keys(DATED_NOTE_REFUSALS)).toHaveLength(5);
   });
 
@@ -50,7 +51,9 @@ describe("a host's notes with a date, as the server says them (plans/171, part 3
     expect(DATED_NOTES_WORDS.saved).toBe("The note was saved. It will show on your calendar on that day.");
     expect(DATED_NOTES_WORDS.removed).toBe("The note was removed.");
     expect(DATED_NOTES_WORDS.gone).toBe("That note is no longer there.");
-    expect(DATED_NOTES_WORDS.wrong).toBe("Something went wrong. Please try again.");
+    // (Read from the area "sign-in": a sentence stands once.)
+    expect(SIGN_IN_WORDS.wentWrong).toBe("Something went wrong. Please try again.");
+    expect(Object.values(DATED_NOTES_WORDS)).not.toContain(SIGN_IN_WORDS.wentWrong);
     // `${error.message} ${"Nothing was saved."}`.
     expect(say(DATED_NOTES_WORDS.notSaved, { refusal: "Choose the day for this note." }, "en")).toBe("Choose the day for this note. Nothing was saved.");
   });

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
+import { endSide, followerLineSaid, GRAPH, graphPoints, graphSaidIn, type FollowerGraph } from "@/lib/follows/graph-rules";
 import { countSaid, graphDaySaid, insightsDay, numberSaid, requestsSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
 import { totalSaid, totalsAbout, type TotalPart } from "@/lib/posts/words";
+import { words as areaWords } from "@/words/areas";
 import { AboutPop } from "./about-pop";
 import { Sentence } from "./sentence";
 
@@ -80,8 +81,9 @@ export function InsightsGraph({
   const counts = days.map((day) => day.requests);
   const most = Math.max(0, ...counts);
   const points = graph ? graphPoints(graph.days) : [];
-  // plans/171, part 3: her followers in words, and the sentence about them under the graph, are their own piece's (3t).
-  const said = [graph ? graphSaid(graph.days) : null, total > 0 ? requestsSaid(total, fromPosts, fromNow, days, words) : null].filter(Boolean).join(" ");
+  // Her followers in words, and the sentence about them under the graph, are their own sentences (the area "people"), in the reader's language.
+  const people = areaWords(words.language, "people");
+  const said = [graph ? graphSaidIn(people, graph.days, words.language) : null, total > 0 ? requestsSaid(total, fromPosts, fromNow, days, words) : null].filter(Boolean).join(" ");
   // A number at an end of the line: over the end, or under it where the line beside it is higher.
   const end = (followers: number, y: number, which: "first" | "last") => (
     <span
@@ -170,7 +172,7 @@ export function InsightsGraph({
         {graph && (
           <p className={`-mb-2 ${prices.length > 0 ? "" : "-mt-2"}`}>
             <Link href={followersHref} className="inline-flex min-h-11 items-center font-bold underline-offset-2 hover:underline" data-followers-line>
-              {followerLine(graph)}
+              {followerLineSaid(people, graph, words.language)}
             </Link>
           </p>
         )}

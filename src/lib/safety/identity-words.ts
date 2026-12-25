@@ -142,9 +142,10 @@ export const idNeededLineOf = (line: IdNeededLine | IdNeededEnglish): IdNeededLi
  * piece 3g. Each entry IS its area's entry (the same text, not a copy): a refusal thrown with one knows its
  * sentence, and is said in the reader's language by whoever catches it with `refusalSaid`.
  */
-// plans/171, part 3: the screens that still read these (her requests, "Available now", her posts, a kept or proposed
-// time; her membership is part 4) move with their own pieces. Each then asks `idNeededSaid`
-// (./identity-said.ts) with its reader's language, or names the area's entry itself.
+// Her requests, "Available now", her posts and a kept or proposed time ask `idNeededSaid` (./identity-said.ts) with
+// their reader's language. Still read under these names: by the steps that throw one of the four refusals, by her
+// list of requests to name the line it wants, by the emails (part 5), and by her membership's screen.
+// plans/171, part 4. (Her membership's screen.)
 export const HOST_ID_WORDS = {
   toAccept: ID_CHECK_WORDS.needed.toAccept,
   toUse: ID_CHECK_WORDS.needed.toUse,
@@ -159,8 +160,8 @@ export const HOST_ID_WORDS = {
   inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,
 } as const;
 
-// plans/171, part 3: the same in English, for the phone apps' door files of those screens, which do not know their
-// asker's language yet.
+// The same in English, for the one door file that does not know its asker's language yet: her membership's.
+// plans/171, part 4.
 export function hostIdNeededWords(stand: HostIdStand, line: IdNeededEnglish): IdNeeded | null {
   return idNeededWith({ needed: ID_CHECK_WORDS.needed, button: HOST_ID_WORDS.button }, stand, idNeededLineOf(line), ENGLISH);
 }

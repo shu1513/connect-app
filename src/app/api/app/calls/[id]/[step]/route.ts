@@ -5,7 +5,6 @@ import { switchesForApps } from "@/lib/app-door/start";
 import { refusalForApp } from "@/lib/app-door/more-time";
 import { mayInApp } from "@/lib/app-door/rules";
 import type { AppBlocked, AppEnded, AppInvitedAfterCall, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { callSaid } from "@/lib/call-page/call-said";
 import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { cancelledWords } from "@/lib/call-page/words";
@@ -260,11 +259,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       return answer(body);
     } catch (error) {
       // The refusal's own sentence, in the asker's language (the area "notes-refusals", plans/171, piece 3t).
-      // plans/171, part 3: "Nothing was saved. What you typed is still in the box." is piece 3o's (its area "host-requests"), on a branch this piece does not have.
-      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
+      // After it, what became of what she typed: "Nothing was saved. What you typed is still in the box." (the area "host-requests", which wrote it first).
+      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
+      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
     }
   }
 
@@ -279,11 +278,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       const body: AppNoteSaved = { text: stored, words: words(asked.language, "notify").nowSaved };
       return answer(body);
     } catch (error) {
-      // (As for her lasting note above: the refusal in the asker's language, and piece 3o's sentence after it.)
-      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
+      // (As for her lasting note above: the refusal in the asker's language, and the sentence of "Requests for calls" after it.)
+      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a call's note from the app (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${WAITING_WORDS.noteNotSaved}`, undefined, asked.language);
+      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
     }
   }
 

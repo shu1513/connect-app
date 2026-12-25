@@ -14,7 +14,6 @@
  * step can only ever reach someone on the asker's own list.
  */
 import "server-only";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
@@ -28,12 +27,14 @@ import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
-import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
+import type { CheckIn } from "@/lib/home/check-in";
 import { appEmailNoteSaid, emailsAboutSaid, hourLabels, hourNames, plainSaid } from "@/lib/home/following-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { lengthSaid } from "@/lib/home/length-words";
 import { paidSaid, pastCallsSaid, rowSaid } from "@/lib/home/people-words";
 import { notesWithSaid } from "@/lib/home/person-words";
+import { bellSaid, REMINDER_ENGLISH, type ReminderSaid, reminderSetSaid } from "@/lib/home/reminder-words";
+import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { notesWith } from "@/lib/people/call-notes";
@@ -58,8 +59,8 @@ export const contactKey = (askerId: string, otherId: string) => markFor("contact
 const followedKey = (followerId: string, hostId: string) => markFor("followed", followerId, hostId);
 const invitationMark = (hostId: string, customerId: string, membershipId: string, inviteId: string | null) => markFor("invitation", hostId, customerId, membershipId, inviteId ?? "");
 
-/** A reminder to check in as the app is sent it: its number and "Reminder: Dec 28". */
-export const checkInSet = (checkIn: CheckIn | null | undefined): AppCheckInSet | null => (checkIn ? { id: checkIn.id, words: CHECK_IN_WORDS.set(checkIn.day) } : null);
+/** A reminder to check in as the app is sent it: its number and "Reminder: Dec 28". `said`: her reminders' words in the asker's language (`reminderSaidIn`); English when left out. */
+export const checkInSet = (checkIn: CheckIn | null | undefined, said: ReminderSaid = REMINDER_ENGLISH): AppCheckInSet | null => (checkIn ? { id: checkIn.id, words: reminderSetSaid(said, checkIn.day) } : null);
 
 /**
  * A person's name as the app is sent it, decided once: every heading, button and title is made
@@ -103,13 +104,15 @@ export function inSentences(text: string, who: { inWords: string; nameless: bool
  *
  * `language`: the asker's (`AppRequest.language`). The list, a person's row, their past calls and the heading of
  * her notes are said in it (plans/171, part 3, piece 3t: the areas "people" and "person"); a person's name is never
- * translated. Still English, each with its own piece or part: the bell and what is under it (piece 3r), her notes
- * with a date (piece 3s), the three small words of the old note box (piece 3o), and "Message" and everything about
- * her membership (part 4).
+ * translated. So are the bell and what is under it (the area "reminders"), her notes with a date (the area
+ * "dated-notes") and the three small words of the old note box (the areas "host-requests" and "account"). Still
+ * English: "Message" and everything about her membership (part 4).
  */
 export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false, language: Language = ENGLISH): Promise<AppContacts> {
   const list = words(language, "people");
   const lengths = words(language, "lengths");
+  const requests = words(language, "host-requests");
+  const remind = reminderSaidIn(language);
   const contacts = await contactsOf(person.id, now);
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
@@ -189,12 +192,11 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         // The app hands this person's mark to POST /api/app/conversations.
         write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
         // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
-        // plans/171, part 3: the hint, "Save" and "Nothing was saved…" of the old note box are piece 3o's (its area "host-requests"), on a branch this piece does not have.
-        note: contact.wasMyCustomer ? { title: notesWithSaid(words(language, "person"), shown.inWords, language), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
-        // plans/171, part 3: her notes with a date are piece 3s's, the bell is piece 3r's.
-        datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? []) : null,
+        // (The hint and "Nothing was saved…" of the old note box are the words of "Requests for calls", "Save" the account page's: each stands once.)
+        note: contact.wasMyCustomer ? { title: notesWithSaid(words(language, "person"), shown.inWords, language), hint: requests.noteHint, text: contact.note, max: NOTE_MAX, save: words(language, "account").save, notSaved: requests.noteNotSaved } : null,
+        datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? [], language) : null,
         // The bell of "Remind me to check in", beside the pencil (plans/158, part 2): for the people the notepad is for.
-        checkIn: contact.wasMyCustomer ? { says: CHECK_IN_WORDS.bell(shown.inWords), week: CHECK_IN_WORDS.week, month: CHECK_IN_WORDS.month, remove: CHECK_IN_WORDS.remove, set: checkInSet(checkIns.get(contact.userId)), any: checkInSet(reminders.get(contact.userId)) } : null,
+        checkIn: contact.wasMyCustomer ? { says: bellSaid(remind, shown.inWords), week: remind.words.week, month: remind.words.month, remove: remind.words.remove, set: checkInSet(checkIns.get(contact.userId), remind), any: checkInSet(reminders.get(contact.userId), remind) } : null,
       };
     }),
   };

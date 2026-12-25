@@ -107,7 +107,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The stars, "My next call with …", the follow box and how the call ended are said in the reader's language
   // (plans/171, piece 2n). The founder's own view of someone else's call stays English, and so does what is named
-  // where it stands: "Report" and "Block" and the refund request (part 4), her notes and her invitation (part 3),
+  // where it stands: "Report" and "Block", the refund request and her invitation to her membership (part 4),
   // the thank-you box (piece 2p), and the top of the page, the money line, the receipts and the record (piece 2o).
   const said = afterCallSaid(language);
   const W = said.after;
@@ -277,6 +277,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
+      {/* plans/171, part 4. */}
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (

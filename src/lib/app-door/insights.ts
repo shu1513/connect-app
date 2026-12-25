@@ -7,7 +7,7 @@
  */
 import "server-only";
 import { followSpansOf } from "@/lib/follows/followers";
-import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
+import { followerGraph, followerLineSaid, graphSaidIn, graphTitleSaid as followersTitleSaid, hasFollowerGraph } from "@/lib/follows/graph-rules";
 import { chartSaid, countSaid, graphTitleSaid, insightsDay, requestsSaid, showAllSaid } from "@/lib/home/insights-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -15,7 +15,7 @@ import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/custome
 import { insightsSaid } from "@/lib/posts/post-said";
 import { chartFrom, crowdedNumber, customerOrder, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor, type ResultPost } from "@/lib/posts/results";
-import { AMOUNT_WORDS, RESULT_WORDS, totalSaid, totalsAbout } from "@/lib/posts/words";
+import { AMOUNT_WORDS, totalSaid, totalsAbout } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { visitLinesFor } from "@/lib/visits/line";
 import { words } from "@/words/areas";
@@ -28,8 +28,8 @@ import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from
  * apps' home screen before.
  *
  * `language`: the asker's (plans/171, piece 3u). Every sentence is said in it; a day that stands alone (under the
- * graph, beside a post) is written its way. Her followers' own sentences move with their piece (3t), and what
- * names her members waits for part 4: both stay English until then.
+ * graph, beside a post) is written its way. Her followers' own sentences are the area "people". What names her
+ * members waits for part 4 and stays English until then.
  */
 export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
@@ -55,9 +55,10 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
   // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a
   // request; with that line alone, the title and the line are sent, and the days draw nothing.
   const counts = days.map((day) => day.requests);
-  // plans/171, part 3: her followers in words and the sentence about them are their own piece's (3t).
-  const followersLine = drawn ? followerLine(graph) : null;
-  const followersSaid = drawn ? graphSaid(graph.days) : null;
+  // Her followers in words and the sentence about them are their own sentences (the area "people").
+  const people = words(language, "people");
+  const followersLine = drawn ? followerLineSaid(people, graph, language) : null;
+  const followersSaid = drawn ? graphSaidIn(people, graph.days, language) : null;
   const one: AppInsightsGraph | null =
     drawn || total > 0 || line.length > 0
       ? {
@@ -89,12 +90,12 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
   return {
     title: insights.title,
     followers: {
-      // plans/171, part 3: the followers' graph of a copy of the app from before the one graph: their own piece's words (3t).
-      title: GRAPH_WORDS.title(RESULTS.chartDays),
-      days: drawn ? graph.days.map((day) => ({ label: day.label, followers: day.followers })) : null,
+      // The followers' graph of a copy of the app from before the one graph, in her followers' own words. (A day drawn alone is written the asker's way at once, as in the chart under it.)
+      title: followersTitleSaid(people, RESULTS.chartDays, language),
+      days: drawn ? graph.days.map((day) => ({ label: insightsDay(day.day, said), followers: day.followers })) : null,
       line: followersLine,
       said: followersSaid,
-      none: drawn ? null : GRAPH_WORDS.none,
+      none: drawn ? null : people.graphNone,
     },
     // Right under her number, and only while her page is open to everyone: the address the website's button gives.
     // The button's words are the area "share-link"'s, as everywhere (piece 3b).
@@ -124,10 +125,10 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
             rows: customers.map((one) => ({
               key: one.hasPage ? contactKey(person.id, one.id) : null,
               // (A name that reads like an email address is never sent: "A customer" then, by the apps' one rule.)
-              name: named(one.name, "customer").name,
+              name: named(one.name, "customer", language).name,
               photoId: one.photoId,
-              // plans/171, part 4.
-              member: one.member && switches.memberships !== "off" ? RESULT_WORDS.member : null,
+              // (The word her list of people says for the same thing: the area "people".)
+              member: one.member && switches.memberships !== "off" ? people.member : null,
               earned: one.earned,
               talked: one.talked,
               calls: one.calls,

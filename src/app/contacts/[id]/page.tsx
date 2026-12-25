@@ -48,8 +48,9 @@ export const dynamic = "force-dynamic";
  *
  * In the reader's language (plans/171, part 3, piece 3t): the areas "people", "we-talked" and "person", and her
  * notes' own words (the area "notes"), which the parts that run in the browser were handed by the frame around all
- * pages. A person's name is never translated. Still English, each with its own piece: the bell (piece 3r), the box
- * "Invite Sam" (piece 3o), and "Message", her membership and what its steps answer (part 4).
+ * pages. A person's name is never translated. The bell says her reminders' words (the area "reminders") and the box
+ * "Invite Sam" its own (the area "invite"), each in her language. Still English: "Message", her membership and what
+ * its steps answer (part 4).
  */
 export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const { id } = await props.params;
@@ -135,7 +136,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
           </p>
         )}
         {/* "Message" and the bell of "Remind me to check in" (plans/158). */}
-        {/* plans/171, part 3: the bell is piece 3r's. plans/171, part 4: "Message". */}
+        {/* The bell says her reminders' words in her language. plans/171, part 4: "Message". */}
         <MessageAndBell key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} checkIn={checkIns.get(contact.userId) ?? null}>
           {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back={here} short />}
         </MessageAndBell>
@@ -171,7 +172,6 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
           <CustomerVideos person={contact.userId} name={contact.name} />
         </div>
       </div>
-      {/* plans/171, part 3: the box "Invite Sam" is piece 3o's. */}
       {hoursOpen && week !== null && <InviteHours user={user} name={contact.name} week={week} target={{ customerId: contact.userId }} closeTo={here} />}
     </SitePage>
   );

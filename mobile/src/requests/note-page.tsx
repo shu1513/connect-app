@@ -49,9 +49,8 @@ type Note = { title: string; text: string | null; max: number };
  * Its own words are in the app's language (plans/171, piece 3t: the area "notes"), and a call's day is written the
  * phone's own way of that language, in the phone's own time zone. What she types, and the date line the page writes
  * into a note, stay the letters they are: what stands in the box is what is saved.
- *
- * plans/171, part 3: "Show the note as it is stored now" is piece 3o's (its area "host-requests"), on a branch this
- * piece does not have: English here until the pieces are joined.
+ * "Show the note as it is stored now" is the word of "Requests for calls" (the area "host-requests"), which wrote
+ * it first.
  */
 export function NotePage({
   path,
@@ -77,7 +76,7 @@ export function NotePage({
   onStored?: (hasNote: boolean) => void;
 }) {
   const colors = useColors();
-  // The one sentence here that is the words of "Requests for calls" (plans/171, part 3, piece 3o); the page's own are moved later, as the mark above says.
+  // The one sentence here that is the words of "Requests for calls" (the area "host-requests").
   const showStored = useWords("host-requests").noteShowStored;
   const [value, setValue] = useState(note.text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(note.text ? "saved" : "");
