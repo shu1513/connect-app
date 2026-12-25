@@ -30,9 +30,9 @@ describe('the area "kept-time"', () => {
 
   it("the line under the calendar is what was glued before: the day, the time, the length, and what stands in the way", () => {
     const begun = { day: "2026-12-21", minute: 15 * 60 };
-    expect(chosenSaid(KEPT_TIME_WORDS, begun, "30 minutes", null, "en")).toBe("Monday, December 21, 3:00 PM, for 30 minutes.");
-    expect(chosenSaid(KEPT_TIME_WORDS, begun, "30 minutes", "A time can be kept up to 90 days ahead.", "en")).toBe("Monday, December 21, 3:00 PM, for 30 minutes. A time can be kept up to 90 days ahead.");
-    expect(chosenSaid(KEPT_TIME_WORDS, { day: "2026-12-21", minute: 5 }, "1 hour", null, "en")).toBe("Monday, December 21, 12:05 AM, for 1 hour.");
+    expect(chosenSaid(KEPT_TIME_WORDS, begun, { minutes: 30, said: "30 minutes" }, null, "en")).toBe("Monday, December 21, 3:00 PM, for 30 minutes.");
+    expect(chosenSaid(KEPT_TIME_WORDS, begun, { minutes: 30, said: "30 minutes" }, "A time can be kept up to 90 days ahead.", "en")).toBe("Monday, December 21, 3:00 PM, for 30 minutes. A time can be kept up to 90 days ahead.");
+    expect(chosenSaid(KEPT_TIME_WORDS, { day: "2026-12-21", minute: 5 }, { minutes: 60, said: "1 hour" }, null, "en")).toBe("Monday, December 21, 12:05 AM, for 1 hour.");
   });
 
   it("what the phone apps say by themselves is what they glued before", () => {
@@ -46,16 +46,18 @@ describe('the area "kept-time"', () => {
   it("a translation may put the blanks in another order, and then the day and the time are the reader's", () => {
     // A made-up German: the length first, the day last.
     const german = { ...KEPT_TIME_WORDS, chosen: "Für {length}: {clock}, {day}.", chosenStopped: "{why} Für {length}: {clock}, {day}.", line: "Für {name}: {length}, {when}", personLine: "(letzter Anruf {day}) {name}" } as unknown as typeof KEPT_TIME_WORDS;
-    const said = chosenSaid(german, { day: "2026-12-21", minute: 15 * 60 }, "30 Minuten", null, "de");
+    const said = chosenSaid(german, { day: "2026-12-21", minute: 15 * 60 }, { minutes: 30, said: "30 Minuten" }, null, "de");
     expect(said).toMatch(/^Für 30 Minuten: 15:00, Montag, 21\. Dezember\.$/);
-    expect(chosenSaid(german, { day: "2026-12-21", minute: 15 * 60 }, "30 Minuten", "Zu früh.", "de")).toMatch(/^Zu früh\. Für 30 Minuten: 15:00, Montag/);
+    expect(chosenSaid(german, { day: "2026-12-21", minute: 15 * 60 }, { minutes: 30, said: "30 Minuten" }, "Zu früh.", "de")).toMatch(/^Zu früh\. Für 30 Minuten: 15:00, Montag/);
     expect(keptLineSaid(german, "Do., 3. Dez. 2026, 20:00", "30 Minuten", "Sam", "de")).toBe("Für Sam: 30 Minuten, Do., 3. Dez. 2026, 20:00");
     expect(personLineSaid(german, "Sam Lee", "20. Nov. 2026", "de")).toBe("(letzter Anruf 20. Nov. 2026) Sam Lee");
   });
 
   it("a sentence that still waits for its translation keeps its English day and time", () => {
     const waiting = { ...KEPT_TIME_WORDS, chosen: markedEnglish(KEPT_TIME_WORDS.chosen), chosenStopped: markedEnglish(KEPT_TIME_WORDS.chosenStopped) } as unknown as typeof KEPT_TIME_WORDS;
-    expect(chosenSaid(waiting, { day: "2026-12-21", minute: 15 * 60 }, "30 minutes", null, "de")).toBe("Monday, December 21, 3:00 PM, for 30 minutes.");
+    // The length too: the reader's list says "30 Minuten", the waiting sentence keeps "30 minutes".
+    expect(chosenSaid(waiting, { day: "2026-12-21", minute: 15 * 60 }, { minutes: 30, said: "30 Minuten" }, null, "de")).toBe("Monday, December 21, 3:00 PM, for 30 minutes.");
+    expect(chosenSaid(waiting, { day: "2026-12-21", minute: 15 * 60 }, { minutes: 90, said: "1 Stunde 30 Minuten" }, "Zu früh.", "de")).toBe("Monday, December 21, 3:00 PM, for 1 hour 30 minutes. Zu früh.");
   });
 
   it("the time zone in the start label: English shows the key as it always has, another language the zone's name from the list", () => {

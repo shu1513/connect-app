@@ -401,5 +401,40 @@ off", the midnight line) stand in `hours` only and the calendar reads them there
 - Counts of one now read right ("1 minute", "1 day") where the old code could only glue a plural; none
   can occur with today's numbers.
 
-**For the lawyer:** points 36 (what a save means for calls already booked) and 37 ("Fewer hours: what
-happens to my members") of section 116.
+**For the lawyer:** points 36 (what a save means for calls already booked), 37 ("Fewer hours: what
+happens to my members") and 38 (three kept-time sentences that say what a press leads to) of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 24 December 2026).** No change to what is saved, refused, charged or
+told to members; the door's calendar answer in English is the same to the byte for every state, and old
+and new app copies each take the other's answer; every weekday, hour and length reads as before.
+
+Taken:
+
+- A length inside a sentence that still waits stayed German ("…, for 30 Minuten.", "Offer less time: 1
+  Stunde a month, at their price"), because the lengths were translated in part 2. The length, and the way
+  names are joined, now follow the sentence they stand in, on the website and in the apps. This matters
+  most for the agreed sentences, which may stay English on purpose.
+- Three callers of "Propose another time" on a request still answered a moved kept-time refusal in
+  English: handed to the join of pieces 3o and 3q, which holds those files.
+
+Not taken, and why:
+
+- A count of a thousand or more gets its comma ("1,000 people are waiting"): every counted sentence does
+  since part 1.
+- The apps' summary rows ("Break after each call: 5 Minuten") are a label and a value, each whole; a value
+  drawn alone follows the reader at once. The same for a day's row of hours and for the line "The change
+  to your usual week: …", whose parts stand in one group and are translated together.
+- Short labels that also stand in older groups ("Save", "Remove", "Day", "From", "To", "← Hosting",
+  "Available hours" as a link and as a title, and the "We could not tell…" sentence, which two older
+  groups already repeat): each screen keeps its own, as before.
+- The stand-in names inside an agreed sentence ("someone", "a member") come from the ordinary group.
+
+**Checked.** Website tests 3,598, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-calendar-check`, `hours-set-check`, `kept-time-check`,
+`time-waits-check`, `available-now-in-hours-check`, `app-notices-check` pass; `kept-for-case-check` and
+`short-notice-check` need the test accounts file or a seeded database and were not run. Looked at with
+the test server's marks, as a German host: the whole "Available hours" page on the website, and the
+screen on the iPhone and on Android.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).

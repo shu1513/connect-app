@@ -1,3 +1,4 @@
+import { markedEnglish } from "@/lib/home/translated";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
@@ -25,6 +26,7 @@ import {
   cutOpenOfferSaid,
   cutOwedSaid,
   cutSetChangeSaid,
+  cutLessTimeSaid,
   cutTimeSaid,
   FEWER_HOURS_REFUSALS,
   FEWER_HOURS_TERMS,
@@ -126,6 +128,14 @@ describe('the step "Fewer hours"', () => {
     // A sentence that still waits (it is the English) keeps its English day, hours and lengths, also for a German reader.
     expect(cutChangeSaid(german, { weekday: 2, startMinute: 600, endMinute: 720 }, { weekday: 3, from: "10:00", to: "00:00" })).toBe("The change: Tuesday, 10:00 AM to 12:00 PM becomes Wednesday, 10:00 AM to midnight.");
     expect(cutOwedSaid(german, 90)).toBe("Months already paid for do not change: this month you still owe 1 hour 30 minutes.");
+    // The smaller time INSIDE "Offer less time: … a month" follows that sentence; here it is translated.
+    expect(cutLessTimeSaid(german, 60)).toBe("1 Stunde");
+    // While the agreed sentences wait, what stands inside them stays English: the smaller time, and the way names are joined.
+    // (A waiting sentence is handed out as `markedEnglish` writes it: its plural counts the English way.)
+    const termsWait = { ...german, terms: { ...FEWER_HOURS_TERMS, invitationsNamed: markedEnglish(FEWER_HOURS_TERMS.invitationsNamed), moreOffersNamed: markedEnglish(FEWER_HOURS_TERMS.moreOffersNamed) } as unknown as typeof FEWER_HOURS_TERMS };
+    expect(cutLessTimeSaid(termsWait, 60)).toBe("1 hour");
+    expect(cutInvitationsSaid(termsWait, 2, ["Ben", "Ann"])).toBe(cutInvitationsSaid(CUT_ENGLISH, 2, ["Ben", "Ann"]));
+    expect(cutMoreOffersSaid(termsWait, 3, ["Ben", "Ann", "Leo"])).toBe(cutMoreOffersSaid(CUT_ENGLISH, 3, ["Ben", "Ann", "Leo"]));
   });
 
   it("the old names say the same English, for the checks that still read them", () => {

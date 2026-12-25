@@ -7365,6 +7365,14 @@ nobody but the founder can see any of it):**
   Recorded with the save: her choice per member, no wording and no version. These state
   what she still owes her members and what cannot be undone. May they be shown translated
   before the lawyer has read them, and which text counts if a translation differs?
+- 38. A time kept for one person (piece 3n). Three sentences say what a press leads to
+  and stand in the ordinary group, not in one of their own: "Keep a time for a past
+  customer. They can book it without waiting for your answer.", "Their request for this
+  time ends at once, and they are told. The time you choose is kept for them for up to
+  {hours} hours: if they book it, the call is fixed without another step from you.", and before a
+  kept time is removed, "This time will no longer be kept, and the person is told." For
+  the lawyer to say: do they count as wording a host agrees to (then they are kept back
+  with the others until read), or as plain description?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

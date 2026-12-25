@@ -236,7 +236,7 @@ export function KeepWeek({
       </View>
       {begun ? (
         <Text accessibilityLiveRegion="polite" style={[styles.said, { color: hint ? colors.danger : colors.soft }, hint ? styles.bold : null]}>
-          {chosenSaid(said, begun, lengthWords, hint, language, ownTagNow())}
+          {chosenSaid(said, begun, { minutes, said: lengthWords }, hint, language, ownTagNow())}
         </Text>
       ) : null}
     </View>

@@ -187,15 +187,26 @@ export function cutOwedSaid(said: CutSaid, owed: number): string {
   return say(said.terms.owed, { owed: timeIn(said, said.terms.owed, FEWER_HOURS_TERMS.owed, owed) }, said.language);
 }
 
-/** The names of the people a line is about, joined: "Ben, Ann". */
-const namesSaid = (said: CutSaid, names: readonly string[]) => listSaid(said.names, names, said.language);
+/**
+ * One of the smaller times in the list INSIDE "Offer less time: [1 hour] a month, at their price": it follows that
+ * sentence, so it stays English while the sentence still waits for its translation.
+ */
+export function cutLessTimeSaid(said: CutSaid, minutes: number): string {
+  return timeIn(said, said.terms.lessTime, FEWER_HOURS_TERMS.lessTime, minutes);
+}
+
+/** The names of the people a line is about, joined: "Ben, Ann". They stand INSIDE `sentence`, so they are joined its way: English while it waits. */
+const namesSaid = (said: CutSaid, sentence: string, english: string, names: readonly string[]) => {
+  const language = sentenceLanguage(sentence, english, said.language);
+  return listSaid(language === ENGLISH ? CUT_ENGLISH.names : said.names, names, language);
+};
 
 export function cutInvitationsSaid(said: CutSaid, count: number, names: readonly string[]): string {
-  return names.length > 0 ? say(said.terms.invitationsNamed, { count, names: namesSaid(said, names) }, said.language) : say(said.terms.invitations, { count }, said.language);
+  return names.length > 0 ? say(said.terms.invitationsNamed, { count, names: namesSaid(said, said.terms.invitationsNamed, FEWER_HOURS_TERMS.invitationsNamed, names) }, said.language) : say(said.terms.invitations, { count }, said.language);
 }
 
 export function cutMoreOffersSaid(said: CutSaid, count: number, names: readonly string[]): string {
-  return names.length > 0 ? say(said.terms.moreOffersNamed, { count, names: namesSaid(said, names) }, said.language) : say(said.terms.moreOffers, { count }, said.language);
+  return names.length > 0 ? say(said.terms.moreOffersNamed, { count, names: namesSaid(said, said.terms.moreOffersNamed, FEWER_HOURS_TERMS.moreOffersNamed, names) }, said.language) : say(said.terms.moreOffers, { count }, said.language);
 }
 
 export function cutLeavingSaid(said: CutSaid, count: number): string {

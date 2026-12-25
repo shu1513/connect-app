@@ -16,6 +16,7 @@
  */
 import { clockTimeSaid, plainDaySaid, sentenceLanguage } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
+import { LENGTH_WORDS, lengthSaid } from "./length-words";
 import { say } from "./say";
 import type { SMALL_WORDS } from "./small-words";
 import { zoneSaid, type ZONE_WORDS } from "./zone-list";
@@ -128,12 +129,13 @@ export function startLabelSaid(words: Pick<KeptTimeWords, "start">, zones: typeo
 /**
  * What is chosen under the calendar, and what stands in its way when something does (`why`, a finished sentence):
  * "Monday, December 21, 3:00 PM, for 30 minutes." `begun` is the day and the minute of the day on the clock of her
- * calendar's time zone, `length` the call's length in words. The day and the time are written in English while
- * the sentence still waits for its translation (`sentenceLanguage`); `own` is what the browser or the phone calls
- * its own language, as for `plainDaySaid`.
+ * calendar's time zone, `length` the call's length: its minutes, and its words as the reader's list of lengths
+ * shows them. The day, the time and the length are written in English while the sentence still waits for its
+ * translation (`sentenceLanguage`); `own` is what the browser or the phone calls its own language, as for
+ * `plainDaySaid`.
  */
-export function chosenSaid(words: Pick<KeptTimeWords, "chosen" | "chosenStopped">, begun: { day: string; minute: number }, length: string, why: string | null, language: Language, own?: string | null): string {
+export function chosenSaid(words: Pick<KeptTimeWords, "chosen" | "chosenStopped">, begun: { day: string; minute: number }, length: { minutes: number; said: string }, why: string | null, language: Language, own?: string | null): string {
   const inside = why === null ? sentenceLanguage(words.chosen, KEPT_TIME_WORDS.chosen, language) : sentenceLanguage(words.chosenStopped, KEPT_TIME_WORDS.chosenStopped, language);
-  const values = { day: plainDaySaid(begun.day, "weekdayLong", inside, own), clock: clockTimeSaid(begun.minute, inside, own), length };
+  const values = { day: plainDaySaid(begun.day, "weekdayLong", inside, own), clock: clockTimeSaid(begun.minute, inside, own), length: inside === language ? length.said : lengthSaid(LENGTH_WORDS, length.minutes, ENGLISH) };
   return why === null ? say(words.chosen, values, language) : say(words.chosenStopped, { ...values, why }, language);
 }

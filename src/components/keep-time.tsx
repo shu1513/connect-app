@@ -197,7 +197,7 @@ export function KeepTime({
       )}
       {/* What is chosen, in words, and what stands in its way: said aloud too, since the calendar is for the eye. */}
       <p className={`mt-2 ${hint ? "font-semibold text-[#b91c1c]" : "text-[#57534e]"}`} role="status" data-keep-said={hint ? "hint" : begun ? "chosen" : ""}>
-        {begun ? chosenSaid(words, begun, lengths.find((one) => one.minutes === length)?.words ?? "", hint, language, own) : ""}
+        {begun ? chosenSaid(words, begun, { minutes: length, said: lengths.find((one) => one.minutes === length)?.words ?? "" }, hint, language, own) : ""}
       </p>
     </form>
   );

@@ -13,7 +13,7 @@ import type { Cut } from "@/lib/membership/room";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
-import { cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutTimeSaid, lessHalves, namesList, type CutSaid } from "./fewer-hours-words";
+import { cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutLessTimeSaid, lessHalves, namesList, type CutSaid } from "./fewer-hours-words";
 import { readLengths } from "./rules";
 
 /** Everything the step's sentences are filled from, for a reader of `language`. */
@@ -77,7 +77,7 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut, langua
         words: cutMemberSaid(said, names.get(member.customerId) ?? step.aMemberFirst, member.minutes),
         notes: [...(member.openOfferMinutes !== null ? [cutOpenOfferSaid(said, member.openOfferMinutes)] : []), ...(member.openPayment ? [terms.openPayment] : [])],
         keep: step.keep,
-        less: canOfferLess ? { label: less.label, tail: less.tail, named: step.smaller, choices: smaller.map((minutes) => ({ value: minutes, words: cutTimeSaid(said, minutes) })), start: smaller[smaller.length - 1] } : null,
+        less: canOfferLess ? { label: less.label, tail: less.tail, named: step.smaller, choices: smaller.map((minutes) => ({ value: minutes, words: cutLessTimeSaid(said, minutes) })), start: smaller[smaller.length - 1] } : null,
         pause: member.openPayment ? step.pauseNow : step.pauseLater,
         suggested: member.suggested,
       };
