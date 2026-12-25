@@ -102,3 +102,40 @@ order), the older check scripts for each screen run on the private database `inf
 are looked at with the founder's switch for them turned on in the private database only.
 
 ## As built
+
+### Pieces 4a and 4j: what part 4 stands on, and the connection check (one change, 25 December 2026)
+
+Built by two helpers side by side, joined and looked through by me. Nothing is translated; every language
+stays closed.
+
+**4a, what the others stand on.** Eight kinds of error are refusals that know their sentence now (a
+membership's with its three kinds, a project's, a request's, a report's, the face check's, a report
+picture's, a choice's, a block's; a contribution's already was one). No thrown sentence moved yet: each
+later piece moves its own, and a plain English throw reads as before. Where the code compared English
+text it decides by name: the refund address, the report form, a member's booking, the founder's urgent
+email. Two saved texts are written and read through one named constant each (the stand-in report's
+sentence, the prepaid-card reason); nothing saved changed. In the apps: 29 screens say the connection
+line in the reader's language instead of a fixed English one, a small group `app-pieces` (6 sentences:
+"OK", "Photo of {name}", "Show more days", "Choose: {label}", "Change: {label}", "{label}: not chosen
+yet"), and one shared piece for "Not found" with its line and "Back".
+
+**4j, the connection check.** The website's page and box, the box on a call's page, the door's address,
+the apps' two screens and the Account button. Groups: `connection` (13, the apps carry it),
+`connection-terms` (2, the apps carry it: the app says it before it asks the server anything; the one
+"-terms" group the apps hold), `connection-refusals` (2). "Test my connection" is read from `hosting`,
+where it stood already.
+
+**What stays English on these screens, on purpose.**
+
+- The line under "Not found" in six app screens: each is its screen's own and moves with its piece (4b,
+  4c, 4d, 4e, 4g).
+- One net in the door for more time still reads a refusal's English for the word "membership": it keeps
+  membership words from the apps, and a refusal's own text is always English.
+- The screen-reader labels of the apps' list of open times, glued with commas (found, left).
+
+**For the lawyer:** point 45 of section 116 (the camera's picture in the connection check).
+
+**Checked.** Website tests 3,820, app tests 660, types and lint clean on both, the count of waiting
+sentences runs (125 groups before the connection check's three). On the private test database:
+`connection-check` and `app-connection-check` pass. Looked at with the test server's marks: the
+website's "Test my connection" page; the check's screen on the iPhone and on Android.

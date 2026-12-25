@@ -7420,6 +7420,17 @@ nobody but the founder can see any of it):**
   with its question "Are you sure?" and "Yes: Collect earnings", why a line still waits
   (11 reasons), what her last collection did (19 readings), and the answers to a press.
   The same two questions as for point 43.
+- 45. The connection check (plan 171, part 4, piece 4j), group `connection-terms` (2
+  sentences), said by the phone apps before and while a check runs: "About 12 seconds. The
+  check sends your camera's picture to the video service. Nobody sees it, and {app} does not
+  keep it. Your microphone is not used." and "Your camera's picture is being sent to the
+  video service for this check. Nobody sees it, and {app} does not keep it." The website's
+  check uses no camera and says none of this. No yes is asked for and nothing is recorded;
+  the phone asks its own question for the camera. English reads to the letter as before.
+  Is a sentence enough for sending a person's picture to the video service for a test, or
+  does it need a yes of its own? And may it be shown translated before the lawyer has read
+  it? A line beside it that only tells a person to switch the camera on ("The check needs
+  your camera's picture…") is not in this group.
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
