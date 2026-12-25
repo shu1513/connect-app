@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const ids = sent.ids;
-  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MESSAGES_SHOWN || !ids.every((id) => typeof id === "string" && isUuid(id))) return refuse("not_valid");
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MESSAGES_SHOWN || !ids.every((id) => typeof id === "string" && isUuid(id))) return refuse("not_valid", undefined, undefined, asked.language);
   await shownFor(asked.person!, ids as string[]);
   return answer(await conversationCountFor(asked.person!));
 }

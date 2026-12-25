@@ -14,6 +14,6 @@ export async function POST(request: Request) {
   const asked = await messagesRequest(request);
   if (asked instanceof Response) return asked;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  if (typeof sent.on !== "boolean") return refuse("not_valid");
-  return answer(await setAlertsFor(asked.person!, sent.on));
+  if (typeof sent.on !== "boolean") return refuse("not_valid", undefined, undefined, asked.language);
+  return answer(await setAlertsFor(asked.person!, sent.on, asked.language));
 }

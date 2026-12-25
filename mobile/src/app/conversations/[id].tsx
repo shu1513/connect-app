@@ -11,6 +11,7 @@ import { sameId } from "@/lib/book-rules";
 import { afterSend, beginSend, boxLook, isConversation, isConversationCount, messagePlaceText, messagesTotal, NO_DRAFT, shownToReport, Turns, type Draft, typed } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
+import { useWords } from "@/lib/language";
 import { takeMessagesCount } from "@/lib/messages-count";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
@@ -37,6 +38,10 @@ import { shape, type, useColors } from "@/ui/theme";
  *
  * Nothing of a conversation is written to the phone's storage: not a message, not what was typed.
  * It is all gone when the screen is. A web address or a phone number in a message is plain text.
+ *
+ * The server's sentences come in the reader's language. The three the app says by itself are in it too
+ * (plans/171, part 4, piece 4e: the area "messages"; "More" for the three dots is the word of a post's dots, the
+ * area "feed"). A message is shown as it was written.
  */
 export default function ConversationScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -51,6 +56,8 @@ const REFRESH_SECONDS = 5;
 
 function Conversation({ id }: { id: string }) {
   const colors = useColors();
+  const own = useWords("messages").app;
+  const more = useWords("feed").menu;
   const { opening, refresh: askOpening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
   const watch = useWatch();
@@ -273,13 +280,7 @@ function Conversation({ id }: { id: string }) {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (gone) {
-    // plans/171, part 4 (piece 4e): the line under "Not found" is this screen's own and is still English. Once it is
-    // moved, the three lines are drawn by `<NotFound words={…} onBack={back} />` (src/ui/pieces.tsx), in the reader's language.
-    return (
-      <NotFound words="There is no conversation here, or it is not yours." onBack={back} />
-    );
-  }
+  if (gone) return <NotFound words={own.notYours} onBack={back} />;
   if (!page) {
     return problem ? (
       <Page>
@@ -307,7 +308,7 @@ function Conversation({ id }: { id: string }) {
             {/* "Stop messages" and "Block" behind three dots beside the name, as after a call (the founder, 21 December 2026: less to read). */}
             {mute || block ? (
               <MoreMenu
-                label="More"
+                label={more}
                 entries={[
                   // The press sends the position the server named, never "the other one": sent twice, it ends in the same place.
                   ...(mute ? [{ label: mute.button, onPress: () => (pressing ? undefined : void press("mute", { on: mute.set })) }] : []),
@@ -372,7 +373,7 @@ function Conversation({ id }: { id: string }) {
                 </Text>
                 {/* A report is made from one message of the other person. Who it is about is worked out on the server, from the message. */}
                 {message.mine ? null : (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${page.report} this message`} hitSlop={8} onPress={() => router.push({ pathname: "/report", params: { message: messagePlaceText(page.id, message.number), quote: message.words.slice(0, 300) } })} style={styles.report}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={own.reportThis} hitSlop={8} onPress={() => router.push({ pathname: "/report", params: { message: messagePlaceText(page.id, message.number), quote: message.words.slice(0, 300) } })} style={styles.report}>
                     <Text style={[styles.small, styles.reportWords, { color: colors.accent }]}>{page.report}</Text>
                   </Pressable>
                 )}

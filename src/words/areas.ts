@@ -149,6 +149,9 @@ import { OWED_TERMS, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { DISPUTE_TERMS, DISPUTE_WORDS } from "@/lib/disputes/page-words";
 import { DISPUTE_REFUSALS, OWED_REFUSALS } from "@/lib/disputes/refusal-words";
 import { DISPUTE_WEB_WORDS } from "@/lib/disputes/web-words";
+import { MESSAGES_WORDS } from "@/lib/home/messages-words";
+import { MESSAGES_TERMS } from "@/lib/conversations/terms-words";
+import { MESSAGE_REFUSALS } from "@/lib/conversations/refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -451,6 +454,12 @@ export const AREAS = {
   "refund-terms": REFUND_TERMS,
   /** What the server refuses a step of a refund with: asking, a host's answer, "no refund", giving back (piece 4f). A few are also drawn before anything is sent. Only the server says it. */
   "refund-refusals": REFUND_REFUSALS,
+  /** Messages between two people: the Messages page with its list of conversations and the frame around what the app itself wrote to the person, the page of one conversation, the customer's switch for one host, and what only the phone apps say there (part 4, piece 4e). "Messages", "Message", "Send", "Sending…", "Me", "Open" and "More" are other areas' words. What a person wrote is never translated, and what the app wrote to a person is not in it. The phone apps carry it: they say a few of its sentences by themselves. */
+  messages: MESSAGES_WORDS,
+  /** What a person is told when the word filter held their message back (piece 4e): their own words were not passed on, and why. An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the server says it. */
+  "messages-terms": MESSAGES_TERMS,
+  /** Why a person cannot write in a conversation, and what a message that was not sent is answered with: the limits, too long, a conversation that is not there (piece 4e). An empty message is refused with the sentence of an empty post (the area "posts-refusals"). Only the server says it. */
+  "messages-refusals": MESSAGE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

@@ -2,8 +2,12 @@
  * Messages between a host and a customer, for the phone app
  * (plans/45-phone-apps/17b-messages-between-two-people.md): what the website's Messages page and
  * a conversation's page show, from the very same functions (src/lib/conversations) and with the
- * very same sentences (src/lib/conversations/words.ts). No rule lives here: who may write, the
- * limits, what counts as shown and which sentence is said are all the website's.
+ * very same sentences (the areas "messages", "messages-refusals" and "messages-terms"). No rule lives here: who
+ * may write, the limits, what counts as shown and which sentence is said are all the website's.
+ *
+ * Every answer is said in the asker's language (plans/171, part 4, piece 4e): each function is handed
+ * `asked.language`. What a person wrote is sent as it was written. Still English: "Report", and "Block" with its
+ * question and its answers, which are the words of a report and of a block.
  *
  * The answers are built field by field. The website's own reading hands this file more than the
  * app may have: both people's ids, the facts the rules decided by, the rules' own name for a
@@ -12,13 +16,14 @@
  *
  * The other person's name is decided once for each answer (`otherOf`): a person can save their
  * email address as their name, and the app is never sent one. Such a person is called "A
- * customer" or "A host", and "this customer" or "this host" inside a sentence.
+ * customer" or "A host" in the asker's language, and "this customer" or "this host" inside a sentence, in the
+ * language of that sentence: English while the sentence still waits for its translation.
  *
  * Only conversations are read. What Connect itself wrote to a person ("From Connect" on the
  * website's Messages page) is never read here, and the number on the app's "Messages" counts
  * conversations only.
  */
-import { CONNECT_MESSAGES_WORDS, connectNewFor } from "./connect-messages";
+import { connectNewFor } from "./connect-messages";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -27,7 +32,12 @@ import { conversationFor, conversationsOf, type ConversationView, markShownUpTo,
 import { CONVERSATION } from "@/lib/conversations/rules";
 import { mayMessageHost, openConversation, sendMessage } from "@/lib/conversations/send";
 import { hostProfileFor } from "@/lib/profiles/host-page";
-import { APP_CONVERSATION_WORDS, appRefusalWords, CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { appRefusalWords } from "@/lib/conversations/words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { messageToSaid } from "@/lib/home/home-host-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { fromAppSaid, namedSaid, newOnesSaid } from "@/lib/home/messages-words";
+import { say } from "@/lib/home/say";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -38,6 +48,8 @@ import { type AppRequest, appRequest, refuse } from "./gate";
 import { contactByKey, inSentences, named } from "./people";
 import { mayInApp } from "./rules";
 import type { AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppSwitches } from "./types";
+import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 
 /** How long after an answer the app asks again while a conversation is in front. The website's page asks as often. */
 const REFRESH_SECONDS = 5;
@@ -52,21 +64,27 @@ const REFRESH_SECONDS = 5;
 export async function messagesRequest(request: Request): Promise<AppRequest | Response> {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return asked.switches.appConversations ? asked : refuse("switched_off");
+  return asked.switches.appConversations ? asked : refuse("switched_off", undefined, undefined, asked.language);
 }
 
-/** The Messages place: the list of a person's conversations, their own switch for alerts, and how to reach Connect. */
-export async function conversationsFor(person: { id: string }): Promise<AppConversations> {
-  const list = await conversationsOf(person.id);
+/**
+ * The Messages place: the list of a person's conversations, their own switch for alerts, and how to reach Connect.
+ * `language`: the asker's (`AppRequest.language`).
+ */
+export async function conversationsFor(person: { id: string }, language: Language = ENGLISH): Promise<AppConversations> {
+  const said = words(language, "messages");
+  const list = await conversationsOf(person.id, said.nobody);
   const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
   const connectNew = await connectNewFor(person);
   return {
-    title: CONVERSATION_WORDS.messagesTitle,
-    list: list.map((one) => ({ id: one.id, name: named(one.name, one.role === "host" ? "customer" : "host").name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? CONVERSATION_WORDS.isNew : null })),
-    none: list.length === 0 ? APP_CONVERSATION_WORDS.noConversations : null,
-    alerts: { label: APP_CONVERSATION_WORDS.alerts, on: me?.alerts ?? true },
-    reach: APP_CONVERSATION_WORDS.reach(SUPPORT_EMAIL),
-    connect: { label: CONNECT_MESSAGES_WORDS.title, new: connectNew > 0 ? CONNECT_MESSAGES_WORDS.newOnes(connectNew) : null },
+    // (The place's name is the top bar's word: the area "frame".)
+    title: words(language, "frame").messages,
+    list: list.map((one) => ({ id: one.id, name: named(one.name, one.role === "host" ? "customer" : "host", language).name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? said.isNew : null })),
+    none: list.length === 0 ? said.app.noConversations : null,
+    alerts: { label: said.app.alerts, on: me?.alerts ?? true },
+    reach: say(said.app.reach, { app: APP_NAME, address: SUPPORT_EMAIL }, language),
+    // (`count`: the number itself, for the sentence a screen reader hears, which the app says in that sentence's own language.)
+    connect: { label: fromAppSaid(said, language), new: connectNew > 0 ? newOnesSaid(said, connectNew, language) : null, count: connectNew },
   };
 }
 
@@ -76,13 +94,35 @@ export async function conversationCountFor(person: { id: string }): Promise<AppC
 }
 
 /** The person's own switch for alerts about new messages. Answers with the list as it now stands. */
-export async function setAlertsFor(person: { id: string }, on: boolean): Promise<AppConversations> {
+export async function setAlertsFor(person: { id: string }, on: boolean, language: Language = ENGLISH): Promise<AppConversations> {
   await db.update(schema.user).set({ messageAlerts: on }).where(eq(schema.user.id, person.id));
-  return conversationsFor(person);
+  return conversationsFor(person, language);
 }
 
-/** The other person of a conversation as the app may be sent them: by name, or, for a name with an email address in it, by what they are to the reader. */
-const otherOf = (view: ConversationView) => named(view.other.name, view.role === "host" ? "customer" : "host");
+/**
+ * The other person of a conversation as the app may be sent them: by name, or, for a name with an email address in
+ * it, by what they are to the reader.
+ *
+ * `name`: as a heading, which stands alone, in the reader's language. `inWords`: inside a sentence, and `first`:
+ * at the start of one ("This customer", a form of its own and never made from the other); both are functions,
+ * because a stand-in is said in the language of the sentence it goes into, English while that sentence still
+ * waits for its translation (`NameIn`, src/lib/home/person-words.ts). `english`: the person in English, for the
+ * words of a block, which are English still.
+ */
+function otherOf(view: ConversationView, language: Language) {
+  const role = view.role === "host" ? "customer" : "host";
+  // Someone whose name cannot be read at all is "this person" (the area "messages"), in the language asked for.
+  const calledIn = (inside: Language) => named(view.other.nameless ? words(inside, "messages").nobody : view.other.name, role, inside);
+  return {
+    name: calledIn(language).name,
+    inWords: (inside: Language) => calledIn(inside).inWords,
+    first: (inside: Language) => {
+      const called = calledIn(inside);
+      return called.nameless ? standIns(inside)[role].thisFirst : called.name;
+    },
+    english: calledIn(ENGLISH),
+  };
+}
 
 /**
  * Whether the app has a way for the customer of this conversation to book its host, and her page
@@ -110,13 +150,18 @@ async function appBookWay(view: ConversationView, switches: AppSwitches, now: Da
  * exist. `from`: the message number "Show earlier messages" asked for; a stretch that holds
  * nothing is answered with the latest one, as the website's page does.
  */
-export async function conversationPageFor(person: { id: string }, id: string, switches: AppSwitches, now: Date, options: { from?: number; notice?: string | null } = {}): Promise<AppConversation | null> {
-  let view = await viewFor(person.id, id, now, { from: options.from });
-  if (view && options.from !== undefined && view.messages.length === 0) view = await viewFor(person.id, id, now);
+export async function conversationPageFor(person: { id: string }, id: string, switches: AppSwitches, now: Date, options: { from?: number; notice?: string | null; language?: Language } = {}): Promise<AppConversation | null> {
+  const language = options.language ?? ENGLISH;
+  const said = words(language, "messages");
+  let view = await viewFor(person.id, id, now, { from: options.from, nobody: said.nobody });
+  if (view && options.from !== undefined && view.messages.length === 0) view = await viewFor(person.id, id, now, { nobody: said.nobody });
   if (!view) return null;
   const { conversation, role, facts, verdict, messages } = view;
-  const other = otherOf(view);
-  // The name as a heading, and as it stands inside a sentence.
+  const other = otherOf(view, language);
+  // plans/171, part 4 (piece 4g): "Block" and its question are a block's words, still English, so the other person
+  // is named in English inside them.
+  const otherInBlock = other.english;
+  // The name as it stands inside a sentence: in that sentence's language.
   const name = other.inWords;
   const book = await appBookWay(view, switches, now);
   const highest = messages.length > 0 ? messages[messages.length - 1].number : 0;
@@ -130,26 +175,31 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
   return {
     id: conversation.id,
     name: other.name,
-    you: CONVERSATION_WORDS.you,
+    // ("Me", "Send" and "Sending…" are the words of the chat in a call's room and of a form being sent: the areas "room" and "sign-in".)
+    you: words(language, "room").chatYou,
     // "Mine or not" is worked out here: the writer's id does not travel. The words are the person's own, exactly as written.
     messages: messages.map((message) => ({ number: message.number, mine: message.senderId === person.id, at: message.createdAt.toISOString(), words: message.body })),
-    earlier: view.hasEarlier && view.firstNumber !== null ? { label: CONVERSATION_WORDS.showEarlier, from: Math.max(1, view.firstNumber - CONVERSATION.shown) } : null,
-    latest: view.hasLater ? CONVERSATION_WORDS.backToLatest : null,
-    none: messages.length > 0 ? null : conversation.lastNumber > 0 ? CONVERSATION_WORDS.noneRemain : CONVERSATION_WORDS.noMessagesYet,
+    earlier: view.hasEarlier && view.firstNumber !== null ? { label: said.showEarlier, from: Math.max(1, view.firstNumber - CONVERSATION.shown) } : null,
+    latest: view.hasLater ? said.backToLatest : null,
+    none: messages.length > 0 ? null : conversation.lastNumber > 0 ? said.noneRemain : said.noMessagesYet,
     // The line beside the box names no rules page: the website's speaks about things the apps do not have (decision 6).
-    box: verdict.ok ? { label: CONVERSATION_WORDS.write(name), max: CONVERSATION.maxChars, send: CONVERSATION_WORDS.send, sending: CONVERSATION_WORDS.sending, line: "" } : null,
-    closed: verdict.ok ? null : inSentences(appRefusalWords(verdict.why, name, book !== null, facts.stopped), other),
-    book: book ? { label: CONVERSATION_WORDS.bookATime(name), handle: book.handle } : null,
+    box: verdict.ok ? { label: messageToSaid(words(language, "home-host"), name, language), max: CONVERSATION.maxChars, send: words(language, "room").chatSend, sending: words(language, "sign-in").sending, line: "" } : null,
+    closed: verdict.ok ? null : appRefusalWords(words(language, "messages-refusals"), verdict.why, name, book !== null, facts.stopped, language, other.first),
+    book: book ? { label: namedSaid(said, "bookATime", name, language), handle: book.handle } : null,
     mute: showSwitch
-      ? { button: facts.muted ? CONVERSATION_WORDS.unmute(name) : CONVERSATION_WORDS.mute(name), explanation: null, set: !facts.muted }
+      ? { button: namedSaid(said, facts.muted ? "unmute" : "mute", name, language), explanation: null, set: !facts.muted }
       : null,
     // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
     // names a membership only while memberships are in the apps, and never names anything else that ends.
-    block: mayBlock ? { label: BLOCK_WORDS.label(name), sure: inSentences(END_WORDS.blockWhat(name, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no } : null,
+    // plans/171, part 4 (piece 4g).
+    block: mayBlock
+      ? { label: BLOCK_WORDS.label(otherInBlock.inWords), sure: inSentences(END_WORDS.blockWhat(otherInBlock.inWords, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), otherInBlock), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+      : null,
+    // plans/171, part 4 (piece 4g).
     report: REPORT_WORDS.reportMessage,
     // By the website's own test: never across a message this person has not been shown that lies before the stretch.
     shown: highest > ownMark && mayMarkShown(view) && view.firstNumber !== null ? { from: view.firstNumber, to: highest } : null,
-    offline: { old: APP_CONVERSATION_WORDS.mayBeOld, notConfirmed: CONVERSATION_WORDS.notConfirmed, kept: CONVERSATION_WORDS.notSentCopy },
+    offline: { old: say(said.app.mayBeOld, { app: APP_NAME }, language), notConfirmed: said.notConfirmed, kept: said.notSentCopy },
     refreshSeconds: REFRESH_SECONDS,
     notice: options.notice ?? null,
   };
@@ -199,20 +249,23 @@ export async function openFromContact(person: { id: string }, key: string, now: 
  * answer. A refusal comes back as the sentence the website would show, but for the one sentence
  * of decision 13. The same key and words again answer "sent" again, whatever has happened to the
  * conversation since: the saved message is looked for before the rules are.
+ *
+ * `language`: the asker's, for the sentence of a refusal.
  */
-export async function sendFor(person: { id: string }, conversationId: string, input: { text: string; key: string }, switches: AppSwitches): Promise<{ sent: AppMessageSent } | { notFound: true } | { refused: string }> {
+export async function sendFor(person: { id: string }, conversationId: string, input: { text: string; key: string }, switches: AppSwitches, language: Language = ENGLISH): Promise<{ sent: AppMessageSent } | { notFound: true } | { refused: string }> {
   const result = await sendMessage({ conversationId, senderId: person.id, text: input.text, sendKey: input.key });
   if (result.ok) return { sent: { sent: true, key: input.key, number: result.number } };
   if (result.kind === "not_found") return { notFound: true };
   // The one decision of the reading above, asked again for a message sent a moment too late.
   // The sentence names the other person as every other answer of this door does.
-  const seen: { other: ReturnType<typeof otherOf> | null } = { other: null };
-  const called = (view: ConversationView) => (seen.other = otherOf(view)).inWords;
-  const words = await refusedWords(person.id, conversationId, result, {
-    name: called,
-    refusal: async (view, refused) => appRefusalWords(refused.why, called(view), (await appBookWay(view, switches, new Date())) !== null, refused.stopped),
+  const sentence = await refusedWords(person.id, conversationId, result, language, {
+    name: (view) => otherOf(view, language).inWords,
+    refusal: async (view, refused) => {
+      const other = otherOf(view, language);
+      return appRefusalWords(words(language, "messages-refusals"), refused.why, other.inWords, (await appBookWay(view, switches, new Date())) !== null, refused.stopped, language, other.first);
+    },
   });
-  return { refused: seen.other ? inSentences(words, seen.other) : words };
+  return { refused: sentence };
 }
 
 /**
@@ -239,25 +292,29 @@ export async function markShownFor(person: { id: string }, conversationId: strin
  * named, so the same press sent twice ends in the same place. Null for anyone but the customer of
  * that conversation: nobody else is told that the switch exists.
  */
-export async function muteFor(person: { id: string }, conversationId: string, on: boolean, switches: AppSwitches, now: Date): Promise<AppConversation | null> {
+export async function muteFor(person: { id: string }, conversationId: string, on: boolean, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppConversation | null> {
   if (!(await setMuted(person.id, conversationId, on, now))) return null;
-  return conversationPageFor(person, conversationId, switches, new Date(), { notice: on ? CONVERSATION_WORDS.muted : CONVERSATION_WORDS.unmuted });
+  const said = words(language, "messages");
+  return conversationPageFor(person, conversationId, switches, new Date(), { notice: on ? said.muted : said.unmuted, language });
 }
 
 /**
  * Blocks the other person of a conversation (decision 11): the ordinary block, on the website's
  * own function. Who that person is comes from the conversation; the app never names anyone.
  * Answers with the conversation as it now stands and what was done.
+ *
+ * `language`: the asker's, for the conversation. What was done is a block's own sentence, and still English.
  */
-export async function blockFor(person: { id: string }, conversationId: string, switches: AppSwitches, now: Date): Promise<AppConversation | null> {
+export async function blockFor(person: { id: string }, conversationId: string, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppConversation | null> {
   const conversation = await conversationFor(person.id, conversationId);
   if (!conversation) return null;
   const otherId = conversation.hostId === person.id ? conversation.customerId : conversation.hostId;
+  // plans/171, part 4 (piece 4g).
   let notice: string = BLOCK_WORDS.done;
   try {
     notice = BLOCK_WORDS.after(await block({ blockerId: person.id, blockedId: otherId, now }));
   } catch (error) {
     notice = error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
   }
-  return conversationPageFor(person, conversation.id, switches, new Date(), { notice });
+  return conversationPageFor(person, conversation.id, switches, new Date(), { notice, language });
 }

@@ -7,7 +7,8 @@ import { hostNotesFor } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { conversationsOf } from "@/lib/conversations/read";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { fromAppSaid, latestSaid, storedSaid } from "@/lib/home/messages-words";
+import { viewerLanguage } from "@/lib/language";
 import { messagesOf, MESSAGES_SHOWN, unreadCount } from "@/lib/messages/messages";
 import { messagesPathOf, proposalOfMessage, proposalPage } from "@/lib/booking/proposals";
 import { isUuid } from "@/lib/booking/rules";
@@ -15,9 +16,12 @@ import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { IntoView } from "./into-view";
 import { MessagesShown } from "./shown";
-import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: "Messages" };
+export async function generateMetadata(): Promise<Metadata> {
+  // The tab is named as the place in the top bar.
+  return { title: words(await viewerLanguage(), "frame").messages };
+}
 
 // A person's own messages, read fresh every time.
 export const dynamic = "force-dynamic";
@@ -31,6 +35,10 @@ export const dynamic = "force-dynamic";
  * A message that says a host proposes other times holds those times itself (plans/131, the founder, 15 December
  * 2026): her calendar, the box that books the chosen time, and "None of these work", with no page to open first.
  * The address then names that proposal and the chosen time ("?proposal=<id>&start=<moment>").
+ *
+ * The page's own sentences are said in the reader's language (plans/171, part 4, piece 4e: the area "messages";
+ * "Messages" is the top bar's word and "Open" the home page's). A message from the app was written once, when it
+ * was sent, and is shown as it was written.
  */
 export default async function MessagesPage(props: PageProps<"/messages">) {
   const query = await props.searchParams;
@@ -63,20 +71,22 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
   // shown them (shown.tsx); until their next page, the top bar and the "New" marks still show what was new on this visit.
   // Asked for whenever anything of theirs is unread, also when none of it is on this page (older than the page shows).
   const anyNew = messages.length > 0 && (await unreadCount(user.id)) > 0;
-  const conversations = await conversationsOf(user.id);
+  const language = await viewerLanguage();
+  const said = words(language, "messages");
+  const conversations = await conversationsOf(user.id, said.nobody);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className={warm.title}>{CONVERSATION_WORDS.messagesTitle}</h1>
+      <h1 className={warm.title}>{words(language, "frame").messages}</h1>
       {conversations.length > 0 && (
         <section data-conversations>
-          <h2 className="mt-6 text-lg font-semibold">{CONVERSATION_WORDS.conversationsTitle}</h2>
+          <h2 className="mt-6 text-lg font-semibold">{said.conversationsTitle}</h2>
           <ul className="mt-3 space-y-3">
             {conversations.map((conversation) => (
               <li key={conversation.id} className="rounded border border-neutral-400 p-4 text-sm" data-conversation={conversation.hasNew ? "new" : "read"}>
                 <Link href={`/conversations/${conversation.id}`} className="flex min-h-11 flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold underline underline-offset-2">{conversation.name}</span>
-                  {conversation.hasNew && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">{CONVERSATION_WORDS.isNew}</span>}
+                  {conversation.hasNew && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">{said.isNew}</span>}
                   <span className="opacity-70">
                     <LocalTime iso={conversation.lastMessageAt.toISOString()} />
                   </span>
@@ -84,7 +94,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
               </li>
             ))}
           </ul>
-          <h2 className="mt-8 text-lg font-semibold">{`From ${APP_NAME}`}</h2>
+          <h2 className="mt-8 text-lg font-semibold">{fromAppSaid(said, language)}</h2>
         </section>
       )}
       <IntoView />
@@ -92,7 +102,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
 
       {messages.length === 0 ? (
         <p className="mt-6 text-sm" data-no-messages>
-          You have no messages.
+          {said.noMessages}
         </p>
       ) : (
         <ul className="mt-6 space-y-4" data-messages>
@@ -102,8 +112,10 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
             return (
               <li key={message.id} id={proposal ? `proposal-${proposal.proposal.id}` : undefined} className="scroll-mt-20 rounded border border-neutral-400 p-4 text-sm" data-message={message.readAt ? "read" : "new"}>
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">{message.subject}</span>
-                  {!message.readAt && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">New</span>}
+                  {/* plans/171, part 5. The subject and the words of a message from the app: as they were written when it was sent.
+                      Only what the app put in place of a removed message is looked up, and said in the reader's language. */}
+                  <span className="font-semibold">{storedSaid(said, message.subject)}</span>
+                  {!message.readAt && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">{said.isNew}</span>}
                 </p>
                 <p className="mt-0.5 opacity-70">
                   <LocalTime iso={message.createdAt.toISOString()} />
@@ -124,13 +136,13 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                     <ProposalChoice page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} />
                   </div>
                 ) : (
-                  <p className="mt-3 whitespace-pre-line">{message.body}</p>
+                  <p className="mt-3 whitespace-pre-line">{storedSaid(said, message.body)}</p>
                 )}
                 {!proposal && hostNotes.has(message.id) && <HostNote note={hostNotes.get(message.id)!} />}
                 {!proposal && message.path && (
                   <p className="mt-3">
                     <Link href={message.path} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                      Open
+                      {words(language, "home").open}
                     </Link>
                   </p>
                 )}
@@ -139,7 +151,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
           })}
         </ul>
       )}
-      {messages.length === MESSAGES_SHOWN && <p className="mt-6 text-sm opacity-70">These are your latest {MESSAGES_SHOWN} messages.</p>}
+      {messages.length === MESSAGES_SHOWN && <p className="mt-6 text-sm opacity-70">{latestSaid(said, MESSAGES_SHOWN, language)}</p>}
     </SitePage>
   );
 }

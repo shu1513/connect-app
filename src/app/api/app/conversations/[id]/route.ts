@@ -18,6 +18,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/conversa
   const { id } = await ctx.params;
   const given = new URL(request.url).searchParams.get("from");
   const from = given !== null && /^[0-9]{1,9}$/.test(given) ? Number(given) : undefined;
-  const page = await conversationPageFor(asked.person!, id, switchesForApps(asked.switches), new Date(), { from });
-  return page ? answer(page) : refuse("not_found");
+  const page = await conversationPageFor(asked.person!, id, switchesForApps(asked.switches), new Date(), { from, language: asked.language });
+  return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }

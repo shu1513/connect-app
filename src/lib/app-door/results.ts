@@ -22,7 +22,7 @@ import { callTitle, youAreWords } from "@/lib/call-page/words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { words } from "@/words/areas";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { messageToSaid } from "@/lib/home/home-host-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -35,7 +35,7 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { detailsRemoved } from "./calls";
 import { datedNotesPart } from "./dated-notes";
-import { callNoteFor, named } from "./people";
+import { callNoteFor, named, namedInside } from "./people";
 import { mayInApp } from "./rules";
 import type { CallNote } from "@/lib/home/we-talked";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
@@ -212,7 +212,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
     // (Only for the host since plans/157, part 3: a customer has "Message" on her page.)
-    write: role === "host" && !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
+    // ("Message Sam", in the asker's language: plans/171, part 4, piece 4e. The words of the box "Follow up", the area "home-host".)
+    write: role === "host" && !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? messageToSaid(words(language, "home-host"), namedInside(otherName, role === "host" ? "customer" : "host"), language) : null,
     afterEnd: choices && !gone ? { label: END_WORDS.reportOrBlock(otherName) } : null,
     report: choices || gone ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).

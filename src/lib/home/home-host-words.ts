@@ -15,6 +15,7 @@
  */
 import { plainDaySaid, sentenceLanguage } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
+import { nameIn, type NameIn } from "./person-words";
 import { say } from "./say";
 
 export const HOME_HOST_WORDS = {
@@ -83,8 +84,8 @@ export function messageLineSaid(words: Pick<HomeHostWords, "messageFirst" | "mes
   return say(words[line], { name, day: dayIn(words[line], HOME_HOST_WORDS[line], day, today, language) }, language);
 }
 
-/** "Message Sam Rivera". */
-export const messageToSaid = (words: Pick<HomeHostWords, "messageTo">, name: string, language: Language): string => say(words.messageTo, { name }, language);
+/** "Message Sam Rivera". Someone without a name is handed in as a function, and called in the sentence's own language (`NameIn`, ./person-words.ts). */
+export const messageToSaid = (words: Pick<HomeHostWords, "messageTo">, name: NameIn, language: Language): string => say(words.messageTo, { name: nameIn(name, words.messageTo, HOME_HOST_WORDS.messageTo, language) }, language);
 
 /** "Take Sam Rivera off this list". */
 export const hideSaid = (words: Pick<HomeHostWords, "hide">, name: string, language: Language): string => say(words.hide, { name }, language);

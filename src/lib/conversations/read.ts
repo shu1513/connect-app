@@ -11,11 +11,15 @@ import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Conversation, ConversationMessage } from "@/db/schema";
 import { offerOf } from "@/lib/booking/bookings";
+import type { Language } from "@/lib/home/languages";
+import { MESSAGES_WORDS } from "@/lib/home/messages-words";
+import type { NameIn } from "@/lib/home/person-words";
 import { hostForMember } from "@/lib/membership/access";
+import { words } from "@/words/areas";
 import { type ConversationFacts, factsFor } from "./facts";
 import { CONVERSATION, mayWrite, type Refusal, type Role, shownRefusalFor, type Verdict } from "./rules";
 import { isConversationId, type SendResult } from "./send";
-import { CONVERSATION_WORDS, limitWords, refusalWords } from "./words";
+import { limitWords, notAllowedWords, refusalWords, tooLongWords } from "./words";
 
 const conversations = schema.conversations;
 const messages = schema.conversationMessages;
@@ -55,16 +59,20 @@ async function namesOf(ids: string[]): Promise<Map<string, Known>> {
 /**
  * The other person as this person knows them in one conversation: the customer knows his host by
  * her host name (never her account name); the host knows her customer by his own name.
+ *
+ * `nobody`: what someone is called whose name cannot be read at all, "this person", in the reader's language
+ * (the area "messages"). English when the caller hands none.
  */
-function nameIn(known: Known | undefined, viewerRole: Role): string {
-  if (!known) return "this person";
+function nameIn(known: Known | undefined, viewerRole: Role, nobody: string): string {
+  if (!known) return nobody;
   return viewerRole === "customer" ? known.hostName : known.ownName;
 }
 
 export type ConversationView = {
   conversation: Conversation;
   role: Role;
-  other: { id: string; name: string };
+  /** `nameless`: no name could be read at all, and `name` is "this person" as the caller handed it in (`nobody`). */
+  other: { id: string; name: string; nameless: boolean };
   facts: ConversationFacts;
   verdict: Verdict;
   /** For a refusal: the one that is shown. "Book again" becomes "closed" when there is no way to book (decisions 11 and 21). */
@@ -84,6 +92,15 @@ export type ConversationView = {
   /** The lowest message number on the page, for "Show earlier". */
   firstNumber: number | null;
 };
+
+/**
+ * The other person as they are named INSIDE a sentence (`NameIn`, src/lib/home/person-words.ts): by name, or, for
+ * someone whose name cannot be read at all, "this person" in the language of that very sentence. So a sentence that
+ * still waits in English for its translation says "this person", whatever the reader's language.
+ */
+export function otherIn(other: ConversationView["other"]): NameIn {
+  return other.nameless ? (inside: Language) => words(inside, "messages").nobody : other.name;
+}
 
 /**
  * Whether the page may tell the server "shown up to the highest message here". Only when no
@@ -139,9 +156,9 @@ export async function unshownLiesBefore(conversationId: string, shownMark: numbe
  * more than 500 at once; a stretch of old messages that does not reach the latest says so
  * (`hasLater`). Whatever the page holds, it never marks as shown a message that lies before its
  * first one (`unshownBefore`, `mayMarkShown`). `messages: false` leaves the messages out, for a
- * caller that needs only the rest.
+ * caller that needs only the rest. `nobody`: see `nameIn`.
  */
-export async function viewFor(userId: string, conversationId: string, now: Date, options: { from?: number; messages?: boolean } = {}): Promise<ConversationView | null> {
+export async function viewFor(userId: string, conversationId: string, now: Date, options: { from?: number; messages?: boolean; nobody?: string } = {}): Promise<ConversationView | null> {
   const conversation = await conversationFor(userId, conversationId);
   if (!conversation) return null;
   const role: Role = userId === conversation.hostId ? "host" : "customer";
@@ -178,7 +195,7 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
   return {
     conversation,
     role,
-    other: { id: otherId, name: nameIn(known, role) },
+    other: { id: otherId, name: nameIn(known, role, options.nobody ?? MESSAGES_WORDS.nobody), nameless: !known },
     facts,
     verdict,
     shownRefusal: verdict.ok ? null : shownRefusalFor(verdict.why, bookHref !== null, facts.stopped),
@@ -200,26 +217,32 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
  * writing rules, because one sentence differs in the app
  * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 13). Everything else is said
  * here, for both.
+ *
+ * `language`: the reader's (plans/171, part 4, piece 4e). The sentences are those of the area "messages-refusals";
+ * an empty message is refused with the sentence of an empty post (the area "posts-refusals": a sentence stands
+ * once), and a message the word filter held back with the one sentence of the area "messages-terms".
  */
 export async function refusedWords(
   userId: string,
   conversationId: string,
   result: Extract<SendResult, { ok: false }>,
-  own?: { name: (view: ConversationView) => string; refusal: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string> },
+  language: Language,
+  own?: { name: (view: ConversationView) => NameIn; refusal: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string> },
 ): Promise<string> {
-  if (result.kind === "not_found") return CONVERSATION_WORDS.notFound;
+  const said = words(language, "messages-refusals");
+  if (result.kind === "not_found") return said.notFound;
   if (result.kind === "text") {
-    if (result.which === "too_long") return CONVERSATION_WORDS.tooLong;
-    if (result.which === "empty") return CONVERSATION_WORDS.empty;
-    return result.which === "not_allowed" ? CONVERSATION_WORDS.notAllowed : CONVERSATION_WORDS.wrong;
+    if (result.which === "too_long") return tooLongWords(said, language);
+    if (result.which === "empty") return words(language, "posts-refusals").nothing;
+    return result.which === "not_allowed" ? notAllowedWords(words(language, "messages-terms"), language) : said.wrong;
   }
   // Only the name and whether he can book are needed here, not the messages.
-  const view = await viewFor(userId, conversationId, new Date(), { messages: false });
-  if (!view) return CONVERSATION_WORDS.notFound;
-  if (result.kind === "limit") return limitWords(result.problem, own ? own.name(view) : view.other.name);
+  const view = await viewFor(userId, conversationId, new Date(), { messages: false, nobody: words(language, "messages").nobody });
+  if (!view) return said.notFound;
+  if (result.kind === "limit") return limitWords(said, result.problem, own ? own.name(view) : otherIn(view.other), language);
   if (own) return own.refusal(view, result);
   // The same sentence the page itself shows for this state: a form sent a moment too late gives nothing else away.
-  return refusalWords(shownRefusalFor(result.why, view.bookHref !== null, result.stopped), view.other.name);
+  return refusalWords(said, shownRefusalFor(result.why, view.bookHref !== null, result.stopped), otherIn(view.other), language);
 }
 
 /**
@@ -262,9 +285,9 @@ export type ListedConversation = { id: string; name: string; role: Role; lastMes
  * This person's conversations that hold a message: those with something new first, then the
  * latest. One that was only opened, and one whose messages have all been deleted, is not listed.
  * At most 200; because the new ones come first, one that the top bar counts is always among them
- * (short of 200 conversations with something new at once).
+ * (short of 200 conversations with something new at once). `nobody`: see `nameIn`.
  */
-export async function conversationsOf(userId: string): Promise<ListedConversation[]> {
+export async function conversationsOf(userId: string, nobody: string = MESSAGES_WORDS.nobody): Promise<ListedConversation[]> {
   const hasNew = hasNewFor(userId);
   const rows = await db
     .select({ conversation: conversations, hasNew })
@@ -277,7 +300,7 @@ export async function conversationsOf(userId: string): Promise<ListedConversatio
   return rows.map(({ conversation, hasNew: isNew }) => ({
     id: conversation.id,
     // Chosen for each conversation: where this person is the customer, the other one is named as his host.
-    name: nameIn(known.get(otherOf(conversation)), conversation.customerId === userId ? "customer" : "host"),
+    name: nameIn(known.get(otherOf(conversation)), conversation.customerId === userId ? "customer" : "host", nobody),
     role: conversation.customerId === userId ? ("customer" as const) : ("host" as const),
     lastMessageAt: conversation.lastMessageAt ?? conversation.createdAt,
     hasNew: Boolean(isNew),

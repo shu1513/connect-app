@@ -7465,6 +7465,12 @@ nobody but the founder can see any of it):**
   `src/lib/disputes/owed-words.ts`): when an amount is taken from a host, from where, after
   which notice, that she can object and what an objection does. The same two questions as
   for point 43.
+- 52. A message that was not sent (piece 4e), group `messages-terms` (1 sentence,
+  `src/lib/conversations/terms-words.ts`): "Your message was not sent. It has words that
+  {app} does not allow…", said when the word filter holds a message back. The filter knows
+  English words only, so a message in another language passes it unread. Is the sentence
+  still right for a reader of another language, and may it be shown translated before the
+  lawyer has read it?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

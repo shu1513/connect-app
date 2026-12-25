@@ -1,7 +1,7 @@
 import { conversationsFor, messagesRequest, openFromCall, openFromHostPage, openFromContact } from "@/lib/app-door/conversations";
 import { answer, refuse } from "@/lib/app-door/gate";
 import { isUuid } from "@/lib/booking/rules";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { words } from "@/words/areas";
 
 /**
  * Messages between a host and a customer, from the phone app
@@ -17,7 +17,7 @@ import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 export async function GET(request: Request) {
   const asked = await messagesRequest(request);
   if (asked instanceof Response) return asked;
-  return answer(await conversationsFor(asked.person!));
+  return answer(await conversationsFor(asked.person!, asked.language));
 }
 
 export async function POST(request: Request) {
@@ -37,5 +37,5 @@ export async function POST(request: Request) {
       : typeof contact === "string" && call === undefined && /^[A-Za-z0-9_-]{20,64}$/.test(contact)
         ? await openFromContact(asked.person!, contact, new Date())
         : null;
-  return opened ? answer(opened) : refuse("not_valid", CONVERSATION_WORDS.cannotWrite);
+  return opened ? answer(opened) : refuse("not_valid", words(asked.language, "messages-refusals").cannotWrite, undefined, asked.language);
 }

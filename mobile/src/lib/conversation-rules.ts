@@ -52,8 +52,11 @@ export function messagesTotal(counted: AppConversationCount): number {
 }
 
 /** The entry "From Creator Blvd" on the place "Messages", as the server sent it, or null: a server from before plans/142 sends none, and no entry is drawn. */
-export function connectEntryOf(value: unknown): { label: string; new: string | null } | null {
-  return isThing(value) && said(value.label) && isTextOrNull(value.new) ? { label: value.label, new: value.new || null } : null;
+export function connectEntryOf(value: unknown): { label: string; new: string | null; count?: number } | null {
+  if (!isThing(value) || !said(value.label) || !isTextOrNull(value.new)) return null;
+  // How many are new, as a number: only for what a screen reader hears, and only where the server sent a whole one.
+  const count = typeof value.count === "number" && Number.isInteger(value.count) && value.count >= 0 ? { count: value.count } : {};
+  return { label: value.label, new: value.new || null, ...count };
 }
 
 const isWay = (value: unknown): value is AppMessageWay =>

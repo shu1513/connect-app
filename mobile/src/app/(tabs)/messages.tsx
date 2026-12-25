@@ -2,10 +2,12 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversations } from "../../../../src/lib/app-door/types";
+import { rowSaid } from "../../../../src/lib/home/messages-words";
 import { ask, unreachable } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { connectEntryOf, isConversations } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { Card, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -18,9 +20,15 @@ import { type, useColors } from "@/ui/theme";
  *
  * It shows what the server says and decides nothing itself. It is asked again when this place
  * comes in front, when the app comes back to the front, and when the person pulls it down.
+ *
+ * What a screen reader says for a row is the app's own sentence, in the reader's language (plans/171, part 4,
+ * piece 4e: the area "messages"), around the name and the mark the server sent. While that sentence still waits in
+ * English for its translation, the mark and the entry's name inside it are English too (`rowSaid`).
  */
 export default function MessagesPlace() {
   const colors = useColors();
+  const language = useLanguage();
+  const said = useWords("messages");
   const { refresh: askOpening } = useOpening();
   const [page, setPage] = useState<AppConversations | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -103,7 +111,7 @@ export default function MessagesPlace() {
       {problem ? <Notice>{problem}</Notice> : null}
       {connect ? (
         <Card>
-          <Pressable accessibilityRole="link" accessibilityLabel={`${connect.label}${connect.new ? `, ${connect.new}` : ""}. Open these messages.`} onPress={() => router.push("/connect-messages")} style={styles.row}>
+          <Pressable accessibilityRole="link" accessibilityLabel={rowSaid(said, { label: connect.label, count: connect.count }, connect.new || null, language)} onPress={() => router.push("/connect-messages")} style={styles.row}>
             <View style={styles.rowMain}>
               <View style={styles.nameLine}>
                 <Text style={[styles.name, { color: colors.text }]}>{connect.label}</Text>
@@ -118,7 +126,7 @@ export default function MessagesPlace() {
       {page.list.length > 0 ? (
         <Card>
           {page.list.map((one) => (
-            <Pressable key={one.id} accessibilityRole="link" accessibilityLabel={`${one.name}${one.new ? `, ${one.new}` : ""}. Open this conversation.`} onPress={() => router.push({ pathname: "/conversations/[id]", params: { id: one.id } })} style={styles.row}>
+            <Pressable key={one.id} accessibilityRole="link" accessibilityLabel={rowSaid(said, { name: one.name }, one.new || null, language)} onPress={() => router.push({ pathname: "/conversations/[id]", params: { id: one.id } })} style={styles.row}>
               <View style={styles.rowMain}>
                 <View style={styles.nameLine}>
                   <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>

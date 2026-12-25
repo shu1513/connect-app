@@ -14,7 +14,6 @@
  * step can only ever reach someone on the asker's own list.
  */
 import "server-only";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
 import { EMAILS, FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
@@ -49,6 +48,8 @@ import { datedNotesPart } from "./dated-notes";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCallNote, AppCallNotes, AppCheckInSet, AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
+import { messageToSaid } from "@/lib/home/home-host-words";
+import type { NameIn } from "@/lib/home/person-words";
 import { words } from "@/words/areas";
 import { standIns } from "@/words/stand-ins";
 
@@ -80,6 +81,15 @@ export function named(name: string, role: keyof typeof NAMELESS, language: Langu
 }
 
 /**
+ * The same person as they are called INSIDE one sentence, for a function that fills it (`NameIn`,
+ * src/lib/home/person-words.ts): their name, or the stand-in in the language of that very sentence. A sentence that
+ * still waits in English for its translation gets the English stand-in, so no answer reads "Message diesen Kunden".
+ */
+export function namedInside(name: string, role: keyof typeof NAMELESS): NameIn {
+  return shownName(name) ?? ((inside: Language) => named(name, role, inside).inWords);
+}
+
+/**
  * A text that was made with "this customer" in a name's place: where those words begin a sentence
  * they get their capital letter ("This customer is not taking messages right now."). A text made
  * with a real name is left exactly as it is.
@@ -105,14 +115,17 @@ export function inSentences(text: string, who: { inWords: string; nameless: bool
  * `language`: the asker's (`AppRequest.language`). The list, a person's row, their past calls and the heading of
  * her notes are said in it (plans/171, part 3, piece 3t: the areas "people" and "person"); a person's name is never
  * translated. So are the bell and what is under it (the area "reminders"), her notes with a date (the area
- * "dated-notes") and the three small words of the old note box (the areas "host-requests" and "account"). Still
- * English: "Message" and everything about her membership (part 4).
+ * "dated-notes") and the three small words of the old note box (the areas "host-requests" and "account"), and
+ * "Message" (part 4, piece 4e: the words of the box "Follow up", the area "home-host"). Still English: everything
+ * about her membership (part 4).
  */
 export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false, language: Language = ENGLISH): Promise<AppContacts> {
   const list = words(language, "people");
   const lengths = words(language, "lengths");
   const requests = words(language, "host-requests");
   const remind = reminderSaidIn(language);
+  // "Message" and "Message Sam" (plans/171, part 4, piece 4e).
+  const message = words(language, "home-host");
   const contacts = await contactsOf(person.id, now);
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
@@ -148,6 +161,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
     ownPhotoId: ownPhotos.get(person.id) ?? null,
     people: contacts.map((contact): AppContact => {
       const shown = named(contact.name, contact.wasMyCustomer ? "customer" : "host", language);
+      // The same person inside "Message Sam": in that sentence's own language.
+      const inMessage = namedInside(contact.name, contact.wasMyCustomer ? "customer" : "host");
       const standing = inviting && contact.wasMyCustomer ? membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now) : null;
       // plans/171, part 4. An open invitation and the sentence about a member: English until then.
       let membership: AppContact["membership"] = null;
@@ -177,20 +192,19 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         name: shown.name,
         photoId: hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null,
         accounts: accounts.get(contact.userId) ?? [],
-        // plans/171, part 4.
-        message: write && contact.wasMyCustomer ? { label: CONVERSATION_WORDS.message, says: CONVERSATION_WORDS.messageTo(shown.inWords) } : null,
+        message: write && contact.wasMyCustomer ? { label: message.message, says: messageToSaid(message, inMessage, language) } : null,
         pastCalls: { label: pastCallsSaid(list, contact.calls, language), lines: contact.pastCalls.map((call) => ({ at: call.startsAt.toISOString(), length: lengthSaid(lengths, call.minutes, language) })) },
         // One sentence, cut at the moment of the last call, which the phone writes in its own time zone.
         calls: sentenceParts(list.callsLastOn, { calls: contact.calls }, { when: contact.lastCallAt.toISOString() }, language),
         page: contact.hostHandle ? { handle: contact.hostHandle, label: list.theirPage } : null,
         membership,
-        // plans/171, part 4. "Manage membership", inviting, and "Write to …".
+        // plans/171, part 4. "Manage membership" and inviting.
         manage: row ? { button: CONTACTS_WORDS.manage, close: CONTACTS_WORDS.manageClose, row } : null,
         invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
         inviteHours: standing?.kind === "invite" && sells && !person.paused && week !== null ? { week, name: shown.inWords } : null,
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.
-        write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
+        write: write && contact.wasMyCustomer ? messageToSaid(message, inMessage, language) : null,
         // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
         // (The hint and "Nothing was saved…" of the old note box are the words of "Requests for calls", "Save" the account page's: each stands once.)
         note: contact.wasMyCustomer ? { title: notesWithSaid(words(language, "person"), shown.inWords, language), hint: requests.noteHint, text: contact.note, max: NOTE_MAX, save: words(language, "account").save, notSaved: requests.noteNotSaved } : null,

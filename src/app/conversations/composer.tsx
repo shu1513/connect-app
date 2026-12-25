@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import type { ComposerSaid } from "@/lib/home/messages-words";
 import { sendAction } from "./actions";
 import type { ComposerState } from "./composer-state";
 
@@ -22,10 +22,10 @@ import type { ComposerState } from "./composer-state";
  * way, makes one message; and words that were changed after a lost answer are sent as a message
  * of their own, never mistaken for the one before.
  *
- * `max` is handed in by the page. The sentences come from the shared words file, which is plain
- * words with no database behind it, so this file, which runs in the browser, can read it.
+ * `max` is handed in by the page, and so is `said`: the box's sentences in the reader's language. This file runs
+ * in the browser, which holds no translations (plans/171, part 4, piece 4e).
  */
-export function Composer({ conversationId, name, max, open }: { conversationId: string; name: string; max: number; open: boolean }) {
+export function Composer({ conversationId, said, max, open }: { conversationId: string; said: ComposerSaid; max: number; open: boolean }) {
   const [state, formAction, pending] = useActionState<ComposerState, FormData>(send, { error: null, sentKey: null, draft: "" });
   const key = useRef<{ key: string; words: string } | null>(null);
   // How long the text in the box is, once the person has typed since the server's last answer.
@@ -45,7 +45,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
     try {
       return await sendAction(previous, formData);
     } catch {
-      return { error: CONVERSATION_WORDS.notConfirmed, sentKey: null, draft: words };
+      return { error: said.notConfirmed, sentKey: null, draft: words };
     }
   }
 
@@ -55,7 +55,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
     <form action={formAction} className="mt-6 text-sm" data-composer={open ? "open" : "kept"}>
       <input type="hidden" name="conversationId" value={conversationId} />
       <label className="block">
-        <span className="block font-semibold">{open ? CONVERSATION_WORDS.write(name) : CONVERSATION_WORDS.notSentCopy}</span>
+        <span className="block font-semibold">{open ? said.label : said.kept}</span>
         <textarea
           name="text"
           rows={3}
@@ -75,7 +75,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
       {open && (
         <p className="mt-2">
           <button type="submit" disabled={pending} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            {pending ? CONVERSATION_WORDS.sending : CONVERSATION_WORDS.send}
+            {pending ? said.sending : said.send}
           </button>
         </p>
       )}

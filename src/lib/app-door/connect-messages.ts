@@ -8,44 +8,43 @@
  *
  * The answer is built field by field. A message's link is a page of the website; the app gets the screen it has for
  * that page (`to`), or no button.
+ *
+ * The frame around the list is said in the asker's language (plans/171, part 4, piece 4e: the area "messages"; "Open"
+ * is the home page's word). A message itself was written once, when it was sent, and is sent as it was written.
  */
 import "server-only";
 import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { hostNotesFor, type ShownHostNote } from "@/lib/booking/host-notes";
-import { APP_NAME } from "@/lib/home/app-name";
-import { CONVERSATION_WORDS } from "@/lib/conversations/words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { fromAppSaid, latestSaid, storedSaid } from "@/lib/home/messages-words";
 import { appMessagesOf, appUnreadCount, markShownInApp, MESSAGES_SHOWN } from "@/lib/messages/messages";
+import { words } from "@/words/areas";
 import { wayFor } from "./connect-message-rules";
 import type { AppConnectMessages, AppHostNote } from "./types";
 
-export const CONNECT_MESSAGES_WORDS = {
-  title: `From ${APP_NAME}`,
-  none: "You have no messages.",
-  open: "Open",
-  latest: `These are your latest ${MESSAGES_SHOWN} messages.`,
-  /** Beside the entry on the place "Messages". */
-  newOnes: (count: number) => `${count} new`,
-} as const;
-
 /** A host's note as the apps are handed it: the line, and "Report" with the request it opens the report form of. */
+// plans/171, part 4. ("Report" under a host's note: src/lib/booking/host-note.ts.)
 export function appHostNote(note: ShownHostNote): AppHostNote {
   return { words: note.words, report: { label: HOST_NOTE_WORDS.report, booking: note.bookingId } };
 }
 
-/** The list, newest first. It only reads: the app says what it showed (`shownFor`). */
-export async function connectMessagesFor(person: { id: string }): Promise<AppConnectMessages> {
+/** The list, newest first. It only reads: the app says what it showed (`shownFor`). `language`: the asker's (`AppRequest.language`). */
+export async function connectMessagesFor(person: { id: string }, language: Language = ENGLISH): Promise<AppConnectMessages> {
+  const said = words(language, "messages");
   const messages = await appMessagesOf(person.id);
   // A host's own words with a "no", with proposed times or with an invitation (plans/155): under the message, as hers.
   const notes = await hostNotesFor(person.id, messages);
   return {
-    title: CONNECT_MESSAGES_WORDS.title,
-    none: messages.length === 0 ? CONNECT_MESSAGES_WORDS.none : null,
+    title: fromAppSaid(said, language),
+    none: messages.length === 0 ? said.noMessages : null,
     list: messages.map((message) => {
       const to = wayFor(message.path, message.key);
       const note = notes.get(message.id);
-      return { id: message.id, subject: message.subject, words: message.body, at: message.createdAt.toISOString(), new: message.readAt ? null : CONVERSATION_WORDS.isNew, open: to ? { label: CONNECT_MESSAGES_WORDS.open, to } : null, ...(note ? { note: appHostNote(note) } : {}) };
+      // plans/171, part 5. (The subject and the words of a message from the app: as they were written when it was sent.
+      // Only what the app put in place of a removed message is looked up, and said in the asker's language.)
+      return { id: message.id, subject: storedSaid(said, message.subject), words: storedSaid(said, message.body), at: message.createdAt.toISOString(), new: message.readAt ? null : said.isNew, open: to ? { label: words(language, "home").open, to } : null, ...(note ? { note: appHostNote(note) } : {}) };
     }),
-    latest: messages.length === MESSAGES_SHOWN ? CONNECT_MESSAGES_WORDS.latest : null,
+    latest: messages.length === MESSAGES_SHOWN ? latestSaid(said, MESSAGES_SHOWN, language) : null,
   };
 }
 

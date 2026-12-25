@@ -10,13 +10,27 @@ vi.mock("@/lib/safety/may-act", () => ({ mayActWith: vi.fn() }));
 vi.mock("@/lib/waits/waits", () => ({ waitsOf: vi.fn(async () => []) }));
 // The photos and account names on a person's box are read from the database: not part of what is tried here.
 vi.mock("@/lib/profiles/photo", () => ({ accountsForHost: vi.fn(), openPhotosOf: vi.fn(), photosForHost: vi.fn() }));
+// The stand-ins as they are, but for one test that switches a made-up German on: nothing of them is translated yet.
+const german = vi.hoisted(() => ({ on: false }));
+vi.mock("@/words/stand-ins", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/words/stand-ins")>();
+  return {
+    standIns: (language: Parameters<typeof real.standIns>[0]) => {
+      const said = real.standIns(language);
+      return german.on && language === "de" ? { ...said, customer: { ...said.customer, a: "Ein Kunde", this: "diesen Kunden" } } : said;
+    },
+  };
+});
 
 import { followedHosts, type FollowedHost } from "@/lib/follows/follows";
 import { mayActWith } from "@/lib/safety/may-act";
 import { markFor } from "./mark";
 import { END_WORDS } from "@/lib/call-page/end-words";
+import { MESSAGE_REFUSALS } from "@/lib/conversations/refusal-words";
 import { limitWords, refusalWords } from "@/lib/conversations/words";
-import { followingFor, inSentences, named, readChoices } from "./people";
+import { HOME_HOST_WORDS, messageToSaid } from "@/lib/home/home-host-words";
+import { translated } from "@/lib/home/translated";
+import { followingFor, inSentences, named, namedInside, readChoices } from "./people";
 
 describe("a name with an email address in it is never sent to the app", () => {
   it("a person who saved their address as their name is called by what they are to the reader", () => {
@@ -34,9 +48,9 @@ describe("a name with an email address in it is never sent to the app", () => {
   it("the sentences of a conversation made with it read as sentences, and hold no address", () => {
     const cory = named("cory@example.test", "customer");
     const said = [
-      inSentences(refusalWords("not_taking", cory.inWords), cory),
-      inSentences(refusalWords("page_not_public", cory.inWords), cory),
-      inSentences(limitWords("in_a_row", cory.inWords), cory),
+      inSentences(refusalWords(MESSAGE_REFUSALS, "not_taking", cory.inWords, "en"), cory),
+      inSentences(refusalWords(MESSAGE_REFUSALS, "page_not_public", cory.inWords, "en"), cory),
+      inSentences(limitWords(MESSAGE_REFUSALS, "in_a_row", cory.inWords, "en"), cory),
       inSentences(END_WORDS.blockWhat(cory.inWords, { memberships: true }), cory),
     ];
     expect(said[0]).toBe("This customer is not taking messages right now.");
@@ -46,9 +60,29 @@ describe("a name with an email address in it is never sent to the app", () => {
     expect(said.join(" ")).not.toContain("@");
   });
 
+  it("inside a sentence the stand-in is said in that sentence's language: English while the sentence still waits", () => {
+    german.on = true;
+    try {
+      // The stand-ins are translated: as a heading, which stands alone, the reader's at once.
+      expect(named("cory@example.test", "customer", "de")).toEqual({ name: "Ein Kunde", inWords: "diesen Kunden", nameless: true });
+      const cory = namedInside("cory@example.test", "customer");
+      // "Message {name}" still waits for its translation: the sentence comes out wholly English.
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), cory, "de")).toBe("Message this customer");
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}, true), cory, "de")).toBe("‹Message this customer›");
+      // Once it is translated, the stand-in is the reader's.
+      expect(messageToSaid(translated(HOME_HOST_WORDS, { messageTo: [HOME_HOST_WORDS.messageTo, "Nachricht an {name}"] }), cory, "de")).toBe("Nachricht an diesen Kunden");
+      expect(messageToSaid(HOME_HOST_WORDS, cory, "en")).toBe("Message this customer");
+      // A real name is the name, whatever waits.
+      expect(namedInside("Cory Customer", "customer")).toBe("Cory Customer");
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), namedInside("Cory Customer", "customer"), "de")).toBe("Message Cory Customer");
+    } finally {
+      german.on = false;
+    }
+  });
+
   it("a sentence made with a real name is left exactly as it is, also a name written small", () => {
     const ben = named("ben", "customer");
-    expect(inSentences(refusalWords("not_taking", ben.inWords), ben)).toBe("ben is not taking messages right now.");
+    expect(inSentences(refusalWords(MESSAGE_REFUSALS, "not_taking", ben.inWords, "en"), ben)).toBe("ben is not taking messages right now.");
   });
 });
 
