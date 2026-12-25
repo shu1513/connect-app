@@ -201,7 +201,8 @@ line her way. One writer of country names for every piece (`src/lib/home/country
 proposed", and moving a booked call, for both readers. Groups: `proposal` (41), `move-call` (34),
 `move-terms` (2), `proposal-refusals` (15), `propose-form` (6, the apps carry it). Glued pieces became whole
 sentences with a place for the moment. A time-zone key inside a sentence stays as it is in English and is
-the list's name in another language.
+the list's name in another language. The sentences of "Times I proposed" are moved, but the list they stand
+on (her "Requests for calls", website and apps) still asks for them in English: that list is piece 3o.
 
 **Where the pieces met (the join).** The call's page, the door's call answer, the request box ("Choose
 this time") and the "Sent" notice after proposing on a request read 3p's words in the reader's language.
