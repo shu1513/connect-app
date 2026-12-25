@@ -246,8 +246,12 @@ export type AppCall = {
   finished: boolean;
   /** What a list says about the call's money. */
   payment: string;
-  /** What the call earned its host: only for a finished call this person hosted, once something of it is charged. */
-  earned?: { text: string; cents: number; soFar: boolean };
+  /**
+   * What the call earned its host: only for a finished call this person hosted, once something of it is charged.
+   * `line`: the row's sentence about it, whole, in the asker's language, "You earned $38.04" (plans/171, part 3,
+   * piece 3s); a server from before sends none, and the row then shows the amount alone.
+   */
+  earned?: { text: string; cents: number; soFar: boolean; line?: string };
   /** For a finished call this person hosted: part of its money is not settled yet. (Read by apps from before plans/95.) */
   moneyOpen?: true;
   /** For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing. */

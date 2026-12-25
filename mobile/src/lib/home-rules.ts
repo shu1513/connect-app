@@ -60,7 +60,8 @@ function isCall(value: unknown): value is AppCall {
   if (!isThing(value) || !isText(value.id) || !isMoment(value.startsAt) || !isMoment(value.endsAt) || typeof value.minutes !== "number" || !isText(value.name)) return false;
   if (!isTextOrNull(value.photoId) || typeof value.hosting !== "boolean" || typeof value.open !== "boolean" || typeof value.finished !== "boolean" || !isText(value.payment)) return false;
   const earned = value.earned;
-  if (earned !== undefined && !(isThing(earned) && isText(earned.text) && typeof earned.cents === "number" && typeof earned.soFar === "boolean")) return false;
+  // (Its sentence for the row, "You earned $38.04", came with plans/171, piece 3s: a server from before sends none.)
+  if (earned !== undefined && !(isThing(earned) && isText(earned.text) && typeof earned.cents === "number" && typeof earned.soFar === "boolean" && (earned.line === undefined || (isText(earned.line) && earned.line !== "")))) return false;
   // (An amount of cents is a whole number, zero or more: anything else is not this server's answer.)
   const scheduled = value.scheduled;
   if (scheduled !== undefined && !(isThing(scheduled) && isCents(scheduled.cents))) return false;

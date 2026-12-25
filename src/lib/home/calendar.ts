@@ -283,41 +283,8 @@ export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; 
   };
 }
 
-/**
- * The words of that line, for the website and the phone apps alike (plans/95, the founder's decisions of
- * 7 December 2026): "This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned".
- *
- * - An amount that is nothing is never said: no "$0.00 earned".
- * - Money still to come is "scheduled"; it becomes "earned" when the card is charged.
- * - "hosted" only when every call in view is over and nothing is still to come.
- * - `lead`: "This week" for the seven days that hold today, "These 7 days" for another week, "These 3 days" where
- *   three days are shown.
- * - `allTime`: everything she has earned as a host (calls, members' months, tips, contributions); it is said alone
- *   when no call of hers is in view.
- *
- * Null when there is nothing to say at all.
- *
- * plans/171, part 3: a host's screen, moved later. Only someone who hosts or has earned reads this line.
- */
-export function totalWords(
-  total: HostedTotal | null,
-  view: { days: number; holdsToday: boolean },
-  allTimeCents: number,
-): { days: { lead: string; calls: string; earned: string | null; scheduled: string | null } | null; allTime: string | null } | null {
-  const allTime = allTimeCents > 0 ? moneyText(allTimeCents) : null;
-  if (!total) return allTime ? { days: null, allTime } : null;
-  const lead = view.days === 7 ? (view.holdsToday ? "This week" : "These 7 days") : `These ${view.days} days`;
-  const hosted = total.over && total.scheduledCents === 0 ? " hosted" : "";
-  return {
-    days: {
-      lead,
-      calls: `${total.calls} ${total.calls === 1 ? "call" : "calls"}${hosted}`,
-      earned: total.earnedCents > 0 ? moneyText(total.earnedCents) : null,
-      scheduled: total.scheduledCents > 0 ? moneyText(total.scheduledCents) : null,
-    },
-    allTime,
-  };
-}
+// (The words of that line are whole sentences of the area "host-calendar" since plans/171, piece 3s: `weekLine` in
+// ./host-calendar-words.ts, which keeps the founder's rules of 7 December 2026, "never an amount that is nothing" first.)
 
 /** Money as the rest of the site writes it (`formatMoney`: a dollar sign, the dollars, two places of cents), for the part that runs in the browser. */
 export function dollars(cents: number): string {

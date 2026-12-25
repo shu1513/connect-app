@@ -168,7 +168,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // For an app that knows a note for each call (plans/164, rule 12): this call's own, and their calls before it.
     ...(results.notes ? { callNotes: callNotesOf(results.notes.calls, call.id) } : {}),
     // Her notes with a date about this customer: an app from before plans/139 still has the small form for them, under the notepad and only with it (plans/69, part 6).
-    datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? []) : null,
+    datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? [], language) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
     // and never offered to a paused host (the step would be refused).
     invite:

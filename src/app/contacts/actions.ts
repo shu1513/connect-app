@@ -19,7 +19,8 @@ import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts
 import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
-import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
+import { DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
+import { NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
@@ -176,12 +177,15 @@ export async function hideFollowUpAction(formData: FormData) {
   revalidatePath("/");
 }
 
-/** A host removes one of her dated notes, on her calendar (the form that wrote one went with plans/139, rule 8). Only her own, and only one she may read right now (removeDatedNote). */
+/**
+ * A host removes one of her dated notes, on her calendar (the form that wrote one went with plans/139, rule 8). Only her own, and only one she may read right now (removeDatedNote).
+ * What happened travels to her home page as a notice, in English; the page says it again in her language (plans/171, piece 3s: the area "dated-notes").
+ */
 export async function removeDatedNoteAction(formData: FormData) {
   const user = await requireUser();
   const back = safeNext(String(formData.get("back") ?? "/contacts"));
   const removed = await removeDatedNote({ hostId: user.id, id: String(formData.get("id") ?? "") });
-  redirect(withNotice(back, removed ? DATED_NOTE_WORDS.removed : DATED_NOTE_WORDS.gone));
+  redirect(withNotice(back, removed ? DATED_NOTES_WORDS.removed : DATED_NOTES_WORDS.gone));
 }
 
 /** Back to the page about the person a form stood on (plans/164-we-talked.md, rule 17). The page decides again whether she may open it. */

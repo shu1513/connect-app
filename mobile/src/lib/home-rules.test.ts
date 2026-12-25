@@ -47,6 +47,11 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: "124000" } })).toBe(false);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950 } }] })).toBe(true);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: -1 } }] })).toBe(false);
+    // What a finished call earned its host: from a server before plans/171, piece 3s without the row's sentence, since then with it.
+    const earned = { text: "$37.74", cents: 3774, soFar: false };
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned })] })).toBe(true);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { ...earned, line: "You earned $37.74" } })] })).toBe(true);
+    for (const line of ["", null, 3774, ["You earned $37.74"]]) expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true }), earned: { ...earned, line } }] })).toBe(false);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false, urgent: false }, noCall: null })).toBe(true);
     // "We talked 7 times" (plans/164): the first call's start, her own photo, the customer's mark and her latest note.
     const about = { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null };

@@ -31,6 +31,8 @@ import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
 import { homeCalendarSaid, slotStripSaid } from "@/lib/home/home-calendar-words";
+import { hostCalendarSaid } from "@/lib/home/host-calendar-words";
+import { DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
 import { minutesSaid, noCallWords, seeAllSaid } from "@/lib/home/home-words";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
@@ -222,6 +224,8 @@ export default async function HomePage(props: PageProps<"/">) {
     [
       [SUGGESTED_WORDS, words(language, "suggested")],
       [BOOKING_WORDS, words(language, "booking")],
+      // "The note was removed.", after "Remove" on a note of her calendar (piece 3s).
+      [DATED_NOTES_WORDS, words(language, "dated-notes")],
     ],
     {},
     language,
@@ -737,11 +741,11 @@ export default async function HomePage(props: PageProps<"/">) {
       {hasCalendar && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>{said.calendar}</h2>
-          {/* The calendar's own sentences, in the reader's language (plans/171, piece 2d). What only a host reads on it stays English until part 3. */}
+          {/* The calendar's own sentences, in the reader's language (plans/171, piece 2d), and what only a host reads on it (`host`, piece 3s). */}
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
-            <CallsCalendar said={homeCalendarSaid(language, words(language, "home-calendar"), said, search)} calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
+            <CallsCalendar said={homeCalendarSaid(language, words(language, "home-calendar"), said, search)} host={hostCalendarSaid(words(language, "host-calendar"), words(language, "cards"))} calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
           </div>
         </section>
       )}

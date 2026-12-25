@@ -54,6 +54,7 @@ import { GETTING_PAID_WORDS } from "../../../src/lib/home/getting-paid-words";
 import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
 import { HOME_HOST_WORDS } from "../../../src/lib/home/home-host-words";
 import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
+import { HOST_CALENDAR_WORDS } from "../../../src/lib/home/host-calendar-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -141,6 +142,8 @@ export const APP_AREAS = {
   "home-host": HOME_HOST_WORDS,
   /** A host's reminders (piece 3r): the same. The yellow row "Check in with Sam" and the box "Reminder" are the app's own to say. */
   reminders: REMINDER_WORDS,
+  /** What only a host reads on "My calendar" of the home screen: a time people asked her for, a time she keeps, her notes for a day, a reminder's mark, what a call earned, the line over the days (piece 3s): the same. The line "You earned $40.00" in a call's row is the server's to say (the area "host-receipt"), and is sent whole. */
+  "host-calendar": HOST_CALENDAR_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 
