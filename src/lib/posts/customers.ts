@@ -13,11 +13,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { earnedByCustomer } from "@/lib/home/earned-all-time";
+import { callsSaid, earnedParts, INSIGHTS_ENGLISH, talkedParts, type InsightsSaid } from "@/lib/home/insights-words";
 import { moneyText } from "@/lib/home/money";
+import type { SentencePart } from "@/lib/home/sentence-parts";
 import { openAndUnblocked, talkedBefore } from "@/lib/people/contacts";
 import { openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { customerOrder, graphMoments, talkWords } from "./result-rules";
-import { RESULT_WORDS } from "./words";
 
 export type InsightsCustomer = {
   id: string;
@@ -32,17 +33,27 @@ export type InsightsCustomer = {
   photoId: string | null;
   /** Whether there is a page about this person to open: someone she has talked with as their host. */
   hasPage: boolean;
-  /** "$312.40", "4 hours 15 minutes", "9 calls": each null with nothing to say (never "$0.00", "0 minutes", "0 calls"). */
+  /**
+   * "$312.40", "4 hours 15 minutes", "9 calls": each null with nothing to say (never "$0.00", "0 minutes", "0 calls").
+   * The first two are the amounts alone, the length in English: what a copy of the phone app from before piece 3u
+   * of plans/171 writes before the words "earned" and "talked". A screen of today draws the two sentences below.
+   */
   earned: string | null;
   talked: string | null;
   calls: string | null;
+  /** "$312.40 earned" and "4 hours 15 minutes talked" as sentences in the reader's language, the amount to stand out. */
+  earnedSaid: SentencePart[] | null;
+  talkedSaid: SentencePart[] | null;
   /** What the two orders go by. */
   cents: number;
   seconds: number;
 };
 
-/** Her customers of the graph's days, the one she earned the most from first. Empty with none. */
-export async function insightsCustomersFor(hostId: string, timeZone: string, now: Date): Promise<InsightsCustomer[]> {
+/**
+ * Her customers of the graph's days, the one she earned the most from first. Empty with none. `said`: the area
+ * "insights" in the reader's language (English when left out).
+ */
+export async function insightsCustomersFor(hostId: string, timeZone: string, now: Date, said: InsightsSaid = INSIGHTS_ENGLISH): Promise<InsightsCustomer[]> {
   const { from, before } = graphMoments(now, timeZone);
   const sums = (await earnedByCustomer(hostId, from, before))
     .map((one) => ({ ...one, earned: one.cents > 0 ? moneyText(one.cents) : null, talked: talkWords(one.togetherSeconds) }))
@@ -75,7 +86,9 @@ export async function insightsCustomersFor(hostId: string, timeZone: string, now
         earned: one.earned,
         talked: one.talked,
         // A call the two were in, however short: "1 call" also where the time is under half a minute and not said.
-        calls: one.calls > 0 ? RESULT_WORDS.customers.calls(one.calls) : null,
+        calls: one.calls > 0 ? callsSaid(one.calls, said) : null,
+        earnedSaid: earnedParts(one.cents, said),
+        talkedSaid: talkedParts(one.togetherSeconds, said),
         cents: one.cents,
         seconds: one.togetherSeconds,
       };

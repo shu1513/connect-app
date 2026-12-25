@@ -128,6 +128,10 @@ import { DATED_NOTE_REFUSALS, DATED_NOTES_WORDS } from "@/lib/people/dated-note-
 import { PEOPLE_WORDS } from "@/lib/home/people-words";
 import { NOTES_WORDS } from "@/lib/home/notes-words";
 import { NOTE_REFUSALS } from "@/lib/people/note-refusals";
+import { FEED_WORDS } from "@/lib/home/feed-words";
+import { INSIGHTS_WORDS } from "@/lib/home/insights-words";
+import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
+import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -370,6 +374,14 @@ export const AREAS = {
   notes: NOTES_WORDS,
   /** What the server refuses with when a host saves a note about a person or about a call (piece 3t). Only the server says it. */
   "notes-refusals": NOTE_REFUSALS,
+  /** A host's page "Insights": the graph of her last 30 days with what she talked and earned, the people she talked with, her posts with how each did, the numbers under a post on her own page, and the lines about visits to her page (piece 3u). What names her members or tips waits for part 4. The phone apps carry it for the screen's title while nothing has arrived; the server says the rest. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts on the home page, "New from my hosts", and what stands on every post: when it was written, the "…" at its top right (piece 3u). "Available now", "Call now", "Show more" and "Report" are other areas' sentences. The phone apps carry it for what they say by themselves. */
+  feed: FEED_WORDS,
+  /** A host's short text posts: the line she writes in, the count beside "Post", "Delete" with its box, and what her own posts say to her (piece 3u). Text posts are switched off; the sentences are ready for when they are not. The phone apps carry it for the count, which they make as she types. */
+  posts: TEXT_POST_WORDS,
+  /** Why a text post was not posted, and the line in the place of her writing line once posting is stopped for her (piece 3u). Only the server says it. */
+  "posts-refusals": POST_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

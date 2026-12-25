@@ -32,7 +32,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { RHYTHM } from "@/lib/people/rhythm";
 import { hasShownPosts } from "@/lib/posts/results";
-import { RESULT_WORDS } from "@/lib/posts/words";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -154,7 +154,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off", language) : null;
   // The lines about visits to her page are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing
   // while the founder's switch for counting is off, and no members named while memberships are off for the apps.
-  const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null;
+  const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }, insightsSaid(language)) : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
@@ -179,8 +179,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers, a post people can see,
           // or lines about visits (they stand on "Insights" and nowhere else). Like that line, not for someone whose only
           // hosting matter is the box about missed calls.
-          // plans/171, part 3: the word "Insights" is piece 3u's; English until that piece is joined.
-          insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? RESULT_WORDS.title : null,
+          insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? words(language, "insights").title : null,
         }
       : null,
     calls: home.listed.map((call) => callFor(call, bothSides(home.listed), person.id)),
@@ -325,8 +324,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     // "New from my hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
     // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
-    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts),
-    ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle) : null } : {}),
+    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts, language),
+    ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle, language) : null } : {}),
     suggested: home.suggested
       ? {
           day: home.suggested.day,

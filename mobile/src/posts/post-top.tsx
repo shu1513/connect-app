@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import { dateOnly } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { friendlyTime } from "@/lib/post-rules";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -22,7 +23,11 @@ const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
  */
 export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, soft = false, now = false }: { name: string; photoId: string | null; iso: string; network?: string; onOpen?: () => void; /** What a screen reader says for the "…". */ menu: string; actions: PostAction[]; soft?: boolean; now?: boolean }) {
   const colors = useColors();
-  const when = friendlyTime(new Date(iso), new Date()) ?? dateOnly(iso);
+  // When it was written, in the reader's language: the phone's own clock decides, so the app says it.
+  const [feed, small, language] = [useWords("feed"), useWords("small"), useLanguage()];
+  const availableNow = useWords("host-card").availableNow;
+  const cancel = useWords("notify").cancel;
+  const when = friendlyTime(new Date(iso), new Date(), { feed, small, language }) ?? dateOnly(iso);
   const nameWords = <Text style={[styles.name, { color: soft ? colors.soft : colors.text }, onOpen ? { textDecorationLine: "underline", textDecorationColor: colors.accent } : null]}>{name}</Text>;
   return (
     <View style={styles.row}>
@@ -33,7 +38,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
             <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={onOpen} hitSlop={GO_SLOP} style={styles.nameLink}>
               {nameWords}
             </Pressable>
-            {now ? <View accessible accessibilityRole="image" accessibilityLabel="Available now" style={styles.goDot} /> : null}
+            {now ? <View accessible accessibilityRole="image" accessibilityLabel={availableNow} style={styles.goDot} /> : null}
           </View>
         ) : (
           nameWords
@@ -49,7 +54,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
           onPress={() =>
             askAt(name, undefined, [
               ...actions.map((one) => ({ text: one.label, style: one.danger ? ("destructive" as const) : ("default" as const), onPress: one.onPress })),
-              { text: "Cancel", style: "cancel" as const },
+              { text: cancel, style: "cancel" as const },
             ])
           }
         >

@@ -45,12 +45,10 @@ import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
 import { IntroVideo } from "@/components/intro-video";
 import { pagePosts, readAfter } from "@/lib/posts/rules";
-import { TEXT_WORDS } from "@/lib/posts/words";
-import { SUPPORT_EMAIL } from "@/lib/terms";
+import { insightsSaid, postsSaid, videoSaid } from "@/lib/posts/post-said";
 import { resultLinesOf } from "@/lib/posts/result-counting";
-import { textPostsOnPage } from "@/lib/posts/text";
+import { stoppedSaid, textPostsOnPage } from "@/lib/posts/text";
 import { HostIdNeeded } from "@/components/host-id-needed";
-import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { setVideoHidden } from "./video-actions";
 import { deletePostAction } from "./text-post-actions";
 import { WritePost } from "./write-post";
@@ -197,7 +195,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   );
   const posts = listed.shown.map((post) => post.card);
   // How each of her posts did, for her alone (plans/161-post-results.md): nobody else is ever handed these lines.
-  const postNumbers = viewer?.id === profile.userId ? Object.fromEntries(await resultLinesOf(profile.userId, posts.map((post) => post.id))) : undefined;
+  const postNumbers = viewer?.id === profile.userId ? Object.fromEntries(await resultLinesOf(profile.userId, posts.map((post) => post.id), insightsSaid(language))) : undefined;
   // The way to the next ten: this page again, with what the person chose on it kept, down to the last post shown.
   // A plain address, so it also works with script switched off; the page then opens at that last post.
   const last = listed.shown[listed.shown.length - 1];
@@ -582,22 +580,22 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* Only she is handed the line to write in. Without the ID check it is closed, with the sentence and the way to the check
               under it, as "Available now" is; so it is while her posting is stopped, with that sentence. */}
           {texts.box && (
-            <WritePost owner={profile.userId} locked={texts.box.idStand !== "passed" || texts.box.stopped} name={profile.displayName} photoId={profile.photoId}>
+            <WritePost owner={profile.userId} locked={texts.box.idStand !== "passed" || texts.box.stopped} name={profile.displayName} photoId={profile.photoId} said={postsSaid(language)}>
               {texts.box.stopped && (
                 <p className="mt-2 text-sm" data-post-stopped>
-                  {TEXT_WORDS.stopped} {SUPPORT_EMAIL}
+                  {stoppedSaid(language)}
                 </p>
               )}
               {texts.box.idStand !== "passed" && (
                 <div className="mt-2">
-                  <HostIdNeeded stand={texts.box.idStand} line={HOST_ID_WORDS.toUse} next={`/h/${profile.handle}#videos`} />
+                  <HostIdNeeded stand={texts.box.idStand} line="toUse" next={`/h/${profile.handle}#videos`} />
                 </div>
               )}
             </WritePost>
           )}
           {/* The cookie line is said only where a video is in the list. */}
           {networksShown.length > 0 && <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>{networksShown.map((network) => say(videoWords.cookies, { network }, language)).join(" ")}</p>}
-          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} results={postNumbers} setHidden={setVideoHidden} removeText={deletePostAction} said={{ words: { more: videoWords.more, report: videoWords.report, hide: videoWords.hide, showAgain: videoWords.showAgain, hiddenNote: videoWords.hiddenNote, play: videoWords.play }, language }} />}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} results={postNumbers} setHidden={setVideoHidden} removeText={deletePostAction} said={videoSaid(language)} />}
         </section>
       )}
 

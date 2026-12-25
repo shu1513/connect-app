@@ -8,12 +8,17 @@
 import "server-only";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
+import { chartSaid, countSaid, graphTitleSaid, insightsDay, requestsSaid, showAllSaid } from "@/lib/home/insights-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { insightsCustomersFor, type InsightsCustomer } from "@/lib/posts/customers";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { chartFrom, crowdedNumber, customerOrder, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor, type ResultPost } from "@/lib/posts/results";
-import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
+import { AMOUNT_WORDS, RESULT_WORDS, totalSaid, totalsAbout } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { visitLinesFor } from "@/lib/visits/line";
+import { words } from "@/words/areas";
 import { contactKey, named } from "./people";
 import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from "./types";
 
@@ -21,14 +26,20 @@ import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from
  * This person's own "Insights" at this moment. Every day is worked out here, on the clock saved on her account, as
  * on the website. No members are named in the lines about visits while memberships are off for the apps, as on the
  * apps' home screen before.
+ *
+ * `language`: the asker's (plans/171, piece 3u). Every sentence is said in it; a day that stands alone (under the
+ * graph, beside a post) is written its way. Her followers' own sentences move with their piece (3t), and what
+ * names her members waits for part 4: both stay English until then.
  */
-export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date): Promise<AppInsights> {
+export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date, language: Language = ENGLISH): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
+  const said = insightsSaid(language);
+  const insights = said.words;
   const [{ days, fromPosts, fromNow, totals, members, prices, posts, most, handle }, spans, customers] = await Promise.all([
-    postResultsFor(person.id, zone, now),
+    postResultsFor(person.id, zone, now, said),
     followSpansOf(person.id, chartFrom(now)),
     // Without her customers the screen is still her screen.
-    insightsCustomersFor(person.id, zone, now).catch((error) => {
+    insightsCustomersFor(person.id, zone, now, said).catch((error) => {
       console.error(`[insights] her customers could not be read; the answer goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
       return [] as InsightsCustomer[];
     }),
@@ -36,24 +47,29 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   const total = days.reduce((sum, day) => sum + day.requests, 0);
-  const visits = handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null;
+  const visits = handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }, said) : null;
   // Part 6, the line over the graph. Her members are in it only while the apps show memberships at all.
   const line = [...totals, ...(switches.memberships !== "off" ? members : [])];
   // A tip is named in the apps only while tips are on for them.
-  const about = totalsAbout(line, RESULTS.chartDays, switches.tips);
+  const about = totalsAbout(line, RESULTS.chartDays, switches.tips, said);
   // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a
   // request; with that line alone, the title and the line are sent, and the days draw nothing.
   const counts = days.map((day) => day.requests);
+  // plans/171, part 3: her followers in words and the sentence about them are their own piece's (3t).
+  const followersLine = drawn ? followerLine(graph) : null;
+  const followersSaid = drawn ? graphSaid(graph.days) : null;
   const one: AppInsightsGraph | null =
     drawn || total > 0 || line.length > 0
       ? {
-          title: RESULT_WORDS.graphTitle(RESULTS.chartDays),
+          title: graphTitleSaid(RESULTS.chartDays, said),
           // Part 6: one sum of everything she earned, as "All time" on her home screen; no part of it is named.
-          // Her members are counted in it only while the apps show memberships at all.
-          totals: line.map((one) => ({ amount: one.amount, word: one.word })),
-          about: about.length > 0 ? { label: RESULT_WORDS.about, lines: about } : null,
+          // Her members are counted in it only while the apps show memberships at all. `amount` and `word` are what
+          // a copy of the app from before piece 3u writes one after the other, in English; `said` is the part as
+          // one sentence in the asker's language.
+          totals: line.map((one) => ({ amount: one.amount, word: one.word, said: totalSaid(one, said) })),
+          about: about.length > 0 ? { label: insights.about, lines: about } : null,
           days: days.map((day, index) => ({
-            label: day.label,
+            label: insightsDay(day.day, said),
             followers: drawn ? graph.days[index].followers : null,
             requests: day.requests,
             fromPosts: day.fromPosts,
@@ -61,69 +77,71 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
             prices: prices.filter((price) => price.day === day.day).length,
           })),
           prices: prices.map((price) => ({ line: price.line, said: price.said })),
-          followers: drawn ? followerLine(graph) : null,
+          followers: followersLine,
           // Never "0 requests", "0 from posts" or "0 from Available now".
-          requests: total > 0 ? RESULT_WORDS.requests(total) : null,
-          fromPosts: fromPosts > 0 ? RESULT_WORDS.fromPosts(fromPosts) : null,
-          fromNow: fromNow > 0 ? RESULT_WORDS.fromNow(fromNow) : null,
-          said: [drawn ? graphSaid(graph.days) : null, total > 0 ? RESULT_WORDS.requestsSaid(total, fromPosts, fromNow, days) : null, ...prices.map((price) => `${price.said}.`)].filter(Boolean).join(" "),
+          requests: total > 0 ? countSaid("requests", total, said) : null,
+          fromPosts: fromPosts > 0 ? countSaid("fromPosts", fromPosts, said) : null,
+          fromNow: fromNow > 0 ? countSaid("fromNow", fromNow, said) : null,
+          said: [followersSaid, total > 0 ? requestsSaid(total, fromPosts, fromNow, days, said) : null, ...prices.map((price) => price.sentence)].filter(Boolean).join(" "),
         }
       : null;
   const inTwoLines = (post: ResultPost): AppInsightsPost => ({ words: post.words, day: post.day, requests: post.requests, views: post.views });
   return {
-    title: RESULT_WORDS.title,
+    title: insights.title,
     followers: {
+      // plans/171, part 3: the followers' graph of a copy of the app from before the one graph: their own piece's words (3t).
       title: GRAPH_WORDS.title(RESULTS.chartDays),
       days: drawn ? graph.days.map((day) => ({ label: day.label, followers: day.followers })) : null,
-      line: drawn ? followerLine(graph) : null,
-      said: drawn ? graphSaid(graph.days) : null,
+      line: followersLine,
+      said: followersSaid,
       none: drawn ? null : GRAPH_WORDS.none,
     },
     // Right under her number, and only while her page is open to everyone: the address the website's button gives.
-    share: handle ? { label: RESULT_WORDS.share, url: hostPageAddress(handle) } : null,
+    // The button's words are the area "share-link"'s, as everywhere (piece 3b).
+    share: handle ? { label: words(language, "share-link").button, url: hostPageAddress(handle) } : null,
     visits,
     requests: {
-      title: RESULT_WORDS.chartTitle(RESULTS.chartDays),
-      days: days.map((day) => ({ label: day.label, requests: day.requests, posts: day.posts })),
+      title: say(insights.chartTitle, { days: RESULTS.chartDays }, language),
+      days: days.map((day) => ({ label: insightsDay(day.day, said), requests: day.requests, posts: day.posts })),
       // Never "0 requests".
-      total: total > 0 ? RESULT_WORDS.requests(total) : null,
-      dot: days.some((day) => day.posts > 0) ? RESULT_WORDS.dot : null,
-      said: RESULT_WORDS.chartSaid(
-        days.length,
-        total,
-        days.filter((day) => day.requests > 0 || day.posts > 0).map((day) => RESULT_WORDS.daySaid(day.label, day.requests, day.posts)),
-      ),
+      total: total > 0 ? countSaid("requests", total, said) : null,
+      dot: days.some((day) => day.posts > 0) ? insights.dot : null,
+      said: chartSaid(days, said),
     },
     // The place in the list is a post's only name here: the app is sent no post number it could ask anything with.
     posts: posts.map((post) => ({ words: post.words, day: post.day, line: post.line })),
-    noPosts: posts.length === 0 ? RESULT_WORDS.none : null,
+    noPosts: posts.length === 0 ? insights.none : null,
     graph: one,
-    orders: { most: most ? { label: RESULT_WORDS.orderMost, posts: most.map(inTwoLines) } : null, newest: { label: RESULT_WORDS.orderNewest, posts: posts.map(inTwoLines) } },
+    orders: { most: most ? { label: insights.orderMost, posts: most.map(inTwoLines) } : null, newest: { label: insights.orderNewest, posts: posts.map(inTwoLines) } },
     // Part 7: her customers of the graph's days. The word "Member" only while the apps show memberships at all.
     customers:
       customers.length > 0
         ? {
-            title: RESULT_WORDS.customers.title,
-            orders: { earned: RESULT_WORDS.customers.byEarned, time: RESULT_WORDS.customers.byTime },
-            words: { earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked },
+            title: insights.customers.title,
+            orders: { earned: insights.customers.byEarned, time: insights.customers.byTime },
+            // What a copy of the app from before piece 3u writes after the two amounts under a name: the English words.
+            words: { earned: AMOUNT_WORDS.earned, talked: AMOUNT_WORDS.talked },
             rows: customers.map((one) => ({
               key: one.hasPage ? contactKey(person.id, one.id) : null,
               // (A name that reads like an email address is never sent: "A customer" then, by the apps' one rule.)
               name: named(one.name, "customer").name,
               photoId: one.photoId,
-              member: one.member && switches.memberships !== "off" ? RESULT_WORDS.customers.member : null,
+              // plans/171, part 4.
+              member: one.member && switches.memberships !== "off" ? RESULT_WORDS.member : null,
               earned: one.earned,
               talked: one.talked,
               calls: one.calls,
+              earnedSaid: one.earnedSaid,
+              talkedSaid: one.talkedSaid,
             })),
             byTime: customerOrder(customers, "time").map((one) => customers.indexOf(one)),
             shown: RESULTS.customersShown,
-            showAll: customers.length > RESULTS.customersShown ? RESULT_WORDS.customers.showAll(customers.length) : null,
+            showAll: customers.length > RESULTS.customersShown ? showAllSaid(customers.length, said) : null,
           }
         : null,
     home: {
       // The way to this screen from her home screen: there with a graph, and for a host with an open page who has posts or visits to read here.
-      link: one || (handle && (posts.length > 0 || Boolean(visits?.length))) ? RESULT_WORDS.title : null,
+      link: one || (handle && (posts.length > 0 || Boolean(visits?.length))) ? insights.title : null,
       // Her posts that brought requests, the one with the most first: three at most. None for a paused account, as on the website.
       posts: person.paused ? [] : (most ?? []).filter((post) => post.count > 0).slice(0, RESULTS.homePosts).map(inTwoLines),
     },

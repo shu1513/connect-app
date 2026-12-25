@@ -36,6 +36,7 @@ import { DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
 import { minutesSaid, noCallWords, seeAllSaid } from "@/lib/home/home-words";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
+import { homeFeedSaid, postsSaid } from "@/lib/posts/post-said";
 import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
@@ -827,7 +828,7 @@ export default async function HomePage(props: PageProps<"/">) {
         posts that brought requests. For everyone with a host profile. The page does not wait for it: the readings are
         started here and not awaited; until they are there, and if they fail, "Share my link" stands alone.
       */}
-      {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen)} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />}
+      {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen, language)} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />}
 
       {/* Where she writes a post: right after her numbers and the posts that brought requests (the founder, 22 December
           2026: "and then she could post"), under everything of today. Outside the part above, so the line she is typing
@@ -836,7 +837,7 @@ export default async function HomePage(props: PageProps<"/">) {
           page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
       {writeLine && (
         <section className={`${warm.card} mt-6`} data-home-write>
-          <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
+          <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} said={postsSaid(language)} />
         </section>
       )}
       </div>
@@ -929,8 +930,7 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
         {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}
-        {/* plans/171, part 3: posts and the feed, moved later. */}
-        <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} videoHosts={feed.hosts.filter((host) => host.videos).map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
+        <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} videoHosts={feed.hosts.filter((host) => host.videos).map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} said={homeFeedSaid(language)} />
       </div>
       </div>
       </ReminderSaidHere>

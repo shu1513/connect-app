@@ -57,6 +57,9 @@ import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
 import { HOST_CALENDAR_WORDS } from "../../../src/lib/home/host-calendar-words";
 import { PEOPLE_WORDS } from "../../../src/lib/home/people-words";
 import { NOTES_WORDS } from "../../../src/lib/home/notes-words";
+import { INSIGHTS_WORDS } from "../../../src/lib/home/insights-words";
+import { FEED_WORDS } from "../../../src/lib/home/feed-words";
+import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -150,6 +153,12 @@ export const APP_AREAS = {
   people: PEOPLE_WORDS,
   /** A host's notes about a person and about a call (piece 3t): the same. The page she writes on, "Show more" under a long note, and the calls folded away. */
   notes: NOTES_WORDS,
+  /** "Insights" (piece 3u): the same. The server sends the screen's sentences; the app says from here the screen's name while nothing has arrived. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts and the top line of every post (piece 3u): the same. The app says from here when a post was written ("Just now", "Yesterday"), what a screen reader says for the "…", and that a press got no answer. */
+  feed: FEED_WORDS,
+  /** A host's short text posts (piece 3u): the same. The app says from here the count beside "Post", which it makes as she types, and that "Post" got no answer. */
+  posts: TEXT_POST_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

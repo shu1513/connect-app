@@ -17,6 +17,6 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const ids = new URL(request.url).searchParams.get("ids");
-  if (ids === null || ids.length > 400) return refuse("not_valid");
-  return answer({ cards: await moreFeedForApp(asked.person!.id, ids.split(",").slice(0, 10), new Date(), knowsTextPosts(asked.client)) } satisfies AppFeedMore);
+  if (ids === null || ids.length > 400) return refuse("not_valid", undefined, undefined, asked.language);
+  return answer({ cards: await moreFeedForApp(asked.person!.id, ids.split(",").slice(0, 10), new Date(), knowsTextPosts(asked.client), asked.language) } satisfies AppFeedMore);
 }
