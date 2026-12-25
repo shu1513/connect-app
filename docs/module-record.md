@@ -24896,6 +24896,12 @@ account switched to by a move starts its setup time anew. Not taken, with the re
 that crosses the helper's in the same second (she misses the email, her hours are live within five minutes), and a
 money step that finds the account ready first (such a step runs only for a host whose account was ready before).
 
+**CodeRabbit's read.** Two small points on the code and four on the design; none taken. A failed question in the
+very round in which she changes her country is asked again a minute later, not five (harmless). The others concern
+the few seconds between the email being written and being sent (the founder switches new requests off, she pauses,
+or Stripe takes its yes back in just those seconds), and a step back to the older code with emails still waiting.
+Holding the email back for those would cost her the email; a sentence a few seconds old is the smaller fault.
+
 **Checked.** Unit tests (all 3181 pass; one failed once in a full run while two check scripts ran beside it and
 passed on the next run, which one was not kept), types, lint. For real, on a private database with test accounts at
 Stripe, again after Astra's points (`scripts/payouts-ready-check.ts`): an unfinished account, two that Stripe
