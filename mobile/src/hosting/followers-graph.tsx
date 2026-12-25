@@ -30,7 +30,7 @@ export function FollowersGraph({ days, line, said }: { days: { label: string; fo
   };
   return (
     <View style={styles.all}>
-      <View accessible accessibilityRole="image" accessibilityLabel={said}>
+      <View accessible accessibilityRole="image" accessibilityLabel={said} style={styles.graph}>
         <View style={styles.drawing} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
           {graphBoxes(points).map((box, at) => (
             <View key={at} style={[styles.box, { backgroundColor: colors.open, left: box.left, top: ROOM + box.top, width: box.width, transform: [{ rotate: `${box.turn}rad` }] }]} />
@@ -53,9 +53,12 @@ const ROOM = 22;
 
 const styles = StyleSheet.create({
   all: { gap: 8 },
+  // A graph: time runs from the left in every language (plans/171, part 6, rule 2), so everything inside this box is placed from the left.
+  graph: { direction: "ltr" },
   drawing: { height: GRAPH.height + 2 * ROOM },
   box: { position: "absolute", height: GRAPH.stroke, borderRadius: GRAPH.stroke / 2 },
   number: { position: "absolute", fontSize: 12, lineHeight: 14 },
+  // (Inside the graph's box: the first day's number at the left, the last day's at the right.)
   atLeft: { left: 0 },
   atRight: { right: 0 },
   ends: { flexDirection: "row", justifyContent: "space-between" },

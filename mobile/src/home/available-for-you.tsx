@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
+import { useDirection } from "@/lib/language";
+import { onwardIcon } from "@/lib/turn-rules";
 import { Photo } from "@/ui/photo";
 import { Notice } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
@@ -20,6 +22,8 @@ import { shape, type, useColors } from "@/ui/theme";
  */
 export function AvailableForYou({ hosts, onChanged, refused }: { hosts: AppHome["nowForYou"]; /** Reads the home screen again. */ onChanged: () => void | Promise<void>; /** Whether an answer says he may not be here any more; it then takes him away itself. */ refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
+  // The arrow at the row's end points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -53,7 +57,7 @@ export function AvailableForYou({ hosts, onChanged, refused }: { hosts: AppHome[
           <Pressable accessibilityRole="link" accessibilityLabel={host.words} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle } })} style={styles.open}>
             <Photo photoId={host.photoId} name={host.name} small />
             <Text style={[styles.text, { color: colors.text }]}>{host.words}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.soft} importantForAccessibility="no" accessibilityElementsHidden />
+            <Ionicons name={onwardIcon(direction)} size={18} color={colors.soft} importantForAccessibility="no" accessibilityElementsHidden />
           </Pressable>
           {host.hide ? (
             <Pressable accessibilityRole="button" accessibilityLabel={host.hide} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void hide(host.handle)} hitSlop={6} style={styles.hide}>
@@ -69,7 +73,7 @@ export function AvailableForYou({ hosts, onChanged, refused }: { hosts: AppHome[
 const styles = StyleSheet.create({
   rows: { gap: 8 },
   row: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: shape.field, minHeight: 52 },
-  open: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingRight: 6, paddingVertical: 6, minHeight: 52 },
+  open: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingStart: 14, paddingEnd: 6, paddingVertical: 6, minHeight: 52 },
   text: { flex: 1, fontSize: type.body, lineHeight: 24, fontWeight: "600" },
   hide: { width: 44, minHeight: 52, alignItems: "center", justifyContent: "center" },
 });

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderDone } from "../../../src/lib/app-door/types";
 import { reminderMark } from "../../../src/lib/home/check-in";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
@@ -15,7 +15,8 @@ import type { Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
 import { dateLocaleNow } from "@/lib/date-locale";
 import { calendarView, clockAlone, datesOf, dayName, firstNameOf, lengthOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
-import { useDateLocale, useLanguage, useWords } from "@/lib/language";
+import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
+import { arrowSigns, laneAcross } from "@/lib/turn-rules";
 import { Button, Notice } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
@@ -177,6 +178,8 @@ export function Calendar({
   refused: (answer: Answer<unknown>) => boolean;
 }) {
   const colors = useColors();
+  // Written from the right (Arabic), the days run from the right by themselves; each arrow points to the side its days lie on (lib/turn-rules.ts).
+  const signs = arrowSigns(useDirection());
   // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
   const locale = useDateLocale();
   const language = useLanguage();
@@ -438,13 +441,13 @@ export function Calendar({
         </Text>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel={words.threeBefore} style={round} onPress={() => onDay(dayToMoveTo(shown, 3, -1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.before}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={words.today} style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => onDay(null)}>
             <Text style={[styles.small, { color: colors.text }]}>{words.today}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={words.threeAfter} style={round} onPress={() => onDay(dayToMoveTo(shown, 3, 1))}>
-            <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
+            <Text style={[styles.arrow, { color: colors.text }]}>{signs.after}</Text>
           </Pressable>
           {/* A new reminder of her own (plans/159): for a host only. */}
           {remind ? (
@@ -502,7 +505,7 @@ export function Calendar({
             <View style={styles.heads}>
               <View style={styles.gutter} />
               {days.map((one) => (
-                <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.notes, { borderLeftColor: colors.line }]}>
+                <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.notes, { borderStartColor: colors.line }]}>
                   {remindersInView.filter((reminder) => reminder.day === one).map((reminder) => reminderButton(reminder, true))}
                   {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
                 </Pressable>
@@ -524,7 +527,7 @@ export function Calendar({
             {days.map((one) => (
               // In the short grid today's column is lightly shaded: it says which day is today.
               // (The column itself takes the two quick touches for a new reminder; it is not a button to a screen reader, which has the "+".)
-              <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.column, { height, borderLeftColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
+              <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.column, { height, borderStartColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
                 {Array.from({ length: hours.to - hours.from }, (_, index) => (
                   <View key={index} style={[styles.hourLine, { top: index * hourPixels, backgroundColor: colors.line }]} />
                 ))}
@@ -534,7 +537,7 @@ export function Calendar({
                     // Three or more side by side: less room is left at the sides and the words are a little smaller, so "10:20" stays whole in a block a third of the day wide.
                     const sides = piece.lanes > 2 ? styles.tight : null;
                     const small = piece.lanes > 2 ? styles.tightWords : null;
-                    const place = { ...placeOf(piece, hours), left: `${(piece.lane / piece.lanes) * 100}%` as DimensionValue, width: `${100 / piece.lanes}%` as DimensionValue };
+                    const place = { ...placeOf(piece, hours), ...laneAcross(piece.lane, piece.lanes) };
                     // The lines of its words: a call's block has its whole height for them, a block with a line around it two points less.
                     const whole = linesOf(place.height);
                     const bordered = linesOf(place.height - 2);
@@ -763,11 +766,11 @@ const styles = StyleSheet.create({
   gutter: { width: 52 },
   head: { flex: 1, textAlign: "center", fontSize: 12, paddingBottom: 4, borderBottomWidth: 1 },
   grid: { flexDirection: "row" },
-  hour: { position: "absolute", right: 6, fontSize: 11 },
-  column: { flex: 1, borderLeftWidth: 1 },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
+  hour: { position: "absolute", end: 6, fontSize: 11 },
+  column: { flex: 1, borderStartWidth: 1 },
+  hourLine: { position: "absolute", start: 0, end: 0, height: 1 },
   // Over the hours of the short grid, beside their names (the gutter's width).
-  emptyOver: { position: "absolute", top: 0, bottom: 0, left: 52, right: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  emptyOver: { position: "absolute", top: 0, bottom: 0, start: 52, end: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   emptyBox: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, gap: 8, alignItems: "center" },
   emptyWords: { textAlign: "center" },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
@@ -775,7 +778,7 @@ const styles = StyleSheet.create({
   tightWords: { fontSize: 10, letterSpacing: -0.2 },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },
-  notes: { flex: 1, borderLeftWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
+  notes: { flex: 1, borderStartWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
   note: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 3 },
   notesInList: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   noteInList: { minHeight: 44, justifyContent: "center" },

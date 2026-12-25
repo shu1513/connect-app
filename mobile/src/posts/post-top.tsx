@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import { dateOnly } from "@/lib/home-rules";
-import { useLanguage, useWords } from "@/lib/language";
+import { slopFor } from "@/lib/direction-rules";
+import { useDirection, useLanguage, useWords } from "@/lib/language";
 import { friendlyTime } from "@/lib/post-rules";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -23,6 +24,7 @@ const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
  */
 export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, soft = false, now = false }: { name: string; photoId: string | null; iso: string; network?: string; onOpen?: () => void; /** What a screen reader says for the "…". */ menu: string; actions: PostAction[]; soft?: boolean; now?: boolean }) {
   const colors = useColors();
+  const direction = useDirection();
   // When it was written, in the reader's language: the phone's own clock decides, so the app says it.
   const [feed, small, language] = [useWords("feed"), useWords("small"), useLanguage()];
   const availableNow = useWords("host-card").availableNow;
@@ -35,7 +37,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
       <View style={styles.words}>
         {onOpen ? (
           <View style={styles.nameRow}>
-            <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={onOpen} hitSlop={GO_SLOP} style={styles.nameLink}>
+            <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={onOpen} hitSlop={slopFor(GO_SLOP, direction)} style={styles.nameLink}>
               {nameWords}
             </Pressable>
             {now ? <View accessible accessibilityRole="image" accessibilityLabel={availableNow} style={styles.goDot} /> : null}

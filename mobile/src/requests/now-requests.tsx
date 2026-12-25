@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { clockWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useNow } from "@/lib/now";
 import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
@@ -30,6 +31,7 @@ import { notesWithSaid } from "../../../src/lib/home/person-words";
  */
 export function NowRequests({ watch }: { watch: () => () => boolean }) {
   const colors = useColors();
+  const signs = useSigns();
   const language = useLanguage();
   const person = useWords("person");
   const { read, blockAgain, working, answer } = useNow();
@@ -81,7 +83,7 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
             <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={request.line} />
             {request.note ? (
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={notesWithSaid(person, request.name, language)} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
-                <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} {notesWithSaid(person, request.name, language)}</Text>
+                <Text style={[styles.small, { color: colors.accent }]}>{signs.fold(noteOpen === request.id)} {notesWithSaid(person, request.name, language)}</Text>
                 {noteOpen === request.id ? <Text style={[styles.small, { color: colors.soft }]}>{request.note}</Text> : null}
               </Pressable>
             ) : null}

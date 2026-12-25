@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useDirection } from "@/lib/language";
+import { onwardSign } from "@/lib/turn-rules";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -14,12 +16,14 @@ import { useColors } from "@/ui/theme";
  */
 export function RowPress({ onPress, label, style, children }: { onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const colors = useColors();
+  // The sign points the way the reading goes on: the other way in a language written from the right (lib/turn-rules.ts).
+  const direction = useDirection();
   if (!onPress) return <View style={style}>{children}</View>;
   return (
     <Pressable accessible={false} onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: colors.line } : null]}>
       {children}
       <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.end} hitSlop={4}>
-        <Text style={[styles.arrow, { color: colors.edge }]}>›</Text>
+        <Text style={[styles.arrow, { color: colors.edge }]}>{onwardSign(direction)}</Text>
       </Pressable>
     </Pressable>
   );

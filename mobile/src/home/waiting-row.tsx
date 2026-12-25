@@ -1,5 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text } from "react-native";
+import { useDirection } from "@/lib/language";
+import { onwardIcon } from "@/lib/turn-rules";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -14,6 +16,8 @@ import { shape, type, useColors } from "@/ui/theme";
  */
 export function WaitingRow({ words = "", lead, pieces, onPress }: { words?: string; lead?: string | null; pieces?: (string | { bold: string })[]; onPress: () => void }) {
   const colors = useColors();
+  // The arrow at the row's end points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   const bold = lead && words.startsWith(lead) ? lead : "";
   const parts = pieces ?? [...(bold ? [{ bold }] : []), words.slice(bold.length)];
   return (
@@ -30,7 +34,7 @@ export function WaitingRow({ words = "", lead, pieces, onPress }: { words?: stri
           ),
         )}
       </Text>
-      <Ionicons name="chevron-forward" size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
+      <Ionicons name={onwardIcon(direction)} size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
     </Pressable>
   );
 }

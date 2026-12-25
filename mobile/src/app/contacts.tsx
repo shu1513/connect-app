@@ -12,6 +12,7 @@ import { plainWords } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
 import { useLanguage, useWords, wordsNow } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { isCallNotes, isCheckInSaved, isContacts, reminderShown } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
@@ -54,6 +55,7 @@ const notKnown = (): string => wordsNow("hours").app.notKnown;
  */
 export default function ContactsScreen() {
   const colors = useColors();
+  const signs = useSigns();
   // What the screen says by itself, in the app's language (plans/171, piece 3t: the area "people"); the rest comes from the server.
   const own = useWords("people");
   const app = useWords("app");
@@ -494,7 +496,7 @@ export default function ContactsScreen() {
                     23 December 2026). Asked for once his notes came, which only a customer of hers has. */}
                 {whole && callNotes?.person === one.key ? <CustomerVideos contact={one.key} /> : null}
                 {/* "Past calls (3)": each call's day and length, the newest first. */}
-                {one.pastCalls && !whole ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
+                {one.pastCalls && !whole ? <TextLink label={`${signs.fold(callsOpen)} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
                 {one.pastCalls && !whole && callsOpen
                   ? one.pastCalls.lines.map((line, at) => (
                       <Words key={at} soft>
@@ -523,8 +525,8 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   notes: { gap: 12 },
   rowWords: { flex: 1, gap: 2 },
-  photos: { marginRight: 10, marginBottom: 6 },
-  own: { position: "absolute", right: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
+  photos: { marginEnd: 10, marginBottom: 6 },
+  own: { position: "absolute", end: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
   grow: { flex: 1, gap: 8 },
   away: { display: "none" },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

@@ -2,7 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppRefundRow } from "../../../src/lib/app-door/types";
 import { localTime, shortDay } from "@/lib/home-rules";
+import { useDirection } from "@/lib/language";
 import { refundRowBy, refundRowCall } from "@/lib/refund-rules";
+import { onwardIcon } from "@/lib/turn-rules";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -17,6 +19,8 @@ import { shape, type, useColors } from "@/ui/theme";
  */
 export function RefundRows({ rows, onOpen }: { rows: AppRefundRow[] | undefined; onOpen: (callId: string) => void }) {
   const colors = useColors();
+  // The arrow at the row's end points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   if (!rows || rows.length === 0) return null;
   return (
     <>
@@ -39,7 +43,7 @@ export function RefundRows({ rows, onOpen }: { rows: AppRefundRow[] | undefined;
               </Text>
               {by ? <Text style={[styles.small, { color: colors.soft }]}>{by}</Text> : null}
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
+            <Ionicons name={onwardIcon(direction)} size={16} color={colors.edge} importantForAccessibility="no" accessibilityElementsHidden />
           </Pressable>
         );
       })}

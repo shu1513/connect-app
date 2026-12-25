@@ -121,7 +121,8 @@ export function graphPoints(numbers: readonly number[], width: number): { x: num
 /**
  * The line as thin boxes, one from each day's point to the next (the phone has no drawing tool for a line): where
  * the box lies before it is turned, how long it is, and by how much it is turned around its own middle. Each box
- * reaches half the line's thickness past both points, so two boxes meet without a gap.
+ * reaches half the line's thickness past both points, so two boxes meet without a gap. `left` is the drawing's own
+ * left in every language: a graph over time runs from the left (plans/171, part 6, rule 2).
  */
 export function graphBoxes(points: readonly { x: number; y: number }[]): { left: number; top: number; width: number; turn: number }[] {
   return points.slice(1).map((to, index) => {

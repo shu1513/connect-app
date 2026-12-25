@@ -685,8 +685,8 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 16, alignItems: "center" },
   headWords: { flex: 1, gap: 2 },
-  photos: { marginRight: 10, marginBottom: 6 },
-  ownPhoto: { position: "absolute", right: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
+  photos: { marginEnd: 10, marginBottom: 6 },
+  ownPhoto: { position: "absolute", end: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
   name: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },

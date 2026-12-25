@@ -10,6 +10,7 @@ import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, no
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { chosenLength } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
@@ -73,6 +74,7 @@ function WithBox({ handle, time, kept }: { handle: string; time: { start: string
 
 function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; now: boolean; nowLength: number | null; kept: string | null }) {
   const colors = useColors();
+  const signs = useSigns();
   // The screen's own sentences, and the small ones every screen says alike, in the language in effect.
   const book = useWords("booking");
   const app = useWords("app");
@@ -385,7 +387,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
             {/* Underlined, as on the website: it is a thing to press, not a fourth point. */}
             <Words>
-              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
+              {signs.fold(detailsOpen)} <Text style={styles.link}>{book.fullDetails}</Text>
             </Words>
           </Pressable>
         ) : null}
@@ -408,7 +410,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: cardTermsOpen }} accessibilityLabel={fold.title} onPress={() => setCardTermsOpen(!cardTermsOpen)} style={styles.fold}>
             <Words>
-              {cardTermsOpen ? "▾" : "▸"} <Text style={styles.link}>{fold.title}</Text>
+              {signs.fold(cardTermsOpen)} <Text style={styles.link}>{fold.title}</Text>
             </Words>
           </Pressable>
           {cardTermsOpen ? <Words soft>{fold.more}</Words> : null}

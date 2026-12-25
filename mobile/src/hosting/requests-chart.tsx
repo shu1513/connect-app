@@ -15,7 +15,7 @@ export function RequestsChart({ requests }: { requests: AppInsights["requests"] 
   const [first, last] = [requests.days[0], requests.days[requests.days.length - 1]];
   return (
     <View style={styles.all}>
-      <View accessible accessibilityRole="image" accessibilityLabel={requests.said}>
+      <View accessible accessibilityRole="image" accessibilityLabel={requests.said} style={styles.graph}>
         <View style={styles.days}>
           {requests.days.map((day, at) => (
             <View key={at} style={styles.day}>
@@ -56,6 +56,8 @@ export function RequestsChart({ requests }: { requests: AppInsights["requests"] 
 
 const styles = StyleSheet.create({
   all: { gap: 8 },
+  // A graph: time runs from the left in every language (plans/171, part 6, rule 2), so everything inside this box is placed from the left.
+  graph: { direction: "ltr" },
   days: { flexDirection: "row" },
   day: { flex: 1, minWidth: 0 },
   column: { height: BAR + 14, justifyContent: "flex-end", alignItems: "center", borderBottomWidth: 1, paddingHorizontal: 1 },

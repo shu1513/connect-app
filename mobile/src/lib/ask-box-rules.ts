@@ -29,6 +29,8 @@ export function widthIn(screen: number): number {
  * only there; otherwise as low as the screen allows. Left to right its middle is at the point, kept on the screen.
  * With no point (nothing was pressed: a notice that comes by itself) it stands at the top, in the middle.
  * `frame.top` and `frame.bottom`: what the phone itself covers (clock, home bar).
+ * `left` is counted from the screen's left in every language, as the point pressed is: on a screen read from the
+ * right the box stands under the same finger, and is kept on the screen in the same way (plans/171, part 6).
  */
 export function placeOf(point: { x: number; y: number } | null, frame: Frame, high: number): { left: number; top: number } {
   const wide = widthIn(frame.width);

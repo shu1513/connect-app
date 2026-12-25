@@ -8,6 +8,7 @@ import type { Answer } from "@/lib/api-rules";
 import { isConversationOpened } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
+import { boxUnder } from "@/lib/turn-rules";
 import { Photo } from "@/ui/photo";
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
@@ -45,6 +46,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
   // What the server said about a touch, with the person it was about: it goes when that person leaves the row.
   const [said, setSaid] = useState<{ key: string; words: string } | null>(null);
   // The little box of the "i": open or not, and where the title's row ends inside the card, so it hangs right under it.
+  // (`left` on purpose: the phone measures the row from the left edge in every language, and the box is placed from that same edge.)
   const [aboutOpen, setAboutOpen] = useState(false);
   const [under, setUnder] = useState<{ top: number; left: number; width: number } | null>(null);
   // The newest way to read the screen again: by the time an answer is in, the calendar may be on another day.
@@ -108,7 +110,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
   return (
     <Card>
       {about ? (
-        <View style={styles.top} onLayout={({ nativeEvent: { layout } }) => setUnder({ top: layout.y + layout.height + 6, left: layout.x, width: layout.width })}>
+        <View style={styles.top} onLayout={({ nativeEvent: { layout } }) => setUnder(boxUnder(layout, 6))}>
           <Heading>{title}</Heading>
           <Pressable accessibilityRole="button" accessibilityLabel={about.label} accessibilityState={{ expanded: aboutOpen }}
             onPress={() => {
@@ -117,7 +119,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
                   [about.lead, ...about.lines]
                     .filter((line): line is string => Boolean(line))
                     // (A line that ends in no mark of its own gets a full stop, so the lines are not read as one.)
-                    .map((line) => (/[.:!?]$/.test(line) ? line : `${line}.`))
+                    .map((line) => (/[.:!?]\u2069?$/.test(line) ? line : `${line}.`))
                     .join(" "),
                 );
               setAboutOpen(!aboutOpen);
@@ -199,11 +201,11 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center" },
-  about: { height: 22, justifyContent: "center", marginLeft: 10 },
+  about: { height: 22, justifyContent: "center", marginStart: 10 },
   aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
   aboutBox: { position: "absolute", zIndex: 2, flexDirection: "row", borderWidth: 1, borderRadius: shape.field, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingLeft: 14 },
+  aboutLines: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 12, paddingStart: 14 },
   aboutLine: { fontSize: type.small, lineHeight: 20 },
   aboutLead: { fontWeight: "600" },
   aboutPoint: { flexDirection: "row", gap: 8 },
@@ -218,5 +220,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   name: { fontSize: type.small, lineHeight: 20, fontWeight: "700", textAlign: "center" },
   last: { fontSize: type.small, lineHeight: 20, textAlign: "center" },
-  hide: { position: "absolute", top: 0, right: 0, width: shape.touch, height: shape.touch, alignItems: "flex-end", paddingTop: 8, paddingRight: 8 },
+  hide: { position: "absolute", top: 0, end: 0, width: shape.touch, height: shape.touch, alignItems: "flex-end", paddingTop: 8, paddingEnd: 8 },
 });

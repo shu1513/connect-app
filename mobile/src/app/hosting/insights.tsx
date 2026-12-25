@@ -158,7 +158,7 @@ function TwoWords<T extends string>({ choices, chosen, onChoose }: { choices: re
           accessibilityState={{ selected: chosen === which }}
           onPress={() => onChoose(which)}
           hitSlop={{ top: 6, bottom: 6 }}
-          style={[styles.half, at > 0 ? { borderLeftWidth: 1, borderLeftColor: colors.edge } : null, chosen === which ? null : { backgroundColor: colors.line }]}
+          style={[styles.half, at > 0 ? { borderStartWidth: 1, borderStartColor: colors.edge } : null, chosen === which ? null : { backgroundColor: colors.line }]}
         >
           <Text style={[styles.word, chosen === which ? [styles.bold, { color: colors.text }] : { color: colors.soft }]}>{label}</Text>
         </Pressable>
@@ -200,7 +200,7 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
             )}
             {one.member ? <Text style={[styles.words, { color: colors.soft }]}>{` · ${one.member}`}</Text> : null}
           </View>
-          {/* Each part stays in one piece and brings its dot before it; the row is pulled left by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
+          {/* Each part stays in one piece and brings its dot before it; the row is pulled toward its start by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
           <View style={styles.cut}>
             <View style={styles.parts}>
               {/* "$312.40 earned" and "4 hours 15 minutes talked", each as one sentence in her language with its amount standing out.
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   person: { flexDirection: "row", alignItems: "center", columnGap: 12 },
   beside: { flex: 1, gap: 2 },
   cut: { overflow: "hidden" },
-  parts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -16 },
+  parts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginStart: -16 },
   part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
   dot: { width: 16, textAlign: "center", fontSize: type.small, lineHeight: 20 },
   bar: { flexDirection: "row", alignSelf: "flex-start", maxWidth: "100%", borderWidth: 1, borderRadius: 999, overflow: "hidden", marginTop: 4, marginBottom: 4 },

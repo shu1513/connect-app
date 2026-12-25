@@ -3,6 +3,7 @@ import { Fragment, useCallback, useState } from "react";
 import { AppState, StyleSheet, Switch, View } from "react-native";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
 import { NowRequests } from "@/requests/now-requests";
@@ -27,6 +28,7 @@ import { useColors } from "@/ui/theme";
  */
 export default function AvailableNowScreen() {
   const colors = useColors();
+  const signs = useSigns();
   const watch = useWatch();
   const own = useWords("available-now");
   const { read, problem, lapsed, said, working, look, set } = useNow();
@@ -106,7 +108,7 @@ export default function AvailableNowScreen() {
 
       {/* What it is, and how a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions 11 and 18: she
           carries the loss, and the card fee comes out of her share on every payment): on this screen, one press away. */}
-      <TextLink label={`${aboutOpen ? "▾" : "▸"} ${own.about}`} onPress={() => setAboutOpen(!aboutOpen)} />
+      <TextLink label={`${signs.fold(aboutOpen)} ${own.about}`} onPress={() => setAboutOpen(!aboutOpen)} />
       {aboutOpen ? (
         <Card>
           <Words>{now.intro}</Words>

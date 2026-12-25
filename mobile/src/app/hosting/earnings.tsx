@@ -6,6 +6,7 @@ import { ask, unreachable } from "@/lib/api";
 import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "@/lib/earnings-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
+import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -25,6 +26,7 @@ import { Sentence } from "@/ui/sentence";
  * naming that zone: the screen has one zone (plans/58-one-time-zone-on-a-screen.md).
  */
 export default function HostEarningsScreen() {
+  const signs = useSigns();
   const { refresh: askOpening } = useOpening();
   // Until the server's answer is here, the screen's name is the Hosting screen's row that led to it.
   const title = useWords("hosting").app.earnings;
@@ -159,7 +161,7 @@ export default function HostEarningsScreen() {
                   {folded && fold ? (
                     <Pressable accessibilityRole="button" accessibilityState={{ expanded: listOpen }} accessibilityLabel={waitingFoldLabel(listOpen, fold)} onPress={() => setListOpen(!listOpen)} style={styles.fold}>
                       <Words>
-                        {listOpen ? "▾" : "▸"} {waitingFoldLabel(listOpen, fold)}
+                        {signs.fold(listOpen)} {waitingFoldLabel(listOpen, fold)}
                       </Words>
                     </Pressable>
                   ) : null}

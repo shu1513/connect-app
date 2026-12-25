@@ -110,6 +110,7 @@ const lengthStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   box: { width: 104 },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
+  // ("right" is the end of the line here: a phone reads it the other way round by itself where the screen is read from the right.)
   price: { flex: 1, textAlign: "right" },
   remove: { width: shape.touch, height: shape.touch },
   removeButton: { borderWidth: 1, borderRadius: shape.field, alignItems: "center", justifyContent: "center" },

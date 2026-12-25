@@ -6,7 +6,8 @@ import { notesWithSaid } from "../../../src/lib/home/person-words";
 import { say } from "../../../src/lib/home/say";
 import { photosTogether } from "../../../src/lib/home/we-talked";
 import { dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
-import { useLanguage, useWords } from "@/lib/language";
+import { useDirection, useLanguage, useWords } from "@/lib/language";
+import { foldSign } from "@/lib/turn-rules";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -32,6 +33,8 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  */
 export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
+  // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
+  const direction = useDirection();
   const said = useWords("host-requests");
   const person = useWords("person");
   const language = useLanguage();
@@ -74,7 +77,7 @@ export function AboutLines({ name, about, short = false, photoId = null, box = f
         <View style={[styles.note, { borderColor: colors.edge }]}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={notesWith} onPress={() => setOpen(!open)} style={styles.noteHead}>
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>
-              {open ? "▾" : "▸"} {notesWith}
+              {foldSign(open, direction)} {notesWith}
             </Text>
           </Pressable>
           {open ? (

@@ -12,6 +12,7 @@ import { APP_WORDS } from "../../../src/lib/home/app-words";
 import { FOLLOWING_WORDS } from "../../../src/lib/home/following-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
 import { HOST_WORDS } from "../../../src/lib/home/host-words";
+import { directionOf, isLanguage } from "../../../src/lib/home/languages";
 import { NOTIFY_WORDS } from "../../../src/lib/home/notify-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
 import { OPEN_TIMES_WORDS } from "../../../src/lib/home/open-times-words";
@@ -205,7 +206,7 @@ export function wordsIn<Area extends AppArea>(language: string, area: Area): (ty
   const english = APP_AREAS[area];
   if (language === "en") return english;
   const key = `${language}/${area}`;
-  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area]), WAITING_MARKED));
+  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area]), WAITING_MARKED, isLanguage(language) && directionOf(language) === "rtl"));
   return made.get(key) as (typeof APP_AREAS)[Area];
 }
 
