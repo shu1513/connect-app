@@ -13,7 +13,7 @@ import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
 import { NOTE_MAX } from "@/lib/people/contacts";
-import { NOTE_PAGE_WORDS } from "@/lib/home/note-page";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { getSignedIn, isAdminSession } from "@/lib/session";
 import { keptFor } from "@/lib/kept-for-case";
 import { requireUser } from "@/lib/session";
@@ -107,7 +107,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The stars, "My next call with …", the follow box and how the call ended are said in the reader's language
   // (plans/171, piece 2n). The founder's own view of someone else's call stays English, and so does what is named
-  // where it stands: "Report" and "Block" and the refund request (part 4), her notes and her invitation (part 3),
+  // where it stands: "Report" and "Block", the refund request and her invitation to her membership (part 4),
   // the thank-you box (piece 2p), and the top of the page, the money line, the receipts and the record (piece 2o).
   const said = afterCallSaid(language);
   const W = said.after;
@@ -277,6 +277,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
+      {/* plans/171, part 4. */}
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
@@ -309,8 +310,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         // and one under "Notes", were "confusing": the founder, 24 December 2026; an empty one is on the page about
         // the person); and the calls before this one folded shut. A missed or cancelled call has no note: the lasting note alone.
         <section className="mt-4" data-host-note>
-          {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} heading={NOTE_PAGE_WORDS.thisCall} />}
-          <LastingNote key={user.id} always={!ownNote} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} heading={NOTE_PAGE_WORDS.about(otherName)} />
+          {ownNote && <NotePage key={`${user.id} ${ownNote.callId}`} hostId={user.id} customerId={call.customerId} name={otherName} text={ownNote.text} max={NOTE_MAX} call={ownNote} heading={words(language, "notes").thisCall} />}
+          <LastingNote key={user.id} always={!ownNote} hostId={user.id} customerId={call.customerId} name={otherName} text={notes.lasting} max={NOTE_MAX} heading={notesWithSaid(words(language, "person"), otherName, language)} />
           {ownNote && <CallNotes key={`${user.id} earlier`} hostId={user.id} customerId={call.customerId} name={otherName} max={NOTE_MAX} calls={notes.calls.filter((one) => one.startsAt < ownNote.startsAt)} open={0} />}
         </section>
       )}

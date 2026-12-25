@@ -11,6 +11,7 @@ import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { parseDay } from "@/lib/home/calendar";
 import { haveAskedHost, holdForNote, NoteError } from "./contacts";
+import { DATED_NOTE_REFUSALS } from "./dated-note-words";
 import { DATED_NOTE, type DayNote, earliestToday, tidyNote } from "./note-rules";
 
 const notes = schema.hostDatedNotes;
@@ -62,16 +63,17 @@ export async function comingDatedNotes(hostId: string, customerIds: string[], no
 
 /**
  * She writes a dated note. Refused with a sentence she can read (NoteError): a day that is not one or is past, no
- * text or too much, someone she may keep no note about, or 50 notes that are not yet past already.
+ * text or too much, someone she may keep no note about, or 50 notes that are not yet past already. Each refusal
+ * knows its sentence (the area "dated-note-refusals"), so whoever catches it says it in her language.
  */
 export async function writeDatedNote(input: { hostId: string; customerId: string; day: string; text: string; now: Date }): Promise<void> {
   const day = parseDay(input.day);
   const text = tidyNote(input.text);
   const today = earliestToday(input.now);
-  if (!day) throw new NoteError("Choose the day for this note.");
-  if (day < today) throw new NoteError("The day of a note must be today or later.");
-  if (text === "") throw new NoteError("Write what the note should say.");
-  if (text.length > DATED_NOTE.max) throw new NoteError(`A note with a date can be up to ${DATED_NOTE.max} characters.`);
+  if (!day) throw new NoteError(DATED_NOTE_REFUSALS.noDay);
+  if (day < today) throw new NoteError(DATED_NOTE_REFUSALS.past);
+  if (text === "") throw new NoteError(DATED_NOTE_REFUSALS.empty);
+  if (text.length > DATED_NOTE.max) throw new NoteError(DATED_NOTE_REFUSALS.tooLong, { max: DATED_NOTE.max });
   await db.transaction(async (tx) => {
     // The notepad's own check, held until the note is written. It takes her calendar's lock, so two notes of hers
     // written at one moment are counted one after the other.
@@ -80,7 +82,7 @@ export async function writeDatedNote(input: { hostId: string; customerId: string
       .select({ kept: sql<number>`count(*)::int` })
       .from(notes)
       .where(and(eq(notes.hostId, input.hostId), gte(notes.day, today)));
-    if (kept >= DATED_NOTE.most) throw new NoteError(`You can keep ${DATED_NOTE.most} notes with a date at a time. Remove one first.`);
+    if (kept >= DATED_NOTE.most) throw new NoteError(DATED_NOTE_REFUSALS.tooMany, { most: DATED_NOTE.most });
     await tx.insert(notes).values({ hostId: input.hostId, customerId: input.customerId, day, text, createdAt: input.now });
   });
 }

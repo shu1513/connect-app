@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCustomerVideos } from "../../../src/lib/app-door/types";
 import { videoAddress } from "../../../src/lib/home/customer-videos";
-import { ENGLISH } from "../../../src/lib/home/languages";
 import { callDayWords } from "../../../src/lib/home/we-talked";
 import { ask } from "@/lib/api";
 import { isCustomerVideos, rowAddress } from "@/lib/customer-videos-rules";
+import { useDateLocale, useLanguage } from "@/lib/language";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -18,9 +18,14 @@ import { type, useColors } from "@/ui/theme";
  * It asks each time the screen comes to the front, also when the whole app does (she comes back from YouTube), and
  * keeps nothing: an answer that is not a whole row takes away what stood there, so the row does not stay after he
  * switched it off.
+ *
+ * The row's title comes from the server in the asker's language; each video's day is written in the app's
+ * language, the phone's own way of it (plans/171, piece 3t).
  */
 export function CustomerVideos(props: { call: string } | { contact: string }) {
   const colors = useColors();
+  const language = useLanguage();
+  const locale = useDateLocale();
   const path = rowAddress(props);
   const [shown, setShown] = useState<{ path: string; row: AppCustomerVideos } | null>(null);
   /** Which asking is the newest: an older answer, or one for a screen that has gone, is not shown. */
@@ -69,8 +74,7 @@ export function CustomerVideos(props: { call: string } | { contact: string }) {
               <Text numberOfLines={2} style={[styles.tiny, { color: colors.text }]}>
                 {video.title}
               </Text>
-              {/* plans/171, part 3: a host's screen, moved later. */}
-              <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(video.at), now, { language: ENGLISH })}</Text>
+              <Text style={[styles.tiny, { color: colors.soft }]}>{callDayWords(new Date(video.at), now, { language, locale })}</Text>
             </Pressable>
           );
         })}

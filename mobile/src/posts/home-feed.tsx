@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppFeed, AppFeedMore } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
+import { useWords } from "@/lib/language";
 import { type AnyCard, cardId, cardsNow, isFeedMore, nextIds, withMore } from "@/lib/post-rules";
 import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -112,6 +113,8 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
  */
 function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed, box }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; /** Handed the card's own box, so the feed can tell whether the card is in sight. None on a kept card. */ box?: (card: ComponentRef<typeof View> | null) => void; feed: Pick<AppFeed, "report" | "menu"> }) {
   const colors = useColors();
+  // What a screen reader says for the "…" when a server from before the words were sent says nothing: the app's own, in the reader's language.
+  const menu = useWords("feed").menu;
   const isText = "text" in card;
   return (
     <View ref={box} collapsable={false} style={[styles.one, { borderTopColor: colors.line }, first ? styles.first : null]}>
@@ -122,7 +125,7 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed, bo
         iso={isText ? card.text.publishedAt : card.video.publishedAt}
         network={isText ? undefined : card.video.network}
         onOpen={onOpen}
-        menu={feed.menu ?? "More"}
+        menu={feed.menu ?? menu}
         actions={onReport ? [{ label: feed.report, onPress: onReport }] : []}
         now={now}
       />

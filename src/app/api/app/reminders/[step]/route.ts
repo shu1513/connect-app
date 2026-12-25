@@ -1,8 +1,9 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { contactKey, named } from "@/lib/app-door/people";
 import type { AppReminderDone, AppReminderPeople } from "@/lib/app-door/types";
-import { CHECK_IN_WORDS, checkInToday } from "@/lib/home/check-in";
+import { checkInToday } from "@/lib/home/check-in";
 import { addReminder, peopleToRemind, ReminderError, removeCheckIn } from "@/lib/people/check-ins";
+import { words } from "@/words/areas";
 
 /**
  * A host's reminders on her calendar, from the phone app (plans/159-reminders-on-the-calendar.md, part 3), on the
@@ -16,6 +17,8 @@ import { addReminder, peopleToRemind, ReminderError, removeCheckIn } from "@/lib
  * day and how many is decided in `addReminder`; a person is named by the mark the list sent, and a mark that is not
  * on her list is refused before anything is asked about anyone. A reminder that is hidden from her, or not hers, is
  * "not there" for "remove", as on the website.
+ *
+ * What a step is refused with is the area "reminder-refusals", in the asker's language (plans/171, part 3, piece 3r).
  */
 export async function GET(request: Request, context: { params: Promise<{ step: string }> }) {
   const { step } = await context.params;
@@ -23,7 +26,7 @@ export async function GET(request: Request, context: { params: Promise<{ step: s
   if (asked instanceof Response) return asked;
   if (step !== "people") return refuse("not_found");
   const me = asked.person!;
-  const body: AppReminderPeople = { people: (await peopleToRemind(me.id, new Date())).map((one) => ({ key: contactKey(me.id, one.id), name: named(one.name, "customer").name })) };
+  const body: AppReminderPeople = { people: (await peopleToRemind(me.id, new Date())).map((one) => ({ key: contactKey(me.id, one.id), name: named(one.name, "customer", asked.language).name })) };
   return answer(body);
 }
 
@@ -48,13 +51,13 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     const marks = given.people as string[];
     // The marks stand for people on her own list of who a reminder can be about; any other mark is nobody's.
     const byMark = new Map((marks.length > 0 ? await peopleToRemind(me.id, now) : []).map((one) => [contactKey(me.id, one.id), one.id]));
-    if (!marks.every((mark) => byMark.has(mark))) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);
+    if (!marks.every((mark) => byMark.has(mark))) return refuse("not_valid", words(asked.language, "reminder-refusals").notAllowed, undefined, asked.language);
     await addReminder({ hostId: me.id, day: given.day, text: given.text, customerIds: marks.map((mark) => byMark.get(mark)!), today: checkInToday(me.timeZone, now), now });
     return answer(done);
   } catch (error) {
-    if (error instanceof ReminderError) return refuse("not_valid", error.message);
+    if (error instanceof ReminderError) return refuseWith("not_valid", error, asked.language);
     // Never the error itself: a database error carries the statement's values, which here are her words.
     console.error(`[reminders] a reminder step failed for the app (${error instanceof Error ? error.name : "unknown error"})`);
-    return refuse("not_valid", CHECK_IN_WORDS.wentWrong);
+    return refuse("not_valid", words(asked.language, "reminder-refusals").wentWrong, undefined, asked.language);
   }
 }

@@ -6,20 +6,20 @@
  * Only ever asked for the signed-in person herself: nothing in an address chooses a host.
  */
 import { and, eq, gte } from "drizzle-orm";
-import { lengthWords } from "@/lib/booking/rules";
 import { monthTotalCents } from "@/lib/membership/rules";
 import { db, schema } from "@/db";
 import { earnedOnDays } from "@/lib/home/earned-all-time";
+import { INSIGHTS_ENGLISH, priceSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { moneyText } from "@/lib/home/money";
 import { dayOf } from "@/lib/home/rules";
 import { switches } from "@/lib/safety/switches";
 import { askedOfHost } from "@/lib/people/contacts";
 import { countedFor, resultNumbersOf } from "./result-counting";
 import { lengthPrice } from "@/lib/profiles/host-page-words";
-import { byMostRequests, chartDays, chartFrom, dayLabel, graphMoments, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
+import { byMostRequests, chartDays, chartFrom, graphMoments, postDay, priceMarks, resultLine, resultParts, RESULTS, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
-import { RESULT_WORDS } from "./words";
+import { earnedTotal, RESULT_WORDS, talkedTotal, type TotalPart } from "./words";
 import { postsOfHost } from "./views";
 
 /**
@@ -60,9 +60,10 @@ export type PostResults = {
    * on the graph's days ("9 hours 30 minutes" + "talked", "$412.50" + "earned"). Everything she earned as a host is
    * in the amount, as in "All time" over her calendar; her members' calls are in both. A part with nothing to say
    * is left out, so the list can be empty: then there is no line. Her own, so not a matter of the 5 followers or
-   * the counting's switch.
+   * the counting's switch. Each part knows its kind and its number; a screen says it as a sentence in the reader's
+   * language (`totalSaid`, ./words.ts).
    */
-  totals: Array<{ amount: string; word: string }>;
+  totals: TotalPart[];
   /**
    * What stands after those on the same line: how many members she has at this moment and what they pay for a
    * month, added up ("12" + "members", "$300.00" + "a month"). The sum is what the members pay, before the fee
@@ -70,15 +71,16 @@ export type PostResults = {
    * a member, and when the members could not be read. Apart from `totals`, because the phone apps leave it out
    * while memberships are switched off for them.
    */
-  members: Array<{ amount: string; word: string }>;
+  members: TotalPart[];
   /** Whether tips are switched on: only then does the "i" at the end of that line say "tips included". */
   tips: boolean;
   /**
    * The changes of her own price on the graph's days (F20): the last two, the earlier first. `day` is the graph's
    * day the mark stands under; `line` is what is written under the graph, "Dec 5 · $50.00 → $60.00 for 30 minutes";
-   * `said` the same for a screen reader. Her own, so not a matter of the 5 followers or the counting's switch.
+   * `said` the same for a screen reader, `sentence` that with its full stop, for where the whole graph is read
+   * out. Her own, so not a matter of the 5 followers or the counting's switch.
    */
-  prices: Array<{ day: string; line: string; said: string }>;
+  prices: Array<{ day: string; line: string; said: string; sentence: string }>;
   /** Her newest posts, at most 30: the order "Newest". */
   posts: ResultPost[];
   /**
@@ -98,8 +100,11 @@ export type PostResults = {
  *
  * Everything that comes from the counting is one decision (`countedFor`): with the founder's switch off, or with
  * four followers, the answer holds no "from posts", no order by requests and no lines, not only the drawing.
+ *
+ * `said`: the area "insights" in the reader's language (English when left out): the days of her posts, the lines
+ * under them and the changes of her price are written in it.
  */
-export async function postResultsFor(hostId: string, timeZone: string, now: Date): Promise<PostResults> {
+export async function postResultsFor(hostId: string, timeZone: string, now: Date, said: InsightsSaid = INSIGHTS_ENGLISH): Promise<PostResults> {
   const profiles = schema.hostProfiles;
   const kept = schema.postRequestDays;
   // The graph's own 30 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
@@ -162,7 +167,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     const [price, minutes] = one.ownPrice && one.ownMinutes ? [one.ownPrice, one.ownMinutes] : [one.price, one.minutes];
     return sum + (price && minutes ? monthTotalCents(price, minutes) : 0);
   }, 0);
-  const talked = earned ? talkWords(earned.togetherSeconds) : null;
+  const talked = earned ? talkedTotal(earned.togetherSeconds) : null;
   const posts = open ? await shownPostsOf(hostId) : [];
   const numbers = counted
     ? await resultNumbersOf(
@@ -179,7 +184,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   );
   const listed = (post: { id: string; words: string; at: Date }): ResultPost => {
     const own = numbers.get(post.id);
-    return { id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: own ? resultLine(own) : null, ...(own ? resultParts(own) : { requests: null, views: null }), count: own?.requests ?? 0 };
+    return { id: post.id, words: post.words, day: postDay(post.at, now, timeZone, said), line: own ? resultLine(own, said) : null, ...(own ? resultParts(own, said) : { requests: null, views: null }), count: own?.requests ?? 0 };
   };
   const most = byMostRequests(
     posts.map((post) => ({ ...post, requests: numbers.get(post.id)?.requests ?? 0 })),
@@ -192,23 +197,21 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
     // sent while this page is being made may already be tomorrow's.)
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
-    totals: [talked ? { amount: talked, word: RESULT_WORDS.talked } : null, earned && earned.cents > 0 ? { amount: moneyText(earned.cents), word: RESULT_WORDS.earned } : null].flatMap((one) => one ?? []),
+    totals: [talked, earned && earned.cents > 0 ? earnedTotal(earned.cents, moneyText(earned.cents)) : null].flatMap((one) => one ?? []),
     tips,
     // Never "0 members", never "$0.00 a month".
+    // plans/171, part 4.
     members: [
-      members.length > 0 ? { amount: members.length.toLocaleString("en-US"), word: RESULT_WORDS.members(members.length) } : null,
-      members.length > 0 && aMonthCents > 0 ? { amount: moneyText(aMonthCents), word: RESULT_WORDS.aMonth } : null,
+      members.length > 0 ? ({ kind: "members", amount: members.length.toLocaleString("en-US"), word: RESULT_WORDS.members(members.length), value: members.length } as const) : null,
+      members.length > 0 && aMonthCents > 0 ? ({ kind: "aMonth", amount: moneyText(aMonthCents), word: RESULT_WORDS.aMonth, value: aMonthCents } as const) : null,
     ].flatMap((one) => one ?? []),
     // A change too small to show in what a customer reads ("$0.67 → $0.67 for 5 minutes") is no mark: it would tell her nothing.
     prices: priceMarks(
       changed.filter((change) => lengthPrice(change.lengthMinutes, change.wasPer15Cents) !== lengthPrice(change.lengthMinutes, change.nowPer15Cents)),
       shown,
       timeZone,
-    ).map((change) => {
       // Each amount and the length are said as a customer reads them on her page.
-      const words = [dayLabel(change.day), lengthPrice(change.lengthMinutes, change.wasPer15Cents), lengthPrice(change.lengthMinutes, change.nowPer15Cents), lengthWords(change.lengthMinutes)] as const;
-      return { day: change.day, line: RESULT_WORDS.priceLine(...words), said: RESULT_WORDS.priceSaid(...words) };
-    }),
+    ).map((change) => ({ day: change.day, ...priceSaid({ day: change.day, was: lengthPrice(change.lengthMinutes, change.wasPer15Cents), now: lengthPrice(change.lengthMinutes, change.nowPer15Cents), minutes: change.lengthMinutes }, said) })),
     // The chart's days hold every post; only the lists are cut to 30.
     posts: posts.slice(0, RESULTS.listed).map(listed),
     most: most.some((post) => post.requests > 0) ? most.map(listed) : null,

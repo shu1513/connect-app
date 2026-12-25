@@ -68,17 +68,12 @@ export function requestEndedSaid(words: Pick<HomeWords, "ended">, booking: { sou
 /**
  * What is left here of the words of "Upcoming calls" and "My requests" (plans/141-requests-on-the-home-page.md).
  * The sentences a person reads there are in ./home-words.ts since plans/171, piece 2c, said in the reader's
- * language. These three are not: each waits for its own part of that plan, or is never shown.
+ * language. These two are not: one waits for its own part of that plan, one is never shown. ("See all 12 requests" is
+ * a sentence of the area "home-host" since piece 3r: ./home-host-words.ts.)
  */
 export const HOME_LIST_WORDS = {
   /** A member's first booking of the month, while the month's payment goes through. plans/171, part 4: memberships, moved later. */
   paying: "This month's payment is being taken",
   /** No screen shows it any more (plans/142): an app built before that plan refuses the whole box without the words, and draws them only with a host to open, which is never sent. */
   chooseAnother: "Choose another time",
-  /**
-   * Under the first few times of "Requests for me", when a host has more (rule B): the way to all of them. The
-   * website's page writes the same sentence itself (src/app/page.tsx); the phone apps are sent this one.
-   * plans/171, part 3: a host's screen, moved later.
-   */
-  seeAllRequests: (count: number) => `See all ${count} requests`,
 } as const;

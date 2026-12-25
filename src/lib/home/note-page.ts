@@ -7,6 +7,9 @@
  */
 import { monthSaid, plainDaySaid } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
+import { leftSaid, NOTES_WORDS } from "./notes-words";
+import { notesWithSaid, PERSON_WORDS } from "./person-words";
+import { SIGN_IN_WORDS } from "./sign-in-words";
 
 /**
  * A note as it is stored. Plain text: no control or invisible characters; line breaks are kept;
@@ -24,34 +27,32 @@ export function tidyNote(raw: string): string {
 }
 
 /**
- * The words of a host's notes page (plans/139-a-persons-box-and-notes.md): one page per customer, with no boxes and
- * no "Save". One place for the website (src/components/note-page.tsx, src/app/contacts/actions.ts) and the phone
- * apps (mobile/src/requests/note-page.tsx).
+ * The words of a host's notes page (plans/139-a-persons-box-and-notes.md) in English, as they were before the page
+ * was said in the reader's language (plans/171, part 3, piece 3t). The page itself, on the website and in the phone
+ * apps, now says the area "notes" (./notes-words.ts). This object stays, each entry built on that area's English
+ * and on the areas that already held a sentence ("My notes with Sam": "person"; "Saving…" and "Something went
+ * wrong. Please try again.": "sign-in"), for the checks that read English: no screen reads it any more.
  */
 export const NOTE_PAGE_WORDS = {
   /** The small word over the page. */
-  label: "Notes",
-  /**
-   * The small words over a call's own note on the page after that call, in place of its bare day (the founder,
-   * 24 December 2026: a date over one box and "Notes" over the next, "this part is confusing").
-   */
-  thisCall: "My note on this call",
+  label: NOTES_WORDS.label,
+  thisCall: NOTES_WORDS.thisCall,
   /** Grey, in an empty page. */
-  empty: "Write a note…",
+  empty: NOTES_WORDS.empty,
   /** Grey, under a page that has text: a touch puts the cursor at the end. */
-  add: "Add a note…",
-  saving: "Saving…",
-  saved: "Saved",
+  add: NOTES_WORDS.add,
+  saving: SIGN_IN_WORDS.saving,
+  saved: NOTES_WORDS.saved,
   /** What a screen reader hears for the page and for the pencil that opens it: the heading her note has everywhere. */
-  about: (name: string) => `My notes with ${name}`,
-  left: (left: number) => `${left} ${left === 1 ? "character" : "characters"} left.`,
+  about: (name: string) => notesWithSaid(PERSON_WORDS, name, ENGLISH),
+  left: (left: number) => leftSaid(NOTES_WORDS, left, ENGLISH),
   /** After a refusal: what she typed stays in the page. */
-  kept: "Your last change was not saved. What you typed is still here.",
-  signedOut: "You are not signed in any more. Copy what you typed, sign in again, and write it in then.",
-  someoneElse: "Someone else is signed in on this device now. Copy what you typed, sign in again as yourself, and write it in then.",
-  wentWrong: "Something went wrong. Please try again.",
+  kept: NOTES_WORDS.kept,
+  signedOut: NOTES_WORDS.signedOut,
+  someoneElse: NOTES_WORDS.someoneElse,
+  wentWrong: SIGN_IN_WORDS.wentWrong,
   /** Asked before a link inside Connect is followed while a change is not saved yet. */
-  leave: "Your note is not saved yet. Leave this page?",
+  leave: NOTES_WORDS.leave,
 } as const;
 
 /**

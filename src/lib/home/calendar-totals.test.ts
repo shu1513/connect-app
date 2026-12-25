@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { asksByTime, dollars, hostedTotal, totalWords } from "./calendar";
+import { asksByTime, dollars, hostedTotal, type HostedTotal } from "./calendar";
+import { HOST_CALENDAR_WORDS, weekLine } from "./host-calendar-words";
+import type { SentencePart } from "./sentence-parts";
 import { unsettled } from "./earned";
 
 const at = (iso: string) => new Date(iso);
@@ -52,8 +54,10 @@ describe("the total over the calendar", () => {
 
 describe("the words of the line over the calendar", () => {
   const week = { days: 7, holdsToday: true };
-  const said = (line: ReturnType<typeof totalWords>) =>
-    line === null ? null : [line.days ? `${line.days.lead}: ${[line.days.calls, line.days.earned && `${line.days.earned} earned`, line.days.scheduled && `${line.days.scheduled} scheduled`].filter(Boolean).join(", ")}` : null, line.allTime && `All time: ${line.allTime} earned`].filter(Boolean).join(" · ");
+  // The line as one text: its parts as they are drawn, the bold ones too, and " · " between the days and all time, as the two screens put it.
+  const text = (parts: SentencePart[] | null) => (parts === null ? null : parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join(""));
+  const totalWords = (total: HostedTotal | null, view: { days: number; holdsToday: boolean }, allTimeCents: number, cut = false) => weekLine(HOST_CALENDAR_WORDS, total, view, allTimeCents, cut, "en");
+  const said = (line: ReturnType<typeof totalWords>) => (line === null ? null : [text(line.days), text(line.allTime)].filter(Boolean).join(" · "));
   it("are the four cases the founder saw", () => {
     expect(said(totalWords({ calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 124000))).toBe("This week: 2 calls hosted, $40.00 earned · All time: $1,240.00 earned");
     expect(said(totalWords({ calls: 2, over: false, earnedCents: 0, scheduledCents: 1000 }, week, 124000))).toBe("This week: 2 calls, $10.00 scheduled · All time: $1,240.00 earned");
@@ -63,22 +67,36 @@ describe("the words of the line over the calendar", () => {
   it("never say an amount that is nothing", () => {
     expect(said(totalWords({ calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0))).toBe("This week: 1 call hosted");
     expect(said(totalWords({ calls: 1, over: false, earnedCents: 0, scheduledCents: 950 }, week, 0))).toBe("This week: 1 call, $9.50 scheduled");
+    // In whatever the line can say: every sum that could be nothing, with every count and every view.
+    for (const earnedCents of [0, 4000]) for (const scheduledCents of [0, 950]) for (const over of [true, false]) for (const view of [week, { days: 7, holdsToday: false }, { days: 3, holdsToday: true }]) for (const allTime of [0, 124000]) {
+      expect(said(totalWords({ calls: 2, over, earnedCents, scheduledCents }, view, allTime)) ?? "").not.toContain("$0.00");
+    }
   });
   it("say hosted only when every call is over and nothing is still to come", () => {
-    expect(totalWords({ calls: 2, over: true, earnedCents: 0, scheduledCents: 950 }, week, 0)?.days?.calls).toBe("2 calls");
-    expect(totalWords({ calls: 2, over: false, earnedCents: 4000, scheduledCents: 0 }, week, 0)?.days?.calls).toBe("2 calls");
-    expect(totalWords({ calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0)?.days?.calls).toBe("2 calls hosted");
+    expect(said(totalWords({ calls: 2, over: true, earnedCents: 0, scheduledCents: 950 }, week, 0))).toBe("This week: 2 calls, $9.50 scheduled");
+    expect(said(totalWords({ calls: 2, over: false, earnedCents: 4000, scheduledCents: 0 }, week, 0))).toBe("This week: 2 calls, $40.00 earned");
+    expect(said(totalWords({ calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0))).toBe("This week: 2 calls hosted, $40.00 earned");
   });
   it("name the days in view: this week, another week, or three days", () => {
     const total = { calls: 1, over: true, earnedCents: 4000, scheduledCents: 0 };
-    expect(totalWords(total, { days: 7, holdsToday: true }, 0)?.days?.lead).toBe("This week");
-    expect(totalWords(total, { days: 7, holdsToday: false }, 0)?.days?.lead).toBe("These 7 days");
-    expect(totalWords(total, { days: 3, holdsToday: true }, 0)?.days?.lead).toBe("These 3 days");
-    expect(totalWords(total, { days: 3, holdsToday: false }, 0)?.days?.lead).toBe("These 3 days");
+    expect(said(totalWords(total, { days: 7, holdsToday: true }, 0))).toBe("This week: 1 call hosted, $40.00 earned");
+    expect(said(totalWords(total, { days: 7, holdsToday: false }, 0))).toBe("These 7 days: 1 call hosted, $40.00 earned");
+    expect(said(totalWords(total, { days: 3, holdsToday: true }, 0))).toBe("These 3 days: 1 call hosted, $40.00 earned");
+    expect(said(totalWords(total, { days: 3, holdsToday: false }, 0))).toBe("These 3 days: 1 call hosted, $40.00 earned");
   });
   it("say the all-time total alone when no call of hers is in view, and nothing at all when she never earned", () => {
     expect(said(totalWords(null, week, 124000))).toBe("All time: $1,240.00 earned");
     expect(totalWords(null, week, 0)).toBeNull();
+  });
+  it("draw the amounts in bold, and nothing else", () => {
+    const line = totalWords({ calls: 4, over: false, earnedCents: 4000, scheduledCents: 1000 }, week, 124000);
+    expect(line?.days).toEqual(["This week: 4 calls, ", { bold: "$40.00" }, " earned, ", { bold: "$10.00" }, " scheduled"]);
+    expect(line?.allTime).toEqual(["All time: ", { bold: "$1,240.00" }, " earned"]);
+  });
+  it("say that the sums are of the calls shown when not every call could be loaded: after the days, never after all time", () => {
+    expect(said(totalWords({ calls: 2, over: false, earnedCents: 0, scheduledCents: 1000 }, week, 124000, true))).toBe("This week: 2 calls, $10.00 scheduled from the calls shown · All time: $1,240.00 earned");
+    expect(said(totalWords({ calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0, true))).toBe("This week: 1 call hosted from the calls shown");
+    expect(said(totalWords(null, week, 124000, true))).toBe("All time: $1,240.00 earned");
   });
 });
 

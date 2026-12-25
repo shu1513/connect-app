@@ -16,6 +16,7 @@ import { earnedFrom, scheduledFrom, unsettled } from "@/lib/home/earned";
 import type { Language } from "@/lib/home/languages";
 import { paymentLine, paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, notOver } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { feeTermsOnCard } from "@/lib/payments/pay-way";
@@ -35,7 +36,7 @@ export type ListingContext = {
   aboutOf: Awaited<ReturnType<typeof customerDetailsFor>>;
   /** The other person's name, as this person knows them. */
   otherOf: (call: Call) => string;
-  /** The language the row's own words are said in: the money line, and what stands in place of a length. */
+  /** The language the row's own words are said in: the money line, what stands in place of a length, and what a call earned its host. */
   language: Language;
 };
 
@@ -50,6 +51,15 @@ function bookedShare(payment: Payment, call: Call): number {
     ? Math.min(payment.bookedCents, reviewChargeLimitCents({ pricePer15Cents: payment.pricePer15Cents, coversFrom: payment.coversFrom, coversUntil: payment.coversUntil, callEndsAt: call.endsAt, safetyEndedAt: call.safetyEndedAt }))
     : payment.bookedCents;
   return splitCharge(mostCents, onCard.terms, onCard.foreignCard).hostShareCents;
+}
+
+/**
+ * "You earned $38.04", or "You earned $38.04 so far" while part of the call's money is still to be charged: the line
+ * of a finished call's row, whole, in its host's language (plans/171, part 3, piece 3s). The first is the sentence
+ * the page after a call says too (the area "host-receipt"); a sentence stands once, so it is read from there.
+ */
+function earnedLine(amount: string, soFar: boolean, language: Language): string {
+  return say(soFar ? words(language, "host-calendar").earnedSoFar : words(language, "host-receipt").earned, { amount }, language);
 }
 
 /** Each call as a page draws it: the words and numbers only, never a whole record (plans/43, decision 18). */
@@ -93,7 +103,7 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     open: roomState(call, drawn) === "open",
     finished,
     payment: paymentLine(words(language, "payment-line"), paid, language),
-    ...(earned ? { earned: { text: formatMoney(earned.cents), cents: earned.cents, soFar: earned.soFar } } : {}),
+    ...(earned ? { earned: { text: formatMoney(earned.cents), cents: earned.cents, soFar: earned.soFar, line: earnedLine(formatMoney(earned.cents), earned.soFar, language) } } : {}),
     ...(parts && unsettled(parts) ? { moneyOpen: true } : {}),
     ...(scheduledCents > 0 ? { scheduled: { cents: scheduledCents } } : {}),
     // Only ever set for a call this person hosts that is not over: `customerDetailsFor` answers for no other.

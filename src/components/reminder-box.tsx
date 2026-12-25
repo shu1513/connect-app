@@ -8,12 +8,13 @@ import {
   reminderPeopleNow,
 } from "@/app/contacts/actions";
 import {
-  CHECK_IN_WORDS,
   type Reminder,
   REMINDER,
   type ReminderPerson,
   tidyReminderText,
 } from "@/lib/home/check-in";
+import { takeOffSaid } from "@/lib/home/reminder-words";
+import { useReminderSaid } from "./reminder-said";
 import { personBox } from "./reminder-words";
 import { warm } from "./warm-ui";
 
@@ -46,6 +47,9 @@ export function ReminderBell({ size }: { size: number }) {
  * "Add a person" asks the server, once, for the people a reminder of hers can be about, the most recent call
  * first; a field narrows them by name. Whether she may, the day and the limits are decided on the server
  * (`addReminder`); a refusal is said here, and what she typed stays.
+ *
+ * Its words are the area "reminders", in her language, as the page said them (`ReminderSaidHere`;
+ * plans/171, part 3, piece 3r).
  */
 export function ReminderForm({
   hostId,
@@ -58,6 +62,7 @@ export function ReminderForm({
   today: string;
   onSaved: () => void;
 }) {
+  const said = useReminderSaid();
   const [day, setDay] = useState(first);
   // Whether this box is still the one on the screen: a save that comes back after she closed it must not close the box she opened since.
   const here = useRef(true);
@@ -94,14 +99,14 @@ export function ReminderForm({
       setChoices(await reminderPeopleNow(hostId));
     } catch {
       setChoices(null);
-      setProblem(CHECK_IN_WORDS.wentWrong);
+      setProblem(said.wentWrong);
     }
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     if (tidyReminderText(text) === "" && people.length === 0)
-      return setProblem(CHECK_IN_WORDS.needsSomething);
+      return setProblem(said.words.needsSomething);
     setBusy(true);
     setProblem(null);
     try {
@@ -115,7 +120,7 @@ export function ReminderForm({
       if (answer.ok) onSaved();
       else setProblem(answer.error);
     } catch {
-      setProblem(CHECK_IN_WORDS.wentWrong);
+      setProblem(said.wentWrong);
     } finally {
       setBusy(false);
     }
@@ -129,7 +134,7 @@ export function ReminderForm({
     <form onSubmit={save} className="space-y-3" data-reminder-form>
       <input
         type="date"
-        aria-label={CHECK_IN_WORDS.day}
+        aria-label={said.words.day}
         value={day}
         min={today}
         required
@@ -139,8 +144,8 @@ export function ReminderForm({
       />
       <input
         type="text"
-        aria-label={CHECK_IN_WORDS.text}
-        placeholder={CHECK_IN_WORDS.text}
+        aria-label={said.words.text}
+        placeholder={said.words.text}
         value={text}
         maxLength={REMINDER.textMost}
         onChange={(event) => {
@@ -157,7 +162,7 @@ export function ReminderForm({
             <button
               key={person.id}
               type="button"
-              aria-label={CHECK_IN_WORDS.takeOff(person.name)}
+              aria-label={takeOffSaid(said, person.name)}
               onClick={() =>
                 setPeople(people.filter((one) => one.id !== person.id))
               }
@@ -176,14 +181,14 @@ export function ReminderForm({
           className={quiet}
           data-reminder-add-person
         >
-          {CHECK_IN_WORDS.addPerson}
+          {said.words.addPerson}
         </button>
       )}
       {Array.isArray(choices) && !full && (
         <div data-reminder-choices>
           {choices.length === 0 ? (
             <p className="text-sm text-[#57534e]">
-              {CHECK_IN_WORDS.nobodyToAdd}
+              {said.words.nobodyToAdd}
             </p>
           ) : (
             <>
@@ -198,8 +203,8 @@ export function ReminderForm({
                   setNamed("");
                   setProblem(null);
                 }}
-                aria-label={CHECK_IN_WORDS.name}
-                placeholder={CHECK_IN_WORDS.name}
+                aria-label={said.words.name}
+                placeholder={said.words.name}
                 value={named}
                 onChange={(event) => setNamed(event.target.value)}
                 className={field}
@@ -239,7 +244,7 @@ export function ReminderForm({
           className={warm.button}
           data-reminder-save
         >
-          {CHECK_IN_WORDS.save}
+          {said.words.save}
         </button>
       </p>
     </form>
@@ -257,6 +262,7 @@ export function ReminderShown({
   reminder: Reminder;
   dayWords: string;
 }) {
+  const said = useReminderSaid();
   return (
     <div className="py-1 text-sm" data-reminder-shown={reminder.id}>
       <p className="text-[#57534e]">{dayWords}</p>
@@ -285,7 +291,7 @@ export function ReminderShown({
           type="submit"
           className="min-h-11 text-sm text-[#78716c] underline underline-offset-2"
         >
-          {CHECK_IN_WORDS.remove}
+          {said.words.remove}
         </button>
       </form>
     </div>

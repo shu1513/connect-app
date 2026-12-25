@@ -10,6 +10,7 @@ import { and, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-o
 import { db, schema } from "@/db";
 import { lockCalendars } from "@/lib/booking/bookings";
 import { Refusal } from "@/lib/home/refusal";
+import { NOTE_REFUSALS } from "./note-refusals";
 import { NOTE_MAX, tidyNote } from "./note-rules";
 
 /**
@@ -17,15 +18,16 @@ import { NOTE_MAX, tidyNote } from "./note-rules";
  *
  * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
  * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
- * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
- * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as some still are until the piece
+ * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before. What
+ * a note about a person or a call is refused with is the area "notes-refusals" (./note-refusals.ts, piece 3t).
  */
 export class NoteError<T extends string = string> extends Refusal<T> {}
 
 /** The stored note is no longer what the page that wants to save was showing. */
 export class NoteChangedError extends NoteError {
   constructor() {
-    super("This note was changed somewhere else. Copy what you typed, then reload the page to see the newer note.");
+    super(NOTE_REFUSALS.changed);
   }
 }
 
@@ -300,7 +302,7 @@ export async function saveHostNote(input: { hostId: string; customerId: string; 
   const text = tidyNote(input.text);
   // Tidied like a stored note, so a note nobody changed always compares equal, whatever a browser did to its line breaks.
   const shown = tidyNote(input.shown ?? "") || null;
-  if (text.length > NOTE_MAX) throw new NoteError(`A note can be up to ${NOTE_MAX.toLocaleString("en-US")} characters.`);
+  if (text.length > NOTE_MAX) throw new NoteError(NOTE_REFUSALS.tooLong, { max: NOTE_MAX });
   // Whether she may keep a note about this person, and the writing of it, are one step.
   return db.transaction(async (tx) => {
     await holdForNote(tx, input.hostId, input.customerId);
@@ -320,7 +322,7 @@ export async function holdForNote(tx: Parameters<typeof lockCalendars>[0], hostI
   // Both people must be there and neither account closed: the host's own too (hers may have been closed a moment
   // after she pressed Save; a closed account keeps no notepad).
   const open = both.length === 2 && both.every((person) => person.closedAt === null);
-  if (!open || !(await mayNote(hostId, customerId, tx))) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
+  if (!open || !(await mayNote(hostId, customerId, tx))) throw new NoteError(NOTE_REFUSALS.notYourCustomer);
 }
 
 /**
@@ -336,7 +338,7 @@ export async function holdForNotes(tx: Parameters<typeof lockCalendars>[0], host
   const open = found.length === everyone.length && found.every((person) => person.closedAt === null);
   // `haveAskedHost` leaves her own id out, so a reminder "about herself" is refused here too.
   const others = everyone.length - 1;
-  if (!open || customerIds.includes(hostId) || (others > 0 && (await haveAskedHost(hostId, customerIds, tx)).size !== others)) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
+  if (!open || customerIds.includes(hostId) || (others > 0 && (await haveAskedHost(hostId, customerIds, tx)).size !== others)) throw new NoteError(NOTE_REFUSALS.notYourCustomer);
 }
 
 /** The writing itself: only if the stored note is still the one the page was showing. */

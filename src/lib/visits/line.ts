@@ -8,6 +8,7 @@
 import { and, count, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { askedOfHost } from "@/lib/people/contacts";
+import { INSIGHTS_ENGLISH, type InsightsSaid } from "@/lib/home/insights-words";
 import { membershipsOnFor, switches } from "@/lib/safety/switches";
 import { periodsAt, visitLines, type Period, type VisitNumbers } from "./rules";
 
@@ -28,9 +29,10 @@ async function numbersOf(hostId: string, period: Period): Promise<VisitNumbers> 
 /**
  * The lines for one host at this moment, or null while the founder's switch is off. Whoever shows them asks first
  * whether her page is open to all. The phone apps hand in `membersNamed: false` while their own memberships switch
- * is off: their line then names no members (choice K).
+ * is off: their line then names no members (choice K). `said`: the area "insights" in the reader's language (English
+ * when left out).
  */
-export async function visitLinesFor(hostId: string, now: Date, options: { membersNamed?: boolean } = {}): Promise<string[] | null> {
+export async function visitLinesFor(hostId: string, now: Date, options: { membersNamed?: boolean } = {}, said: InsightsSaid = INSIGHTS_ENGLISH): Promise<string[] | null> {
   const onAt = (await switches()).pageVisitsOnAt;
   if (!onAt) return null;
   const { last, before, since } = periodsAt(now, onAt);
@@ -41,5 +43,5 @@ export async function visitLinesFor(hostId: string, now: Date, options: { member
     membershipsOnFor(hostId),
   ]);
   // She offers a membership only while the founder's switch covers her too: with it off nobody can join, whatever her own offer says.
-  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true && membershipsOn, since, membersNamed: options.membersNamed });
+  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true && membershipsOn, since, membersNamed: options.membersNamed }, said);
 }

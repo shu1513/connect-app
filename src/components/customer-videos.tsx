@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CUSTOMER_VIDEOS_WORDS, videoAddress, type RowVideo } from "@/lib/home/customer-videos";
-import { ENGLISH } from "@/lib/home/languages";
+import { videoAddress, type RowVideo } from "@/lib/home/customer-videos";
+import { videosTitleSaid } from "@/lib/home/people-words";
 import { callDayWords } from "@/lib/home/we-talked";
+import { useNotesSaid } from "./notes-said";
+import { useDateLocale, usePageLanguage } from "./page-language";
 
 /**
  * "Sam's newest videos" (plans/166-a-customers-videos-for-his-host.md): the row a host is shown of a customer who
@@ -15,8 +17,14 @@ import { callDayWords } from "@/lib/home/we-talked";
  * (rule 11). The pictures come through Connect's own address, so her browser asks YouTube nothing by itself; each is
  * asked for by its place in the row, never by the video's number, and with the row's mark: when the row changed
  * meanwhile the picture does not come, and the row is asked for once more.
+ *
+ * Its title and each video's day are in the page's language (plans/171, piece 3t). The row is drawn only once the
+ * page runs in the browser, so the day is the browser's own way of that language.
  */
 export function CustomerVideos({ call, person, name }: { call?: string; person?: string; name: string }) {
+  const said = useNotesSaid();
+  const language = usePageLanguage();
+  const locale = useDateLocale();
   const asked = call ? `call=${encodeURIComponent(call)}` : person ? `person=${encodeURIComponent(person)}` : null;
   const [row, setRow] = useState<{ asked: string; videos: RowVideo[]; mark: string } | null>(null);
   /** A picture that did not come: the row is asked for again, once. (A video with no picture at YouTube must not ask for ever.) */
@@ -49,7 +57,7 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
   const now = new Date();
   return (
     <div className="mt-3 max-w-md text-left text-sm" data-customer-videos={videos.length}>
-      <p className="opacity-70">{CUSTOMER_VIDEOS_WORDS.title(name)}</p>
+      <p className="opacity-70">{videosTitleSaid(said.people, name, language)}</p>
       <ul className="mt-1 grid grid-cols-3 gap-2">
         {videos.map((video) => (
           <li key={video.key} className="min-w-0">
@@ -66,8 +74,7 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
                 }}
               />
               <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
-              {/* plans/171, part 3: a host's screen, moved later. */}
-              <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now, { language: ENGLISH })}</span>
+              <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now, { language, locale })}</span>
             </a>
           </li>
         ))}

@@ -6,7 +6,8 @@
  * call, then the ones of "Haven't seen lately" (not-lately.ts). Each keeps their own line ("First call …", "Last
  * call …"), their own rule and their own "×"; only the box and its title are shared.
  */
-import { lastCallDayWords } from "./not-lately";
+import { aboutLines, callLineSaid, hideSaid, HOME_HOST_WORDS, messageToSaid } from "./home-host-words";
+import { ENGLISH } from "./languages";
 
 export const FOLLOW_UP = {
   /** A person comes onto the row this long after the end of his first call with her. */
@@ -26,28 +27,18 @@ export function followUpDue(callEndedAt: Date, now: Date): boolean {
   return ago >= FOLLOW_UP.afterHours * 3_600_000 && ago < FOLLOW_UP.days * 86_400_000;
 }
 
+/**
+ * The row's words in English, under the names they had before they became sentences of the area "home-host"
+ * (./home-host-words.ts; plans/171, part 3, piece 3r), which the page and the apps' door now say in the reader's
+ * language. Kept for the checks that read English; no screen reads it.
+ */
 export const FOLLOW_UP_WORDS = {
-  /** The founder, 23 December 2026: not "Say thanks", which tells her what to do. */
-  title: "Follow up",
-  first: (day: string, today: string) => `First call ${lastCallDayWords(day, today)}`,
-  /** The small button in each person's box: it says what a touch on the box does. */
-  button: "Message",
-  /** What a screen reader hears for a person's box, and for the "×" at its corner. */
-  message: (name: string) => `Message ${name}`,
-  hide: (name: string) => `Take ${name} off this list`,
-  /**
-   * The small "i" beside the title (the founder, 23 December 2026), since the row also holds the people of "Haven't
-   * seen lately": who is on it, in two short lines. `days`: the days after a last call (`RHYTHM.fallbackDays`); a
-   * regular has a rhythm of his own, so the line says so. It says who is here, and claims no result. Each line is
-   * true of everyone it is about (Astra's read, 23 December 2026): a first-call person is here from one day to seven
-   * days after that call; with few calls the limit is 45 days or more (two calls 60 days apart: 90), and he is here once more days than that have passed, with many it is
-   * his own rhythm.
-   *
-   * A line leads in, and the two kinds of people follow as short points (the founder, 23 December 2026: "how about
-   * 'Suggested people to follow up:' then that description", and to "First call with me in the last week": "is
-   * fine then"). "Suggested": it is a hint, nothing she has to do.
-   */
-  aboutLabel: "About this list",
-  aboutLead: "Suggested people to follow up with:",
-  about: (days: number) => ["First call with me in the last week", `No call for more than ${days} days, or for longer than is usual for them`],
+  title: HOME_HOST_WORDS.followUp,
+  first: (day: string, today: string) => callLineSaid(HOME_HOST_WORDS, "first", day, today, ENGLISH),
+  button: HOME_HOST_WORDS.message,
+  message: (name: string) => messageToSaid(HOME_HOST_WORDS, name, ENGLISH),
+  hide: (name: string) => hideSaid(HOME_HOST_WORDS, name, ENGLISH),
+  aboutLabel: HOME_HOST_WORDS.aboutLabel,
+  aboutLead: HOME_HOST_WORDS.aboutLead,
+  about: (days: number) => aboutLines(HOME_HOST_WORDS, days, ENGLISH),
 } as const;

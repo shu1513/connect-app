@@ -14,8 +14,6 @@
  * step can only ever reach someone on the asker's own list.
  */
 import "server-only";
-import { lengthWords } from "@/lib/booking/rules";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
@@ -29,12 +27,16 @@ import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
-import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
+import type { CheckIn } from "@/lib/home/check-in";
 import { appEmailNoteSaid, emailsAboutSaid, hourLabels, hourNames, plainSaid } from "@/lib/home/following-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { lengthSaid } from "@/lib/home/length-words";
+import { paidSaid, pastCallsSaid, rowSaid } from "@/lib/home/people-words";
+import { notesWithSaid } from "@/lib/home/person-words";
+import { bellSaid, REMINDER_ENGLISH, type ReminderSaid, reminderSetSaid } from "@/lib/home/reminder-words";
+import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { checkInsAbout } from "@/lib/people/check-ins";
-import { paidWords, rowWords } from "@/lib/home/we-talked";
 import { notesWith } from "@/lib/people/call-notes";
 import { paidTo } from "@/lib/people/paid";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
@@ -57,8 +59,8 @@ export const contactKey = (askerId: string, otherId: string) => markFor("contact
 const followedKey = (followerId: string, hostId: string) => markFor("followed", followerId, hostId);
 const invitationMark = (hostId: string, customerId: string, membershipId: string, inviteId: string | null) => markFor("invitation", hostId, customerId, membershipId, inviteId ?? "");
 
-/** A reminder to check in as the app is sent it: its number and "Reminder: Dec 28". */
-export const checkInSet = (checkIn: CheckIn | null | undefined): AppCheckInSet | null => (checkIn ? { id: checkIn.id, words: CHECK_IN_WORDS.set(checkIn.day) } : null);
+/** A reminder to check in as the app is sent it: its number and "Reminder: Dec 28". `said`: her reminders' words in the asker's language (`reminderSaidIn`); English when left out. */
+export const checkInSet = (checkIn: CheckIn | null | undefined, said: ReminderSaid = REMINDER_ENGLISH): AppCheckInSet | null => (checkIn ? { id: checkIn.id, words: reminderSetSaid(said, checkIn.day) } : null);
 
 /**
  * A person's name as the app is sent it, decided once: every heading, button and title is made
@@ -99,8 +101,18 @@ export function inSentences(text: string, who: { inWords: string; nameless: bool
  * every position. `said`: what a step just did. `write`: whether "Write to …" is offered beside
  * someone who was her customer, which the caller says from the switches (messages on for the
  * apps, and on for everyone, as the website's page asks).
+ *
+ * `language`: the asker's (`AppRequest.language`). The list, a person's row, their past calls and the heading of
+ * her notes are said in it (plans/171, part 3, piece 3t: the areas "people" and "person"); a person's name is never
+ * translated. So are the bell and what is under it (the area "reminders"), her notes with a date (the area
+ * "dated-notes") and the three small words of the old note box (the areas "host-requests" and "account"). Still
+ * English: "Message" and everything about her membership (part 4).
  */
-export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false): Promise<AppContacts> {
+export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false, language: Language = ENGLISH): Promise<AppContacts> {
+  const list = words(language, "people");
+  const lengths = words(language, "lengths");
+  const requests = words(language, "host-requests");
+  const remind = reminderSaidIn(language);
   const contacts = await contactsOf(person.id, now);
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
@@ -128,15 +140,16 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
-    title: CONTACTS_WORDS.title,
+    title: list.title,
     // No line under the title any more (the founder, 14 December 2026). The place for one stays, empty.
     intro: null,
-    none: contacts.length === 0 ? CONTACTS_WORDS.none : null,
+    none: contacts.length === 0 ? list.none : null,
     said,
     ownPhotoId: ownPhotos.get(person.id) ?? null,
     people: contacts.map((contact): AppContact => {
-      const shown = named(contact.name, contact.wasMyCustomer ? "customer" : "host");
+      const shown = named(contact.name, contact.wasMyCustomer ? "customer" : "host", language);
       const standing = inviting && contact.wasMyCustomer ? membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now) : null;
+      // plans/171, part 4. An open invitation and the sentence about a member: English until then.
       let membership: AppContact["membership"] = null;
       if (standing?.kind === "invited") {
         if (sells) {
@@ -156,18 +169,22 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       return {
         // The list as short rows, and what the screen about one person says in the open (plans/164, part 4). An
         // invitation is named in a row only where the app may show one.
-        row: rowWords(contact.calls, standing && (standing.kind !== "invited" || sells) ? standingWord(standing) : null),
+        row: rowSaid(list, contact.calls, standing && (standing.kind !== "invited" || sells) ? standingWord(standing, list) : null, language),
         talked: { times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() },
+        // plans/171, part 4.
         memberSince: memberLink?.since ? { label: CONTACTS_WORDS.memberSince, at: memberLink.since.toISOString() } : null,
         key: contactKey(person.id, contact.userId),
         name: shown.name,
         photoId: hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null,
         accounts: accounts.get(contact.userId) ?? [],
+        // plans/171, part 4.
         message: write && contact.wasMyCustomer ? { label: CONVERSATION_WORDS.message, says: CONVERSATION_WORDS.messageTo(shown.inWords) } : null,
-        pastCalls: { label: CONTACTS_WORDS.pastCalls(contact.calls), lines: contact.pastCalls.map((call) => ({ at: call.startsAt.toISOString(), length: lengthWords(call.minutes) })) },
-        calls: [`${CONTACTS_WORDS.calls(contact.calls)} `, { time: contact.lastCallAt.toISOString() }],
-        page: contact.hostHandle ? { handle: contact.hostHandle, label: CONTACTS_WORDS.theirPage } : null,
+        pastCalls: { label: pastCallsSaid(list, contact.calls, language), lines: contact.pastCalls.map((call) => ({ at: call.startsAt.toISOString(), length: lengthSaid(lengths, call.minutes, language) })) },
+        // One sentence, cut at the moment of the last call, which the phone writes in its own time zone.
+        calls: sentenceParts(list.callsLastOn, { calls: contact.calls }, { when: contact.lastCallAt.toISOString() }, language),
+        page: contact.hostHandle ? { handle: contact.hostHandle, label: list.theirPage } : null,
         membership,
+        // plans/171, part 4. "Manage membership", inviting, and "Write to …".
         manage: row ? { button: CONTACTS_WORDS.manage, close: CONTACTS_WORDS.manageClose, row } : null,
         invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
         inviteHours: standing?.kind === "invite" && sells && !person.paused && week !== null ? { week, name: shown.inWords } : null,
@@ -175,10 +192,11 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         // The app hands this person's mark to POST /api/app/conversations.
         write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
         // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
-        note: contact.wasMyCustomer ? { title: WAITING_WORDS.noteTitle(shown.inWords), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
-        datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? []) : null,
+        // (The hint and "Nothing was saved…" of the old note box are the words of "Requests for calls", "Save" the account page's: each stands once.)
+        note: contact.wasMyCustomer ? { title: notesWithSaid(words(language, "person"), shown.inWords, language), hint: requests.noteHint, text: contact.note, max: NOTE_MAX, save: words(language, "account").save, notSaved: requests.noteNotSaved } : null,
+        datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? [], language) : null,
         // The bell of "Remind me to check in", beside the pencil (plans/158, part 2): for the people the notepad is for.
-        checkIn: contact.wasMyCustomer ? { says: CHECK_IN_WORDS.bell(shown.inWords), week: CHECK_IN_WORDS.week, month: CHECK_IN_WORDS.month, remove: CHECK_IN_WORDS.remove, set: checkInSet(checkIns.get(contact.userId)), any: checkInSet(reminders.get(contact.userId)) } : null,
+        checkIn: contact.wasMyCustomer ? { says: bellSaid(remind, shown.inWords), week: remind.words.week, month: remind.words.month, remove: remind.words.remove, set: checkInSet(checkIns.get(contact.userId), remind), any: checkInSet(reminders.get(contact.userId), remind) } : null,
       };
     }),
   };
@@ -194,10 +212,12 @@ export const callNoteFor = (call: { callId: string; startsAt: string; hosted: bo
  * `paidName`: the person's name for "Sam paid $420.00 in total" (rule 23), or null when the apps are not to be told
  * it. A tip is part of that total, and the apps are told nothing about a tip while their own tip switch is off: so
  * the one who asks hands the name over only while that switch is on, and otherwise the sum is not even read.
+ *
+ * `language`: the asker's: the sentence about what was paid is said in it (the area "people", piece 3t).
  */
-export async function callNotesFor(hostId: string, customerId: string, now: Date, paidName: string | null): Promise<AppCallNotes | null> {
+export async function callNotesFor(hostId: string, customerId: string, now: Date, paidName: string | null, language: Language = ENGLISH): Promise<AppCallNotes | null> {
   const [notes, paidCents] = await Promise.all([notesWith(hostId, customerId, now), paidName === null ? 0 : paidTo(hostId, customerId)]);
-  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX, paid: paidName !== null && paidCents > 0 ? paidWords(paidName, paidCents) : null } : null;
+  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX, paid: paidName !== null && paidCents > 0 ? paidSaid(words(language, "people"), paidName, paidCents, language) : null } : null;
 }
 
 /** The person on the asker's own list, as it is now, that this mark stands for; null when it stands for nobody there. */

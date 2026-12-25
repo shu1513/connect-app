@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { say } from "./say";
 import { sentencesOf, translated } from "./translated";
-import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords, lastTimeWords, pageWords, paidWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords, WE_TALKED_WORDS } from "./we-talked";
+import { CALL_NOTES_OPEN, callDayWords, lastTimeWords, personPage, photosTogether, sinceWords, talkedLine, talkedWords, WE_TALKED_WORDS } from "./we-talked";
 
 const now = new Date("2026-12-22T20:00:00Z");
 const zone = "America/Los_Angeles";
@@ -11,13 +11,6 @@ const at = (timeZone: string) => ({ language: "en", timeZone });
 const here = at(zone);
 
 describe("We talked 7 times (plans/164)", () => {
-  it("counts in words a person would say", () => {
-    expect(timesWords(1)).toBe("once");
-    expect(timesWords(2)).toBe("twice");
-    expect(timesWords(3)).toBe("3 times");
-    expect(timesWords(7)).toBe("7 times");
-  });
-
   it("says we, or names the other where no photos stand together", () => {
     expect(talkedWords(W, 7, null, "en")).toBe("We talked 7 times");
     expect(talkedWords(W, 1, null, "en")).toBe("We talked once");
@@ -56,11 +49,9 @@ describe("We talked 7 times (plans/164)", () => {
     expect(lastTimeWords(W, new Date("2026-12-02T18:00:00Z"), eve, at("Europe/London"))).toBe("Last time Dec 2, 2026");
   });
 
-  it("a person's row, their page and the link to it", () => {
-    expect(rowWords(7, null)).toBe("Talked 7 times");
-    expect(rowWords(1, "Member")).toBe("Talked once · Member");
+  // (A person's row, the link to their page and what he paid are the area "people" since plans/171, piece 3t: ./people-words.test.ts.)
+  it("the address of a person's page", () => {
     expect(personPage("abc_1-2")).toBe("/contacts/abc_1-2");
-    expect(pageWords("Sam")).toBe("Sam's page");
   });
 
   it("adds since only from the second call on", () => {
@@ -71,19 +62,12 @@ describe("We talked 7 times (plans/164)", () => {
     expect(talkedLine(W, { times: 3, firstAt: null, lastAt: null }, null, now, here)).toBe("We talked 3 times");
   });
 
-  it("says the day of a call over its note, and how many calls are folded away", () => {
+  it("says the day of a call over its note, and how many calls stand open", () => {
     expect(callDayWords(new Date("2026-12-02T18:00:00Z"), now, here)).toBe("Dec 2");
     expect(callDayWords(new Date("2025-11-05T19:00:00Z"), now, here)).toBe("Nov 5, 2025");
     // Late in the evening in London it is still the day before in Los Angeles.
     expect(callDayWords(new Date("2026-12-03T02:00:00Z"), now, here)).toBe("Dec 2");
-    expect(earlierCallsWords(1)).toBe("1 earlier call");
-    expect(earlierCallsWords(4)).toBe("4 earlier calls");
     expect(CALL_NOTES_OPEN).toBe(3);
-  });
-
-  it("says what a customer has paid in one sentence, with the money as everywhere (rule 23)", () => {
-    expect(paidWords("Sam", 42000)).toBe("Sam paid $420.00 in total");
-    expect(paidWords("Sam Rivera", 123456)).toBe("Sam Rivera paid $1,234.56 in total");
   });
 });
 

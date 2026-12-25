@@ -8,30 +8,46 @@
  *
  * The list "Hosts I follow" stood here too until plans/171, piece 2f: it is said in the reader's language now,
  * from src/lib/home/following-words.ts (the area "following").
+ *
+ * The list of her people, the page about one person and "My followers" are said in the reader's language too
+ * (plans/171, part 3, piece 3t): their sentences are the area "people" (src/lib/home/people-words.ts). What is
+ * left here in English: what she reads about managing a membership on this list, which is part 4; and the two
+ * old objects, each entry built on the area's English, for whoever still reads them (the membership steps, the
+ * check scripts).
  */
+import { CALL_WORDS } from "@/lib/home/call-words";
+import { HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
+import { ENGLISH } from "@/lib/home/languages";
+import { followersSaid, pastCallsSaid, PEOPLE_WORDS, standingSaid } from "@/lib/home/people-words";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+
+/** The words before a mark of a sentence of the area, in English, as the old objects handed them out: "Also a host:", "2 calls, the last on". */
+const before = (sentence: string, values: Record<string, string | number>, mark: string): string => String(sentenceParts(sentence.replace(new RegExp(`<${mark}>.*</${mark}>`), `<${mark}></${mark}>`), values, { [mark]: "" }, ENGLISH)[0]).trimEnd();
 
 export const CONTACTS_WORDS = {
-  title: "People I have talked to",
-  none: "Nobody yet. People appear here after a call you were both in.",
+  title: PEOPLE_WORDS.title,
+  none: PEOPLE_WORDS.none,
   /** "2 calls, the last on": the moment of the last call follows. Only the phone apps still say it; the website has "Past calls" (plans/139). */
-  calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
-  theirPage: "View their page",
+  calls: (calls: number) => before(PEOPLE_WORDS.callsLastOn, { calls }, "when"),
+  theirPage: PEOPLE_WORDS.theirPage,
   /** The fold-out of a person's calls, with their count: "Past calls (3)" (plans/139, rule 4). Each line: the day, " · ", the length. */
-  pastCalls: (calls: number) => `Past calls (${calls})`,
+  pastCalls: (calls: number) => pastCallsSaid(PEOPLE_WORDS, calls, ENGLISH),
+  // plans/171, part 4. An invitation to her membership, and what the steps about it answer: English until then.
   /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
   invitedBefore: "Invited to your membership. The invitation is open until",
   invitedAfter: ".",
   takeBack: "Take the invitation back",
   /** Where a person stands with her membership, in a word or two (the founder, 16 December 2026: 'instead of "A member of yours", do just "Member"'; the other two are shortened the same way, plans/139). */
-  joining: "Joining",
-  member: "Member",
-  pausedMember: "Paused member",
+  joining: PEOPLE_WORDS.joining,
+  member: PEOPLE_WORDS.member,
+  pausedMember: PEOPLE_WORDS.pausedMember,
   /** On the page about one person, in the open: "Member since", and the day follows (plans/164-we-talked.md, rule 17). */
   memberSince: "Member since",
   /** In a person's row on the list, for an invitation that is still open (plans/164, rule 18). */
-  invitedShort: "Invited",
+  invitedShort: PEOPLE_WORDS.invited,
   /** On the page about one person: the way back to the list. */
-  backToList: "← People I have talked to",
+  backToList: PEOPLE_WORDS.backToList,
   /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
   manage: "Manage membership",
   /** The app's words for folding it shut again. */
@@ -47,10 +63,13 @@ export const CONTACTS_WORDS = {
   seeInvitations: "See them, or take one back",
 } as const;
 
-/** A person's standing in a word or two, for their row on the list (plans/164, rule 18); null when she could only invite them, or nothing is between the two. */
-export function standingWord(standing: MembershipStanding | null): string | null {
+/**
+ * A person's standing in a word or two, for their row on the list (plans/164, rule 18); null when she could only
+ * invite them, or nothing is between the two. `words`: the area "people" as said to the reader; English without.
+ */
+export function standingWord(standing: MembershipStanding | null, words: Parameters<typeof standingSaid>[0] = PEOPLE_WORDS): string | null {
   if (!standing || standing.kind === "invite") return null;
-  return standing.kind === "invited" ? CONTACTS_WORDS.invitedShort : standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember;
+  return standingSaid(words, standing.kind);
 }
 
 /** What a membership row must hold for the line about it to be chosen. */
@@ -79,29 +98,31 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
  * (plans/98-your-followers.md). The website's page and the app's screen say the same.
  */
 export const FOLLOWERS_WORDS = {
-  title: "My followers",
+  title: PEOPLE_WORDS.followersTitle,
   /** The link in the line "Hosting", and the page's own count: "1 follower", "128 followers". */
-  count: (followers: number) => `${followers} ${followers === 1 ? "follower" : "followers"}`,
-  none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
+  count: (followers: number) => followersSaid(PEOPLE_WORDS, followers, ENGLISH),
+  none: PEOPLE_WORDS.noFollowers,
   /** A follower whose name may not be shown: none, or one that holds an email address. */
-  nameless: "A follower",
+  nameless: PEOPLE_WORDS.aFollower,
   /** The same follower inside a title: "My notes with this follower". */
-  namelessInWords: "this follower",
+  namelessInWords: PEOPLE_WORDS.thisFollower,
   /** "Follows me since": the day follows. */
-  since: "Follows me since",
+  since: say(PEOPLE_WORDS.since, { day: "" }, ENGLISH).trimEnd(),
   /** "2 calls with you, the last on": the day follows. */
-  calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"} with you, the last on`,
+  calls: (calls: number) => say(PEOPLE_WORDS.callsWithYou, { calls, day: "" }, ENGLISH).trimEnd(),
   /** Someone who asked her for a call that has not taken place (yet). */
-  askedOnly: "Has asked me for a call",
-  member: "My member",
+  askedOnly: PEOPLE_WORDS.askedOnly,
+  // "My member" is the word of "Requests for calls" (the area "host-requests"): a sentence stands once.
+  member: HOST_REQUESTS_WORDS.myMember,
   /** A follower whose own host page is open to everyone (part 3): these words, then the name of that page, which is the link. */
-  alsoHost: "Also a host:",
-  older: "Older followers",
-  newer: "Newer followers",
+  alsoHost: before(PEOPLE_WORDS.alsoHost, {}, "page"),
+  older: PEOPLE_WORDS.older,
+  newer: PEOPLE_WORDS.newer,
   /** In the phone apps: the link that opens and closes her own note about a follower. */
-  note: "My notes",
-  closeNote: "Close my notes",
-  toHome: "← Home",
+  note: PEOPLE_WORDS.myNotes,
+  closeNote: PEOPLE_WORDS.closeNotes,
+  // "← Home" is the word of a call's page (the area "call"): a sentence stands once.
+  toHome: CALL_WORDS.toHome,
 } as const;
 
 /** Anything that reads as an email address, wherever it stands in a name. */

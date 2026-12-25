@@ -5,7 +5,10 @@
  * by day, for the last 30 days on her own clock, with a dot on each day she posted (R7). The chart claims nothing
  * about which post brought which request. Under it stand her newest posts.
  */
+import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
+import { countSaid, INSIGHTS_ENGLISH, INSIGHTS_WORDS, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { dayOf } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
 
 export const RESULTS = {
   /** The chart: today on her own clock and the 29 days before (R7). 30 days since 24 December 2026 (the founder: people think in months, and 28 looked odd); 28 before. */
@@ -101,13 +104,11 @@ export function chartDays(now: Date, timeZone: string, requests: readonly Date[]
 
 /**
  * A length of talk time as the line over the graph writes it (part 6): "45 minutes", "1 hour", "9 hours 30 minutes".
- * To the nearest minute; null for less than half a minute, which is not said.
+ * To the nearest minute; null for less than half a minute, which is not said. `said`: the area "insights" in the
+ * reader's language (English when left out), here and below.
  */
-export function talkWords(seconds: number): string | null {
-  const minutes = Math.round(Math.max(0, seconds) / 60);
-  if (minutes <= 0) return null;
-  const parts = [Math.floor(minutes / 60), minutes % 60] as const;
-  return [parts[0] > 0 ? `${parts[0].toLocaleString("en-US")} ${parts[0] === 1 ? "hour" : "hours"}` : null, parts[1] > 0 ? `${parts[1]} ${parts[1] === 1 ? "minute" : "minutes"}` : null].filter(Boolean).join(" ");
+export function talkWords(seconds: number, said: InsightsSaid = INSIGHTS_ENGLISH): string | null {
+  return talkSaid(seconds, said);
 }
 
 /** How tall a day's bar is: the busiest day is the tallest, and a day with one request can still be seen. No bar for no request. */
@@ -175,10 +176,13 @@ export function byMostRequests<T extends { id: string; at: Date; requests: numbe
     .slice(0, RESULTS.listed);
 }
 
-/** The day a post went up, on her own clock, as the list writes it: "Dec 12", and with its year once that is not this year. */
-export function postDay(at: Date, now: Date, timeZone: string): string {
+/**
+ * The day a post went up, on her own clock, as the list writes it: "Dec 12", and with its year once that is not
+ * this year. It stands alone in its row, so it is written the reader's way at once.
+ */
+export function postDay(at: Date, now: Date, timeZone: string, said: InsightsSaid = INSIGHTS_ENGLISH): string {
   const day = dayOf(at, timeZone);
-  return day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4) ? dayLabel(day) : `${dayLabel(day)}, ${day.slice(0, 4)}`;
+  return plainDaySaid(day, day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4) ? "short" : "shortYear", said.language);
 }
 
 // ---------------------------------------------------------------------------
@@ -209,29 +213,33 @@ export const pressedSince = (now: Date): Date => new Date(now.getTime() - COUNTI
 
 export type PostNumbers = { views: number; opens: number; requests: number; newRequests: number };
 
-const some = (count: number, one: string, many: string): string => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
-
 /**
  * The share of the views that led to a press on her name: "10%". None without a view, and none where more presses
  * than views were counted (a quick press can come before the one-second view): a share above 100% would say nothing.
  */
-export function openShare(views: number, opens: number): string | null {
+export function openShare(views: number, opens: number, said: InsightsSaid = INSIGHTS_ENGLISH): string | null {
   if (views <= 0 || opens <= 0 || opens > views) return null;
   const percent = Math.round((opens / views) * 100);
-  return percent < 1 ? "under 1%" : `${percent}%`;
+  return percent < 1 ? said.words.shareUnder : say(said.words.share, { percent }, said.language);
+}
+
+/** "32 opened your page (10%)", or without the share where there is none to say. */
+function openedSaid(views: number, opens: number, said: InsightsSaid): string {
+  // The share stands inside the sentence, so it follows it: English while the sentence still waits.
+  const share = openShare(views, opens, sentenceLanguage(said.words.openedShare, INSIGHTS_WORDS.openedShare, said.language) === said.language ? said : INSIGHTS_ENGLISH);
+  return share ? say(said.words.openedShare, { count: opens, share }, said.language) : say(said.words.opened, { count: opens }, said.language);
 }
 
 /**
  * One of her posts in the list on "Insights" (part 5, choice C): "6 requests · 4 from new people" to stand out, and
  * under it, quieter, "540 views · 61 opened your page (11%)". A line with nothing to say is left out: never
- * "0 requests".
+ * "0 requests". (The dot between two parts is drawn; each part is a sentence of its own.)
  */
-export function resultParts(numbers: PostNumbers): { requests: string | null; views: string | null } {
+export function resultParts(numbers: PostNumbers, said: InsightsSaid = INSIGHTS_ENGLISH): { requests: string | null; views: string | null } {
   const { views, opens, requests, newRequests } = numbers;
-  const share = openShare(views, opens);
   return {
-    requests: requests > 0 ? [some(requests, "request", "requests"), ...(newRequests > 0 ? [newRequests === 1 ? "1 from a new person" : `${newRequests.toLocaleString("en-US")} from new people`] : [])].join(" · ") : null,
-    views: views > 0 || opens > 0 ? `${some(views, "view", "views")} · ${opens.toLocaleString("en-US")} opened your page${share ? ` (${share})` : ""}` : null,
+    requests: requests > 0 ? [countSaid("requests", requests, said), ...(newRequests > 0 ? [countSaid("fromNew", newRequests, said)] : [])].join(" · ") : null,
+    views: views > 0 || opens > 0 ? `${countSaid("views", views, said)} · ${openedSaid(views, opens, said)}` : null,
   };
 }
 
@@ -240,11 +248,10 @@ export function resultParts(numbers: PostNumbers): { requests: string | null; vi
  * last part only while it is above zero (R14). No line at all while views, presses and requests are all zero
  * (R12): never "0 views".
  */
-export function resultLine(numbers: PostNumbers): string | null {
+export function resultLine(numbers: PostNumbers, said: InsightsSaid = INSIGHTS_ENGLISH): string | null {
   const { views, opens, requests, newRequests } = numbers;
   if (views <= 0 && opens <= 0 && requests <= 0) return null;
-  const share = openShare(views, opens);
-  const parts = [some(views, "view", "views"), `${opens.toLocaleString("en-US")} opened your page${share ? ` (${share})` : ""}`, some(requests, "request", "requests")];
-  if (newRequests > 0) parts.push(newRequests === 1 ? "1 from a new person" : `${newRequests.toLocaleString("en-US")} from new people`);
+  const parts = [countSaid("views", views, said), openedSaid(views, opens, said), countSaid("requests", requests, said)];
+  if (newRequests > 0) parts.push(countSaid("fromNew", newRequests, said));
   return parts.join(" · ");
 }

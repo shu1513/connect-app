@@ -84,6 +84,21 @@ function isGraph(value: unknown): value is AppInsightsGraph {
   return isLineOrNull(value.followers) && isLineOrNull(value.requests) && isLineOrNull(value.fromPosts) && isLineOrNull(value.fromNow);
 }
 
+/**
+ * A part of a line as one sentence, in the order its language puts it (plans/171, piece 3u): plain words, and the
+ * words that stand out ("9 hours 30 minutes" in "9 hours 30 minutes talked"). Null when the server sent none (a
+ * server from before that piece) or something the screen cannot draw: it then writes the amount and its word one
+ * after the other, as before.
+ */
+export type SentenceBit = string | { bold: string };
+export function sentenceOf(value: unknown): SentenceBit[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  return value.every((part) => isText(part) || (isThing(part) && isText(part.bold))) ? (value as SentenceBit[]) : null;
+}
+
+/** That sentence as plain words, for a screen reader. */
+export const sentenceWords = (parts: readonly SentenceBit[]): string => parts.map((part) => (typeof part === "string" ? part : part.bold)).join("");
+
 /** The followers' line: how tall its drawing is, the room kept over and under it, and how thick the line is. */
 export const GRAPH = { height: 64, pad: 4, stroke: 2 } as const;
 /** The tallest bar of the requests' chart, as on the website. */

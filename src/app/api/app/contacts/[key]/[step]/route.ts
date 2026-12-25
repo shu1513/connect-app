@@ -4,17 +4,19 @@ import { checkInSet, contactByKey, contactKey, contactsFor, inviteFor, openInvit
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCheckInSaved, AppNotLatelyHidden, AppNoteSaved } from "@/lib/app-door/types";
-import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CalendarError } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
-import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
+import { checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
+import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * A host's steps with one person on "People I have talked to", from the phone app
@@ -66,7 +68,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const reminding = step === "check-in" || step === "check-in-remove";
   if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove" && step !== "not-lately-hide" && step !== "follow-up-hide") return refuse("not_found");
   const me = asked.person!;
-  if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
+  // (The two steps of a note with a date answer in the asker's language: plans/171, piece 3s.)
+  if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key, asked.language);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
   const position = switchesForApps(asked.switches).memberships;
   if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");
@@ -76,7 +79,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const sent: unknown = await request.json().catch(() => null);
 
   // Whether she may keep a note about this person, the day and the limits are decided in the function the website's form calls.
-  if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent);
+  if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent, asked.language);
 
   // "×" on the row "Haven't called lately": the function the website's "×" calls decides whether anything is written.
   if (step === "not-lately-hide") {
@@ -102,12 +105,14 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
       // (Of the bell's kind only, as in the list: what an app of before plan 159 can show.)
       // And the nearest of any kind, for an app that knows the calendar's reminders (plans/159, part 3).
-      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)), any: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
+      // ("Reminder: Dec 28" in the asker's language: her reminders' own words.)
+      const remind = reminderSaidIn(asked.language);
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId), remind), any: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId), remind) };
       return answer(body);
     } catch (error) {
-      if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);
+      if (error instanceof NoteError) return refuse("not_valid", words(asked.language, "reminder-refusals").notAllowed, undefined, asked.language);
       console.error(`[contacts] a reminder step failed for the app (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", CHECK_IN_WORDS.wentWrong);
+      return refuse("not_valid", words(asked.language, "reminder-refusals").wentWrong, undefined, asked.language);
     }
   }
 
@@ -117,13 +122,16 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     try {
       // That the note is still the one the box was showing is decided there, in the same step as the writing.
       const stored = await saveHostNote({ hostId: me.id, customerId: contact.userId, text: given.text, shown: given.shown, now });
-      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      // "Saved." is the word of "Notify me" (the area "notify"): a sentence stands once.
+      const body: AppNoteSaved = { text: stored, words: words(asked.language, "notify").nowSaved };
       return answer(body);
     } catch (error) {
-      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // The refusal's own sentence, in the asker's language (the area "notes-refusals", plans/171, piece 3t).
+      // After it, what became of what she typed: "Nothing was saved. What you typed is still in the box." (the area "host-requests", which wrote it first).
+      if (error instanceof NoteError) return refuse("not_valid", `${refusalSaid(error, asked.language)} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app's list (${error instanceof Error ? error.name : "unknown error"})`);
-      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
+      return refuse("not_valid", `${words(asked.language, "sign-in").wentWrong} ${words(asked.language, "host-requests").noteNotSaved}`, undefined, asked.language);
     }
   }
 
@@ -148,5 +156,5 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
   }
   const write = asked.switches.appConversations && !asked.switches.conversationsOff;
-  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write));
+  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write, asked.language));
 }

@@ -52,6 +52,14 @@ import { AVAILABLE_NOW_WORDS } from "../../../src/lib/home/available-now-words";
 import { PHOTO_PART_WORDS } from "../../../src/lib/home/photo-words";
 import { GETTING_PAID_WORDS } from "../../../src/lib/home/getting-paid-words";
 import { COUNTRY_CHANGE_WORDS } from "../../../src/lib/home/country-words";
+import { HOME_HOST_WORDS } from "../../../src/lib/home/home-host-words";
+import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
+import { HOST_CALENDAR_WORDS } from "../../../src/lib/home/host-calendar-words";
+import { PEOPLE_WORDS } from "../../../src/lib/home/people-words";
+import { NOTES_WORDS } from "../../../src/lib/home/notes-words";
+import { INSIGHTS_WORDS } from "../../../src/lib/home/insights-words";
+import { FEED_WORDS } from "../../../src/lib/home/feed-words";
+import { TEXT_POST_WORDS } from "../../../src/lib/home/text-post-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -135,6 +143,22 @@ export const APP_AREAS = {
   payouts: GETTING_PAID_WORDS,
   /** A host changes her country (piece 3h): the same. The app says the question's first sentence itself; what she reads before she presses is the server's to say (the area "country-terms"). */
   country: COUNTRY_CHANGE_WORDS,
+  /** A host's half of Home (piece 3r): the same. The server sends most of it; the app says from here the heading "Requests for me" and what it says when the press of "Take calls again" got no answer. */
+  "home-host": HOME_HOST_WORDS,
+  /** A host's reminders (piece 3r): the same. The yellow row "Check in with Sam" and the box "Reminder" are the app's own to say. */
+  reminders: REMINDER_WORDS,
+  /** What only a host reads on "My calendar" of the home screen: a time people asked her for, a time she keeps, her notes for a day, a reminder's mark, what a call earned, the line over the days (piece 3s): the same. The line "You earned $40.00" in a call's row is the server's to say (the area "host-receipt"), and is sent whole. */
+  "host-calendar": HOST_CALENDAR_WORDS,
+  /** A host's people: "People I have talked to", the screen about one person and "My followers" (piece 3t): no translation yet. The server sends most of it; the app says from here what it says by itself (a screen's title before its answer has come, "Sam's page"). */
+  people: PEOPLE_WORDS,
+  /** A host's notes about a person and about a call (piece 3t): the same. The page she writes on, "Show more" under a long note, and the calls folded away. */
+  notes: NOTES_WORDS,
+  /** "Insights" (piece 3u): the same. The server sends the screen's sentences; the app says from here the screen's name while nothing has arrived. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts and the top line of every post (piece 3u): the same. The app says from here when a post was written ("Just now", "Yesterday"), what a screen reader says for the "…", and that a press got no answer. */
+  feed: FEED_WORDS,
+  /** A host's short text posts (piece 3u): the same. The app says from here the count beside "Post", which it makes as she types, and that "Post" got no answer. */
+  posts: TEXT_POST_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

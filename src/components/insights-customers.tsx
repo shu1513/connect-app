@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HostPhoto } from "@/components/host-photo";
+import { Sentence } from "@/components/sentence";
+import type { SentencePart } from "@/lib/home/sentence-parts";
 import { TWO_WORD_BAR } from "@/components/two-word-bar";
 
 /** One part of a row: in one piece, with its dot before it (the way of the line over the graph). */
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
 
-export type CustomerRow = { id: string; name: string; href: string | null; photoId: string | null; member: boolean; earned: string | null; talked: string | null; calls: string | null };
+/** `earned` and `talked`: "$312.40 earned" and "4 hours 15 minutes talked" as sentences in the reader's language, the amount to stand out. */
+export type CustomerRow = { id: string; name: string; href: string | null; photoId: string | null; member: boolean; earned: SentencePart[] | null; talked: SentencePart[] | null; calls: string | null };
 
 /**
  * "People I talked with" on "Insights" (plans/161-post-results.md, part 7): the people she earned from or talked
@@ -28,7 +31,7 @@ export function InsightsCustomers({
   rows: ReadonlyArray<CustomerRow>;
   byTime: ReadonlyArray<number>;
   shown: number;
-  words: { title: string; byEarned: string; byTime: string; member: string; earned: string; talked: string; showAll: string };
+  words: { title: string; byEarned: string; byTime: string; member: string; showAll: string };
 }) {
   const [order, setOrder] = useState<"earned" | "time">("earned");
   const [all, setAll] = useState(false);
@@ -87,12 +90,12 @@ export function InsightsCustomers({
               <span className="-ml-[1em] flex flex-wrap">
                 {one.earned && (
                   <span className={part}>
-                    <strong>{one.earned}</strong> {words.earned}
+                    <Sentence parts={one.earned} />
                   </span>
                 )}
                 {one.talked && (
                   <span className={part}>
-                    <strong>{one.talked}</strong> {words.talked}
+                    <Sentence parts={one.talked} />
                   </span>
                 )}
                 {one.calls && <span className={`${part} text-[#57534e]`}>{one.calls}</span>}

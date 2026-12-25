@@ -5,9 +5,17 @@
  * days on her own clock, the same days as the chart of requests under it. Nothing is stored for this: each follow
  * keeps the moment it began, and what ended it has its own moment (his unfollow, a block between the two, his
  * account being paused or closed).
+ *
+ * Its words are said in the reader's language (plans/171, part 3, piece 3t): they are in the area "people"
+ * (src/lib/home/people-words.ts), and `followerLineSaid`, `graphTitleSaid`, `graphDaySaid` and `graphSaidIn` below
+ * fill them: "Insights", which draws the graph, hands them the reader's language. The English ones (`followerLine`,
+ * `GRAPH_WORDS`, `graphSaid`) are those in English, for the checks that read English.
  */
+import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { followersSaid, PEOPLE_WORDS, type PeopleWords } from "@/lib/home/people-words";
+import { say } from "@/lib/home/say";
 import { chartDays } from "@/lib/posts/result-rules";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 
 /** One follow of hers: when it began, and when it ended (null: it has not). */
 export type FollowSpan = { from: Date; until: Date | null };
@@ -59,18 +67,42 @@ export const hasFollowerGraph = (graph: FollowerGraph): boolean => graph.days.so
  * on "· 10 more than 28 days ago"; the founder: "we don't need the text". The line itself shows where she came from,
  * with its first number at its left end.)
  */
+export function followerLineSaid(words: Pick<PeopleWords, "followers">, graph: FollowerGraph, language: Language): string {
+  return followersSaid(words, graph.days.at(-1)?.followers ?? 0, language);
+}
+
+/**
+ * A day of the graph inside one of its sentences: "Dec 12" as it always was in English, and the reader's way once
+ * the sentence is translated (a sentence that still waits in English keeps its English day).
+ */
+function dayIn(day: FollowerDay, said: string, english: string, language: Language): string {
+  const written = sentenceLanguage(said, english, language);
+  return written === ENGLISH ? day.label : plainDaySaid(day.day, "short", written) || day.label;
+}
+
+/** The heading over the graph, beside "Requests · last 30 days" over the chart under it: "Followers · last 30 days". */
+export function graphTitleSaid(words: Pick<PeopleWords, "graphTitle">, days: number, language: Language): string {
+  return say(words.graphTitle, { days }, language);
+}
+
+/** What a day says under the pointer: "Dec 12: 120 followers". */
+export function graphDaySaid(words: Pick<PeopleWords, "graphDay">, day: FollowerDay, language: Language): string {
+  return say(words.graphDay, { day: dayIn(day, words.graphDay, PEOPLE_WORDS.graphDay, language), followers: day.followers }, language);
+}
+
+// The three below are the same in English, for the checks: no screen reads them any more.
 export function followerLine(graph: FollowerGraph): string {
-  return FOLLOWERS_WORDS.count(graph.days.at(-1)?.followers ?? 0);
+  return followerLineSaid(PEOPLE_WORDS, graph, ENGLISH);
 }
 
 /** The words around the graph. */
 export const GRAPH_WORDS = {
   /** The heading over it, beside "Requests · last 30 days" over the chart under it. */
-  title: (days: number) => `Followers · last ${days} days`,
+  title: (days: number) => graphTitleSaid(PEOPLE_WORDS, days, ENGLISH),
   /** In place of the graph for a host whose number was zero on every day (F7). */
-  none: "Nobody follows you yet.",
+  none: PEOPLE_WORDS.graphNone,
   /** What a day says under the pointer: "Dec 12: 120 followers". */
-  daySaid: (day: FollowerDay) => `${day.label}: ${FOLLOWERS_WORDS.count(day.followers)}`,
+  daySaid: (day: FollowerDay) => graphDaySaid(PEOPLE_WORDS, day, ENGLISH),
 } as const;
 
 /** The drawing's size, in its own units: the line is stretched to the width of the page. */
@@ -106,9 +138,28 @@ export function endSide(points: ReadonlyArray<{ y: number }>, end: "first" | "la
  * For someone who cannot see the graph: "Followers, last 30 days: from 118 on Nov 23 to 128 on Dec 22. Lowest 117,
  * highest 128." and then each day on which the number changed, with its number: " Nov 27: 117. Dec 5: 128."
  */
-export function graphSaid(days: readonly FollowerDay[]): string {
+export function graphSaidIn(words: Pick<PeopleWords, "graphSaid" | "graphChange">, days: readonly FollowerDay[], language: Language): string {
   const numbers = days.map((day) => day.followers);
   const [first, last] = [days[0], days[days.length - 1]];
-  const changes = days.filter((day, index) => index > 0 && day.followers !== days[index - 1].followers).map((day) => ` ${day.label}: ${day.followers}.`);
-  return `Followers, last ${days.length} days: from ${first.followers} on ${first.label} to ${last.followers} on ${last.label}. Lowest ${Math.min(...numbers)}, highest ${Math.max(...numbers)}.${changes.join("")}`;
+  const whole = say(
+    words.graphSaid,
+    {
+      days: days.length,
+      first: first.followers,
+      firstDay: dayIn(first, words.graphSaid, PEOPLE_WORDS.graphSaid, language),
+      last: last.followers,
+      lastDay: dayIn(last, words.graphSaid, PEOPLE_WORDS.graphSaid, language),
+      lowest: Math.min(...numbers),
+      highest: Math.max(...numbers),
+    },
+    language,
+  );
+  // Each day on which the number changed is a small sentence of its own, after the first.
+  const changes = days.filter((day, index) => index > 0 && day.followers !== days[index - 1].followers).map((day) => say(words.graphChange, { day: dayIn(day, words.graphChange, PEOPLE_WORDS.graphChange, language), followers: day.followers }, language));
+  return [whole, ...changes].join(" ");
+}
+
+/** The same in English (see `followerLine` above). */
+export function graphSaid(days: readonly FollowerDay[]): string {
+  return graphSaidIn(PEOPLE_WORDS, days, ENGLISH);
 }

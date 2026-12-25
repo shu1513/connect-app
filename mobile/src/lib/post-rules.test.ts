@@ -1,5 +1,6 @@
 import appJson from "../../app.json";
 import { APP_ID, cardId, cardsNow, firstWords, friendlyTime, halfInSight, isAnyCard, isFeed, isFeedCard, isFeedMore, isFeedTextCard, isPosts, isTextPost, isVideo, isVideos, isVideosSlide, isWriteBox, nextIds, PLAYER_BASE, playerMove, playerPage, postCount, postLength, withMore } from "./post-rules";
+import { TEXT_POST_WORDS, type PostsSaid } from "../../../src/lib/home/text-post-words";
 import { reportPlace } from "./room-rules";
 import { firstWords as serverFirstWords, lengthOf, readWords } from "../../../src/lib/posts/text-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
@@ -185,6 +186,10 @@ describe("a host's short text posts (plans/144, part 4)", () => {
     expect(isTextPost({ ...post(1), id: "1; drop" })).toBe(false);
     expect(isTextPost({ ...post(1), publishedAt: "soon" })).toBe(false);
     expect(isTextPost({ ...post(1), waiting: "no" })).toBe(false);
+    // The whole sentence on a post that was taken down (plans/171, piece 3u): sent by a server of today, left out by an earlier one.
+    expect(isTextPost(post(1, { takenDown: "advertising", takenDownSaid: "Removed by Connect: advertising" }))).toBe(true);
+    expect(isTextPost(post(1, { takenDownSaid: null }))).toBe(true);
+    expect(isTextPost(post(1, { takenDown: "advertising", takenDownSaid: 5 }))).toBe(false);
     expect(isFeedTextCard(text(1))).toBe(true);
     expect(isAnyCard(text(1))).toBe(true);
     expect(isAnyCard(card(1))).toBe(true);
@@ -272,6 +277,9 @@ describe("a host's short text posts (plans/144, part 4)", () => {
     expect(postCount("a".repeat(480), b)).toEqual({ words: "20 left", red: true });
     expect(postCount("a".repeat(500), b)).toEqual({ words: "0 left", red: true });
     expect(postCount("a".repeat(503), b)).toEqual({ words: "3 over", red: true });
+    // In the reader's language the count is one whole sentence of the app's own: a made-up German puts the number last.
+    const german = { words: { ...TEXT_POST_WORDS, left: "{count, plural, one {noch #} other {noch #}}" }, language: "de" } as unknown as PostsSaid;
+    expect(postCount("a".repeat(18), b, german)).toEqual({ words: "noch 482", red: false });
   });
   it("says when a post was written in friendly words", () => {
     const now = new Date(2026, 11, 17, 15, 0, 0);

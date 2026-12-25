@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, customerOrder, dayBegins, graphMoments, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
-import { RESULT_WORDS } from "./words";
+import { chartDaySaid, chartSaid, countSaid, graphDaySaid, graphTitleSaid, INSIGHTS_WORDS, priceSaid, requestsSaid } from "@/lib/home/insights-words";
+import { say } from "@/lib/home/say";
 
 // plans/161-post-results.md, part 1: the chart and the page.
 
@@ -82,17 +83,23 @@ describe("the day of a post in the list", () => {
 
 describe("the words of the page", () => {
   it("are the plan's", () => {
-    expect(RESULT_WORDS.title).toBe("Insights");
-    expect(RESULT_WORDS.chartTitle(30)).toBe("Requests · last 30 days");
-    expect(RESULT_WORDS.requests(1)).toBe("1 request");
-    expect(RESULT_WORDS.requests(11)).toBe("11 requests");
+    expect(INSIGHTS_WORDS.title).toBe("Insights");
+    expect(say(INSIGHTS_WORDS.chartTitle, { days: 30 }, "en")).toBe("Requests · last 30 days");
+    expect(countSaid("requests", 1)).toBe("1 request");
+    expect(countSaid("requests", 11)).toBe("11 requests");
   });
   it("say a day and the whole chart for someone who cannot see it", () => {
-    expect(RESULT_WORDS.daySaid("Dec 12", 3, 1)).toBe("Dec 12: 3 requests, 1 post");
-    expect(RESULT_WORDS.daySaid("Dec 13", 0, 0)).toBe("Dec 13: 0 requests");
+    expect(chartDaySaid("2026-12-12", 3, 1)).toBe("Dec 12: 3 requests, 1 post");
+    expect(chartDaySaid("2026-12-13", 0, 0)).toBe("Dec 13: 0 requests");
     // Each day with a request or a post is named, so two charts with the same total do not sound alike.
-    expect(RESULT_WORDS.chartSaid(30, 4, [RESULT_WORDS.daySaid("Dec 8", 1, 1), RESULT_WORDS.daySaid("Dec 12", 3, 0), RESULT_WORDS.daySaid("Dec 14", 0, 2)])).toBe("Last 30 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
-    expect(RESULT_WORDS.chartSaid(30, 0, [])).toBe("Last 30 days: 0 requests.");
+    // (The chart's 30 days, 24 November to 23 December, with what three of them hold.)
+    const thirty = (held: Record<string, { requests: number; posts: number }>) =>
+      Array.from({ length: 30 }, (_, at) => {
+        const day = new Date(Date.UTC(2026, 10, 24 + at)).toISOString().slice(0, 10);
+        return { day, ...(held[day] ?? { requests: 0, posts: 0 }) };
+      });
+    expect(chartSaid(thirty({ "2026-12-08": { requests: 1, posts: 1 }, "2026-12-12": { requests: 3, posts: 0 }, "2026-12-14": { requests: 0, posts: 2 } }))).toBe("Last 30 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
+    expect(chartSaid(thirty({}))).toBe("Last 30 days: 0 requests.");
   });
 });
 
@@ -215,19 +222,21 @@ describe("part 5: the one graph", () => {
   });
 
   it("the words: the heading, the two totals beside the requests, the two orders, a day under the pointer and the bars read aloud", () => {
-    expect(RESULT_WORDS.graphTitle(30)).toBe("Last 30 days");
-    expect([RESULT_WORDS.fromPosts(14), RESULT_WORDS.fromPosts(1)]).toEqual(["14 from posts", "1 from a post"]);
-    expect([RESULT_WORDS.fromNow(6), RESULT_WORDS.fromNow(1)]).toEqual(["6 from Available now", "1 from Available now"]);
-    expect([RESULT_WORDS.orderMost, RESULT_WORDS.orderNewest]).toEqual(["Most requests", "Newest"]);
-    expect(RESULT_WORDS.graphDay("Dec 12", 120, 3, 2)).toBe("Dec 12: 120 followers, 3 requests, 2 from posts");
-    expect(RESULT_WORDS.graphDay("Dec 13", 1, 1, 1)).toBe("Dec 13: 1 follower, 1 request, 1 from a post");
+    expect(graphTitleSaid(30)).toBe("Last 30 days");
+    expect([countSaid("fromPosts", 14), countSaid("fromPosts", 1)]).toEqual(["14 from posts", "1 from a post"]);
+    expect([countSaid("fromNow", 6), countSaid("fromNow", 1)]).toEqual(["6 from Available now", "1 from Available now"]);
+    expect([INSIGHTS_WORDS.orderMost, INSIGHTS_WORDS.orderNewest]).toEqual(["Most requests", "Newest"]);
+    expect(graphDaySaid("2026-12-12", 120, 3, 2)).toBe("Dec 12: 120 followers, 3 requests, 2 from posts");
+    expect(graphDaySaid("2026-12-13", 1, 1, 1)).toBe("Dec 13: 1 follower, 1 request, 1 from a post");
     // Only the parts that are drawn, and never "0 requests": a day without a request says its followers, or nothing.
-    expect(RESULT_WORDS.graphDay("Dec 14", 120, 0, 0)).toBe("Dec 14: 120 followers");
-    expect(RESULT_WORDS.graphDay("Dec 14", null, 2, 0)).toBe("Dec 14: 2 requests");
-    expect(RESULT_WORDS.graphDay("Dec 14", null, 0, 0)).toBeNull();
-    const days = [{ label: "Dec 11", requests: 0, fromPosts: 0 }, { label: "Dec 12", requests: 3, fromPosts: 2 }, { label: "Dec 13", requests: 1, fromPosts: 0 }];
-    expect(RESULT_WORDS.requestsSaid(4, 2, 1, days)).toBe("Requests, last 3 days: 4, 2 from posts, 1 from Available now. Dec 12: 3 requests, 2 from posts. Dec 13: 1 request.");
-    expect(RESULT_WORDS.requestsSaid(1, 0, 0, [{ label: "Dec 13", requests: 1, fromPosts: 0 }])).toBe("Requests, last 1 days: 1. Dec 13: 1 request.");
+    expect(graphDaySaid("2026-12-14", 120, 0, 0)).toBe("Dec 14: 120 followers");
+    expect(graphDaySaid("2026-12-14", null, 2, 0)).toBe("Dec 14: 2 requests");
+    expect(graphDaySaid("2026-12-14", null, 0, 0)).toBeNull();
+    const days = [{ day: "2026-12-11", requests: 0, fromPosts: 0 }, { day: "2026-12-12", requests: 3, fromPosts: 2 }, { day: "2026-12-13", requests: 1, fromPosts: 0 }];
+    expect(requestsSaid(4, 2, 1, days)).toBe("Requests, last 3 days: 4, 2 from posts, 1 from Available now. Dec 12: 3 requests, 2 from posts. Dec 13: 1 request.");
+    // (This case had a graph of one day, which read "last 1 days". The graph always holds 30 days, and since piece 3u
+    // of plans/171 the sentence counts its days itself, so the case is given two days: nothing a host reads changed.)
+    expect(requestsSaid(1, 0, 0, [{ day: "2026-12-12", requests: 0, fromPosts: 0 }, { day: "2026-12-13", requests: 1, fromPosts: 0 }])).toBe("Requests, last 2 days: 1. Dec 13: 1 request.");
   });
 
   it("a change of her price: the last two of the graph's days, the earlier first, on the day of its moment on her clock; never from or to zero", () => {
@@ -242,8 +251,8 @@ describe("part 5: the one graph", () => {
     expect(priceMarks([change("2026-12-10T07:00:00.000Z", 2500, 3000)], shown, "America/New_York")[0].day).toBe("2026-12-10");
     // Never "free", never a change that changed nothing, and nothing from before the graph's first day or after its last.
     expect(priceMarks([change("2026-12-10T18:00:00.000Z", 0, 2500), change("2026-12-11T18:00:00.000Z", 2500, 0), change("2026-12-12T18:00:00.000Z", 2500, 2500), change("2026-11-23T07:59:00.000Z", 2000, 2500), change("2026-12-23T08:00:00.000Z", 2000, 2500)], shown, LA)).toEqual([]);
-    expect(RESULT_WORDS.priceLine("Dec 5", "$50.00", "$60.00", "30 minutes")).toBe("Dec 5 · $50.00 → $60.00 for 30 minutes");
-    expect(RESULT_WORDS.priceSaid("Dec 5", "$50.00", "$60.00", "1 hour")).toBe("Dec 5: your price changed from $50.00 to $60.00 for 1 hour");
+    expect(priceSaid({ day: "2026-12-05", was: "$50.00", now: "$60.00", minutes: 30 }).line).toBe("Dec 5 · $50.00 → $60.00 for 30 minutes");
+    expect(priceSaid({ day: "2026-12-05", was: "$50.00", now: "$60.00", minutes: 60 }).said).toBe("Dec 5: your price changed from $50.00 to $60.00 for 1 hour");
   });
 });
 

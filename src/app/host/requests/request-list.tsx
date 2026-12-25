@@ -90,7 +90,7 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * first few times asked for; a time several people asked for counts as one.
  *
  * Every sentence is said in the language of the host who looks (plans/171, part 3, piece 3o). What stays English
- * says why at its place: a price with member time in it (part 4), and her folded notes (piece 3t).
+ * says why at its place: a price with member time in it (part 4).
  */
 export async function RequestList(props: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home"; times?: number }) {
   const boxes = await requestBoxes(props);
@@ -215,7 +215,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </p>
                   )}
                   {them.words && <p className="opacity-80">&ldquo;{them.words}&rdquo;</p>}
-                  {/* plans/171, part 3: her folded notes ("My notes with …"), moved later with her people and notes (piece 3t). */}
+                  {/* Her folded notes ("My notes with …") say their heading in her language themselves (the area "person"). */}
                   {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
                   {booking.respondBy && (
                     <p className="opacity-70">

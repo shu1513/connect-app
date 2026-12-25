@@ -6,9 +6,11 @@ import { PostResult } from "@/components/post-result";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, hasFollowerGraph } from "@/lib/follows/graph-rules";
+import { graphTitleSaid } from "@/lib/home/insights-words";
+import type { Language } from "@/lib/home/languages";
+import { insightsSaid } from "@/lib/posts/post-said";
 import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
-import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { shareLinkSaid } from "@/lib/share-link-said";
 import { visitLinesFor } from "@/lib/visits/line";
@@ -19,9 +21,10 @@ type Read = Awaited<ReturnType<typeof numbersOf>> | null;
  * Starts the readings behind a host's numbers on her home page, without waiting for them: the page hands the
  * result on to `HomeNumbers`, whose parts arrive when it is there. A reading that fails is not the page's
  * matter: it is written to the log and becomes "no numbers" (null), and the page stands as it is without them.
+ * `language`: the reader's, in which the numbers are said (plans/171, piece 3u).
  */
-export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pageOpen: boolean): Promise<Read> {
-  return numbersOf(hostId, timeZone, now, pageOpen).catch((error) => {
+export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pageOpen: boolean, language: Language): Promise<Read> {
+  return numbersOf(hostId, timeZone, now, pageOpen, language).catch((error) => {
     console.error(`[home] a host's numbers could not be read; the page goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
     return null;
   });
@@ -72,9 +75,9 @@ export async function HomeNumbers({ numbers, shareHandle, paused }: { numbers: P
   );
 }
 
-const insights = (
+const insights = (title: string) => (
   <Link href="/host/insights" className="inline-flex min-h-11 items-center text-sm underline underline-offset-2" data-insights>
-    {RESULT_WORDS.title}
+    {title}
   </Link>
 );
 
@@ -82,18 +85,18 @@ const insights = (
 async function Graph({ numbers }: { numbers: Promise<Read> }) {
   const read = await numbers;
   if (!read) return null;
-  const { results, graph, hasGraph, hasLine, link } = read;
-  if (!hasGraph && !hasLine) return link ? <p>{insights}</p> : null;
+  const { results, graph, hasGraph, hasLine, link, said } = read;
+  if (!hasGraph && !hasLine) return link ? <p>{insights(said.words.title)}</p> : null;
   return (
     <div className="mb-3" data-home-graph>
       <div className="flex items-center justify-between gap-x-4">
-        <h2 className="text-lg font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
-        {insights}
+        <h2 className="text-lg font-bold">{graphTitleSaid(RESULTS.chartDays, said)}</h2>
+        {insights(said.words.title)}
       </div>
-      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} />
+      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} said={said} />
       {hasGraph && (
         <div className="mt-2">
-          <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" />
+          <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" said={said} />
         </div>
       )}
     </div>
@@ -130,8 +133,9 @@ async function NumbersAlone({ numbers }: { numbers: Promise<Read> }) {
  * lines about visits to read. The visits are only asked about when nothing else has brought the link, and a
  * failure there costs the lone link, never the graph.
  */
-async function numbersOf(hostId: string, timeZone: string, now: Date, pageOpen: boolean) {
-  const [results, spans] = await Promise.all([postResultsFor(hostId, timeZone, now), followSpansOf(hostId, chartFrom(now))]);
+async function numbersOf(hostId: string, timeZone: string, now: Date, pageOpen: boolean, language: Language) {
+  const said = insightsSaid(language);
+  const [results, spans] = await Promise.all([postResultsFor(hostId, timeZone, now, said), followSpansOf(hostId, chartFrom(now))]);
   const graph = followerGraph(now, timeZone, spans.steady, spans.moving);
   const hasGraph = hasFollowerGraph(graph) || results.days.some((day) => day.requests > 0);
   let link = hasGraph || (pageOpen && results.posts.length > 0);
@@ -143,5 +147,5 @@ async function numbersOf(hostId: string, timeZone: string, now: Date, pageOpen: 
   }
   // The line over the graph is shown without one too: a host who earned, or has members, with neither a follower nor a request on these days.
   const hasLine = results.totals.length > 0 || results.members.length > 0;
-  return { results, graph, hasGraph, hasLine, link };
+  return { results, graph, hasGraph, hasLine, link, said };
 }

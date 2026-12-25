@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { RequestGroup, useRequestList, type RequestList } from "@/requests/list";
 import { askAside, AskArea } from "@/ui/ask-box";
@@ -64,10 +65,14 @@ export function CalendarBox({ open, title, close, onClose, foot, children }: { o
  * about the last answer, if anything. `onBusy`: an answer is on its way, or no longer is: the box stays open until
  * the server has said what happened, or that sentence would be lost with the box.
  *
- * plans/171, part 3: a host's screen, moved later.
+ * The two things this box says itself while the list is read ("One moment…", "Try again") are the app's own small
+ * words, in the language in effect (plans/171, piece 3s: the area "app").
+ * The list itself (`RequestGroup`) says the words of "Requests for calls" in the language in effect, and what the
+ * server said about an answer comes in the language the app asked for.
  */
 export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: string; onLeave: () => void; onChanged: () => void; onGone: (said: string | null) => void; onBusy: (busy: boolean) => void }) {
   const { opening, refresh: askOpening } = useOpening();
+  const app = useWords("app");
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const read = useRequestList(askOpening);
   const { list, problem, said, load } = read;
@@ -96,10 +101,10 @@ export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: str
     return problem ? (
       <>
         <Notice>{problem}</Notice>
-        <Button label="Try again" kind="plain" onPress={() => void load()} />
+        <Button label={app.tryAgain} kind="plain" onPress={() => void load()} />
       </>
     ) : (
-      <Words soft>One moment…</Words>
+      <Words soft>{app.oneMoment}</Words>
     );
   }
   if (!group) return null;

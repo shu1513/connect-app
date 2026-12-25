@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TEXT_POSTS } from "./text-rules";
-import { countWords, friendlyTime, RESULT_WORDS, TEXT_WORDS, totalsAbout } from "./words";
+import { callsSaid, INSIGHTS_WORDS, showAllSaid } from "@/lib/home/insights-words";
+import { countWords, friendlyTime, TEXT_WORDS, totalsAbout, type TotalPart } from "./words";
 
 // plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
 
@@ -83,7 +84,14 @@ describe("when a post was written, in friendly words", () => {
 });
 
 describe("what the \"i\" at the end of the line over the graph says (plan 161, part 6)", () => {
-  const [talked, earned, members, aMonth] = [{ amount: "9 hours 30 minutes", word: "talked" }, { amount: "$897.75", word: "earned" }, { amount: "12", word: "members" }, { amount: "$480.00", word: "a month" }];
+  // (Each part with what kind of number it is and the number itself, since piece 3u of plans/171: the lines no
+  // longer find a part by its English word.)
+  const [talked, earned, members, aMonth]: TotalPart[] = [
+    { kind: "talked", amount: "9 hours 30 minutes", word: "talked", value: 9.5 * 3600 },
+    { kind: "earned", amount: "$897.75", word: "earned", value: 89775 },
+    { kind: "members", amount: "12", word: "members", value: 12 },
+    { kind: "aMonth", amount: "$480.00", word: "a month", value: 48000 },
+  ];
   it("one line for each number on the line, in the line's own order, with her own numbers", () => {
     expect(totalsAbout([talked, earned, members, aMonth], 30, true)).toEqual([
       "Talked: 9 hours 30 minutes in your calls, members' calls included.",
@@ -99,18 +107,18 @@ describe("what the \"i\" at the end of the line over the graph says (plan 161, p
     expect(totalsAbout([earned], 30, false)).toEqual(["Earned: $897.75 received in these 30 days, after fees."]);
   });
   it("one member \"pays\"; with members alone, only their line; with nothing on the line, nothing", () => {
-    expect(totalsAbout([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }], 30, true)).toEqual(["A month: your member pays $40.00 each month, before fees."]);
+    expect(totalsAbout([{ kind: "members", amount: "1", word: "member", value: 1 }, { kind: "aMonth", amount: "$40.00", word: "a month", value: 4000 }], 30, true)).toEqual(["A month: your member pays $40.00 each month, before fees."]);
     expect(totalsAbout([], 30, true)).toEqual([]);
   });
 });
 
 describe("\"People I talked with\" (part 7)", () => {
   it("is headed with the founder's words, not \"customers\"", () => {
-    expect(RESULT_WORDS.customers.title).toBe("People I talked with");
+    expect(INSIGHTS_WORDS.customers.title).toBe("People I talked with");
   });
   it("counts calls and people in words", () => {
-    expect(RESULT_WORDS.customers.calls(1)).toBe("1 call");
-    expect(RESULT_WORDS.customers.calls(9)).toBe("9 calls");
-    expect(RESULT_WORDS.customers.showAll(23)).toBe("Show all 23");
+    expect(callsSaid(1)).toBe("1 call");
+    expect(callsSaid(9)).toBe("9 calls");
+    expect(showAllSaid(23)).toBe("Show all 23");
   });
 });

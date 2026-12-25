@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PEOPLE_WORDS } from "@/lib/home/people-words";
 import { dayOf } from "@/lib/home/rules";
-import { endSide, followerGraph, followerLine, graphPoints, graphSaid, GRAPH, hasFollowerGraph, type FollowSpan } from "./graph-rules";
+import { markedEnglish } from "@/lib/home/translated";
+import { endSide, followerGraph, followerLine, followerLineSaid, graphDaySaid, graphPoints, graphSaid, graphSaidIn, graphTitleSaid, GRAPH, GRAPH_WORDS, hasFollowerGraph, type FollowSpan } from "./graph-rules";
 
 const LA = "America/Los_Angeles";
 // Tuesday 22 December 2026, 1 PM in Los Angeles: the graph runs from 23 November to 22 December.
@@ -127,5 +129,47 @@ describe("the drawing", () => {
     const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05")), span("2026-11-01", "2026-11-27")]);
     expect(graphSaid(graph.days)).toBe("Followers, last 30 days: from 119 on Nov 23 to 128 on Dec 22. Lowest 118, highest 128. Nov 27: 118. Dec 5: 128.");
     expect(graphSaid(numbers(50, []).days)).toBe("Followers, last 30 days: from 50 on Nov 23 to 50 on Dec 22. Lowest 50, highest 50.");
+  });
+});
+
+describe("the graph's words in a person's language (plans/171, part 3, piece 3t)", () => {
+  const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05")), span("2026-11-01", "2026-11-27")]);
+  const day = graph.days.find((one) => one.day === "2026-12-12")!;
+
+  it("in English they read as they always did, under their older names too", () => {
+    expect([graphTitleSaid(PEOPLE_WORDS, 30, "en"), graphTitleSaid(PEOPLE_WORDS, 1, "en")]).toEqual(["Followers · last 30 days", "Followers · last 1 day"]);
+    expect(graphDaySaid(PEOPLE_WORDS, day, "en")).toBe("Dec 12: 128 followers");
+    expect(graphDaySaid(PEOPLE_WORDS, { ...day, followers: 1 }, "en")).toBe("Dec 12: 1 follower");
+    expect(followerLineSaid(PEOPLE_WORDS, graph, "en")).toBe("128 followers");
+    expect(graphSaidIn(PEOPLE_WORDS, graph.days, "en")).toBe(graphSaid(graph.days));
+    // A number of followers is written plainly, as it always was: no comma in a thousand.
+    const many = numbers(1280, []);
+    expect(graphSaidIn(PEOPLE_WORDS, many.days, "en")).toBe("Followers, last 30 days: from 1280 on Nov 23 to 1280 on Dec 22. Lowest 1280, highest 1280.");
+    expect([graphDaySaid(PEOPLE_WORDS, many.days[0], "en"), followerLineSaid(PEOPLE_WORDS, many, "en")]).toEqual(["Nov 23: 1280 followers", "1280 followers"]);
+    expect([GRAPH_WORDS.title(30), GRAPH_WORDS.none, GRAPH_WORDS.daySaid(day)]).toEqual(["Followers · last 30 days", "Nobody follows you yet.", "Dec 12: 128 followers"]);
+  });
+
+  // A made-up translation, with its blanks in another order.
+  const made = {
+    ...PEOPLE_WORDS,
+    followers: "{followers, plural, one {{followers} Follower} other {{followers} Follower}}",
+    graphTitle: "{days, plural, one {Letzter Tag · Follower} other {Letzte # Tage · Follower}}",
+    graphDay: "{followers, plural, one {{followers} Follower} other {{followers} Follower}} am {day}",
+    graphSaid: "{days, plural, one {Follower, letzter Tag: am {lastDay} {last}, am {firstDay} {first}. Höchstens {highest}, mindestens {lowest}.} other {Follower, letzte # Tage: am {lastDay} {last}, am {firstDay} {first}. Höchstens {highest}, mindestens {lowest}.}}",
+    graphChange: "{followers} ({day}).",
+  } as unknown as typeof PEOPLE_WORDS;
+
+  it("a translated sentence is filled in its own order, with the day written the reader's way", () => {
+    expect(graphTitleSaid(made, 30, "de")).toBe("Letzte 30 Tage · Follower");
+    expect(graphDaySaid(made, day, "de")).toBe("128 Follower am 12. Dez.");
+    expect(followerLineSaid(made, graph, "de")).toBe("128 Follower");
+    expect(graphSaidIn(made, graph.days, "de")).toBe("Follower, letzte 30 Tage: am 22. Dez. 128, am 23. Nov. 119. Höchstens 128, mindestens 118. 118 (27. Nov.). 128 (5. Dez.).");
+  });
+
+  it("while a sentence waits for its translation, its day stays English too", () => {
+    const waiting = Object.fromEntries(Object.entries(PEOPLE_WORDS).map(([name, sentence]) => [name, markedEnglish(sentence)])) as unknown as typeof PEOPLE_WORDS;
+    expect(graphDaySaid(waiting, day, "de")).toBe("Dec 12: 128 followers");
+    expect(graphSaidIn(waiting, graph.days, "de")).toBe(graphSaid(graph.days));
+    expect(graphTitleSaid(waiting, 30, "de")).toBe("Followers · last 30 days");
   });
 });

@@ -119,6 +119,19 @@ import { COUNTRY_TERMS } from "@/lib/profiles/country-terms";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
 import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
 import { EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
+import { HOME_HOST_WORDS } from "@/lib/home/home-host-words";
+import { REMINDER_WORDS } from "@/lib/home/reminder-words";
+import { REMINDER_REFUSALS } from "@/lib/people/reminder-refusals";
+import { CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS } from "@/lib/missed-calls/pause-words";
+import { HOST_CALENDAR_WORDS } from "@/lib/home/host-calendar-words";
+import { DATED_NOTE_REFUSALS, DATED_NOTES_WORDS } from "@/lib/people/dated-note-words";
+import { PEOPLE_WORDS } from "@/lib/home/people-words";
+import { NOTES_WORDS } from "@/lib/home/notes-words";
+import { NOTE_REFUSALS } from "@/lib/people/note-refusals";
+import { FEED_WORDS } from "@/lib/home/feed-words";
+import { INSIGHTS_WORDS } from "@/lib/home/insights-words";
+import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
+import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -339,6 +352,36 @@ export const AREAS = {
   "earnings-terms": EARNINGS_TERMS,
   /** What the server refuses a press of "Collect earnings" with (piece 3i). Only the server says it. */
   "earnings-refusals": EARNINGS_REFUSALS,
+  /** A host's half of Home: the links beside "Hosting", the heading of the requests that wait for her, "See all 12 requests", and the box "Follow up" with the people of "Haven't seen lately" (piece 3r). The phone apps say it too. */
+  "home-host": HOME_HOST_WORDS,
+  /** A host's reminders: the bell of "Remind me to check in", the yellow row "Check in with Sam" on her home page, and the box "Reminder" on her calendar (piece 3r). The phone apps say it too. */
+  reminders: REMINDER_WORDS,
+  /** What the server refuses a reminder with (piece 3r). Three of them are also said by the box itself before anything is sent. Only the server says it. */
+  "reminder-refusals": REMINDER_REFUSALS,
+  /** The box of a host who is not taking calls, on her home page and her Hosting page: why, what follows a next miss, "Take calls again" and what the press answers (piece 3r). Only the server says it; the apps draw the box they are sent. */
+  "calls-pause": CALLS_PAUSE_WORDS,
+  /** What "Take calls again" is refused with (piece 3r). The first of them is also the last paragraph of the box of a host only the app's people can start again. Only the server says it. */
+  "calls-pause-refusals": CALLS_PAUSE_REFUSALS,
+  /** What only a host reads on "My calendar" of the home page: the block and the box of a time people asked her for and of a time she keeps, her notes for a day, the mark of a reminder, what a finished call earned, and the line over the days with what her calls earned and are still to bring (piece 3s). "You earned $40.00" in a call's row is the area "host-receipt"'s. The phone apps say it too. */
+  "host-calendar": HOST_CALENDAR_WORDS,
+  /** A host's notes with a date: the small form the phone apps are sent beside her notepad, and what writing and removing one answer with (piece 3s). Only the server says it. */
+  "dated-notes": DATED_NOTES_WORDS,
+  /** What the server refuses with when a host writes a note with a date (piece 3s). Only the server says it. */
+  "dated-note-refusals": DATED_NOTE_REFUSALS,
+  /** A host's people: "People I have talked to" with its rows and the page about one person, "My followers" with the line of her followers on "Insights", and a customer's newest videos for his host with his own slide for it (piece 3t). What she reads about managing a membership on that list is part 4 and is not in it. The phone apps say it too. */
+  people: PEOPLE_WORDS,
+  /** A host's notes about a person and about a call: the page she writes on, with no "Save", the latest note beside a coming call, and her notes for each call of the two (piece 3t). The heading "My notes with Sam" is the area "person". The phone apps say it too. */
+  notes: NOTES_WORDS,
+  /** What the server refuses with when a host saves a note about a person or about a call (piece 3t). Only the server says it. */
+  "notes-refusals": NOTE_REFUSALS,
+  /** A host's page "Insights": the graph of her last 30 days with what she talked and earned, the people she talked with, her posts with how each did, the numbers under a post on her own page, and the lines about visits to her page (piece 3u). What names her members or tips waits for part 4. The phone apps carry it for the screen's title while nothing has arrived; the server says the rest. */
+  insights: INSIGHTS_WORDS,
+  /** The feed of posts on the home page, "New from my hosts", and what stands on every post: when it was written, the "…" at its top right (piece 3u). "Available now", "Call now", "Show more" and "Report" are other areas' sentences. The phone apps carry it for what they say by themselves. */
+  feed: FEED_WORDS,
+  /** A host's short text posts: the line she writes in, the count beside "Post", "Delete" with its box, and what her own posts say to her (piece 3u). Text posts are switched off; the sentences are ready for when they are not. The phone apps carry it for the count, which they make as she types. */
+  posts: TEXT_POST_WORDS,
+  /** Why a text post was not posted, and the line in the place of her writing line once posting is stopped for her (piece 3u). Only the server says it. */
+  "posts-refusals": POST_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

@@ -43,8 +43,9 @@ export type ListedCall = {
   /**
    * What the call earned its host, for a finished call this person hosted, once something of it
    * is charged (plans/43, decision 8). Worked out on the server and sent with hosted calls only.
+   * `line`: the row's sentence about it, whole, in her language: "You earned $38.04" (plans/171, piece 3s).
    */
-  earned?: { text: string; cents: number; soFar: boolean };
+  earned?: { text: string; cents: number; soFar: boolean; line: string };
   /** For a finished call this person hosted: part of its money is not settled yet, charged or not (for the total over the calendar). */
   moneyOpen?: boolean;
   /**
@@ -74,8 +75,9 @@ export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photo
  * What a call's row says: when, with whom, how long, its money, how it stands, what it earned, and what a host is
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
  *
- * `said`: the calendar's words as the page says them to its reader (plans/171, piece 2d). What only the call's
- * host reads here (what it earned, and everything about the customer) stays English until part 3.
+ * `said`: the calendar's words as the page says them to its reader (plans/171, piece 2d). What the call earned its
+ * host is the server's own sentence, in her language (piece 3s). What a host is told about her customer is said in
+ * her language too (`CustomerDetailsLines`).
  */
 export function CallWords({ call, timeOnly, page = false, said }: { said: HomeCalendarSaid; call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
   // The clock time follows the language of the page (plans/171, part 2, rule 7). Only the calendar draws this row, and the calendar runs in the browser.
@@ -112,13 +114,13 @@ export function CallWords({ call, timeOnly, page = false, said }: { said: HomeCa
           </>
         )}
       </p>
-      {/* plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone. */}
+      {/* What a call earned is said to its host alone: the server's own sentence, whole (plans/171, piece 3s). */}
       {call.earned && (
         <p className="font-semibold text-[#44403c]" data-earned>
-          You earned {call.earned.text}
-          {call.earned.soFar && " so far"}
+          {call.earned.line}
         </p>
       )}
+      {/* What a host is told about her customer, in her language: the words of "Requests for calls" and of her notes (see `CustomerDetailsLines`). */}
       {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short page={page} noteOpen={page} />}
       {/* "Sam's newest videos" (plans/166): only in the box of one call, which she opened herself, and only for the host of the call. */}
       {call.about && page && <CustomerVideos key={call.id} call={call.id} name={call.name} />}

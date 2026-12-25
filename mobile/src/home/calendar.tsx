@@ -2,11 +2,13 @@ import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderDone } from "../../../src/lib/app-door/types";
-import { CHECK_IN_WORDS, reminderMark } from "../../../src/lib/home/check-in";
-import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn, totalWords } from "../../../src/lib/home/calendar";
+import { reminderMark } from "../../../src/lib/home/check-in";
+import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn } from "../../../src/lib/home/calendar";
 import { callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "../../../src/lib/home/home-calendar-words";
+import { type DatedHostSentence, askBlockSaid, askSaid, askTitleSaid, earnedBlockParts, earnedCallSaid, earnedSaidName, insideHostSaid, keptLineSaid, keptSaid, reminderSaid, reminderSaidName, weekLine } from "../../../src/lib/home/host-calendar-words";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
+import type { SentencePart } from "../../../src/lib/home/sentence-parts";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
@@ -59,6 +61,13 @@ const linesOf = (room: number) => {
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(dateLocaleNow(), { weekday: "short", timeZone: "UTC" });
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit" });
+/**
+ * A day's long name and a clock time written a given way, "Friday, November 20" and "2:00 PM": for one that stands
+ * INSIDE a host's sentence, which is written in that sentence's language (the American way while the sentence still
+ * waits in English in another language; plans/171, piece 3s). Undefined is the phone's own way, as everywhere.
+ */
+const longDayIn = (day: string, written: string | undefined) => new Date(`${day}T12:00:00Z`).toLocaleDateString(written, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const clockIn = (iso: string, written: string | undefined) => new Date(iso).toLocaleTimeString(written, { hour: "numeric", minute: "2-digit" });
 /** The same for a block's words, with a plain space before "PM": an iPhone writes a space there at which a line cannot end, and a narrow block then broke the time as "2:00 P / M". */
 const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
 
@@ -110,9 +119,9 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * read again (`onChanged`).
  *
  * Its own sentences are said in the language in effect (plans/171, piece 2d: the area "home-calendar", with four
- * of the area "home" and the Search place's name). What only a host reads here stays English until part 3, each
- * with a note at its place: the times people asked her for, the times she keeps, her notes and reminders, what a
- * call earned, and the line of the days' money.
+ * of the area "home" and the Search place's name). What only a host reads here is said in it too (part 3: the
+ * areas "host-calendar" and "reminders", and the words of "Requests for calls"): the times people asked her for,
+ * the times she keeps, her notes and reminders, what a call earned, and the line of the days' money.
  */
 export function Calendar({
   calls,
@@ -172,6 +181,13 @@ export function Calendar({
   const language = useLanguage();
   const words = useWords("home-calendar");
   const home = useWords("home");
+  // What only a host reads here (plans/171, part 3, piece 3s): the times people asked her for, the times she keeps,
+  // her notes, a reminder's mark, what a call earned, the line of the week's money. "Remove" is the saved cards' word.
+  const host = useWords("host-calendar");
+  const remove = useWords("cards").remove;
+  // The heading of a reminder's box and "New reminder" are her reminders' own words (the area "reminders").
+  const remindWords = useWords("reminders");
+  const writtenIn = (name: DatedHostSentence) => (insideHostSaid(host, name, language) === language ? locale : "en-US");
   // The button of days that hold nothing is the Search place's own name, as on the website.
   const findHostWords = useWords("search").title;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -183,7 +199,8 @@ export function Calendar({
   const { days, today, hours: usualHours, pieces, notesInView, remindersInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, reminders, kept, day, serverNow, zone });
   const shown = day ?? today;
   // The line over the calendar, in the website's own words (plans/95): never an amount that is nothing.
-  const line = totalWords(total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents);
+  // One whole sentence for each thing it can say; when not every call around these days could be loaded, it says that the sums are of the ones that were.
+  const line = weekLine(host, total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents, cut, language);
   // Days that hold nothing get the short grid (plans/76-empty-week-grid.md): daytime hours only, in lower rows.
   const hours = empty ? EMPTY_GRID.hours : usualHours;
   const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
@@ -238,12 +255,12 @@ export function Calendar({
     if (removed !== null) setChosen(null);
     onChanged();
   }
-  /** A note, folded: only whom it is about. A tap shows its text. plans/171, part 3: a host's screen, moved later. */
+  /** A note, folded: only whom it is about. A tap shows its text. */
   const noteButton = (note: AppDayNote, inGrid: boolean) => (
     <Pressable
       key={note.id}
       accessibilityRole="button"
-      accessibilityLabel={`My note about ${note.name} for ${dayName(note.day, true)}`}
+      accessibilityLabel={say(host.noteSaid, { name: note.name, day: longDayIn(note.day, writtenIn("noteSaid")) }, language)}
       accessibilityState={{ expanded: chosen === note.id }}
       onPress={() => {
         setNoteSaid(null);
@@ -254,14 +271,14 @@ export function Calendar({
     >
       {inGrid ? (
         <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: NOTE.ink }]}>
-          Note: {firstNameOf(note.name)}
+          {say(host.noteBlock, { name: firstNameOf(note.name) }, language)}
         </Text>
       ) : (
-        <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }, chosen === note.id ? styles.bold : null]}>Note: {firstNameOf(note.name)}</Text>
+        <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }, chosen === note.id ? styles.bold : null]}>{say(host.noteBlock, { name: firstNameOf(note.name) }, language)}</Text>
       )}
     </Pressable>
   );
-  const noteShown = (note: AppDayNote) => <NoteShown note={note} busy={removing} onRemove={() => void removeNote(note)} />;
+  const noteShown = (note: AppDayNote) => <NoteShown note={note} head={say(host.noteHead, { name: note.name, day: longDayIn(note.day, writtenIn("noteHead")) }, language)} remove={remove} busy={removing} onRemove={() => void removeNote(note)} />;
   /** She removes one of her reminders, whole. Whatever came of it, the box closes and the screen is read again: it shows what there is. */
   async function removeReminder(reminder: AppReminder) {
     if (removing) return;
@@ -275,14 +292,14 @@ export function Calendar({
     else setNoteSaid(answer.message);
     onChanged();
   }
-  /** A reminder, folded: the bell and whom it is about, never her words. A touch opens its box. plans/171, part 3: a host's screen, moved later. */
+  /** A reminder, folded: the bell and whom it is about, never her words. A touch opens its box. */
   const reminderButton = (reminder: AppReminder, inGrid: boolean) => {
     const mark = reminderMark(reminder.people.map((person) => ({ id: person.key, name: person.name })));
     return (
       <Pressable
         key={reminder.id}
         accessibilityRole="button"
-        accessibilityLabel={`${CHECK_IN_WORDS.reminder}${mark ? `: ${mark}` : ""}, ${dayName(reminder.day, true)}`}
+        accessibilityLabel={reminderSaid(host, mark, longDayIn(reminder.day, writtenIn(reminderSaidName(mark))), language)}
         onPress={() => {
           setNoteSaid(null);
           setChosen(`reminder:${reminder.id}`);
@@ -298,7 +315,7 @@ export function Calendar({
             </Text>
           ) : null
         ) : (
-          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{mark || CHECK_IN_WORDS.reminder}</Text>
+          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{mark || remindWords.reminder}</Text>
         )}
       </Pressable>
     );
@@ -307,18 +324,19 @@ export function Calendar({
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   // The day a block starts on and its clock time, as a screen reader is told them: "Friday, November 20" and "2:00 PM".
   const startOf = (iso: string) => ({ day: dayName(dayOf(new Date(iso), zone), true), time: clock(iso) });
+  // The same inside one of a host's sentences, written as that sentence is.
+  const startIn = (iso: string, written: string | undefined) => ({ day: longDayIn(dayOf(new Date(iso), zone), written), time: clockIn(iso, written) });
   const said = (call: AppCall) => {
+    // What a call earned is said to its host alone: a finished call she hosted (the server sends it for no other).
+    if (call.earned && call.hosting && call.finished) return earnedCallSaid(host, home, call.earned, { ...startIn(call.startsAt, writtenIn(earnedSaidName(call.earned))), length: typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : { minutes: call.minutes }, name: call.name }, language);
     const { day: startDay, time } = startOf(call.startsAt);
-    // plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone, so the whole of
-    // such a call's label stays English, as it was.
-    if (call.earned) return [`${startDay}, ${time}`, lengthOf(call), call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), `earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`].join(", ");
     return callBlockSaid(words, call, { day: startDay, time, length: lengthOf(call, home, language), name: call.name }, language);
   };
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
-  // plans/171, part 3: a host's screen, moved later. (Her reminders, the times people asked her for and the times she keeps.)
+  // What a reminder's box holds (its form, her words, the names, "Remove") is said by the box itself, from the same words.
   const inBox: { title: string; body: ReactNode } | null = newFor
     ? {
-        title: CHECK_IN_WORDS.reminder,
+        title: remindWords.reminder,
         body: (
           <ReminderForm
             key={newFor}
@@ -334,7 +352,7 @@ export function Calendar({
       }
     : chosenReminder
       ? {
-          title: CHECK_IN_WORDS.reminder,
+          title: remindWords.reminder,
           body: (
             <>
               {/* What the server said when "Remove" did not work: here, in the open box, not under it. */}
@@ -345,7 +363,7 @@ export function Calendar({
         }
       : chosenAsk
     ? {
-        title: `${requestsWords(chosenAsk.count)} waiting for my answer`,
+        title: askTitleSaid(host, chosenAsk.count, language),
         body: (
           <RequestsAt
             key={chosenAsk.startsAt}
@@ -393,18 +411,16 @@ export function Calendar({
           }
         : chosenKept
           ? {
-              title: "A time I am keeping",
+              title: host.keptTitle,
               body: (
                 <>
                   <View style={styles.ownWords}>
                     <Text style={[styles.ownTitle, { color: colors.text }]}>
                       {localTime(chosenKept.startsAt)} · {chosenKept.name}
                     </Text>
-                    <Text style={[styles.small, { color: colors.soft }]}>
-                      {Math.round((Date.parse(chosenKept.endsAt) - Date.parse(chosenKept.startsAt)) / 60_000)} minutes, kept for {chosenKept.name}: nobody else can book this time. You can remove it under “Available hours”.
-                    </Text>
+                    <Text style={[styles.small, { color: colors.soft }]}>{keptLineSaid(host, Math.round((Date.parse(chosenKept.endsAt) - Date.parse(chosenKept.startsAt)) / 60_000), chosenKept.name, language)}</Text>
                   </View>
-                  <Button label="Open Available hours" onPress={leave(() => router.push("/hosting/calendar"))} />
+                  <Button label={host.openHours} onPress={leave(() => router.push("/hosting/calendar"))} />
                 </>
               ),
             }
@@ -429,11 +445,11 @@ export function Calendar({
           <Pressable accessibilityRole="button" accessibilityLabel={words.threeAfter} style={round} onPress={() => onDay(dayToMoveTo(shown, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
-          {/* A new reminder of her own (plans/159): for a host only. plans/171, part 3: a host's screen, moved later. */}
+          {/* A new reminder of her own (plans/159): for a host only. */}
           {remind ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={CHECK_IN_WORDS.add}
+              accessibilityLabel={remindWords.add}
               style={round}
               onPress={() => {
                 setNoteSaid(null);
@@ -446,32 +462,12 @@ export function Calendar({
         </View>
       </View>
       {moving ? <Text style={[styles.small, { color: colors.accentDeep }]}>{words.loadingDays}</Text> : null}
-      {/* plans/171, part 3: a host's screen, moved later. The line of what the calls she hosts earned and are still to bring is read by a host alone. */}
+      {/* The line of what the calls she hosts earned and are still to bring is read by a host alone. An amount that is nothing is never said: there is no sentence with "$0.00 earned". */}
       {line ? (
         <Text style={[styles.small, { color: colors.soft }]}>
-          {line.days ? (
-            <>
-              {line.days.lead}: {line.days.calls}
-              {line.days.earned ? (
-                <>
-                  , <Text style={styles.bold}>{line.days.earned}</Text> earned
-                </>
-              ) : null}
-              {line.days.scheduled ? (
-                <>
-                  , <Text style={styles.bold}>{line.days.scheduled}</Text> scheduled
-                </>
-              ) : null}
-              {/* When not every call around these days could be loaded, the sums are of the ones that were. */}
-              {cut ? " from the calls shown" : ""}
-            </>
-          ) : null}
+          {line.days ? <Stressed parts={line.days} /> : null}
           {line.days && line.allTime ? " · " : ""}
-          {line.allTime ? (
-            <>
-              All time: <Text style={styles.bold}>{line.allTime}</Text> earned
-            </>
-          ) : null}
+          {line.allTime ? <Stressed parts={line.allTime} /> : null}
         </Text>
       ) : null}
       <View style={styles.tabs}>
@@ -543,14 +539,13 @@ export function Calendar({
                     const bordered = linesOf(place.height - 2);
                     if (piece.ask) {
                       const time = piece.ask;
-                      const count = requestsWords(time.count);
+                      const count = askBlockSaid(host, time.count, language);
                       return (
                         // A time people asked for: how many, never who. A tap opens the people who asked, with Accept and Decline.
-                        // plans/171, part 3: a host's screen, moved later.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${count} waiting for my answer`}
+                          accessibilityLabel={askSaid(host, { ...startIn(time.startsAt, writtenIn("askSaid")), count: time.count }, language)}
                           onPress={() => setChosen(`ask:${time.startsAt}`)}
                           hitSlop={6}
                           style={[styles.block, place, sides, { backgroundColor: ASK.fill }]}
@@ -565,17 +560,16 @@ export function Calendar({
                       const time = piece.kept;
                       return (
                         // A time she is keeping for one person: a dotted block. Its box leads to her calendar screen, where she can remove it.
-                        // plans/171, part 3: a host's screen, moved later.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time I am keeping for ${time.name}`}
+                          accessibilityLabel={keptSaid(host, { ...startIn(time.startsAt, writtenIn("keptSaid")), name: time.name }, language)}
                           onPress={() => setChosen(`kept:${time.id}`)}
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, sides, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
                         >
                           <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:KEPT.ink }]}>
-                            Kept: {firstNameOf(time.name)}
+                            {say(host.keptBlock, { name: firstNameOf(time.name) }, language)}
                           </Text>
                         </Pressable>
                       );
@@ -610,12 +604,9 @@ export function Calendar({
                         style={[styles.block, place, sides, { backgroundColor: look.fill }]}
                       >
                         <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: whole.lineHeight, color: look.ink }]}>
-                          {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. plans/171, part 3: a host's screen, moved later. */}
+                          {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
                           {call.earned ? (
-                            <>
-                              <Text style={styles.bold}>{call.earned.text}</Text>
-                              {call.earned.soFar ? " so far" : ""} {firstNameOf(call.name)}
-                            </>
+                            <Stressed parts={earnedBlockParts(host, call.earned, firstNameOf(call.name), language)} />
                           ) : (
                             // When it began, without "AM" or "PM", as on the website: the hours at the side say which. On the part of a
                             // call that began the day before, the day and the whole time: "Wed 10:15 PM Ben".
@@ -646,10 +637,10 @@ export function Calendar({
                 {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words={words.keyHost} /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words={words.keyBooked} /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words={words.finished} /> : null}
-                {/* plans/171, part 3: a host's screen, moved later. (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
-                {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for my answer" /> : null}
+                {/* (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
+                {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words={host.keyAsk} /> : null}
                 {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words={words.keyOwn} /> : null}
-                {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
+                {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words={host.keyKept} /> : null}
               </View>
           )}
         </>
@@ -694,8 +685,22 @@ export function Calendar({
   );
 }
 
-/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. plans/171, part 3: a host's screen, moved later. */
-const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
+/** A sentence drawn in its parts: the stressed words in bold, wherever in the sentence a language puts them. (None of the calendar's sentences holds a moment.) */
+function Stressed({ parts }: { parts: SentencePart[] }) {
+  return (
+    <>
+      {parts.map((part, at) =>
+        typeof part === "string" ? (
+          part
+        ) : "bold" in part ? (
+          <Text key={at} style={styles.bold}>
+            {part.bold}
+          </Text>
+        ) : null,
+      )}
+    </>
+  );
+}
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands. What can be done with it is in "My requests", over the calendar (plans/141). */
 function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
@@ -717,16 +722,14 @@ function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAs
   );
 }
 
-/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. plans/171, part 3: a host's screen, moved later. */
-function NoteShown({ note, busy, onRemove }: { note: AppDayNote; busy: boolean; onRemove: () => void }) {
+/** A dated note, opened: whom it is about and its day (`head`: "Note about Sam Lee · Friday, November 20"), its text, and "Remove". Only its own host is ever sent one. */
+function NoteShown({ note, head, remove, busy, onRemove }: { note: AppDayNote; head: string; remove: string; busy: boolean; onRemove: () => void }) {
   const colors = useColors();
   return (
     <View style={styles.noteShown}>
-      <Text style={[styles.ownTitle, { color: colors.text }]}>
-        Note about {note.name} · {dayName(note.day, true)}
-      </Text>
+      <Text style={[styles.ownTitle, { color: colors.text }]}>{head}</Text>
       <Text style={[styles.small, { color: colors.text }]}>{note.text}</Text>
-      <Button label="Remove" kind="plain" busy={busy} onPress={onRemove} />
+      <Button label={remove} kind="plain" busy={busy} onPress={onRemove} />
     </View>
   );
 }
