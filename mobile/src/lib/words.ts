@@ -20,6 +20,7 @@ import { BUNDLED } from "./bundled-words";
 import { HOST_CARD_WORDS } from "../../../src/lib/home/host-card-words";
 import { SEARCH_WORDS } from "../../../src/lib/home/search-words";
 import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
+import { HOME_WORDS } from "../../../src/lib/home/home-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -39,6 +40,8 @@ export const APP_AREAS = {
   search: SEARCH_WORDS,
   /** "Suggested hosts" on the home screen (piece 2b): the same. */
   suggested: SUGGESTED_WORDS,
+  /** The home screen without its calendar: the greeting, the next call, the lists, "Hosts I follow" (piece 2c): the same. */
+  home: HOME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

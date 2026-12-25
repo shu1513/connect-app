@@ -1875,7 +1875,7 @@ async function main() {
     check("someone who is not a member cannot send such a request", /changed while you were looking/.test(notMember ?? ""), notMember);
 
     const boxFor = (start: Date) => BP.gatherBookPage(m.member, { userId: host.id }, { start: start.toISOString(), length: undefined, part: "1" }, new Date());
-    const homeLine = async () => (await HG.gatherHome({ id: m.member.id, name: "Member", paused: false }, undefined, { diary: false })).memberTime.find((line) => line.handle === handle);
+    const homeLine = async () => (await HG.gatherHome({ id: m.member.id, name: "Member", paused: false }, undefined, { diary: false, language: "en" })).memberTime.find((line) => line.handle === handle);
     const onPage = await pageOf(m.member);
     check(
       "her page offers him the call in two parts, at her general times that end inside his month",

@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { usePageLanguage } from "@/components/page-language";
 import { warm } from "@/components/warm-ui";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { formatDuration } from "@/lib/format";
-import { ENGLISH } from "@/lib/home/languages";
+import { canEnterParts, type HomeWords } from "@/lib/home/home-words";
 import { agoWords, countdownWords } from "@/lib/home/rules";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { say } from "@/lib/home/say";
+import type { SMALL_WORDS } from "@/lib/home/small-words";
 
 /**
  * The countdown on the home page's "My next call" (plans/36): how long until the room of this
@@ -26,8 +28,10 @@ import { SMALL_WORDS } from "@/lib/home/small-words";
  * A call whose price is not held on the customer's card yet has no countdown and no open room here: nobody can
  * enter it, so the card says who is waiting for what (`notHeld`).
  *
- * plans/171, part 2: this screen is moved by a later piece. Until then the shared words for "in 3 days" and
- * "5 minutes ago" are said in English here (`SMALL_WORDS`, `ENGLISH`), like the card's own sentences around them.
+ * Every sentence is said in the reader's language (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
+ * 2c): the page hands over the card's own sentences (`said`, of the area "home") and the small words for "in 3
+ * days" and "5 minutes ago" (`small`). The countdown is one sentence, "You can enter <b>in 3 days</b>", so a
+ * language can put the large letters where they belong.
  *
  * Where it stands in the card (the founder, 7 December 2026: the card was too tall): on a wide screen it is the
  * card's right-hand column, beside the person; on a narrow one it is under the person, the words and the button
@@ -49,8 +53,14 @@ export function Countdown(props: {
    * the countdown and of "The room is open" (`notHeldWords`). Null when nothing is missing.
    */
   notHeld: { title: string; small: string; button: string | null } | null;
+  /** The card's own sentences, as said to the reader. */
+  said: Pick<HomeWords, "checking" | "roomOpen" | "startsIn" | "startWas" | "startsNow" | "enterRoom" | "canEnter" | "inClock" | "opensBefore" | "openCall">;
+  /** The small words, as said to the reader. */
+  small: typeof SMALL_WORDS;
 }) {
   const router = useRouter();
+  const language = usePageLanguage();
+  const { said, small } = props;
   const drawnAt = Date.parse(props.serverNow);
   // The server's time as far as this page knows it. Until the page runs in the browser, the time it was drawn.
   const [now, setNow] = useState(drawnAt);
@@ -83,7 +93,7 @@ export function Countdown(props: {
   if (due === "ended") {
     return (
       <p className={`${side} text-[#57534e]`} data-countdown="checking" role="status">
-        Checking…
+        {said.checking}
       </p>
     );
   }
@@ -98,7 +108,7 @@ export function Countdown(props: {
         </div>
         <p>
           <Link href={href} className={props.notHeld.button ? warm.button : warm.secondary} data-enter="not-held">
-            {props.notHeld.button ?? "Open the call"}
+            {props.notHeld.button ?? said.openCall}
           </Link>
         </p>
       </div>
@@ -109,38 +119,47 @@ export function Countdown(props: {
     return (
       <div className={side} data-countdown="open">
         <div className="min-w-0">
-          <p className="text-lg font-bold">The room is open</p>
-          <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(SMALL_WORDS, -untilStart, ENGLISH)}.` : "The call starts now."}</p>
+          <p className="text-lg font-bold">{said.roomOpen}</p>
+          <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? say(said.startsIn, { clock: formatDuration(untilStart) }, language) : drawnAt >= startsAt ? say(said.startWas, { ago: agoWords(small, -untilStart, language) }, language) : said.startsNow}</p>
         </div>
         <p>
           <Link href={href} className={warm.button} data-enter="open">
-            Enter the room
+            {said.enterRoom}
           </Link>
         </p>
       </div>
     );
   }
-  const words = countdownWords(SMALL_WORDS, (opensAt - now) / 1000, ENGLISH);
+  const words = countdownWords(small, (opensAt - now) / 1000, language);
   return (
     <div className={side} data-countdown={words ? "waiting" : "checking"}>
       <div className="min-w-0">
         {words ? (
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-sm text-[#57534e]">You can enter</span>{" "}
-            <span className={`font-extrabold tabular-nums ${words.everySecond ? "text-3xl" : "text-xl"}`} role="timer" aria-live="off">
-              {words.everySecond ? `in ${words.text}` : words.text}
-            </span>
+            {/* One sentence in parts: its plain words small, its stressed words (the time left) large. */}
+            {canEnterParts(said, words, language).map((part, at) => (
+              <Fragment key={at}>
+                {at > 0 && " "}
+                {typeof part === "string" ? (
+                  <span className="text-sm text-[#57534e]">{part.trim()}</span>
+                ) : "bold" in part ? (
+                  <span className={`font-extrabold tabular-nums ${words.everySecond ? "text-3xl" : "text-xl"}`} role="timer" aria-live="off">
+                    {part.bold}
+                  </span>
+                ) : null}
+              </Fragment>
+            ))}
           </p>
         ) : (
           <p className="text-[#57534e]" role="status">
-            Checking…
+            {said.checking}
           </p>
         )}
-        <p className="text-sm text-[#78716c]">The room opens {OPEN_EARLY_SECONDS / 60} minutes before the start.</p>
+        <p className="text-sm text-[#78716c]">{say(said.opensBefore, { minutes: OPEN_EARLY_SECONDS / 60 }, language)}</p>
       </div>
       <p>
         <Link href={href} className={warm.secondary} data-enter="not-open">
-          Open the call
+          {said.openCall}
         </Link>
       </p>
     </div>

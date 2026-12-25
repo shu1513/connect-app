@@ -9,7 +9,8 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { todayIn } from "@/lib/booking/slots";
 import { weekdaySaid } from "@/lib/home/day-names";
-import type { Language } from "@/lib/home/languages";
+import { HOME_WORDS, openTimesSaid, type HomeWords } from "@/lib/home/home-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 
 export type WeekDay = { day: string; letter: string; name: string; open: boolean };
 
@@ -27,12 +28,19 @@ export function weekOf(starts: Date[], timeZone: string, now: Date, language: La
   return days.some((day) => day.open) ? days : null;
 }
 
-/** What a screen reader says for the bars: "Open times: Thu, Sat". */
-export function weekLabel(week: WeekDay[]): string {
-  return `Open times: ${week.filter((day) => day.open).map((day) => day.name).join(", ")}`;
+/** The two sentences of the area "home" that name a week's open days. */
+type WeekWords = Pick<HomeWords, "openTimes" | "list">;
+
+/**
+ * What a screen reader says for the bars: "Open times: Thu, Sat". `words`: the area "home" as said to the reader
+ * (plans/171, part 2, piece 2c). Without them it is said in English: the Following page and its door answer
+ * (piece 2f) do not hand a language over yet.
+ */
+export function weekLabel(week: WeekDay[], words: WeekWords = HOME_WORDS, language: Language = ENGLISH): string {
+  return openTimesSaid(words, week.filter((day) => day.open).map((day) => day.name), language);
 }
 
 /** The bars as the phone apps are sent them: the label and, for each day, its letter and whether it is open. Null with no week. */
-export function weekFor(week: WeekDay[] | undefined): { label: string; days: Array<{ letter: string; open: boolean }> } | null {
-  return week ? { label: weekLabel(week), days: week.map((day) => ({ letter: day.letter, open: day.open })) } : null;
+export function weekFor(week: WeekDay[] | undefined, words: WeekWords = HOME_WORDS, language: Language = ENGLISH): { label: string; days: Array<{ letter: string; open: boolean }> } | null {
+  return week ? { label: weekLabel(week, words, language), days: week.map((day) => ({ letter: day.letter, open: day.open })) } : null;
 }

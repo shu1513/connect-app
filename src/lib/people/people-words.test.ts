@@ -94,8 +94,9 @@ describe("the two lists of people, as the website and the app both say them", ()
     const following = readFileSync("src/app/following/page.tsx", "utf8");
     for (const key of ["title", "none", "findHost", "notTaking", "nextCall", "goToCall", "emailsAbout(", "whenAvailable", "onlyBetween", "and", "anyTime", "save", "unfollow", "accountOff", "accountOffAfter", "switchOn", "toContacts"]) expect(following, key).toContain(`FOLLOWING_WORDS.${key}`);
     expect(following).toContain("HOUR_NAMES");
-    // "Available now" at the right of a row is one piece for this page and the home page.
-    expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain("FOLLOWING_WORDS.available");
+    // "Available now" at the right of a row is one piece for this page and the home page: since plans/171, piece
+    // 2c, it says what every card of a host says, in the reader's language.
+    expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain('words(language, "host-card").availableNow');
     const followingActions = readFileSync("src/app/following/actions.ts", "utf8");
     for (const key of ["choicesSaved", "hoursWrong", "wentWrong"]) expect(followingActions, key).toContain(`FOLLOWING_WORDS.${key}`);
     expect(readFileSync("src/app/host/membership.tsx", "utf8")).toContain("CONTACTS_WORDS.seeInvitations");
