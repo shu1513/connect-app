@@ -588,6 +588,8 @@ host: the Hosting page's photo, "Getting paid", fee and earnings parts on the we
 payouts and photo screens on the iPhone and on Android. "Collect earnings" was not pressed (it would
 ask Stripe).
 
-**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
-above covers every file).
+**CodeRabbit** (pull request 662, 94 files) had one point, taken: the account check script, as I had
+brought it up to date, expected the "Language" part of the account answer always, but the door sends it
+only while a language is open, so the script would have failed with every language closed (the founder's
+setting). Its list follows the switch now, and it passes both ways.
 
