@@ -9,7 +9,7 @@ import { isBooking } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { clockWords, localSpan, localTime } from "@/lib/home-rules";
 import { secondsLeft } from "@/lib/now-rules";
-import { choicesOf, ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
+import { choicesBesides, choicesOf, ownRequestsOf, type SetAsideRow, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { RowPress } from "./row-press";
@@ -74,7 +74,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
  * `onChanged`: the home screen reads the server again. `refused`: the home screen's own handler for an answer that
  * says "this person may not be here" (use-home.ts).
  */
-export function YourRequests({ requests, keptApart = false, onChanged, refused }: { requests: AppHome["ownRequests"]; /** The times hosts set aside for the person have rows of their own on the screen (set-aside.tsx): none of them is drawn here. */ keptApart?: boolean; onChanged: () => Promise<unknown> | void; refused: (answer: Answer<unknown>) => boolean }) {
+export function YourRequests({ requests, apart = null, onChanged, refused }: { requests: AppHome["ownRequests"]; /** The times hosts set aside for the person that have rows of their own on the screen (set-aside.tsx): those are not drawn here too. */ apart?: SetAsideRow[] | null; onChanged: () => Promise<unknown> | void; refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
   const box = ownRequestsOf(requests);
   const watch = useWatch();
@@ -149,8 +149,8 @@ export function YourRequests({ requests, keptApart = false, onChanged, refused }
     ]);
   }
 
-  // A time a host set aside has a row of its own near the top when the server sends those rows: then it is not here too.
-  const choices = choicesOf(box?.choices).filter((choice) => !(keptApart && choice.kind === "kept"));
+  // A time a host set aside that has a row of its own near the top is not here too.
+  const choices = choicesBesides(choicesOf(box?.choices), apart);
   const shown = box !== null && (box.rows.length > 0 || box.ended.length > 0 || choices.length > 0);
   if (!shown && !said) return null;
   return (

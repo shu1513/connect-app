@@ -949,7 +949,7 @@ async function main() {
         await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id, fromHost.id]));
         await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptOpen.id));
         const gone = (await home(both.jar)).body;
-        check("once nothing waits for her choice, no row is sent, no call has such a line, and only the five soonest calls are rows", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && gone.upcoming?.calls.length === 5 && gone.upcoming.calls.every((c) => c.move === null), JSON.stringify(gone?.upcoming?.calls.map((c) => c.move)));
+        check("once nothing waits for her choice, no row is sent, no call has such a line, and only the five soonest calls are rows", gone?.ownRequests?.choices?.length === 0 && gone.setAside?.length === 0 && gone.toAnswer.choices?.length === 0 && gone.upcoming?.calls.length === 5 && gone.upcoming.calls.every((c) => c.move === null), JSON.stringify(gone?.upcoming?.calls.map((c) => c.move)));
         const madeHere = [hosted.id, bookedByHer.id, ...sooner.map((one) => one.id)];
         await db.delete(schema.bookings).where(inArray(schema.bookings.callId, madeHere));
         await db.delete(schema.calls).where(inArray(schema.calls.id, madeHere));

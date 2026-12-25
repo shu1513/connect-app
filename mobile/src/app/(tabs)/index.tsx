@@ -195,7 +195,7 @@ export default function HomePlace() {
       {home.hosting?.waiting ? <WaitingRow words={home.hosting.waiting} lead={home.hosting.waitingLead} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
-      <YourRequests requests={home.ownRequests} keptApart={setAside !== null} onChanged={reload} refused={refused} />
+      <YourRequests requests={home.ownRequests} apart={setAside} onChanged={reload} refused={refused} />
       {home.calendar.shown ? (
         <Card>
           <Heading>My calendar</Heading>

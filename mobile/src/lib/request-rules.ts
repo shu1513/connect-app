@@ -99,6 +99,17 @@ export function setAsideOf(value: unknown): SetAsideRow[] | null {
   return value.filter((one): one is SetAsideRow => isThing(one) && isText(one.id) && isText(one.handle) && isText(one.name) && typeof one.before === "string" && isMoment(one.at) && typeof one.after === "string");
 }
 
+/**
+ * The rows of what waits for the person's choice that stay among their requests: every one but a kept time that has
+ * a row of its own near the top (`apart`, the rows `setAsideOf` let through). A kept time that is not among those
+ * stays here, so no answer of the server's, however it is put together, leaves a time that can be booked without a row.
+ */
+export function choicesBesides(choices: AppWaitingChoice[], apart: SetAsideRow[] | null): AppWaitingChoice[] {
+  if (!apart?.length) return choices;
+  const drawn = new Set(apart.map((row) => row.id));
+  return choices.filter((choice) => !(choice.kind === "kept" && drawn.has(choice.id)));
+}
+
 export function choicesOf(value: unknown): AppWaitingChoice[] {
   if (!Array.isArray(value)) return [];
   return value.filter(

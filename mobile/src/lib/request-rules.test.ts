@@ -1,5 +1,5 @@
 import type { AppBooking } from "../../../src/lib/app-door/types";
-import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, setAsideOf, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+import { choicesBesides, choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, setAsideOf, upcomingOf, waitsGone, waitsOf } from "./request-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
@@ -137,6 +137,20 @@ describe("what the server sends for the two boxes of the home screen", () => {
     expect(setAsideOf(undefined)).toBeNull();
     // A row that is not whole is left out: no host's page to book on, no moment, no name.
     expect(setAsideOf([{ ...row, handle: "" }, { ...row, at: "soon" }, { ...row, name: 5 }, null, row])).toEqual([row]);
+  });
+
+  it("leaves among the requests every kept time that has no row of its own near the top", () => {
+    const proposal = { id: ID, kind: "proposal" as const, name: "Maya Lopez", before: "Proposed another time", at: null, after: "", button: "Choose a time", handle: null };
+    const kept = { id: CALL, kind: "kept" as const, name: "Noor Haddad", before: "Keeping ", at: "2026-12-27T16:00:00.000Z", after: " for you", button: "Book it", handle: "noor" };
+    const apart = { id: CALL, handle: "noor", name: "Noor Haddad", before: " set aside ", at: "2026-12-27T16:00:00.000Z", after: " just for you" };
+    // Drawn near the top: not among the requests too. A proposal always stays.
+    expect(choicesBesides([proposal, kept], [apart])).toEqual([proposal]);
+    // A server from before, a list with nobody on it, or one whose row for this time was not whole: the time keeps its old row.
+    expect(choicesBesides([proposal, kept], null)).toEqual([proposal, kept]);
+    expect(choicesBesides([proposal, kept], [])).toEqual([proposal, kept]);
+    expect(choicesBesides([proposal, kept], setAsideOf([{ ...apart, after: undefined }]))).toEqual([proposal, kept]);
+    // A proposal with the same id as a row near the top is no kept time: it stays.
+    expect(choicesBesides([{ ...proposal, id: CALL }], [apart])).toEqual([{ ...proposal, id: CALL }]);
   });
 
   it("names the waits for a call right now that have left the list", () => {

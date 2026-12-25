@@ -601,8 +601,8 @@ export type AppHome = {
    * "Jordan Lee set aside Dec 29, 4:00 PM just for you" (the founder, 24 December 2026): each time a host keeps for
    * this person, as a row of its own near the top, the way to that time's booking screen (`handle` and `id`). The
    * sentence is `name`, `before`, the moment `at` in the phone's own time, `after`. The same times are still among
-   * `ownRequests.choices` (kind "kept"), for an app built before that day; an app that is sent this list draws them
-   * here only. A server from before sends none.
+   * `ownRequests.choices` (kind "kept"), for an app built before that day; an app of today draws each time it finds
+   * here only here. A server from before sends none.
    */
   setAside?: Array<{ id: string; handle: string; name: string; before: string; at: string; after: string }>;
   /**

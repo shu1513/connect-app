@@ -24816,6 +24816,11 @@ the host set aside just for the customer and not the rest of the host's opening 
 **Whose choices.** The founder's: the row's place, that it must say the time was made just for him, and that it opens
 only that one time. Mine: the words "set aside … just for you", the white row with a calendar, her name in bold.
 
-**Checked.** Unit tests (website and app), types, lint. On a private database: `home-check`, `app-home-check`,
-`kept-time-check`. Looked at on the website at computer and phone width and in the iPhone app on the simulator: the
+**Astra's read, and what was done.** No serious fault. Taken: the app leaves out of "My requests" only the kept
+times it really draws near the top (`choicesBesides`), so an answer whose two lists do not agree can never leave a
+bookable time without a row; `home-check` now also says the row is there once and above every list; `app-home-check`
+now also says a removed time is no longer sent as such a row.
+
+**Checked.** Unit tests (website and app), types, lint. On a private database, again after Astra's points:
+`home-check`, `app-home-check`, `kept-time-check`. Looked at on the website at computer and phone width and in the iPhone app on the simulator: the
 row, the page it opens, and "My requests" without it. Not checked: an Android phone.
