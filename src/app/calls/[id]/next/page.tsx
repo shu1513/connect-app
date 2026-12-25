@@ -6,17 +6,21 @@ import { RequestBox } from "@/components/request-box";
 import { SitePage } from "@/components/site-page";
 import { SlotPicker } from "@/components/slot-picker";
 import { warm } from "@/components/warm-ui";
+import { nextSentSaid, nextTitleSaid } from "@/lib/call-page/after-call";
+import { afterCallSaid } from "@/lib/call-page/ended-said";
 import { gatherNextCall } from "@/lib/call-page/next-call";
 import { gatherResults } from "@/lib/call-page/results";
-import { RESULTS_WORDS } from "@/lib/call-page/results-words";
-import { ENGLISH } from "@/lib/home/languages";
-import { OPEN_TIMES_ENGLISH } from "@/lib/home/open-times-words";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
-import { ASK_WORDS, RESERVE, lengthPrice } from "@/lib/profiles/host-page-words";
+import { RESERVE, lengthPrice } from "@/lib/profiles/host-page-words";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
 import { NextSoon } from "./soon";
 
-export const metadata: Metadata = { title: RESULTS_WORDS.nextTab };
+/** The name of the page on the browser's tab, in the reader's language (plans/171, piece 2n). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "after-call").nextTab };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +33,9 @@ export const dynamic = "force-dynamic";
  * The call screen sends a customer here when a call is over. Whether the screen is for this call, and what can be
  * booked, is one reading (`gatherNextCall`); whenever the answer is no, the person is sent on to the call's page,
  * where the stars are. Booking and "Skip" lead there too.
+ *
+ * Its own sentences, her lengths and her calendar are said in the reader's language (plans/171, piece 2n), with the
+ * words her own page says them with. "Reserve" and "A time for members only" stay as her page has them.
  */
 export default async function NextCallPage(props: PageProps<"/calls/[id]/next">) {
   const { id } = await props.params;
@@ -52,6 +59,11 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
   }
 
   const { profile, member, ordinary } = next;
+  const language = await viewerLanguage();
+  const said = afterCallSaid(language);
+  // Her calendar's own words, and what stands in its place when she has no time: as on her page (the area "host-page").
+  const calendar = { language, times: words(language, "open-times"), zones: words(language, "zones") };
+  const noTimes = words(language, "host-page").noTimes;
   const here = `/calls/${callId}/next`;
   // The time the person chose on the calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
@@ -61,24 +73,24 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10 sm:px-6 sm:py-12">
-      {/* plans/171, part 2: this screen is moved by a later piece. Until then her lengths and her calendar say English here (`ENGLISH`, `OPEN_TIMES_ENGLISH`). */}
       <section className={warm.card} data-next-call={member ? "member" : "ordinary"}>
-        <h1 className="text-lg font-semibold">{RESULTS_WORDS.nextTitle(profile.displayName)}</h1>
+        <h1 className="text-lg font-semibold">{nextTitleSaid(said, profile.displayName)}</h1>
         {member ? (
           // A member of hers books with the membership's time, on the page that already does that.
           <>
-            <CallLengths href={(minutes) => `${here}?mlength=${minutes}`} section="member" lengths={member.lengths} chosen={member.chosen} price={null} language={ENGLISH} />
+            <CallLengths href={(minutes) => `${here}?mlength=${minutes}`} section="member" lengths={member.lengths} chosen={member.chosen} price={null} language={language} />
             {member.times.length === 0 ? (
-              <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
+              <p className="mt-4 text-sm opacity-70">{noTimes}</p>
             ) : (
               <div className={warm.slots}>
                 <SlotPicker
                   zoneChoice
-                  said={OPEN_TIMES_ENGLISH}
+                  said={calendar}
                   starts={member.times.map((time) => time.startsAt.toISOString())}
                   hrefBase={`/h/${profile.handle}/book?as=member&length=${member.chosen}`}
                   goOn={RESERVE}
                   marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
+                  // plans/171, part 4: a membership, moved later.
                   markedLabel="A time for members only"
                 />
               </div>
@@ -86,15 +98,15 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
           </>
         ) : ordinary ? (
           <>
-            <CallLengths href={(minutes) => `${here}?length=${minutes}`} section="ask" lengths={ordinary.offer.lengths} chosen={ordinary.chosen} price={(minutes) => lengthPrice(minutes, ordinary.offer.pricePer15Cents)} language={ENGLISH} />
+            <CallLengths href={(minutes) => `${here}?length=${minutes}`} section="ask" lengths={ordinary.offer.lengths} chosen={ordinary.chosen} price={(minutes) => lengthPrice(minutes, ordinary.offer.pricePer15Cents)} language={language} />
             {ordinary.starts.length === 0 ? (
-              <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
+              <p className="mt-4 text-sm opacity-70">{noTimes}</p>
             ) : (
               <div className={warm.slots}>
                 {/* Asking happens right here, under the chosen time, as on her page (plans/122). Once the request has reached her, on to the stars. */}
                 <SlotPicker
                   zoneChoice
-                  said={OPEN_TIMES_ENGLISH}
+                  said={calendar}
                   starts={ordinary.starts.map((start) => start.toISOString())}
                   hrefBase={`${here}?length=${ordinary.chosen}`}
                   goOn={RESERVE}
@@ -106,7 +118,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
                         asked={{ start: boxStart, length: ordinary.chosen }}
                         here={`${here}?length=${ordinary.chosen}&start=${encodeURIComponent(boxStart)}`}
                         now={new Date()}
-                        sentTo={withNotice(onward, RESULTS_WORDS.nextSent(profile.displayName))}
+                        sentTo={withNotice(onward, nextSentSaid(said, profile.displayName))}
                       />
                     ) : null,
                   }}
@@ -119,7 +131,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
       {/* Small and grey (the founder): on to the stars without booking. */}
       <p className="mt-4 text-center text-sm">
         <Link href={onward} className="inline-flex min-h-11 items-center px-3 opacity-60" data-next-skip>
-          {RESULTS_WORDS.nextSkip}
+          {said.after.nextSkip}
         </Link>
       </p>
     </SitePage>

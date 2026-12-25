@@ -31,6 +31,7 @@ import { REQUEST_PAGE_WORDS } from "../../../src/lib/home/request-words";
 import { HOME_CALENDAR_WORDS } from "../../../src/lib/home/home-calendar-words";
 import { CALL_WORDS } from "../../../src/lib/home/call-words";
 import { WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
+import { ENDED_WORDS } from "../../../src/lib/home/ended-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -72,6 +73,8 @@ export const APP_AREAS = {
   call: CALL_WORDS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k): the same. */
   "we-talked": WE_TALKED_WORDS,
+  /** "End call now" and the screen after it (piece 2n): the same. The question before the press and what a step is refused with are the server's to say (the areas "end-now-terms" and "ended-refusals"), and are not carried here. */
+  ended: ENDED_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

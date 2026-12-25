@@ -222,5 +222,9 @@ describe("the call already booked with her (plans/157, part 3)", () => {
     expect(comingCall({ ...coming, at: "soon" })).toBeNull();
     expect(comingCall({ ...coming, call: "../x" })).toBeNull();
     expect(comingCall({ ...coming, words: "" })).toBeNull();
+    // What a language says after the moment is kept (plans/171, piece 2n); English has none, and nothing empty is carried.
+    expect(comingCall({ ...coming, after: "spreche ich wieder mit Maya" })).toEqual({ ...coming, after: "spreche ich wieder mit Maya" });
+    expect(comingCall({ ...coming, after: "" })).toEqual(coming);
+    expect(comingCall({ ...coming, after: 5 })).toEqual(coming);
   });
 });

@@ -54,6 +54,11 @@ import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { CALL_REFUSALS } from "@/lib/payments/refusal-words";
 import { WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { ENDED_WORDS } from "@/lib/home/ended-words";
+import { END_NOW_TERMS_WORDS } from "@/lib/home/end-now-terms-words";
+import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
+import { AFTER_CALL_WEB_WORDS } from "@/lib/call-page/after-call-web-words";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -132,6 +137,16 @@ export const AREAS = {
   "call-refusals": CALL_REFUSALS,
   /** "We talked 7 times · Since March" and "Last time Dec 2" (piece 2k). The phone apps say it too. */
   "we-talked": WE_TALKED_WORDS,
+  /** "End call now": the button, the screen after the press, and what the call's page says about the money of a call ended with it (piece 2n). The phone apps say it too. */
+  ended: ENDED_WORDS,
+  /** What a person agrees to by pressing "Yes, end the call": the question that says what the press costs (piece 2n). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "end-now-terms": END_NOW_TERMS_WORDS,
+  /** The one page after a call: the stars, "Next call with …", the follow box, how the call ended, where its record stands (piece 2n). Only the server says it. */
+  "after-call": AFTER_CALL_WORDS,
+  /** What only the website's page after a call says: the link that opens the thank-you box (piece 2n). */
+  "after-call-web": AFTER_CALL_WEB_WORDS,
+  /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
+  "ended-refusals": ENDED_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

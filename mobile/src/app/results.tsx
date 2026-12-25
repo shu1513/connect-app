@@ -344,6 +344,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           <Text accessibilityRole="link" style={styles.underlined} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: coming.call } })}>
             {localTime(coming.at)}
           </Text>
+          {/* What the sentence says after the moment, in a language that puts words there (plans/171, piece 2n). */}
+          {coming.after ? <Text style={styles.bold}> {coming.after}</Text> : null}
         </Words>
       ) : null}
 
