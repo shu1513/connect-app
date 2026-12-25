@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBooking, AppBookSummary, AppCardStep } from "../../../src/lib/app-door/types";
 import { BookingHeading } from "@/hosts/heading";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import { say } from "../../../src/lib/home/say";
 import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD, nowBox } from "@/lib/book-rules";
 import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
+import { useLanguage, useWords, wordsNow } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
@@ -20,8 +21,6 @@ import { markAskedHere } from "@/lib/straight-in";
 type Ok = Extract<AppBookSummary, { kind: "ok" }>;
 /** A request as it went to the server, kept as it was for a sending whose answer did not come. */
 type Sent = { body: Record<string, unknown>; typed: boolean };
-/** Said when a bank did not approve a saved card for a call right now. */
-const NOT_APPROVED = "Your bank did not confirm this card. Try again, or choose another card.";
 
 /**
  * The request, right where the time was chosen (plans/122-book-on-the-calendar.md, the founder: "as the customer
@@ -39,9 +38,17 @@ const NOT_APPROVED = "Your bank did not confirm this card. Try again, or choose 
  *
  * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
  * host, the time and the price.
+ *
+ * What the box says itself (the few sentences that are not the server's) is in the language in effect
+ * (plans/171, piece 2g; the area "booking"), also in the form for a call right now, which is this same box.
  */
 export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number; /** With the member's time left and the rest by card (plans/169): the server then says both parts, and the request is sent as such. */ part?: boolean } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
+  // The box's own sentences, and the small ones every screen says alike, in the language in effect.
+  const book = useWords("booking");
+  const app = useWords("app");
+  const hostPage = useWords("host-page");
+  const language = useLanguage();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
   const watch = useWatch();
@@ -123,7 +130,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       void askOpening();
     } else {
       setGone(false);
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      setProblem(answer.ok ? unreachable() : answer.message);
     }
   }, [handle, time, kept, proposal, now, path, askOpening]);
 
@@ -225,7 +232,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     if (!step.ok && step.code !== "unreachable") return open(id, still); // No card is asked for after all (sent already, or ended).
     if (!step.ok || !isCardStep(step.data)) {
       frozen.current = false;
-      setSaid(step.ok ? UNREACHABLE : step.message);
+      setSaid(step.ok ? unreachable() : step.message);
       return;
     }
     const { outcome, says } = await saveTypedCard(step.data, still);
@@ -257,13 +264,14 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     // to offer for a saved card, so it is not opened.)
     if (!known || outcome === "finished") {
       setUnsure(what);
-      setSaid(after.ok ? UNREACHABLE : after.message);
+      setSaid(after.ok ? unreachable() : after.message);
       return;
     }
     frozen.current = false;
     key.current = null;
     draft.current = null;
-    if (outcome !== "not_shown") setSaid(NOT_APPROVED);
+    // (Read at this moment: the bank's step can take a while, and the language may have changed since the press.)
+    if (outcome !== "not_shown") setSaid(wordsNow("booking").app.bankNotConfirmed);
     await load();
   }
 
@@ -313,7 +321,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     } else {
       // It may or may not have arrived.
       setUnsure(what);
-      setSaid(answer.ok ? UNREACHABLE : answer.message);
+      setSaid(answer.ok ? unreachable() : answer.message);
     }
     busy.current = false;
     setSending(false);
@@ -330,7 +338,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
 
   const fixed = sending || unsure !== null;
   const terms = card ? (typed ? card.termsNew : (card.saved.find((one) => one.id === chosen)?.terms ?? card.termsNew)) : null;
-  const notSaved = card?.notSaved ?? UNREACHABLE;
+  const notSaved = card?.notSaved ?? unreachable();
   // The card, for a time and for a call right now alike.
   const cardPart = card ? (
     <>
@@ -369,8 +377,8 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
           ) : null}
           {fieldFailed ? (
             <>
-              <Notice>The card field could not be shown.</Notice>
-              <Button label="Try again" kind="plain" onPress={() => setFieldTries((n) => n + 1)} />
+              <Notice>{book.app.cardFieldMissing}</Notice>
+              <Button label={app.tryAgain} kind="plain" onPress={() => setFieldTries((n) => n + 1)} />
             </>
           ) : null}
           <Words soft>{card.savedLine}</Words>
@@ -392,9 +400,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   // What the last sending came to, when there is something to say.
   const saidPart = unsure ? (
     <Notice>
-      {said ?? UNREACHABLE}
+      {said ?? unreachable()}
       {"\n\n"}
-      Your request may or may not have arrived. Try again to find out: it is never sent twice.
+      {book.app.maybeArrived}
     </Notice>
   ) : said ? (
     <Notice>{said}</Notice>
@@ -409,20 +417,20 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   if (made) {
     return (
       <View style={styles.all}>
-        <Words>Your request was made.</Words>
-        <Button label="Open my request" kind="plain" onPress={() => router.push(`/bookings/${made}`)} />
+        <Words>{book.app.made}</Words>
+        <Button label={book.app.openRequest} kind="plain" onPress={() => router.push(`/bookings/${made}`)} />
       </View>
     );
   }
-  if (gone) return <Words soft>There is no page here, or it is not open at the moment.</Words>;
+  if (gone) return <Words soft>{hostPage.notHere}</Words>;
   if (!summary) {
     return problem ? (
       <View style={styles.all}>
         <Notice>{problem}</Notice>
-        <Button label="Try again" kind="plain" onPress={() => void load()} />
+        <Button label={app.tryAgain} kind="plain" onPress={() => void load()} />
       </View>
     ) : (
-      <Words soft>One moment…</Words>
+      <Words soft>{app.oneMoment}</Words>
     );
   }
   if (summary.kind === "now") {
@@ -437,9 +445,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
           <Text style={styles.bold}>{summary.price}</Text>
         </Words>
         <Words>{box.nothing}</Words>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
           <Words>
-            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
           </Words>
         </Pressable>
         {detailsOpen ? summary.points.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
@@ -448,7 +456,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
         {saidPart}
         {unsure ? (
-          <Button label="Try again" busy={sending} onPress={() => void send(unsure, notSaved, true)} />
+          <Button label={app.tryAgain} busy={sending} onPress={() => void send(unsure, notSaved, true)} />
         ) : (
           <Button
             label={box.button}
@@ -503,7 +511,8 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
           </Text>
           <BookingHeading heading={summary.heading} />
           <Words>
-            <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> ({summary.minutes}{"\u00a0"}minutes)
+            {/* (The length in brackets stays on one line: every space in it is one that does not break.) */}
+            <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> {say(book.minutesInBrackets, { minutes: summary.minutes }, language).replace(/ /g, "\u00a0")}
           </Words>
           <Words>
             <Text style={styles.bold}>{summary.price}</Text>
@@ -528,9 +537,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       {/* One fold, right above the button: the points that are not in view, the seller line, and the card terms
           (the founder, 21 December 2026: "Card terms should be in Full detail"). */}
       {points.folded.length > 0 || summary.seller || (card && terms) ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel={book.fullDetails} onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
           <Words>
-            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>{book.fullDetails}</Text>
           </Words>
         </Pressable>
       ) : null}
@@ -549,7 +558,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       {older ? (
         <Button label={summary.button} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle, old: "1", ...(kept ? { kept } : time ? { start: time.start, length: String(time.length) } : {}) } })} />
       ) : unsure ? (
-        <Button label="Try again" busy={sending} onPress={() => void send(unsure, notSaved, true)} />
+        <Button label={app.tryAgain} busy={sending} onPress={() => void send(unsure, notSaved, true)} />
       ) : (
         <Button
           label={summary.button}

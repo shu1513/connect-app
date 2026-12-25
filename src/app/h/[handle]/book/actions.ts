@@ -8,6 +8,8 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { withNotice } from "@/lib/notice";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
 /** What the request box sends (request-form.tsx). Every part comes from the browser, and is read as such. */
 export type RequestAsked = {
@@ -48,12 +50,16 @@ const reachedHost = (stage: string) => stage === "waiting" || stage === "accepte
  * the box, and leads nowhere by itself: a refusal is shown where the person is. Pressing the box's button is the
  * agreement about the card (there is no tick box: plans/121-saved-cards.md), so every paid request that arrives
  * here carries it, with the version of the wording the box showed.
+ *
+ * Its own two sentences are said in the reader's language (plans/171, piece 2g). What booking itself refuses with
+ * is shown as it comes, in English, until piece 2h of that plan gives those refusals their sentences.
  */
 export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
   const user = await requireUser();
   const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const said = words(await viewerLanguage(), "booking");
   const profile = await publicProfile(text(asked?.handle));
-  if (!profile) return { ok: false, message: "This page is no longer available.", unsure: false };
+  if (!profile) return { ok: false, message: said.pageGone, unsure: false };
 
   const requestKey = text(asked.requestKey);
   const kept = typeof asked.kept === "string" ? asked.kept : undefined;
@@ -87,7 +93,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
     // whenever it could not even be looked up, it cannot be told from here whether the request was written down
     // (another sending of this same form may be finishing at this moment), so the box does not say that it was not.
     if (error instanceof BookingError && looked !== "could not look") return { ok: false, message: error.message, unsure: false };
-    return { ok: false, message: "Something went wrong, and we could not tell whether your request was sent. Please look at your home page for it before you try again.", unsure: true };
+    return { ok: false, message: said.unsure, unsure: true };
   }
 }
 

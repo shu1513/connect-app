@@ -4,6 +4,7 @@ import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppBookSent } from "@/lib/app-door/types";
 import { askForCall, BookingError, requestWithKey, requestWithKeySettled } from "@/lib/booking/bookings";
+import type { Language } from "@/lib/home/languages";
 import { publicProfile } from "@/lib/profiles/profiles";
 
 /**
@@ -26,6 +27,9 @@ import { publicProfile } from "@/lib/profiles/profiles";
  * is sent. Sending holds every rule again, whatever the summary said: the time, the limits, a
  * block, the identity check, the price and cancelling rule the person was shown, and, for a paid
  * call, that the box about the card was ticked. Nothing is held or charged by either address.
+ *
+ * The summary's sentences, and the door's own refusals, are said in the language the app asked in (plans/171,
+ * piece 2g). What booking itself refuses with is sent as it comes, in English, until piece 2h of that plan.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/book">) {
   const asked = await appRequest(request, "active");
@@ -34,9 +38,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   const query = new URL(request.url).searchParams;
   // With member time (plans/169): only where the apps may book from a paid month, the one rule the address for a
   // member's own booking asks too (rules.ts, mayInApp).
-  if (query.get("part") !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid")) return refuse("switched_off");
-  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date());
-  return summary ? answer(summary) : refuse("not_found");
+  if (query.get("part") !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid")) return refuse("switched_off", undefined, undefined, asked.language);
+  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language);
+  return summary ? answer(summary) : refuse("not_found", undefined, undefined, asked.language);
 }
 
 /**
@@ -57,20 +61,20 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { start?: unknown; length?: unknown; note?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; seen?: unknown; kept?: unknown; proposal?: unknown; savedCardId?: unknown; part?: unknown };
   const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; freeCancel?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
-  if (typeof given.start !== "string" || !whole(given.length) || typeof given.requestKey !== "string" || !whole(seen.price) || !whole(seen.freeCancel)) return refuse("not_valid");
-  if (given.note !== undefined && typeof given.note !== "string") return refuse("not_valid");
-  if (given.kept !== undefined && given.kept !== null && typeof given.kept !== "string") return refuse("not_valid");
-  if (given.proposal !== undefined && given.proposal !== null && typeof given.proposal !== "string") return refuse("not_valid");
-  if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid");
-  if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
-  if (given.savedCardId !== undefined && given.savedCardId !== null && typeof given.savedCardId !== "string") return refuse("not_valid");
+  if (typeof given.start !== "string" || !whole(given.length) || typeof given.requestKey !== "string" || !whole(seen.price) || !whole(seen.freeCancel)) return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.note !== undefined && typeof given.note !== "string") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.kept !== undefined && given.kept !== null && typeof given.kept !== "string") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.proposal !== undefined && given.proposal !== null && typeof given.proposal !== "string") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.savedCardId !== undefined && given.savedCardId !== null && typeof given.savedCardId !== "string") return refuse("not_valid", undefined, undefined, asked.language);
   const part = (given.part !== null && typeof given.part === "object" ? given.part : null) as { memberMinutes?: unknown; cardCents?: unknown } | null;
-  if (given.part !== undefined && given.part !== null && !(part && whole(part.memberMinutes) && whole(part.cardCents))) return refuse("not_valid");
+  if (given.part !== undefined && given.part !== null && !(part && whole(part.memberMinutes) && whole(part.cardCents))) return refuse("not_valid", undefined, undefined, asked.language);
   // A tick always says which words it was given for: a tick without them is no tick.
-  if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
+  if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
 
   const partOff = part !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid");
-  return send(me, handle, { partOff, savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel }, part: part && whole(part.memberMinutes) && whole(part.cardCents) ? { memberMinutes: part.memberMinutes, cardCents: part.cardCents } : null });
+  return send(me, handle, asked.language, { partOff, savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel }, part: part && whole(part.memberMinutes) && whole(part.cardCents) ? { memberMinutes: part.memberMinutes, cardCents: part.cardCents } : null });
 }
 
 /**
@@ -86,6 +90,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 async function send(
   me: { id: string; name: string; email: string },
   handle: string,
+  /** The asker's language, for the door's own refusals. */
+  language: Language,
   given: { savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number }; /** `part` was sent where the apps may not book with member time. */ partOff?: boolean; /** With member time and the rest by card (plans/169): what the member was shown. */ part?: { memberMinutes: number; cardCents: number } | null },
 ): Promise<Response> {
   // A request this person already made with this key is answered as it was made, before anything is looked at as it
@@ -100,7 +106,7 @@ async function send(
   }
   if (again) return answer<AppBookSent>({ id: again.id });
   // Member time where the apps may not book with it: refused, after a request already made with this key was answered as made.
-  if (given.partOff) return refuse("switched_off");
+  if (given.partOff) return refuse("switched_off", undefined, undefined, language);
   const profile = await publicProfile(handle);
   if (!profile) {
     // Her page is not there now. It may have been a moment ago, when an earlier sending with this key was let in:
@@ -109,7 +115,7 @@ async function send(
       console.error("[bookings] could not look for a request with its key", lookup);
       return "unknown" as const;
     });
-    return settled === "unknown" ? notKnown() : settled ? answer<AppBookSent>({ id: settled.id }) : refuse("not_found");
+    return settled === "unknown" ? notKnown() : settled ? answer<AppBookSent>({ id: settled.id }) : refuse("not_found", undefined, undefined, language);
   }
   try {
     const { booking } = await askForCall({
@@ -152,6 +158,7 @@ async function send(
     // No request with this key was made. After one of the booking's own refusals that is certain, and the sentence
     // says why. After anything else (the database, Stripe, the unforeseen) the answer is "it cannot be told".
     if (!(error instanceof BookingError)) return notKnown();
+    // (Booking's own sentence, as it comes: English until plans/171, piece 2h.)
     return refuse("not_valid", error.message);
   }
 }

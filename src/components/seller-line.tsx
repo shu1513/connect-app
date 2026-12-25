@@ -13,6 +13,8 @@ import { sellerLine } from "@/lib/profiles/profiles";
  *
  * This fold is for the pages that have none of their own. The ordinary booking page has "Full details" already and
  * puts the same line into it.
+ *
+ * plans/171, part 4: only a member's booking screen draws this fold, moved later. Until then it says English.
  */
 export async function SellerLine({ hostId, name }: { hostId: string; name: string }) {
   const line = await sellerLine(hostId, name);

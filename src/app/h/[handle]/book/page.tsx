@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS } from "@/lib/booking/book-words";
+import { bookSaid } from "@/lib/booking/book-said";
+import { BOOK_WORDS, ENGLISH_BOOK, priceSaid } from "@/lib/booking/book-words";
 import { isUuid } from "@/lib/booking/rules";
 import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
@@ -21,8 +22,14 @@ import { bookMember } from "./actions";
 import { RequestBox } from "@/components/request-box";
 import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
 
-export const metadata: Metadata = { title: "Call with a host" };
+/** The tab's name, in the reader's language (plans/171, piece 2g). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "booking").pageTitle };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -67,16 +74,20 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   }
   // A time she keeps for this person: no calendar to choose on, so the time and the price stand here, over the same box.
   const page = await gatherBookPage(person, profile, { start: undefined, length: undefined, kept }, now);
-  if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} />;
+  // This page's sentences in the reader's language (plans/171, piece 2g).
+  const language = await viewerLanguage();
+  const said = bookSaid(language);
+  const { book } = said;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} said={said} />;
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
         <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Other times
+          {book.otherTimes}
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{page.kind === "too_soon" ? BOOK_WORDS.tooSoonTitle : BOOK_WORDS.keptTitle(profile.displayName)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{page.kind === "too_soon" ? book.tooSoonTitle : say(book.keptTitle, { host: profile.displayName }, language)}</h1>
       {/* Under a title that names her. ("This time starts too soon" names nobody, and nothing is booked there.) */}
       {page.kind !== "too_soon" && <BookingHeading heading={heading} />}
 
@@ -91,14 +102,14 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
       {page.kind === "ok" && (
         <dl className="mt-6 space-y-2">
           <div>
-            <dt className="sr-only">When</dt>
+            <dt className="sr-only">{book.when}</dt>
             <dd className="font-medium">
-              <LocalTime iso={page.startsAt.toISOString()} minutes={page.minutes} /> <span className="whitespace-nowrap">({page.minutes} minutes)</span>
+              <LocalTime iso={page.startsAt.toISOString()} minutes={page.minutes} /> <span className="whitespace-nowrap">{say(book.minutesInBrackets, { minutes: page.minutes }, language)}</span>
             </dd>
           </div>
           <div>
-            <dt className="sr-only">Price</dt>
-            <dd className="font-medium">{BOOK_WORDS.price(page.totalCents, page.minutes)}</dd>
+            <dt className="sr-only">{book.priceLabel}</dt>
+            <dd className="font-medium">{priceSaid(said, page.totalCents, page.minutes)}</dd>
           </div>
         </dl>
       )}
@@ -107,7 +118,11 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   );
 }
 
-/** The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, member-words.ts). */
+/**
+ * The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, member-words.ts).
+ *
+ * plans/171, part 4: a member's booking screen, moved later. Until then all of it is English, also the sentences it shares with the request box.
+ */
 async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
@@ -131,7 +146,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
       </SitePage>
     );
   }
-  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} />;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} said={ENGLISH_BOOK} />;
   const { view, cents } = page;
   const { month, offer } = view;
 

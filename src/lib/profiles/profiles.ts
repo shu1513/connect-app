@@ -28,6 +28,8 @@ import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { say } from "@/lib/home/say";
 import { notePriceChangeInStep } from "./price-changes";
 
 /** A problem the person can fix. Its message is safe to show them. */
@@ -156,13 +158,16 @@ export async function openPersonIn(tx: Parameters<Parameters<typeof db.transacti
  * declaration of that third party"). Null for a host who has not said; then the pages say nothing.
  * Asked by the host's id, so it is the same for her public page and for a hidden page a member can reach.
  */
-export async function sellerLine(hostId: string, displayName: string): Promise<string | null> {
+export async function sellerLine(
+  hostId: string,
+  displayName: string,
+  /** The request box's words in the reader's language (plans/171, piece 2g). Without them the line is English: for the screens that are not moved yet. */
+  said: { book: Pick<typeof BOOKING_WORDS, "sellerBusiness" | "sellerPrivate">; language: string } = { book: BOOKING_WORDS, language: "en" },
+): Promise<string | null> {
   const [row] = await db.select({ sellerKind: schema.hostProfiles.sellerKind }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const kind = row ? sellerKindOf(row) : null;
   if (!kind) return null;
-  return kind === "business"
-    ? `${displayName} says these calls are offered as a business.`
-    : `${displayName} says these calls are offered as a private person, not as a business. Consumer law about buying from a business may then not apply between you and ${displayName}; ${APP_NAME}'s own terms do.`;
+  return kind === "business" ? say(said.book.sellerBusiness, { host: displayName }, said.language) : say(said.book.sellerPrivate, { host: displayName, app: APP_NAME }, said.language);
 }
 
 /**
